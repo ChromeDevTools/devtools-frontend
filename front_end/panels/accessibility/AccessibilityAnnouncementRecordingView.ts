@@ -510,17 +510,6 @@ export function injectedScript(ariaLiveApi: string, jsTriggeredApi: string): voi
   let lastRecordedTime = 0;
 
   const pendingLiveNodes = new Set<Element>();
-  let scheduledFlushId: number|null = null;
-
-  function scheduleFlush(): void {
-    if (scheduledFlushId !== null) {
-      return;
-    }
-    scheduledFlushId = window.requestAnimationFrame(() => {
-      scheduledFlushId = null;
-      flushPendingNodes();
-    });
-  }
 
   function flushPendingNodes(): void {
     const nodes = Array.from(pendingLiveNodes);
@@ -530,7 +519,7 @@ export function injectedScript(ariaLiveApi: string, jsTriggeredApi: string): voi
     }
   }
 
-  // Queues an active live region node for deferred visibility checking and emission.
+  // Queues an active live region node for deduplicated visibility checking and emission per mutation batch.
   function recordLiveNode(node: Node|null|undefined): void {
     if (!node || node.nodeType !== Node.ELEMENT_NODE) {
       return;
@@ -544,10 +533,9 @@ export function injectedScript(ariaLiveApi: string, jsTriggeredApi: string): voi
       return;
     }
     pendingLiveNodes.add(element);
-    scheduleFlush();
   }
 
-  // Emits an announcement payload for an active live region node via the CDP binding after layout.
+  // Emits an announcement payload for an active live region node via the CDP binding.
   function processLiveNode(element: Element): void {
     if ('isConnected' in element && !element.isConnected) {
       return;
@@ -664,6 +652,7 @@ export function injectedScript(ariaLiveApi: string, jsTriggeredApi: string): voi
         }
       }
     }
+    flushPendingNodes();
   });
 
   const observedRoots = new WeakSet<Node>();
@@ -739,10 +728,6 @@ export function injectedScript(ariaLiveApi: string, jsTriggeredApi: string): voi
   // Registers cleanup function invoked during recording teardown.
   window.__announcementsRecorderBinding_cleanup = function(): void {
     observer.disconnect();
-    if (scheduledFlushId !== null) {
-      window.cancelAnimationFrame(scheduledFlushId);
-      scheduledFlushId = null;
-    }
     pendingLiveNodes.clear();
     if (originalElementAriaNotify) {
       try {

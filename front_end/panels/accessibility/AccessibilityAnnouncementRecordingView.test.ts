@@ -1635,6 +1635,45 @@ describe('AccessibilityAnnouncementRecordingView', () => {
 
       root.remove();
     });
+
+    it('captures ephemeral regions, intermediate mutations, and announcements when requestAnimationFrame is paused',
+       async () => {
+         const recorded: Array<Record<string, unknown>> = [];
+         setupMockBinding(recorded);
+
+         // Simulate a background tab where requestAnimationFrame never fires.
+         const rafStub = sinon.stub(window, 'requestAnimationFrame').returns(1);
+
+         try {
+           new Function(INJECTED_SCRIPT_SOURCE)();
+
+           const container = document.createElement('div');
+           renderElementIntoDOM(container);
+
+           const liveRegion = document.createElement('div');
+           liveRegion.setAttribute('aria-live', 'polite');
+           container.appendChild(liveRegion);
+           liveRegion.textContent = 'First message';
+
+           // Yield microtask so MutationObserver processes the first update before the next update or removal.
+           await Promise.resolve();
+
+           liveRegion.textContent = 'Ephemeral second message';
+           await Promise.resolve();
+
+           // Remove the live region before any animation frame fires.
+           liveRegion.remove();
+
+           assert.lengthOf(recorded, 2);
+           assert.strictEqual(recorded[0].message, 'First message');
+           assert.strictEqual(recorded[1].message, 'Ephemeral second message');
+           sinon.assert.notCalled(rafStub);
+
+           container.remove();
+         } finally {
+           rafStub.restore();
+         }
+       });
   });
 
   describe('DOM Element Revealing and Selection', () => {

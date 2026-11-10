@@ -474,6 +474,28 @@ describe('NetworkPersistenceManager', () => {
     ]);
   });
 
+  it('decodes the host twice in interception patterns for long URLs', async () => {
+    const platform = Host.Platform.platform();
+    Host.Platform.setPlatformForTests('windows');
+    try {
+      const target = createTarget();
+      const manager = await createWorkspaceProject(urlString`file:///path/to/overrides`, [
+        {name: 'long.js-1234.js', path: 'www.example.com:8080/longurls/', content: 'override'},
+        {name: 'long.js-5678.js', path: 'file:/longurls/', content: 'override'},
+      ]);
+      const stub = sinon.stub(target.fetchAgent(), 'invoke_enable');
+
+      await manager.updateInterceptionPatternsForTests();
+
+      assert.deepEqual(stub.lastCall.args[0].patterns, [
+        {urlPattern: 'http?://www.example.com:8080/*', requestStage: Protocol.Fetch.RequestStage.Response},
+        {urlPattern: 'file:///*', requestStage: Protocol.Fetch.RequestStage.Response},
+      ]);
+    } finally {
+      Host.Platform.setPlatformForTests(platform);
+    }
+  });
+
   it('recognizes forbidden network URLs', () => {
     assert.isTrue(Persistence.NetworkPersistenceManager.NetworkPersistenceManager.isForbiddenNetworkUrl(
         urlString`chrome://version`));

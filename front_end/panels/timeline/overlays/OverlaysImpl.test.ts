@@ -528,6 +528,40 @@ describeWithEnvironment('Overlays', () => {
       assert.isOk(overlayDOM);
     });
 
+    it('can render entries link overlay and start creating link', async function() {
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+      const {overlays, container, charts} = setupChartWithDimensionsAndAnnotationOverlayListeners(parsedTrace);
+      renderElementIntoDOM(container, {allowMultipleChildren: true});
+      const eventFrom = charts.mainProvider.eventByIndex?.(50);
+      const eventTo = charts.mainProvider.eventByIndex?.(51);
+      assert.isOk(eventFrom);
+      assert.isOk(eventTo);
+
+      const linkOverlay = overlays.add({
+        type: 'ENTRIES_LINK',
+        entryFrom: eventFrom,
+        entryTo: eventTo,
+        state: Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED,
+      });
+      await overlays.update();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const overlayDOM = container.querySelector<HTMLElement>('.overlay-type-ENTRIES_LINK');
+      assert.isNotNull(overlayDOM);
+      const createLinkIcon = overlayDOM.querySelector<HTMLElement>('.create-link-icon');
+      assert.isNotNull(createLinkIcon);
+
+      const startCreatingSpy = sinon.spy();
+      overlayDOM.addEventListener(Components.EntriesLinkOverlay.EntryLinkStartCreating.eventName, startCreatingSpy);
+      dispatchClickEvent(createLinkIcon);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      sinon.assert.calledOnce(startCreatingSpy);
+      assert.strictEqual(linkOverlay.state, Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT);
+      const line = overlayDOM.querySelector<SVGLineElement>('line');
+      assert.strictEqual(line?.style.display, 'block');
+    });
+
     it('dispatches an event when the entry label overlay is clicked', async function() {
       const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
       const {overlays, container, charts} = setupChartWithDimensionsAndAnnotationOverlayListeners(parsedTrace);

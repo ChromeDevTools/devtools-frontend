@@ -5,6 +5,7 @@ import '../../../../ui/kit/kit.js';
 
 import * as i18n from '../../../../core/i18n/i18n.js';
 import * as Trace from '../../../../models/trace/trace.js';
+import * as UI from '../../../../ui/legacy/legacy.js';
 import * as ThemeSupport from '../../../../ui/legacy/theme_support/theme_support.js';
 import {Directives, html, render} from '../../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../../ui/visual_logging/visual_logging.js';
@@ -217,13 +218,11 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
   // clang-format on
 };
 
-export class EntriesLinkOverlay extends HTMLElement {
-  readonly #shadow = this.attachShadow({mode: 'open'});
-  readonly #view: View;
-  #coordinateFrom: {x: number, y: number};
-  #fromEntryDimensions: {width: number, height: number};
+export class EntriesLinkOverlay extends UI.Widget.Widget {
+  #coordinateFrom: {x: number, y: number} = {x: 0, y: 0};
+  #fromEntryDimensions: {width: number, height: number} = {width: 0, height: 0};
   #fromEntryCutOff: EntryCutOff = {cutOffTop: false, cutOffBottom: false, cutOffRight: false};
-  #coordinateTo: {x: number, y: number};
+  #coordinateTo: {x: number, y: number} = {x: 0, y: 0};
   #toEntryDimensions: {width: number, height: number}|null = null;
   #toEntryCutOff: EntryCutOff = {cutOffTop: false, cutOffBottom: false, cutOffRight: false};
   #entryFromVisible = true;
@@ -237,20 +236,28 @@ export class EntriesLinkOverlay extends HTMLElement {
   #fromEntryIsSource = true;
   #toEntryIsSource = true;
   #arrowHidden = false;
-  #linkState: Trace.Types.File.EntriesLinkState;
+  #linkState: Trace.Types.File.EntriesLinkState = Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED;
 
-  constructor(initialFromEntryCoordinateAndDimensions: {x: number, y: number, width: number, height: number},
-              linkCreationNotStartedState: Trace.Types.File.EntriesLinkState, view: View = DEFAULT_VIEW) {
-    super();
+  onStartCreating: () => void = () => {};
+
+  readonly #view: View;
+
+  constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
+    super(element);
     this.#view = view;
-    this.#coordinateFrom = {x: initialFromEntryCoordinateAndDimensions.x, y: initialFromEntryCoordinateAndDimensions.y};
-    this.#fromEntryDimensions = {
-      width: initialFromEntryCoordinateAndDimensions.width,
-      height: initialFromEntryCoordinateAndDimensions.height,
-    };
-    this.#coordinateTo = {x: initialFromEntryCoordinateAndDimensions.x, y: initialFromEntryCoordinateAndDimensions.y};
-    this.#linkState = linkCreationNotStartedState;
-    this.#render();
+  }
+
+  override wasShown(): void {
+    super.wasShown();
+    this.requestUpdate();
+  }
+
+  set linkState(state: Trace.Types.File.EntriesLinkState) {
+    if (this.#linkState === state) {
+      return;
+    }
+    this.#linkState = state;
+    this.requestUpdate();
   }
 
   set canvasRect(rect: DOMRect|null) {
@@ -261,7 +268,7 @@ export class EntriesLinkOverlay extends HTMLElement {
       return;
     }
     this.#canvasRect = rect;
-    this.#render();
+    this.requestUpdate();
   }
 
   /**
@@ -273,7 +280,7 @@ export class EntriesLinkOverlay extends HTMLElement {
       return;
     }
     this.#arrowHidden = shouldHide;
-    this.#render();
+    this.requestUpdate();
   }
 
   set fromEntryCoordinateAndDimensions(fromEntryParams: EntryDimensionAndCoordinates) {
@@ -289,13 +296,17 @@ export class EntriesLinkOverlay extends HTMLElement {
     this.#coordinateFrom = {x: fromEntryParams.x, y: fromEntryParams.y};
     this.#fromEntryDimensions = {width: fromEntryParams.length, height: fromEntryParams.height};
     this.#fromEntryCutOff = {cutOffTop, cutOffBottom, cutOffRight};
-    this.#render();
+    this.requestUpdate();
   }
 
   set entriesVisibility(entriesVisibility: {fromEntryVisibility: boolean, toEntryVisibility: boolean}) {
+    if (this.#entryFromVisible === entriesVisibility.fromEntryVisibility &&
+        this.#entryToVisible === entriesVisibility.toEntryVisibility) {
+      return;
+    }
     this.#entryFromVisible = entriesVisibility.fromEntryVisibility;
     this.#entryToVisible = entriesVisibility.toEntryVisibility;
-    this.#render();
+    this.requestUpdate();
   }
 
   // The arrow might be pointing either to an entry or an empty space.
@@ -316,7 +327,7 @@ export class EntriesLinkOverlay extends HTMLElement {
     this.#coordinateTo = {x: toEntryParams.x, y: toEntryParams.y};
     this.#toEntryDimensions = newDimensions;
     this.#toEntryCutOff = {cutOffTop, cutOffBottom, cutOffRight};
-    this.#render();
+    this.requestUpdate();
   }
 
   set fromEntryIsSource(x: boolean) {
@@ -324,7 +335,7 @@ export class EntriesLinkOverlay extends HTMLElement {
       return;
     }
     this.#fromEntryIsSource = x;
-    this.#render();
+    this.requestUpdate();
   }
 
   set toEntryIsSource(x: boolean) {
@@ -332,7 +343,7 @@ export class EntriesLinkOverlay extends HTMLElement {
       return;
     }
     this.#toEntryIsSource = x;
-    this.#render();
+    this.requestUpdate();
   }
 
   /*
@@ -360,8 +371,8 @@ export class EntriesLinkOverlay extends HTMLElement {
 
   #startCreatingConnection(): void {
     this.#linkState = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
-    this.#render();
-    this.dispatchEvent(new EntryLinkStartCreating());
+    this.onStartCreating();
+    this.requestUpdate();
   }
 
   /*
@@ -372,7 +383,7 @@ export class EntriesLinkOverlay extends HTMLElement {
                   \    <-- Arrow Connector
                     ➘ o|_____entry______|  <-- 'to' entry wrapper and the circle connector next to it
   */
-  #render(): void {
+  override performUpdate(): void {
     const arrowColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-text-primary');
     this.#view(
         {
@@ -393,15 +404,7 @@ export class EntriesLinkOverlay extends HTMLElement {
           onStartCreating: this.#startCreatingConnection.bind(this),
         },
         undefined,
-        this.#shadow,
+        this.contentElement,
     );
-  }
-}
-
-customElements.define('devtools-entries-link-overlay', EntriesLinkOverlay);
-
-declare global {
-  interface HTMLElementTagNameMap {
-    'devtools-entries-link-overlay': EntriesLinkOverlay;
   }
 }

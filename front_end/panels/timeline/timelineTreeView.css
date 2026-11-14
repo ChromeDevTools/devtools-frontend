@@ -13,37 +13,38 @@
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 }
 
-.timeline-tree-view .data-grid {
+.timeline-tree-view .data-grid,
+.timeline-tree-view devtools-data-grid {
   flex: auto;
 }
 
-.timeline-tree-view .data-grid .data-container {
+:is(.timeline-tree-view, :host) .data-grid .data-container {
   overflow: scroll;
 }
 
-.timeline-tree-view .data-grid.data-grid-fits-viewport .corner {
+:is(.timeline-tree-view, :host) .data-grid.data-grid-fits-viewport .corner {
   display: table-cell;
 }
 
-.timeline-tree-view .data-grid table.data {
+:is(.timeline-tree-view, :host) .data-grid table.data {
   width: max-content;
   background: var(--sys-color-cdt-base-container);
 }
 
-.timeline-tree-view .data-grid .odd {
+:is(.timeline-tree-view, :host) .data-grid .odd {
   background-color: var(--sys-color-surface1);
 }
 
-.timeline-tree-view .data-grid tr:hover td:not(.bottom-filler-td) {
+:is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
   background-color: var(--sys-color-state-hover-on-subtle);
 }
 
-.timeline-tree-view .data-grid td.numeric-column {
+:is(.timeline-tree-view, :host) .data-grid td.numeric-column {
   text-align: right;
   position: relative;
 }
 
-.timeline-tree-view .data-grid td.activity-column {
+:is(.timeline-tree-view, :host) .data-grid td.activity-column {
   padding-left: 0;
 
   &::before {
@@ -56,38 +57,43 @@
   }
 }
 
-.timeline-tree-view .data-grid div.background-bar-text {
+:is(.timeline-tree-view, :host) .data-grid div.background-bar-text {
   position: relative;
   z-index: 1;
 }
 
-.timeline-tree-view .data-grid span.percent-column {
+:is(.timeline-tree-view, :host) .data-grid span.percent-column {
   color: var(--sys-color-token-subtle);
   width: 45px;
   display: inline-block;
 }
 
-.timeline-tree-view .data-grid tr.selected span {
+:is(.timeline-tree-view, :host) .data-grid tr.selected span {
   color: inherit;
 }
 
-.timeline-tree-view .data-grid tr.selected {
+:is(.timeline-tree-view, :host) .data-grid tr.selected {
   background-color: var(--sys-color-tonal-container);
 }
 
-.timeline-tree-view .data-grid .name-container {
+/* The row of the event that is hovered in the flame chart. */
+:is(.timeline-tree-view, :host) .data-grid tr.data-grid-data-grid-node.highlighted {
+  background-color: var(--sys-color-yellow-container);
+}
+
+:is(.timeline-tree-view, :host) .data-grid .name-container {
   display: flex;
   align-items: center;
 }
 
-.timeline-tree-view .data-grid .name-container .activity-icon {
+:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
   width: var(--sys-size-6);
   height: var(--sys-size-6);
   border: var(--sys-size-1) solid var(--divider-line);
   margin: 3px 0;
 }
 
-.timeline-tree-view .data-grid .name-container .activity-icon-container {
+:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon-container {
   margin-right: 3px;
   display: flex;
   flex-wrap: wrap;
@@ -98,20 +104,20 @@
   overflow: hidden;
 }
 
-.timeline-tree-view .data-grid .name-container .activity-link {
+:is(.timeline-tree-view, :host) .data-grid .name-container .activity-link {
   flex: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   margin-left: 5px;
 }
 
-.timeline-tree-view .data-grid .background-bar-container {
+:is(.timeline-tree-view, :host) .data-grid .background-bar-container {
   position: absolute;
   /* Small gap on the left side so the first row (which has a 100% width bar, has a distinguishable bar */
   inset: 0 0 0 var(--sys-size-2);
 }
 
-.timeline-tree-view .data-grid .background-bar {
+:is(.timeline-tree-view, :host) .data-grid .background-bar {
   height: 18px;
   background-color: var(--sys-color-surface-yellow);
   border-bottom: var(--sys-size-1) solid var(--sys-color-yellow-outline);
@@ -119,34 +125,34 @@
   right: 0;
 }
 
-.timeline-tree-view .data-grid .selected .background-bar {
+:is(.timeline-tree-view, :host) .data-grid .selected .background-bar {
   background-color: var(--app-color-selected-progress-bar);
   border-bottom: var(--sys-size-1) solid var(--app-border-selected-progress-bar);
 }
 
-.timeline-tree-view .data-grid thead {
+:is(.timeline-tree-view, :host) .data-grid thead {
   height: 21px;
   /* so the header is always above any body rows that the user has scrolled past */
   z-index: 2;
 }
 
 @media (forced-colors: active) {
-  .timeline-tree-view .data-grid .name-container .activity-icon {
+  :is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
     forced-color-adjust: none;
   }
 
-  .timeline-tree-view .data-grid tr.selected span.percent-column,
-  .timeline-tree-view .data-grid tr.selected div.background-bar-text span,
-  .timeline-tree-view .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
+  :is(.timeline-tree-view, :host) .data-grid tr.selected span.percent-column,
+  :is(.timeline-tree-view, :host) .data-grid tr.selected div.background-bar-text span,
+  :is(.timeline-tree-view, :host) .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
     color: HighlightText;
   }
 
-  .timeline-tree-view .data-grid .background-bar,
-  .timeline-tree-view .data-grid tr:hover td:not(.bottom-filler-td) {
+  :is(.timeline-tree-view, :host) .data-grid .background-bar,
+  :is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
     background-color: transparent;
   }
 
-  .timeline-tree-view .data-grid tr.selected .background-bar {
+  :is(.timeline-tree-view, :host) .data-grid tr.selected .background-bar {
     background-color: transparent;
     border-bottom-color: HighlightText;
   }

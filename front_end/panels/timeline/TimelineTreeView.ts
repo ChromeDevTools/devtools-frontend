@@ -506,7 +506,7 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
   private matchWholeWord: UI.Toolbar.ToolbarToggle|undefined;
   #parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
   #entityMapper: Trace.EntityMapper.EntityMapper|null = null;
-  #lastHighlightedEvent: HTMLElement|null = null;
+  #lastHighlightedNode: GridNode|null = null;
   // Compact mode is used to render the tree view in a more compact UI,
   // suitable for AI assistance widgets. It removes sidebars and toolbars.
   #compactMode = false;
@@ -768,18 +768,11 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
   }
 
   highlightEventInTree(event: Trace.Types.Events.Event|null): void {
-    // Potentially clear last highlight
-    const dataGridElem = event && this.dataGridElementForEvent(event);
-    if (!event || (dataGridElem && dataGridElem !== this.#lastHighlightedEvent)) {
-      this.#lastHighlightedEvent?.style.setProperty('background-color', '');
-    }
-
-    if (event) {
-      const rowElem = dataGridElem;
-      if (rowElem) {
-        this.#lastHighlightedEvent = rowElem;
-        this.#lastHighlightedEvent.style.backgroundColor = 'var(--sys-color-yellow-container)';
-      }
+    const gridNode = event ? this.dataGridNodeForEvent(event) : null;
+    if (gridNode !== this.#lastHighlightedNode) {
+      this.#lastHighlightedNode?.setHighlighted(false);
+      this.#lastHighlightedNode = gridNode;
+      gridNode?.setHighlighted(true);
     }
   }
 
@@ -1184,11 +1177,15 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
     return null;
   }
 
+  protected dataGridNodeForEvent(event: Trace.Types.Events.Event): GridNode|null {
+    return this.gridNodeForEvent(event);
+  }
+
   dataGridElementForEvent(event: Trace.Types.Events.Event|null): HTMLElement|null {
     if (!event) {
       return null;
     }
-    return this.gridNodeForEvent(event)?.element() ?? null;
+    return this.dataGridNodeForEvent(event)?.element() ?? null;
   }
 
   dataGridNodeForTreeNode(treeNode: Trace.Extras.TraceTree.Node): GridNode|null {

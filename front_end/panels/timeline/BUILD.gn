@@ -244,6 +244,7 @@ devtools_ui_module("unittests") {
     "../../services/tracing:bundle",
     "../../testing",
     "../../ui/comments:bundle",
+    "../../ui/components/buttons:bundle",
     "../../ui/components/render_coordinator:bundle",
     "../../ui/legacy:bundle",
     "../../ui/legacy/components/perf_ui:bundle",

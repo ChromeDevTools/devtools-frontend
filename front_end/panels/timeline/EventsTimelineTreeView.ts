@@ -13,7 +13,7 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import {Category, IsLong} from './TimelineFilters.js';
 import type {TimelineModeViewDelegate} from './TimelinePanel.js';
 import {selectionIsEvent, type TimelineSelection} from './TimelineSelection.js';
-import {TimelineTreeView} from './TimelineTreeView.js';
+import {type GridNode, TimelineTreeView} from './TimelineTreeView.js';
 import {TimelineUIUtils} from './TimelineUIUtils.js';
 
 function renderNodeDetails(input: DocumentFragment, _output: undefined, target: HTMLElement): void {
@@ -116,12 +116,9 @@ export class EventsTimelineTreeView extends TimelineTreeView {
     }
   }
 
-  override dataGridElementForEvent(event: Trace.Types.Events.Event|null): HTMLElement|null {
-    if (!event) {
-      return null;
-    }
+  protected override dataGridNodeForEvent(event: Trace.Types.Events.Event): GridNode|null {
     const node = this.#eventToTreeNode.get(event);
-    return (node && this.dataGridNodeForTreeNode(node)?.element()) ?? null;
+    return (node && this.dataGridNodeForTreeNode(node)) ?? null;
   }
 
   private onFilterChanged(): void {

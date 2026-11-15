@@ -324,6 +324,7 @@ describeWithEnvironment('AnimationTimeline', () => {
       view = new Animation.AnimationTimeline.AnimationTimeline();
       view.markAsRoot();
       renderElementIntoDOM(view);
+      await view.updateComplete;
       const button = view.contentElement.querySelector<HTMLElement>('devtools-button[title="Clear all"]');
       assert.exists(button);
       clearButton = button;
@@ -504,7 +505,7 @@ describeWithEnvironment('AnimationTimeline', () => {
       view.markAsRoot();
       renderElementIntoDOM(view);
       const onResizeStub = sinon.stub(view, 'onResize');
-      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      await view.updateComplete;
 
       const resizer = view.contentElement.querySelector('.timeline-controls-resizer');
       assert.exists(resizer);
@@ -527,9 +528,10 @@ describeWithEnvironment('AnimationTimeline', () => {
           }),
       );
       resizer.ownerDocument.dispatchEvent(new PointerEvent('pointerup'));
+      await view.updateComplete;
 
       const afterResizeWidth = view.element.style.getPropertyValue('--timeline-controls-width');
-      assert.notStrictEqual(initialWidth, afterResizeWidth);
+      assert.strictEqual(afterResizeWidth, '164px');
       sinon.assert.calledOnce(onResizeStub);
     });
   });
@@ -863,7 +865,7 @@ describeWithEnvironment('AnimationTimeline', () => {
     let waitForAnimationGroupSelectedPromise: ManualPromise;
     let waitForScheduleRedrawAfterAnimationGroupUpdated: ManualPromise;
 
-    let toolbarViewStub: ViewFunctionStub<typeof Animation.AnimationTimeline.AnimationTimeline>;
+    let viewStub: ViewFunctionStub<typeof Animation.AnimationTimeline.AnimationTimeline>;
     let domModel: SDK.DOMModel.DOMModel;
     let animationModel: SDK.AnimationModel.AnimationModel;
     let contentDocument: SDK.DOMModel.DOMDocument;
@@ -875,8 +877,12 @@ describeWithEnvironment('AnimationTimeline', () => {
       stubbedAnimationDOMNode = stubAnimationDOMNode();
       stubAnimationGroup();
 
-      toolbarViewStub = createViewFunctionStub(Animation.AnimationTimeline.AnimationTimeline);
-      view = new Animation.AnimationTimeline.AnimationTimeline(toolbarViewStub);
+      viewStub = createViewFunctionStub(Animation.AnimationTimeline.AnimationTimeline);
+      // Record the view input and still render the default view for the DOM based assertions.
+      view = new Animation.AnimationTimeline.AnimationTimeline(undefined, (input, output, target) => {
+        viewStub(input, output, target);
+        Animation.AnimationTimeline.DEFAULT_VIEW(input, output, target);
+      });
       view.markAsRoot();
       renderElementIntoDOM(view);
 
@@ -947,10 +953,10 @@ describeWithEnvironment('AnimationTimeline', () => {
       const preview = await waitFor('.animation-buffer-preview', view.element.shadowRoot!) as HTMLElement;
       preview.click();
 
-      const toolbarViewInput = await toolbarViewStub.nextInput;
+      const viewInput = await viewStub.nextInput;
 
-      assert.isTrue(toolbarViewInput.controlsEnabled);
-      assert.isFalse(toolbarViewInput.playbackControlsEnabled);
+      assert.isTrue(viewInput.controlsEnabled);
+      assert.isFalse(viewInput.playbackControlsEnabled);
     });
 
     it('enables playback controls after suspension clears a scroll driven animation', async () => {
@@ -963,20 +969,20 @@ describeWithEnvironment('AnimationTimeline', () => {
       await waitForAnimationGroupSelectedPromise.wait();
 
       allTargetsSuspended.returns(true);
-      let nextInput = toolbarViewStub.nextInput;
+      let nextInput = viewStub.nextInput;
       targetManager.dispatchEventToListeners(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED);
       let input = await nextInput;
       assert.isFalse(input.controlsEnabled);
       assert.isFalse(input.playbackControlsEnabled);
 
-      nextInput = toolbarViewStub.nextInput;
+      nextInput = viewStub.nextInput;
       animationModel.dispatchEventToListeners(SDK.AnimationModel.Events.ModelReset);
       input = await nextInput;
       assert.isFalse(input.controlsEnabled);
       assert.isFalse(input.playbackControlsEnabled);
 
       allTargetsSuspended.returns(false);
-      nextInput = toolbarViewStub.nextInput;
+      nextInput = viewStub.nextInput;
       targetManager.dispatchEventToListeners(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED);
       input = await nextInput;
       assert.isTrue(input.controlsEnabled);
@@ -1101,12 +1107,13 @@ describeWithEnvironment('AnimationTimeline', () => {
 describeWithEnvironment('AnimationTimeline', () => {
   it('shows placeholder showing that the panel is waiting for animations', async () => {
     const view = Animation.AnimationTimeline.AnimationTimeline.instance({forceNew: true});
-    const placeholder = await waitFor('.animation-timeline-buffer-hint', view.element.shadowRoot!) as HTMLElement;
-    assert.exists(placeholder);
-
     // Render into document in order to see the computed styles.
     view.markAsRoot();
     renderElementIntoDOM(view);
+    await view.updateComplete;
+
+    const placeholder = view.contentElement.querySelector('.animation-timeline-buffer-hint');
+    assert.exists(placeholder);
     assert.deepEqual(window.getComputedStyle(placeholder).display, 'flex');
 
     const emptyWidget = placeholder.firstElementChild as HTMLElement;

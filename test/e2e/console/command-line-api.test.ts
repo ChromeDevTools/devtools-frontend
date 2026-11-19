@@ -2,10 +2,18 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import {assert} from 'chai';
+
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
   checkCommandResultFunction,
+  CONSOLE_ALL_MESSAGES_SELECTOR,
+  CONSOLE_SELECTOR,
+  focusConsolePrompt,
+  getCurrentConsoleMessages,
   navigateToConsoleTab,
+  typeIntoConsole,
+  waitForConsoleMessagesToBeNonEmpty,
 } from '../helpers/console-helpers.js';
 import type {DevToolsPage} from '../shared/DevToolsPage.js';
 import type {InspectedPage} from '../shared/InspectedPage.js';
@@ -69,6 +77,46 @@ describe('The Console Tab', () => {
            await checkCommand(devToolsPage, 'getEventListeners(null);', '{}', undefined);
            await checkCommand(devToolsPage, 'getEventListeners(undefined);', '{}', undefined);
          });
+    });
+
+    describe('clear', () => {
+      it('clears the console when clear() is evaluated in the console', async ({devToolsPage, inspectedPage}) => {
+        await openConsoleOnTestPage(devToolsPage, inspectedPage);
+        await focusConsolePrompt(devToolsPage);
+
+        await inspectedPage.evaluate(() => {
+          function log() {
+            // eslint-disable-next-line no-console
+            console.log('one');
+            // eslint-disable-next-line no-console
+            console.log('two');
+            // eslint-disable-next-line no-console
+            console.log('three');
+          }
+          log();
+        });
+
+        await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 3);
+        const beforeMessages = await getCurrentConsoleMessages(devToolsPage);
+        assert.deepEqual(beforeMessages, ['one', 'two', 'three']);
+
+        await typeIntoConsole(devToolsPage, 'clear()');
+
+        await devToolsPage.waitForFunction(async () => {
+          return await devToolsPage.evaluate((messagesSelector, resultSelector) => {
+            const commandResults = document.querySelectorAll(resultSelector);
+            if (commandResults.length !== 1 || !commandResults[0]?.textContent) {
+              return false;
+            }
+            const messages = document.querySelectorAll(messagesSelector);
+            return messages.length >= 2 &&
+                Array.from(messages).every(message => (message.textContent ?? '').length > 0);
+          }, CONSOLE_ALL_MESSAGES_SELECTOR, CONSOLE_SELECTOR);
+        });
+
+        const afterMessages = await getCurrentConsoleMessages(devToolsPage);
+        assert.deepEqual(afterMessages, ['Console was cleared', 'undefined']);
+      });
     });
   });
 });

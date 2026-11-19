@@ -9,9 +9,16 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {dispatchFocusOutEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {getAxeViolations} from '../../testing/AxeHelpers.js';
+import {dispatchFocusOutEvent, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {SECURITY_ORIGIN} from '../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
+import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -557,5 +564,87 @@ describeWithEnvironment('StorageView', () => {
       assert.strictEqual(Resources.StorageView.StorageView.getStorageTypeNameForWidget('file_systems'), 'File system');
       assert.strictEqual(Resources.StorageView.StorageView.getStorageTypeNameForWidget('unknown'), 'Other');
     });
+  });
+});
+
+describe('StorageView accessibility', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  let universe: TestUniverse;
+  let target: SDK.Target.Target;
+  let view: Resources.StorageView.StorageView|null = null;
+  let connection: MockCDPConnection;
+
+  beforeEachWithTeardown(
+      () => {
+        universe = new TestUniverse();
+        setTestUniverseForWidgets(universe);
+        sinon.stub(Common.Settings.Settings, 'instance').returns(universe.settings);
+        sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(universe.targetManager);
+        connection = new MockCDPConnection();
+        target = universe.createTarget({url: SECURITY_ORIGIN, connection});
+      },
+      () => {
+        view?.detach();
+        view = null;
+        universe.dispose();
+      });
+
+  it('has no accessibility violations when displaying storage usage', async () => {
+    const securityOriginManager = target.model(SDK.SecurityOriginManager.SecurityOriginManager);
+    assert.exists(securityOriginManager);
+    securityOriginManager.setMainSecurityOrigin(SECURITY_ORIGIN, '');
+    const storageKeyManager = target.model(SDK.StorageKeyManager.StorageKeyManager);
+    assert.exists(storageKeyManager);
+    storageKeyManager.setMainStorageKey(`${SECURITY_ORIGIN}/`);
+
+    const {promise: usageLoaded, resolve: resolveUsageLoaded} = Promise.withResolvers<void>();
+    connection.setSuccessHandler('Storage.getUsageAndQuota', () => {
+      resolveUsageLoaded();
+      return {
+        usage: 1000,
+        quota: 200_000_000,
+        overrideActive: false,
+        usageBreakdown: [
+          {storageType: Protocol.Storage.StorageType.Indexeddb, usage: 1000},
+        ],
+      };
+    });
+
+    view = new Resources.StorageView.StorageView();
+    renderElementIntoDOM(view);
+    await usageLoaded;
+    await view.updateComplete;
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.isTrue(view.isShowing());
+    assert.isAbove(view.element.getBoundingClientRect().width, 0);
+    assert.isAbove(view.element.getBoundingClientRect().height, 0);
+
+    const container = view.contentElement.querySelector('.clear-storage-header');
+    assert.instanceOf(container, HTMLElement);
+    const subtitle = container.querySelector('.report-subtitle');
+    assert.instanceOf(subtitle, HTMLElement);
+    assert.strictEqual(subtitle.textContent, `${SECURITY_ORIGIN}/`);
+
+    const quotaRow = container.querySelector('.quota-usage-row');
+    assert.instanceOf(quotaRow, HTMLElement);
+    assert.strictEqual(quotaRow.textContent?.trim(), '1.0\u00A0kB used out of 200\u00A0MB storage quota');
+
+    const pieChart = container.querySelector('.usage-breakdown-row devtools-perf-piechart');
+    assert.instanceOf(pieChart, PerfUI.PieChart.PieChart);
+    assert.strictEqual(pieChart.data.total, 1000);
+    assert.deepEqual(
+        pieChart.data.slices.map(({title, value}) => ({title, value})),
+        [{title: 'IndexedDB', value: 1000}],
+    );
+
+    const clearButton = container.querySelector('#storage-view-clear-button');
+    assert.instanceOf(clearButton, HTMLElement);
+    assert.strictEqual(clearButton.textContent, 'Clear selected');
+
+    assert.deepEqual(await getAxeViolations(view.contentElement), []);
   });
 });

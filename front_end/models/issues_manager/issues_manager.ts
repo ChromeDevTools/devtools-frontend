@@ -36,6 +36,7 @@ import * as SourceFrameIssuesManager from './SourceFrameIssuesManager.js';
 import * as SRIMessageSignatureIssue from './SRIMessageSignatureIssue.js';
 import * as StylesheetLoadingIssue from './StylesheetLoadingIssue.js';
 import * as UnencodedDigestIssue from './UnencodedDigestIssue.js';
+import * as ViewportFitCoverMissingSafeAreaInsetTopIssue from './ViewportFitCoverMissingSafeAreaInsetTopIssue.js';
 import * as WebInstallIssue from './WebInstallIssue.js';
 
 export {
@@ -73,5 +74,6 @@ export {
   SRIMessageSignatureIssue,
   StylesheetLoadingIssue,
   UnencodedDigestIssue,
+  ViewportFitCoverMissingSafeAreaInsetTopIssue,
   WebInstallIssue,
 };

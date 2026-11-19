@@ -38,6 +38,7 @@ import {SourceFrameIssuesManager} from './SourceFrameIssuesManager.js';
 import {SRIMessageSignatureIssue} from './SRIMessageSignatureIssue.js';
 import {StylesheetLoadingIssue} from './StylesheetLoadingIssue.js';
 import {UnencodedDigestIssue} from './UnencodedDigestIssue.js';
+import {ViewportFitCoverMissingSafeAreaInsetTopIssue} from './ViewportFitCoverMissingSafeAreaInsetTopIssue.js';
 import {WebInstallIssue} from './WebInstallIssue.js';
 
 export {Events} from './IssuesManagerEvents.js';
@@ -165,6 +166,10 @@ const issueCodeHandlers =
           [
             Protocol.Audits.InspectorIssueCode.LazyLoadImageIssue,
             LazyLoadImageIssue.fromInspectorIssue,
+          ],
+          [
+            Protocol.Audits.InspectorIssueCode.ViewportFitCoverMissingSafeAreaInsetTopIssue,
+            ViewportFitCoverMissingSafeAreaInsetTopIssue.fromInspectorIssue,
           ],
         ]);
 

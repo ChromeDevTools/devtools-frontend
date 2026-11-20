@@ -11,10 +11,12 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {encodeSourceMap, encodeVlqList} from '../../testing/SourceMapEncoder.js';
+import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createContentProviderUISourceCode} from '../../testing/UISourceCodeHelpers.js';
 import * as ScopesCodec from '../../third_party/source-map-scopes-codec/source-map-scopes-codec.js';
 import * as Bindings from '../bindings/bindings.js';
@@ -22,6 +24,276 @@ import * as Formatter from '../formatter/formatter.js';
 import * as SourceMapScopes from '../source_map_scopes/source_map_scopes.js';
 
 const {urlString} = Platform.DevToolsPath;
+
+describe('NamesResolver resolve-identifiers fixture', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  const JS_URL = urlString`http://example.com/resources/resolve-identifiers.js`;
+  const TS_URL = urlString`http://example.com/resources/resolve-identifiers.ts`;
+  const SOURCE_MAP_URL = urlString`http://example.com/resources/resolve-identifiers.js.map`;
+  const SCRIPT_ID = '9' as Protocol.Runtime.ScriptId;
+  const LOCAL_SCOPE_OBJECT_ID = 'local-scope' as Protocol.Runtime.RemoteObjectId;
+  const GLOBAL_SCOPE_OBJECT_ID = 'global-scope' as Protocol.Runtime.RemoteObjectId;
+  const THIS_OBJECT_ID = 'this-window' as Protocol.Runtime.RemoteObjectId;
+
+  const JS_SOURCE = [
+    'function testFunction() {',
+    '    var pos = 10;',
+    '    for (var pos_1 = 0; pos_1 < 1; pos_1++) {',
+    '        console.log(pos_1);',
+    '        debugger;',
+    '    }',
+    '}',
+    '//# sourceMappingURL=resolve-identifiers.js.map',
+    '',
+  ].join('\n');
+
+  const TS_SOURCE = [
+    'function testFunction() {',
+    '    let pos = 10;',
+    '    for (let pos = 0; pos < 1; pos++) {',
+    '        console.log(pos);',
+    '        debugger;',
+    '    }',
+    '}',
+    '',
+  ].join('\n');
+
+  const SOURCE_MAP_CONTENT = JSON.stringify({
+    version: 3,
+    file: 'resolve-identifiers.js',
+    sourceRoot: '',
+    sources: ['resolve-identifiers.ts'],
+    names: [],
+    mappings: [
+      'AAAA',
+      'IACI,IAAI,GAAG,GAAG,EAAE,CAAC',
+      'IACb,GAAG,CAAC,CAAC,IAAI,KAAG,GAAG,CAAC,EAAE,KAAG,GAAG,CAAC,EAAE,KAAG,EAAE,EAAE,CAAC',
+      'QAC/B,OAAO,CAAC,GAAG,CAAC,KAAG,CAAC,CAAC',
+      'QACjB,QAAQ,CAAC',
+      'IACb,CAAC',
+      'AACL,CAAC',
+    ].join(';'),
+  });
+
+  let universe: TestUniverse;
+
+  beforeEach(() => {
+    universe = new TestUniverse({
+      pageResourceLoaderOptions: {
+        loadOverride: async (url: string) => {
+          if (url === SOURCE_MAP_URL) {
+            return {
+              success: true,
+              content: SOURCE_MAP_CONTENT,
+              errorDescription: {message: '', statusCode: 200},
+            };
+          }
+          if (url === TS_URL) {
+            return {
+              success: true,
+              content: TS_SOURCE,
+              errorDescription: {message: '', statusCode: 200},
+            };
+          }
+          return {
+            success: false,
+            content: '',
+            errorDescription: {message: 'Not found', statusCode: 404},
+          };
+        },
+      },
+    });
+    void universe.pageResourceLoader;
+    void universe.debuggerWorkspaceBinding;
+  });
+
+  afterEach(() => {
+    universe.dispose();
+    Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
+  });
+
+  it('resolves shadowed let -> var identifiers and preserves local/global scope chain metadata', async () => {
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler('Debugger.enable', () => ({
+                                                      debuggerId: 'debugger-1' as Protocol.Runtime.UniqueDebuggerId,
+                                                    }));
+    connection.setSuccessHandler('Debugger.getScriptSource', ({scriptId}) => ({
+                                                               scriptSource: scriptId === SCRIPT_ID ? JS_SOURCE : '',
+                                                             }));
+    connection.setSuccessHandler('Runtime.getProperties', ({objectId}) => {
+      if (objectId === LOCAL_SCOPE_OBJECT_ID) {
+        return {
+          result: [
+            {
+              name: 'pos',
+              value: {type: Protocol.Runtime.RemoteObjectType.Number, value: 10, description: '10'},
+              writable: true,
+              configurable: true,
+              enumerable: true,
+              isOwn: true,
+            },
+            {
+              name: 'pos_1',
+              value: {type: Protocol.Runtime.RemoteObjectType.Number, value: 0, description: '0'},
+              writable: true,
+              configurable: true,
+              enumerable: true,
+              isOwn: true,
+            },
+          ],
+        };
+      }
+      return {result: []};
+    });
+
+    const target = universe.createTarget({connection});
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.isNotNull(debuggerModel);
+
+    const sourceMapAttachedPromise =
+        debuggerModel.sourceMapManager().once(SDK.SourceMapManager.Events.SourceMapAttached);
+    connection.dispatchEvent(
+        'Debugger.scriptParsed',
+        {
+          scriptId: SCRIPT_ID,
+          url: JS_URL,
+          startLine: 0,
+          startColumn: 0,
+          endLine: 8,
+          endColumn: 0,
+          executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+          hash: 'test-hash',
+          buildId: '',
+          sourceMapURL: 'resolve-identifiers.js.map',
+          hasSourceURL: false,
+          length: JS_SOURCE.length,
+        },
+        target.sessionId,
+    );
+    const {sourceMap} = await sourceMapAttachedPromise;
+    assert.strictEqual(sourceMap.url(), SOURCE_MAP_URL);
+    assert.isNotNull(universe.workspace.uiSourceCodeForURL(TS_URL));
+
+    const pausedPromise = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+    connection.dispatchEvent(
+        'Debugger.paused',
+        {
+          callFrames: [{
+            callFrameId: 'call-frame-0' as Protocol.Debugger.CallFrameId,
+            functionName: 'testFunction',
+            functionLocation: {scriptId: SCRIPT_ID, lineNumber: 0, columnNumber: 21},
+            location: {scriptId: SCRIPT_ID, lineNumber: 4, columnNumber: 8},
+            url: JS_URL,
+            scopeChain: [
+              {
+                type: Protocol.Debugger.ScopeType.Local,
+                object: {
+                  type: Protocol.Runtime.RemoteObjectType.Object,
+                  className: 'Object',
+                  description: 'Object',
+                  objectId: LOCAL_SCOPE_OBJECT_ID,
+                },
+                name: 'testFunction',
+                startLocation: {scriptId: SCRIPT_ID, lineNumber: 0, columnNumber: 21},
+                endLocation: {scriptId: SCRIPT_ID, lineNumber: 6, columnNumber: 1},
+              },
+              {
+                type: Protocol.Debugger.ScopeType.Global,
+                object: {
+                  type: Protocol.Runtime.RemoteObjectType.Object,
+                  className: 'Window',
+                  description: 'Window',
+                  objectId: GLOBAL_SCOPE_OBJECT_ID,
+                },
+              },
+            ],
+            this: {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              className: 'Window',
+              description: 'Window',
+              objectId: THIS_OBJECT_ID,
+            },
+            canBeRestarted: true,
+          }],
+          reason: Protocol.Debugger.PausedEventReason.Other,
+        },
+        target.sessionId,
+    );
+    await pausedPromise;
+    const callFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+    assert.exists(callFrame);
+
+    const previousScopeResolvedForTest = SourceMapScopes.NamesResolver.getScopeResolvedForTest();
+    const {promise: scopeResolvedPromise, resolve: resolveScopeForTest} = Promise.withResolvers<void>();
+    let scopeResolvedCount = 0;
+    SourceMapScopes.NamesResolver.setScopeResolvedForTest(() => {
+      scopeResolvedCount++;
+      resolveScopeForTest();
+    });
+
+    try {
+      const resolvedScopeChain =
+          await SourceMapScopes.NamesResolver.resolveScopeChain(callFrame, universe.debuggerWorkspaceBinding);
+      assert.lengthOf(resolvedScopeChain, 2);
+
+      const [localScope, globalScope] = resolvedScopeChain;
+      assert.strictEqual(localScope.type(), Protocol.Debugger.ScopeType.Local);
+      assert.strictEqual(localScope.typeName(), 'Local');
+      assert.strictEqual(localScope.name(), 'testFunction');
+      assert.strictEqual(localScope.description(), '');
+      assert.isUndefined(localScope.icon());
+      assert.strictEqual(localScope.range()?.start.lineNumber, 0);
+      assert.strictEqual(localScope.range()?.start.columnNumber, 21);
+      assert.strictEqual(localScope.range()?.end.lineNumber, 6);
+      assert.strictEqual(localScope.range()?.end.columnNumber, 1);
+
+      const localExtraProperties = localScope.extraProperties();
+      assert.lengthOf(localExtraProperties, 1);
+      assert.strictEqual(localExtraProperties[0].name, 'this');
+      assert.strictEqual(localExtraProperties[0].value?.description, 'Window');
+      assert.strictEqual(localExtraProperties[0].value?.objectId, THIS_OBJECT_ID);
+
+      const localScopeObject = localScope.object();
+      assert.strictEqual(localScopeObject.objectId, LOCAL_SCOPE_OBJECT_ID);
+      assert.isUndefined(localScopeObject.subtype);
+      assert.strictEqual(localScopeObject.arrayLength(), 0);
+
+      const propertiesWithoutPreview = await localScopeObject.getAllProperties(false, false);
+      const propertiesWithPreview = await localScopeObject.getAllProperties(false, true);
+      await scopeResolvedPromise;
+      assert.strictEqual(scopeResolvedCount, 1);
+
+      assert.deepEqual(
+          propertiesWithoutPreview.properties?.map(p => ({name: p.name, value: p.value?.value})) ?? [],
+          [
+            {name: 'pos', value: 10},
+            {name: 'pos', value: 0},
+          ],
+      );
+      assert.deepEqual(
+          propertiesWithPreview.properties?.map(p => ({name: p.name, value: p.value?.value})) ?? [],
+          [
+            {name: 'pos', value: 10},
+            {name: 'pos', value: 0},
+          ],
+      );
+
+      assert.strictEqual(globalScope.type(), Protocol.Debugger.ScopeType.Global);
+      assert.strictEqual(globalScope.typeName(), 'Global');
+      assert.strictEqual(globalScope.description(), 'Window');
+      assert.isNull(globalScope.range());
+      assert.deepEqual(globalScope.extraProperties(), []);
+      const globalScopeObject = globalScope.object();
+      assert.strictEqual(globalScopeObject.objectId, GLOBAL_SCOPE_OBJECT_ID);
+      assert.strictEqual(globalScopeObject.description, 'Window');
+    } finally {
+      SourceMapScopes.NamesResolver.setScopeResolvedForTest(previousScopeResolvedForTest);
+    }
+  });
+});
 
 describe('NameResolver', () => {
   setupLocaleHooks();

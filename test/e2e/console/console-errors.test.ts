@@ -6,9 +6,11 @@ import {assert} from 'chai';
 
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
+  focusConsolePrompt,
   getStructuredConsoleMessages,
   navigateToConsoleTab,
   showVerboseMessages,
+  STACK_PREVIEW_CONTAINER,
   waitForConsoleMessagesToBeNonEmpty,
 } from '../helpers/console-helpers.js';
 import {
@@ -165,5 +167,66 @@ performActions @ resource-errors.html:8
     for (let i = 1; i < lines.length; i++) {
       assert.notInclude(lines[i], '(at buggy-script.js:1:36)');
     }
+  });
+
+  it('reports exception object and stack trace when evaluating in console', async ({devToolsPage}) => {
+    await navigateToConsoleTab(devToolsPage);
+    await focusConsolePrompt(devToolsPage);
+
+    const expression = [
+      '        function foo()',
+      '        {',
+      '            throw {a:239};',
+      '        }',
+      '        function boo()',
+      '        {',
+      '            foo();',
+      '        }',
+      '        boo();',
+    ].join('\n');
+
+    await devToolsPage.pasteText(expression);
+    await devToolsPage.waitForFunction(async () => {
+      const prompt = await devToolsPage.waitFor('[aria-label="Console prompt"]');
+      return await prompt.evaluate(el => Boolean(el.textContent?.includes('boo();')));
+    });
+    await devToolsPage.pressKey('Enter');
+
+    await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 1);
+    const commandText =
+        await (await devToolsPage.waitFor('.console-user-command .source-code')).evaluate(el => el.textContent);
+    assert.strictEqual(commandText, expression);
+
+    const messages = await getStructuredConsoleMessages(devToolsPage);
+    assert.lengthOf(messages, 2);
+    assert.isTrue(messages[1].wrapperClasses.includes('console-error-level'));
+    assert.strictEqual(messages[1].message, 'Uncaught {a: 239}');
+
+    const vmIdMatch = messages[1].source?.match(/^(VM\d+):3$/);
+    assert.exists(vmIdMatch, `Expected VM<id>:3 source anchor, got: ${messages[1].source}`);
+    const vmId = vmIdMatch[1];
+
+    const stackToggle = await devToolsPage.waitFor('.console-message-stack-trace-wrapper > [aria-expanded="false"]');
+    await stackToggle.click();
+    await devToolsPage.waitFor('.console-message-stack-trace-wrapper > [aria-expanded="true"]');
+    const stackHost = await devToolsPage.waitFor(
+        `.console-message-stack-trace-wrapper > :not(.hidden-stack-trace) ${STACK_PREVIEW_CONTAINER}`);
+
+    const stackTraceRows = await devToolsPage.waitForFunction(async () => {
+      const rows = await devToolsPage.evaluate(host => {
+        const table = host.shadowRoot?.querySelector('table.stack-preview-container');
+        if (!table) {
+          return [];
+        }
+        return Array.from(table.querySelectorAll('tbody tr'))
+            .map(node => ({text: node.textContent, visible: node.checkVisibility()}));
+      }, stackHost);
+      return rows.length > 0 && rows.every(row => row.visible) ? rows : undefined;
+    });
+    assert.deepEqual(stackTraceRows, [
+      {text: `\nfoo @ ${vmId}:3`, visible: true},
+      {text: `\nboo @ ${vmId}:7`, visible: true},
+      {text: `\n(anonymous) @ ${vmId}:9`, visible: true},
+    ]);
   });
 });

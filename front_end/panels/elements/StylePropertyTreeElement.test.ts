@@ -5476,4 +5476,35 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
          sinon.assert.callOrder(setActivePropertySpy, setEditingStyleSpy);
        });
   });
+
+  describe('GridTemplateRenderer', () => {
+    it('line-wraps multi-row grid-template-areas and omits the space after the colon', async () => {
+      const stylePropertyTreeElement = getTreeElement('grid-template-areas', '"a a" "b b"');
+      stylePropertyTreeElement.treeOutline = new LegacyUI.TreeOutline.TreeOutline();
+      const valueElement = await updateTitle(stylePropertyTreeElement);
+
+      const separator = stylePropertyTreeElement.listItemElement.querySelector('.styles-name-value-separator');
+      assert.exists(separator);
+      assert.strictEqual(separator.textContent, ':');
+
+      const lineBreaks = valueElement.querySelectorAll('br');
+      assert.lengthOf(lineBreaks, 2);
+
+      const indent =
+          Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get();
+      assert.strictEqual(valueElement.textContent, `${indent.repeat(2)}"a a"${indent.repeat(2)}"b b"`);
+    });
+
+    it('keeps single-row grid-template-areas inline with a space after the colon', async () => {
+      const stylePropertyTreeElement = getTreeElement('grid-template-areas', '"a a"');
+      stylePropertyTreeElement.treeOutline = new LegacyUI.TreeOutline.TreeOutline();
+      const valueElement = await updateTitle(stylePropertyTreeElement);
+
+      const separator = stylePropertyTreeElement.listItemElement.querySelector('.styles-name-value-separator');
+      assert.exists(separator);
+      assert.strictEqual(separator.textContent, ': ');
+      assert.lengthOf(valueElement.querySelectorAll('br'), 0);
+      assert.strictEqual(valueElement.textContent, '"a a"');
+    });
+  });
 });

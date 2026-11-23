@@ -1804,14 +1804,10 @@ export class GridTemplateRenderer extends GridTemplateRendererBase {
     }
 
     const indent = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get();
-    return html`
-      ${match.lines.map(line => {
+    return html`${match.lines.map(line => {
       const lines = Renderer.render(line, context);
-      return html`
-        <span class='styles-clipboard-only'>${indent.repeat(2)}</span>
-        ${lines}`;
-    })}
-    `;
+      return html`<br><span class="styles-clipboard-only">${indent.repeat(2)}</span>${lines}`;
+    })}`;
   }
 }
 
@@ -2978,8 +2974,7 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement impleme
 
       this.listItemElement.classList.toggle('inactive', !this.property.activeInStyle());
       this.listItemElement.appendChild(this.nameElement);
-      const lineBreakValue = this.valueElement.firstElementChild?.tagName === 'BR';
-      this.listItemElement.createChild('span', 'styles-name-value-separator').textContent = lineBreakValue ? ':' : ': ';
+      this.listItemElement.createChild('span', 'styles-name-value-separator').textContent = ': ';
       this.listItemElement.appendChild(this.valueElement);
       this.listItemElement.createChild('span', 'styles-semicolon').textContent = ';';
 
@@ -3165,7 +3160,9 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement impleme
     }
 
     if (this.valueElement) {
-      const lineBreakValue = this.valueElement.firstElementChild?.tagName === 'BR';
+      const rootMatch = matchedResult?.getMatch(matchedResult.ast.tree);
+      const lineBreakValue =
+          rootMatch instanceof SDK.CSSPropertyParserMatchers.GridTemplateMatch && rootMatch.lines.length > 1;
       const separator = lineBreakValue ? ':' : ': ';
       this.listItemElement.createChild('span', 'styles-name-value-separator').textContent = separator;
       if (this.expandElement) {

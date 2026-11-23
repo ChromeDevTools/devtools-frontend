@@ -41,6 +41,8 @@ Chrome DevTools is a privileged web app running in a sandboxed renderer process,
 
 ### S3 (Low)
 * Exploits requiring a malicious, highly-privileged Chrome Extension to interact with DevTools APIs, including bypassing extension host policy.
+  * **Clarification (2026-11):** Per Chromium's [Severity Guidelines](https://chromium.googlesource.com/chromium/src/+/main/docs/security/severity-guidelines.md#TOC-Low-severity), this includes extensions holding the `debugger` permission (`chrome.debugger`) as well as `chrome.devtools.*` extensions.
+* Vulnerabilities that assume an already-established untrusted CDP session (rather than an untrusted web page attacking an open DevTools window with standard user interaction), per Chromium's [Severity Guidelines](https://chromium.googlesource.com/chromium/src/+/main/docs/security/severity-guidelines.md#TOC-Low-severity).
 * Spoofing links in DevTools that navigate to restricted internal URLs (e.g., `chrome://`).
 * Vulnerabilities requiring specific command-line arguments, third-party tools, or loading tampered local files.
 * Other exploits in features which are marked as experimental, but enabled by default.
@@ -66,3 +68,7 @@ Chrome DevTools is a privileged web app running in a sandboxed renderer process,
 * Passing a recording to a Recorder extension does not grant new access to the sites mentioned in the recording via DevTools or Chrome. DevTools disables Recorder extensions when an extension has a `runtime_blocked_hosts` policy, but it does not track origin provenance for recordings.
 * Persisted converter preferences (such as the preferred copy format) can automatically pass recordings to a registered Recorder extension when viewing code or copying. DevTools does not require selecting the extension for each recording.
 * Recordings can contain URLs, selectors, keystrokes, and cleartext form values captured on or referencing origins an extension cannot inspect. Examples include `chrome://`, the Chrome Web Store, other `chrome-extension://` pages, and `file://` without file access. Passing these recordings to a Recorder extension is intended behavior and outside our threat model.
+
+## Further Documentation
+* [Security for Agents](https://chromium.googlesource.com/chromium/src/+/main/docs/security/security-for-agents.md): Canonical Chromium guide on process boundaries, bug classification, reproduction requirements, and universal non-bugs.
+* [Chrome Browser DevTools Host Bindings Security Policy](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/devtools/SECURITY.md): Browser-process security contract for `DevToolsUIBindings` and host-to-frontend boundaries.

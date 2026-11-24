@@ -204,10 +204,6 @@ export class CSSValueTraceView extends UI.Widget.VBox {
         (this.#evaluations.length === 1 || this.#evaluations.length === 2)) {
       const autofocusTracing =
           new TracingContext(this.#highlighting, expandPercentagesInShorthands, shorthandPositionOffset, matchedResult);
-      for (let step = 0; step < firstSuccessfulEvalStep; step++) {
-        autofocusTracing.nextEvaluation();
-      }
-      autofocusTracing.enableAutofocusOnFirstMatch();
       const context = new RenderingContext(
           matchedResult.ast,
           property,
@@ -217,6 +213,13 @@ export class CSSValueTraceView extends UI.Widget.VBox {
           autofocusTracing,
           signal,
       );
+      for (let step = 0; step + 1 < firstSuccessfulEvalStep; step++) {
+        autofocusTracing.nextEvaluation();
+        // Rendering advances `#hasMoreEvaluations` so the next `nextEvaluation()` call can proceed.
+        Renderer.render(matchedResult.ast.tree, context);
+      }
+      autofocusTracing.nextEvaluation();
+      autofocusTracing.enableAutofocusOnFirstMatch();
       this.#evaluations[0] = Renderer.render(matchedResult.ast.tree, context);
       await autofocusTracing.runAsyncEvaluations();
     }

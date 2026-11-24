@@ -295,6 +295,16 @@ describeWithEnvironment('CSSValueTraceView', () => {
     ]);
   });
 
+  it('shows evaluations when the first evaluation step fails', async () => {
+    const {matchedStyles, stylesPane} = await setUpStyles(connection);
+    const {property, treeElement} = await getTreeElement(matchedStyles, stylesPane, 'color', 'hsl(0, 100%, 50%)');
+    const input = await showTrace(property, matchedStyles, treeElement);
+    const substitutions = getLineText(input.substitutions);
+    const evaluations = getLineText(input.evaluations);
+    assert.deepEqual(substitutions, []);
+    assert.deepEqual(evaluations, ['#ff0000']);
+  });
+
   it('hides trace lines that contained no successful evaluations', async () => {
     const {matchedStyles, stylesPane} = await setUpStyles(connection);
     const {property, treeElement} =

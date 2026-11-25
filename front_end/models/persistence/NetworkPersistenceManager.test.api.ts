@@ -17,13 +17,34 @@ const {urlString} = Platform.DevToolsPath;
 
 class OverridePlatformFileSystem extends Persistence.PlatformFileSystem.PlatformFileSystem {
   readonly #files: Map<Platform.DevToolsPath.EncodedPathString, string>;
+  readonly #createdFiles: string[];
 
   constructor(
       path: Platform.DevToolsPath.UrlString,
       files: Map<Platform.DevToolsPath.EncodedPathString, string>,
+      createdFiles: string[] = [],
   ) {
     super(path, Persistence.PlatformFileSystem.PlatformFileSystemType.OVERRIDES, false);
     this.#files = files;
+    this.#createdFiles = createdFiles;
+  }
+
+  override async createFile(
+      path: Platform.DevToolsPath.EncodedPathString,
+      name: Platform.DevToolsPath.RawPathString|null,
+      ): Promise<Platform.DevToolsPath.EncodedPathString|null> {
+    const fileName = name || ('NewFile' as Platform.DevToolsPath.RawPathString);
+    this.#createdFiles.push(`${path}/${fileName}`);
+    const decodedPath = Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path);
+    const fullRawPath = Common.ParsedURL.ParsedURL.concatenate(decodedPath, '/', fileName);
+    const encodedFilePath = Common.ParsedURL.ParsedURL.rawPathToEncodedPathString(fullRawPath);
+    this.#files.set(encodedFilePath, '');
+    return encodedFilePath;
+  }
+
+  override setFileContent(path: Platform.DevToolsPath.EncodedPathString, content: string, _isBase64: boolean): void {
+    const normalizedPath = (path.startsWith('/') ? path.slice(1) : path) as Platform.DevToolsPath.EncodedPathString;
+    this.#files.set(normalizedPath, content);
   }
 
   override initialFilePaths(): Platform.DevToolsPath.EncodedPathString[] {
@@ -134,4 +155,120 @@ describe('NetworkPersistenceManager API Test', () => {
           }
         });
   }
+
+  it('saves overridden files without hash in filename on Linux and Windows', async ({inspectedPage, universe}) => {
+    const {workspace, isolatedFileSystemManager, settings} = universe;
+    void universe.fileSystemWorkspaceBinding;
+    const networkPersistenceManager = universe.networkPersistenceManager;
+
+    const createdFiles: string[] = [];
+    const fileSystemPath = urlString`file:///tmp`;
+    const fileSystem = new OverridePlatformFileSystem(fileSystemPath, new Map(), createdFiles);
+
+    const projectChangedPromise =
+        networkPersistenceManager.once(Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED);
+    isolatedFileSystemManager.addPlatformFileSystem(fileSystemPath, fileSystem);
+    await projectChangedPromise;
+
+    const overridesUpdatedPromise =
+        networkPersistenceManager.once(Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED);
+    const enabledSetting = settings.resolve(
+        Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor,
+    );
+    enabledSetting.set(true);
+    await overridesUpdatedPromise;
+    assert.isTrue(networkPersistenceManager.active());
+
+    await inspectedPage.goToResource('empty.html');
+    await inspectedPage.evaluate(() => {
+      const iframe = document.createElement('iframe');
+      iframe.id = 'test-iframe';
+      iframe.src = 'data:,';
+      document.body.appendChild(iframe);
+    });
+
+    const overridesPrefix = `${inspectedPage.domain()}/devtools/overrides/`;
+    async function testUrl(url: string): Promise<void> {
+      let listener: ((event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>) => void)|null =
+          null;
+      try {
+        const uiSourceCodePromise = new Promise<Workspace.UISourceCode.UISourceCode>(resolve => {
+          listener = event => {
+            const candidate = event.data;
+            if (candidate.project().type() === Workspace.Workspace.projectTypes.Network &&
+                candidate.url().startsWith(overridesPrefix)) {
+              resolve(candidate);
+            }
+          };
+          workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, listener);
+        });
+        await inspectedPage.evaluate(iframeUrl => {
+          const iframe = document.getElementById('test-iframe') as HTMLIFrameElement;
+          iframe.src = iframeUrl;
+        }, url);
+        const uiSourceCode = await uiSourceCodePromise;
+        await networkPersistenceManager.saveUISourceCodeForOverrides(uiSourceCode);
+      } finally {
+        if (listener) {
+          workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, listener);
+        }
+      }
+    }
+
+    const urlPaths = [
+      'bar.js',
+      'a space/bar.js',
+      'bar.js?#hello',
+      'bar.js?params',
+      'bar.js?params&and=more&pa&ra?ms',
+      'bar2.js?params&and=more&pa&ra?ms#hello?with&params',
+      'no-extension',
+      'foo&with%20some*bad%5EC!h%7Ba...r,acter%%s/file&with?s%20t^rang@e~character%27S',
+      '',
+    ];
+
+    const host = new URL(inspectedPage.domain()).host;
+    assert.include(host, ':');
+    const winHost = host.replace(':', '%253A');
+
+    const originalPlatform = Host.Platform.platform();
+    try {
+      Host.Platform.setPlatformForTests('linux');
+      for (const urlPath of urlPaths) {
+        await testUrl(`${inspectedPage.domain()}/devtools/overrides/resources/${urlPath}`);
+      }
+
+      Host.Platform.setPlatformForTests('windows');
+      for (const urlPath of urlPaths) {
+        await testUrl(`${inspectedPage.domain()}/devtools/overrides/windows/${urlPath}`);
+      }
+    } finally {
+      Host.Platform.setPlatformForTests(originalPlatform);
+    }
+
+    assert.deepEqual(createdFiles, [
+      `${host}/devtools/overrides/resources/bar.js`,
+      `${host}/devtools/overrides/resources/a%252520space/bar.js`,
+      `${host}/devtools/overrides/resources/bar.js?`,
+      `${host}/devtools/overrides/resources/bar.js?params`,
+      `${host}/devtools/overrides/resources/bar.js?params&and=more&pa&ra?ms`,
+      `${host}/devtools/overrides/resources/bar2.js?params&and=more&pa&ra?ms`,
+      `${host}/devtools/overrides/resources/no-extension`,
+      `${host}/devtools/overrides/resources/` +
+          'foo&with%252520some%252Abad%25255EC!h%25257Ba...r,acter%2525%2525s/' +
+          'file&with?s%2520t%5Erang@e~character%2527S',
+      `${host}/devtools/overrides/resources/index.html`,
+      `${winHost}/devtools/overrides/windows/bar.js`,
+      `${winHost}/devtools/overrides/windows/a%252520space/bar.js`,
+      `${winHost}/devtools/overrides/windows/bar.js%3F`,
+      `${winHost}/devtools/overrides/windows/bar.js%3Fparams`,
+      `${winHost}/devtools/overrides/windows/bar.js%3Fparams&and=more&pa&ra%3Fms`,
+      `${winHost}/devtools/overrides/windows/bar2.js%3Fparams&and=more&pa&ra%3Fms`,
+      `${winHost}/devtools/overrides/windows/no-extension`,
+      `${winHost}/devtools/overrides/windows/` +
+          'foo&with%252520some%252Abad%25255EC!h%25257Ba...r,acter%2525%2525s/' +
+          'file&with%3Fs%2520t%5Erang@e~character%2527S',
+      `${winHost}/devtools/overrides/windows/index.html`,
+    ]);
+  });
 });

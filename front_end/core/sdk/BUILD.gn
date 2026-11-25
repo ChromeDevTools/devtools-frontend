@@ -278,6 +278,7 @@ devtools_foundation_module("foundation_unittests") {
 devtools_api_test_module("api_tests") {
   sources = [
     "CSSModel.test.api.ts",
+    "ConsoleModel.test.api.ts",
     "DOMModel.test.api.ts",
     "DebuggerModel.test.api.ts",
     "HeapProfilerModel.test.api.ts",
@@ -291,6 +292,7 @@ devtools_api_test_module("api_tests") {
     ":bundle",
     "../../../test/api",
     "../../generated",
+    "../../models/bindings:bundle",
     "../../testing",
     "../common:bundle",
     "../text_utils:bundle",

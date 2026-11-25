@@ -14,6 +14,8 @@ import type {Chrome} from '../../../extension-api/ExtensionAPI.js';
 import {expectError} from '../../conductor/events.js';
 import {describe, it} from '../conductor/mocha-interface.js';
 import {loadExtension} from '../helpers/extension-helpers.js';
+import type {DevToolsPage} from '../shared/DevToolsPage.js';
+import type {InspectedPage} from '../shared/InspectedPage.js';
 
 interface EvalResult {
   value: unknown;
@@ -27,11 +29,51 @@ interface EvalResult {
   };
 }
 
-async function evalInInspectedWindow(extension: puppeteer.Frame, expression: string): Promise<EvalResult> {
-  return await extension.evaluate(
-      expr => new Promise<EvalResult>(resolve => window.chrome.devtools.inspectedWindow.eval(
-                                          expr, (value, exceptionInfo) => resolve({value, exceptionInfo}))),
-      expression);
+interface EvalOptions {
+  scriptExecutionContext?: string;
+  frameURL?: string;
+  useContentScriptContext?: boolean;
+}
+
+async function evalInInspectedWindow(extension: puppeteer.Frame, expression: string,
+                                     options?: EvalOptions): Promise<EvalResult> {
+  return await extension.evaluate((expr, evalOptions) => new Promise<EvalResult>(resolve => {
+                                    if (evalOptions) {
+                                      window.chrome.devtools.inspectedWindow.eval(
+                                          expr, evalOptions, (value, exceptionInfo) => resolve({value, exceptionInfo}));
+                                    } else {
+                                      window.chrome.devtools.inspectedWindow.eval(
+                                          expr, (value, exceptionInfo) => resolve({value, exceptionInfo}));
+                                    }
+                                  }),
+                                  expression, options);
+}
+
+async function setupIFrameAndExtension(
+    devToolsPage: DevToolsPage, inspectedPage: InspectedPage): Promise<{extension: puppeteer.Frame, frameUrl: string}> {
+  await inspectedPage.goToResource('empty.html');
+  const frameUrl = `${inspectedPage.getResourcesPath()}/pages/hello-world.html`;
+  await inspectedPage.evaluate(url => {
+    const iframe = document.createElement('iframe');
+    const loaded = new Promise<void>(resolve => {
+      iframe.onload = () => resolve();
+    });
+    iframe.src = url;
+    // eslint-disable-next-line @devtools/no-document-body-mutation
+    document.body.appendChild(iframe);
+    return loaded;
+  }, frameUrl);
+  const extension = await loadExtension(devToolsPage, inspectedPage, 'TestExtension', undefined, undefined);
+  await devToolsPage.waitForFunction(async () => {
+    return await extension.evaluate(expectedUrl => {
+      return new Promise<boolean>(resolve => {
+        window.chrome.devtools.inspectedWindow.getResources(resources => {
+          resolve(resources.some(resource => resource.url === expectedUrl));
+        });
+      });
+    }, frameUrl);
+  });
+  return {extension, frameUrl};
 }
 
 describe('Extension inspectedWindow.eval', () => {
@@ -99,4 +141,34 @@ describe('Extension inspectedWindow.eval', () => {
       value: 'testExceptionString',
     });
   });
+
+  it('evaluates an expression in an iframe specified by frameURL', async ({devToolsPage, inspectedPage}) => {
+    const {extension, frameUrl} = await setupIFrameAndExtension(devToolsPage, inspectedPage);
+
+    const result = await evalInInspectedWindow(extension, 'window.location.pathname', {frameURL: frameUrl});
+
+    assert.strictEqual(result.value, '/test/e2e/resources/pages/hello-world.html');
+    assert.isUndefined(result.exceptionInfo);
+  });
+
+  it('reports an error when scriptExecutionContext is not found in the iframe',
+     async ({devToolsPage, inspectedPage}) => {
+       const extensionError = expectError('Extension server error: Object not found: bogus');
+       const {extension, frameUrl} = await setupIFrameAndExtension(devToolsPage, inspectedPage);
+
+       const result = await evalInInspectedWindow(
+           extension,
+           'window.location.pathname',
+           {frameURL: frameUrl, scriptExecutionContext: 'bogus'},
+       );
+
+       await devToolsPage.waitForFunction(async () => Boolean(extensionError.caught));
+       assert.isUndefined(result.value);
+       assert.deepEqual(result.exceptionInfo, {
+         code: 'E_NOTFOUND',
+         description: 'Object not found: %s',
+         details: ['bogus'],
+         isError: true,
+       });
+     });
 });

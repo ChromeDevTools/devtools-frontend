@@ -141,7 +141,7 @@ export class TestUniverse implements Foundation.Universe.Universe {
     ],
     [
       CrUXManager.CrUXManager,
-      () => new CrUXManager.CrUXManager(this.targetManager, this.settings),
+      () => new CrUXManager.CrUXManager(this.targetManager, this.settings, this.deviceModeModel),
     ],
     [
       DevToolsState.StateManager.StateManager,

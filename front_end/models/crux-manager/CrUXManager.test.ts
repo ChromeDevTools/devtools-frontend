@@ -357,8 +357,6 @@ describe('CrUXManager', () => {
       target.setInspectedURL(urlString`https://example.com/inspected`);
       resourceTreeModel =
           target.model(SDK.ResourceTreeModel.ResourceTreeModel) as SDK.ResourceTreeModel.ResourceTreeModel;
-      // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      EmulationModel.DeviceModeModel.DeviceModeModel.instance({forceNew: true});
 
       getFieldDataMock = sinon.stub(cruxManager, 'getFieldDataForPage');
       getFieldDataMock.resolves({
@@ -382,11 +380,13 @@ describe('CrUXManager', () => {
     it('should use main document URL if available', async () => {
       resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.FrameNavigated, {
         url: 'https://example.com/main/',
+        isMainFrame: () => true,
         isPrimaryFrame: () => true,
         isOutermostFrame: () => true,
       } as SDK.ResourceTreeModel.ResourceTreeFrame);
       resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.FrameNavigated, {
         url: 'https://example.com/frame/',
+        isMainFrame: () => false,
         isPrimaryFrame: () => false,
         isOutermostFrame: () => false,
       } as SDK.ResourceTreeModel.ResourceTreeFrame);
@@ -519,12 +519,9 @@ describe('CrUXManager', () => {
       await cruxManager.refresh();
       assert.strictEqual(cruxManager.getSelectedDeviceScope(), 'DESKTOP');
 
-      // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      for (const device of EmulationModel.EmulatedDevices.EmulatedDevicesList.instance().standard()) {
+      for (const device of universe.emulatedDevicesList.standard()) {
         if (device.title === 'Moto G Power') {
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-          EmulationModel.DeviceModeModel.DeviceModeModel.instance().emulate(
-              EmulationModel.DeviceModeModel.Type.Device, device, device.modes[0], 1);
+          universe.deviceModeModel.emulate(EmulationModel.DeviceModeModel.Type.Device, device, device.modes[0], 1);
         }
       }
 
@@ -596,6 +593,7 @@ describe('CrUXManager', () => {
 
       resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.FrameNavigated, {
         url: 'https://example.com/main/',
+        isMainFrame: () => true,
         isPrimaryFrame: () => true,
         isOutermostFrame: () => true,
       } as SDK.ResourceTreeModel.ResourceTreeFrame);
@@ -634,6 +632,7 @@ describe('CrUXManager', () => {
 
       resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.FrameNavigated, {
         url: 'https://example.com/main/',
+        isMainFrame: () => true,
         isPrimaryFrame: () => true,
         isOutermostFrame: () => true,
       } as SDK.ResourceTreeModel.ResourceTreeFrame);

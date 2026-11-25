@@ -127,12 +127,15 @@ export class CrUXManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
   #endpoint = DEFAULT_ENDPOINT;
   #pageResult?: PageResult;
   readonly #targetManager: SDK.TargetManager.TargetManager;
+  readonly #deviceModeModel: EmulationModel.DeviceModeModel.DeviceModeModel|null;
   fieldDeviceOption: DeviceOption = 'AUTO';
   fieldPageScope: PageScope = 'url';
 
-  constructor(targetManager: SDK.TargetManager.TargetManager, settings: Common.Settings.Settings) {
+  constructor(targetManager: SDK.TargetManager.TargetManager, settings: Common.Settings.Settings,
+              deviceModeModel: EmulationModel.DeviceModeModel.DeviceModeModel|null) {
     super();
     this.#targetManager = targetManager;
+    this.#deviceModeModel = deviceModeModel;
 
     /**
      * In an incognito or guest window - which is called an "OffTheRecord"
@@ -164,10 +167,12 @@ export class CrUXManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
   static instance(opts: {forceNew: boolean|null} = {forceNew: null}): CrUXManager {
     const {forceNew} = opts;
     if (!Root.DevToolsContext.globalInstance().has(CrUXManager) || forceNew) {
+      /* eslint-disable @devtools/no-instance-of-migrated-singletons */
       Root.DevToolsContext.globalInstance().set(
           CrUXManager,
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-          new CrUXManager(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance()));
+          new CrUXManager(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance(),
+                          EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance()));
+      /* eslint-enable @devtools/no-instance-of-migrated-singletons */
     }
 
     return Root.DevToolsContext.globalInstance().get(CrUXManager);
@@ -384,12 +389,11 @@ export class CrUXManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
   }
 
   #getAutoDeviceScope(): DeviceScope {
-    const emulationModel = EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance();
-    if (emulationModel === null) {
+    if (this.#deviceModeModel === null) {
       return 'ALL';
     }
 
-    if (emulationModel.isMobile()) {
+    if (this.#deviceModeModel.isMobile()) {
       if (this.#pageResult?.[`${this.fieldPageScope}-PHONE`]) {
         return 'PHONE';
       }

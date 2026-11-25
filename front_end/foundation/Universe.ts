@@ -118,7 +118,7 @@ export class Universe {
     const domDebuggerManager = new SDK.DOMDebuggerModel.DOMDebuggerManager(targetManager);
     context.set(SDK.DOMDebuggerModel.DOMDebuggerManager, domDebuggerManager);
 
-    const cruxManager = new CrUXManager.CrUXManager(targetManager, settings);
+    const cruxManager = new CrUXManager.CrUXManager(targetManager, settings, deviceModeModel);
     context.set(CrUXManager.CrUXManager, cruxManager);
 
     const isolateManager = new SDK.IsolateManager.IsolateManager(targetManager);

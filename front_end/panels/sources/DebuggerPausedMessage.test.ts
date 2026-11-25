@@ -15,6 +15,7 @@ import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
@@ -245,6 +246,153 @@ describe('DebuggerPausedMessage recurring pause actions', () => {
   });
 });
 
+describe('DebuggerPausedMessage promise rejection pause', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  let universe: TestUniverse;
+
+  beforeEach(() => {
+    universe = new TestUniverse();
+  });
+
+  afterEach(() => {
+    universe.dispose();
+  });
+
+  async function pauseOnPromiseRejection(auxData: Protocol.Runtime.RemoteObject&
+                                         {uncaught?: boolean}): Promise<SDK.DebuggerModel.DebuggerPausedDetails> {
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler('Debugger.enable',
+                                 () => ({debuggerId: 'debugger-id' as Protocol.Runtime.UniqueDebuggerId}));
+    const target = universe.createTarget({connection});
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(debuggerModel);
+    if (!debuggerModel.isReadyToPause()) {
+      await debuggerModel.once(SDK.DebuggerModel.Events.DebuggerIsReadyToPause);
+    }
+    const scriptId = '1' as Protocol.Runtime.ScriptId;
+    const url = 'https://example.com/app.js';
+    connection.dispatchEvent('Debugger.scriptParsed', {
+      scriptId,
+      url,
+      startLine: 0,
+      startColumn: 0,
+      endLine: 10,
+      endColumn: 0,
+      executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+      hash: '',
+      buildId: '',
+    },
+                             target.sessionId);
+
+    const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+    connection.dispatchEvent('Debugger.paused', {
+      callFrames: [{
+        callFrameId: 'frame-1' as Protocol.Debugger.CallFrameId,
+        functionName: 'rejectPromise',
+        location: {scriptId, lineNumber: 4, columnNumber: 2},
+        url,
+        scopeChain: [],
+        this: {type: Protocol.Runtime.RemoteObjectType.Object},
+      }],
+      reason: Protocol.Debugger.PausedEventReason.PromiseRejection,
+      data: auxData,
+    },
+                             target.sessionId);
+    await paused;
+
+    const details = debuggerModel.debuggerPausedDetails();
+    assert.exists(details);
+    return details;
+  }
+
+  function createMessagePresenter(
+      view: ReturnType<typeof createViewFunctionStub<typeof Sources.DebuggerPausedMessage.DebuggerPausedMessage>>):
+      Sources.DebuggerPausedMessage.DebuggerPausedMessage {
+    return new Sources.DebuggerPausedMessage.DebuggerPausedMessage(undefined,
+                                                                   [
+                                                                     universe.eventBreakpointsManager,
+                                                                     universe.debuggerWorkspaceBinding,
+                                                                     universe.breakpointManager,
+                                                                     universe.settings,
+                                                                   ],
+                                                                   view);
+  }
+
+  it('renders promise rejection description without stack trace as subText and preserves full description in title',
+     async () => {
+       const view = createViewFunctionStub(Sources.DebuggerPausedMessage.DebuggerPausedMessage);
+       const pausedMessage = createMessagePresenter(view);
+       const fullDescription = 'Error: uncaught\n    at testFunction (https://example.com/app.js:10:5)';
+       const details = await pauseOnPromiseRejection({
+         type: Protocol.Runtime.RemoteObjectType.Object,
+         subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+         className: 'Error',
+         description: fullDescription,
+         uncaught: true,
+       });
+
+       await pausedMessage.render(details, universe.debuggerWorkspaceBinding, universe.breakpointManager);
+       await pausedMessage.updateComplete;
+
+       assert.strictEqual(view.input?.mainText, 'Paused on promise rejection');
+       assert.strictEqual(view.input?.subText, 'Error: uncaught');
+       assert.strictEqual(view.input?.title, fullDescription);
+       assert.isTrue(view.input?.errorLike);
+     });
+
+  it('falls back to auxData.value when description is absent on promise rejection pause', async () => {
+    const view = createViewFunctionStub(Sources.DebuggerPausedMessage.DebuggerPausedMessage);
+    const pausedMessage = createMessagePresenter(view);
+    const details = await pauseOnPromiseRejection({
+      type: Protocol.Runtime.RemoteObjectType.String,
+      value: 'rejected string',
+      uncaught: true,
+    });
+
+    await pausedMessage.render(details, universe.debuggerWorkspaceBinding, universe.breakpointManager);
+    await pausedMessage.updateComplete;
+
+    assert.strictEqual(view.input?.mainText, 'Paused on promise rejection');
+    assert.strictEqual(view.input?.subText, 'rejected string');
+    assert.strictEqual(view.input?.title, 'rejected string');
+    assert.isTrue(view.input?.errorLike);
+  });
+
+  it('wraps promise rejection auxData as callFrames[0].exception via RuntimeModel', async () => {
+    const view = createViewFunctionStub(Sources.DebuggerPausedMessage.DebuggerPausedMessage);
+    const pausedMessage = createMessagePresenter(view);
+    const fullDescription = 'Error: rejected\n    at rejectPromise (https://example.com/app.js:5:3)';
+    const details = await pauseOnPromiseRejection({
+      type: Protocol.Runtime.RemoteObjectType.Object,
+      subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+      objectId: 'rejection-obj-1' as Protocol.Runtime.RemoteObjectId,
+      className: 'Error',
+      description: fullDescription,
+      uncaught: true,
+    });
+
+    assert.lengthOf(details.callFrames, 1);
+    const exception = details.callFrames[0].exception;
+    assert.exists(exception);
+    assert.strictEqual(exception.type, Protocol.Runtime.RemoteObjectType.Object);
+    assert.strictEqual(exception.subtype, Protocol.Runtime.RemoteObjectSubtype.Error);
+    assert.strictEqual(exception.objectId, 'rejection-obj-1');
+    assert.strictEqual(exception.className, 'Error');
+    assert.strictEqual(exception.description, fullDescription);
+
+    await pausedMessage.render(details, universe.debuggerWorkspaceBinding, universe.breakpointManager);
+    await pausedMessage.updateComplete;
+
+    assert.strictEqual(view.input?.mainText, 'Paused on promise rejection');
+    assert.strictEqual(view.input?.subText, 'Error: rejected');
+    assert.strictEqual(view.input?.title, fullDescription);
+    assert.isTrue(view.input?.errorLike);
+  });
+});
+
 describe('DebuggerPausedMessage.DEFAULT_VIEW', () => {
   setupLocaleHooks();
 
@@ -260,6 +408,25 @@ describe('DebuggerPausedMessage.DEFAULT_VIEW', () => {
     const shadowRoot = renderPausedMessageView({mainText: 'Debugger paused', errorLike: false});
 
     assert.strictEqual(shadowRoot.querySelector('.status-main')?.textContent?.trim(), 'Debugger paused');
+    assert.isNull(shadowRoot.querySelector('.status-actions'));
+  });
+
+  it('renders promise rejection pause banner with error-reason class and full description title', () => {
+    const fullDescription = 'Error: uncaught\n    at testFunction (https://example.com/app.js:10:5)';
+    const shadowRoot = renderPausedMessageView({
+      mainText: 'Paused on promise rejection',
+      subText: 'Error: uncaught',
+      title: fullDescription,
+      errorLike: true,
+    });
+
+    const pausedStatus = shadowRoot.querySelector('.paused-status');
+    assert.isNotNull(pausedStatus);
+    assert.isTrue(pausedStatus.classList.contains('error-reason'));
+    assert.strictEqual(shadowRoot.querySelector('.status-main')?.textContent?.trim(), 'Paused on promise rejection');
+    const subElement = shadowRoot.querySelector('.status-sub');
+    assert.strictEqual(subElement?.textContent?.trim(), 'Error: uncaught');
+    assert.strictEqual(subElement?.getAttribute('title'), fullDescription);
     assert.isNull(shadowRoot.querySelector('.status-actions'));
   });
 

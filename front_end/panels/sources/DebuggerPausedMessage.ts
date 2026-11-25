@@ -255,8 +255,11 @@ export class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
 
   private static descriptionWithoutStack(description: string): string {
     const firstCallFrame = /^\s+at\s/m.exec(description);
-    return firstCallFrame ? description.substring(0, firstCallFrame.index - 1) :
-                            description.substring(0, description.lastIndexOf('\n'));
+    if (firstCallFrame) {
+      return description.substring(0, firstCallFrame.index - 1);
+    }
+    const lastNewline = description.lastIndexOf('\n');
+    return lastNewline !== -1 ? description.substring(0, lastNewline) : description;
   }
 
   private static async createDOMBreakpointHitMessageDetails(details: SDK.DebuggerModel.DebuggerPausedDetails):

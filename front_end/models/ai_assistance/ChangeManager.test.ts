@@ -48,7 +48,8 @@ describe('ChangeManager', () => {
   }
 
   it('can register a change', async () => {
-    const changeManager = new AiAssistanceModel.ChangeManager.ChangeManager();
+    const changeManager =
+        new AiAssistanceModel.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager));
     const cssModel = createModel();
     await changeManager.addChange(cssModel, frameId, {
       groupId: agentId,
@@ -66,7 +67,8 @@ describe('ChangeManager', () => {
   });
 
   it('can merge multiple changes with same className', async () => {
-    const changeManager = new AiAssistanceModel.ChangeManager.ChangeManager();
+    const changeManager =
+        new AiAssistanceModel.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager));
     const cssModel = createModel();
     await changeManager.addChange(cssModel, frameId, {
       groupId: agentId,
@@ -95,7 +97,8 @@ describe('ChangeManager', () => {
   });
 
   it('can register multiple changes with the same selector', async () => {
-    const changeManager = new AiAssistanceModel.ChangeManager.ChangeManager();
+    const changeManager =
+        new AiAssistanceModel.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager));
     const cssModel = createModel();
     await changeManager.addChange(cssModel, frameId, {
       groupId: agentId,
@@ -123,7 +126,8 @@ describe('ChangeManager', () => {
   });
 
   it('creates a stylesheet per frame', async () => {
-    const changeManager = new AiAssistanceModel.ChangeManager.ChangeManager();
+    const changeManager =
+        new AiAssistanceModel.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager));
     const cssModel = createModel();
     await changeManager.addChange(cssModel, frameId, {
       groupId: agentId,
@@ -154,7 +158,8 @@ describe('ChangeManager', () => {
   });
 
   it('can clear changes', async () => {
-    const changeManager = new AiAssistanceModel.ChangeManager.ChangeManager();
+    const changeManager =
+        new AiAssistanceModel.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager));
     let cssModel = createModel();
     await changeManager.addChange(cssModel, frameId, {
       groupId: agentId,

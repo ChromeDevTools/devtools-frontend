@@ -44,7 +44,8 @@ describe('ExecuteJavaScriptTool', () => {
     return {
       getExecutionContextNode: () => element,
       execJs: sinon.stub().resolves(observation),
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub().returns({
         install: sinon.stub().resolves(),
         uninstall: sinon.stub().resolves(),
@@ -67,7 +68,8 @@ describe('ExecuteJavaScriptTool', () => {
     const context = {
       getExecutionContextNode: () => element,
       execJs: mockExecJs,
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub().returns(mockScope),
       getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
         status: 'ESTABLISHED_ORIGIN',
@@ -130,7 +132,8 @@ describe('ExecuteJavaScriptTool', () => {
     const context = {
       getExecutionContextNode: () => null,
       execJs: mockExecJs,
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub(),
       getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
         status: 'ESTABLISHED_ORIGIN',
@@ -157,7 +160,8 @@ describe('ExecuteJavaScriptTool', () => {
     const context = {
       getExecutionContextNode: () => element,
       execJs: sinon.stub(),
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub().returns({
         install: sinon.stub().resolves(),
         uninstall: sinon.stub().resolves(),
@@ -190,7 +194,8 @@ describe('ExecuteJavaScriptTool', () => {
     const context = {
       getExecutionContextNode: () => element,
       execJs: sinon.stub(),
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub().returns({
         install: sinon.stub().resolves(),
         uninstall: sinon.stub().resolves(),
@@ -229,7 +234,8 @@ describe('ExecuteJavaScriptTool', () => {
        const context = {
          getExecutionContextNode: () => element,
          execJs: mockExecJs,
-         changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+         changeManager:
+             new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
          createExtensionScope: sinon.stub().returns(mockScope),
          getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
            status: 'ESTABLISHED_ORIGIN',
@@ -258,7 +264,8 @@ describe('ExecuteJavaScriptTool', () => {
     const context = {
       getExecutionContextNode: () => element,
       execJs: mockExecJs,
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub().returns(mockScope),
       getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
         status: 'ESTABLISHED_ORIGIN',
@@ -294,7 +301,8 @@ describe('ExecuteJavaScriptTool', () => {
       const context = {
         getExecutionContextNode: () => element,
         execJs: mockExecJs,
-        changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+        changeManager:
+            new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
         createExtensionScope: sinon.stub().returns(mockScope),
         getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
           status: 'ESTABLISHED_ORIGIN',
@@ -324,7 +332,8 @@ describe('ExecuteJavaScriptTool', () => {
       const context = {
         getExecutionContextNode: () => element,
         execJs: mockExecJs,
-        changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+        changeManager:
+            new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
         createExtensionScope: sinon.stub().returns(mockScope),
         getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
           status: 'ESTABLISHED_ORIGIN',
@@ -358,7 +367,8 @@ describe('ExecuteJavaScriptTool', () => {
       const context = {
         getExecutionContextNode: () => element,
         execJs: mockExecJs,
-        changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+        changeManager:
+            new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
         createExtensionScope: sinon.stub().returns(mockScope),
         getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
           status: 'ESTABLISHED_ORIGIN',
@@ -558,7 +568,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
     const context = {
       getExecutionContextNode: () => element,
       execJs: sinon.stub().resolves('undefined'),
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub().returns(mockScope),
       getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
         status: 'ESTABLISHED_ORIGIN',
@@ -589,7 +600,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
     const context = {
       getExecutionContextNode: () => element,
       execJs: sinon.stub().resolves('undefined'),
-      changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+      changeManager:
+          new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
       createExtensionScope: sinon.stub().returns(mockScope),
       getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
         status: 'ESTABLISHED_ORIGIN',
@@ -984,7 +996,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
         context: {
           getExecutionContextNode,
           execJs: mockExecJs,
-          changeManager: new AiAssistance.ChangeManager.ChangeManager(),
+          changeManager:
+              new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
           createExtensionScope: sinon.stub().returns(mockScope),
           getOriginLock: () => originLock,
         },

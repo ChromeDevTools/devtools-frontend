@@ -104,7 +104,7 @@ describe('AiAgent2', () => {
         explanation: 'Done',
       }],
     ]);
-    const changeManager = new AiAssistance.ChangeManager.ChangeManager();
+    const changeManager = new AiAssistance.ChangeManager.ChangeManager(universe.targetManager);
     const agent = new AiAssistance.AiAgent2.AiAgent2({aidaClient, changeManager, originLock: defaultOriginLock});
 
     const executeJsTool = AiAssistance.ToolRegistry.ToolRegistry.get('executeJavaScript');
@@ -787,7 +787,7 @@ describe('AiAgent2', () => {
 
     sinon.assert.calledOnce(handlerStub);
     const [, context] = handlerStub.getCall(0).args;
-    const scope = context.createExtensionScope(new AiAssistance.ChangeManager.ChangeManager());
+    const scope = context.createExtensionScope(new AiAssistance.ChangeManager.ChangeManager(universe.targetManager));
     assert.exists(scope);
   });
 

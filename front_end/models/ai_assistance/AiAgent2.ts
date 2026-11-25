@@ -287,7 +287,7 @@ export class AiAgent2 extends AiAgent<unknown> {
                        return {origin: undefined};
                      }),
     });
-    this.#changes = opts.changeManager ?? new ChangeManager(opts.targetManager);
+    this.#changes = opts.changeManager ?? new ChangeManager(this.targetManager);
     this.#lighthouseRecording = opts.lighthouseRecording;
     this.#performanceRecordAndReload = opts.performanceRecordAndReload;
     this.#execJs = opts.execJs ?? executeJsCode;

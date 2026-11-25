@@ -593,7 +593,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
   #conversationSummary?: AiAssistanceModel.ConversationSummary.ConversationSummary;
   #viewOutput: PanelViewOutput = {};
   #aiAssistanceEnabledSetting: AiAssistanceModel.AiSetting.AiSetting<boolean>;
-  #changeManager = new AiAssistanceModel.ChangeManager.ChangeManager();
+  #changeManager = new AiAssistanceModel.ChangeManager.ChangeManager(SDK.TargetManager.TargetManager.instance());
   #alwaysAllowedTools =
       new AiAssistanceModel.AlwaysAllowedTools.AlwaysAllowedTools(Common.Settings.Settings.instance());
   #mutex = new Common.Mutex.Mutex();

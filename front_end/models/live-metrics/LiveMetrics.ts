@@ -68,13 +68,16 @@ export class LiveMetrics extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
   readonly #targetManager: SDK.TargetManager.TargetManager;
   readonly #deviceModeModel: EmulationModel.DeviceModeModel.DeviceModeModel|null;
   readonly #settings: Common.Settings.Settings;
+  readonly #cruxManager: CrUXManager.CrUXManager;
 
   constructor(targetManager: SDK.TargetManager.TargetManager, settings: Common.Settings.Settings,
-              deviceModeModel: EmulationModel.DeviceModeModel.DeviceModeModel|null) {
+              deviceModeModel: EmulationModel.DeviceModeModel.DeviceModeModel|null,
+              cruxManager: CrUXManager.CrUXManager) {
     super();
     this.#targetManager = targetManager;
     this.#settings = settings;
     this.#deviceModeModel = deviceModeModel;
+    this.#cruxManager = cruxManager;
     this.#targetManager.observeTargets(this, {scoped: true});
     this.#targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
                                          SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged,
@@ -109,11 +112,13 @@ export class LiveMetrics extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
   static instance(opts: {forceNew?: boolean} = {forceNew: false}): LiveMetrics {
     const {forceNew} = opts;
     if (!Root.DevToolsContext.globalInstance().has(LiveMetrics) || forceNew) {
+      /* eslint-disable @devtools/no-instance-of-migrated-singletons */
       Root.DevToolsContext.globalInstance().set(
           LiveMetrics,
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
           new LiveMetrics(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance(),
-                          EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance()));
+                          EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance(),
+                          CrUXManager.CrUXManager.instance()));
+      /* eslint-enable @devtools/no-instance-of-migrated-singletons */
     }
 
     return Root.DevToolsContext.globalInstance().get(LiveMetrics);
@@ -445,10 +450,8 @@ export class LiveMetrics extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
         this.#clearMetrics();
         this.#navigationType = webVitalsEvent.navigationType;
         if (webVitalsEvent.url) {
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-          CrUXManager.CrUXManager.instance().setMainDocumentURL(webVitalsEvent.url);
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-          void CrUXManager.CrUXManager.instance().refresh();
+          this.#cruxManager.setMainDocumentURL(webVitalsEvent.url);
+          void this.#cruxManager.refresh();
         }
         break;
       }

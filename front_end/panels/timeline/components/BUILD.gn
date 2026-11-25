@@ -153,6 +153,7 @@ devtools_ui_module("unittests") {
     ":bundle",
     "..:bundle",
     "../../../core/common:bundle",
+    "../../../core/host:bundle",
     "../../../core/platform:bundle",
     "../../../core/sdk:bundle",
     "../../../generated",

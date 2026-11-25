@@ -619,7 +619,10 @@ export async function getValuesForScope(devToolsPage: DevToolsPage, scope: strin
   const scopeSelector = `[aria-label="${scope}"]`;
   await devToolsPage.waitFor(scopeSelector);
   for (let i = 0; i < expandCount; i++) {
-    await devToolsPage.click(`${scopeSelector} + ol li[aria-expanded=false]`);
+    await devToolsPage.waitForFunction(async () => {
+      const unexpanded = await devToolsPage.click(`${scopeSelector} + ol li[aria-expanded=false]`);
+      return await unexpanded.evaluate(el => el.getAttribute('aria-expanded') === 'true');
+    });
   }
   const valueSelector = `${scopeSelector} + ol .name-and-value`;
   async function readValues() {

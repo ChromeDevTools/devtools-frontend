@@ -5,7 +5,7 @@
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import * as Bindings from '../bindings/bindings.js';
+import type * as Bindings from '../bindings/bindings.js';
 import * as SourceMapScopes from '../source_map_scopes/source_map_scopes.js';
 import * as Trace from '../trace/trace.js';
 import type * as Workspace from '../workspace/workspace.js';
@@ -45,12 +45,9 @@ export class SourceMapsResolver extends EventTarget {
 
   constructor(
       parsedTrace: Trace.TraceModel.ParsedTrace,
-      entityMapper?: Trace.EntityMapper.EntityMapper,
-      debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding =
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
-      // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      targetManager: SDK.TargetManager.TargetManager = SDK.TargetManager.TargetManager.instance(),
+      entityMapper: Trace.EntityMapper.EntityMapper|undefined,
+      debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding,
+      targetManager: SDK.TargetManager.TargetManager,
   ) {
     super();
     this.#parsedTrace = parsedTrace;

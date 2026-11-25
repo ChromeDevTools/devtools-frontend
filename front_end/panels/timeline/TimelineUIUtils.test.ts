@@ -2019,7 +2019,9 @@ describeWithEnvironment('TimelineUIUtils - mapping to authored function name whe
     });
     Tracing.FreshRecording.Tracker.instance().registerFreshRecording(parsedTrace);
 
-    const resolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace);
+    const resolver = new SourceMapsResolver.SourceMapsResolver(
+        parsedTrace, undefined, Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+        SDK.TargetManager.TargetManager.instance());
     await resolver.install();
 
     const details = await Timeline.TimelineUIUtils.TimelineUIUtils.buildTraceEventDetails(
@@ -2070,7 +2072,9 @@ describeWithEnvironment('TimelineUIUtils - mapping to authored function name whe
     });
     Tracing.FreshRecording.Tracker.instance().registerFreshRecording(parsedTrace);
 
-    const resolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace);
+    const resolver = new SourceMapsResolver.SourceMapsResolver(
+        parsedTrace, undefined, Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+        SDK.TargetManager.TargetManager.instance());
     await resolver.install();
 
     const details = await Timeline.TimelineUIUtils.TimelineUIUtils.buildTraceEventDetails(
@@ -2109,7 +2113,9 @@ describeWithEnvironment('TimelineUIUtils - mapping to authored function name whe
       Renderer: makeMockRendererHandlerData([profileCall]),
     });
     // Important: we do not register this trace as a fresh recording.
-    const resolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace);
+    const resolver = new SourceMapsResolver.SourceMapsResolver(
+        parsedTrace, undefined, Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+        SDK.TargetManager.TargetManager.instance());
     await resolver.install();
 
     const details = await Timeline.TimelineUIUtils.TimelineUIUtils.buildTraceEventDetails(

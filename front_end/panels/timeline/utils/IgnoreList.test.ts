@@ -137,7 +137,9 @@ describe('isIgnoreListedEntry', () => {
       Workers: workersData,
     } as Trace.Handlers.Types.HandlerData;
     const parsedTrace = {data: traceWithMappings} as Trace.TraceModel.ParsedTrace;
-    const resolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace);
+    const resolver = new SourceMapsResolver.SourceMapsResolver(
+        parsedTrace, undefined, Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+        SDK.TargetManager.TargetManager.instance());
     await resolver.install();
     assert.isTrue(Utils.IgnoreList.isIgnoreListedEntry(profileCallWithMappings));
   });
@@ -170,7 +172,9 @@ describe('isIgnoreListedEntry', () => {
          Workers: workersData,
        } as Trace.Handlers.Types.HandlerData;
        const parsedTrace = {data: traceWithMappings} as Trace.TraceModel.ParsedTrace;
-       const resolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace);
+       const resolver = new SourceMapsResolver.SourceMapsResolver(
+           parsedTrace, undefined, Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+           SDK.TargetManager.TargetManager.instance());
        await resolver.install();
        assert.isTrue(Utils.IgnoreList.isIgnoreListedEntry(profileCallWithMappings));
        const ignoreKnownThirdPartySetting = Common.Settings.Settings.instance().resolve(
@@ -214,7 +218,9 @@ describe('isIgnoreListedEntry', () => {
       Workers: workersData,
     } as Trace.Handlers.Types.HandlerData;
     const parsedTrace = {data: traceWithMappings} as Trace.TraceModel.ParsedTrace;
-    const resolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace);
+    const resolver = new SourceMapsResolver.SourceMapsResolver(
+        parsedTrace, undefined, Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+        SDK.TargetManager.TargetManager.instance());
     await resolver.install();
     assert.isTrue(Utils.IgnoreList.isIgnoreListedEntry(profileCallWithContentScript));
 

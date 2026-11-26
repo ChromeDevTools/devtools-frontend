@@ -2049,6 +2049,52 @@ describeWithEnvironment('PreloadingSummaryView', () => {
 
     assert.include(usedPreloadingComponent.contentElement.textContent, 'This page was successfully prerendered');
   });
+
+  it('shows success when an earlier prefetch succeeds and a later attempt fails', async () => {
+    const emulator = new NavigationEmulator();
+    await emulator.openDevTools();
+    const view = createSummaryView(emulator.primaryTarget);
+
+    await emulator.navigateAndDispatchEvents('');
+    const createBasePrefetchUpdate = (url = 'https://example.com/prefetched.html') => ({
+      key: {
+        loaderId: 'loaderId:1' as Protocol.Network.LoaderId,
+        action: Protocol.Preload.SpeculationAction.Prefetch,
+        url,
+      },
+      initiatingFrameId: 'frameId' as Protocol.Page.FrameId,
+      prefetchUrl: url,
+    });
+    const firstPrefetchUpdate = {
+      ...createBasePrefetchUpdate(),
+      pipelineId: 'pipelineId:prefetch1' as Protocol.Preload.PreloadPipelineId,
+      requestId: 'requestId:1' as Protocol.Network.RequestId,
+    };
+    dispatchEvent(emulator.primaryTarget, 'Preload.prefetchStatusUpdated', {
+      ...firstPrefetchUpdate,
+      status: Protocol.Preload.PreloadingStatus.Ready,
+      prefetchStatus: Protocol.Preload.PrefetchStatus.PrefetchSuccessfulButNotUsed,
+    });
+    dispatchEvent(emulator.primaryTarget, 'Preload.prefetchStatusUpdated', {
+      ...createBasePrefetchUpdate('https://example.com/prefetched.html#retry'),
+      pipelineId: 'pipelineId:prefetch2' as Protocol.Preload.PreloadPipelineId,
+      status: Protocol.Preload.PreloadingStatus.Failure,
+      prefetchStatus: Protocol.Preload.PrefetchStatus.PrefetchFailedNetError,
+      requestId: 'requestId:2' as Protocol.Network.RequestId,
+    });
+    dispatchEvent(emulator.primaryTarget, 'Preload.prefetchStatusUpdated', {
+      ...firstPrefetchUpdate,
+      status: Protocol.Preload.PreloadingStatus.Success,
+      prefetchStatus: Protocol.Preload.PrefetchStatus.PrefetchResponseUsed,
+    });
+    await emulator.navigateAndDispatchEvents('prefetched.html');
+
+    await view.updateComplete;
+    const usedPreloadingComponent = getChildWidget(view, PreloadingComponents.UsedPreloadingView.UsedPreloadingView);
+    await usedPreloadingComponent.updateComplete;
+
+    assert.include(usedPreloadingComponent.contentElement.textContent, 'This page was successfully prefetched');
+  });
 });
 
 describeWithEnvironment('applyFilterText', () => {

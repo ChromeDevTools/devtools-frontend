@@ -459,13 +459,19 @@ export class UsedPreloadingView extends UI.Widget.VBox {
     return this.#isPrerenderLike(attempt.action);
   }
 
+  #selectAttempt(attempts: SDK.PreloadingModel.PreloadingAttempt[]): SDK.PreloadingModel.PreloadingAttempt|undefined {
+    return attempts.findLast(attempt => attempt.status === SDK.PreloadingModel.PreloadingStatus.SUCCESS) ??
+        attempts.findLast(attempt => attempt.status === SDK.PreloadingModel.PreloadingStatus.FAILURE) ??
+        attempts.at(-1);
+  }
+
   #getSpeculativeLoadingStatusForThisPageData(): SpeculativeLoadingStatusForThisPageData {
     const pageURL = Common.ParsedURL.ParsedURL.urlWithoutHash(this.#data.pageURL);
     const forThisPage = this.#data.previousAttempts.filter(
         attempt => Common.ParsedURL.ParsedURL.urlWithoutHash(attempt.key.url) === pageURL);
-    const prefetch =
-        forThisPage.findLast(attempt => attempt.key.action === Protocol.Preload.SpeculationAction.Prefetch);
-    const prerenderLike = forThisPage.findLast(attempt => this.#isPrerenderLike(attempt.action));
+    const prefetch = this.#selectAttempt(
+        forThisPage.filter(attempt => attempt.key.action === Protocol.Preload.SpeculationAction.Prefetch));
+    const prerenderLike = this.#selectAttempt(forThisPage.filter(attempt => this.#isPrerenderLike(attempt.action)));
 
     let kind = UsedKind.NO_PRELOADS;
     // Prerender -> prefetch downgrade case

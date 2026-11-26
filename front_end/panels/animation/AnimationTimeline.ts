@@ -1104,13 +1104,20 @@ export class AnimationTimeline extends UI.Widget.VBox implements
     // Wait for all animations to be added and nodes to be resolved
     // until we schedule a redraw.
     await Promise.all(group.animations().map(anim => this.addAnimation(anim)));
+    if (this.#selectedGroup !== group) {
+      return;
+    }
     this.scheduleRedraw();
     this.togglePause(false);
-    this.replay();
     if (this.hasAnimationGroupActiveNodes()) {
       this.#scrubberEnabled = true;
       this.requestUpdate();
     }
+    await this.updateComplete;
+    if (this.#selectedGroup !== group) {
+      return;
+    }
+    this.replay();
 
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.AnimationGroupSelected);
     if (this.#selectedGroup.isScrollDriven()) {

@@ -796,6 +796,24 @@ describeWithEnvironment('AnimationTimeline', () => {
       await waitForPreviewsManualPromise.wait();
     });
 
+    it('animates scrubber when revealing an animation group before the initial render completes', async () => {
+      view.detach();
+      view = Animation.AnimationTimeline.AnimationTimeline.instance({forceNew: true});
+      sinon.stub(UI.ViewManager.ViewManager.instance(), 'moveView').callsFake(() => {
+        if (!view.isShowing()) {
+          view.markAsRoot();
+          renderElementIntoDOM(view);
+        }
+      });
+
+      const [group] = animationModel.animationGroups.values();
+      assert.exists(group);
+      await view.revealAnimationGroup(group);
+      await view.updateComplete;
+
+      await finishScrubber();
+    });
+
     describe('animationGroupUpdated', () => {
       it('should update duration on animationGroupUpdated', async () => {
         const preview = await waitFor('.animation-buffer-preview', view.element.shadowRoot!) as HTMLElement;

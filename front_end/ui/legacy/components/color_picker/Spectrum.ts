@@ -184,7 +184,7 @@ function getHsvFromColor(gamut: SpectrumGamut, color: Common.Color.Color): Commo
       const displayP3color = color.as(Common.Color.Format.DISPLAY_P3);
       return [
         ...Common.Color.rgb2hsv([displayP3color.p0, displayP3color.p1, displayP3color.p2]),
-        displayP3color.alpha || 1,
+        displayP3color.alpha ?? 1,
       ];
     }
     case SpectrumGamut.SRGB: {

@@ -12,6 +12,7 @@ import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {cleanTestDOM} from '../../testing/DOMHooks.js';
 import {createTarget, describeWithEnvironment, waitFor} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -1159,5 +1160,135 @@ describeWithEnvironment('AnimationTimeline', () => {
                      'Select an effect above to inspect and modify');
 
     view.detach();
+  });
+});
+
+describe('AnimationTimeline view', () => {
+  setupLocaleHooks();
+  const createViewInput =
+      (overrides: Partial<Animation.AnimationTimeline.ViewInput> = {}): Animation.AnimationTimeline.ViewInput => ({
+        selectedPlaybackRate: 1,
+        controlsEnabled: true,
+        playbackControlsEnabled: true,
+        allPaused: false,
+        onClearClick: () => {},
+        onTogglePauseAllClick: () => {},
+        onSetPlaybackRateClick: () => {},
+        suspended: false,
+        timelineControlsWidth: 150,
+        previews: [],
+        currentTimeText: '',
+        controlState: Animation.AnimationTimeline.ControlState.REPLAY,
+        controlButtonEnabled: false,
+        scrubberEnabled: false,
+        scrubberOffset: undefined,
+        gridLines: [],
+        gridLabels: [],
+        nodeRows: [],
+        onControlButtonClick: () => {},
+        onTimelineControlsResizeStart: () => true,
+        onTimelineControlsResize: () => {},
+        onTimelineControlsResizeEnd: () => {},
+        onScrubberDragStart: () => true,
+        onScrubberDrag: () => {},
+        onScrubberDragEnd: () => {},
+        ...overrides,
+      });
+
+  const renderView = (
+      input: Animation.AnimationTimeline.ViewInput,
+      output: Animation.AnimationTimeline.ViewOutput = {},
+      ): {host: HTMLElement, shadowRoot: ShadowRoot} => {
+    const host = document.createElement('div');
+    renderElementIntoDOM(host, {allowMultipleChildren: true});
+    const shadowRoot = UI.UIUtils.createShadowRootWithCoreStyles(host);
+    Animation.AnimationTimeline.DEFAULT_VIEW(input, output, shadowRoot);
+    return {host, shadowRoot};
+  };
+
+  afterEach(() => {
+    cleanTestDOM();
+  });
+
+  it('applies the suspended state and the timeline controls width to the host container', () => {
+    const {host, shadowRoot} = renderView(createViewInput({suspended: true, timelineControlsWidth: 200}));
+
+    assert.isTrue(host.classList.contains('animations-timeline'));
+    assert.isTrue(host.classList.contains('suspended'));
+    assert.strictEqual(host.style.getPropertyValue('--timeline-controls-width'), '200px');
+    const pausedStatus = shadowRoot.querySelector<HTMLElement>('.animation-timeline-paused');
+    assert.exists(pausedStatus);
+    assert.isFalse(pausedStatus.hidden);
+  });
+
+  it('renders the grid, the current time and the scrubber', () => {
+    const {shadowRoot} = renderView(createViewInput({
+      gridLines: [10, 60],
+      gridLabels: [{x: 12, text: '0px'}],
+      currentTimeText: '5px',
+      scrubberEnabled: true,
+      scrubberOffset: 42,
+    }));
+
+    assert.lengthOf(shadowRoot.querySelectorAll('.animation-timeline-grid-line'), 2);
+    assert.deepEqual([...shadowRoot.querySelectorAll('.animation-timeline-grid-label')].map(label => label.textContent),
+                     ['0px']);
+    assert.strictEqual(shadowRoot.querySelector('.animation-timeline-current-time')?.textContent, '5px');
+    const scrubber = shadowRoot.querySelector<HTMLElement>('.animation-scrubber');
+    assert.exists(scrubber);
+    assert.isFalse(scrubber.hidden);
+    assert.strictEqual(scrubber.style.transform, 'translateX(42px)');
+    assert.isTrue(shadowRoot.querySelector('.animation-grid-header')?.classList.contains('scrubber-enabled'));
+  });
+
+  it('renders the control button for the control state and calls back on click', () => {
+    const onControlButtonClick = sinon.spy();
+    const {shadowRoot} = renderView(createViewInput({
+      controlState: Animation.AnimationTimeline.ControlState.PAUSE,
+      controlButtonEnabled: true,
+      onControlButtonClick,
+    }));
+
+    const controlButton = shadowRoot.querySelector('.animation-controls-toolbar')?.querySelector('devtools-button');
+    assert.exists(controlButton);
+    assert.strictEqual(controlButton.title, 'Pause timeline');
+    assert.strictEqual(controlButton.accessibleLabel, 'Pause timeline');
+    controlButton.click();
+    sinon.assert.calledOnce(onControlButtonClick);
+  });
+
+  it('renders node rows with their node state', () => {
+    const {shadowRoot} = renderView(createViewInput({
+      nodeRows: [{
+        key: 1,
+        node: null,
+        linkOptions: {},
+        backendNodeId: '123',
+        targetId: 'target-id',
+        removed: true,
+        selected: true,
+        animations: [],
+      }],
+    }));
+
+    const row = shadowRoot.querySelector('.animation-node-row');
+    assert.exists(row);
+    assert.strictEqual(row.getAttribute('data-backend-node-id'), '123');
+    assert.strictEqual(row.getAttribute('data-target-id'), 'target-id');
+    assert.isTrue(row.classList.contains('animation-node-removed'));
+    assert.isTrue(row.classList.contains('animation-node-selected'));
+    assert.strictEqual(row.querySelector('.animation-node-description')?.textContent, '<node>');
+    assert.exists(row.querySelector('.animation-node-removed-overlay'));
+  });
+
+  it('provides the imperative actions through the view output', () => {
+    const output: Animation.AnimationTimeline.ViewOutput = {};
+    renderView(createViewInput(), output);
+
+    assert.isFunction(output.focusClearButton);
+    assert.isFunction(output.replayPreview);
+    assert.isFunction(output.focusPreview);
+    assert.isFunction(output.animateScrubber);
+    assert.isFunction(output.getGridOffsetLeft);
   });
 });

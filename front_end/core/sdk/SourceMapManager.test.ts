@@ -660,6 +660,10 @@ describe('SourceMapManager', () => {
         url: urlString`https://victim.com/sandboxed.html`,
         securityOrigin: 'null',
       });
+      const rawOpaqueFrame = await addChildFrame(target, {
+        url: urlString`https://victim.com/csp-sandboxed.html`,
+        securityOrigin: '://',
+      });
 
       const sourceMapManager = new SDK.SourceMapManager.SourceMapManager(target);
 
@@ -682,6 +686,13 @@ describe('SourceMapManager', () => {
                                        SDK.SourceMap.SourceMapProvenance.CDP);
       await sourceMapManager.sourceMapForClientPromise(opaqueClient);
       assert.strictEqual(callCount, 3);
+      assert.isNull(await sourceMapCache.get(debugId, victimOrigin, victimOrigin));
+
+      const rawOpaqueClient = new MockClient(target, debugId, scriptUrl, rawOpaqueFrame.id);
+      sourceMapManager.attachSourceMap(rawOpaqueClient, sourceURL, sourceMappingURL,
+                                       SDK.SourceMap.SourceMapProvenance.CDP);
+      await sourceMapManager.sourceMapForClientPromise(rawOpaqueClient);
+      assert.strictEqual(callCount, 4);
       assert.isNull(await sourceMapCache.get(debugId, victimOrigin, victimOrigin));
     });
 

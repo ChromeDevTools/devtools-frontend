@@ -61,6 +61,8 @@ describe('SecurityOrigin', () => {
       const blobFile2 = SDK.SecurityOrigin.SecurityOrigin.create('blob:file:///1234-5678');
       const aboutBlank = SDK.SecurityOrigin.SecurityOrigin.create('about:blank');
       const nullOrigin = SDK.SecurityOrigin.SecurityOrigin.create('null');
+      const rawOpaqueOrigin1 = SDK.SecurityOrigin.SecurityOrigin.create('://');
+      const rawOpaqueOrigin2 = SDK.SecurityOrigin.SecurityOrigin.create('://');
       const emptyOrigin = SDK.SecurityOrigin.SecurityOrigin.create('');
       const detachedOrigin = SDK.SecurityOrigin.SecurityOrigin.create('detached');
 
@@ -70,6 +72,8 @@ describe('SecurityOrigin', () => {
       assert.isTrue(blobFile2.isOpaque());
       assert.isTrue(aboutBlank.isOpaque());
       assert.isTrue(nullOrigin.isOpaque());
+      assert.isTrue(rawOpaqueOrigin1.isOpaque());
+      assert.isTrue(rawOpaqueOrigin2.isOpaque());
       assert.isTrue(emptyOrigin.isOpaque());
       assert.isTrue(detachedOrigin.isOpaque());
 
@@ -77,6 +81,8 @@ describe('SecurityOrigin', () => {
       assert.isFalse(blobFile1.isSameOriginWith(blobFile2));
       assert.isFalse(data1.isSameOriginWith(aboutBlank));
       assert.isFalse(nullOrigin.isSameOriginWith(emptyOrigin));
+      assert.isFalse(rawOpaqueOrigin1.isSameOriginWith(rawOpaqueOrigin2));
+      assert.isFalse(rawOpaqueOrigin1.isSameOriginWith(nullOrigin));
       assert.isFalse(detachedOrigin.isSameOriginWith(emptyOrigin));
     });
 

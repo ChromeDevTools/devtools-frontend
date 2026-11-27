@@ -104,5 +104,56 @@ describe('ObjectWrapper', () => {
       sinon.assert.calledOnce(callbackTwo);
       sinon.assert.calledOnce(consoleError);
     });
+
+    it('removes listener on scope exit when bound with `using`', () => {
+      const callback = sinon.stub();
+      const thisObj = {};
+      {
+        using listener = obj.addEventListener('foo', callback, thisObj);
+        assert.isTrue(obj.hasEventListeners('foo'));
+        obj.dispatchEventToListeners('foo');
+        sinon.assert.calledOnce(callback);
+        sinon.assert.calledOn(callback, thisObj);
+      }
+
+      assert.isFalse(obj.hasEventListeners('foo'));
+      obj.dispatchEventToListeners('foo');
+      sinon.assert.calledOnce(callback);
+    });
+
+    it('removes listeners registered with `DisposableStack.prototype.use()`', () => {
+      const callbackOne = sinon.stub();
+      const callbackTwo = sinon.stub();
+      const stack = new DisposableStack();
+      stack.use(obj.addEventListener('foo', callbackOne));
+      stack.use(obj.addEventListener('bar', callbackTwo));
+
+      obj.dispatchEventToListeners('foo');
+      obj.dispatchEventToListeners('bar');
+      sinon.assert.calledOnce(callbackOne);
+      sinon.assert.calledOnce(callbackTwo);
+
+      stack.dispose();
+      assert.isFalse(obj.hasEventListeners('foo'));
+      assert.isFalse(obj.hasEventListeners('bar'));
+
+      obj.dispatchEventToListeners('foo');
+      obj.dispatchEventToListeners('bar');
+      sinon.assert.calledOnce(callbackOne);
+      sinon.assert.calledOnce(callbackTwo);
+    });
+
+    it('remains backward-compatible with `Common.EventTarget.removeEventListeners()`', () => {
+      const callback = sinon.stub();
+      const descriptors = [obj.addEventListener('foo', callback)];
+      assert.isTrue(obj.hasEventListeners('foo'));
+
+      Common.EventTarget.removeEventListeners(descriptors);
+
+      assert.lengthOf(descriptors, 0);
+      assert.isFalse(obj.hasEventListeners('foo'));
+      obj.dispatchEventToListeners('foo');
+      sinon.assert.notCalled(callback);
+    });
   });
 });

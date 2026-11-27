@@ -54,7 +54,15 @@ export class ObjectWrapper<Events> implements EventTarget<Events> {
       this.listeners.set(eventType, listenersForEventType);
     }
     listenersForEventType.add({thisObject, listener});
-    return {eventTarget: this, eventType, thisObject, listener};
+    return {
+      eventTarget: this,
+      eventType,
+      thisObject,
+      listener,
+      [Symbol.dispose]: () => {
+        this.removeEventListener(eventType, listener, thisObject);
+      },
+    };
   }
 
   once<T extends keyof Events>(eventType: T): Promise<Events[T]> {

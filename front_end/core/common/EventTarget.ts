@@ -5,7 +5,7 @@
 import type * as Platform from '../platform/platform.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export interface EventDescriptor<Events = any, T extends keyof Events = any> {
+export interface EventDescriptor<Events = any, T extends keyof Events = any> extends Disposable {
   eventTarget: EventTarget<Events>;
   eventType: T;
   thisObject?: Object;

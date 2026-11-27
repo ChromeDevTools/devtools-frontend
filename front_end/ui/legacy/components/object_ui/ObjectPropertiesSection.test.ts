@@ -1056,6 +1056,80 @@ describeWithEnvironment('ObjectPropertiesSection', () => {
     section.detach();
   });
 
+  it('uses unique datalist IDs per element only while editing', () => {
+    const property1 = new SDK.RemoteObject.RemoteObjectProperty(
+        'handler', SDK.RemoteObject.RemoteObject.fromLocalObject(() => {}), true, true);
+    const property2 = new SDK.RemoteObject.RemoteObjectProperty(
+        'handler', SDK.RemoteObject.RemoteObject.fromLocalObject(() => {}), true, true);
+    const mode = ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED;
+    const makeInput = (property: SDK.RemoteObject.RemoteObjectProperty, editing: boolean,
+                       completions: string[]): ObjectUI.ObjectPropertiesSection.ObjectPropertyViewInput => ({
+      editable: true,
+      startEditing: sinon.spy(),
+      invokeGetter: sinon.spy(),
+      onAutoComplete: sinon.spy(),
+      linkifier: undefined,
+      completions,
+      expanded: false,
+      editing,
+      editingEnded: sinon.spy(),
+      editingCommitted: sinon.spy(),
+      node: new ObjectUI.ObjectPropertiesSection.ObjectTreeNode(property, undefined, {
+        readOnly: false,
+        propertiesMode: mode,
+      }),
+    });
+
+    const wrapper = document.createElement('div');
+    const container1 = document.createElement('div');
+    const container2 = document.createElement('div');
+    wrapper.append(container1, container2);
+    renderElementIntoDOM(wrapper);
+
+    ObjectUI.ObjectPropertiesSection.OBJECT_PROPERTY_DEFAULT_VIEW(makeInput(property1, false, ['alpha', 'beta']),
+                                                                  undefined, container1);
+    ObjectUI.ObjectPropertiesSection.OBJECT_PROPERTY_DEFAULT_VIEW(makeInput(property2, false, ['gamma']), undefined,
+                                                                  container2);
+
+    assert.isNull(wrapper.querySelector('datalist'));
+    const prompt1 = container1.querySelector('devtools-prompt');
+    const prompt2 = container2.querySelector('devtools-prompt');
+    assert.exists(prompt1);
+    assert.exists(prompt2);
+    assert.isNull(prompt1.getAttribute('completions'));
+    assert.isNull(prompt2.getAttribute('completions'));
+
+    ObjectUI.ObjectPropertiesSection.OBJECT_PROPERTY_DEFAULT_VIEW(makeInput(property1, true, ['alpha', 'beta']),
+                                                                  undefined, container1);
+    const datalist1 = container1.querySelector('datalist');
+    assert.exists(datalist1);
+    assert.match(datalist1.id, /^completions-\d+$/);
+    assert.strictEqual(prompt1.getAttribute('completions'), datalist1.id);
+    assert.deepEqual(Array.from(datalist1.querySelectorAll('option'), option => option.textContent), ['alpha', 'beta']);
+
+    ObjectUI.ObjectPropertiesSection.OBJECT_PROPERTY_DEFAULT_VIEW(makeInput(property2, true, ['gamma']), undefined,
+                                                                  container2);
+    const datalist2 = container2.querySelector('datalist');
+    assert.exists(datalist2);
+    assert.match(datalist2.id, /^completions-\d+$/);
+    assert.strictEqual(prompt2.getAttribute('completions'), datalist2.id);
+    assert.deepEqual(Array.from(datalist2.querySelectorAll('option'), option => option.textContent), ['gamma']);
+    assert.notStrictEqual(datalist1.id, datalist2.id);
+
+    ObjectUI.ObjectPropertiesSection.OBJECT_PROPERTY_DEFAULT_VIEW(makeInput(property1, true, ['alpha']), undefined,
+                                                                  container1);
+    assert.strictEqual(container1.querySelector('datalist')?.id, datalist1.id);
+    assert.deepEqual(Array.from(datalist1.querySelectorAll('option'), option => option.textContent), ['alpha']);
+
+    ObjectUI.ObjectPropertiesSection.OBJECT_PROPERTY_DEFAULT_VIEW(makeInput(property1, false, []), undefined,
+                                                                  container1);
+    ObjectUI.ObjectPropertiesSection.OBJECT_PROPERTY_DEFAULT_VIEW(makeInput(property2, false, []), undefined,
+                                                                  container2);
+    assert.isNull(wrapper.querySelector('datalist'));
+    assert.isNull(prompt1.getAttribute('completions'));
+    assert.isNull(prompt2.getAttribute('completions'));
+  });
+
   it('only listens to property node events while ObjectPropertyWidget is shown', () => {
     const property = new SDK.RemoteObject.RemoteObjectProperty(
         'name', SDK.RemoteObject.RemoteObject.fromLocalObject(42), true, true);

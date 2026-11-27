@@ -50,6 +50,8 @@ describe('DOMNodeContext', function() {
     const details = await nodeContext.getUserFacingDetails();
 
     assert.isNotNull(details);
+    assert.notInclude(details[0].text, 'executeJavaScript');
+    assert.notInclude(details[0].text, '$0');
     snapshotTester.assert(this, JSON.stringify(details, null, 2));
   });
 

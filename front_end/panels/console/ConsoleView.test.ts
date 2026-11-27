@@ -789,6 +789,159 @@ describeWithEnvironment('ConsoleView', () => {
     });
   });
 
+  describe('nested groups', () => {
+    let target: ReturnType<typeof createTarget>;
+    let nextTimestamp = 0;
+
+    beforeEach(() => {
+      target = universe.createTarget({type: SDK.Target.Type.FRAME});
+      universe.targetManager.setScopeTarget(target);
+      const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+      assert.exists(resourceTreeModel);
+      resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.CachedResourcesLoaded, resourceTreeModel);
+      dispatchEvent(target, 'Debugger.scriptParsed', {
+        scriptId: '1' as Protocol.Runtime.ScriptId,
+        url: 'http://example.test/console-nested-group.js',
+        startLine: 0,
+        startColumn: 0,
+        endLine: 100,
+        endColumn: 0,
+        executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+        hash: '',
+        buildId: '',
+      });
+      nextTimestamp = 0;
+      universe.settings.resolve(Settings.ConsoleSettings.consoleGroupSimilarSettingDescriptor).set(true);
+      consoleView.markAsRoot();
+      renderElementIntoDOM(consoleView, {height: 400});
+      consoleView.element.style.height = '100%';
+    });
+
+    function dispatchConsoleAPICall(
+        type: Protocol.Runtime.ConsoleAPICalledEventType,
+        text: string,
+        lineNumber: number,
+        ): void {
+      dispatchEvent(target, 'Runtime.consoleAPICalled', {
+        type,
+        args: [{type: Protocol.Runtime.RemoteObjectType.String, value: text}],
+        executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+        timestamp: ++nextTimestamp,
+        stackTrace: {
+          callFrames: [
+            {
+              functionName: '',
+              scriptId: '1' as Protocol.Runtime.ScriptId,
+              url: 'http://example.test/console-nested-group.js',
+              lineNumber,
+              columnNumber: 12,
+            },
+          ],
+        },
+      });
+    }
+
+    async function readRenderedGroupMessages() {
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+      const messagesElement = consoleView.element.querySelector('#console-messages');
+      assert.exists(messagesElement);
+      return [...messagesElement.querySelectorAll<HTMLElement>('.console-message-wrapper')].map(
+          wrapper => ({
+            message: wrapper.querySelector('.console-message-text')?.textContent?.trim() ?? null,
+            source: wrapper.querySelector('.console-message-anchor .devtools-link')?.textContent?.trim() ?? null,
+            wrapperClasses: wrapper.className,
+            messageClasses: wrapper.querySelector('.console-message')?.className ?? null,
+            nestingLevel: wrapper.querySelectorAll('.nesting-level-marker').length,
+            closedGroupCount: wrapper.querySelectorAll('.nesting-level-marker.group-closed').length,
+            repeatCount: wrapper.querySelector('.console-repeat-count')?.textContent?.trim() ?? null,
+          }));
+    }
+
+    it('renders nested console.group messages and closes nesting markers on console.groupEnd', async () => {
+      dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.StartGroup, 'outer group', 13);
+      dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.StartGroup, 'inner group', 14);
+      dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.Log, 'Message inside inner group', 15);
+      dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.EndGroup, 'console.groupEnd', 16);
+      dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.EndGroup, 'console.groupEnd', 17);
+      dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.Log, 'Message that must not be in any group',
+                             18);
+
+      const rendered = await readRenderedGroupMessages();
+      assert.deepEqual(rendered.map(m => m.message), [
+        'outer group',
+        'inner group',
+        'Message inside inner group',
+        'Message that must not be in any group',
+      ]);
+      assert.deepEqual(rendered.map(m => m.source), [
+        'console-nested-group.js:14',
+        'console-nested-group.js:15',
+        'console-nested-group.js:16',
+        'console-nested-group.js:19',
+      ]);
+      assert.deepEqual(rendered.map(m => m.wrapperClasses), [
+        'console-message-wrapper console-group-title console-from-api console-info-level',
+        'console-message-wrapper console-group-title console-from-api console-info-level',
+        'console-message-wrapper console-from-api console-info-level',
+        'console-message-wrapper console-from-api console-info-level',
+      ]);
+      assert.deepEqual(rendered.map(m => m.messageClasses), [
+        'console-message',
+        'console-message',
+        'console-message',
+        'console-message',
+      ]);
+      assert.deepEqual(rendered.map(m => m.nestingLevel), [0, 1, 2, 0]);
+      assert.deepEqual(rendered.map(m => m.closedGroupCount), [0, 0, 2, 0]);
+      assert.deepEqual(rendered.map(m => m.repeatCount), [null, null, null, null]);
+    });
+
+    it('does not coalesce consecutive identical console.group messages', async () => {
+      for (let i = 0; i < 3; i++) {
+        dispatchConsoleAPICall(
+            Protocol.Runtime.ConsoleAPICalledEventType.StartGroup,
+            'One of several groups which shouldn\'t be coalesced.',
+            23,
+        );
+      }
+      dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.Log, 'Message inside third group', 25);
+      for (let i = 0; i < 3; i++) {
+        dispatchConsoleAPICall(Protocol.Runtime.ConsoleAPICalledEventType.EndGroup, 'console.groupEnd', 27);
+      }
+
+      const rendered = await readRenderedGroupMessages();
+      assert.deepEqual(rendered.map(m => m.message), [
+        'One of several groups which shouldn\'t be coalesced.',
+        'One of several groups which shouldn\'t be coalesced.',
+        'One of several groups which shouldn\'t be coalesced.',
+        'Message inside third group',
+      ]);
+      assert.deepEqual(rendered.map(m => m.source), [
+        'console-nested-group.js:24',
+        'console-nested-group.js:24',
+        'console-nested-group.js:24',
+        'console-nested-group.js:26',
+      ]);
+      assert.deepEqual(rendered.map(m => m.wrapperClasses), [
+        'console-message-wrapper console-group-title console-from-api console-info-level',
+        'console-message-wrapper console-group-title console-from-api console-info-level',
+        'console-message-wrapper console-group-title console-from-api console-info-level',
+        'console-message-wrapper console-from-api console-info-level',
+      ]);
+      assert.deepEqual(rendered.map(m => m.messageClasses), [
+        'console-message',
+        'console-message',
+        'console-message',
+        'console-message',
+      ]);
+      assert.deepEqual(rendered.map(m => m.nestingLevel), [0, 1, 2, 3]);
+      assert.deepEqual(rendered.map(m => m.closedGroupCount), [0, 0, 0, 3]);
+      assert.deepEqual(rendered.map(m => m.repeatCount), [null, null, null, null]);
+    });
+  });
+
   describe('collapse all and expand all', () => {
     let target: ReturnType<typeof createTarget>;
     let consoleModel: SDK.ConsoleModel.ConsoleModel|null;

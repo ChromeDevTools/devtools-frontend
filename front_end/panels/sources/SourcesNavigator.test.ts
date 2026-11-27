@@ -25,6 +25,8 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
 import {
   createContentProviderUISourceCodes,
   createFileSystemUISourceCode,
@@ -1282,5 +1284,41 @@ describe('OverridesNavigatorView', () => {
     navigatorView.detach();
     project.removeProject();
     await navigatorView.updateComplete;
+  });
+});
+
+describe('SnippetsNavigatorView', () => {
+  setupRuntimeHooks();
+  setupLocaleHooks();
+  setupSettingsHooks();
+
+  beforeEachWithTeardown(
+      () => {
+        const actionRegistry = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
+        UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry});
+      },
+      () => {
+        UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
+        UI.ActionRegistry.ActionRegistry.removeInstance();
+      });
+
+  async function createSnippetsNavigatorView(): Promise<Sources.NavigatorView.NavigatorView> {
+    const snippetsNavigatorView = new Sources.SourcesNavigator.SnippetsNavigatorView();
+    renderElementIntoDOM(snippetsNavigatorView, {includeCommonStyles: true});
+    await snippetsNavigatorView.updateComplete;
+    const navigatorView =
+        snippetsNavigatorView.children().find(child => child instanceof Sources.NavigatorView.NavigatorView);
+    assert.exists(navigatorView);
+    await navigatorView.updateComplete;
+    navigatorView.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')
+        ?.flushPendingUpdatesForTesting();
+    await raf();
+    return navigatorView;
+  }
+
+  it('renders the empty state with toolbar and placeholder', async () => {
+    await createSnippetsNavigatorView();
+
+    await assertScreenshot('sources/snippets-navigator-empty.png');
   });
 });

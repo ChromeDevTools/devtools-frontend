@@ -21,7 +21,6 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as Snippets from '../snippets/snippets.js';
 
 import {NavigatorView} from './NavigatorView.js';
-import sourcesNavigatorStyles from './sourcesNavigator.css.js';
 
 const {html, render, Directives: {ref}} = Lit;
 const {urlString} = Platform.DevToolsPath;
@@ -147,7 +146,6 @@ export const NETWORK_NAVIGATOR_DEFAULT_VIEW: NetworkNavigatorViewFunc = (input, 
   // clang-format off
   render(
       html`
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-network').track({resize: true})}
           @ui-source-code-added=${(e: CustomEvent<Workspace.UISourceCode.UISourceCode>) => input.onUISourceCodeAdded(e.detail)}
@@ -262,7 +260,6 @@ export const FILES_NAVIGATOR_DEFAULT_VIEW: FilesNavigatorViewFunc = (input, outp
   // clang-format off
   render(
       html`
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-files').track({resize: true})}
           @contextmenu=${input.onContextMenu}
@@ -376,7 +373,6 @@ export const OVERRIDES_NAVIGATOR_DEFAULT_VIEW: OverridesNavigatorViewFunc = (inp
   // clang-format off
   render(
       html`
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-overrides').track({resize: true})}
           @source-selected=${input.onSourceSelected}
@@ -533,7 +529,6 @@ export const CONTENT_SCRIPTS_NAVIGATOR_DEFAULT_VIEW: ContentScriptsNavigatorView
   // clang-format off
   render(
       html`
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-content-scripts').track({resize: true})}
           ${widget(NavigatorView, {
@@ -593,7 +588,6 @@ export const SNIPPETS_NAVIGATOR_DEFAULT_VIEW: SnippetsNavigatorViewFunc = (input
   // clang-format off
   render(
       html`
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-snippets').track({resize: true})}
           @contextmenu=${input.onContextMenu}

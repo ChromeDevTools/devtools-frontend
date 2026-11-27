@@ -8,6 +8,7 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
+import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
@@ -332,6 +333,47 @@ describeWithEnvironment('ApplicationPanelSidebar', () => {
     assert.strictEqual(panel.visibleView.header, 'No local storage');
     assert.strictEqual(panel.visibleView.text, 'Local storage description');
     assert.strictEqual(panel.visibleView.link, link);
+  });
+
+  it('marks sidebar section headers as non-collapsible level-3 headings', async () => {
+    Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
+    await sidebar.updateComplete;
+
+    const tree = sidebar.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const sections = tree.getInternalTreeOutlineForTest().rootElement().children();
+    assert.lengthOf(sections, 4);
+    for (const section of sections) {
+      assert.isTrue(section.expanded);
+      section.collapse();
+      assert.isTrue(section.expanded);
+      assert.strictEqual(section.listItemElement.getAttribute('role'), 'heading');
+      assert.strictEqual(section.listItemElement.getAttribute('aria-level'), '3');
+    }
+  });
+
+  it('flushes pending frame updates before revealing a frame added while hidden', async () => {
+    Root.Runtime.experiments.register({
+      name: Root.ExperimentNames.ExperimentName.PROTOCOL_MONITOR,
+      title: 'Protocol Monitor',
+      aboutFlag: 'devtools-protocol-monitor',
+      isEnabled: false,
+      requiresChromeRestart: false,
+    });
+    SDK.FrameManager.FrameManager.instance({forceNew: true});
+    Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
+    assert.isFalse(sidebar.isShowing());
+
+    const frame = getMainFrame(target);
+    await sidebar.showFrame(frame);
+
+    const tree = sidebar.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const selected = tree.getInternalTreeOutlineForTest().selectedTreeElement;
+    assert.instanceOf(selected, Application.ApplicationPanelSidebar.FrameTreeElement);
+    assert.strictEqual(selected.title, frame.displayName());
   });
 });
 

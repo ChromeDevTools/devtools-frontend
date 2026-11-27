@@ -84,7 +84,10 @@ export const dumpResourcesTree = function() {
     }
   }
 
-  dump(Application.ResourcesPanel.ResourcesPanel.instance().sidebar.resourcesSection.treeElement, '');
+  const sidebar = Application.ResourcesPanel.ResourcesPanel.instance().sidebar;
+  sidebar.performUpdate();
+  sidebar.contentElement.querySelector('devtools-tree')?.flushPendingUpdatesForTesting();
+  dump(sidebar.resourcesSection.treeElement, '');
 
   if (!testSourceNavigator) {
     testSourceNavigator = new Sources.SourcesNavigator.NetworkNavigatorView();

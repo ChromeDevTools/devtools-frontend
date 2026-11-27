@@ -27,20 +27,12 @@ export const i18nString: i18n.LocalizeString = i18n.i18n.getLocalizedString.bind
 
 export class ReportingApiTreeElement extends ApplicationPanelTreeElement {
   private view?: ReportingApiView;
-  #childrenInitialized = false;
 
   constructor(storagePanel: ResourcesPanel) {
     super(storagePanel, i18nString(UIStrings.reportingApi), true, 'reporting-api');
     const icon = createIcon('document');
     this.setLeadingIcons([icon]);
-  }
-
-  override onattach(): void {
-    super.onattach();
-    if (!this.#childrenInitialized) {
-      this.#childrenInitialized = true;
-      this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
-    }
+    this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
   }
 
   override get itemURL(): Platform.DevToolsPath.UrlString {

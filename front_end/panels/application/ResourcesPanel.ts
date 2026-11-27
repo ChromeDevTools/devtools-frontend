@@ -251,7 +251,7 @@ export class ResourceRevealer implements Common.Revealer.Revealer<SDK.Resource.R
 export class FrameDetailsRevealer implements Common.Revealer.Revealer<SDK.ResourceTreeModel.ResourceTreeFrame> {
   async reveal(frame: SDK.ResourceTreeModel.ResourceTreeFrame): Promise<void> {
     const sidebar = await ResourcesPanel.showAndGetSidebar();
-    sidebar.showFrame(frame);
+    await sidebar.showFrame(frame);
   }
 }
 

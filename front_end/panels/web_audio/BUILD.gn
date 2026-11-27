@@ -62,11 +62,14 @@ devtools_ui_module("unittests") {
   sources = [
     "WebAudioModel.test.ts",
     "WebAudioView.test.ts",
+    "WebAudioViewA11y.test.ts",
     "web_audio.test.ts",
   ]
 
   ts_deps = [
     ":bundle",
+    "../../core/common:bundle",
+    "../../core/i18n:bundle",
     "../../core/platform:bundle",
     "../../core/sdk:bundle",
     "../../generated",

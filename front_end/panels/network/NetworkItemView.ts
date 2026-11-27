@@ -176,6 +176,7 @@ export interface ViewInput {
   request: SDK.NetworkRequest.NetworkRequest;
   calculator: NetworkTimeCalculator.NetworkTimeCalculator;
   selectedTab: NetworkForward.UIRequestLocation.UIRequestTabs;
+  visitedTabs?: ReadonlySet<NetworkForward.UIRequestLocation.UIRequestTabs>;
   isDirectSocket: boolean;
   isWebSocket: boolean;
   isEventStream: boolean;
@@ -200,6 +201,9 @@ export interface ViewOutput {
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 
 export const DEFAULT_VIEW: View = (input, output, target) => {
+  const shouldRenderTab = (tabId: NetworkForward.UIRequestLocation.UIRequestTabs): boolean =>
+      input.selectedTab === tabId || Boolean(input.visitedTabs?.has(tabId));
+
   // clang-format off
   render(html`
     <devtools-tabbed-pane
@@ -222,7 +226,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.connectionInfo)}
           tab-tooltip=${i18nString(UIStrings.connectionInfo)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION) ?
             widget(NetworkComponents.DirectSocketConnectionView.DirectSocketConnectionView, {request: input.request}) : nothing}
         </div>
       ` : html`
@@ -232,7 +236,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.headers)}
           tab-tooltip=${i18nString(UIStrings.headers)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT ? html`
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT) ? html`
             <devtools-widget
               ${widget(RequestHeadersView, {request: input.request})}
               ${widgetRef(RequestHeadersView, w => { output.revealHeader = w.revealHeader.bind(w); })}>
@@ -251,7 +255,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.payload)}
           tab-tooltip=${i18nString(UIStrings.payload)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD) ?
             widget(RequestPayloadView, {request: input.request}) : nothing}
         </div>
       ` : nothing}
@@ -262,7 +266,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.messages)}
           tab-tooltip=${i18nString(UIStrings.websocketMessages)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.WS_FRAMES)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.WS_FRAMES ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.WS_FRAMES) ?
             widget(ResourceWebSocketFrameView, {request: input.request}) : nothing}
         </div>
       ` : input.isDirectSocket ? html`
@@ -272,7 +276,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.messages)}
           tab-tooltip=${i18nString(UIStrings.directsocketMessages)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CHUNKS)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CHUNKS ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CHUNKS) ?
             widget(ResourceDirectSocketChunkView, {request: input.request}) : nothing}
         </div>
       ` : input.isEventStream ? html`
@@ -281,7 +285,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           class="vbox flex-auto"
           label=${i18nString(UIStrings.eventstream)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.EVENT_SOURCE)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.EVENT_SOURCE ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.EVENT_SOURCE) ?
             widget(EventSourceMessagesView, {request: input.request}) : nothing}
         </div>
         <div
@@ -290,7 +294,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.response)}
           tab-tooltip=${i18nString(UIStrings.rawResponseData)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE ? html`
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE) ? html`
             <devtools-widget
               ${widget(RequestResponseView, {request: input.request})}
               ${widgetRef(RequestResponseView, w => { output.revealResponseBody = w.revealPosition.bind(w); })}>
@@ -304,7 +308,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.preview)}
           tab-tooltip=${i18nString(UIStrings.responsePreview)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW) ?
             widget(RequestPreviewView, {request: input.request}) : nothing}
         </div>
         ${input.hasSignedExchangeErrors ? html`
@@ -317,7 +321,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.response)}
           tab-tooltip=${i18nString(UIStrings.rawResponseData)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE ? html`
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE) ? html`
             <devtools-widget
               ${widget(RequestResponseView, {request: input.request})}
               ${widgetRef(RequestResponseView, w => { output.revealResponseBody = w.revealPosition.bind(w); })}>
@@ -335,7 +339,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
         label=${i18nString(UIStrings.initiator)}
         tab-tooltip=${i18nString(UIStrings.requestInitiatorCallStack)}
         ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.INITIATOR)}>
-        ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.INITIATOR ?
+        ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.INITIATOR) ?
           widget(RequestInitiatorView, {request: input.request}) : nothing}
       </div>
       <div
@@ -344,7 +348,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
         label=${i18nString(UIStrings.timing)}
         tab-tooltip=${i18nString(UIStrings.requestAndResponseTimeline)}
         ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.TIMING)}>
-        ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.TIMING ?
+        ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.TIMING) ?
           widget(RequestTimingView, {request: input.request, calculator: input.calculator}) : nothing}
       </div>
       ${input.hasTrustTokens ? html`
@@ -354,7 +358,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.trustTokens)}
           tab-tooltip=${i18nString(UIStrings.trustTokenOperationDetails)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.TRUST_TOKENS)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.TRUST_TOKENS ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.TRUST_TOKENS) ?
             widget(NetworkComponents.RequestTrustTokensView.RequestTrustTokensView, {request: input.request}) : nothing}
         </div>
         ${input.hasUnsuccessfulTrustToken ? html`
@@ -368,7 +372,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.cookies)}
           tab-tooltip=${i18nString(UIStrings.requestAndResponseCookies)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.COOKIES)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.COOKIES ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.COOKIES) ?
             widget(RequestCookiesView, {request: input.request}) : nothing}
         </div>
         ${input.hasThirdPartyCookiePhaseoutIssue ? html`
@@ -383,7 +387,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           label=${i18nString(UIStrings.deviceBoundSessions)}
           tab-tooltip=${i18nString(UIStrings.deviceBoundSessions)}
           ?selected=${Directives.live(input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.DEVICE_BOUND_SESSIONS)}>
-          ${input.selectedTab === NetworkForward.UIRequestLocation.UIRequestTabs.DEVICE_BOUND_SESSIONS ?
+          ${shouldRenderTab(NetworkForward.UIRequestLocation.UIRequestTabs.DEVICE_BOUND_SESSIONS) ?
             widget(RequestDeviceBoundSessionsView, {request: input.request}) : nothing}
         </div>
       ` : nothing}
@@ -400,6 +404,7 @@ export class NetworkItemView extends UI.Widget.VBox {
   readonly #resourceViewTabSetting: Common.Settings.Setting<NetworkForward.UIRequestLocation.UIRequestTabs>;
   readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
+  readonly #visitedTabs = new Set<NetworkForward.UIRequestLocation.UIRequestTabs>();
   #selectedTab: NetworkForward.UIRequestLocation.UIRequestTabs;
   #hasPayload = false;
 
@@ -484,6 +489,7 @@ export class NetworkItemView extends UI.Widget.VBox {
     }
 
     const selectedTab = availableTabs.has(this.#selectedTab) ? this.#selectedTab : firstTab;
+    this.#visitedTabs.add(selectedTab);
     const trustTokenResult = this.#request.trustTokenOperationDoneEvent();
 
     this.#view(
@@ -491,6 +497,7 @@ export class NetworkItemView extends UI.Widget.VBox {
           request: this.#request,
           calculator: this.#calculator,
           selectedTab,
+          visitedTabs: new Set(this.#visitedTabs),
           isDirectSocket,
           isWebSocket,
           isEventStream,

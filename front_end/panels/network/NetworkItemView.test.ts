@@ -190,4 +190,44 @@ describeWithEnvironment('NetworkItemView', () => {
     assert.isNotNull(payloadWidgetElement);
     assert.instanceOf(UI.Widget.Widget.get(payloadWidgetElement), Network.RequestPayloadView.RequestPayloadView);
   });
+
+  it('preserves tab widget state across tab switches', async () => {
+    request.responseHeaders = [{name: 'Content-Type', value: 'text/html'}];
+    request.responseHeadersText = 'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n';
+
+    const networkItemView =
+        new Network.NetworkItemView.NetworkItemView(request, new NetworkTimeCalculator.NetworkTimeCalculator(true));
+    renderElementIntoDOM(networkItemView);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const rawCheckbox = networkItemView.element.querySelector<UI.UIUtils.CheckboxLabel>(
+        '[aria-label="Response headers"] devtools-checkbox');
+    assert.isNotNull(rawCheckbox);
+    assert.isFalse(rawCheckbox.checked);
+
+    rawCheckbox.click();
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isTrue(rawCheckbox.checked);
+    assert.isNotNull(networkItemView.element.querySelector('.raw-headers-row'));
+
+    const tabbedPaneElement = networkItemView.element.querySelector('devtools-tabbed-pane');
+    assert.isNotNull(tabbedPaneElement);
+    const tabbedPane = tabbedPaneElement.getWidget();
+    assert.isDefined(tabbedPane);
+
+    tabbedPane.selectTab(NetworkForward.UIRequestLocation.UIRequestTabs.TIMING, /* userGesture= */ true);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    tabbedPane.selectTab(NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT, /* userGesture= */ true);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const rawCheckboxAfterSwitch = networkItemView.element.querySelector<UI.UIUtils.CheckboxLabel>(
+        '[aria-label="Response headers"] devtools-checkbox');
+    assert.isNotNull(rawCheckboxAfterSwitch);
+    assert.isTrue(rawCheckboxAfterSwitch.checked,
+                  'Expected Raw response headers toggle state to be preserved across tab switches');
+    assert.isNotNull(networkItemView.element.querySelector('.raw-headers-row'));
+
+    networkItemView.detach();
+  });
 });

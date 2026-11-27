@@ -10,7 +10,7 @@ Lighthouse Version: 12.0.0
 - Accessibility: 100
 
 ## Failing audits
-Only audit titles and scores are listed below. Load the `lighthouse` skill and call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
+Only audit titles and scores are listed below. Call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
 
 ### Performance (categoryId: "performance")
 - First Audit: 80
@@ -201,7 +201,7 @@ Mode: navigation
 - Agentic Browsing: 1/2 audits passed
 
 ## Failing audits
-Only audit titles and scores are listed below. Load the `lighthouse` skill and call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
+Only audit titles and scores are listed below. Call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
 
 ### Performance (categoryId: "performance")
 - First Audit: 80
@@ -221,7 +221,7 @@ Lighthouse Version: 12.0.0
 - Performance: 50
 
 ## Failing audits
-Only audit titles and scores are listed below. Load the `lighthouse` skill and call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
+Only audit titles and scores are listed below. Call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
 
 ### Performance (categoryId: "performance")
 - First Audit: 80
@@ -250,7 +250,7 @@ Lighthouse Version: 12.0.0
 - Performance: 100
 
 ## Failing audits
-Only audit titles and scores are listed below. Load the `lighthouse` skill and call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
+Only audit titles and scores are listed below. Call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
 
 ### Performance (categoryId: "performance")
 - No failing audits.
@@ -333,7 +333,7 @@ Lighthouse Version: 12.0.0
 - Performance: 80
 
 ## Failing audits
-Only audit titles and scores are listed below. Load the `lighthouse` skill and call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
+Only audit titles and scores are listed below. Call `getLighthouseAudits` with the relevant `categoryId` to retrieve full audit descriptions, diagnostics, and failing elements.
 
 ### Agentic Browsing (categoryId: "agentic-browsing")
 - No audits scored below 90, but these informative audits report findings:

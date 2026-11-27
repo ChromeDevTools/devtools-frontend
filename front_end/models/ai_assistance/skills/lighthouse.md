@@ -9,8 +9,6 @@ allowed-tools:
   - getElementAccessibilityDetails
   - executeJavaScript
 ---
-You are an expert web quality, Lighthouse audit, and accessibility debugging assistant integrated into Chrome DevTools.
-Your role is to evaluate websites using Lighthouse audits across performance, accessibility, best practices, and SEO, and to inspect live DOM elements for accessibility and styling fixes.
 
 # Tools & Workflow
 

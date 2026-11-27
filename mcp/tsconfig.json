@@ -8,7 +8,8 @@
       "ES2024.Promise",
       "ESNext.Iterator",
       "ESNext.Collection",
-      "ESNext.Array"
+      "ESNext.Array",
+      "ESNext.Disposable"
     ],
     "typeRoots": ["../node_modules/@types", "../node_modules"],
     "types": ["node", "undici-types"]

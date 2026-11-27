@@ -9,6 +9,7 @@
       "ESNext.Iterator",
       "ESNext.Collection",
       "ESNext.Array",
+      "ESNext.Disposable",
       "dom",
       "dom.iterable",
       "webworker",

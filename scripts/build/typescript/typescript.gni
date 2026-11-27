@@ -312,6 +312,10 @@ template("ts_library") {
         rebase_path(_dts_outputs, root_build_dir) + [ "--" ] + [
           rebase_path(tsc_binary, root_build_dir),
           "--ignoreConfig",
+          "--target",
+          _es_target,
+          "--lib",
+          string_join(",", _compiler_options.lib),
           "--declaration",
           "--emitDeclarationOnly",
           "--isolatedDeclarations",

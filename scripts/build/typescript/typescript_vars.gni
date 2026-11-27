@@ -731,6 +731,7 @@ default_ts_base_libs = [
   "ESNext.Iterator",
   "ESNext.Collection",
   "ESNext.Array",
+  "ESNext.Disposable",
 ]
 
 default_ts_dom_libs = [

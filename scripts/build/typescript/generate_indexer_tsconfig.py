@@ -114,7 +114,7 @@ def main():
     tsconfig['compilerOptions']['target'] = 'ES2023'
     tsconfig['compilerOptions']['lib'] = [
         'dom', 'dom.iterable', 'ES2023', 'ES2024.Promise', 'ESNext.Iterator',
-        'ESNext.Collection', 'ESNext.Array'
+        'ESNext.Collection', 'ESNext.Array', 'ESNext.Disposable'
     ]
 
     return maybe_update_tsconfig_file(tsconfig_output_location, tsconfig)

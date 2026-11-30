@@ -548,6 +548,27 @@ class ReferencesTest(unittest.TestCase):
                 manage_node_deps.verify_references(self.node_modules,
                                                    self.root))
 
+    def test_subtarget_empty_prefix_only_matches_target_root(self):
+        sub_target = manage_node_deps.NodeDepsTarget(
+            'sub', 'sub', 'sub/node_modules', 'devtools-frontend/sub',
+            'sub_node_modules.tar.gz')
+        write(self.root, 'sub/BUILD.gn',
+              'inputs = ["node_modules/at-root/index.js"]\n')
+        write(
+            self.root, 'sub/nested/BUILD.gn', 'inputs = [\n'
+            '  devtools_location_prepend + "node_modules/from-root/a.js",\n'
+            '  "node_modules/nested-bare/b.js",\n'
+            '  "../node_modules/via-rel/c.js",\n'
+            '  "//sub/node_modules/via-gn/d.js",\n'
+            '  "sub/node_modules/via-dir/e.js",\n'
+            ']\n')
+        refs = manage_node_deps.referenced_node_module_paths(os.path.join(
+            self.root, 'sub'),
+                                                             target=sub_target)
+        self.assertEqual(refs, {
+            'at-root/index.js', 'via-rel/c.js', 'via-gn/d.js', 'via-dir/e.js'
+        })
+
 
 @unittest.skipIf(shutil.which('rsync') is None, 'rsync is not installed')
 class FilterTest(unittest.TestCase):

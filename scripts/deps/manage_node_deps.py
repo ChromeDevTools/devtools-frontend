@@ -31,6 +31,7 @@ A typical dependency bump is:
 """
 
 import argparse
+from dataclasses import dataclass
 import gzip
 import hashlib
 import json
@@ -76,6 +77,66 @@ GCS_PUBLIC_URL = 'https://storage.googleapis.com'
 
 # Name of the gcs dependency in DEPS that `--upload` updates.
 DEPS_ENTRY_NAME = 'node_modules'
+
+NODE_MODULE_PATCHES = [
+    "scripts/deps/node_module_patches/karma-mocha.patch",
+    # Removes the global declarations of the Mocha test interface (`describe`,
+    # `it`, ...). Tests have to import them explicitly instead.
+    "scripts/deps/node_module_patches/types-mocha.patch",
+]
+
+REFERENCE_SKIP_DIRS = frozenset(
+    ['.git', 'node_modules', 'out', 'third_party', '__pycache__'])
+
+
+@dataclass(frozen=True)
+class NodeDepsTarget:
+    name: str
+    rel_dir: str
+    deps_entry: str
+    gcs_prefix: str
+    default_archive_name: str
+    patches: tuple = ()
+    fix_chai: bool = False
+    remove_dependencies: bool = False
+    reference_skip_dirs: frozenset = REFERENCE_SKIP_DIRS
+
+    def root_dir(self):
+        root = devtools_paths.devtools_root_path()
+        return path.join(root, self.rel_dir) if self.rel_dir else root
+
+    def package_json_path(self):
+        return (path.join(self.root_dir(), 'package.json')
+                if self.rel_dir else devtools_paths.package_json_path())
+
+    def package_json_relpath(self):
+        return f'{self.rel_dir}/package.json' if self.rel_dir else 'package.json'
+
+    def lockfile_relpath(self):
+        return f'{self.rel_dir}/package-lock.json' if self.rel_dir else 'package-lock.json'
+
+    def node_modules_path(self):
+        return (path.join(self.root_dir(), 'node_modules')
+                if self.rel_dir else devtools_paths.node_modules_path())
+
+    def default_archive_path(self):
+        return path.join(devtools_paths.devtools_root_path(), 'out',
+                         self.default_archive_name)
+
+    def exists(self):
+        return path.isfile(self.package_json_path())
+
+
+ROOT_TARGET = NodeDepsTarget('root',
+                             '',
+                             DEPS_ENTRY_NAME,
+                             GCS_PREFIX,
+                             'node_modules.tar.gz',
+                             patches=tuple(NODE_MODULE_PATCHES),
+                             fix_chai=True,
+                             remove_dependencies=True,
+                             reference_skip_dirs=REFERENCE_SKIP_DIRS
+                             | {'for_agents'})
 
 # Files inside node_modules/ that gclient writes when it manages the directory
 # as a gcs dependency, plus the archive itself. They must never end up inside
@@ -159,18 +220,22 @@ def exec_command(cmd, cwd=None, env=None):
     return False
 
 
-def ensure_licenses():
+def ensure_licenses(target=ROOT_TARGET):
     cmd = [
         devtools_paths.node_path(),
-        devtools_paths.license_checker_path(), '--onlyAllow',
-        ('%s' % (';'.join(LICENSES)))
+        devtools_paths.license_checker_path(),
+        '--start',
+        target.root_dir(),
+        '--onlyAllow',
+        ('%s' % (';'.join(LICENSES))),
     ]
 
     return exec_command(cmd)
 
 
-def remove_package_json_entries():
-    with open(devtools_paths.package_json_path(), 'r+') as pkg_file:
+def remove_package_json_entries(target=ROOT_TARGET):
+    pkg_path = target.package_json_path()
+    with open(pkg_path, 'r+', encoding='utf-8') as pkg_file:
         try:
             pkg_data = load_json_file(pkg_file)
 
@@ -185,29 +250,20 @@ def remove_package_json_entries():
             json.dump(pkg_data, pkg_file, indent=2, separators=(',', ': '))
             pkg_file.write('\n')
         except:
-            print('Unable to fix: %s' % devtools_paths.package_json_path())
+            print('Unable to fix: %s' % pkg_path)
             return True
     return False
 
 
-def fixChaiExports():
-    file_path = path.join(devtools_paths.node_modules_path(), 'chai',
-                          'package.json')
-    with open(file_path, 'r+') as pkg_json:
+def fixChaiExports(target=ROOT_TARGET):
+    file_path = path.join(target.node_modules_path(), 'chai', 'package.json')
+    with open(file_path, 'r+', encoding='utf-8') as pkg_json:
         content = pkg_json.read()
         pkg_json.seek(0)
         # Buggy export in the current chai version. Can be removed once the chai version is fixed.
         content = content.replace('"./": "./"', '"./*": "./*.js"')
         pkg_json.write(content)
         pkg_json.truncate()
-
-
-NODE_MODULE_PATCHES = [
-    "scripts/deps/node_module_patches/karma-mocha.patch",
-    # Removes the global declarations of the Mocha test interface (`describe`,
-    # `it`, ...). Tests have to import them explicitly instead.
-    "scripts/deps/node_module_patches/types-mocha.patch",
-]
 
 
 def apply_patch(patch_path):
@@ -230,8 +286,8 @@ def apply_patch(patch_path):
     return exec_command(["git", "apply", patch_path])
 
 
-def apply_patches():
-    return any(apply_patch(patch_path) for patch_path in NODE_MODULE_PATCHES)
+def apply_patches(patches=NODE_MODULE_PATCHES):
+    return any(apply_patch(patch_path) for patch_path in patches)
 
 
 def check_npm_version():
@@ -269,27 +325,26 @@ def check_npm_version():
     return False
 
 
-def run_npm_command():
+def run_npm_command(target=ROOT_TARGET):
     """Runs `npm install` and all post-processing steps. Returns True on error."""
     if check_npm_version():
         return True
 
-    with open(devtools_paths.package_json_path(), 'r',
-              encoding='utf-8') as pkg_file:
+    with open(target.package_json_path(), 'r', encoding='utf-8') as pkg_file:
         pkg_data = load_json_file(pkg_file)
 
     unpinned = find_unpinned_dependencies(pkg_data)
     if unpinned:
         for section, name, version in unpinned:
-            print(f'package.json ({section}.{name}): '
+            print(f'{target.package_json_relpath()} ({section}.{name}): '
                   f'version {version!r} must be pinned to an exact version.')
         return True
 
     # Modern npm versions do not cause extra updates so it is not necessary to
     # run clean install. Explicitly pass the repo root .npmrc via --userconfig
-    # and strip npm_config_* environment variables so supply-chain settings
-    # (ignore-scripts, registry, min-release-age) cannot be overridden by
-    # ~/.npmrc or env vars.
+    # and strip npm_config_* environment variables so sub-targets (e.g.
+    # for_agents/) inherit all supply-chain settings (ignore-scripts, registry,
+    # min-release-age) without being overridden by ~/.npmrc or env vars.
     npmrc_path = path.join(devtools_paths.devtools_root_path(), '.npmrc')
     npm_env = {
         key: value
@@ -297,18 +352,20 @@ def run_npm_command():
         if not key.lower().startswith('npm_config_')
     }
     if exec_command(['npm', 'install', f'--userconfig={npmrc_path}'],
+                    cwd=target.root_dir(),
                     env=npm_env):
         return True
 
-    if remove_package_json_entries():
+    if target.remove_dependencies and remove_package_json_entries(target):
         return True
 
-    fixChaiExports()
+    if target.fix_chai:
+        fixChaiExports(target)
 
-    if apply_patches():
+    if apply_patches(target.patches):
         return True
 
-    return ensure_licenses()
+    return ensure_licenses(target)
 
 
 # --- Archive production -----------------------------------------------------
@@ -408,32 +465,32 @@ REFERENCE_PATTERN = re.compile(
     r'node_modules/(?P<reference>[A-Za-z0-9@._\-/]+)')
 REFERENCE_FILE_SUFFIXES = ('.gn', '.gni', '.py')
 REFERENCE_SKIP_FILE_SUFFIXES = ('_unittest.py', '_test.py')
-REFERENCE_SKIP_DIRS = frozenset(
-    ['.git', 'node_modules', 'out', 'third_party', '__pycache__'])
 
 
-def _reference_matches_root(prefix, dirpath, root_abs):
-    """Returns True if the prefix before `node_modules/` points at root_abs."""
+def _reference_matches_target(prefix, dirpath, root_abs, target):
+    """Returns True if the prefix before `node_modules/` points at target."""
     if not prefix:
-        return True
+        return not target.rel_dir or dirpath == root_abs
     if prefix.startswith('//'):
-        return not prefix[2:].rstrip('/')
+        return prefix[2:].rstrip('/') == target.rel_dir
     stripped = prefix.rstrip('/')
+    if target.rel_dir and stripped == target.rel_dir:
+        return True
     if all(part in ('.', '..') for part in stripped.split('/')):
         return path.normpath(path.join(dirpath, stripped)) == root_abs
     return False
 
 
-def referenced_node_module_paths(root=None):
+def referenced_node_module_paths(root=None, target=ROOT_TARGET):
     """Collects node_modules/ paths mentioned in GN and Python build files."""
-    root = root or devtools_paths.devtools_root_path()
+    root = root or target.root_dir()
     references = set()
     if not path.isdir(root):
         return references
     root_abs = path.abspath(root)
     for dirpath, dirnames, filenames in os.walk(root_abs):
         dirnames[:] = sorted(d for d in dirnames
-                             if d not in REFERENCE_SKIP_DIRS)
+                             if d not in target.reference_skip_dirs)
         for filename in filenames:
             if (not filename.endswith(REFERENCE_FILE_SUFFIXES)
                     or filename.endswith(REFERENCE_SKIP_FILE_SUFFIXES)):
@@ -447,7 +504,8 @@ def referenced_node_module_paths(root=None):
                 continue
             for match in REFERENCE_PATTERN.finditer(content):
                 prefix = match.group('prefix') or ''
-                if not _reference_matches_root(prefix, dirpath, root_abs):
+                if not _reference_matches_target(prefix, dirpath, root_abs,
+                                                 target):
                     continue  # Some other node_modules directory.
                 reference = match.group('reference').rstrip('/')
                 # Skip globs and fragments like `node_modules/${name}`.
@@ -456,13 +514,13 @@ def referenced_node_module_paths(root=None):
     return references
 
 
-def verify_references(node_modules=None, root=None):
+def verify_references(node_modules=None, root=None, target=ROOT_TARGET):
     """Fails if a node_modules path referenced by the build is missing.
 
     Returns True on error.
     """
-    node_modules = node_modules or devtools_paths.node_modules_path()
-    references = referenced_node_module_paths(root)
+    node_modules = node_modules or target.node_modules_path()
+    references = referenced_node_module_paths(root, target)
     missing = sorted(reference for reference in references
                      if not path.lexists(path.join(node_modules, reference)))
     print('Checked %d node_modules paths referenced from GN/Python files.' %

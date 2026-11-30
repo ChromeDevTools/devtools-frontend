@@ -121,12 +121,12 @@ describeWithEnvironment('CountersGraph', () => {
     }
   });
 
-  it('shows hover markers and counter values on mouse move without recalculating Y arrays', async function() {
+  it('shows hover markers and counter values on mouse move without redrawing the canvas', async function() {
     const {countersGraph} = await renderCountersGraphForMainThread(this, {width: 800, height: 200});
     countersGraph.onResize();
     await countersGraph.updateComplete;
 
-    const calculateYValuesSpy = sinon.spy(Timeline.CountersGraph.CounterUI.prototype, 'calculateYValues');
+    const clearRectSpy = sinon.spy(CanvasRenderingContext2D.prototype, 'clearRect');
 
     const canvasContainer = countersGraph.element.querySelector<HTMLElement>('#memory-graphs-canvas-container');
     assert.exists(canvasContainer);
@@ -134,7 +134,7 @@ describeWithEnvironment('CountersGraph', () => {
     canvasContainer.dispatchEvent(new MouseEvent('mousemove', {clientX: rect.left + 100}));
     await countersGraph.updateComplete;
 
-    sinon.assert.notCalled(calculateYValuesSpy);
+    sinon.assert.notCalled(clearRectSpy);
 
     const markers = countersGraph.element.querySelectorAll<HTMLElement>('.memory-counter-marker');
     assert.lengthOf(markers, 5);
@@ -163,7 +163,7 @@ describeWithEnvironment('CountersGraph', () => {
     countersGraph.onResize();
     await countersGraph.updateComplete;
 
-    const drawSpy = sinon.spy(countersGraph, 'draw');
+    const clearRectSpy = sinon.spy(CanvasRenderingContext2D.prototype, 'clearRect');
     const jsHeapCheckbox = countersGraph.element.querySelector<UI.UIUtils.CheckboxLabel>('devtools-checkbox');
     assert.exists(jsHeapCheckbox);
     assert.isTrue(jsHeapCheckbox.checked);
@@ -176,7 +176,7 @@ describeWithEnvironment('CountersGraph', () => {
     jsHeapCheckbox.dispatchEvent(new Event('change'));
     await countersGraph.updateComplete;
 
-    sinon.assert.calledOnce(drawSpy);
+    sinon.assert.calledOnce(clearRectSpy);
     assert.isTrue(jsHeapValue.hasAttribute('hidden'));
 
     jsHeapCheckbox.checked = true;

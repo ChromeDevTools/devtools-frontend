@@ -113,11 +113,26 @@ const listFormatter = (function defineFormatter() {
   };
 })();
 
-export class TimelineHistoryManager {
+/** State of the toolbar button that opens the history dropdown. */
+export interface HistoryButtonState {
+  title: string;
+  ariaLabel: string;
+  tooltip: string;
+  enabled: boolean;
+}
+
+export const enum Events {
+  BUTTON_STATE_CHANGED = 'ButtonStateChanged',
+}
+
+export interface EventTypes {
+  [Events.BUTTON_STATE_CHANGED]: void;
+}
+
+export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
   #recordings: TraceRecordingHistoryItem[];
   readonly #action: UI.ActionRegistration.Action;
   readonly #nextNumberByDomain: Map<string, number>;
-  readonly #buttonItem: UI.Toolbar.ToolbarItem;
   readonly #allOverviews: Array<{
     constructor: (parsedTrace: Trace.TraceModel.ParsedTrace) => TimelineEventOverview,
     height: number,
@@ -129,15 +144,14 @@ export class TimelineHistoryManager {
   #landingPageTitle: Common.UIString.LocalizedString;
 
   constructor(minimapComponent?: TimelineMiniMap, isNode?: boolean) {
+    super();
     this.#recordings = [];
     this.#minimapComponent = minimapComponent;
     this.#action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
     this.#nextNumberByDomain = new Map();
 
-    this.#buttonItem = new UI.Toolbar.ToolbarItem(document.createElement('button'));
-    this.#buttonItem.setEnabled(this.#action.enabled());
     this.#action.addEventListener(UI.ActionRegistration.Events.ENABLED,
-                                  event => this.#buttonItem.setEnabled(event.data));
+                                  () => this.dispatchEventToListeners(Events.BUTTON_STATE_CHANGED));
 
     this.#landingPageTitle =
         isNode ? i18nString(UIStrings.nodeLandingPageTitle) : i18nString(UIStrings.landingPageTitle);
@@ -216,8 +230,17 @@ export class TimelineHistoryManager {
     this.#updateState();
   }
 
-  button(): UI.Toolbar.ToolbarItem {
-    return this.#buttonItem;
+  buttonState(): HistoryButtonState {
+    const title = this.#lastActiveTrace ? this.#title(this.#lastActiveTrace) : this.#landingPageTitle;
+    const ariaLabel = this.#lastActiveTrace ?
+        i18nString(UIStrings.currentSessionSS, {PH1: title, PH2: this.#action.title()}) :
+        this.#action.title();
+    return {title, ariaLabel, tooltip: this.#action.title(), enabled: this.#action.enabled()};
+  }
+
+  /** Runs the `timeline.show-history` action, as if the user clicked the history button. */
+  activateButton(): void {
+    void this.#action.execute();
   }
 
   clear(): void {
@@ -238,15 +261,14 @@ export class TimelineHistoryManager {
     return this.#lastActiveTrace.parsedTraceIndex;
   }
 
-  async showHistoryDropDown(): Promise<RecordingData|null> {
+  async showHistoryDropDown(anchor: Element): Promise<RecordingData|null> {
     if (this.#recordings.length < 1 || !this.#enabled) {
       return null;
     }
 
     // DropDown.show() function finishes when the dropdown menu is closed via selection or losing focus
-    const activeTraceIndex =
-        await DropDown.show(this.#recordings.map(recording => recording.parsedTraceIndex), this.#getActiveTraceIndex(),
-                            this.#buttonItem.element, this.#landingPageTitle);
+    const activeTraceIndex = await DropDown.show(this.#recordings.map(recording => recording.parsedTraceIndex),
+                                                 this.#getActiveTraceIndex(), anchor, this.#landingPageTitle);
 
     if (activeTraceIndex === null) {
       return null;
@@ -317,17 +339,7 @@ export class TimelineHistoryManager {
   }
 
   #updateButton(): void {
-    const title = this.#lastActiveTrace ? this.#title(this.#lastActiveTrace) : this.#landingPageTitle;
-    const ariaLabel = this.#lastActiveTrace ?
-        i18nString(UIStrings.currentSessionSS, {PH1: title, PH2: this.#action.title()}) :
-        this.#action.title();
-    const input: ButtonViewInput = {
-      title,
-      ariaLabel,
-      tooltip: this.#action.title(),
-      onClick: () => void this.#action.execute(),
-    };
-    BUTTON_VIEW(input, undefined, this.#buttonItem.element);
+    this.dispatchEventToListeners(Events.BUTTON_STATE_CHANGED);
   }
 
   #updateState(): void {
@@ -787,30 +799,11 @@ export class DropDown extends UI.Widget.Widget<ShadowRoot> {
   static instance: DropDown|null = null;
 }
 
-interface ButtonViewInput {
-  title: string;
-  ariaLabel: string;
-  tooltip: string;
-  onClick: () => void;
+/** Renders the toolbar button that opens the history dropdown. */
+export function renderHistoryButton(state: HistoryButtonState, onClick: () => void): LitTemplate {
+  // clang-format off
+  return html`<button class="history-dropdown-button" aria-haspopup="true" aria-label=${state.ariaLabel}
+      title=${state.tooltip} ?disabled=${!state.enabled} jslog=${VisualLogging.dropDown('history')}
+      @click=${onClick}><span class="content">${state.title}</span></button>`;
+  // clang-format on
 }
-
-const BUTTON_VIEW = (input: ButtonViewInput, _output: undefined, target: HTMLElement): void => {
-  render(
-      html`<span class="content">${input.title}</span>`,
-      target,
-      {
-        container: {
-          classes: ['history-dropdown-button'],
-          attributes: {
-            'aria-haspopup': 'true',
-            'aria-label': input.ariaLabel,
-            title: input.tooltip,
-            jslog: `${VisualLogging.dropDown('history')}`,
-          },
-          listeners: {
-            click: input.onClick,
-          },
-        },
-      },
-  );
-};

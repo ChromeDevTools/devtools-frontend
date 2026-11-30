@@ -17,6 +17,7 @@ import {getBaseTraceHandlerData} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import {render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import * as Timeline from './timeline.js';
@@ -87,9 +88,18 @@ function clickMenuItem(item: HTMLElement): void {
   }));
 }
 
+function renderButton(historyManager: Timeline.TimelineHistoryManager.TimelineHistoryManager): HTMLButtonElement {
+  const container = document.createElement('div');
+  const onClick = (): void => historyManager.activateButton();
+  render(Timeline.TimelineHistoryManager.renderHistoryButton(historyManager.buttonState(), onClick), container);
+  const button = container.querySelector('button');
+  assert.exists(button);
+  return button;
+}
+
 async function openDropDown(historyManager: Timeline.TimelineHistoryManager.TimelineHistoryManager):
     Promise<{showPromise: Promise<Timeline.TimelineHistoryManager.RecordingData|null>}> {
-  const showPromise = historyManager.showHistoryDropDown();
+  const showPromise = historyManager.showHistoryDropDown(renderButton(historyManager));
   await UI.Widget.Widget.allUpdatesComplete;
   await raf();
   return {showPromise};
@@ -171,7 +181,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
   });
 
   it('shows the dropdown including a landing page link', async function() {
-    assert.strictEqual(historyManager.button().element.innerText, 'Live metrics');
+    assert.strictEqual(renderButton(historyManager).innerText, 'Live metrics');
 
     const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
     historyManager.addRecording(
@@ -185,7 +195,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
         },
     );
 
-    assert.strictEqual(historyManager.button().element.innerText, 'web.dev #1');
+    assert.strictEqual(renderButton(historyManager).innerText, 'web.dev #1');
 
     const {showPromise} = await openDropDown(historyManager);
     assert.isOk(getDropDown());
@@ -212,7 +222,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
         },
     );
 
-    assert.strictEqual(historyManager.button().element.innerText, 'web.dev #1');
+    assert.strictEqual(renderButton(historyManager).innerText, 'web.dev #1');
 
     const {showPromise} = await openDropDown(historyManager);
 
@@ -226,7 +236,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
 
   it('uses Node specific landing page title', async function() {
     historyManager = new Timeline.TimelineHistoryManager.TimelineHistoryManager(undefined, true);
-    assert.strictEqual(historyManager.button().element.innerText, 'New recording');
+    assert.strictEqual(renderButton(historyManager).innerText, 'New recording');
 
     const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
     historyManager.addRecording(
@@ -308,7 +318,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
         },
     );
 
-    assert.strictEqual(historyManager.button().element.innerText, 'Custom Benchmark Title (web.dev #1)');
+    assert.strictEqual(renderButton(historyManager).innerText, 'Custom Benchmark Title (web.dev #1)');
 
     const {showPromise} = await openDropDown(historyManager);
     assert.isOk(getDropDown());
@@ -324,7 +334,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
     addSyntheticRecording(historyManager, {parsedTraceIndex: 1, url: 'https://a.com'});
     addSyntheticRecording(historyManager, {parsedTraceIndex: 2, url: 'https://b.com'});
 
-    assert.strictEqual(historyManager.button().element.innerText, 'b.com #1');
+    assert.strictEqual(renderButton(historyManager).innerText, 'b.com #1');
 
     const {showPromise} = await openDropDown(historyManager);
     assert.deepEqual(getMenuItemsText(), ['Live metrics', 'b.com #1', 'a.com #1']);
@@ -394,7 +404,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
     const result = await showPromise;
 
     assert.deepEqual(result, {type: 'TRACE_INDEX', parsedTraceIndex: 1});
-    assert.strictEqual(historyManager.button().element.innerText, 'a.com #1');
+    assert.strictEqual(renderButton(historyManager).innerText, 'a.com #1');
     assert.isNull(Timeline.TimelineHistoryManager.DropDown.instance);
   });
 
@@ -409,7 +419,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
 
       await pressKey(key);
       assert.isNull(await showPromise);
-      assert.strictEqual(historyManager.button().element.innerText, 'b.com #1');
+      assert.strictEqual(renderButton(historyManager).innerText, 'b.com #1');
       assert.isNull(Timeline.TimelineHistoryManager.DropDown.instance);
     });
   }
@@ -422,7 +432,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
     clickMenuItem(getMenuItems()[2]);
 
     assert.deepEqual(await showPromise, {type: 'TRACE_INDEX', parsedTraceIndex: 1});
-    assert.strictEqual(historyManager.button().element.innerText, 'a.com #1');
+    assert.strictEqual(renderButton(historyManager).innerText, 'a.com #1');
     assert.isNull(Timeline.TimelineHistoryManager.DropDown.instance);
   });
 
@@ -433,7 +443,7 @@ describeWithEnvironment('TimelineHistoryManager', function() {
     clickMenuItem(getMenuItems()[0]);
 
     assert.deepEqual(await showPromise, {type: 'LANDING_PAGE'});
-    assert.strictEqual(historyManager.button().element.innerText, 'Live metrics');
+    assert.strictEqual(renderButton(historyManager).innerText, 'Live metrics');
     assert.isNull(Timeline.TimelineHistoryManager.DropDown.instance);
   });
 
@@ -502,42 +512,42 @@ describeWithEnvironment('TimelineHistoryManager', function() {
 
   it('manages enabled state and resolves with null when disabled or empty', async function() {
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
-    const buttonElement = historyManager.button().element as HTMLButtonElement;
+    const buttonElement = (): HTMLButtonElement => renderButton(historyManager);
 
     // Initially with 0 recordings
     assert.isFalse(action.enabled());
-    assert.isTrue(buttonElement.disabled);
-    const resultWithoutRecordings = await historyManager.showHistoryDropDown();
+    assert.isTrue(buttonElement().disabled);
+    const resultWithoutRecordings = await historyManager.showHistoryDropDown(renderButton(historyManager));
     assert.isNull(resultWithoutRecordings);
 
     // Adding a recording enables the action and button
     addSyntheticRecording(historyManager, {parsedTraceIndex: 1, url: 'https://a.com'});
     assert.isTrue(action.enabled());
-    assert.isFalse(buttonElement.disabled);
+    assert.isFalse(buttonElement().disabled);
 
     // setEnabled(false) disables action and button
     historyManager.setEnabled(false);
     assert.isFalse(action.enabled());
-    assert.isTrue(buttonElement.disabled);
-    const resultWhenDisabled = await historyManager.showHistoryDropDown();
+    assert.isTrue(buttonElement().disabled);
+    const resultWhenDisabled = await historyManager.showHistoryDropDown(renderButton(historyManager));
     assert.isNull(resultWhenDisabled);
 
     // setEnabled(true) re-enables
     historyManager.setEnabled(true);
     assert.isTrue(action.enabled());
-    assert.isFalse(buttonElement.disabled);
+    assert.isFalse(buttonElement().disabled);
   });
 
   it('sets aria-haspopup and descriptive aria-label on the toolbar button', async function() {
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
     const actionTitle = action.title();
-    const buttonElement = historyManager.button().element;
+    const buttonElement = (): HTMLButtonElement => renderButton(historyManager);
 
-    assert.strictEqual(buttonElement.getAttribute('aria-haspopup'), 'true');
+    assert.strictEqual(buttonElement().getAttribute('aria-haspopup'), 'true');
 
     addSyntheticRecording(historyManager, {parsedTraceIndex: 1, url: 'https://example.com'});
     assert.strictEqual(
-        buttonElement.getAttribute('aria-label'),
+        buttonElement().getAttribute('aria-label'),
         `Current session: example.com #1. ${actionTitle}`,
     );
   });
@@ -695,16 +705,16 @@ describeWithEnvironment('TimelineHistoryManager', function() {
   it('updates button text and attributes when a recording is added', function() {
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
     const actionTitle = action.title();
-    const buttonElement = historyManager.button().element;
+    const buttonElement = (): HTMLButtonElement => renderButton(historyManager);
 
-    assert.isTrue(buttonElement.classList.contains('history-dropdown-button'));
-    assert.strictEqual(buttonElement.getAttribute('jslog'), `${VisualLogging.dropDown('history')}`);
-    assert.strictEqual(buttonElement.getAttribute('title'), actionTitle);
+    assert.isTrue(buttonElement().classList.contains('history-dropdown-button'));
+    assert.strictEqual(buttonElement().getAttribute('jslog'), `${VisualLogging.dropDown('history')}`);
+    assert.strictEqual(buttonElement().getAttribute('title'), actionTitle);
 
     addSyntheticRecording(historyManager, {parsedTraceIndex: 1, url: 'https://example.com'});
-    assert.strictEqual(buttonElement.innerText, 'example.com #1');
+    assert.strictEqual(buttonElement().innerText, 'example.com #1');
     assert.strictEqual(
-        buttonElement.getAttribute('aria-label'),
+        buttonElement().getAttribute('aria-label'),
         `Current session: example.com #1. ${actionTitle}`,
     );
   });
@@ -712,12 +722,12 @@ describeWithEnvironment('TimelineHistoryManager', function() {
   it('resets button text and aria-label after clear', function() {
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
     const actionTitle = action.title();
-    const buttonElement = historyManager.button().element;
+    const buttonElement = (): HTMLButtonElement => renderButton(historyManager);
 
     addSyntheticRecording(historyManager, {parsedTraceIndex: 1, url: 'https://example.com'});
     historyManager.clear();
-    assert.strictEqual(buttonElement.innerText, 'Live metrics');
-    assert.strictEqual(buttonElement.getAttribute('aria-label'), actionTitle);
+    assert.strictEqual(buttonElement().innerText, 'Live metrics');
+    assert.strictEqual(buttonElement().getAttribute('aria-label'), actionTitle);
   });
 
   it('executes the timeline.show-history action when clicked', function() {
@@ -725,8 +735,8 @@ describeWithEnvironment('TimelineHistoryManager', function() {
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
     const executeStub = sinon.stub(action, 'execute');
     try {
-      const buttonElement = historyManager.button().element as HTMLButtonElement;
-      buttonElement.click();
+      const buttonElement = (): HTMLButtonElement => renderButton(historyManager);
+      buttonElement().click();
       sinon.assert.calledOnce(executeStub);
     } finally {
       executeStub.restore();

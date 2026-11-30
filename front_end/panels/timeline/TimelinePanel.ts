@@ -71,7 +71,7 @@ import * as AnnotationHelpers from './AnnotationHelpers.js';
 import {TraceLoadEvent} from './BenchmarkEvents.js';
 import * as TimelineComponents from './components/components.js';
 import * as TimelineInsights from './components/insights/insights.js';
-import {IsolateSelector} from './IsolateSelector.js';
+import {Events as IsolateSelectorEvents, type IsolateOption, IsolateSelector} from './IsolateSelector.js';
 import {AnnotationModifiedEvent, ModificationsManager} from './ModificationsManager.js';
 import * as Overlays from './overlays/overlays.js';
 import {traceJsonGenerator} from './SaveFileFormatter.js';
@@ -80,7 +80,11 @@ import {type Client, TimelineController} from './TimelineController.js';
 import {Tab} from './TimelineDetailsView.js';
 import type {TimelineFlameChartDataProvider} from './TimelineFlameChartDataProvider.js';
 import {Events as TimelineFlameChartViewEvents, TimelineFlameChartView} from './TimelineFlameChartView.js';
-import {TimelineHistoryManager} from './TimelineHistoryManager.js';
+import {
+  Events as TimelineHistoryManagerEvents,
+  type HistoryButtonState,
+  TimelineHistoryManager,
+} from './TimelineHistoryManager.js';
 import {TimelineLoader} from './TimelineLoader.js';
 import {TimelineMiniMap} from './TimelineMiniMap.js';
 import timelinePanelStyles from './timelinePanel.css.js';
@@ -99,7 +103,7 @@ import type * as Utils from './utils/utils.js';
 
 const {bindToSetting} = UI.UIUtils;
 const {widget} = UI.Widget;
-const {ref} = Directives;
+const {live, ref, repeat} = Directives;
 
 const UIStrings = {
   /**
@@ -383,6 +387,35 @@ export interface SettingsToggleViewInput {
   onToggle: () => void;
 }
 
+export interface IsolateSelectorViewInput {
+  title: string;
+  options: IsolateOption[];
+  selectedId: string|null;
+  disabled: boolean;
+}
+
+const HISTORY_BUTTON_VIEW = (input: HistoryButtonState, _output: undefined, target: HTMLButtonElement): void => {
+  target.setAttribute('aria-label', input.ariaLabel);
+  target.title = input.tooltip;
+  // clang-format off
+  render(html`<span class="content">${input.title}</span>`, target);
+  // clang-format on
+};
+
+const ISOLATE_SELECTOR_VIEW =
+    (input: IsolateSelectorViewInput, _output: undefined, target: HTMLSelectElement): void => {
+      target.title = input.title;
+      target.setAttribute('aria-label', input.title);
+      target.disabled = input.disabled;
+      // clang-format off
+      render(html`
+        <option value="" disabled hidden .selected=${live(input.selectedId === null)}>${input.title}</option>
+        ${repeat(input.options, option => option.id, option => html`
+          <option value=${option.id} .selected=${live(option.id === input.selectedId)}>${option.title}</option>`)}`,
+        target);
+      // clang-format on
+    };
+
 export interface RightToolbarViewInput {
   isNode: boolean;
   canRecord: boolean;
@@ -590,6 +623,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   private showScreenshotsSetting: Common.Settings.Setting<boolean>;
   private showMemorySetting: Common.Settings.Setting<boolean>;
   private readonly panelToolbar: UI.Toolbar.Toolbar;
+  readonly #historyButton = document.createElement('button');
+  readonly #historyButtonItem = new UI.Toolbar.ToolbarItem(this.#historyButton);
+  readonly #isolateSelect = document.createElement('select');
   readonly #rightToolbarContainer = document.createElement('div');
   readonly #isolateSelector?: IsolateSelector;
   #thirdPartyCheckboxDisabled = false;
@@ -724,8 +760,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.recordReloadAction = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.record-reload');
 
     this.#historyManager = new TimelineHistoryManager(this.#minimapComponent, this.#isNode);
+    this.#historyManager.addEventListener(TimelineHistoryManagerEvents.BUTTON_STATE_CHANGED, () => this.requestUpdate(),
+                                          this);
     if (this.#isNode) {
       this.#isolateSelector = new IsolateSelector(this.#targetManager, this.#isolateManager);
+      this.#isolateSelector.addEventListener(IsolateSelectorEvents.CHANGED, () => this.requestUpdate(), this);
     }
 
     this.traceLoadStart = null;
@@ -918,6 +957,8 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   override performUpdate(): void {
+    this.#renderHistoryToolbarButton();
+    this.#renderIsolateToolbarSelector();
     const isNavClassic = this.#navigationSetting.get() === 'classic';
     const shortcutsDialogOpen = this.#shortcutsDialogOpen;
     this.#shortcutsDialogOpen = false;
@@ -972,6 +1013,29 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
         },
         this.#settingsPaneOutput,
         this.#settingsPaneContainer,
+    );
+  }
+
+  #renderHistoryToolbarButton(): void {
+    const state = this.#historyManager.buttonState();
+    this.#historyButtonItem.setEnabled(state.enabled);
+    HISTORY_BUTTON_VIEW(state, undefined, this.#historyButton);
+  }
+
+  #renderIsolateToolbarSelector(): void {
+    const selector = this.#isolateSelector;
+    if (!selector) {
+      return;
+    }
+    ISOLATE_SELECTOR_VIEW(
+        {
+          title: selector.title,
+          options: selector.options(),
+          selectedId: selector.selectedId(),
+          disabled: this.state === State.LOADING,
+        },
+        undefined,
+        this.#isolateSelect,
     );
   }
 
@@ -1427,7 +1491,12 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     }
 
     // TODO(crbug.com/337909145): need to hide "Live metrics" option if !canRecord.
-    this.panelToolbar.appendToolbarItem(this.#historyManager.button());
+    this.#historyButton.className = 'history-dropdown-button';
+    this.#historyButton.setAttribute('aria-haspopup', 'true');
+    this.#historyButton.setAttribute('jslog', `${VisualLogging.dropDown('history')}`);
+    this.#historyButton.addEventListener('click', () => this.#historyManager.activateButton());
+    this.panelToolbar.appendToolbarItem(this.#historyButtonItem);
+    this.#renderHistoryToolbarButton();
 
     // View
     this.panelToolbar.appendSeparator();
@@ -1460,7 +1529,12 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
     if (this.#isolateSelector) {
       this.panelToolbar.appendSeparator();
-      this.panelToolbar.appendToolbarItem(this.#isolateSelector);
+      this.#isolateSelect.setAttribute('jslog', `${VisualLogging.dropDown('isolates').track({change: true})}`);
+      this.#isolateSelect.addEventListener('change', () => {
+        this.#isolateSelector?.select(this.#isolateSelect.value);
+      });
+      this.panelToolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(this.#isolateSelect));
+      this.#renderIsolateToolbarSelector();
     }
   }
 
@@ -1885,7 +1959,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   async showHistoryDropdown(): Promise<void> {
-    const recordingData = await this.#historyManager.showHistoryDropDown();
+    const anchor = this.element.querySelector('.history-dropdown-button');
+    if (!anchor) {
+      return;
+    }
+    const recordingData = await this.#historyManager.showHistoryDropDown(anchor);
     if (recordingData) {
       if (recordingData.type === 'LANDING_PAGE') {
         this.#changeView({mode: 'LANDING_PAGE'});

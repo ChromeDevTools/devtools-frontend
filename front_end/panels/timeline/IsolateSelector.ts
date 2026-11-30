@@ -20,29 +20,68 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/timeline/IsolateSelector.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
-export class IsolateSelector extends UI.Toolbar.ToolbarComboBox implements SDK.IsolateManager.Observer {
-  readonly itemByIsolate: Map<SDK.IsolateManager.Isolate, HTMLOptionElement> = new Map();
+export interface IsolateOption {
+  id: string;
+  title: string;
+}
+
+export const enum Events {
+  CHANGED = 'Changed',
+}
+
+export interface EventTypes {
+  [Events.CHANGED]: void;
+}
+
+/**
+ * Tracks the JavaScript VM isolates that can be profiled and which of them is
+ * selected. The Performance panel renders the options as a `<select>` and
+ * re-renders whenever `Events.CHANGED` fires.
+ */
+export class IsolateSelector extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements
+    SDK.IsolateManager.Observer {
   readonly #targetManager: SDK.TargetManager.TargetManager;
   readonly #isolateManager: SDK.IsolateManager.IsolateManager;
-  readonly #emptyOption: HTMLOptionElement;
+  readonly #isolates = new Map<string, SDK.IsolateManager.Isolate>();
+  #selectedId: string|null = null;
 
   constructor(targetManager: SDK.TargetManager.TargetManager, isolateManager: SDK.IsolateManager.IsolateManager) {
-    super(() => this.#onOptionSelected(), i18nString(UIStrings.selectJavascriptVmInstance));
+    super();
     this.#targetManager = targetManager;
     this.#isolateManager = isolateManager;
-
-    this.#emptyOption = this.createOption(i18nString(UIStrings.selectJavascriptVmInstance), '');
-    this.#emptyOption.disabled = true;
-    this.#emptyOption.hidden = true;
-    this.#emptyOption.selected = true;
-    this.addOption(this.#emptyOption);
 
     this.#isolateManager.observeIsolates(this);
     this.#targetManager.addEventListener(SDK.TargetManager.Events.NAME_CHANGED, this.targetChanged, this);
     this.#targetManager.addEventListener(SDK.TargetManager.Events.INSPECTED_URL_CHANGED, this.targetChanged, this);
   }
 
-  #updateIsolateItem(isolate: SDK.IsolateManager.Isolate, itemForIsolate: HTMLOptionElement): void {
+  get title(): string {
+    return i18nString(UIStrings.selectJavascriptVmInstance);
+  }
+
+  options(): IsolateOption[] {
+    return [...this.#isolates].map(([id, isolate]) => ({id, title: this.#isolateTitle(isolate)}));
+  }
+
+  selectedId(): string|null {
+    return this.#selectedId;
+  }
+
+  select(id: string): void {
+    const isolate = this.#isolates.get(id);
+    if (!isolate) {
+      return;
+    }
+    this.#selectedId = id;
+    const model = isolate.runtimeModel();
+    UI.Context.Context.instance().setFlavor(
+        SDK.CPUProfilerModel.CPUProfilerModel,
+        model?.target().model(SDK.CPUProfilerModel.CPUProfilerModel) ?? null,
+    );
+    this.dispatchEventToListeners(Events.CHANGED);
+  }
+
+  #isolateTitle(isolate: SDK.IsolateManager.Isolate): string {
     const modelCountByName = new Map<string, number>();
     for (const model of isolate.models()) {
       const target = model.target();
@@ -58,46 +97,28 @@ export class IsolateSelector extends UI.Toolbar.ToolbarComboBox implements SDK.I
       const modelTitle = count > 1 ? `${name} (${count})` : name;
       modelTitles.push(modelTitle);
     }
-    itemForIsolate.text = modelTitles.join(', ') || i18nString(UIStrings.empty);
-  }
-
-  #onOptionSelected(): void {
-    const selectedOption = this.selectedOption();
-    for (const [isolate, option] of this.itemByIsolate) {
-      if (option === selectedOption) {
-        const model = isolate.runtimeModel();
-        UI.Context.Context.instance().setFlavor(
-            SDK.CPUProfilerModel.CPUProfilerModel,
-            model?.target().model(SDK.CPUProfilerModel.CPUProfilerModel) ?? null,
-        );
-        break;
-      }
-    }
+    return modelTitles.join(', ') || i18nString(UIStrings.empty);
   }
 
   isolateAdded(isolate: SDK.IsolateManager.Isolate): void {
-    const isolateItem = this.createOption('', isolate.id());
-    this.addOption(isolateItem);
-    this.itemByIsolate.set(isolate, isolateItem);
-    this.#updateIsolateItem(isolate, isolateItem);
+    this.#isolates.set(isolate.id(), isolate);
+    this.dispatchEventToListeners(Events.CHANGED);
   }
 
   isolateRemoved(isolate: SDK.IsolateManager.Isolate): void {
-    const isolateItem = this.itemByIsolate.get(isolate);
-    if (isolateItem) {
-      if (isolateItem === this.selectedOption()) {
-        this.select(this.#emptyOption);
-        UI.Context.Context.instance().setFlavor(SDK.CPUProfilerModel.CPUProfilerModel, null);
-      }
-      this.removeOption(isolateItem);
-      this.itemByIsolate.delete(isolate);
+    if (!this.#isolates.delete(isolate.id())) {
+      return;
     }
+    if (this.#selectedId === isolate.id()) {
+      this.#selectedId = null;
+      UI.Context.Context.instance().setFlavor(SDK.CPUProfilerModel.CPUProfilerModel, null);
+    }
+    this.dispatchEventToListeners(Events.CHANGED);
   }
 
   isolateChanged(isolate: SDK.IsolateManager.Isolate): void {
-    const isolateItem = this.itemByIsolate.get(isolate);
-    if (isolateItem) {
-      this.#updateIsolateItem(isolate, isolateItem);
+    if (this.#isolates.has(isolate.id())) {
+      this.dispatchEventToListeners(Events.CHANGED);
     }
   }
 

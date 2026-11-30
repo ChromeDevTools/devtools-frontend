@@ -100,6 +100,7 @@ class NodeDepsTarget:
     fix_chai: bool = False
     remove_dependencies: bool = False
     reference_skip_dirs: frozenset = REFERENCE_SKIP_DIRS
+    deps_condition: str = 'non_git_source'
 
     def root_dir(self):
         root = devtools_paths.devtools_root_path()
@@ -662,7 +663,9 @@ def tar_stream_sha256(stream):
     return sha.hexdigest()
 
 
-def archive_node_modules(archive_path, node_modules=None):
+def archive_node_modules(archive_path,
+                         node_modules=None,
+                         gcs_prefix=GCS_PREFIX):
     """Builds the archive and prints its identity.
 
     Returns (sha256 of the archive, sha256 of the tar stream).
@@ -673,7 +676,7 @@ def archive_node_modules(archive_path, node_modules=None):
     print('Created %s' % archive_path)
     print('  sha256: %s' % digest)
     print('  size:   %d bytes (%.1f MB)' % (size, size / 1e6))
-    print('  object: gs://%s/%s/%s' % (GCS_BUCKET, GCS_PREFIX, digest))
+    print('  object: gs://%s/%s/%s' % (GCS_BUCKET, gcs_prefix, digest))
     return digest, tar_digest
 
 
@@ -713,13 +716,18 @@ def parse_deps_entry(deps_text, entry_name=DEPS_ENTRY_NAME):
     return fields
 
 
-def format_deps_entry(object_name, digest, size, generation):
+def format_deps_entry(object_name,
+                      digest,
+                      size,
+                      generation,
+                      entry_name=DEPS_ENTRY_NAME,
+                      condition='non_git_source'):
     """Renders the DEPS entry in the style used by the rest of DEPS."""
     return '\n'.join([
-        "  '%s': {" % DEPS_ENTRY_NAME,
+        "  '%s': {" % entry_name,
         "    'dep_type': 'gcs',",
         "    'bucket': '%s'," % GCS_BUCKET,
-        "    'condition': 'non_git_source',",
+        "    'condition': '%s'," % condition,
         "    'objects': [",
         "      {",
         "        'object_name': '%s'," % object_name,
@@ -760,12 +768,12 @@ def extract_json_blob(output):
     return json.loads(output[start:])
 
 
-def upload_archive(archive_path, deps_file=None):
+def upload_archive(archive_path, deps_file=None, target=ROOT_TARGET):
     """Uploads the archive (if needed) and updates DEPS. Returns True on error."""
     deps_file = deps_file or deps_file_path()
     digest = sha256sum(archive_path)
     size = path.getsize(archive_path)
-    object_name = '%s/%s' % (GCS_PREFIX, digest)
+    object_name = '%s/%s' % (target.gcs_prefix, digest)
 
     info = gcs_object_info(object_name)
     if info:
@@ -781,7 +789,7 @@ def upload_archive(archive_path, deps_file=None):
                              'upload_to_google_storage_first_class.py')
         cmd = [
             shutil.which('vpython3') or sys.executable, uploader, '--bucket',
-            GCS_BUCKET, '--prefix', GCS_PREFIX, archive_path
+            GCS_BUCKET, '--prefix', target.gcs_prefix, archive_path
         ]
         try:
             output = subprocess.check_output(cmd, text=True)
@@ -800,21 +808,35 @@ def upload_archive(archive_path, deps_file=None):
             return True
         generation = int(uploaded['generation'])
 
-    return update_deps(deps_file, object_name, digest, size, generation)
+    return update_deps(deps_file,
+                       object_name,
+                       digest,
+                       size,
+                       generation,
+                       entry_name=target.deps_entry,
+                       condition=target.deps_condition)
 
 
-def update_deps(deps_file, object_name, digest, size, generation):
+def update_deps(deps_file,
+                object_name,
+                digest,
+                size,
+                generation,
+                entry_name=DEPS_ENTRY_NAME,
+                condition='non_git_source'):
     """Points the node_modules gcs entry in DEPS at the object.
 
     Returns True on error.
     """
     with open(deps_file, encoding='utf-8') as f:
         deps_text = f.read()
-    current = parse_deps_entry(deps_text)
+    current = parse_deps_entry(deps_text, entry_name)
     if current is None:
         print('DEPS has no gcs entry named %r yet. Add this to `deps`:' %
-              DEPS_ENTRY_NAME)
-        print(format_deps_entry(object_name, digest, size, generation))
+              entry_name)
+        print(
+            format_deps_entry(object_name, digest, size, generation,
+                              entry_name, condition))
         return False
     if current['object_name'] == object_name:
         print('DEPS already points at %s.' % object_name)
@@ -824,8 +846,7 @@ def update_deps(deps_file, object_name, digest, size, generation):
         path.join(depot_tools_path(), 'gclient.py'),
         'setdep',
         '-r',
-        '%s@%s,%s,%d,%d' %
-        (DEPS_ENTRY_NAME, object_name, digest, size, generation),
+        '%s@%s,%s,%d,%d' % (entry_name, object_name, digest, size, generation),
         '--deps-file=%s' % deps_file,
     ]
     try:
@@ -837,7 +858,10 @@ def update_deps(deps_file, object_name, digest, size, generation):
     return False
 
 
-def check_archive(archive_path, deps_file=None, node_modules=None):
+def check_archive(archive_path,
+                  deps_file=None,
+                  node_modules=None,
+                  target=ROOT_TARGET):
     """Rebuilds the archive and compares it with DEPS. Returns True on error.
 
     The .tar.gz hash is compared first. Gzip output can differ between zlib
@@ -846,14 +870,16 @@ def check_archive(archive_path, deps_file=None, node_modules=None):
     """
     deps_file = deps_file or deps_file_path()
     with open(deps_file, encoding='utf-8') as f:
-        pinned = parse_deps_entry(f.read())
+        pinned = parse_deps_entry(f.read(), target.deps_entry)
     if pinned is None:
-        print('DEPS has no gcs entry named %r.' % DEPS_ENTRY_NAME)
+        print('DEPS has no gcs entry named %r.' % target.deps_entry)
         return True
-    digest, tar_digest = archive_node_modules(archive_path, node_modules)
+    node_modules = node_modules or target.node_modules_path()
+    digest, tar_digest = archive_node_modules(archive_path, node_modules,
+                                              target.gcs_prefix)
     size = path.getsize(archive_path)
     if digest == pinned['sha256sum'] and size == pinned['size_bytes']:
-        print('node_modules matches the archive pinned in DEPS.')
+        print('%s matches the archive pinned in DEPS.' % target.deps_entry)
         return False
 
     print('Archive differs from DEPS (%s, %d bytes); comparing contents with '
@@ -866,12 +892,12 @@ def check_archive(archive_path, deps_file=None, node_modules=None):
         print(f'Could not download the pinned object: {error}')
         return True
     if pinned_tar_digest != tar_digest:
-        print('node_modules does not match DEPS:')
+        print('%s does not match DEPS:' % target.deps_entry)
         print('  DEPS tar stream:  %s' % pinned_tar_digest)
         print('  local tar stream: %s' % tar_digest)
         return True
-    print('node_modules matches the archive pinned in DEPS '
-          '(same contents, different gzip encoding).')
+    print('%s matches the archive pinned in DEPS '
+          '(same contents, different gzip encoding).' % target.deps_entry)
     return False
 
 

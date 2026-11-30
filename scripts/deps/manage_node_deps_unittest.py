@@ -389,6 +389,29 @@ class DepsTest(unittest.TestCase):
         self.assertIn("'output_file': 'node_modules.tar.gz'", snippet)
         self.assertIn("'condition': 'non_git_source'", snippet)
 
+    def test_format_deps_entry_custom_name_and_condition(self):
+        snippet = manage_node_deps.format_deps_entry(
+            'devtools-frontend/for_agents/' + 'e' * 64,
+            'e' * 64,
+            42,
+            7,
+            entry_name='for_agents/node_modules',
+            condition='build_with_chromium == False and non_git_source')
+        self.assertIn("'for_agents/node_modules': {", snippet)
+        self.assertIn(
+            "'condition': 'build_with_chromium == False and non_git_source'",
+            snippet)
+        deps_text = 'deps = {\n%s\n}\n' % snippet
+        self.assertEqual(
+            manage_node_deps.parse_deps_entry(deps_text,
+                                              'for_agents/node_modules'),
+            {
+                'object_name': 'devtools-frontend/for_agents/' + 'e' * 64,
+                'sha256sum': 'e' * 64,
+                'size_bytes': 42,
+                'generation': 7,
+            })
+
     def test_extract_json_blob(self):
         output = ('Uploading out/node_modules.tar.gz as gs://x/y\n'
                   '{\n  "path": {"objects": [{"generation": 5}]}\n}\n')

@@ -15,6 +15,14 @@ export async function navigateToLighthouseTab(devToolsPage: DevToolsPage, inspec
                                               path?: string): Promise<ElementHandle<Element>> {
   await openCommandMenu(devToolsPage);
   await devToolsPage.pasteText('Lighthouse');
+  await devToolsPage.waitForFunction(async () => {
+    const selectedItem = await devToolsPage.$('.filtered-list-widget-item.selected');
+    if (!selectedItem) {
+      return false;
+    }
+    const text = await selectedItem.evaluate(el => el.textContent);
+    return Boolean(text?.includes('Lighthouse'));
+  });
   await devToolsPage.pressKey('Enter');
   await devToolsPage.waitFor('.view-container > .lighthouse');
 
@@ -52,20 +60,28 @@ export async function waitForResult(devToolsPage: DevToolsPage, inspectedPage: I
   // Bring the DT frontend back in front to render the Lighthouse report.
   await devToolsPage.bringToFront();
 
-  const reportEl = await devToolsPage.waitFor('.lh-root');
-  const result = await reportEl.evaluate(elem => {
-    // @ts-expect-error we installed this obj on a DOM element
-    const lhr = elem._lighthouseResultForTesting;
-    // @ts-expect-error we installed this obj on a DOM element
-    const artifacts = elem._lighthouseArtifactsForTesting;
-    // Delete so any subsequent runs don't accidentally reuse this.
-    // @ts-expect-error
-    delete elem._lighthouseResultForTesting;
-    // @ts-expect-error
-    delete elem._lighthouseArtifactsForTesting;
-    return {lhr, artifacts};
+  return await devToolsPage.waitForFunction(async () => {
+    const reportEl = await devToolsPage.$('.lh-root');
+    if (!reportEl) {
+      return undefined;
+    }
+    const result = await reportEl.evaluate(elem => {
+      // @ts-expect-error we installed this obj on a DOM element
+      const lhr = elem._lighthouseResultForTesting;
+      // @ts-expect-error we installed this obj on a DOM element
+      const artifacts = elem._lighthouseArtifactsForTesting;
+      if (!lhr) {
+        return undefined;
+      }
+      // Delete so any subsequent runs don't accidentally reuse this.
+      // @ts-expect-error
+      delete elem._lighthouseResultForTesting;
+      // @ts-expect-error
+      delete elem._lighthouseArtifactsForTesting;
+      return {lhr, artifacts};
+    });
+    return result ? {...result, reportEl} : undefined;
   });
-  return {...result, reportEl};
 }
 
 // Can't reference UIUtils.CheckboxLabel inside e2e tests
@@ -90,10 +106,11 @@ export async function selectCategories(devToolsPage: DevToolsPage, selectedCateg
 
 export async function selectRadioOption(devToolsPage: DevToolsPage, value: string, optionName: string): Promise<void> {
   const startViewHandle = await devToolsPage.waitFor('.lighthouse-start-view');
-  await startViewHandle.$eval(`input[value="${value}"][name="${optionName}"]`, radioElem => {
-    (radioElem as HTMLInputElement).checked = true;
-    (radioElem as HTMLInputElement)
-        .dispatchEvent(new Event('change'));  // Need change event to update the backing setting.
+  const radioElem =
+      await devToolsPage.waitFor<HTMLInputElement>(`input[value="${value}"][name="${optionName}"]`, startViewHandle);
+  await radioElem.evaluate(elem => {
+    elem.checked = true;
+    elem.dispatchEvent(new Event('change'));  // Need change event to update the backing setting.
   });
 }
 
@@ -127,8 +144,20 @@ export async function setThrottlingMethod(devToolsPage: DevToolsPage,
   }, throttlingMethod);
 }
 
+const ENABLED_BUTTON_SELECTOR = 'button:not([disabled])';
+
+async function waitForEnabledButton(devToolsPage: DevToolsPage, selector: string): Promise<void> {
+  const container = await devToolsPage.waitFor(selector);
+  await devToolsPage.waitFor(ENABLED_BUTTON_SELECTOR, container);
+}
+
+async function clickEnabledButton(devToolsPage: DevToolsPage, selector: string): Promise<void> {
+  const container = await devToolsPage.waitFor(selector);
+  await devToolsPage.click(ENABLED_BUTTON_SELECTOR, {root: container});
+}
+
 export async function clickStartButton(devToolsPage: DevToolsPage): Promise<void> {
-  await devToolsPage.click('.lighthouse-start-view devtools-button');
+  await clickEnabledButton(devToolsPage, '.lighthouse-start-button-container');
 }
 
 export async function isGenerateReportButtonDisabled(devToolsPage: DevToolsPage): Promise<boolean> {
@@ -165,11 +194,11 @@ export async function waitForStorageUsage(p: (quota: number) => boolean, devTool
 
 export async function waitForTimespanStarted(devToolsPage: DevToolsPage): Promise<void> {
   await devToolsPage.waitForElementWithTextContent('Timespan started');
+  await waitForEnabledButton(devToolsPage, '.end-timespan');
 }
 
 export async function endTimespan(devToolsPage: DevToolsPage): Promise<void> {
-  const endTimespanBtn = await devToolsPage.waitForElementWithTextContent('End timespan');
-  await endTimespanBtn.click();
+  await clickEnabledButton(devToolsPage, '.end-timespan');
 }
 
 export function getAuditsBreakdown(lhr: LighthouseAny, flakyAudits: string[] = []): {
@@ -227,6 +256,7 @@ export async function registerServiceWorker(inspectedPage: InspectedPage): Promi
   await inspectedPage.evaluate(async () => {
     // @ts-expect-error Custom function added to global scope.
     await window.registerServiceWorker();
+    await navigator.serviceWorker.ready;
   });
   assert.strictEqual(await getServiceWorkerCount(inspectedPage), 1);
 }

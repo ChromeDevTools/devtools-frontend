@@ -8,10 +8,11 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
+import * as i18n from '../../core/i18n/i18n.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {createFakeSetting, describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled} from '../../testing/ExpectStubCall.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
@@ -438,6 +439,221 @@ describeWithEnvironment('AISettingsTab', () => {
 
       sinon.assert.notCalled(recordEnumeratedHistogramSpy);
     });
+  });
+
+  it('ignores toggle when top-level precondition blocks a first-run AiSetting', async () => {
+    aidaAccessStub.returns(Promise.resolve(Host.AidaClient.AidaAccessPreconditions.NO_INTERNET));
+    const aiAssistanceSetting =
+        resolveConditionalSetting(AiAssistanceModel.AiUtils.aiAssistanceEnabledSettingDescriptor);
+    aiAssistanceSetting.set(false);
+    const v2OptInSeenSetting = Common.Settings.Settings.instance().resolve(
+        AiAssistanceModel.AiUtils.aiAssistanceV2OptInChangeDialogSeenSettingDescriptor);
+    v2OptInSeenSetting.set(false);
+    const {view} = await setupWidget();
+
+    const aiAssistanceEntry = view.input.settingToParams.get('ai-assistance-enabled');
+    assert.exists(aiAssistanceEntry);
+
+    view.input.toggleSetting('ai-assistance-enabled', new MouseEvent('click'));
+
+    assert.isFalse(aiAssistanceSetting.get());
+    assert.isFalse(v2OptInSeenSetting.get());
+    assert.isFalse(aiAssistanceEntry.settingExpandState.isSettingExpanded);
+    sinon.assert.notCalled(deleteAiAssistanceHistoryStub);
+  });
+
+  it('ignores toggle and keeps history when top-level precondition blocks an enabled AiSetting', async () => {
+    aidaAccessStub.returns(Promise.resolve(Host.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL));
+    const aiAssistanceSetting =
+        resolveConditionalSetting(AiAssistanceModel.AiUtils.aiAssistanceEnabledSettingDescriptor);
+    aiAssistanceSetting.set(true);
+    const {view} = await setupWidget();
+
+    view.input.toggleSetting('ai-assistance-enabled', new MouseEvent('click'));
+
+    assert.isTrue(aiAssistanceSetting.get());
+    sinon.assert.notCalled(deleteAiAssistanceHistoryStub);
+  });
+
+  it('ignores toggle and side effects when AiSetting is disabled by locale/policy/geo', async () => {
+    sinon.stub(AiAssistanceModel.AiUtils.aiAssistanceEnabledSettingDescriptor, 'isAvailable').returns({
+      status: Common.Settings.SettingAvailability.DISABLED,
+      reason: [AiAssistanceModel.AiUtils.DisabledReason.WRONG_LOCALE],
+    });
+    sinon.stub(AiAssistanceModel.AiUtils.consoleInsightsEnabledSettingDescriptor, 'isAvailable').returns({
+      status: Common.Settings.SettingAvailability.DISABLED,
+      reason: [AiAssistanceModel.AiUtils.DisabledReason.WRONG_LOCALE],
+    });
+    const skipReminderSetting = Common.Settings.Settings.instance().createSetting(
+        'console-insights-skip-reminder', false, Common.Settings.SettingStorageType.SESSION);
+    const {view} = await setupWidget();
+
+    const aiAssistanceEntry = view.input.settingToParams.get('ai-assistance-enabled');
+    const consoleInsightsEntry = view.input.settingToParams.get('console-insights-enabled');
+    assert.exists(aiAssistanceEntry);
+    assert.exists(consoleInsightsEntry);
+
+    view.input.toggleSetting('ai-assistance-enabled', new MouseEvent('click'));
+    view.input.toggleSetting('console-insights-enabled', new MouseEvent('click'));
+
+    sinon.assert.notCalled(deleteAiAssistanceHistoryStub);
+    assert.isFalse(skipReminderSetting.get());
+    assert.isFalse(aiAssistanceEntry.settingExpandState.isSettingExpanded);
+    assert.isFalse(consoleInsightsEntry.settingExpandState.isSettingExpanded);
+  });
+
+  it('ignores toggle on plain settings when any disabled reason is active', async () => {
+    aidaAccessStub.returns(Promise.resolve(Host.AidaClient.AidaAccessPreconditions.NO_INTERNET));
+    const aiAnnotationsSetting = Common.Settings.Settings.instance().createSetting('ai-annotations-enabled', false);
+    const aiCodeCompletionSetting =
+        Common.Settings.Settings.instance().createSetting('ai-code-completion-enabled', false);
+    aiCodeCompletionSetting.set(true);
+    const {view} = await setupWidget();
+
+    const aiAnnotationsEntry = view.input.settingToParams.get('ai-annotations-enabled');
+    const aiCodeCompletionEntry = view.input.settingToParams.get('ai-code-completion-enabled');
+    assert.exists(aiAnnotationsEntry);
+    assert.exists(aiCodeCompletionEntry);
+
+    view.input.toggleSetting('ai-annotations-enabled', new MouseEvent('click'));
+    view.input.toggleSetting('ai-code-completion-enabled', new MouseEvent('click'));
+
+    assert.isFalse(aiAnnotationsSetting.get());
+    assert.isTrue(aiCodeCompletionSetting.get());
+    assert.isFalse(aiAnnotationsEntry.settingExpandState.isSettingExpanded);
+    assert.isFalse(aiCodeCompletionEntry.settingExpandState.isSettingExpanded);
+  });
+
+  type ViewInput = Parameters<typeof Settings.AISettingsTab.AI_SETTINGS_TAB_DEFAULT_VIEW>[0];
+  type AiSettingParams = ViewInput['settingToParams'] extends Map<string, infer V>? V : never;
+
+  const BASE_SETTING_PARAMS: Omit<AiSettingParams, 'setting'|'disabledReasons'> = {
+    settingName: i18n.i18n.lockedString('Console Insights'),
+    iconName: 'lightbulb-spark',
+    settingDescription: i18n.i18n.lockedString('Helps you understand and fix console warnings and errors'),
+    enableSettingText: i18n.i18n.lockedString('Enable Console Insights'),
+    settingItems: [],
+    toConsiderSettingItems: [],
+    learnMoreLink: {url: 'https://example.com', linkJSLogContext: 'learn-more'},
+    settingExpandState: {isSettingExpanded: false, expandSettingJSLogContext: 'expand'},
+  };
+
+  function renderToggleView(options: {
+    setting?: Common.Settings.Setting<boolean>|AiAssistanceModel.AiSetting.AiSetting<boolean>,
+    disabledReasons?: string[],
+    settingDisabledReasons?: LocalizedString[],
+  }): {
+    toggleContainer: HTMLElement,
+    switchElement: Switch.Switch.Switch,
+    toggleSettingSpy: sinon.SinonSpy<[settingName: string, ev: Event], void>,
+  } {
+    const target = document.createElement('div');
+    renderElementIntoDOM(target);
+    const toggleSettingSpy = sinon.spy((_settingName: string, _ev: Event): void => {});
+    Settings.AISettingsTab.AI_SETTINGS_TAB_DEFAULT_VIEW({
+      disabledReasons: options.disabledReasons ?? [],
+      sharedDisclaimerBulletPoints: [],
+      settingToParams: new Map([[
+        'console-insights-enabled',
+        {...BASE_SETTING_PARAMS, setting: options.setting, disabledReasons: options.settingDisabledReasons},
+      ]]),
+      isNaturalLanguageInterfaceEnabled: false,
+      allowedTools: [],
+      expandSetting: () => {},
+      toggleSetting: toggleSettingSpy,
+      removeAllowedTool: () => {},
+    },
+                                                        {}, target);
+    const toggleContainer = target.querySelector<HTMLElement>('.toggle-container');
+    assert.exists(toggleContainer);
+    const switchElement = target.querySelector('devtools-switch');
+    assert.instanceOf(switchElement, Switch.Switch.Switch);
+    return {toggleContainer, switchElement, toggleSettingSpy};
+  }
+
+  it('omits container click and switch handlers and adds disabled class when view receives disabled reasons', () => {
+    const {toggleContainer, switchElement, toggleSettingSpy} = renderToggleView({
+      disabledReasons: ['Offline'],
+      setting: createFakeSetting('console-insights-enabled', true),
+    });
+
+    toggleContainer.click();
+    switchElement.dispatchEvent(new Switch.Switch.SwitchChangeEvent(true));
+
+    assert.isTrue(toggleContainer.classList.contains('disabled'));
+    assert.isTrue(switchElement.disabled);
+    assert.isFalse(switchElement.checked);
+    sinon.assert.notCalled(toggleSettingSpy);
+  });
+
+  it('omits container click and switch handlers and adds disabled class when only per-setting disabledReasons is set',
+     () => {
+       const {toggleContainer, switchElement, toggleSettingSpy} = renderToggleView({
+         setting: createFakeSetting('console-insights-enabled', false),
+         settingDisabledReasons: [i18n.i18n.lockedString('Unavailable in your region')],
+       });
+
+       toggleContainer.click();
+       switchElement.dispatchEvent(new Switch.Switch.SwitchChangeEvent(true));
+
+       assert.isTrue(toggleContainer.classList.contains('disabled'));
+       assert.isTrue(switchElement.disabled);
+       sinon.assert.notCalled(toggleSettingSpy);
+     });
+
+  it('invokes toggleSetting on click and switchchange and omits disabled class when toggle is enabled', () => {
+    const {toggleContainer, switchElement, toggleSettingSpy} = renderToggleView({
+      setting: createFakeSetting('console-insights-enabled', false),
+    });
+
+    toggleContainer.click();
+    sinon.assert.calledOnce(toggleSettingSpy);
+    assert.strictEqual(toggleSettingSpy.firstCall.args[0], 'console-insights-enabled');
+
+    switchElement.dispatchEvent(new Switch.Switch.SwitchChangeEvent(true));
+    sinon.assert.calledTwice(toggleSettingSpy);
+    assert.strictEqual(toggleSettingSpy.secondCall.args[0], 'console-insights-enabled');
+    assert.isFalse(toggleContainer.classList.contains('disabled'));
+    assert.isFalse(switchElement.disabled);
+  });
+
+  it('omits handlers and adds disabled class when setting is missing', () => {
+    const {toggleContainer, switchElement, toggleSettingSpy} = renderToggleView({
+      setting: undefined,
+    });
+
+    toggleContainer.click();
+    switchElement.dispatchEvent(new Switch.Switch.SwitchChangeEvent(true));
+
+    assert.isTrue(toggleContainer.classList.contains('disabled'));
+    assert.isTrue(switchElement.disabled);
+    assert.isFalse(switchElement.checked);
+    sinon.assert.notCalled(toggleSettingSpy);
+  });
+
+  it('omits handlers and adds disabled class when only AiSetting disabled is true', () => {
+    const disabledAiSetting = new AiAssistanceModel.AiSetting.AiSetting(
+        {
+          ...AiAssistanceModel.AiUtils.consoleInsightsEnabledSettingDescriptor,
+          isAvailable: () => ({
+            status: Common.Settings.SettingAvailability.DISABLED,
+            reason: [AiAssistanceModel.AiUtils.DisabledReason.WRONG_LOCALE],
+          }),
+        },
+        Host.AidaClient.HostConfigTracker.instance(),
+        Common.Settings.Settings.instance(),
+    );
+    const {toggleContainer, switchElement, toggleSettingSpy} = renderToggleView({
+      setting: disabledAiSetting,
+    });
+    assert.isTrue(disabledAiSetting.disabled);
+
+    toggleContainer.click();
+    switchElement.dispatchEvent(new Switch.Switch.SwitchChangeEvent(true));
+
+    assert.isTrue(toggleContainer.classList.contains('disabled'));
+    assert.isTrue(switchElement.disabled);
+    sinon.assert.notCalled(toggleSettingSpy);
   });
 
   describe('allowed tools', () => {

@@ -11,6 +11,7 @@ import * as Bindings from '../../bindings/bindings.js';
 import type * as Workspace from '../../workspace/workspace.js';
 import type {FunctionHandlerOptions} from '../agents/AiAgent.js';
 
+import {formatSourceLoadError} from './GetSourceContent.js';
 import {formatSourceName, ListSourcesTool} from './ListSources.js';
 import {
   type BaseToolCapability,
@@ -212,7 +213,7 @@ export async function searchSingleSource(options: SearchSingleSourceOptions): Pr
     case 'interrupted':
       return fileResult.error;
     case 'load-error':
-      return {error: `Failed to load file content: ${fileResult.error}`};
+      return {error: formatSourceLoadError(fileResult.error)};
     case 'non-text':
       return {error: 'File content is not text.'};
     case 'ok':

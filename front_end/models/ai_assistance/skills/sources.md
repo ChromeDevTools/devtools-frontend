@@ -29,4 +29,5 @@ allowed-tools:
 
 * Provide clean code snippets with direct line references where helpful.
 * **Internal IDs**: `File ID` and `id` values are internal DevTools lookup keys; refer to files by name or URL and never output raw `File ID` or `id` values as text.
+* **Uncached Files**: If `getSourceContent` or `searchInSources` fails because a resource was not cached (for example, when DevTools was opened after the page loaded), do not retry the same `id`. If that file's raw source is needed, ask the user to reload the page with DevTools open and try again.
 * Redact sensitive personal data, secrets, or API keys found in source files.

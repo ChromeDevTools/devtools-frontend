@@ -337,6 +337,20 @@ describe('SearchInSources helpers', () => {
     assertIsError(await runSingle(registerSourceOrFail(uiSourceCodes[1]), 'A'), 'File content is not text.');
   });
 
+  it('appends a reload recovery hint when single-file search hits an uncached resource', async () => {
+    const {uiSourceCodes} = createWorkspaceSources([
+      {url: urlString`https://example.com/index.html`, content: '<html></html>'},
+    ]);
+    sinon.stub(uiSourceCodes[0], 'requestContentData').resolves({
+      error: 'Content unavailable. Resource was not cached',
+    });
+    const id = registerSourceOrFail(uiSourceCodes[0]);
+    assertIsError(
+        await runSingle(id, 'x'),
+        'Failed to load file content: Content unavailable. Resource was not cached\n' +
+            'Do not retry this file ID; DevTools did not capture its content (for example, because DevTools was opened after the page loaded). If its raw source is needed, ask the user to reload the page with DevTools open and try again.');
+  });
+
   it('clips long minified previews while omitting leading ellipsis on indented lines', async () => {
     createWorkspaceSources([
       {

@@ -31,6 +31,26 @@ const lockedString = i18n.i18n.lockedString;
  */
 const offsetFormatter = new Intl.NumberFormat('en-US');
 
+const RESOURCE_NOT_CACHED_PATTERN = /resource was not cached/i;
+const RESOURCE_NOT_CACHED_HINT =
+    'Do not retry this file ID; DevTools did not capture its content (for example, because DevTools was opened after the page loaded). If its raw source is needed, ask the user to reload the page with DevTools open and try again.';
+
+/**
+ * Formats a `ContentDataOrError.error` string (from `UISourceCode#requestContentData()`
+ * or `UISourceCode#loadError()`) and appends recovery guidance when Chromium did not
+ * cache the resource. Because `UISourceCode#requestContentData()` caches the failed load
+ * promise on the instance, retrying the same file ID cannot succeed until the page reloads.
+ * Matches `"resource was not cached"` case-insensitively as a substring to catch prefixed
+ * payloads such as `"Content unavailable. Resource was not cached"`.
+ */
+export function formatSourceLoadError(error: string): string {
+  const message = `Failed to load file content: ${error}`;
+  if (RESOURCE_NOT_CACHED_PATTERN.test(error)) {
+    return `${message}\n${RESOURCE_NOT_CACHED_HINT}`;
+  }
+  return message;
+}
+
 export interface GetSourceContentArgs extends ToolArgs {
   id: number;
   offset?: number;
@@ -117,7 +137,7 @@ export class GetSourceContentTool implements
     const contentData = await file.requestContentData();
     if (TextUtils.ContentData.ContentData.isError(contentData)) {
       return {
-        error: `Failed to load file content: ${contentData.error}`,
+        error: formatSourceLoadError(contentData.error),
       };
     }
 

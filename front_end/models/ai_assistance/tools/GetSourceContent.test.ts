@@ -189,6 +189,44 @@ describe('GetSourceContentTool', () => {
     assertIsError(response, 'Failed to load file content: Failed to load');
   });
 
+  it('appends a reload recovery hint when the resource was not cached', async () => {
+    const {uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/index.html`,
+          mimeType: 'text/html',
+          resourceType: Common.ResourceType.resourceTypes.Document,
+          content: '<html></html>',
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+
+    sinon.stub(uiSourceCodes[0], 'requestContentData').resolves({
+      error: 'Content unavailable. Resource was not cached',
+    });
+
+    AiAssistance.ListSources.ListSourcesTool.getUISourceCodes(
+        {status: 'ESTABLISHED_ORIGIN', origin: SDK.SecurityOrigin.SecurityOrigin.create('https://example.com')},
+        universe.workspace);
+    const sourceId = AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.get(uiSourceCodes[0]);
+    assert.isDefined(sourceId);
+
+    const context = {
+      getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
+        status: 'ESTABLISHED_ORIGIN',
+        origin: SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'),
+      }),
+    };
+
+    const response = await tool.handler({id: sourceId}, context);
+    assertIsError(
+        response,
+        'Failed to load file content: Content unavailable. Resource was not cached\n' +
+            'Do not retry this file ID; DevTools did not capture its content (for example, because DevTools was opened after the page loaded). If its raw source is needed, ask the user to reload the page with DevTools open and try again.');
+  });
+
   it('returns error for opaque origins', async () => {
     const context = {
       getOriginLock: (): AiAssistance.Tool.OriginLockState =>

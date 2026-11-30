@@ -326,6 +326,27 @@ cq_acls = [
     ),
 ]
 
+# Maximum number of active CQ runs (dry runs and full runs) for each user.
+CQ_MAX_ACTIVE_RUNS_PER_USER = 5
+
+# LUCI CV applies the first rule that matches the user who triggers the run.
+cq_user_limits = [
+    # The autoroller must not wait for quota.
+    cq.user_limit(
+        name = "autoroller-unlimited",
+        users = [AUTOROLLER_ACCOUNT],
+        run = cq.run_limits(max_active = None),
+    ),
+]
+
+cq_user_limit_default = cq.user_limit(
+    name = "default-user-limit",
+    run = cq.run_limits(
+        max_active = CQ_MAX_ACTIVE_RUNS_PER_USER,
+        reach_limit_msg = "LUCI CV starts the pending run after one of your active runs completes.",
+    ),
+)
+
 cq_retry_config = cq.retry_config(
     single_quota = 2,
     global_quota = 4,

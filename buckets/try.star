@@ -11,6 +11,8 @@ load(
     "builder",
     "cq_acls",
     "cq_retry_config",
+    "cq_user_limit_default",
+    "cq_user_limits",
     "defaults",
     "dimensions",
     "recipe",
@@ -246,6 +248,8 @@ luci.cq_group(
     ),
     acls = cq_acls,
     tree_status_name = "devtools",
+    user_limits = cq_user_limits,
+    user_limit_default = cq_user_limit_default,
     retry_config = cq.retry_config(
         single_quota = 0,
         global_quota = 0,

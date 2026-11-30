@@ -755,6 +755,28 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
     });
   });
 
+  it('appends stop-retry guidance when execJs fails to resolve the remote object', async () => {
+    const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
+    const context = createContext('');
+    context.execJs = sinon.stub().rejects(
+        new Error('Cannot execute JavaScript because remote object cannot be resolved'),
+    );
+
+    const response = await tool.handler(
+        {
+          explanation: 'Inspect page state',
+          title: 'Inspecting page state',
+          code: 'const data = document.title;',
+        },
+        context,
+    );
+
+    assertIsResult(response);
+    assert.isString(response.result);
+    assert.include(response.result, 'Error: Cannot execute JavaScript because remote object cannot be resolved\n');
+    assert.include(response.result, 'Do not retry executeJavaScript');
+  });
+
   describe('missing top-level data hint', () => {
     const MISSING_TOP_LEVEL_DATA_HINT =
         'No top-level `data` variable was assigned. Assign a top-level `data` variable directly (use top-level `await` instead of `.then()` or an IIFE; do not rely on inner `return` statements, bare expressions, or `data` declared inside a block).';

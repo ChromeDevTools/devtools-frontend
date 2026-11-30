@@ -81,6 +81,15 @@ const MISSING_TOP_LEVEL_DATA_HINT =
     'No top-level `data` variable was assigned. Assign a top-level `data` variable directly (use top-level `await` instead of `.then()` or an IIFE; do not rely on inner `return` statements, bare expressions, or `data` declared inside a block).';
 
 /**
+ * Matches the observation produced when `executeJsCode()` fails to resolve
+ * `contextNode` (for example after the selected DOM node detaches or the page
+ * re-renders) and `JavascriptExecutor#generateObservation()` prefixes `Error: `.
+ */
+const UNRESOLVED_REMOTE_OBJECT_ERROR = 'Error: Cannot execute JavaScript because remote object cannot be resolved';
+const UNRESOLVED_REMOTE_OBJECT_HINT =
+    'The execution context element ($0) is no longer attached to the page (for example after a re-render or navigation). Do not retry executeJavaScript; ask the user to select a current element in the Elements panel or start a new chat.';
+
+/**
  * Matches a column-zero top-level `data` declaration or assignment after common
  * leading indentation is stripped.
  *
@@ -431,6 +440,9 @@ const data = {
       }
       if (result.result === 'undefined' && shouldHintMissingTopLevelData(params.code, Boolean(options?.approved))) {
         return {...result, result: `${result.result}\n${MISSING_TOP_LEVEL_DATA_HINT}`};
+      }
+      if (result.result === UNRESOLVED_REMOTE_OBJECT_ERROR) {
+        return {...result, result: `${result.result}\n${UNRESOLVED_REMOTE_OBJECT_HINT}`};
       }
     }
     return result;

@@ -1,7 +1,6 @@
 // Copyright 2016 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
@@ -32,6 +31,78 @@ export interface Config {
    */
   enableCursorElement: boolean;
 }
+
+export interface MouseMoveInput {
+  offsetX: number;
+  shiftKey: boolean;
+  metaKey: boolean;
+}
+
+export interface ViewInput {
+  alwaysShowVerticalScroll: boolean;
+  verticalScrollVisible: boolean;
+  contentHeight: number;
+  cursorVisible: boolean;
+  cursorPosition: number|null;
+  onMouseMove: (move: MouseMoveInput) => void;
+  onMouseOut: () => void;
+  onScroll: (scrollTop: number) => void;
+}
+
+export interface ViewOutput {
+  viewportElement?: HTMLElement;
+  getScrollTop?: () => number;
+  setScrollTop?: (scrollTop: number) => void;
+  verticalScrollLeft?: () => number;
+  scrollPositionElements?: () => Element[];
+}
+
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+
+export const DEFAULT_VIEW: View = (input, output, target) => {
+  const onMouseMove = (event: MouseEvent): void => {
+    input.onMouseMove({offsetX: event.offsetX, shiftKey: event.shiftKey, metaKey: event.metaKey});
+  };
+  const onScroll = (event: Event): void => {
+    if (event.currentTarget instanceof HTMLElement) {
+      input.onScroll(event.currentTarget.scrollTop);
+    }
+  };
+  // clang-format off
+  render(html`
+    <style>${chartViewPortStyles}</style>
+    <div
+      class="fill"
+      @mousemove=${onMouseMove}
+      @mouseout=${input.onMouseOut}
+      ${ref(element => {
+        output.viewportElement = element instanceof HTMLElement ? element : undefined;
+      })}></div>
+    <div
+      class=${classMap({
+        'chart-viewport-v-scroll': true,
+        'always-show-scrollbar': input.alwaysShowVerticalScroll,
+      })}
+      ?hidden=${!input.verticalScrollVisible}
+      @scroll=${onScroll}
+      ${ref(element => {
+        const scrollElement = element instanceof HTMLElement ? element : undefined;
+        output.getScrollTop = scrollElement && (() => scrollElement.scrollTop);
+        output.setScrollTop = scrollElement && ((scrollTop: number) => {
+          scrollElement.scrollTop = scrollTop;
+        });
+        output.verticalScrollLeft = scrollElement && (() => scrollElement.offsetLeft);
+        output.scrollPositionElements = scrollElement && (() => [scrollElement]);
+      })}>
+      <div style=${styleMap({height: `${input.contentHeight}px`})}></div>
+    </div>
+    <div
+      class="chart-cursor-element"
+      ?hidden=${!input.cursorVisible}
+      style=${styleMap({left: input.cursorPosition === null ? undefined : `${input.cursorPosition}px`})}></div>
+  `, target);
+  // clang-format on
+};
 
 export class ChartViewport extends UI.Widget.VBox {
   readonly delegate: ChartViewportDelegate;
@@ -75,12 +146,23 @@ export class ChartViewport extends UI.Widget.VBox {
   }|null = null;
 
   #config: Config;
-  #viewportElement?: HTMLElement;
-  #vScrollElement?: HTMLElement;
+  #view: View;
+  #output: ViewOutput = {};
 
-  constructor(delegate: ChartViewportDelegate, config: Config) {
-    super();
+  constructor(element: HTMLElement|undefined, delegate: ChartViewportDelegate, config: Config, view?: View);
+  constructor(delegate: ChartViewportDelegate, config: Config, view?: View);
+  constructor(
+      elementOrDelegate: HTMLElement|undefined|ChartViewportDelegate,
+      delegateOrConfig: ChartViewportDelegate|Config,
+      configOrView?: Config|View,
+      view: View = DEFAULT_VIEW,
+  ) {
+    const isElement = elementOrDelegate instanceof HTMLElement || elementOrDelegate === undefined;
+    super(isElement ? elementOrDelegate : undefined);
+    const delegate = (isElement ? delegateOrConfig : elementOrDelegate) as ChartViewportDelegate;
+    const config = (isElement ? configOrView : delegateOrConfig) as Config;
     this.#config = config;
+    this.#view = (isElement ? view : configOrView as View) ?? DEFAULT_VIEW;
 
     this.delegate = delegate;
     this.#alwaysShowVerticalScroll = false;
@@ -90,7 +172,7 @@ export class ChartViewport extends UI.Widget.VBox {
     // right after construction, and `reset()` below measures the scrollbar.
     this.#renderNow();
 
-    const viewportElement = this.#viewportElement;
+    const viewportElement = this.#output.viewportElement;
     if (viewportElement) {
       viewportElement.addEventListener('wheel', this.onMouseWheel.bind(this), false);
       viewportElement.addEventListener('keydown', this.onChartKeyDown.bind(this), false);
@@ -112,7 +194,7 @@ export class ChartViewport extends UI.Widget.VBox {
    * FlameChart canvas) to it.
    */
   get viewportElement(): HTMLElement {
-    const viewportElement = this.#viewportElement;
+    const viewportElement = this.#output.viewportElement;
     if (!viewportElement) {
       throw new Error('The ChartViewport view did not provide a viewport element');
     }
@@ -120,27 +202,17 @@ export class ChartViewport extends UI.Widget.VBox {
   }
 
   override performUpdate(): void {
-    // clang-format off
-    render(html`
-      <style>${chartViewPortStyles}</style>
-      <div
-        class="fill"
-        @mousemove=${(e: MouseEvent) => this.#onMouseMove(e)}
-        @mouseout=${() => this.#onMouseOut()}
-        ${ref(el => { this.#viewportElement = el instanceof HTMLElement ? el : undefined; })}></div>
-      <div
-        class=${classMap({'chart-viewport-v-scroll': true, 'always-show-scrollbar': this.#alwaysShowVerticalScroll})}
-        ?hidden=${!this.#verticalScrollVisible}
-        @scroll=${(e: Event) => { if (e.currentTarget instanceof HTMLElement) { this.#onScroll(e.currentTarget.scrollTop); } }}
-        ${ref(el => { this.#vScrollElement = el instanceof HTMLElement ? el : undefined; })}>
-        <div style=${styleMap({height: `${this.totalHeight}px`})}></div>
-      </div>
-      <div
-        class="chart-cursor-element"
-        ?hidden=${!this.#cursorVisible}
-        style=${styleMap({left: this.#cursorPosition === null ? undefined : `${this.#cursorPosition}px`})}></div>
-    `, this.contentElement);
-    // clang-format on
+    const input: ViewInput = {
+      alwaysShowVerticalScroll: this.#alwaysShowVerticalScroll,
+      verticalScrollVisible: this.#verticalScrollVisible,
+      contentHeight: this.totalHeight,
+      cursorVisible: this.#cursorVisible,
+      cursorPosition: this.#cursorPosition,
+      onMouseMove: this.#onMouseMove.bind(this),
+      onMouseOut: this.#onMouseOut.bind(this),
+      onScroll: this.#onScroll.bind(this),
+    };
+    this.#view(input, this.#output, this.contentElement);
   }
 
   /**
@@ -153,13 +225,11 @@ export class ChartViewport extends UI.Widget.VBox {
   }
 
   #getScrollTop(): number {
-    return this.#vScrollElement?.scrollTop ?? 0;
+    return this.#output.getScrollTop?.() ?? 0;
   }
 
   #setScrollTop(scrollTop: number): void {
-    if (this.#vScrollElement) {
-      this.#vScrollElement.scrollTop = scrollTop;
-    }
+    this.#output.setScrollTop?.(scrollTop);
   }
 
   alwaysShowVerticalScroll(): void {
@@ -182,7 +252,7 @@ export class ChartViewport extends UI.Widget.VBox {
   }
 
   override elementsToRestoreScrollPositionsFor(): Element[] {
-    return this.#vScrollElement ? [this.#vScrollElement] : [];
+    return this.#output.scrollPositionElements?.() ?? [];
   }
 
   verticalScrollBarVisible(): boolean {
@@ -226,7 +296,7 @@ export class ChartViewport extends UI.Widget.VBox {
   }
 
   updateContentElementSize(): void {
-    let offsetWidth: number = this.#vScrollElement?.offsetLeft ?? 0;
+    let offsetWidth: number = this.#output.verticalScrollLeft?.() ?? 0;
     if (!offsetWidth) {
       offsetWidth = this.contentElement.offsetWidth;
     }
@@ -423,7 +493,7 @@ export class ChartViewport extends UI.Widget.VBox {
     this.#showCursor(false);
   }
 
-  #onMouseMove({offsetX, shiftKey, metaKey}: MouseEvent): void {
+  #onMouseMove({offsetX, shiftKey, metaKey}: MouseMoveInput): void {
     this.lastMouseOffsetX = offsetX;
     const shouldShowCursor = this.#config.enableCursorElement && shiftKey && !metaKey;
     this.#showCursor(shouldShowCursor, shouldShowCursor ? offsetX : this.#cursorPosition);

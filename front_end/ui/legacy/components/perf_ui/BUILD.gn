@@ -133,6 +133,7 @@ devtools_ui_module("unittests") {
     "../../../../models/workspace:bundle",
     "../../../../panels/timeline/extensions:bundle",
     "../../../../testing",
+    "../../../components/render_coordinator:bundle",
     "../../../visual_logging:bundle",
     "../../theme_support:bundle",
   ]

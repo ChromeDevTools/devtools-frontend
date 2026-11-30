@@ -200,10 +200,12 @@ const TimelineTreeViewBase: Common.ObjectWrapper.EventMixin<TimelineTreeView.Eve
         UI.Widget.VBox,
     );
 
-function renderDetailsPlaceholder(input: {showPlaceholder: boolean}, _output: undefined, target: HTMLElement): void {
-  render(input.showPlaceholder ? html`<div class="empty-state">${i18nString(UIStrings.selectItemForDetails)}</div>` :
-                                 nothing,
-         target);
+function renderDetailsPlaceholder(): LitTemplate {
+  return html`<div class="empty-state">${i18nString(UIStrings.selectItemForDetails)}</div>`;
+}
+
+function renderDetailsSidebar(input: LitTemplate|null, _output: undefined, target: HTMLElement): void {
+  render(input ?? renderDetailsPlaceholder(), target);
 }
 
 const {classMap, ifDefined, repeat, styleMap} = Directives;
@@ -1072,21 +1074,17 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
     if (this.splitWidget.showMode() === UI.SplitWidget.ShowMode.ONLY_MAIN) {
       return;
     }
-    this.detailsView.detachChildWidgets();
     this.lastSelectedNodeInternal = selectedNode;
-    // Clear placeholder via Lit before calling showDetailsForNode so that
-    // subclasses can either render details declaratively into the same
-    // container without corrupting Lit's part tree, or synchronously attach
-    // child widgets without having them removed.
-    renderDetailsPlaceholder({showPlaceholder: false}, undefined, this.detailsView.element);
-    if (selectedNode && this.showDetailsForNode(selectedNode)) {
-      return;
-    }
-    renderDetailsPlaceholder({showPlaceholder: true}, undefined, this.detailsView.element);
+    const details = selectedNode ? this.detailsForNode(selectedNode) : null;
+    renderDetailsSidebar(details, undefined, this.detailsView.element);
   }
 
-  showDetailsForNode(_node: Trace.Extras.TraceTree.Node): boolean {
-    return false;
+  /**
+   * Returns the details of `node` to render in the details sidebar, or `null`
+   * to show a placeholder instead.
+   */
+  detailsForNode(_node: Trace.Extras.TraceTree.Node): LitTemplate|null {
+    return null;
   }
 
   private onMouseMove(event: Event): void {
@@ -1268,10 +1266,6 @@ export namespace TimelineTreeView {
  * GridNodes are 1:1 with `TraceTree.Node`s but represent them within the
  * DataGrid. It handles the representation as a row. `TreeGridNode` extends this
  * to maintain relationship to the tree, and handles populate().
- *
- * `TimelineStackView` (aka heaviest stack) uses GridNode directly (as there's
- * no hierarchy there), otherwise these TreeGridNode could probably be
- * consolidated.
  */
 export class GridNode extends DataGrid.SortableDataGrid.SortableDataGridNode<GridNode> {
   protected populated: boolean;
@@ -1379,7 +1373,6 @@ const treeNodeToGridNode = new WeakMap<Trace.Extras.TraceTree.Node, TreeGridNode
 
 export class AggregatedTimelineTreeView extends TimelineTreeView {
   protected readonly groupBySetting: Common.Settings.Setting<AggregatedTimelineTreeView.GroupBy>;
-  readonly stackView: TimelineStackView;
   #builtGroupBy?: AggregatedTimelineTreeView.GroupBy;
   readonly #onGroupByChanged = (): void => this.refreshTree();
 
@@ -1388,12 +1381,6 @@ export class AggregatedTimelineTreeView extends TimelineTreeView {
     this.groupBySetting = Common.Settings.Settings.instance().createSetting('timeline-tree-group-by',
                                                                             AggregatedTimelineTreeView.GroupBy.None);
     this.init();
-    this.stackView = new TimelineStackView(this);
-    this.stackView.addEventListener(TimelineStackView.Events.SELECTION_CHANGED, this.onStackViewSelectionChanged, this);
-    // Surface hovers in the heaviest stack sidebar as hovers of this tree view.
-    this.stackView.addEventListener(
-        TimelineStackView.Events.TREE_ROW_HOVERED,
-        ({data: node}) => this.dispatchEventToListeners(TimelineTreeView.Events.TREE_ROW_HOVERED, {node}));
   }
 
   override refreshTree(forceRefresh = false): void {
@@ -1556,18 +1543,32 @@ export class AggregatedTimelineTreeView extends TimelineTreeView {
     return true;
   }
 
-  private onStackViewSelectionChanged(): void {
-    const treeNode = this.stackView.selectedTreeNode();
+  private onStackViewSelectionChanged(treeNode: Trace.Extras.TraceTree.Node|null): void {
     if (treeNode) {
       this.selectProfileNode(treeNode, true);
     }
   }
 
-  override showDetailsForNode(node: Trace.Extras.TraceTree.Node): boolean {
+  override detailsForNode(node: Trace.Extras.TraceTree.Node): LitTemplate|null {
     const stack = this.buildHeaviestStack(node);
-    this.stackView.setStack(stack, node);
-    this.stackView.show(this.detailsView.element);
-    return true;
+    const totalTime = Math.max(...stack.map(stackNode => stackNode.totalTime));
+    const scale = {grandTotalTime: totalTime, maxSelfTime: totalTime, maxTotalTime: totalTime};
+    const rows: HeaviestStackRow[] = stack.map(stackNode => {
+      const totalCell = valueCellViewInput(this, stackNode, 'total', scale, () => {});
+      const activityCell = nameCellViewInput(this, stackNode, 'activity');
+      return {
+        node: stackNode,
+        cells: [...(totalCell ? [totalCell] : []), activityCell],
+      };
+    });
+    return renderHeaviestStack({
+      rows,
+      selectedNode: node,
+      onSelectionChanged: treeNode => this.onStackViewSelectionChanged(treeNode),
+      // Surface hovers in the heaviest stack sidebar as hovers of this tree view.
+      onRowHovered: treeNode =>
+          this.dispatchEventToListeners(TimelineTreeView.Events.TREE_ROW_HOVERED, {node: treeNode}),
+    });
   }
 
   protected groupingFunction(groupBy: AggregatedTimelineTreeView.GroupBy):
@@ -1758,93 +1759,40 @@ export class BottomUpTimelineTreeView extends AggregatedTimelineTreeView {
   }
 }
 
-const TimelineStackViewBase: Common.ObjectWrapper.EventMixin<TimelineStackView.EventTypes, typeof UI.Widget.VBox> =
-    Common.ObjectWrapper.eventMixin(
-        UI.Widget.VBox,
-    );
-
-export class TimelineStackView extends TimelineStackViewBase {
-  private readonly treeView: TimelineTreeView;
-  private readonly dataGrid: DataGrid.ViewportDataGrid.ViewportDataGrid<unknown>;
-
-  constructor(treeView: TimelineTreeView) {
-    super();
-    const header = this.element.createChild('div', 'timeline-stack-view-header');
-    header.textContent = i18nString(UIStrings.heaviestStack);
-    this.treeView = treeView;
-    const columns: DataGrid.DataGrid.ColumnDescriptor[] = [
-      {
-        id: 'total',
-        title: i18nString(UIStrings.totalTime),
-        fixedWidth: true,
-        width: '110px',
-        sortable: false,
-      },
-      {
-        id: 'activity',
-        title: i18nString(UIStrings.activity),
-        sortable: false,
-      },
-    ];
-    this.dataGrid = new DataGrid.ViewportDataGrid.ViewportDataGrid({
-      displayName: i18nString(UIStrings.timelineStack),
-      columns,
-    });
-
-    this.dataGrid.setResizeMethod(DataGrid.DataGrid.ResizeMethod.LAST);
-    this.dataGrid.addEventListener(DataGrid.DataGrid.Events.SELECTED_NODE, this.onSelectionChanged, this);
-
-    // Hover dim behavior within stackview sidebar
-    this.dataGrid.element.addEventListener('mouseenter', this.onMouseMove.bind(this), true);
-    this.dataGrid.element.addEventListener(
-        'mouseleave', () => this.dispatchEventToListeners(TimelineStackView.Events.TREE_ROW_HOVERED, null));
-
-    this.dataGrid.asWidget().show(this.element);
-  }
-
-  setStack(stack: Trace.Extras.TraceTree.Node[], selectedNode: Trace.Extras.TraceTree.Node): void {
-    const rootNode = this.dataGrid.rootNode();
-    rootNode.removeChildren();
-    let nodeToReveal: GridNode|null = null;
-    const totalTime = Math.max.apply(Math, stack.map(node => node.totalTime));
-    for (const node of stack) {
-      const gridNode = new GridNode(node, totalTime, totalTime, totalTime, this.treeView);
-      rootNode.appendChild(gridNode);
-      if (node === selectedNode) {
-        nodeToReveal = gridNode;
-      }
-    }
-    if (nodeToReveal) {
-      nodeToReveal.revealAndSelect();
-    }
-  }
-
-  onMouseMove(event: Event): void {
-    const gridNode = event.target && (event.target instanceof Node) ?
-        (this.dataGrid.dataGridNodeFromNode((event.target as Node))) :
-        null;
-    const profileNode = (gridNode as TreeGridNode)?.profileNode;
-    this.dispatchEventToListeners(TimelineStackView.Events.TREE_ROW_HOVERED, profileNode);
-  }
-
-  selectedTreeNode(): Trace.Extras.TraceTree.Node|null {
-    const selectedNode = this.dataGrid.selectedNode;
-    return selectedNode && (selectedNode as GridNode).profileNode;
-  }
-
-  private onSelectionChanged(): void {
-    this.dispatchEventToListeners(TimelineStackView.Events.SELECTION_CHANGED);
-  }
+/** A row of the heaviest stack, with the presentation data of its cells. */
+export interface HeaviestStackRow {
+  node: Trace.Extras.TraceTree.Node;
+  cells: readonly CellViewInput[];
 }
 
-export namespace TimelineStackView {
-  export const enum Events {
-    SELECTION_CHANGED = 'SelectionChanged',
-    TREE_ROW_HOVERED = 'TreeRowHovered',
-  }
+interface HeaviestStackInput {
+  rows: readonly HeaviestStackRow[];
+  selectedNode: Trace.Extras.TraceTree.Node;
+  onSelectionChanged: (node: Trace.Extras.TraceTree.Node|null) => void;
+  onRowHovered: (node: Trace.Extras.TraceTree.Node|null) => void;
+}
 
-  export interface EventTypes {
-    [Events.TREE_ROW_HOVERED]: Trace.Extras.TraceTree.Node|null;
-    [Events.SELECTION_CHANGED]: void;
-  }
+function renderHeaviestStack(input: HeaviestStackInput): LitTemplate {
+  // clang-format off
+  return html`
+    <div class="timeline-stack-view-header">${i18nString(UIStrings.heaviestStack)}</div>
+    <devtools-data-grid
+        name=${i18nString(UIStrings.timelineStack)}
+        resize="last"
+        @mouseleave=${() => input.onRowHovered(null)}>
+      <table>
+        <style>${timelineTreeViewStyles}</style>
+        <tr>
+          <th id="total" width="110px" fixed>${i18nString(UIStrings.totalTime)}</th>
+          <th id="activity">${i18nString(UIStrings.activity)}</th>
+        </tr>
+        ${repeat(input.rows, row => row.node, row => html`
+          <tr ?selected=${row.node === input.selectedNode}
+              @select=${() => input.onSelectionChanged(row.node)}
+              @mouseenter=${() => input.onRowHovered(row.node)}>
+            ${repeat(row.cells, cell => cell.columnId, cell => renderCell(cell))}
+          </tr>`)}
+      </table>
+    </devtools-data-grid>`;
+  // clang-format on
 }

@@ -411,21 +411,21 @@ describe('TimelineTreeView', function() {
       await RenderCoordinator.done();
 
       assert.isNull(callTreeView.detailsView.element.querySelector('.empty-state'));
-      assert.isTrue(callTreeView.detailsView.element.contains(callTreeView.stackView.element));
+      assert.isNotNull(callTreeView.detailsView.element.querySelector('devtools-data-grid'));
       assert.isNotNull(callTreeView.detailsView.element.querySelector('.timeline-stack-view-header'));
 
       // Filtering out all rows shows the placeholder; clearing the filter restores details.
       callTreeView.textFilter().setRegExp(/non-existent-event-name/);
       callTreeView.refreshTree();
       assert.isNotNull(callTreeView.detailsView.element.querySelector('.empty-state'));
-      assert.isFalse(callTreeView.detailsView.element.contains(callTreeView.stackView.element));
+      assert.isNull(callTreeView.detailsView.element.querySelector('devtools-data-grid'));
 
       callTreeView.textFilter().setRegExp(null);
       callTreeView.refreshTree();
       await RenderCoordinator.done();
 
       assert.isNull(callTreeView.detailsView.element.querySelector('.empty-state'));
-      assert.isTrue(callTreeView.detailsView.element.contains(callTreeView.stackView.element));
+      assert.isNotNull(callTreeView.detailsView.element.querySelector('devtools-data-grid'));
       assert.isNotNull(callTreeView.detailsView.element.querySelector('.timeline-stack-view-header'));
       callTreeView.detach();
     });
@@ -977,6 +977,31 @@ describe('TimelineTreeView', function() {
       assert.exists(button);
       button.click();
       sinon.assert.calledOnce(onBottomUpButtonClick);
+    });
+  });
+
+  describe('heaviest stack sidebar', function() {
+    it('renders the header and rows of the heaviest stack in a data grid', async function() {
+      const parsedTrace = syncLikeTimingsParsedTrace;
+      const callTreeView = new Timeline.TimelineTreeView.CallTreeTimelineTreeView();
+      renderWidgetInVbox(callTreeView, {flexAuto: true});
+      callTreeView.splitWidget.showBoth();
+      callTreeView.setRange(Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min),
+                            Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.max));
+      callTreeView.model = {
+        selectedEvents: [...parsedTrace.data.UserTimings.consoleTimings],
+        parsedTrace,
+        entityMapper: null,
+      };
+      await RenderCoordinator.done();
+
+      const sidebar = callTreeView.detailsView.element;
+      assert.strictEqual(sidebar.querySelector('.timeline-stack-view-header')?.textContent, 'Heaviest stack');
+      const dataGrid = sidebar.querySelector('devtools-data-grid');
+      assert.exists(dataGrid);
+      const selectedRow = dataGrid.querySelector('tr[selected]');
+      assert.strictEqual(selectedRow?.querySelector('.activity-name')?.textContent, 'first console time');
+      callTreeView.detach();
     });
   });
 });

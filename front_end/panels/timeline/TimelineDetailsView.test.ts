@@ -414,7 +414,7 @@ describe('TimelineDetailsView', function() {
     });
   });
 
-  it('forwards heaviest stack row hover once from AggregatedTimelineTreeView', async () => {
+  it('forwards TREE_ROW_HOVERED from AggregatedTimelineTreeView', async () => {
     const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
     renderElementIntoDOM(detailsView);
     const hoverSpy = sinon.spy();
@@ -425,8 +425,7 @@ describe('TimelineDetailsView', function() {
     assert.isNotNull(treeEl);
     const bottomUp = UI.Widget.Widget.get(treeEl);
     assert.instanceOf(bottomUp, Timeline.TimelineTreeView.BottomUpTimelineTreeView);
-    bottomUp.stackView.dispatchEventToListeners(Timeline.TimelineTreeView.TimelineStackView.Events.TREE_ROW_HOVERED,
-                                                null);
+    bottomUp.dispatchEventToListeners(Timeline.TimelineTreeView.TimelineTreeView.Events.TREE_ROW_HOVERED, {node: null});
     sinon.assert.calledOnce(hoverSpy);
     detailsView.detach();
   });

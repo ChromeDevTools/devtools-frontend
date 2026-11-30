@@ -7,7 +7,7 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {html, nothing, render} from '../../ui/lit/lit.js';
+import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {Category, IsLong} from './TimelineFilters.js';
@@ -16,8 +16,8 @@ import {selectionIsEvent, type TimelineSelection} from './TimelineSelection.js';
 import {type GridNode, TimelineTreeView} from './TimelineTreeView.js';
 import {TimelineUIUtils} from './TimelineUIUtils.js';
 
-function renderNodeDetails(input: DocumentFragment, _output: undefined, target: HTMLElement): void {
-  render(html`${input}`, target);
+function renderNodeDetails(details: Promise<DocumentFragment>): LitTemplate {
+  return html`${Directives.until(details, nothing)}`;
 }
 
 interface FilterToolbarInput {
@@ -160,21 +160,17 @@ export class EventsTimelineTreeView extends TimelineTreeView {
     this.filtersControl.populateToolbar(toolbar);
   }
 
-  override showDetailsForNode(node: Trace.Extras.TraceTree.Node): boolean {
+  override detailsForNode(node: Trace.Extras.TraceTree.Node): LitTemplate|null {
     const parsedTrace = this.parsedTrace;
     if (!parsedTrace) {
-      return false;
+      return null;
     }
     const traceEvent = node.event;
     if (!traceEvent) {
-      return false;
+      return null;
     }
-    void TimelineUIUtils.buildTraceEventDetails(parsedTrace, traceEvent, this.linkifier, false, null).then(fragment => {
-      if (this.lastSelectedNode() === node) {
-        renderNodeDetails(fragment, undefined, this.detailsView.element);
-      }
-    });
-    return true;
+    return renderNodeDetails(
+        TimelineUIUtils.buildTraceEventDetails(parsedTrace, traceEvent, this.linkifier, false, null));
   }
 
   override onHover(node: Trace.Extras.TraceTree.Node|null): void {

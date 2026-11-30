@@ -403,7 +403,11 @@ export class Script implements TextUtils.ContentProvider.ContentProvider, FrameA
   }
 
   createPageResourceLoadInitiator(): PageResourceLoadInitiator {
-    return {target: this.target(), frameId: this.frameId, initiatorUrl: this.embedderName()};
+    return {
+      target: this.target(),
+      frameId: this.executionContext()?.frameId || null,
+      initiatorUrl: this.embedderName(),
+    };
   }
 
   debugId(): DebugId|null {

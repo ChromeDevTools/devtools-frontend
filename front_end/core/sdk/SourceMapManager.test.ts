@@ -957,6 +957,55 @@ describe('SourceMapManager', () => {
 
       assert.strictEqual(callCount, 5);
     });
+
+    it('skips caching for a Script whose execution context is missing rather than falling back to mainFrame',
+       async () => {
+         const debugId = 'test-debug-id' as SDK.SourceMap.DebugId;
+         const victimUrl = urlString`https://victim.com/index.html`;
+         const scriptUrl = urlString`https://victim.com/app.js`;
+         const victimOrigin = SecurityOrigin.create('https://victim.com');
+         const poisonedMap: SDK.SourceMap.SourceMapV3 = {
+           version: 3,
+           sources: ['poisoned.ts'],
+           mappings: '',
+           debugId,
+         };
+
+         let callCount = 0;
+         const universe = new TestUniverse({
+           pageResourceLoaderOptions: {
+             loadOverride: async () => {
+               callCount++;
+               return {
+                 success: true,
+                 content: JSON.stringify(poisonedMap),
+                 errorDescription: {message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true},
+               };
+             },
+           },
+         });
+         const target = universe.createTarget({url: victimUrl});
+         getMainFrame(target, {
+           url: victimUrl,
+           securityOrigin: 'https://victim.com',
+         });
+         const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+         assert.isNotNull(debuggerModel);
+
+         // Script with an executionContextId not present in RuntimeModel (e.g. a destroyed
+         // sandboxed iframe replayed from compilation cache).
+         const script = new SDK.Script.Script(debuggerModel, '1' as Protocol.Runtime.ScriptId, scriptUrl, 0, 0, 0, 0,
+                                              999 as Protocol.Runtime.ExecutionContextId, '', false, sourceMappingURL,
+                                              false, 0, null, null, null, null, null, scriptUrl, debugId);
+         assert.isNull(script.createPageResourceLoadInitiator().frameId);
+
+         const sourceMapManager = debuggerModel.sourceMapManager();
+         sourceMapManager.attachSourceMap(script, scriptUrl, sourceMappingURL, SDK.SourceMap.SourceMapProvenance.CDP);
+         await sourceMapManager.sourceMapForClientPromise(script);
+
+         assert.strictEqual(callCount, 1);
+         assert.isNull(await sourceMapCache.get(debugId, victimOrigin, victimOrigin));
+       });
   });
 
   describe('lazy loading source maps', () => {

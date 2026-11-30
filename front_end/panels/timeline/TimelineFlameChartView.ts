@@ -135,9 +135,7 @@ function configureNetworkSplit(split: UI.SplitWidget.SplitWidget, resizer: HTMLE
 
 export const DEFAULT_VIEW: View = (input, output, target): void => {
   let detailsSplit: UI.SplitWidget.SplitWidget|undefined;
-  let chartSplit: UI.SplitWidget.SplitWidget|undefined;
   let networkSplit: UI.SplitWidget.SplitWidget|undefined;
-  let countersResizer: Element|undefined;
   const container = {
     classes: ['timeline-flamechart'],
     attributes: {jslog: VisualLogging.section('timeline.flame-chart-view'), inert: input.inert},
@@ -169,11 +167,8 @@ export const DEFAULT_VIEW: View = (input, output, target): void => {
         name="timeline-panel-details-split-view-state"
         ${widgetRef(UI.SplitWidget.SplitWidget, split => { detailsSplit = split; })}>
       <devtools-split-view slot="main" direction="row" sidebar-position="second"
-          name="timeline-counters-split-view-state" show=${input.showMemoryGraph ? 'both' : 'main'}
-          ${widgetRef(UI.SplitWidget.SplitWidget, split => {
-            chartSplit = split;
-            split.hideDefaultResizer();
-          })}>
+          name="timeline-counters-split-view-state" resizer="timeline-counters-resizer"
+          show=${input.showMemoryGraph ? 'both' : 'main'}>
         <div slot="main" class="flame-charts-container vbox flex-auto">
           <devtools-split-view direction="row" sidebar-position="first"
               name="timeline-flamechart-main-view" sidebar-initial-size="150"
@@ -195,8 +190,7 @@ export const DEFAULT_VIEW: View = (input, output, target): void => {
           ${input.tooltipElement}
         </div>
         <devtools-widget slot="sidebar"
-            ${widget(CountersGraph, {delegate: input.delegate, model: input.countersModel})}
-            ${widgetRef(CountersGraph, counters => { countersResizer = counters.resizerElement(); })}></devtools-widget>
+            ${widget(CountersGraph, {delegate: input.delegate, model: input.countersModel})}></devtools-widget>
       </devtools-split-view>
       <devtools-widget slot="sidebar"
           ${widget(TimelineDetailsPane, {delegate: input.delegate, model: input.detailsModel})}
@@ -211,9 +205,6 @@ export const DEFAULT_VIEW: View = (input, output, target): void => {
     </devtools-split-view>`,
     target, {container});
   // clang-format on
-  if (chartSplit && countersResizer) {
-    chartSplit.installResizer(countersResizer);
-  }
 };
 
 const TimelineFlameChartViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.VBox> =

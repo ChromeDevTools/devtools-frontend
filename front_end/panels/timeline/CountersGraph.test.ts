@@ -41,7 +41,7 @@ async function renderCountersGraphForMainThread(
 }> {
   const timelineModeViewDelegate = new FakeTimelineModeViewDelegate();
   const parsedTrace = await TraceLoader.traceEngine(context, 'web-dev-with-commit.json.gz');
-  const countersGraph = new Timeline.CountersGraph.CountersGraph(timelineModeViewDelegate);
+  const countersGraph = new Timeline.CountersGraph.CountersGraph(undefined, timelineModeViewDelegate);
   // Dispatch the bounds change event so the counters graph knows the min/max
   // time for the current trace
   TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(parsedTrace.data.Meta.traceBounds);

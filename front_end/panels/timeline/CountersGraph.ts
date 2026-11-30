@@ -1,7 +1,6 @@
 // Copyright 2012 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import '../../ui/legacy/legacy.js';
 
@@ -67,9 +66,9 @@ export interface CountersModel {
   events: Trace.Types.Events.Event[]|null;
 }
 
-type CounterId = 'jsHeapSizeUsed'|'documents'|'nodes'|'jsEventListeners'|'gpuMemoryUsedKB';
+export type CounterId = 'jsHeapSizeUsed'|'documents'|'nodes'|'jsEventListeners'|'gpuMemoryUsedKB';
 
-interface CounterSeries {
+export interface CounterSeries {
   times: readonly number[];
   values: readonly number[];
   minimumIndex: number;
@@ -79,7 +78,7 @@ interface CounterSeries {
   limitValue?: number;
 }
 
-interface CounterViewData {
+export interface CounterViewData {
   id: CounterId;
   label: Common.UIString.LocalizedString;
   setting: Common.Settings.Setting<boolean>;
@@ -89,12 +88,20 @@ interface CounterViewData {
   series: CounterSeries|null;
 }
 
-interface CanvasDrawInput {
+export interface ViewInput {
   counters: CounterViewData[];
   windowMin: number;
   windowMax: number;
+  zeroTime: number;
   hoveredTime: number|null;
+  showNoEventsMessage: boolean;
+  onCounterGraphToggle: () => void;
+  onSelectTime: (time: number) => void;
+  onHoverTime: (time: number) => void;
+  onHoverEnd: () => void;
 }
+
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 
 const DEFAULT_CANVAS_WIDTH = 300;
 const DEFAULT_CANVAS_HEIGHT = 150;
@@ -144,10 +151,11 @@ interface DrawnCanvasState {
 }
 
 const lastDrawnCanvasState = new WeakMap<HTMLCanvasElement, DrawnCanvasState>();
+const graphContainers = new WeakMap<HTMLElement, HTMLElement>();
 
 function isSameDrawnCanvasState(
     prev: DrawnCanvasState|undefined,
-    input: CanvasDrawInput,
+    input: ViewInput,
     canvasWidth: number,
     canvasHeight: number,
     dpr: number,
@@ -194,7 +202,7 @@ function calculateDividerPositions(
 
 function calculateMarkerPosition(
     counter: CounterViewData,
-    input: CanvasDrawInput,
+    input: ViewInput,
     cssWidth: number,
     canvasHeight: number,
     dpr: number,
@@ -216,7 +224,7 @@ function calculateMarkerPosition(
 
 function drawCountersCanvas(
     canvas: HTMLCanvasElement,
-    input: CanvasDrawInput,
+    input: ViewInput,
     canvasWidth: number,
     canvasHeight: number,
     dpr: number,
@@ -310,6 +318,143 @@ function drawCountersCanvas(
   }
 }
 
+export const DEFAULT_VIEW: View = (input, _output, target) => {
+  const xToTime = (event: MouseEvent): number|null => {
+    const container = event.currentTarget as HTMLElement;
+    const width = container.clientWidth;
+    if (width <= 0 || input.windowMax <= input.windowMin) {
+      return null;
+    }
+    const x = event.x - container.getBoundingClientRect().left;
+    return input.windowMin + (x / width) * (input.windowMax - input.windowMin);
+  };
+  const handleMouseMove = (event: MouseEvent): void => {
+    const time = xToTime(event);
+    if (time !== null) {
+      input.onHoverTime(time);
+    }
+  };
+  const handleClick = (event: MouseEvent): void => {
+    const time = xToTime(event);
+    if (time !== null) {
+      input.onSelectTime(time);
+    }
+  };
+
+  const getSize = (el?: HTMLElement): {width: number, height: number} => ({
+    width: el?.clientWidth || DEFAULT_CANVAS_WIDTH,
+    height: el?.clientHeight || DEFAULT_CANVAS_HEIGHT,
+  });
+
+  const existingContainer = graphContainers.get(target);
+  let size = getSize(existingContainer?.isConnected ? existingContainer : undefined);
+  let container: HTMLElement|undefined;
+  let canvas: HTMLCanvasElement|undefined;
+
+  for (let pass = 0; pass < 2; ++pass) {
+    const cssWidth = size.width;
+    const cssHeight = size.height;
+    const dpr = window.devicePixelRatio;
+    const canvasWidth = cssWidth * dpr;
+    const canvasHeight = cssHeight * dpr;
+    const dividerPositions = calculateDividerPositions(input.windowMin, input.windowMax, input.zeroTime, canvasWidth);
+    // clang-format off
+    render(html`
+      <div id="timeline-counters-resizer" class="hbox timeline-memory-header">
+        <devtools-toolbar class="timeline-memory-toolbar">
+          ${input.counters.map(counter => {
+            const colors = COUNTER_COLORS[counter.id];
+            return html`
+              <devtools-checkbox
+                title=${counter.label}
+                aria-label=${counter.label}
+                style=${styleMap({
+                  backgroundColor: colors.filter ?? undefined,
+                  borderColor: colors.filter ? 'transparent' : undefined,
+                })}
+                ${bindToSetting(counter.setting)}
+                @change=${input.onCounterGraphToggle}
+              >${counter.label}</devtools-checkbox>
+            `;
+          })}
+        </devtools-toolbar>
+      </div>
+      <div class="vbox flex-auto">
+        <div
+          id="memory-graphs-canvas-container"
+          class="vbox flex-auto"
+          ${ref(el => {
+            container = el instanceof HTMLElement ? el : undefined;
+            if (container) {
+              graphContainers.set(target, container);
+            } else {
+              graphContainers.delete(target);
+            }
+          })}
+          @mouseover=${handleMouseMove}
+          @mousemove=${handleMouseMove}
+          @mouseleave=${input.onHoverEnd}
+          @click=${handleClick}
+        >
+          <canvas
+            id="memory-counters-graph"
+            ${ref(el => {
+              canvas = el instanceof HTMLCanvasElement ? el : undefined;
+            })}
+          ></canvas>
+          <div class="no-events-found" ?hidden=${!input.showNoEventsMessage}>
+            <p>${i18nString(UIStrings.noEventsFound)}</p>
+          </div>
+          <div class="resources-dividers">
+            ${dividerPositions.map(position => html`
+              <div class="resources-divider" style=${styleMap({left: `${position}%`})}></div>
+            `)}
+          </div>
+          ${input.counters.map(counter => {
+            const colors = COUNTER_COLORS[counter.id];
+            const markerPosition = calculateMarkerPosition(counter, input, cssWidth, canvasHeight, dpr);
+            return html`
+              <div
+                class="memory-counter-marker"
+                ?hidden=${!markerPosition}
+                style=${styleMap({
+                  backgroundColor: colors.graph,
+                  left: markerPosition ? `${markerPosition.x}px` : undefined,
+                  top: markerPosition ? `${markerPosition.y}px` : undefined,
+                })}
+              ></div>
+            `;
+          })}
+        </div>
+        <div id="counter-values-bar">
+          ${input.counters.map(counter => html`
+            <span
+              class="memory-counter-value"
+              ?hidden=${!counter.visible}
+              style=${styleMap({color: COUNTER_COLORS[counter.id].graph})}
+            >${counter.currentValueText}</span>
+          `)}
+        </div>
+      </div>
+    `, target, {
+      container: {
+        attributes: {id: 'memory-graphs-container'},
+      },
+    });
+    // clang-format on
+
+    const measuredSize = getSize(container);
+    if (existingContainer || (measuredSize.width === size.width && measuredSize.height === size.height)) {
+      break;
+    }
+    size = measuredSize;
+  }
+  if (canvas) {
+    const dpr = window.devicePixelRatio;
+    drawCountersCanvas(canvas, input, size.width * dpr, size.height * dpr, dpr);
+  }
+};
+
 class CounterState {
   readonly id: CounterId;
   readonly counter: Counter;
@@ -388,9 +533,8 @@ class CounterState {
 }
 
 export class CountersGraph extends UI.Widget.VBox {
+  readonly #view: View;
   delegate?: TimelineModeViewDelegate;
-  #headerElement?: HTMLElement;
-  #canvas?: HTMLCanvasElement;
   readonly #counterStates: CounterState[] = [];
   readonly #countersByName = new Map<CounterId, Counter>();
   #parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
@@ -404,17 +548,25 @@ export class CountersGraph extends UI.Widget.VBox {
   #needsSeriesUpdate = true;
   #defaultNumberFormatter: Intl.NumberFormat;
 
-  constructor(delegate: TimelineModeViewDelegate);
-  constructor(element?: HTMLElement);
-  constructor(delegateOrElement?: TimelineModeViewDelegate|HTMLElement) {
-    super(delegateOrElement instanceof HTMLElement ? delegateOrElement : undefined);
+  constructor(element?: HTMLElement, delegate?: TimelineModeViewDelegate, view?: View);
+  constructor(delegate: TimelineModeViewDelegate, view?: View);
+  constructor(element?: HTMLElement, view?: View);
+  constructor(
+      elementOrDelegate?: HTMLElement|TimelineModeViewDelegate,
+      delegateOrView?: TimelineModeViewDelegate|View,
+      view: View = DEFAULT_VIEW,
+  ) {
+    const isElement = elementOrDelegate instanceof HTMLElement || elementOrDelegate === undefined;
+    super(isElement ? elementOrDelegate : undefined);
+    this.#view = typeof delegateOrView === 'function' ? delegateOrView : view;
+    const delegate = (isElement ? (typeof delegateOrView === 'function' ? undefined : delegateOrView) :
+                                  elementOrDelegate) as TimelineModeViewDelegate |
+        undefined;
     this.#defaultNumberFormatter = new Intl.NumberFormat(
         i18n.DevToolsLocale.DevToolsLocale.instance().locale,
     );
 
-    if (delegateOrElement && !(delegateOrElement instanceof HTMLElement)) {
-      this.delegate = delegateOrElement;
-    }
+    this.delegate = delegate;
 
     this.#createCounter(
         'jsHeapSizeUsed', i18nString(UIStrings.jsHeap),
@@ -521,87 +673,6 @@ export class CountersGraph extends UI.Widget.VBox {
         new CounterState(id, uiName, setting, counter, formatter ?? this.#defaultNumberFormatter.format));
   }
 
-  resizerElement(): Element {
-    if (!this.#headerElement) {
-      // TimelineFlameChartView installs the split-widget resizer synchronously
-      // after constructing CountersGraph, before wasShown() runs.
-      this.performUpdate();
-    }
-    return this.#headerElement as Element;
-  }
-
-  #renderContent(drawInput: CanvasDrawInput, cssWidth: number, canvasWidth: number, canvasHeight: number): void {
-    const xToTime = (event: MouseEvent): number|null => {
-      const container = event.currentTarget as HTMLElement;
-      const width = container.clientWidth;
-      if (width <= 0 || this.#windowMax <= this.#windowMin) {
-        return null;
-      }
-      const x = event.x - container.getBoundingClientRect().left;
-      return this.#windowMin + (x / width) * (this.#windowMax - this.#windowMin);
-    };
-    const handleMouseMove = (event: MouseEvent): void => {
-      const time = xToTime(event);
-      if (time !== null) {
-        this.#onHoverTime(time);
-      }
-    };
-    const handleClick = (event: MouseEvent): void => {
-      const time = xToTime(event);
-      if (time !== null) {
-        this.#onSelectTime(time);
-      }
-    };
-    const dpr = window.devicePixelRatio;
-    const dividerPositions = calculateDividerPositions(this.#windowMin, this.#windowMax, this.#zeroTime, canvasWidth);
-    // clang-format off
-    render(html`
-      <div class="hbox timeline-memory-header"
-          ${ref(el => { this.#headerElement = el instanceof HTMLElement ? el : undefined; })}>
-        <devtools-toolbar class="timeline-memory-toolbar">
-          ${drawInput.counters.map(c => {
-            const colors = COUNTER_COLORS[c.id];
-            return html`
-              <devtools-checkbox title=${c.label} aria-label=${c.label}
-                  style=${styleMap({
-                    backgroundColor: colors.filter ?? undefined,
-                    borderColor: colors.filter ? 'transparent' : undefined,
-                  })}
-                  ${bindToSetting(c.setting)} @change=${() => this.requestUpdate()}>${c.label}</devtools-checkbox>`;
-          })}
-        </devtools-toolbar>
-      </div>
-      <div class="vbox flex-auto">
-        <div id="memory-graphs-canvas-container" class="vbox flex-auto"
-            @mouseover=${handleMouseMove} @mousemove=${handleMouseMove}
-            @mouseleave=${() => this.#onHoverEnd()} @click=${handleClick}>
-          <canvas id="memory-counters-graph"
-              ${ref(el => { this.#canvas = el instanceof HTMLCanvasElement ? el : undefined; })}></canvas>
-          <div class="no-events-found" ?hidden=${!this.#showNoEventsMessage}>
-            <p>${i18nString(UIStrings.noEventsFound)}</p>
-          </div>
-          <div class="resources-dividers">
-            ${dividerPositions.map(pos => html`
-              <div class="resources-divider" style=${styleMap({left: `${pos}%`})}></div>`)}
-          </div>
-          ${drawInput.counters.map(c => {
-            const markerPosition = calculateMarkerPosition(c, drawInput, cssWidth, canvasHeight, dpr);
-            return html`
-              <div class="memory-counter-marker" ?hidden=${!markerPosition}
-                  style=${styleMap({backgroundColor: COUNTER_COLORS[c.id].graph,
-                    left: markerPosition ? `${markerPosition.x}px` : undefined,
-                    top: markerPosition ? `${markerPosition.y}px` : undefined})}></div>`;
-          })}
-        </div>
-        <div id="counter-values-bar">
-          ${drawInput.counters.map(c => html`
-            <span class="memory-counter-value" ?hidden=${!c.visible}
-                style=${styleMap({color: COUNTER_COLORS[c.id].graph})}>${c.currentValueText}</span>`)}
-        </div>
-      </div>`, this.contentElement, {container: {attributes: {id: 'memory-graphs-container'}}});
-    // clang-format on
-  }
-
   override performUpdate(): void {
     if (this.#needsSeriesUpdate) {
       this.#needsSeriesUpdate = false;
@@ -621,7 +692,7 @@ export class CountersGraph extends UI.Widget.VBox {
       }
     }
 
-    const drawInput: CanvasDrawInput = {
+    const input: ViewInput = {
       counters: this.#counterStates.map(counterState => ({
                                           id: counterState.id,
                                           label: counterState.label,
@@ -633,25 +704,23 @@ export class CountersGraph extends UI.Widget.VBox {
                                         })),
       windowMin: this.#windowMin,
       windowMax: this.#windowMax,
+      zeroTime: this.#zeroTime,
       hoveredTime: hoveredTimeInWindow ? this.#hoveredTime : null,
+      showNoEventsMessage: this.#showNoEventsMessage,
+      onCounterGraphToggle: () => {
+        this.requestUpdate();
+      },
+      onSelectTime: (time: number) => {
+        this.#onSelectTime(time);
+      },
+      onHoverTime: (time: number) => {
+        this.#onHoverTime(time);
+      },
+      onHoverEnd: () => {
+        this.#onHoverEnd();
+      },
     };
-
-    const getSize = (): {width: number, height: number} => ({
-      width: this.#canvas?.parentElement?.clientWidth || DEFAULT_CANVAS_WIDTH,
-      height: this.#canvas?.parentElement?.clientHeight || DEFAULT_CANVAS_HEIGHT,
-    });
-    const hadCanvas = Boolean(this.#canvas?.isConnected);
-    let size = getSize();
-    const dpr = window.devicePixelRatio;
-    this.#renderContent(drawInput, size.width, size.width * dpr, size.height * dpr);
-    const measuredSize = getSize();
-    if (!hadCanvas && (measuredSize.width !== size.width || measuredSize.height !== size.height)) {
-      size = measuredSize;
-      this.#renderContent(drawInput, size.width, size.width * dpr, size.height * dpr);
-    }
-    if (this.#canvas) {
-      drawCountersCanvas(this.#canvas, drawInput, size.width * dpr, size.height * dpr, dpr);
-    }
+    this.#view(input, undefined, this.contentElement);
   }
 
   #onSelectTime(time: number): void {
@@ -673,16 +742,16 @@ export class CountersGraph extends UI.Widget.VBox {
     }
   }
 
+  #onHoverTime(time: number): void {
+    this.#hoveredTime = time;
+    this.requestUpdate();
+  }
+
   #onHoverEnd(): void {
     this.#hoveredTime = null;
     for (const counterState of this.#counterStates) {
       counterState.clearCurrentValue();
     }
-    this.requestUpdate();
-  }
-
-  #onHoverTime(time: number): void {
-    this.#hoveredTime = time;
     this.requestUpdate();
   }
 }

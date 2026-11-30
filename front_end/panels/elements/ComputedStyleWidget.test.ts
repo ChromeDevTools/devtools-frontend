@@ -9,7 +9,7 @@ import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {createStubbedDomNodeWithModels} from '../../testing/StyleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -545,5 +545,31 @@ describeWithEnvironment('ComputedStyleWidget', () => {
       await computedStyleWidget.updateComplete;
       assert.isFalse(treeOutline.classList.contains('computed-narrow'));
     });
+  });
+
+  it('keeps the first tree item keyboard-focusable when styles arrive after the initial empty render', async () => {
+    const {node} = createStubbedDomNodeWithModels({nodeId: 1});
+    const cssMatchedStyles = sinon.createStubInstance(SDK.CSSMatchedStyles.CSSMatchedStyles, {
+      node,
+      propertyState: SDK.CSSMatchedStyles.PropertyState.ACTIVE,
+      nodeStyles: [],
+    });
+
+    computedStyleWidget = new Elements.ComputedStyleWidget.ComputedStyleWidget();
+    renderElementIntoDOM(computedStyleWidget);
+    await computedStyleWidget.updateComplete;
+    await raf();
+
+    computedStyleWidget.nodeStyle = {node, computedStyle: new Map([['display', 'block'], ['color', 'red']])};
+    computedStyleWidget.matchedStyles = cssMatchedStyles;
+    await computedStyleWidget.updateComplete;
+    await raf();
+
+    const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline');
+    assert.exists(treeOutline);
+    const treeItems = treeOutline.shadowRoot?.querySelectorAll('li[role="treeitem"]');
+    assert.isNotEmpty(treeItems);
+    const focusableItem = treeOutline.shadowRoot?.querySelector('li[role="treeitem"][tabindex="0"]');
+    assert.isOk(focusableItem);
   });
 });

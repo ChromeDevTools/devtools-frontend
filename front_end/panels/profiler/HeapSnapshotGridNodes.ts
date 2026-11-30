@@ -1478,12 +1478,20 @@ export class HeapSnapshotDiffNode extends HeapSnapshotGridNode {
         addedNodesProvider, deletedNodesProvider, this.addedCount, this.removedCount);
   }
 
-  override createCell(columnId: string): HTMLElement {
-    const cell = super.createCell(columnId);
-    if (columnId !== 'object') {
-      cell.classList.add('numeric-column');
-    }
-    return cell;
+  override createCells(element: Element): void {
+    this.createCellsWithView(element);
+  }
+
+  override cellViewInput(columnId: string): CellViewInput {
+    return {
+      type: 'text',
+      columnId,
+      text: this.data[columnId],
+      numeric: columnId !== 'object',
+      disclosure: columnId === this.dataGrid?.disclosureColumnId,
+      indent: this.leftPadding,
+      objectsCount: null,
+    };
   }
 
   override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):

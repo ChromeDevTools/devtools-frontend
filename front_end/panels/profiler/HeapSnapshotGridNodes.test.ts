@@ -179,4 +179,49 @@ describe('HeapSnapshotGridNodes', () => {
       assert.match(childNode.nodeAccessibleText, /^Level 2, Constructor: Bar/);
     });
   });
+
+  describe('HeapSnapshotDiffNode', () => {
+    function createNode(): Profiler.HeapSnapshotGridNodes.HeapSnapshotDiffNode {
+      const dataGrid = new Profiler.HeapSnapshotDataGrids.HeapSnapshotDiffDataGrid(null, createDataDisplayDelegate());
+      const diff = new HeapSnapshotModel.HeapSnapshotModel.Diff('Bar');
+      diff.addedCount = 2;
+      diff.removedCount = 5;
+      diff.countDelta = -3;
+      diff.addedSize = 100;
+      diff.removedSize = 40;
+      diff.sizeDelta = 60;
+      const node = new Profiler.HeapSnapshotGridNodes.HeapSnapshotDiffNode(dataGrid, 'Bar', diff);
+      dataGrid.rootNode().appendChild(node);
+      return node;
+    }
+
+    it('marks the count and size cells as numeric', () => {
+      const node = createNode();
+      const row = node.element() as HTMLTableRowElement;
+      const columns = node.dataGrid!.visibleColumnsArray;
+
+      for (const columnId of ['addedCount', 'removedCount', 'countDelta', 'addedSize', 'removedSize', 'sizeDelta']) {
+        const index = columns.findIndex(col => col.id === columnId);
+        assert.isAtLeast(index, 0, `expected column ${columnId}`);
+        const cell = row.cells[index];
+        assert.isTrue(cell.classList.contains(`${columnId}-column`), columnId);
+        assert.isTrue(cell.classList.contains('numeric-column'), columnId);
+      }
+
+      const countDeltaIndex = columns.findIndex(col => col.id === 'countDelta');
+      assert.strictEqual(row.cells[countDeltaIndex].textContent, '\u22123');
+      const sizeDeltaIndex = columns.findIndex(col => col.id === 'sizeDelta');
+      assert.strictEqual(row.cells[sizeDeltaIndex].textContent, '+60\xA0B');
+    });
+
+    it('does not mark the constructor cell as numeric', () => {
+      const node = createNode();
+      const row = node.element() as HTMLTableRowElement;
+      const objectIndex = node.dataGrid!.visibleColumnsArray.findIndex(col => col.id === 'object');
+      const cell = row.cells[objectIndex];
+
+      assert.isFalse(cell.classList.contains('numeric-column'));
+      assert.strictEqual(cell.textContent, 'Bar');
+    });
+  });
 });

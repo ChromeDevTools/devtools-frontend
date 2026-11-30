@@ -4203,6 +4203,23 @@ export class FlameChart extends FlameChartBase implements NetworkTimeCalculator.
     this.#inTrackConfigEditMode = editMode;
   }
 
+  set tooltipElement(element: HTMLElement) {
+    if (this.popoverElement === element) {
+      return;
+    }
+    // Empty the previous element and forget what it showed, so the next
+    // popover update renders into the new element instead of being skipped.
+    this.#renderPopover(nothing);
+    if (this.popoverElement.parentElement === this.viewportElement) {
+      this.popoverElement.remove();
+    }
+    this.popoverElement = element;
+    this.lastPopoverState = {entryIndex: -1, groupIndex: -1, hiddenEntriesPopover: false};
+    if (this.#searchResultEntryIndex !== null) {
+      this.showPopoverForSearchResult(this.#searchResultEntryIndex);
+    }
+  }
+
   getPopoverElementForTest(): HTMLElement {
     return this.popoverElement;
   }

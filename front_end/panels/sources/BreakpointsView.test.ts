@@ -723,13 +723,7 @@ describe('BreakpointsSidebarController', () => {
 
     target = backend.createTarget();
 
-    Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager: backend.universe.targetManager,
-      workspace: backend.universe.workspace,
-      debuggerWorkspaceBinding: backend.universe.debuggerWorkspaceBinding,
-      settings: backend.universe.settings,
-    });
+    sinon.stub(Breakpoints.BreakpointManager.BreakpointManager, 'instance').returns(backend.universe.breakpointManager);
   });
 
   function setupBreakpointResponder(url: string = 'test.js', lineNumber: number = 0) {
@@ -986,6 +980,7 @@ describe('BreakpointsView', () => {
   setupLocaleHooks();
 
   let backend: MockDebuggerBackend;
+  let breakpointManagerInstanceStub: sinon.SinonStub;
 
   beforeEach(() => {
     backend = new MockDebuggerBackend();
@@ -996,13 +991,8 @@ describe('BreakpointsView', () => {
     sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(backend.universe.targetManager);
     sinon.stub(Common.Settings.Settings, 'instance').returns(backend.universe.settings);
 
-    Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager: backend.universe.targetManager,
-      workspace: backend.universe.workspace,
-      debuggerWorkspaceBinding: backend.universe.debuggerWorkspaceBinding,
-      settings: backend.universe.settings,
-    });
+    breakpointManagerInstanceStub = sinon.stub(Breakpoints.BreakpointManager.BreakpointManager, 'instance')
+                                        .returns(backend.universe.breakpointManager);
   });
 
   it('correctly expands breakpoint groups', async () => {
@@ -1459,6 +1449,8 @@ describe('BreakpointsView', () => {
   });
 
   it('initializes data from the controller on construction', async () => {
+    // `setUpTestWithOneBreakpointLocation()` installs its own `BreakpointManager.instance()` stub.
+    breakpointManagerInstanceStub.restore();
     await setUpTestWithOneBreakpointLocation();
     const component = await createAndInitializeBreakpointsView();
     const renderedGroupName = component.contentElement?.querySelector(GROUP_NAME_SELECTOR);

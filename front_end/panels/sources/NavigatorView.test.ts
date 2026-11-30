@@ -2778,6 +2778,57 @@ describeWithEnvironment('NavigatorView', () => {
       }
       sinon.assert.calledOnceWithExactly(mockTargetManager.unobserveTargets, navigatorView);
     });
+
+    it('computes data-badge using injected persistence and networkPersistenceManager', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project, uiSourceCode} =
+          addResourceAndUISourceCode(urlString`http://example.com/app.js`, mainFrame, '', 'text/javascript');
+      const {project: fileSystemProject, uiSourceCode: fileSystemUISourceCode} = createFileSystemUISourceCode({
+        url: urlString`file:///path/to/local.js`,
+        fileSystemPath: urlString`file:///path/to`,
+        mimeType: 'text/javascript',
+        content: '',
+      });
+      const mockPersistence = sinon.createStubInstance(Persistence.Persistence.PersistenceImpl);
+      const mockNetworkPersistenceManager =
+          sinon.createStubInstance(Persistence.NetworkPersistenceManager.NetworkPersistenceManager);
+      mockPersistence.binding.returns(null);
+      mockNetworkPersistenceManager.project.returns(null);
+      mockNetworkPersistenceManager.isActiveHeaderOverrides.returns(false);
+
+      const navigatorView = new Sources.NavigatorView.NavigatorView(undefined, [
+        networkProjectManager,
+        workspace,
+        Workspace.IgnoreListManager.IgnoreListManager.instance(),
+        mockPersistence,
+        mockNetworkPersistenceManager,
+        target.targetManager(),
+        Common.Settings.Settings.instance(),
+      ]);
+      renderElementIntoDOM(navigatorView);
+      const node = new Sources.NavigatorView.NavigatorUISourceCodeTreeNode(navigatorView, uiSourceCode, mainFrame);
+      navigatorView.rootNode.appendChild(node);
+
+      const getBadge = () => getTreeElement(navigatorView, 'app.js')
+                                 .listItemElement.querySelector('.leading-icons')
+                                 ?.getAttribute('data-badge');
+
+      assert.strictEqual(getBadge(), 'none');
+
+      mockPersistence.binding.withArgs(uiSourceCode)
+          .returns(new Persistence.Persistence.PersistenceBinding(uiSourceCode, fileSystemUISourceCode));
+      assert.strictEqual(getBadge(), 'green');
+
+      mockNetworkPersistenceManager.project.returns(fileSystemProject);
+      assert.strictEqual(getBadge(), 'purple');
+
+      mockPersistence.binding.withArgs(uiSourceCode).returns(null);
+      mockNetworkPersistenceManager.isActiveHeaderOverrides.withArgs(uiSourceCode).returns(true);
+      assert.strictEqual(getBadge(), 'purple');
+
+      project.removeProject();
+      fileSystemProject.removeProject();
+    });
   });
 
   describe('legacy web-test coverage scenarios', () => {

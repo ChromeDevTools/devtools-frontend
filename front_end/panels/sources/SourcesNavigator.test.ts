@@ -84,7 +84,6 @@ describe('NetworkNavigatorView', () => {
     backend = new MockDebuggerBackend();
     workspace = backend.universe.workspace;
     const targetManager = backend.universe.targetManager;
-    const debuggerWorkspaceBinding = backend.universe.debuggerWorkspaceBinding;
 
     const actionRegistryInstance = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
 
@@ -93,14 +92,7 @@ describe('NetworkNavigatorView', () => {
     sinon.stub(Workspace.IgnoreListManager.IgnoreListManager, 'instance').returns(backend.universe.ignoreListManager);
     sinon.stub(Common.Settings.Settings, 'instance').returns(backend.universe.settings);
 
-    const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager,
-      workspace,
-      debuggerWorkspaceBinding,
-      settings: backend.universe.settings,
-    });
-    Persistence.Persistence.PersistenceImpl.instance({forceNew: true, workspace, breakpointManager});
+    sinon.stub(Persistence.Persistence.PersistenceImpl, 'instance').returns(backend.universe.persistence);
     sinon.stub(Persistence.NetworkPersistenceManager.NetworkPersistenceManager, 'instance')
         .returns(backend.universe.networkPersistenceManager);
     UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry: actionRegistryInstance});
@@ -779,15 +771,7 @@ describe('FilesNavigatorView', () => {
     sinon.stub(Workspace.IgnoreListManager.IgnoreListManager, 'instance').returns(backend.universe.ignoreListManager);
     sinon.stub(Common.Settings.Settings, 'instance').returns(backend.universe.settings);
 
-    const debuggerWorkspaceBinding = backend.universe.debuggerWorkspaceBinding;
-    const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager,
-      workspace,
-      debuggerWorkspaceBinding,
-      settings: backend.universe.settings,
-    });
-    Persistence.Persistence.PersistenceImpl.instance({forceNew: true, workspace, breakpointManager});
+    sinon.stub(Persistence.Persistence.PersistenceImpl, 'instance').returns(backend.universe.persistence);
     sinon.stub(Persistence.NetworkPersistenceManager.NetworkPersistenceManager, 'instance')
         .returns(backend.universe.networkPersistenceManager);
 
@@ -962,10 +946,12 @@ describe('FilesNavigatorView', () => {
       });
       sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
           .returns(backend.universe.debuggerWorkspaceBinding);
+      sinon.stub(Breakpoints.BreakpointManager.BreakpointManager, 'instance')
+          .returns(backend.universe.breakpointManager);
       Sources.CallStackSidebarPane.CallStackSidebarPane.instance({forceNew: true});
       Sources.BreakpointsView.BreakpointsSidebarController.instance({
         forceNew: true,
-        breakpointManager: Breakpoints.BreakpointManager.BreakpointManager.instance(),
+        breakpointManager: backend.universe.breakpointManager,
         settings: Common.Settings.Settings.instance(),
       });
 
@@ -1159,15 +1145,7 @@ describe('OverridesNavigatorView', () => {
 
     UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry: actionRegistryInstance});
 
-    const debuggerWorkspaceBinding = backend.universe.debuggerWorkspaceBinding;
-    const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager,
-      workspace,
-      debuggerWorkspaceBinding,
-      settings: backend.universe.settings,
-    });
-    Persistence.Persistence.PersistenceImpl.instance({forceNew: true, workspace, breakpointManager});
+    sinon.stub(Persistence.Persistence.PersistenceImpl, 'instance').returns(backend.universe.persistence);
     sinon.stub(Persistence.NetworkPersistenceManager.NetworkPersistenceManager, 'instance')
         .returns(backend.universe.networkPersistenceManager);
 

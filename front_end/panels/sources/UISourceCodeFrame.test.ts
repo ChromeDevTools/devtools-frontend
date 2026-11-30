@@ -42,22 +42,11 @@ describe('UISourceCodeFrame', () => {
     sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(backend.universe.targetManager);
     sinon.stub(SDK.PageResourceLoader.PageResourceLoader, 'instance').returns(backend.universe.pageResourceLoader);
 
-    const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager: backend.universe.targetManager,
-      workspace: backend.universe.workspace,
-      debuggerWorkspaceBinding: backend.universe.debuggerWorkspaceBinding,
-      settings: backend.universe.settings,
-    });
-    const persistence = Persistence.Persistence.PersistenceImpl.instance({
-      forceNew: true,
-      workspace: backend.universe.workspace,
-      breakpointManager,
-    });
-    Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({
-      forceNew: true,
-      workspace: backend.universe.workspace,
-    });
+    const persistence = backend.universe.persistence;
+    sinon.stub(Breakpoints.BreakpointManager.BreakpointManager, 'instance').returns(backend.universe.breakpointManager);
+    sinon.stub(Persistence.Persistence.PersistenceImpl, 'instance').returns(persistence);
+    sinon.stub(Persistence.NetworkPersistenceManager.NetworkPersistenceManager, 'instance')
+        .returns(backend.universe.networkPersistenceManager);
 
     return {persistence, backend, debuggerWorkspaceBinding, target};
   }

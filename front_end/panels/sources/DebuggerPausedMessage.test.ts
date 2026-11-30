@@ -10,7 +10,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import type * as Bindings from '../../models/bindings/bindings.js';
-import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
+import type * as Breakpoints from '../../models/breakpoints/breakpoints.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
@@ -36,13 +36,7 @@ describeWithEnvironment('DebuggerPausedMessage', () => {
   beforeEach(() => {
     universe = new TestUniverse();
     debuggerWorkspaceBinding = universe.debuggerWorkspaceBinding;
-    breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager: universe.targetManager,
-      workspace: universe.workspace,
-      debuggerWorkspaceBinding,
-      settings: universe.settings,
-    });
+    breakpointManager = universe.breakpointManager;
     pausedMessage = new Sources.DebuggerPausedMessage.DebuggerPausedMessage(
         undefined, [universe.eventBreakpointsManager, debuggerWorkspaceBinding, breakpointManager, universe.settings]);
   });

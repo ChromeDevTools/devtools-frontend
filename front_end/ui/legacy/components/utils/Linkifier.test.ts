@@ -88,21 +88,10 @@ describeWithEnvironment('Linkifier', () => {
     const target = backend.createTarget();
     const linkifier = new Components.Linkifier.Linkifier(100, false);
     linkifier.targetAdded(target);
-    const workspace = backend.universe.workspace;
-    const forceNew = true;
-    const targetManager = backend.universe.targetManager;
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = backend.universe.ignoreListManager;
-    sinon.stub(Workspace.IgnoreListManager.IgnoreListManager, 'instance').returns(ignoreListManager);
-    const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      resourceMapping,
-      targetManager,
-      ignoreListManager,
-      workspace,
-    });
-    Breakpoints.BreakpointManager.BreakpointManager.instance(
-        {forceNew, targetManager, workspace, debuggerWorkspaceBinding, settings: backend.universe.settings});
+    sinon.stub(Workspace.IgnoreListManager.IgnoreListManager, 'instance').returns(backend.universe.ignoreListManager);
+    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
+        .returns(backend.universe.debuggerWorkspaceBinding);
+    sinon.stub(Breakpoints.BreakpointManager.BreakpointManager, 'instance').returns(backend.universe.breakpointManager);
     return {target, linkifier, backend};
   }
 
@@ -480,7 +469,7 @@ describeWithEnvironment('Linkifier', () => {
     it('uses the BreakLocation as a revealable if the option is provided and a breakpoint is at the given location',
        async () => {
          const {target, linkifier, backend} = setUpEnvironment();
-         const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance();
+         const breakpointManager = backend.universe.breakpointManager;
          const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
          const lineNumber = 1;
          const columnNumber = 0;

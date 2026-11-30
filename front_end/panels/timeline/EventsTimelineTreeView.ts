@@ -6,8 +6,8 @@ import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
-import * as UI from '../../ui/legacy/legacy.js';
-import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
+import type * as UI from '../../ui/legacy/legacy.js';
+import {Directives, html, type LitTemplate, nothing} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {Category, IsLong} from './TimelineFilters.js';
@@ -27,9 +27,9 @@ interface FilterToolbarInput {
   onCategoryChange: (name: Trace.Styles.EventCategory, checked: boolean) => void;
 }
 
-function renderFilterToolbar(input: FilterToolbarInput, _output: undefined, target: DocumentFragment): void {
+function renderFilterToolbar(input: FilterToolbarInput): LitTemplate {
   // clang-format off
-  render(html`
+  return html`
     <select title=${i18nString(UIStrings.durationFilter)}
         aria-label=${i18nString(UIStrings.durationFilter)}
         jslog=${VisualLogging.dropDown('duration').track({change: true})}
@@ -55,7 +55,7 @@ function renderFilterToolbar(input: FilterToolbarInput, _output: undefined, targ
         ${category.title}
       </devtools-checkbox>
     ` : nothing)}
-  `, target);
+  `;
   // clang-format on
 }
 
@@ -84,13 +84,13 @@ export class EventsTimelineTreeView extends TimelineTreeView {
   private currentTree!: Trace.Extras.TraceTree.Node;
   #eventToTreeNode = new WeakMap<Trace.Types.Events.Event, Trace.Extras.TraceTree.Node>();
   constructor(delegate: Pick<TimelineModeViewDelegate, 'highlightEvent'>, element?: HTMLElement) {
-    super(element, {jslog: `${VisualLogging.pane('event-log').track({resize: true})}`});
+    super(element, `${VisualLogging.pane('event-log').track({resize: true})}`);
     this.filtersControl = new Filters();
     this.filtersControl.addEventListener(Events.FILTER_CHANGED, this.onFilterChanged, this);
     this.init();
     this.delegate = delegate;
     this.dataGrid.markColumnAsSortedBy('start-time', DataGrid.DataGrid.Order.Ascending);
-    this.splitWidget.showBoth();
+    this.detailsSidebarVisible = true;
   }
 
   override filters(): Trace.Extras.TraceFilter.TraceFilter[] {
@@ -155,9 +155,8 @@ export class EventsTimelineTreeView extends TimelineTreeView {
     });
   }
 
-  override populateToolbar(toolbar: UI.Toolbar.Toolbar): void {
-    super.populateToolbar(toolbar);
-    this.filtersControl.populateToolbar(toolbar);
+  protected override toolbarItems(): LitTemplate {
+    return this.filtersControl.toolbarItems();
   }
 
   override detailsForNode(node: Trace.Extras.TraceTree.Node): LitTemplate|null {
@@ -193,24 +192,14 @@ export class Filters extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     return this.#filters;
   }
 
-  populateToolbar(toolbar: UI.Toolbar.Toolbar): void {
+  toolbarItems(): LitTemplate {
     const categories = Trace.Styles.getCategoryStyles();
-    const fragment = document.createDocumentFragment();
-    renderFilterToolbar(
-        {
-          durationPresetsMs: Filters.durationFilterPresetsMs,
-          onDurationChange: durationFilterChanged.bind(this),
-          categories,
-          onCategoryChange: categoriesFilterChanged.bind(this),
-        },
-        undefined,
-        fragment,
-    );
-    for (const child of Array.from(fragment.children)) {
-      if (child instanceof HTMLElement) {
-        toolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(child));
-      }
-    }
+    return renderFilterToolbar({
+      durationPresetsMs: Filters.durationFilterPresetsMs,
+      onDurationChange: durationFilterChanged.bind(this),
+      categories,
+      onCategoryChange: categoriesFilterChanged.bind(this),
+    });
 
     function durationFilterChanged(this: Filters, minimumRecordDuration: number): void {
       this.durationFilter.setMinimumRecordDuration(Trace.Types.Timing.Milli(minimumRecordDuration));

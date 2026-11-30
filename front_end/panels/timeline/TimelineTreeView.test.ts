@@ -136,6 +136,7 @@ describe('TimelineTreeView', function() {
       renderWidgetInVbox(eventTreeView, {flexAuto: true});
       eventTreeView.setRange(startTime, endTime);
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
+      await UI.Widget.Widget.allUpdatesComplete;
       await RenderCoordinator.done();
 
       const thirdEvent = consoleTimings.find(event => event.name === 'third console time');
@@ -174,6 +175,7 @@ describe('TimelineTreeView', function() {
       renderWidgetInVbox(eventTreeView, {flexAuto: true});
       eventTreeView.setRange(startTime, endTime);
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
+      await UI.Widget.Widget.allUpdatesComplete;
       await RenderCoordinator.done();
 
       const gridNodeForEventSpy = sinon.spy(eventTreeView, 'gridNodeForEvent');
@@ -224,6 +226,7 @@ describe('TimelineTreeView', function() {
       bottomUpTreeView.setRange(startTime, endTime);
       bottomUpTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: mapper};
 
+      await UI.Widget.Widget.allUpdatesComplete;
       await RenderCoordinator.done();
       // Ensure the datagrid or row does not have focus. If a row is focused,
       // Chromium can match :focus-visible (if previous tests in the runner
@@ -303,6 +306,7 @@ describe('TimelineTreeView', function() {
       callTreeView.setRange(startTime, endTime);
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
 
+      await UI.Widget.Widget.allUpdatesComplete;
       await RenderCoordinator.done();
       await assertScreenshot('timeline/call_tree_view.png');
 
@@ -403,7 +407,7 @@ describe('TimelineTreeView', function() {
       const endTime = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.max);
 
       renderWidgetInVbox(callTreeView, {flexAuto: true});
-      callTreeView.splitWidget.showBoth();
+      callTreeView.detailsSidebarVisible = true;
       assert.isNotNull(callTreeView.detailsView.element.querySelector('.empty-state'));
 
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
@@ -985,7 +989,7 @@ describe('TimelineTreeView', function() {
       const parsedTrace = syncLikeTimingsParsedTrace;
       const callTreeView = new Timeline.TimelineTreeView.CallTreeTimelineTreeView();
       renderWidgetInVbox(callTreeView, {flexAuto: true});
-      callTreeView.splitWidget.showBoth();
+      callTreeView.detailsSidebarVisible = true;
       callTreeView.setRange(Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min),
                             Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.max));
       callTreeView.model = {

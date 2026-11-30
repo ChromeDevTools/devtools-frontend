@@ -109,7 +109,7 @@ describe('The Performance tool, Bottom-up panel', function() {
     // use group-by drop down and validate activities
     const timelineTree = await devToolsPage.waitFor('.timeline-tree-view');
     await devToolsPage.waitForElementWithTextContent('h2_with_suffix', timelineTree);
-    const dropdown = await devToolsPage.waitFor('select[aria-label="No grouping"]');
+    const dropdown = await devToolsPage.waitFor('select[aria-label="Group by"]');
     await dropdown.evaluate(el => {
       (el as HTMLSelectElement).selectedIndex = 2;
       el.dispatchEvent(new Event('change'));

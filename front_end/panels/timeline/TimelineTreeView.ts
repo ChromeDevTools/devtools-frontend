@@ -208,6 +208,39 @@ function renderDetailsSidebar(input: LitTemplate|null, _output: undefined, targe
   render(input ?? renderDetailsPlaceholder(), target);
 }
 
+interface GroupBySelectInput {
+  options: Array<{label: string, value: AggregatedTimelineTreeView.GroupBy}>;
+  selected: AggregatedTimelineTreeView.GroupBy;
+  settingName: string;
+  onChange: (value: AggregatedTimelineTreeView.GroupBy) => void;
+}
+
+function renderGroupBySelect({options, selected, settingName, onChange}: GroupBySelectInput): LitTemplate {
+  const selectedLabel = options.find(option => option.value === selected)?.label ?? options[0].label;
+  // clang-format off
+  return html`<select class="toolbar-item"
+      title=${selectedLabel}
+      aria-label=${i18nString(UIStrings.groupBy)}
+      jslog=${VisualLogging.dropDown().track({change: true}).context(settingName)}
+      @change=${(event: Event) =>
+          onChange((event.target as HTMLSelectElement).value as AggregatedTimelineTreeView.GroupBy)}>
+    ${options.map(({label, value}) => html`
+      <option value=${value} .selected=${value === selected}
+          jslog=${VisualLogging.item(Platform.StringUtilities.toKebabCase(value)).track({click: true})}>
+        ${label}
+      </option>`)}
+  </select>`;
+  // clang-format on
+}
+
+function renderToolbarItems(
+    input: {items: LitTemplate, renderBefore: ChildNode},
+    _output: undefined,
+    target: HTMLElement,
+    ): void {
+  render(input.items, target, {renderBefore: input.renderBefore});
+}
+
 const {classMap, ifDefined, repeat, styleMap} = Directives;
 
 export const enum CellKind {
@@ -499,6 +532,8 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
   splitWidget!: UI.SplitWidget.SplitWidget;
   detailsView!: UI.Widget.Widget;
   private searchableView!: UI.SearchableView.SearchableView;
+  #extraToolbarItemsToolbar?: HTMLElement;
+  #extraToolbarItemsMarker?: Comment;
   private lastSelectedNodeInternal?: Trace.Extras.TraceTree.Node|null;
   private root?: Trace.Extras.TraceTree.Node;
   private currentResult?: number;
@@ -506,6 +541,12 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
   private caseSensitiveButton: UI.Toolbar.ToolbarToggle|undefined;
   private regexButton: UI.Toolbar.ToolbarToggle|undefined;
   private matchWholeWord: UI.Toolbar.ToolbarToggle|undefined;
+  readonly #jslog: string|undefined;
+  #matchCase = false;
+  #regex = false;
+  #wholeWord = false;
+  #textFilterQuery = '';
+  #detailsSidebarVisible = false;
   #parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
   #entityMapper: Trace.EntityMapper.EntityMapper|null = null;
   #lastHighlightedNode: GridNode|null = null;
@@ -524,9 +565,13 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
    */
   protected autoSelectFirstChildOnRefresh = true;
 
-  constructor(element?: HTMLElement, options?: UI.Widget.WidgetOptions) {
-    super(element, options);
+  constructor(element?: HTMLElement, jslog?: string) {
+    super(element);
     this.#selectedEvents = null;
+    this.#jslog = jslog;
+    if (this.#jslog) {
+      this.element.setAttribute('jslog', this.#jslog);
+    }
     // The details sidebar (`detailsView`) renders trace event details styled by `timelineDetailsViewStyles`.
     this.registerRequiredCSS(timelineTreeViewStyles, timelineDetailsViewStyles);
 
@@ -619,6 +664,28 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
     }
     this.#maxRows = maxRows;
     this.refreshTree();
+  }
+
+  /**
+   * Whether the details sidebar next to the data grid is visible. This has no
+   * effect in compact mode.
+   */
+  get detailsSidebarVisible(): boolean {
+    return this.#detailsSidebarVisible;
+  }
+
+  set detailsSidebarVisible(visible: boolean) {
+    if (this.#detailsSidebarVisible === visible) {
+      return;
+    }
+    this.#detailsSidebarVisible = visible;
+    if (this.splitWidget) {
+      if (visible) {
+        this.splitWidget.showBoth();
+      } else {
+        this.splitWidget.hideSidebar();
+      }
+    }
   }
 
   #applyCompactMode(): void {
@@ -798,32 +865,81 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
     return false;
   }
 
+  /**
+   * Returns additional toolbar items that are rendered after the text filter.
+   * Subclasses override this to add their own controls.
+   */
+  protected toolbarItems(): LitTemplate {
+    return nothing;
+  }
+
+  /**
+   * Whether the toolbar has the text filter and its match case, regular
+   * expression and whole word toggles.
+   */
+  protected showsFilterControls(): boolean {
+    return true;
+  }
+
+  /**
+   * Whether the toolbar has a button to show and hide the details sidebar.
+   */
+  protected showsDetailsSidebarToggle(): boolean {
+    return false;
+  }
+
   populateToolbar(toolbar: UI.Toolbar.Toolbar): void {
-    this.caseSensitiveButton =
-        new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.matchCase), 'match-case', undefined, 'match-case');
-    this.caseSensitiveButton.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
-      this.#filterChanged();
-    }, this);
-    toolbar.appendToolbarItem(this.caseSensitiveButton);
+    if (this.showsFilterControls()) {
+      this.caseSensitiveButton =
+          new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.matchCase), 'match-case', undefined, 'match-case');
+      this.caseSensitiveButton.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
+        this.#filterChanged();
+      }, this);
+      toolbar.appendToolbarItem(this.caseSensitiveButton);
 
-    this.regexButton = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.useRegularExpression), 'regular-expression',
-                                                    undefined, 'regular-expression');
-    this.regexButton.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
-      this.#filterChanged();
-    }, this);
-    toolbar.appendToolbarItem(this.regexButton);
+      this.regexButton = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.useRegularExpression), 'regular-expression',
+                                                      undefined, 'regular-expression');
+      this.regexButton.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
+        this.#filterChanged();
+      }, this);
+      toolbar.appendToolbarItem(this.regexButton);
 
-    this.matchWholeWord = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.matchWholeWord), 'match-whole-word',
-                                                       undefined, 'match-whole-word');
-    this.matchWholeWord.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
-      this.#filterChanged();
-    }, this);
-    toolbar.appendToolbarItem(this.matchWholeWord);
+      this.matchWholeWord = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.matchWholeWord), 'match-whole-word',
+                                                         undefined, 'match-whole-word');
+      this.matchWholeWord.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
+        this.#filterChanged();
+      }, this);
+      toolbar.appendToolbarItem(this.matchWholeWord);
 
-    const textFilterUI = new UI.Toolbar.ToolbarFilter();
-    this.textFilterUI = textFilterUI;
-    textFilterUI.addEventListener(UI.Toolbar.ToolbarInput.Event.TEXT_CHANGED, this.#filterChanged, this);
-    toolbar.appendToolbarItem(textFilterUI);
+      const textFilterUI = new UI.Toolbar.ToolbarFilter();
+      this.textFilterUI = textFilterUI;
+      textFilterUI.addEventListener(UI.Toolbar.ToolbarInput.Event.TEXT_CHANGED, this.#filterChanged, this);
+      toolbar.appendToolbarItem(textFilterUI);
+    }
+    const extraItems = this.toolbarItems();
+    if (extraItems !== nothing) {
+      const marker = document.createComment('');
+      toolbar.appendChild(marker);
+      this.#extraToolbarItemsToolbar = toolbar;
+      this.#extraToolbarItemsMarker = marker;
+      renderToolbarItems({items: extraItems, renderBefore: marker}, undefined, toolbar);
+    }
+    if (!this.compactMode && this.splitWidget && this.showsDetailsSidebarToggle()) {
+      toolbar.appendSpacer();
+      toolbar.appendToolbarItem(this.splitWidget.createShowHideSidebarButton(
+          i18nString(UIStrings.showHeaviestStack), i18nString(UIStrings.hideHeaviestStack),
+          i18nString(UIStrings.heaviestStackShown), i18nString(UIStrings.heaviestStackHidden)));
+    }
+  }
+
+  protected refreshToolbarItems(): void {
+    if (this.#extraToolbarItemsToolbar && this.#extraToolbarItemsMarker) {
+      renderToolbarItems(
+          {items: this.toolbarItems(), renderBefore: this.#extraToolbarItemsMarker},
+          undefined,
+          this.#extraToolbarItemsToolbar,
+      );
+    }
   }
 
   appendContextMenuItems(_contextMenu: UI.ContextMenu.ContextMenu, _node: Trace.Extras.TraceTree.Node): void {
@@ -1041,14 +1157,16 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
   }
 
   #filterChanged(): void {
-    const searchQuery = this.textFilterUI?.value();
-    const caseSensitive = this.caseSensitiveButton?.isToggled() ?? false;
-    const isRegex = this.regexButton?.isToggled() ?? false;
-    const matchWholeWord = this.matchWholeWord?.isToggled() ?? false;
-
-    this.textFilterInternal.setRegExp(
-        searchQuery ? Platform.StringUtilities.createSearchRegex(searchQuery, caseSensitive, isRegex, matchWholeWord) :
-                      null);
+    if (this.textFilterUI) {
+      this.#textFilterQuery = this.textFilterUI.value();
+      this.#matchCase = this.caseSensitiveButton?.isToggled() ?? false;
+      this.#regex = this.regexButton?.isToggled() ?? false;
+      this.#wholeWord = this.matchWholeWord?.isToggled() ?? false;
+    }
+    const searchQuery = this.#textFilterQuery;
+    this.textFilterInternal.setRegExp(searchQuery ? Platform.StringUtilities.createSearchRegex(
+                                                        searchQuery, this.#matchCase, this.#regex, this.#wholeWord) :
+                                                    null);
     this.refreshTree();
   }
 
@@ -1056,7 +1174,9 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
     if (this.#compactMode || !this.splitWidget) {
       return;
     }
-    if (this.splitWidget.showMode() === UI.SplitWidget.ShowMode.ONLY_MAIN) {
+    const visible = this.splitWidget.showMode() !== UI.SplitWidget.ShowMode.ONLY_MAIN;
+    this.#detailsSidebarVisible = visible;
+    if (!visible) {
       return;
     }
     this.lastSelectedNodeInternal = undefined;
@@ -1374,10 +1494,13 @@ const treeNodeToGridNode = new WeakMap<Trace.Extras.TraceTree.Node, TreeGridNode
 export class AggregatedTimelineTreeView extends TimelineTreeView {
   protected readonly groupBySetting: Common.Settings.Setting<AggregatedTimelineTreeView.GroupBy>;
   #builtGroupBy?: AggregatedTimelineTreeView.GroupBy;
-  readonly #onGroupByChanged = (): void => this.refreshTree();
+  readonly #onGroupByChanged = (): void => {
+    this.refreshToolbarItems();
+    this.refreshTree();
+  };
 
-  constructor(element?: HTMLElement) {
-    super(element);
+  constructor(element?: HTMLElement, jslog?: string) {
+    super(element, jslog);
     this.groupBySetting = Common.Settings.Settings.instance().createSetting('timeline-tree-group-by',
                                                                             AggregatedTimelineTreeView.GroupBy.None);
     this.init();
@@ -1396,6 +1519,7 @@ export class AggregatedTimelineTreeView extends TimelineTreeView {
   override wasShown(): void {
     super.wasShown();
     this.groupBySetting.addChangeListener(this.#onGroupByChanged);
+    this.refreshToolbarItems();
     if (this.#builtGroupBy !== undefined && this.#builtGroupBy !== this.groupBySetting.get()) {
       this.refreshTree();
     }
@@ -1491,8 +1615,7 @@ export class AggregatedTimelineTreeView extends TimelineTreeView {
     };
   }
 
-  override populateToolbar(toolbar: UI.Toolbar.Toolbar): void {
-    super.populateToolbar(toolbar);
+  protected override toolbarItems(): LitTemplate {
     const groupBy = AggregatedTimelineTreeView.GroupBy;
     const options = [
       {label: i18nString(UIStrings.noGrouping), value: groupBy.None},
@@ -1513,14 +1636,16 @@ export class AggregatedTimelineTreeView extends TimelineTreeView {
         value: groupBy.ThirdParties,
       },
     ];
-    toolbar.appendToolbarItem(
-        new UI.Toolbar.ToolbarSettingComboBox(options, this.groupBySetting, i18nString(UIStrings.groupBy)));
-    if (!this.compactMode && this.splitWidget) {
-      toolbar.appendSpacer();
-      toolbar.appendToolbarItem(this.splitWidget.createShowHideSidebarButton(
-          i18nString(UIStrings.showHeaviestStack), i18nString(UIStrings.hideHeaviestStack),
-          i18nString(UIStrings.heaviestStackShown), i18nString(UIStrings.heaviestStackHidden)));
-    }
+    return renderGroupBySelect({
+      options,
+      selected: this.groupBySetting.get(),
+      settingName: this.groupBySetting.name,
+      onChange: value => this.groupBySetting.set(value),
+    });
+  }
+
+  protected override showsDetailsSidebarToggle(): boolean {
+    return true;
   }
 
   private buildHeaviestStack(treeNode: Trace.Extras.TraceTree.Node): Trace.Extras.TraceTree.Node[] {
@@ -1723,8 +1848,7 @@ export namespace AggregatedTimelineTreeView {
 
 export class CallTreeTimelineTreeView extends AggregatedTimelineTreeView {
   constructor(element?: HTMLElement) {
-    super(element);
-    this.element.setAttribute('jslog', `${VisualLogging.pane('call-tree').track({resize: true})}`);
+    super(element, `${VisualLogging.pane('call-tree').track({resize: true})}`);
     this.dataGrid.markColumnAsSortedBy('total', DataGrid.DataGrid.Order.Descending);
   }
 
@@ -1736,8 +1860,7 @@ export class CallTreeTimelineTreeView extends AggregatedTimelineTreeView {
 
 export class BottomUpTimelineTreeView extends AggregatedTimelineTreeView {
   constructor(element?: HTMLElement) {
-    super(element);
-    this.element.setAttribute('jslog', `${VisualLogging.pane('bottom-up').track({resize: true})}`);
+    super(element, `${VisualLogging.pane('bottom-up').track({resize: true})}`);
     this.dataGrid.markColumnAsSortedBy('self', DataGrid.DataGrid.Order.Descending);
   }
 

@@ -44,7 +44,7 @@ export class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineTreeView 
   #isInAIWidget = false;
 
   constructor(element?: HTMLElement) {
-    super(element, {jslog: `${VisualLogging.pane('third-party-tree').track({hover: true})}`});
+    super(element, `${VisualLogging.pane('third-party-tree').track({hover: true})}`);
     this.init();
     this.dataGrid.markColumnAsSortedBy('self', DataGrid.DataGrid.Order.Descending);
     this.dataGrid.setResizeMethod(DataGrid.DataGrid.ResizeMethod.NEAREST);
@@ -150,8 +150,8 @@ export class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineTreeView 
         });
   }
 
-  override populateToolbar(): void {
-    return;
+  protected override showsFilterControls(): boolean {
+    return false;
   }
 
   #compareTransferSize(a: DataGrid.SortableDataGrid.SortableDataGridNode<TimelineTreeView.GridNode>,
@@ -223,7 +223,6 @@ export class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineTreeView 
   displayInfoForGroupNode(node: Trace.Extras.TraceTree.Node): {
     name: string,
     color: string,
-    icon?: Element,
   } {
     const color = 'gray';
     const unattributed = i18nString(UIStrings.unattributed);

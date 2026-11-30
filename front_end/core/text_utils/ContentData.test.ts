@@ -107,7 +107,7 @@ describe('ContentData', () => {
   it('converts to an image preview URL and caches the result', async () => {
     const createSpy = sinon.spy(URL, 'createObjectURL');
     // Small content should use a Data URL
-    const textContent = new ContentData('a simple text', false, MimeType.HTML);
+    const textContent = new ContentData('a simple text', false, 'image/png');
     const dataUrl = textContent.asImagePreviewUrl();
     assert.isNotNull(dataUrl);
     assert.isTrue(dataUrl?.startsWith('data:'));
@@ -118,7 +118,8 @@ describe('ContentData', () => {
     assert.strictEqual(dataUrl, dataUrl2);
 
     // We simulate a large content by making asDataUrl return null.
-    const textContent2 = new ContentData('large content', false, MimeType.HTML);
+    // Must be a raster image to fall back to a blob: URL.
+    const textContent2 = new ContentData('large content', false, 'image/png');
     sinon.stub(textContent2, 'asDataUrl').returns(null);
     const blobUrl = textContent2.asImagePreviewUrl();
     assert.isNotNull(blobUrl);
@@ -131,10 +132,45 @@ describe('ContentData', () => {
     sinon.assert.callCount(createSpy, 1);
 
     // Test large content returns null
-    const textContent3 = new ContentData('very large content', false, MimeType.HTML);
+    const textContent3 = new ContentData('very large content', false, 'image/png');
     sinon.stub(textContent3, 'asDataUrl').returns(null);
     sinon.stub(textContent3, 'asBlob').returns(null);
     assert.isNull(textContent3.asImagePreviewUrl());
+  });
+
+  it('never mints blob: URLs for non-raster image previews', () => {
+    const createSpy = sinon.spy(URL, 'createObjectURL');
+    const smallSvg = new ContentData('<svg xmlns="http://www.w3.org/2000/svg"></svg>', false, MimeType.SVG);
+    const smallSvgUrl = smallSvg.asImagePreviewUrl();
+    assert.isNotNull(smallSvgUrl);
+    assert.isTrue(smallSvgUrl?.startsWith('data:image/svg+xml'));
+    sinon.assert.notCalled(createSpy);
+
+    const largeSvg = new ContentData('<svg>' +
+                                         'a'.repeat(1024 * 1024 + 1) + '</svg>',
+                                     false, MimeType.SVG);
+    assert.isNull(largeSvg.asImagePreviewUrl());
+    sinon.assert.notCalled(createSpy);
+
+    const largeParameterizedSvg = new ContentData('a'.repeat(1024 * 1024 + 1), false, 'image/svg+xml; charset=utf-8');
+    assert.isNull(largeParameterizedSvg.asImagePreviewUrl());
+    sinon.assert.notCalled(createSpy);
+
+    const largeBase64Svg = new ContentData('YQ=='.repeat(300_000), true, MimeType.SVG);
+    assert.isNull(largeBase64Svg.asImagePreviewUrl());
+    sinon.assert.notCalled(createSpy);
+
+    const largeHtml = new ContentData('<html></html>', false, MimeType.HTML);
+    sinon.stub(largeHtml, 'asDataUrl').returns(null);
+    assert.isNull(largeHtml.asImagePreviewUrl());
+    sinon.assert.notCalled(createSpy);
+  });
+
+  it('returns null when raster image exceeds blob size limit', () => {
+    const createSpy = sinon.spy(URL, 'createObjectURL');
+    const oversizedRaster = new ContentData('a'.repeat(14_000_000), true, 'image/png');
+    assert.isNull(oversizedRaster.asImagePreviewUrl());
+    sinon.assert.notCalled(createSpy);
   });
 
   it('converts to DeferredContent', () => {

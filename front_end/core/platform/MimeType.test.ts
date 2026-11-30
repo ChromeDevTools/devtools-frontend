@@ -193,3 +193,22 @@ describe('isTextType', () => {
     }
   });
 });
+
+describe('isRasterImageType', () => {
+  const TEST_CASES = new Map<string, boolean>([
+    ['image/png', true],
+    ['image/jpeg', true],
+    ['image/webp', true],
+    ['image/x-icon', true],
+    ['image/svg+xml', false],
+    ['text/html', false],
+    ['application/pdf', false],
+    ['', false],
+  ]);
+
+  it('determines if a mime type is a raster image', () => {
+    for (const [mimeType, expectedResult] of TEST_CASES) {
+      assert.strictEqual(Platform.MimeType.isRasterImageType(mimeType), expectedResult);
+    }
+  });
+});

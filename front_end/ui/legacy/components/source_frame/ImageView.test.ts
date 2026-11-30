@@ -136,4 +136,29 @@ describeWithEnvironment('ImageView', () => {
 
     imageView.disposeView();
   });
+
+  it('shows unavailable fallback instead of a blob: URL for oversized SVGs', async () => {
+    const largeSvgContent = '<svg>' +
+        'a'.repeat(1024 * 1024 + 1) + '</svg>';
+    const contentData = new TextUtils.ContentData.ContentData(largeSvgContent, false, 'image/svg+xml');
+    const contentProvider = new TextUtils.StaticContentProvider.StaticContentProvider(
+        urlString`https://example.com/large.svg`, Common.ResourceType.resourceTypes.Image,
+        () => Promise.resolve(contentData));
+
+    const imageView = new SourceFrame.ImageView.ImageView('image/svg+xml', contentProvider);
+    renderElementIntoDOM(imageView);
+    await imageView.toolbarItems();
+
+    const img = imageView.contentElement.querySelector('img.resource-image-view') as HTMLImageElement | null;
+    assert.exists(img);
+    assert.isTrue(img.hidden);
+    assert.isFalse(img.hasAttribute('src'));
+
+    const unavailableLink = imageView.contentElement.querySelector('.resource-image-unavailable');
+    assert.exists(unavailableLink);
+    assert.isFalse(unavailableLink.classList.contains('hidden'));
+    assert.strictEqual(unavailableLink.getAttribute('href'), 'https://example.com/large.svg');
+
+    imageView.detach();
+  });
 });

@@ -59,6 +59,23 @@ export const DEFAULT_VIEW: View = (input: ViewInput, _output: undefined, target:
   // clang-format on
 };
 
+export function hasPaintProfilerDataForEvent(
+    parsedTrace: Trace.TraceModel.ParsedTrace|undefined,
+    event: Trace.Types.Events.Event,
+    ): boolean {
+  if (!parsedTrace) {
+    return false;
+  }
+  if (Trace.Types.Events.isPaint(event)) {
+    return Boolean(parsedTrace.data.LayerTree.paintsToSnapshots.get(event));
+  }
+  if (Trace.Types.Events.isRasterTask(event)) {
+    const data = event.args.tileData;
+    return Boolean(data && parsedTrace.data.Frames.framesById[data.sourceFrameNumber]?.layerTree);
+  }
+  return false;
+}
+
 export class TimelinePaintProfilerView extends UI.Widget.VBox {
   readonly #view: View;
   #needsUpdateWhenVisible = false;
@@ -66,6 +83,7 @@ export class TimelinePaintProfilerView extends UI.Widget.VBox {
   #event: Trace.Types.Events.Event|null = null;
   #paintProfilerModel: SDK.PaintProfiler.PaintProfilerModel|null = null;
   #lastLoadedSnapshot: SDK.PaintProfiler.PaintProfilerSnapshot|null = null;
+  #snapshotRequestId = 0;
   #parsedTrace?: Trace.TraceModel.ParsedTrace;
   #snapshot: SDK.PaintProfiler.PaintProfilerSnapshot|null = null;
   #log: SDK.PaintProfiler.PaintProfilerLogItem[] = [];
@@ -79,6 +97,29 @@ export class TimelinePaintProfilerView extends UI.Widget.VBox {
     this.#view = view;
   }
 
+  set parsedTrace(parsedTrace: Trace.TraceModel.ParsedTrace) {
+    if (this.#parsedTrace === parsedTrace) {
+      return;
+    }
+    this.#parsedTrace = parsedTrace;
+    this.reset();
+  }
+
+  reset(): void {
+    ++this.#snapshotRequestId;
+    this.#releasePendingSnapshot();
+    this.#releaseSnapshot();
+    this.#event = null;
+    this.#paintProfilerModel = null;
+    this.#needsUpdateWhenVisible = false;
+    this.#snapshot = null;
+    this.#log = [];
+    this.#clipRect = null;
+    this.#selectionWindow = null;
+    this.#imageURL = undefined;
+    this.requestUpdate();
+  }
+
   override wasShown(): void {
     super.wasShown();
     this.requestUpdate();
@@ -89,40 +130,23 @@ export class TimelinePaintProfilerView extends UI.Widget.VBox {
   }
 
   setSnapshot(snapshot: SDK.PaintProfiler.PaintProfilerSnapshot): void {
+    if (this.#pendingSnapshot !== snapshot) {
+      this.#releasePendingSnapshot();
+    }
     this.#releaseSnapshot();
     this.#pendingSnapshot = snapshot;
     this.#event = null;
     this.#updateWhenVisible();
   }
 
-  #rasterEventHasTile(event: Trace.Types.Events.RasterTask): boolean {
-    const data = event.args.tileData;
-    if (!data) {
-      return false;
-    }
-
-    const frame = this.#parsedTrace?.data.Frames.framesById[data.sourceFrameNumber];
-    if (!frame?.layerTree) {
-      return false;
-    }
-    return true;
-  }
-
   setEvent(paintProfilerModel: SDK.PaintProfiler.PaintProfilerModel, event: Trace.Types.Events.Event): boolean {
+    this.#releasePendingSnapshot();
     this.#releaseSnapshot();
     this.#paintProfilerModel = paintProfilerModel;
-    this.#pendingSnapshot = null;
     this.#event = event;
 
     this.#updateWhenVisible();
-    if (Trace.Types.Events.isPaint(event)) {
-      const snapshot = this.#parsedTrace?.data.LayerTree.paintsToSnapshots.get(event);
-      return Boolean(snapshot);
-    }
-    if (Trace.Types.Events.isRasterTask(event)) {
-      return this.#rasterEventHasTile(event);
-    }
-    return false;
+    return hasPaintProfilerDataForEvent(this.#parsedTrace, event);
   }
 
   #updateWhenVisible(): void {
@@ -165,6 +189,7 @@ export class TimelinePaintProfilerView extends UI.Widget.VBox {
   }
 
   #updateSnapshot(): void {
+    const requestId = ++this.#snapshotRequestId;
     this.#snapshot = null;
     this.#log = [];
     this.#selectionWindow = null;
@@ -175,7 +200,9 @@ export class TimelinePaintProfilerView extends UI.Widget.VBox {
       snapshot: SDK.PaintProfiler.PaintProfilerSnapshot,
     }|null>;
     if (this.#pendingSnapshot) {
-      snapshotPromise = Promise.resolve({rect: null, snapshot: this.#pendingSnapshot});
+      const pendingSnapshot = this.#pendingSnapshot;
+      this.#pendingSnapshot = null;
+      snapshotPromise = Promise.resolve({rect: null, snapshot: pendingSnapshot});
     } else if (this.#event && this.#paintProfilerModel && Trace.Types.Events.isPaint(this.#event)) {
       // When we process events (TimelineModel#processEvent) and find a
       // snapshot event, we look for the last paint that occurred and link the
@@ -199,6 +226,10 @@ export class TimelinePaintProfilerView extends UI.Widget.VBox {
       return;
     }
     void snapshotPromise.then(snapshotWithRect => {
+      if (requestId !== this.#snapshotRequestId) {
+        snapshotWithRect?.snapshot.release();
+        return;
+      }
       this.#releaseSnapshot();
       if (!snapshotWithRect) {
         this.#imageURL = undefined;
@@ -215,12 +246,23 @@ export class TimelinePaintProfilerView extends UI.Widget.VBox {
     function onCommandLogDone(
         this: TimelinePaintProfilerView, snapshot: SDK.PaintProfiler.PaintProfilerSnapshot,
         clipRect: Protocol.DOM.Rect|null, log?: SDK.PaintProfiler.PaintProfilerLogItem[]): void {
+      if (requestId !== this.#snapshotRequestId) {
+        return;
+      }
       this.#snapshot = snapshot;
       this.#log = log || [];
       this.#clipRect = clipRect;
       this.#selectionWindow = null;
       this.requestUpdate();
     }
+  }
+
+  #releasePendingSnapshot(): void {
+    if (!this.#pendingSnapshot) {
+      return;
+    }
+    this.#pendingSnapshot.release();
+    this.#pendingSnapshot = null;
   }
 
   #releaseSnapshot(): void {

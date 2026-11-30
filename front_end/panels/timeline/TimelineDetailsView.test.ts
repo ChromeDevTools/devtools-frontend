@@ -7,14 +7,21 @@ import {after, afterEach, before, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
+import * as SDK from '../../core/sdk/sdk.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
 import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM, setColorScheme} from '../../testing/DOMHelpers.js';
-import {deinitializeGlobalVars, initializeGlobalVars} from '../../testing/EnvironmentHelpers.js';
-import {allThreadEntriesInTrace} from '../../testing/TraceHelpers.js';
+import {
+  createTarget,
+  deinitializeGlobalVars,
+  initializeGlobalVars,
+  setupActionRegistry,
+} from '../../testing/EnvironmentHelpers.js';
+import {allThreadEntriesInTrace, makeCompleteEvent} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {html, render} from '../../ui/lit/lit.js';
+import * as SettingsUI from '../../ui/settings/settings.js';
 
 import type * as Components from './components/components.js';
 import * as Timeline from './timeline.js';
@@ -36,6 +43,8 @@ class MockViewDelegate implements Timeline.TimelinePanel.TimelineModeViewDelegat
 describe('TimelineDetailsView', function() {
   before(async () => {
     await initializeGlobalVars();
+    SettingsUI.SettingUIRegistration.register(SettingsUI.TimelineSettings.timelineCaptureSelectorStatsSettingDescriptor,
+                                              {});
   });
 
   after(async () => {
@@ -682,5 +691,221 @@ describe('TimelineDetailsView', function() {
     const setModelSpy = sinon.spy(detailsView, 'setModel');
     detailsView.model = {...model};
     sinon.assert.notCalled(setModelSpy);
+  });
+
+  it('appends the Selector stats tab when a RecalcStyle event is selected', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
+    renderElementIntoDOM(detailsView);
+    const recalc = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+    assert.isOk(recalc);
+    await detailsView.setModel({
+      parsedTrace,
+      selectedEvents: allThreadEntriesInTrace(parsedTrace),
+      eventToRelatedInsightsMap: null,
+      entityMapper: null,
+    });
+    await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(recalc));
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isNotNull(detailsView.headerElement().querySelector('#tab-selector-stats'));
+    detailsView.detach();
+  });
+
+  describe('extra tabs', () => {
+    setupActionRegistry();
+
+    function makeTraceWithPaintSnapshot(parsedTrace: Trace.TraceModel.ParsedTrace): {
+      traceWithPaint: Trace.TraceModel.ParsedTrace,
+      paintEvent: Trace.Types.Events.Paint,
+    } {
+      const paintEvent = makeCompleteEvent(Trace.Types.Events.Name.PAINT, 1000, 500) as Trace.Types.Events.Paint;
+      const snapshotEvent = {
+        name: Trace.Types.Events.Name.DISPLAY_ITEM_LIST_SNAPSHOT,
+        args: {snapshot: {skp64: 'AAAA'}},
+      } as unknown as Trace.Types.Events.DisplayItemListSnapshot;
+      const paintsToSnapshots = new WeakMap<Trace.Types.Events.Paint, Trace.Types.Events.DisplayItemListSnapshot>(
+          [[paintEvent, snapshotEvent]]);
+      const traceWithPaint = {
+        ...parsedTrace,
+        data: {
+          ...parsedTrace.data,
+          LayerTree: {
+            ...parsedTrace.data.LayerTree,
+            paintsToSnapshots,
+          },
+        },
+      };
+      return {traceWithPaint, paintEvent};
+    }
+
+    function createStubSnapshot(): sinon.SinonStubbedInstance<SDK.PaintProfiler.PaintProfilerSnapshot> {
+      const snapshot = sinon.createStubInstance(SDK.PaintProfiler.PaintProfilerSnapshot);
+      snapshot.commandLog.resolves([]);
+      snapshot.profile.resolves([]);
+      snapshot.replay.resolves(null);
+      return snapshot;
+    }
+
+    it('keeps PaintProfiler in tab history when closing an active SelectorStats tab', async function() {
+      const target = createTarget();
+      const paintProfilerModel = target.model(SDK.PaintProfiler.PaintProfilerModel);
+      assert.exists(paintProfilerModel);
+      const loadSnapshotStub =
+          sinon.stub(paintProfilerModel, 'loadSnapshot').callsFake(async () => createStubSnapshot());
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+      const {traceWithPaint, paintEvent} = makeTraceWithPaintSnapshot(parsedTrace);
+      const recalc = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+      assert.isOk(recalc);
+      const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
+      renderElementIntoDOM(detailsView);
+      try {
+        await detailsView.setModel({
+          parsedTrace: traceWithPaint,
+          selectedEvents: allThreadEntriesInTrace(parsedTrace),
+          eventToRelatedInsightsMap: null,
+          entityMapper: null,
+        });
+
+        await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(paintEvent));
+        await UI.Widget.Widget.allUpdatesComplete;
+        detailsView.selectTab(Timeline.TimelineDetailsView.Tab.PaintProfiler, null);
+        await UI.Widget.Widget.allUpdatesComplete;
+
+        await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(recalc));
+        await UI.Widget.Widget.allUpdatesComplete;
+        detailsView.selectTab(Timeline.TimelineDetailsView.Tab.SelectorStats, null);
+        await UI.Widget.Widget.allUpdatesComplete;
+        assert.isTrue(detailsView.headerElement().querySelector('#tab-selector-stats')?.classList.contains('selected'));
+
+        await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(paintEvent));
+        await UI.Widget.Widget.allUpdatesComplete;
+        assert.isTrue(detailsView.headerElement().querySelector('#tab-paint-profiler')?.classList.contains('selected'));
+      } finally {
+        detailsView.detach();
+        loadSnapshotStub.restore();
+        target.dispose('test');
+      }
+    });
+
+    it('updates PaintProfiler closeable state and releases snapshots across trace changes', async function() {
+      const target = createTarget();
+      const paintProfilerModel = target.model(SDK.PaintProfiler.PaintProfilerModel);
+      assert.exists(paintProfilerModel);
+      const eventSnapshot = createStubSnapshot();
+      const loadSnapshotStub = sinon.stub(paintProfilerModel, 'loadSnapshot').resolves(eventSnapshot);
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+      const {traceWithPaint, paintEvent} = makeTraceWithPaintSnapshot(parsedTrace);
+      const frame = {
+        ...parsedTrace.data.Frames.frames[0],
+        layerTree: {
+          paints: [],
+          layerTreePromise: async () => null,
+        },
+      } as unknown as Trace.Types.Events.LegacyTimelineFrame;
+      const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
+      renderElementIntoDOM(detailsView);
+      try {
+        await detailsView.setModel({
+          parsedTrace: traceWithPaint,
+          selectedEvents: allThreadEntriesInTrace(parsedTrace),
+          eventToRelatedInsightsMap: null,
+          entityMapper: null,
+        });
+
+        // Open Layers tab and request Paint profiler from a layer snapshot (closeable: true).
+        await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(frame));
+        await UI.Widget.Widget.allUpdatesComplete;
+        detailsView.selectTab(Timeline.TimelineDetailsView.Tab.LayerViewer, null);
+        await UI.Widget.Widget.allUpdatesComplete;
+        const layersWidgetElement = detailsView.element.querySelector<HTMLElement>('#layer-viewer');
+        assert.exists(layersWidgetElement);
+        const layersView = UI.Widget.Widget.get(layersWidgetElement) as Timeline.TimelineLayersView.TimelineLayersView;
+        assert.exists(layersView.showPaintProfilerCallback);
+
+        const layerSnapshot = createStubSnapshot();
+        layersView.showPaintProfilerCallback(layerSnapshot);
+        await UI.Widget.Widget.allUpdatesComplete;
+        const closeableTab = detailsView.headerElement().querySelector('#tab-paint-profiler');
+        assert.exists(closeableTab);
+        assert.isTrue(closeableTab.classList.contains('closeable'));
+
+        // Switching straight to a Paint event must replace the tab with a non-closeable one.
+        await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(paintEvent));
+        await UI.Widget.Widget.allUpdatesComplete;
+        const nonCloseableTab = detailsView.headerElement().querySelector('#tab-paint-profiler');
+        assert.exists(nonCloseableTab);
+        assert.isFalse(nonCloseableTab.classList.contains('closeable'));
+        sinon.assert.callCount(layerSnapshot.release, 1 + layerSnapshot.addReference.callCount);
+
+        // Clearing the model must release snapshots cached in extra tab hosts (including PaintProfilerView's reference).
+        await detailsView.setModel({
+          parsedTrace: null,
+          selectedEvents: null,
+          eventToRelatedInsightsMap: null,
+          entityMapper: null,
+        });
+        await UI.Widget.Widget.allUpdatesComplete;
+        sinon.assert.callCount(eventSnapshot.release, 1 + eventSnapshot.addReference.callCount);
+
+        // Requesting a snapshot when parsedTrace is null must immediately release it.
+        const droppedSnapshot = createStubSnapshot();
+        layersView.showPaintProfilerCallback(droppedSnapshot);
+        sinon.assert.calledOnce(droppedSnapshot.release);
+      } finally {
+        detailsView.detach();
+        loadSnapshotStub.restore();
+        target.dispose('test');
+      }
+    });
+
+    it('releases an unflushed PaintProfilerSnapshot when closed before performUpdate', async function() {
+      const target = createTarget();
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+      const frame = {
+        ...parsedTrace.data.Frames.frames[0],
+        layerTree: {
+          paints: [],
+          layerTreePromise: async () => null,
+        },
+      } as unknown as Trace.Types.Events.LegacyTimelineFrame;
+      const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
+      renderElementIntoDOM(detailsView);
+      try {
+        await detailsView.setModel({
+          parsedTrace,
+          selectedEvents: allThreadEntriesInTrace(parsedTrace),
+          eventToRelatedInsightsMap: null,
+          entityMapper: null,
+        });
+        await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(frame));
+        await UI.Widget.Widget.allUpdatesComplete;
+        detailsView.selectTab(Timeline.TimelineDetailsView.Tab.LayerViewer, null);
+        await UI.Widget.Widget.allUpdatesComplete;
+        const layersWidgetElement = detailsView.element.querySelector<HTMLElement>('#layer-viewer');
+        assert.exists(layersWidgetElement);
+        const layersView = UI.Widget.Widget.get(layersWidgetElement) as Timeline.TimelineLayersView.TimelineLayersView;
+        assert.exists(layersView.showPaintProfilerCallback);
+
+        const snapshot1 = createStubSnapshot();
+        const snapshot2 = createStubSnapshot();
+        layersView.showPaintProfilerCallback(snapshot1);
+        // Replacing before performUpdate releases snapshot1.
+        layersView.showPaintProfilerCallback(snapshot2);
+        sinon.assert.calledOnce(snapshot1.release);
+        sinon.assert.notCalled(snapshot2.release);
+
+        // Clearing model before performUpdate releases snapshot2.
+        await detailsView.setModel({
+          parsedTrace: null,
+          selectedEvents: null,
+          eventToRelatedInsightsMap: null,
+          entityMapper: null,
+        });
+        sinon.assert.calledOnce(snapshot2.release);
+      } finally {
+        detailsView.detach();
+        target.dispose('test');
+      }
+    });
   });
 });

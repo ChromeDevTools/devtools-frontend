@@ -3,28 +3,161 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
+import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {TestUniverse} from '../../testing/TestUniverse.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {render} from '../../ui/lit/lit.js';
 
 import * as Accessibility from './accessibility.js';
 
 const BACKEND_NODE_ID = 42 as Protocol.DOM.BackendNodeId;
 
+describe('AXNodeSubPane', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  let universe: TestUniverse;
+  let domModel: SDK.DOMModel.DOMModel;
+  let accessibilityModel: SDK.AccessibilityModel.AccessibilityModel;
+
+  beforeEach(() => {
+    universe = new TestUniverse();
+    setTestUniverseForWidgets(universe);
+    sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(universe.targetManager);
+    const target = universe.createTarget({connection: new MockCDPConnection()});
+    const maybeDomModel = target.model(SDK.DOMModel.DOMModel);
+    assert.exists(maybeDomModel);
+    domModel = maybeDomModel;
+    const maybeAccessibilityModel = target.model(SDK.AccessibilityModel.AccessibilityModel);
+    assert.exists(maybeAccessibilityModel);
+    accessibilityModel = maybeAccessibilityModel;
+  });
+
+  afterEach(() => {
+    universe.dispose();
+    Common.Revealer.RevealerRegistry.removeInstance();
+  });
+
+  it('passes empty state when shown', async () => {
+    const viewFunction = createViewFunctionStub(Accessibility.AccessibilityNodeView.AXNodeSubPane);
+    const pane = new Accessibility.AccessibilityNodeView.AXNodeSubPane(undefined, viewFunction);
+    pane.markAsRoot();
+    renderElementIntoDOM(pane);
+    assert.strictEqual((await viewFunction.nextInput).state, 'no-node');
+    pane.detach();
+  });
+
+  it('resets to no-node state when DOMNode changes', async () => {
+    const viewFunction = createViewFunctionStub(Accessibility.AccessibilityNodeView.AXNodeSubPane);
+    const pane = new Accessibility.AccessibilityNodeView.AXNodeSubPane(undefined, viewFunction);
+    pane.axNode = new SDK.AccessibilityModel.AccessibilityNode(
+        accessibilityModel, {nodeId: 'n1' as Protocol.Accessibility.AXNodeId, ignored: false, properties: []});
+    await viewFunction.nextInput;
+
+    pane.node = new SDK.DOMModel.DOMNode(domModel);
+    assert.strictEqual((await viewFunction.nextInput).state, 'no-node');
+  });
+
+  it('passes ignored reasons to the view', async () => {
+    const viewFunction = createViewFunctionStub(Accessibility.AccessibilityNodeView.AXNodeSubPane);
+    const pane = new Accessibility.AccessibilityNodeView.AXNodeSubPane(undefined, viewFunction);
+    pane.axNode = new SDK.AccessibilityModel.AccessibilityNode(accessibilityModel, {
+      nodeId: 'ig' as Protocol.Accessibility.AXNodeId,
+      ignored: true,
+      role: {type: Protocol.Accessibility.AXValueType.Role, value: 'presentation'},
+      ignoredReasons: [{
+        name: Protocol.Accessibility.AXPropertyName.Hidden,
+        value: {type: Protocol.Accessibility.AXValueType.Boolean, value: true},
+      }],
+    });
+    const ignoredInput = await viewFunction.nextInput;
+    assert.strictEqual(ignoredInput.state, 'ignored');
+  });
+
+  it('passes exposed properties to the view', async () => {
+    const viewFunction = createViewFunctionStub(Accessibility.AccessibilityNodeView.AXNodeSubPane);
+    const pane = new Accessibility.AccessibilityNodeView.AXNodeSubPane(undefined, viewFunction);
+    pane.axNode = new SDK.AccessibilityModel.AccessibilityNode(accessibilityModel, {
+      nodeId: 'ex' as Protocol.Accessibility.AXNodeId,
+      ignored: false,
+      name: {type: Protocol.Accessibility.AXValueType.ComputedString, value: 'Submit'},
+      role: {type: Protocol.Accessibility.AXValueType.Role, value: 'button'},
+      properties: [],
+    });
+    const exposedInput = await viewFunction.nextInput;
+    if (exposedInput.state !== 'exposed') {
+      assert.fail(`Expected exposed state, got ${exposedInput.state}`);
+    }
+    assert.deepEqual(exposedInput.properties.map(p => p.name), ['name', 'role']);
+  });
+
+  it('resolves related DOM nodes and reveals them via onRevealNode', async () => {
+    const relatedDomNode = new SDK.DOMModel.DOMNode(domModel);
+    sinon.stub(domModel, 'pushNodesByBackendIdsToFrontend').withArgs(new Set([BACKEND_NODE_ID])).resolves(new Map([
+      [BACKEND_NODE_ID, relatedDomNode],
+    ]));
+    const revealStub = sinon.stub(Common.Revealer.RevealerRegistry.instance(), 'reveal').resolves();
+
+    const viewFunction = createViewFunctionStub(Accessibility.AccessibilityNodeView.AXNodeSubPane);
+    const pane = new Accessibility.AccessibilityNodeView.AXNodeSubPane(undefined, viewFunction);
+    pane.axNode = new SDK.AccessibilityModel.AccessibilityNode(accessibilityModel, {
+      nodeId: 'rel' as Protocol.Accessibility.AXNodeId,
+      ignored: false,
+      properties: [{
+        name: Protocol.Accessibility.AXPropertyName.Labelledby,
+        value: {
+          type: Protocol.Accessibility.AXValueType.NodeList,
+          relatedNodes: [{backendDOMNodeId: BACKEND_NODE_ID, text: 'Label'}],
+        },
+      }],
+    });
+    let input = await viewFunction.nextInput;
+    if (input.state === 'exposed' && !input.resolvedNodes.has(BACKEND_NODE_ID)) {
+      input = await viewFunction.nextInput;
+    }
+    if (input.state !== 'exposed') {
+      assert.fail(`Expected exposed state, got ${input.state}`);
+    }
+    assert.strictEqual(input.resolvedNodes.get(BACKEND_NODE_ID), relatedDomNode);
+    input.onRevealNode(BACKEND_NODE_ID);
+    sinon.assert.calledOnceWithExactly(revealStub, relatedDomNode, false);
+  });
+});
+
 describe('AccessibilityNodeView view', () => {
   setupLocaleHooks();
+
+  it('renders empty state when state is no-node', () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+    Accessibility.AccessibilityNodeView.DEFAULT_VIEW({state: 'no-node'}, undefined, container);
+    assert.isTrue(container.classList.contains('ax-subpane'));
+    assert.isTrue(container.classList.contains('accessibility-computed'));
+    assert.isTrue(container.classList.contains('ax-ignored-node-pane'));
+    const emptyWidget = container.querySelector('devtools-widget');
+    assert.exists(emptyWidget);
+    const widgetInstance = UI.Widget.Widget.get(emptyWidget);
+    assert.instanceOf(widgetInstance, UI.EmptyWidget.EmptyWidget);
+    assert.include(widgetInstance.contentElement.textContent, 'No accessibility node');
+  });
 
   function renderSampleIgnoredView(onRevealNode: sinon.SinonStub = sinon.stub()): HTMLDivElement {
     const container = document.createElement('div');
     renderElementIntoDOM(container);
-
-    render(
-        Accessibility.AccessibilityNodeView.renderIgnoredView({
+    Accessibility.AccessibilityNodeView.DEFAULT_VIEW(
+        {
+          state: 'ignored',
           roleName: 'presentation',
           ignoredReasons: [
             {
@@ -46,7 +179,8 @@ describe('AccessibilityNodeView view', () => {
           ],
           resolvedNodes: new Map(),
           onRevealNode,
-        }),
+        },
+        undefined,
         container,
     );
     return container;
@@ -90,11 +224,12 @@ describe('AccessibilityNodeView view', () => {
     sinon.assert.calledOnceWithExactly(onRevealNode, BACKEND_NODE_ID);
   });
 
-  it('renders properties, value sources, and IDRefs in renderExposedView', () => {
+  it('renders properties, value sources, and IDRefs in DEFAULT_VIEW', () => {
     const container = document.createElement('div');
     renderElementIntoDOM(container);
-    render(
-        Accessibility.AccessibilityNodeView.renderExposedView({
+    Accessibility.AccessibilityNodeView.DEFAULT_VIEW(
+        {
+          state: 'exposed',
           properties: [
             {
               name: 'name',
@@ -125,7 +260,8 @@ describe('AccessibilityNodeView view', () => {
           ],
           resolvedNodes: new Map(),
           onRevealNode: sinon.stub(),
-        }),
+        },
+        undefined,
         container,
     );
 
@@ -148,12 +284,13 @@ describe('AccessibilityNodeView view', () => {
     assert.exists(idrefChildren[1].listItemElement.querySelector('.invalid'));
   });
 
-  it('updates an existing value source with warning icon, value, and invalid styling in renderExposedView', () => {
+  it('updates an existing value source with warning icon, value, and invalid styling in DEFAULT_VIEW', () => {
     const container = document.createElement('div');
     renderElementIntoDOM(container, {includeCommonStyles: true});
 
-    render(
-        Accessibility.AccessibilityNodeView.renderExposedView({
+    Accessibility.AccessibilityNodeView.DEFAULT_VIEW(
+        {
+          state: 'exposed',
           properties: [
             {
               name: 'name',
@@ -171,7 +308,8 @@ describe('AccessibilityNodeView view', () => {
           ],
           resolvedNodes: new Map(),
           onRevealNode: sinon.stub(),
-        }),
+        },
+        undefined,
         container,
     );
 
@@ -182,8 +320,9 @@ describe('AccessibilityNodeView view', () => {
     assert.notExists(sourceElement.listItemElement.querySelector('devtools-icon'));
     assert.include(sourceElement.listItemElement.textContent, 'Not specified');
 
-    render(
-        Accessibility.AccessibilityNodeView.renderExposedView({
+    Accessibility.AccessibilityNodeView.DEFAULT_VIEW(
+        {
+          state: 'exposed',
           properties: [
             {
               name: 'name',
@@ -206,7 +345,8 @@ describe('AccessibilityNodeView view', () => {
           ],
           resolvedNodes: new Map(),
           onRevealNode: sinon.stub(),
-        }),
+        },
+        undefined,
         container,
     );
     tree.flushPendingUpdatesForTesting();

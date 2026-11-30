@@ -121,12 +121,11 @@ describeWithEnvironment('CountersGraph', () => {
     }
   });
 
-  it('shows hover markers and counter values on mouse move without recalculating X/Y arrays', async function() {
+  it('shows hover markers and counter values on mouse move without recalculating Y arrays', async function() {
     const {countersGraph} = await renderCountersGraphForMainThread(this, {width: 800, height: 200});
     countersGraph.onResize();
     await countersGraph.updateComplete;
 
-    const calculateXValuesSpy = sinon.spy(Timeline.CountersGraph.Counter.prototype, 'calculateXValues');
     const calculateYValuesSpy = sinon.spy(Timeline.CountersGraph.CounterUI.prototype, 'calculateYValues');
 
     const canvasContainer = countersGraph.element.querySelector<HTMLElement>('#memory-graphs-canvas-container');
@@ -135,7 +134,6 @@ describeWithEnvironment('CountersGraph', () => {
     canvasContainer.dispatchEvent(new MouseEvent('mousemove', {clientX: rect.left + 100}));
     await countersGraph.updateComplete;
 
-    sinon.assert.notCalled(calculateXValuesSpy);
     sinon.assert.notCalled(calculateYValuesSpy);
 
     const markers = countersGraph.element.querySelectorAll<HTMLElement>('.memory-counter-marker');
@@ -213,33 +211,28 @@ describeWithEnvironment('CountersGraph', () => {
   });
 
   it('computes visible sample bounds in Counter', () => {
-    const calculator = new Timeline.CountersGraph.Calculator();
-    calculator.setZeroTime(100);
-    calculator.setWindow(100, 300);
-    calculator.setDisplayWidth(200);
-
     const counter = new Timeline.CountersGraph.Counter();
     counter.appendSample(100, 10);
     counter.appendSample(200, 50);
     counter.appendSample(300, 30);
-    counter.calculateVisibleIndexes(calculator);
+    counter.calculateVisibleIndexes(100, 300);
     assert.deepEqual(counter.calculateBounds(), {min: 10, max: 50});
   });
 
-  it('computes X coordinates in Counter', () => {
-    const calculator = new Timeline.CountersGraph.Calculator();
-    calculator.setZeroTime(100);
-    calculator.setWindow(100, 300);
-    calculator.setDisplayWidth(200);
-
+  it('finds the closest sample index at or before a timestamp in Counter', () => {
     const counter = new Timeline.CountersGraph.Counter();
     counter.appendSample(100, 10);
     counter.appendSample(200, 50);
     counter.appendSample(300, 30);
-    counter.calculateVisibleIndexes(calculator);
-    counter.calculateXValues(200);
-    assert.strictEqual(counter.x[1], 100);
-    assert.strictEqual(counter.x[2], 200);
+    counter.appendSample(400, 40);
+    counter.calculateVisibleIndexes(200, 300);
+    assert.strictEqual(counter.minimumIndex, 1);
+    assert.strictEqual(counter.maximumIndex, 2);
+    assert.strictEqual(counter.recordIndexAtTime(150), 1);
+    assert.strictEqual(counter.recordIndexAtTime(200), 1);
+    assert.strictEqual(counter.recordIndexAtTime(250), 1);
+    assert.strictEqual(counter.recordIndexAtTime(300), 2);
+    assert.strictEqual(counter.recordIndexAtTime(450), 2);
   });
 
   it('accepts an optional host element in its constructor', async () => {

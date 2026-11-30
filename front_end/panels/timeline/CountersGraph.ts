@@ -70,17 +70,40 @@ export interface CountersModel {
 const DEFAULT_CANVAS_WIDTH = 300;
 const DEFAULT_CANVAS_HEIGHT = 150;
 
+function calculateDividerPositions(
+    windowMin: number,
+    windowMax: number,
+    zeroTime: number,
+    canvasWidth: number,
+    ): number[] {
+  if (canvasWidth <= 0 || windowMax <= windowMin) {
+    return [];
+  }
+  const calculator = new Calculator();
+  calculator.setZeroTime(zeroTime);
+  calculator.setWindow(windowMin, windowMax);
+  calculator.setDisplayWidth(canvasWidth);
+  const clientWidth = calculator.computePosition(calculator.maximumBoundary());
+  if (!clientWidth || !Number.isFinite(clientWidth)) {
+    return [];
+  }
+  const {offsets} = PerfUI.TimelineGrid.TimelineGrid.calculateGridOffsets(calculator);
+  return offsets.map(offset => 100 * offset.position / clientWidth);
+}
+
 export class CountersGraph extends UI.Widget.VBox {
   delegate?: TimelineModeViewDelegate;
   #headerElement?: HTMLElement;
   #canvas?: HTMLCanvasElement;
-  private readonly calculator: Calculator;
   private readonly counters: Counter[];
   private readonly counterUI: CounterUI[];
   private readonly countersByName: Map<string, Counter>;
   #parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
   #events: Trace.Types.Events.Event[]|null = null;
-  private markerXPosition?: number;
+  #windowMin = 0;
+  #windowMax = 0;
+  #zeroTime = 0;
+  #hoveredTime: number|null = null;
   #onTraceBoundsChangeBound = this.#onTraceBoundsChange.bind(this);
   #showNoEventsMessage = false;
   #needsResize = false;
@@ -99,7 +122,6 @@ export class CountersGraph extends UI.Widget.VBox {
     if (delegateOrElement && !(delegateOrElement instanceof HTMLElement)) {
       this.delegate = delegateOrElement;
     }
-    this.calculator = new Calculator();
 
     this.counters = [];
     this.counterUI = [];
@@ -156,7 +178,8 @@ export class CountersGraph extends UI.Widget.VBox {
   #onTraceBoundsChange(event: TraceBounds.TraceBounds.StateChangedEvent): void {
     if (event.updateType === 'RESET' || event.updateType === 'VISIBLE_WINDOW') {
       const newWindow = event.state.milli.timelineTraceWindow;
-      this.calculator.setWindow(newWindow.min, newWindow.max);
+      this.#windowMin = newWindow.min;
+      this.#windowMax = newWindow.max;
       this.refresh();
     }
   }
@@ -171,11 +194,11 @@ export class CountersGraph extends UI.Widget.VBox {
   setModel(parsedTrace: Trace.TraceModel.ParsedTrace|null, events: Trace.Types.Events.Event[]|null): void {
     this.#parsedTrace = parsedTrace;
     this.#events = events;
+    this.#hoveredTime = null;
     if (!events || !parsedTrace) {
       return;
     }
-    const minTime = Trace.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).min;
-    this.calculator.setZeroTime(minTime);
+    this.#zeroTime = Trace.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).min;
 
     for (let i = 0; i < this.counters.length; ++i) {
       this.counters[i].reset();
@@ -234,7 +257,6 @@ export class CountersGraph extends UI.Widget.VBox {
     }
     canvas.width = parentElement.clientWidth * window.devicePixelRatio;
     canvas.height = parentElement.clientHeight * window.devicePixelRatio;
-    this.calculator.setDisplayWidth(canvas.width);
     this.#needsResize = false;
     this.#needsCanvasRedraw = true;
   }
@@ -248,33 +270,40 @@ export class CountersGraph extends UI.Widget.VBox {
     this.refresh();
   }
 
-  #calculateDividerPositions(): number[] {
-    const clientWidth = this.calculator.computePosition(this.calculator.maximumBoundary());
-    if (!clientWidth || !Number.isFinite(clientWidth)) {
-      return [];
-    }
-    const {offsets} = PerfUI.TimelineGrid.TimelineGrid.calculateGridOffsets(this.calculator);
-    return offsets.map(offset => 100 * offset.position / clientWidth);
-  }
-
   #recalculateGraphData(): void {
     const canvasWidth = this.#canvas?.width || DEFAULT_CANVAS_WIDTH * window.devicePixelRatio;
     const canvasHeight = this.#canvas?.height || DEFAULT_CANVAS_HEIGHT * window.devicePixelRatio;
     for (const counter of this.counters) {
-      counter.calculateVisibleIndexes(this.calculator);
-      counter.calculateXValues(canvasWidth);
+      counter.calculateVisibleIndexes(this.#windowMin, this.#windowMax);
     }
     for (const counterUI of this.counterUI) {
       counterUI.calculateYValues(canvasHeight);
     }
-    this.#dividerPositions = this.#calculateDividerPositions();
+    this.#dividerPositions = calculateDividerPositions(this.#windowMin, this.#windowMax, this.#zeroTime, canvasWidth);
   }
 
   #renderContent(): void {
-    const handleMouseMove = (e: MouseEvent): void =>
-        this.onMouseMove(e.x - (e.currentTarget as HTMLElement).getBoundingClientRect().left);
-    const handleClick = (e: MouseEvent): void =>
-        this.onClick(e.x - (e.currentTarget as HTMLElement).getBoundingClientRect().left);
+    const xToTime = (event: MouseEvent): number|null => {
+      const container = event.currentTarget as HTMLElement;
+      const width = container.clientWidth;
+      if (width <= 0 || this.#windowMax <= this.#windowMin) {
+        return null;
+      }
+      const x = event.x - container.getBoundingClientRect().left;
+      return this.#windowMin + (x / width) * (this.#windowMax - this.#windowMin);
+    };
+    const handleMouseMove = (event: MouseEvent): void => {
+      const time = xToTime(event);
+      if (time !== null) {
+        this.#onHoverTime(time);
+      }
+    };
+    const handleClick = (event: MouseEvent): void => {
+      const time = xToTime(event);
+      if (time !== null) {
+        this.#onSelectTime(time);
+      }
+    };
     // clang-format off
     render(html`
       <div class="hbox timeline-memory-header"
@@ -289,7 +318,7 @@ export class CountersGraph extends UI.Widget.VBox {
       <div class="vbox flex-auto">
         <div id="memory-graphs-canvas-container" class="vbox flex-auto"
             @mouseover=${handleMouseMove} @mousemove=${handleMouseMove}
-            @mouseleave=${() => this.onMouseLeave()} @click=${handleClick}>
+            @mouseleave=${() => this.#onHoverEnd()} @click=${handleClick}>
           <canvas id="memory-counters-graph"
               ${ref(el => { this.#canvas = el instanceof HTMLCanvasElement ? el : undefined; })}></canvas>
           <div class="no-events-found" ?hidden=${!this.#showNoEventsMessage}>
@@ -346,19 +375,19 @@ export class CountersGraph extends UI.Widget.VBox {
     }
     this.clear();
     for (const counterUI of this.counterUI) {
-      counterUI.drawGraph(canvas);
+      counterUI.drawGraph(canvas, this.#windowMin, this.#windowMax);
     }
   }
 
-  private onClick(x: number): void {
+  #onSelectTime(time: number): void {
     let minDistance = Infinity;
     let bestTime;
     for (const counterUI of this.counterUI) {
       if (!counterUI.counter.times.length) {
         continue;
       }
-      const index = counterUI.recordIndexAt(x);
-      const distance = Math.abs(x * window.devicePixelRatio - counterUI.counter.x[index]);
+      const index = counterUI.counter.recordIndexAtTime(time);
+      const distance = Math.abs(time - counterUI.counter.times[index]);
       if (distance < minDistance) {
         minDistance = distance;
         bestTime = counterUI.counter.times[index];
@@ -369,8 +398,8 @@ export class CountersGraph extends UI.Widget.VBox {
     }
   }
 
-  private onMouseLeave(): void {
-    this.markerXPosition = undefined;
+  #onHoverEnd(): void {
+    this.#hoveredTime = null;
     this.clearCurrentValueAndMarker();
     this.requestUpdate();
   }
@@ -381,17 +410,22 @@ export class CountersGraph extends UI.Widget.VBox {
     }
   }
 
-  private onMouseMove(x: number): void {
-    this.markerXPosition = x;
+  #onHoverTime(time: number): void {
+    this.#hoveredTime = time;
     this.requestUpdate();
   }
 
   private refreshCurrentValues(): void {
-    if (this.markerXPosition === undefined) {
+    if (this.#hoveredTime === null || this.#windowMax <= this.#windowMin || this.#hoveredTime < this.#windowMin ||
+        this.#hoveredTime > this.#windowMax) {
+      this.clearCurrentValueAndMarker();
       return;
     }
+    const cssWidth = this.#canvas?.parentElement?.clientWidth || DEFAULT_CANVAS_WIDTH;
+    const rawX = (this.#hoveredTime - this.#windowMin) / (this.#windowMax - this.#windowMin) * cssWidth;
+    const x = Math.round(rawX * 1000) / 1000;
     for (let i = 0; i < this.counterUI.length; ++i) {
-      this.counterUI[i].updateCurrentValue(this.markerXPosition);
+      this.counterUI[i].updateCurrentValue(this.#hoveredTime, x);
     }
   }
 
@@ -416,21 +450,15 @@ export class CountersGraph extends UI.Widget.VBox {
 export class Counter {
   times: number[];
   values: number[];
-  x: number[];
   minimumIndex: number;
   maximumIndex: number;
-  #maxTime: number;
-  #minTime: number;
   limitValue?: number;
 
   constructor() {
     this.times = [];
     this.values = [];
-    this.x = [];
     this.minimumIndex = 0;
     this.maximumIndex = 0;
-    this.#maxTime = 0;
-    this.#minTime = 0;
   }
 
   appendSample(time: number, value: number): void {
@@ -476,36 +504,22 @@ export class Counter {
     return {min: minValue, max: maxValue};
   }
 
-  calculateVisibleIndexes(calculator: Calculator): void {
-    const start = calculator.minimumBoundary();
-    const end = calculator.maximumBoundary();
-
-    // Maximum index of element whose time <= start.
+  calculateVisibleIndexes(minTime: number, maxTime: number): void {
+    // Maximum index of element whose time <= minTime.
     this.minimumIndex = Platform.NumberUtilities.clamp(
-        Platform.ArrayUtilities.upperBound(this.times, start, Platform.ArrayUtilities.DEFAULT_COMPARATOR) - 1, 0,
+        Platform.ArrayUtilities.upperBound(this.times, minTime, Platform.ArrayUtilities.DEFAULT_COMPARATOR) - 1, 0,
         this.times.length - 1);
 
-    // Minimum index of element whose time >= end.
+    // Minimum index of element whose time >= maxTime.
     this.maximumIndex = Platform.NumberUtilities.clamp(
-        Platform.ArrayUtilities.lowerBound(this.times, end, Platform.ArrayUtilities.DEFAULT_COMPARATOR), 0,
+        Platform.ArrayUtilities.lowerBound(this.times, maxTime, Platform.ArrayUtilities.DEFAULT_COMPARATOR), 0,
         this.times.length - 1);
-
-    // Current window bounds.
-    this.#minTime = start;
-    this.#maxTime = end;
   }
 
-  calculateXValues(width: number): void {
-    if (!this.values.length) {
-      return;
-    }
-
-    const xFactor = width / (this.#maxTime - this.#minTime);
-
-    this.x = new Array(this.values.length);
-    for (let i = this.minimumIndex + 1; i <= this.maximumIndex; i++) {
-      this.x[i] = xFactor * (this.times[i] - this.#minTime);
-    }
+  recordIndexAtTime(time: number): number {
+    return Platform.ArrayUtilities.upperBound(this.times, time, Platform.ArrayUtilities.DEFAULT_COMPARATOR,
+                                              this.minimumIndex + 1, this.maximumIndex + 1) -
+        1;
   }
 }
 
@@ -599,19 +613,12 @@ export class CounterUI {
     return this.#scale;
   }
 
-  recordIndexAt(x: number): number {
-    return Platform.ArrayUtilities.upperBound(
-               this.counter.x, x * window.devicePixelRatio, Platform.ArrayUtilities.DEFAULT_COMPARATOR,
-               this.counter.minimumIndex + 1, this.counter.maximumIndex + 1) -
-        1;
-  }
-
-  updateCurrentValue(x: number): void {
-    if (!this.visible() || !this.counter.values.length || !this.counter.x) {
+  updateCurrentValue(time: number, x: number): void {
+    if (!this.visible() || !this.counter.values.length) {
       this.clearCurrentValueAndMarker();
       return;
     }
-    const index = this.recordIndexAt(x);
+    const index = this.counter.recordIndexAtTime(time);
     const value = this.formatter(this.counter.values[index]);
     this.currentValueText = i18nString(UIStrings.counterCurrentValue, {PH1: this.counterName, PH2: value});
     const y = this.graphYValues[index] / window.devicePixelRatio;
@@ -623,7 +630,7 @@ export class CounterUI {
     this.markerPosition = null;
   }
 
-  drawGraph(canvas: HTMLCanvasElement): void {
+  drawGraph(canvas: HTMLCanvasElement, windowMin: number, windowMax: number): void {
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Unable to get canvas context');
@@ -638,6 +645,8 @@ export class CounterUI {
     const height = canvas.height - 2 * this.verticalPadding;
     const originY = this.verticalPadding;
     const {minValue, yFactor} = scale;
+    const span = windowMax - windowMin;
+    const xFactor = span > 0 ? width / span : 0;
 
     ctx.save();
     ctx.lineWidth = window.devicePixelRatio;
@@ -647,11 +656,13 @@ export class CounterUI {
     ctx.beginPath();
     let currentY = yValues[counter.minimumIndex];
     ctx.moveTo(0, currentY);
-    for (let i = counter.minimumIndex; i <= counter.maximumIndex; i++) {
-      const x = Math.round(counter.x[i]);
-      ctx.lineTo(x, currentY);
-      currentY = yValues[i];
-      ctx.lineTo(x, currentY);
+    if (span > 0) {
+      for (let i = counter.minimumIndex + 1; i <= counter.maximumIndex; i++) {
+        const x = Math.round(xFactor * (counter.times[i] - windowMin));
+        ctx.lineTo(x, currentY);
+        currentY = yValues[i];
+        ctx.lineTo(x, currentY);
+      }
     }
     ctx.lineTo(width, currentY);
     ctx.strokeStyle = this.graphColor;

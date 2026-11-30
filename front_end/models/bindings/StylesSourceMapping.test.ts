@@ -609,4 +609,41 @@ describe('StylesSourceMapping', () => {
     assert.isTrue(networkUISourceCode.workingCopyIsPageDriven());
     assert.isEmpty(rig.setStyleSheetTextCalls);
   });
+
+  it('ignores inline stylesheets with a snippet:// sourceURL', () => {
+    const connection = new MockCDPConnection();
+    const target = universe.createTarget({connection});
+    const cssModel = target.model(SDK.CSSModel.CSSModel);
+    assert.exists(cssModel);
+    void universe.cssWorkspaceBinding;
+
+    const addedUrls: Platform.DevToolsPath.UrlString[] = [];
+    universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, event => {
+      if (event.data.project().type() === Workspace.Workspace.projectTypes.Network) {
+        addedUrls.push(event.data.url());
+      }
+    });
+
+    const snippetUrl = urlString`snippet:///Script%20snippet%20%231`;
+    cssModel.styleSheetAdded({
+      styleSheetId: 'snippet-sheet' as Protocol.DOM.StyleSheetId,
+      frameId: 'frame' as Protocol.Page.FrameId,
+      sourceURL: snippetUrl,
+      hasSourceURL: true,
+      origin: Protocol.CSS.StyleSheetOrigin.Regular,
+      title: '',
+      disabled: false,
+      isInline: true,
+      isMutable: false,
+      isConstructed: false,
+      loadingFailed: false,
+      startLine: 0,
+      startColumn: 0,
+      length: 10,
+      endLine: 0,
+      endColumn: 10,
+    });
+
+    assert.notInclude(addedUrls, snippetUrl);
+  });
 });

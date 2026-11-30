@@ -1568,4 +1568,138 @@ describe('Automapping', () => {
       sinon.assert.notCalled(fsRequestContent);
     });
   });
+
+  it('only binds snippet:// URLs to Script network UISourceCodes', async () => {
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout']});
+    const target = backend.universe.createTarget({type: SDK.Target.Type.FRAME});
+    const snippetUrl = urlString`snippet:///Script%20snippet%20%231`;
+    const matchingContent = 'console.log("snippet");';
+
+    const {uiSourceCode: snippetSourceCode} = createFileSystemUISourceCode({
+      url: snippetUrl,
+      content: matchingContent,
+      fileSystemPath: 'snippet://',
+      mimeType: 'text/javascript',
+      type: Persistence.PlatformFileSystem.PlatformFileSystemType.SNIPPETS,
+      autoMapping: true,
+      universe: backend.universe,
+    });
+
+    const {uiSourceCode: networkStyleSheet} = createContentProviderUISourceCode({
+      url: snippetUrl,
+      mimeType: 'text/css',
+      content: matchingContent,
+      projectType: Workspace.Workspace.projectTypes.Network,
+      projectId: 'css-project',
+      target,
+      universe: backend.universe,
+    });
+
+    const {uiSourceCodes: [networkSourceMapScript]} = createContentProviderUISourceCodes({
+      items: [{
+        url: snippetUrl,
+        mimeType: 'text/javascript',
+        content: matchingContent,
+        resourceType: Common.ResourceType.resourceTypes.SourceMapScript,
+      }],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      projectId: 'sourcemap-project',
+      target,
+      universe: backend.universe,
+    });
+
+    await clock.tickAsync(200);
+
+    assert.isNull(backend.universe.persistence.binding(networkStyleSheet));
+    assert.isNull(backend.universe.persistence.binding(networkSourceMapScript));
+    assert.isNull(backend.universe.persistence.binding(snippetSourceCode));
+
+    // An evaluated Script UISourceCode with matching non-empty content still binds.
+    const snippet2Url = urlString`snippet:///Script%20snippet%20%232`;
+    const snippetContent = 'console.log("snippet");';
+    const {uiSourceCode: snippet2SourceCode} = createFileSystemUISourceCode({
+      url: snippet2Url,
+      content: snippetContent,
+      fileSystemPath: 'snippet://',
+      mimeType: 'text/javascript',
+      type: Persistence.PlatformFileSystem.PlatformFileSystemType.SNIPPETS,
+      autoMapping: true,
+      universe: backend.universe,
+    });
+    const {uiSourceCode: networkScript} = createContentProviderUISourceCode({
+      url: snippet2Url,
+      mimeType: 'text/javascript',
+      content: snippetContent,
+      projectType: Workspace.Workspace.projectTypes.Network,
+      projectId: 'debugger-project',
+      target,
+      universe: backend.universe,
+    });
+
+    await clock.tickAsync(200);
+
+    const binding = backend.universe.persistence.binding(networkScript);
+    assert.exists(binding);
+    assert.strictEqual(binding.fileSystem, snippet2SourceCode);
+  });
+
+  it('does not suffix-match http:// network scripts against snippet:// UISourceCodes', async () => {
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout']});
+    const target = backend.universe.createTarget({type: SDK.Target.Type.FRAME});
+    const timestamp = new Date('December 1, 1989');
+    const content = 'console.log("app");';
+    const metadata = new Workspace.UISourceCode.UISourceCodeMetadata(timestamp, content.length);
+
+    const {uiSourceCode: snippetSourceCode, project: snippetProject} = createFileSystemUISourceCode({
+      url: urlString`snippet:///app.js`,
+      content,
+      fileSystemPath: 'snippet://',
+      mimeType: 'text/javascript',
+      type: Persistence.PlatformFileSystem.PlatformFileSystemType.SNIPPETS,
+      metadata,
+      autoMapping: true,
+      universe: backend.universe,
+    });
+
+    const {uiSourceCode: networkScript} = createContentProviderUISourceCode({
+      url: urlString`http://example.com/app.js`,
+      mimeType: 'text/javascript',
+      content,
+      metadata,
+      projectType: Workspace.Workspace.projectTypes.Network,
+      projectId: 'debugger-project',
+      target,
+      universe: backend.universe,
+    });
+
+    await clock.tickAsync(200);
+
+    assert.isNull(backend.universe.persistence.binding(networkScript));
+    assert.isNull(backend.universe.persistence.binding(snippetSourceCode));
+
+    const platformFileSystem = snippetProject.fileSystem();
+    sinon.stub(platformFileSystem, 'renameFile').callsFake((_path, newName, callback) => {
+      callback(true, newName);
+    });
+    sinon.stub(platformFileSystem, 'contentType').returns(Common.ResourceType.resourceTypes.Script);
+
+    const renamed = await snippetSourceCode.rename('renamed.js' as Platform.DevToolsPath.RawPathString);
+    assert.isTrue(renamed);
+
+    const {uiSourceCode: renamedNetworkScript} = createContentProviderUISourceCode({
+      url: urlString`http://example.com/renamed.js`,
+      mimeType: 'text/javascript',
+      content,
+      metadata,
+      projectType: Workspace.Workspace.projectTypes.Network,
+      projectId: 'debugger-project-2',
+      target,
+      universe: backend.universe,
+    });
+
+    await clock.tickAsync(200);
+
+    assert.isNull(backend.universe.persistence.binding(renamedNetworkScript));
+    assert.isNull(backend.universe.persistence.binding(snippetSourceCode));
+  });
 });

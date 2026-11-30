@@ -934,6 +934,184 @@ describe('TimelineFlameChartView', function() {
     sinon.assert.calledOnceWithExactly(setNetworkSidebarSize, 60 + PerfUI.FlameChart.RulerHeight + 2);
   });
 
+  it('sizes the network sidebar with the updated resizer height when resizeToPreferredHeights is called twice synchronously',
+     async () => {
+       const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+           new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+       activeWidgets.push(flameChartView);
+       renderElementIntoDOM(flameChartView);
+       await flameChartView.updateComplete;
+
+       const networkSplit = flameChartView.contentElement
+                                .querySelector<UI.Widget.WidgetElement<UI.SplitWidget.SplitWidget>>(
+                                    'devtools-split-view[name="timeline-flamechart-main-view"]')
+                                ?.getWidget();
+       const resizer = flameChartView.contentElement.querySelector<HTMLElement>('.timeline-flamechart-resizer');
+       assert.exists(networkSplit);
+       assert.exists(resizer);
+       const setSidebarSizeSpy = sinon.spy(networkSplit, 'setSidebarSize');
+
+       sinon.stub(flameChartView.getNetworkDataProvider(), 'isEmpty').returns(false);
+       const isExpandedStub = sinon.stub(flameChartView.getNetworkDataProvider(), 'isExpanded').returns(true);
+       sinon.stub(flameChartView.getNetworkDataProvider(), 'preferredHeight').returns(60);
+
+       flameChartView.resizeToPreferredHeights();
+       flameChartView.resizeToPreferredHeights();
+       await flameChartView.updateComplete;
+
+       const expectedBaseSize = 60 + PerfUI.FlameChart.RulerHeight + 2;
+       assert.isAbove(resizer.clientHeight, 0);
+       assert.strictEqual(setSidebarSizeSpy.lastCall?.args[0], expectedBaseSize + resizer.clientHeight);
+
+       setSidebarSizeSpy.resetHistory();
+       isExpandedStub.returns(false);
+       flameChartView.resizeToPreferredHeights();
+       flameChartView.resizeToPreferredHeights();
+       await flameChartView.updateComplete;
+
+       assert.strictEqual(resizer.clientHeight, 0);
+       assert.strictEqual(setSidebarSizeSpy.lastCall?.args[0], expectedBaseSize);
+     });
+
+  it('exposes detailsView synchronously before the initial update completes', () => {
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+
+    assert.instanceOf(flameChartView.detailsView, Timeline.TimelineDetailsView.TimelineDetailsPane);
+  });
+
+  it('updates detailsModel and countersModel for traces without a default selected group', async function() {
+    const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    await view.nextInput;
+
+    const genericTrace = await TraceLoader.traceEngine(this, 'generic-about-tracing.json.gz');
+    flameChartView.setModel({parsedTrace: genericTrace, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.updateComplete;
+
+    assert.strictEqual(view.input.countersModel.parsedTrace, genericTrace);
+    assert.isNull(view.input.countersModel.events);
+    assert.strictEqual(view.input.detailsModel.parsedTrace, genericTrace);
+    assert.isNull(view.input.detailsModel.selectedEvents);
+
+    const webDevTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    flameChartView.setModel({parsedTrace: webDevTrace, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.updateComplete;
+    assert.strictEqual(view.input.countersModel.parsedTrace, webDevTrace);
+    assert.isArray(view.input.countersModel.events);
+
+    flameChartView.setModel({parsedTrace: genericTrace, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.updateComplete;
+    assert.strictEqual(view.input.countersModel.parsedTrace, genericTrace);
+    assert.isNull(view.input.countersModel.events);
+    assert.strictEqual(view.input.detailsModel.parsedTrace, genericTrace);
+    assert.isNull(view.input.detailsModel.selectedEvents);
+  });
+
+  it('preserves details selection when selecting an event in the same frame as a track switch', async function() {
+    const parsedTrace =
+        await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    await flameChartView.updateComplete;
+
+    flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const mainChart = flameChartView.getMainFlameChart();
+    const groups = mainChart.timelineData()?.groups;
+    const mainTrack = groups?.find(group => group.name.startsWith('Main'));
+    const otherTrack = groups?.find(group => group !== mainTrack);
+    assert.isOk(mainTrack);
+    assert.isOk(otherTrack);
+
+    flameChartView.updateSelectedGroup(mainChart, otherTrack);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const evalScriptEvent = allThreadEntriesInTrace(parsedTrace).find(event => {
+      return event.name === Trace.Types.Events.Name.EVALUATE_SCRIPT && event.dur && event.dur > 2000;
+    });
+    assert.isOk(evalScriptEvent);
+
+    flameChartView.updateSelectedGroup(mainChart, mainTrack);
+    await flameChartView.setSelectionAndReveal(Timeline.TimelineSelection.selectionFromEvent(evalScriptEvent));
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.strictEqual(flameChartView.element.querySelector<HTMLElement>('.timeline-details-chip-title')?.innerText,
+                       'Evaluate script');
+  });
+
+  it('preserves details selection when selecting an event in the same frame as setModel', async function() {
+    const parsedTrace =
+        await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    await flameChartView.updateComplete;
+
+    const task = allThreadEntriesInTrace(parsedTrace).find(event => {
+      return Trace.Types.Events.isRunTask(event) && event.dur > 5_000;
+    });
+    assert.isOk(task);
+
+    flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.setSelectionAndReveal(Timeline.TimelineSelection.selectionFromEvent(task));
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.strictEqual(flameChartView.element.querySelector<HTMLElement>('.timeline-details-chip-title')?.innerText,
+                       'Task');
+  });
+
+  it('clears network chart dimensions when switching to a trace without network events', async function() {
+    const traceWithNetwork = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    const traceWithoutNetwork = await TraceLoader.traceEngine(this, 'slow-interaction-keydown.json.gz');
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderWidgetInVbox(flameChartView, {width: 800, height: 600});
+
+    TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(traceWithNetwork.data.Meta.traceBounds);
+    flameChartView.setModel({parsedTrace: traceWithNetwork, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.updateComplete;
+    await raf();
+    assert.isAbove(flameChartView.getNetworkFlameChart().offsetWidth, 0);
+    assert.isAbove(flameChartView.overlays().networkChartOffsetHeight(), 0);
+
+    TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(traceWithoutNetwork.data.Meta.traceBounds);
+    flameChartView.setModel({parsedTrace: traceWithoutNetwork, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.updateComplete;
+    await raf();
+    assert.strictEqual(flameChartView.overlays().networkChartOffsetHeight(), 0);
+    assert.strictEqual(flameChartView.getNetworkFlameChart().offsetWidth, 0);
+  });
+
+  it('clears network chart dimensions when resetting the model', async function() {
+    const traceWithNetwork = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderWidgetInVbox(flameChartView, {width: 800, height: 600});
+
+    TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(traceWithNetwork.data.Meta.traceBounds);
+    flameChartView.setModel({parsedTrace: traceWithNetwork, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.updateComplete;
+    await raf();
+    assert.isAbove(flameChartView.getNetworkFlameChart().offsetWidth, 0);
+    assert.isAbove(flameChartView.overlays().networkChartOffsetHeight(), 0);
+
+    flameChartView.setModel(null);
+    await flameChartView.updateComplete;
+    await raf();
+    assert.strictEqual(flameChartView.overlays().networkChartOffsetHeight(), 0);
+    assert.strictEqual(flameChartView.getNetworkFlameChart().offsetWidth, 0);
+  });
+
   it('updates showNetworkChart in the view input when the model changes', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
     const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(

@@ -243,11 +243,23 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     eventToRelatedInsightsMap: null,
     entityMapper: null,
   };
-  // eslint-disable-next-line @devtools/prefer-private-class-members -- Accessed in Chromium web_tests.
-  private get detailsView(): TimelineDetailsPane|undefined {
-    return this.contentElement
-        .querySelector<UI.Widget.WidgetElement<TimelineDetailsPane>>('devtools-widget.timeline-details')
-        ?.getWidget();
+  /**
+   * Accessed in Chromium web_tests.
+   * @internal
+   */
+  get detailsView(): TimelineDetailsPane|undefined {
+    let detailsWidget =
+        this.contentElement
+            .querySelector<UI.Widget.WidgetElement<TimelineDetailsPane>>('devtools-widget.timeline-details')
+            ?.getWidget();
+    if (!detailsWidget) {
+      void this.performUpdate();
+      detailsWidget =
+          this.contentElement
+              .querySelector<UI.Widget.WidgetElement<TimelineDetailsPane>>('devtools-widget.timeline-details')
+              ?.getWidget();
+    }
+    return detailsWidget;
   }
   readonly #onMainAddEntryLabelAnnotation: (event: Common.EventTarget.EventTargetEvent<{
     entryIndex: number,
@@ -339,7 +351,11 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
   #listenersAttached = false;
   #showMemoryGraph = true;
   #showNetworkChart = true;
+  #renderedShowNetworkChart = true;
   #isNetworkExpanded = false;
+  #renderedIsNetworkExpanded: boolean|null = null;
+  #renderedDetailsModel: TimelineDetailsModel|null = null;
+  #pendingDetailsSelection: TimelineSelection|null|undefined = undefined;
   #inert = false;
   readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
@@ -404,6 +420,9 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     });
     this.networkFlameChart.alwaysShowVerticalScroll();
     this.networkFlameChart.addEventListener(PerfUI.FlameChart.Events.LATEST_DRAW_DIMENSIONS, dimensions => {
+      if (!this.#showNetworkChart) {
+        return;
+      }
       this.#overlays.updateChartDimensions('network', dimensions.data.chart);
       this.#overlays.updateVisibleWindow(dimensions.data.traceWindow);
       this.#scheduleOverlaysUpdate();
@@ -457,7 +476,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       this.#inert = isVisible;
       // Flush synchronously so inert is toggled before focus shifts into the consent dialog
       // or back to EntryLabelOverlay when it closes.
-      this.performUpdate();
+      void this.performUpdate();
     });
 
     this.#overlays.addEventListener(Overlays.Overlays.EntryLabelMouseClick.eventName, event => {
@@ -1370,6 +1389,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.#networkDataProvider.reset();
     this.mainFlameChart.enableRuler(true);
     this.#showNetworkChart = false;
+    this.mainFlameChart.setTooltipYPixelAdjustment(0);
     this.requestUpdate();
     this.#overlays.reset();
     this.mainFlameChart.reset();
@@ -1404,6 +1424,8 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.mainFlameChart.enableRuler(!this.#showNetworkChart);
     if (this.#showNetworkChart) {
       this.resizeToPreferredHeights();
+    } else {
+      this.mainFlameChart.setTooltipYPixelAdjustment(0);
     }
     this.requestUpdate();
     this.#overlays.reset();
@@ -1427,6 +1449,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.setupWindowTimes();
     this.#updateSearchResults(false, false);
     this.#updateFlameCharts();
+    this.#updateDetailViews();
     this.resizeToPreferredHeights();
     this.setMarkers(this.#parsedTrace);
     this.dimThirdPartiesIfRequired();
@@ -1477,12 +1500,15 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       eventToRelatedInsightsMap: this.#eventToRelatedInsightsMap,
       entityMapper: this.#entityMapper,
     };
+    this.#pendingDetailsSelection = undefined;
     this.requestUpdate();
   }
 
   #updateFlameCharts(): void {
     this.mainFlameChart.scheduleUpdate();
-    this.networkFlameChart.scheduleUpdate();
+    if (this.#showNetworkChart) {
+      this.networkFlameChart.scheduleUpdate();
+    }
 
     this.#registerLoggableGroups();
   }
@@ -1606,7 +1632,8 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.#updateFlameCharts();
   }
 
-  override performUpdate(): void {
+  override async performUpdate(): Promise<void> {
+    const wasShowingNetworkChart = this.#renderedShowNetworkChart;
     this.#view({
       mainFlameChart: this.mainFlameChart,
       networkFlameChart: this.networkFlameChart,
@@ -1628,8 +1655,19 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       onTreeRowClicked: this.#onTreeRowClicked,
     },
                this.#viewOutput, this.contentElement);
+    this.#renderedShowNetworkChart = this.#showNetworkChart;
+    this.#renderedIsNetworkExpanded = this.#isNetworkExpanded;
+    this.#renderedDetailsModel = this.#detailsModel;
+    if (wasShowingNetworkChart && !this.#showNetworkChart) {
+      this.networkFlameChart.reset();
+    }
     if (this.#needsResizeToPreferredHeights) {
       this.resizeToPreferredHeights();
+    }
+    if (this.#pendingDetailsSelection !== undefined) {
+      const pendingSelection = this.#pendingDetailsSelection;
+      this.#pendingDetailsSelection = undefined;
+      await this.#viewOutput.setDetailsSelection?.(pendingSelection);
     }
   }
 
@@ -1716,7 +1754,12 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.#networkDataProvider.buildFlowForInitiator(networkIndex);
     this.networkFlameChart.setSelectedEntry(networkIndex);
 
-    await this.#viewOutput.setDetailsSelection?.(selection);
+    if (this.#renderedDetailsModel !== this.#detailsModel) {
+      this.#pendingDetailsSelection = selection;
+      this.requestUpdate();
+    } else {
+      await this.#viewOutput.setDetailsSelection?.(selection);
+    }
 
     // Create the entry selected overlay if the selection represents a trace event
     if (selectionIsEvent(selection)) {
@@ -1760,7 +1803,12 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
   // their entry with a new UI. Because of that, their entries can no longer be "selected" in the timings track,
   // so if clicked, we only open their details view.
   async openSelectionDetailsView(selection: TimelineSelection|null): Promise<void> {
-    await this.#viewOutput.setDetailsSelection?.(selection);
+    if (this.#renderedDetailsModel !== this.#detailsModel) {
+      this.#pendingDetailsSelection = selection;
+      this.requestUpdate();
+    } else {
+      await this.#viewOutput.setDetailsSelection?.(selection);
+    }
   }
 
   /**
@@ -1982,7 +2030,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       return;
     }
     const expanded = this.#networkDataProvider.isExpanded();
-    if (this.#isNetworkExpanded !== expanded) {
+    if (this.#isNetworkExpanded !== expanded || this.#renderedIsNetworkExpanded !== expanded) {
       this.#isNetworkExpanded = expanded;
       this.#needsResizeToPreferredHeights = true;
       this.requestUpdate();

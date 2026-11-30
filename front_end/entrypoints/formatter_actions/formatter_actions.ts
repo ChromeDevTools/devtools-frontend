@@ -79,3 +79,35 @@ export interface ScopeTreeNode {
   kind: ScopeKind;
   children: ScopeTreeNode[];
 }
+
+export interface TextRange {
+  startLine: number;
+  startColumn: number;
+  endLine: number;
+  endColumn: number;
+}
+
+export interface CSSProperty {
+  name: string;
+  nameRange: TextRange;
+  value: string;
+  valueRange: TextRange;
+  range: TextRange;
+  disabled?: boolean;
+}
+
+export interface CSSStyleRule {
+  selectorText: string;
+  styleRange: TextRange;
+  lineNumber: number;
+  columnNumber: number;
+  properties: CSSProperty[];
+}
+
+export interface CSSAtRule {
+  atRule: string;
+  lineNumber: number;
+  columnNumber: number;
+}
+
+export type CSSRule = CSSStyleRule|CSSAtRule;

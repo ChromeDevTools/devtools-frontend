@@ -6,10 +6,15 @@ import * as Platform from '../../core/platform/platform.js';
 import * as FormatterActions from '../../entrypoints/formatter_actions/formatter_actions.js';
 
 export {
+  type CSSAtRule,
+  type CSSProperty,
+  type CSSRule,
+  type CSSStyleRule,
   DefinitionKind,
   ScopeKind,
   type ScopeTreeNode,
   type ScopeVariableMapping,
+  type TextRange,
 } from '../../entrypoints/formatter_actions/formatter_actions.js';
 
 let formatterWorkerPoolInstance: FormatterWorkerPool|undefined;
@@ -158,13 +163,13 @@ export class FormatterWorkerPool {
         .then(result => result || null);
   }
 
-  parseCSS(content: string, callback: (arg0: boolean, arg1: CSSRule[]) => void): void {
+  parseCSS(content: string, callback: (arg0: boolean, arg1: FormatterActions.CSSRule[]) => void): void {
     this.runChunkedTask(FormatterActions.FormatterActions.PARSE_CSS, {content}, onDataChunk);
 
     // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     function onDataChunk(isLastChunk: boolean, data: any): void {
-      const rules = (data || [] as CSSRule[]);
+      const rules = (data || [] as FormatterActions.CSSRule[]);
       callback(isLastChunk, rules);
     }
   }
@@ -187,15 +192,6 @@ class Task {
   }
 }
 
-interface CSSProperty {
-  name: string;
-  nameRange: TextRange;
-  value: string;
-  valueRange: TextRange;
-  range: TextRange;
-  disabled?: boolean;
-}
-
 export function formatterWorkerPool(): FormatterWorkerPool {
   return FormatterWorkerPool.instance();
 }
@@ -205,27 +201,4 @@ export interface OutlineItem {
   column: number;
   title: string;
   subtitle?: string;
-}
-
-export interface CSSStyleRule {
-  selectorText: string;
-  styleRange: TextRange;
-  lineNumber: number;
-  columnNumber: number;
-  properties: CSSProperty[];
-}
-
-export interface CSSAtRule {
-  atRule: string;
-  lineNumber: number;
-  columnNumber: number;
-}
-
-export type CSSRule = CSSStyleRule|CSSAtRule;
-
-export interface TextRange {
-  startLine: number;
-  startColumn: number;
-  endLine: number;
-  endColumn: number;
 }

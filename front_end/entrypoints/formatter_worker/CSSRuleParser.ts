@@ -2,7 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {createTokenizer, type Chunk, type ChunkCallback} from './FormatterWorker.js';
+import type {CSSAtRule, CSSProperty, CSSRule, CSSStyleRule, TextRange} from '../formatter_actions/formatter_actions.js';
+
+import {type Chunk, type ChunkCallback, createTokenizer} from './FormatterWorker.js';
 
 export const CSSParserStates = {
   Initial: 'Initial',
@@ -13,37 +15,19 @@ export const CSSParserStates = {
   AtRule: 'AtRule',
 };
 
-// TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Rule = any;
-
-interface Property {
-  name: string;
-  value: string;
-  range: Range;
-  nameRange: Range;
-  valueRange?: Range;
-}
-
-interface Range {
-  startLine: number;
-  startColumn: number;
-  endLine: number;
-  endColumn: number;
-}
-
 export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
   const chunkSize = 100000;  // characters per data chunk
   const lines = text.split('\n');
-  let rules: Rule[] = [];
+  let rules: CSSRule[] = [];
   let processedChunkCharacters = 0;
 
   let state: string = CSSParserStates.Initial;
-  let rule: Rule;
-  let property: Property;
+  let styleRule: CSSStyleRule;
+  let atRule: CSSAtRule;
+  let property: CSSProperty;
   const UndefTokenType = new Set();
 
-  let disabledRules: Rule[] = [];
+  let disabledRules: CSSRule[] = [];
 
   function disabledRulesCallback(chunk: Chunk): void {
     disabledRules = disabledRules.concat(chunk.chunk);
@@ -60,15 +44,16 @@ export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
     switch (state) {
       case CSSParserStates.Initial:
         if (tokenType.has('qualifier') || tokenType.has('builtin') || tokenType.has('tag')) {
-          rule = {
+          styleRule = {
             selectorText: tokenValue,
             lineNumber,
             columnNumber: column,
             properties: [],
+            styleRange: createRange(lineNumber, column),
           };
           state = CSSParserStates.Selector;
         } else if (tokenType.has('def')) {
-          rule = {
+          atRule = {
             atRule: tokenValue,
             lineNumber,
             columnNumber: column,
@@ -78,20 +63,20 @@ export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
         break;
       case CSSParserStates.Selector:
         if (tokenValue === '{' && tokenType === UndefTokenType) {
-          rule.selectorText = cssTrim(rule.selectorText);
-          rule.styleRange = createRange(lineNumber, newColumn);
+          styleRule.selectorText = cssTrim(styleRule.selectorText);
+          styleRule.styleRange = createRange(lineNumber, newColumn);
           state = CSSParserStates.Style;
         } else {
-          rule.selectorText += tokenValue;
+          styleRule.selectorText += tokenValue;
         }
         break;
       case CSSParserStates.AtRule:
         if ((tokenValue === ';' || tokenValue === '{') && tokenType === UndefTokenType) {
-          rule.atRule = cssTrim(rule.atRule);
-          rules.push(rule);
+          atRule.atRule = cssTrim(atRule.atRule);
+          rules.push(atRule);
           state = CSSParserStates.Initial;
         } else {
-          rule.atRule += tokenValue;
+          atRule.atRule += tokenValue;
         }
         break;
       case CSSParserStates.Style:
@@ -101,12 +86,13 @@ export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
             value: '',
             range: createRange(lineNumber, column),
             nameRange: createRange(lineNumber, column),
+            valueRange: createRange(lineNumber, column),
           };
           state = CSSParserStates.PropertyName;
         } else if (tokenValue === '}' && tokenType === UndefTokenType) {
-          rule.styleRange.endLine = lineNumber;
-          rule.styleRange.endColumn = column;
-          rules.push(rule);
+          styleRule.styleRange.endLine = lineNumber;
+          styleRule.styleRange.endColumn = column;
+          rules.push(styleRule);
           state = CSSParserStates.Initial;
         } else if (tokenType.has('comment')) {
           // The |processToken| is called per-line, so no token spans more than one line.
@@ -118,7 +104,8 @@ export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
           const fakeRule = 'a{\n' + uncommentedText + '}';
           disabledRules = [];
           parseCSS(fakeRule, disabledRulesCallback);
-          if (disabledRules.length === 1 && disabledRules[0].properties.length === 1) {
+          if (disabledRules.length === 1 && 'properties' in disabledRules[0] &&
+              disabledRules[0].properties.length === 1) {
             const disabledProperty = disabledRules[0].properties[0];
             disabledProperty.disabled = true;
             disabledProperty.range = createRange(lineNumber, column);
@@ -133,7 +120,7 @@ export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
             disabledProperty.valueRange.startColumn += columnOffset;
             disabledProperty.valueRange.endLine += lineOffset;
             disabledProperty.valueRange.endColumn += columnOffset;
-            rule.properties.push(disabledProperty);
+            styleRule.properties.push(disabledProperty);
           }
         }
         break;
@@ -151,19 +138,15 @@ export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
       case CSSParserStates.PropertyValue:
         if ((tokenValue === ';' || tokenValue === '}') && tokenType === UndefTokenType) {
           property.value = property.value;
-          // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-          // @ts-expect-error
           property.valueRange.endLine = lineNumber;
-          // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-          // @ts-expect-error
           property.valueRange.endColumn = column;
           property.range.endLine = lineNumber;
           property.range.endColumn = tokenValue === ';' ? newColumn : column;
-          rule.properties.push(property);
+          styleRule.properties.push(property);
           if (tokenValue === '}') {
-            rule.styleRange.endLine = lineNumber;
-            rule.styleRange.endColumn = column;
-            rules.push(rule);
+            styleRule.styleRange.endLine = lineNumber;
+            styleRule.styleRange.endColumn = column;
+            rules.push(styleRule);
             state = CSSParserStates.Initial;
           } else {
             state = CSSParserStates.Style;
@@ -191,7 +174,7 @@ export function parseCSS(text: string, chunkCallback: ChunkCallback): void {
   }
   chunkCallback({chunk: rules, isLastChunk: true});
 
-  function createRange(lineNumber: number, columnNumber: number): Range {
+  function createRange(lineNumber: number, columnNumber: number): TextRange {
     return {startLine: lineNumber, startColumn: columnNumber, endLine: lineNumber, endColumn: columnNumber};
   }
 }

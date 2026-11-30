@@ -8,7 +8,7 @@ import * as Root from '../../core/root/root.js';
 // is not used.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars, @devtools/es-modules-import
 import type * as CodeMirrorModule from '../../third_party/codemirror/codemirror-legacy.js';
-import {type FormatResult, FormattableMediaTypes} from '../formatter_actions/formatter_actions.js';
+import {type CSSRule, type FormatResult, FormattableMediaTypes} from '../formatter_actions/formatter_actions.js';
 
 import {CSSFormatter} from './CSSFormatter.js';
 import {FormattedContentBuilder} from './FormattedContentBuilder.js';
@@ -19,7 +19,7 @@ import {JSONFormatter} from './JSONFormatter.js';
 import {substituteExpression} from './Substitute.js';
 
 export interface Chunk {
-  chunk: unknown[];
+  chunk: CSSRule[];
   isLastChunk: boolean;
 }
 

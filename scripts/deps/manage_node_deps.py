@@ -399,23 +399,39 @@ def filter_node_modules(exclude_file=None, node_modules=None, staging=None):
     return False
 
 
-# A node_modules/ path, optionally preceded by one path segment so that
-# references to *other* node_modules directories (for example
-# extensions/cxx_debugging/e2e/node_modules) can be told apart from `..`
-# relative references to ours.
+# A node_modules/ path, optionally preceded by a GN root-relative prefix
+# (`//.../`) or relative path segments (`../../`, `extensions/e2e/`, ...) so
+# that references to *other* node_modules directories can be distinguished from
+# references to our node_modules/.
 REFERENCE_PATTERN = re.compile(
-    r'(?P<prefix>[\w.\-]+/)?node_modules/(?P<reference>[A-Za-z0-9@._\-/]+)')
+    r'(?P<prefix>(?://(?:[\w.\-]+/)*|(?:[\w.\-]+/)+))?'
+    r'node_modules/(?P<reference>[A-Za-z0-9@._\-/]+)')
 REFERENCE_FILE_SUFFIXES = ('.gn', '.gni', '.py')
 REFERENCE_SKIP_FILE_SUFFIXES = ('_unittest.py', '_test.py')
 REFERENCE_SKIP_DIRS = frozenset(
     ['.git', 'node_modules', 'out', 'third_party', '__pycache__'])
 
 
+def _reference_matches_root(prefix, dirpath, root_abs):
+    """Returns True if the prefix before `node_modules/` points at root_abs."""
+    if not prefix:
+        return True
+    if prefix.startswith('//'):
+        return not prefix[2:].rstrip('/')
+    stripped = prefix.rstrip('/')
+    if all(part in ('.', '..') for part in stripped.split('/')):
+        return path.normpath(path.join(dirpath, stripped)) == root_abs
+    return False
+
+
 def referenced_node_module_paths(root=None):
     """Collects node_modules/ paths mentioned in GN and Python build files."""
     root = root or devtools_paths.devtools_root_path()
     references = set()
-    for dirpath, dirnames, filenames in os.walk(root):
+    if not path.isdir(root):
+        return references
+    root_abs = path.abspath(root)
+    for dirpath, dirnames, filenames in os.walk(root_abs):
         dirnames[:] = sorted(d for d in dirnames
                              if d not in REFERENCE_SKIP_DIRS)
         for filename in filenames:
@@ -430,8 +446,8 @@ def referenced_node_module_paths(root=None):
             except OSError:
                 continue
             for match in REFERENCE_PATTERN.finditer(content):
-                prefix = (match.group('prefix') or '').rstrip('/')
-                if prefix not in ('', '.', '..'):
+                prefix = match.group('prefix') or ''
+                if not _reference_matches_root(prefix, dirpath, root_abs):
                     continue  # Some other node_modules directory.
                 reference = match.group('reference').rstrip('/')
                 # Skip globs and fragments like `node_modules/${name}`.

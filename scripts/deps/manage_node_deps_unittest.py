@@ -512,6 +512,10 @@ class ReferencesTest(unittest.TestCase):
         # Another project's node_modules directory, not ours.
         write(self.root, 'extensions/e2e/runner.py',
               "x = 'extensions/e2e/node_modules/nested/index.js'\n")
+        write(
+            self.root, 'extensions/e2e/BUILD.gn',
+            'inputs = ["//extensions/e2e/node_modules/nested/gn.js", '
+            '"../node_modules/wrong-depth/x.js"]\n')
         # Not scanned: wrong suffix, test fixtures, or skipped directories.
         write(self.root, 'front_end/a.ts', "import 'node_modules/ignored/x';")
         write(self.root, 'scripts/x_unittest.py', "'node_modules/fixture/y'")
@@ -524,6 +528,9 @@ class ReferencesTest(unittest.TestCase):
             '@types/node/index.d.ts', 'typescript/lib/tsc.js',
             'svgo/package.json'
         })
+        rel_root = os.path.relpath(self.root)
+        self.assertEqual(
+            manage_node_deps.referenced_node_module_paths(rel_root), refs)
 
     def test_verify_references(self):
         write(self.node_modules, '@types/node/index.d.ts')

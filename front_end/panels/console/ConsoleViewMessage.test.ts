@@ -2913,5 +2913,162 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       assert.exists(preventedText);
       assert.strictEqual(preventedText.textContent, 'console.clear() was prevented due to \'Keep log\'');
     });
+
+    it('derives the stack-trace wrapper aria-label from rendered .source-code text', () => {
+      const targetManager = SDK.TargetManager.TargetManager.instance();
+      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
+      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
+      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
+      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
+        forceNew: true,
+        resourceMapping,
+        targetManager,
+        ignoreListManager,
+        workspace,
+      });
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const stackTrace = createStackTrace(['SCRIPT_ID::fn::http://example.com/a.js::1::1']);
+
+      // Format string + multi-argument error.
+      const formatRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          '%s %s',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+            stackTrace,
+            parameters: ['%s %s', 'a', 'b'],
+          },
+      );
+      const formatEl = createConsoleViewMessageWithStubDeps(formatRaw).message.toMessageElement();
+      const formatWrapper = formatEl.querySelector<HTMLElement>('.console-message-stack-trace-wrapper');
+      assert.exists(formatWrapper);
+      assert.strictEqual(formatWrapper.getAttribute('aria-label'),
+                         `${formatWrapper.querySelector('.source-code')?.textContent} Stack table collapsed`);
+      assert.include(formatWrapper.getAttribute('aria-label') ?? '', 'a b Stack table collapsed');
+
+      // Expanding updates the aria-label state.
+      formatWrapper.querySelector<HTMLElement>(':scope > div')?.click();
+      assert.strictEqual(formatWrapper.getAttribute('aria-label'),
+                         `${formatWrapper.querySelector('.source-code')?.textContent} Stack table expanded`);
+
+      // Assertion prefix.
+      const assertRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          'boom',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Assert,
+            stackTrace,
+            parameters: ['boom'],
+          },
+      );
+      const assertEl = createConsoleViewMessageWithStubDeps(assertRaw).message.toMessageElement();
+      const assertWrapper = assertEl.querySelector<HTMLElement>('.console-message-stack-trace-wrapper');
+      assert.exists(assertWrapper);
+      assert.include(assertWrapper.getAttribute('aria-label') ?? '', 'Assertion failed: boom Stack table collapsed');
+
+      // console.trace() with undefined parameters.
+      const traceRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          '',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Trace,
+            stackTrace,
+          },
+      );
+      const traceEl = createConsoleViewMessageWithStubDeps(traceRaw).message.toMessageElement();
+      const traceWrapper = traceEl.querySelector<HTMLElement>('.console-message-stack-trace-wrapper');
+      assert.exists(traceWrapper);
+      assert.include(traceWrapper.getAttribute('aria-label') ?? '', 'console.trace Stack table expanded');
+    });
+
+    it('omits stack trace toggle attributes and icon when there is no stack trace', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'plain log',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            parameters: ['plain log'],
+          },
+      );
+      const el = createConsoleViewMessageWithStubDeps(rawMessage).message.toMessageElement();
+      const wrapper = el.querySelector<HTMLElement>('.console-message-stack-trace-wrapper');
+      assert.exists(wrapper);
+      assert.isNull(wrapper.getAttribute('aria-label'));
+      const toggle = wrapper.querySelector<HTMLElement>(':scope > div');
+      assert.exists(toggle);
+      assert.isNull(toggle.getAttribute('aria-expanded'));
+      assert.isNull(toggle.getAttribute('tabindex'));
+      assert.isNull(wrapper.querySelector('.console-message-expand-icon'));
+    });
+
+    it('does not toggle or consume clicks while editing or when text is selected', () => {
+      const targetManager = SDK.TargetManager.TargetManager.instance();
+      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
+      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
+      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
+      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
+        forceNew: true,
+        resourceMapping,
+        targetManager,
+        ignoreListManager,
+        workspace,
+      });
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const stackTrace = createStackTrace(['SCRIPT_ID::foo::https://example.com/a.js::1::1']);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          'boom',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+            stackTrace,
+            parameters: ['boom'],
+          },
+      );
+      const el = createConsoleViewMessageWithStubDeps(rawMessage).message.toMessageElement();
+      const wrapper = el.querySelector<HTMLElement>('.console-message-stack-trace-wrapper');
+      assert.exists(wrapper);
+      const toggle = wrapper.querySelector<HTMLElement>(':scope > div');
+      assert.exists(toggle);
+      assert.strictEqual(toggle.getAttribute('aria-expanded'), 'false');
+
+      const parentClick = sinon.spy();
+      el.addEventListener('click', parentClick);
+
+      UI.UIUtils.markBeingEdited(el, true);
+      try {
+        toggle.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+        assert.strictEqual(toggle.getAttribute('aria-expanded'), 'false');
+        sinon.assert.calledOnce(parentClick);
+      } finally {
+        UI.UIUtils.markBeingEdited(el, false);
+      }
+
+      parentClick.resetHistory();
+      const hasSelectionStub = sinon.stub(wrapper, 'hasSelection').returns(true);
+      toggle.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+      assert.strictEqual(toggle.getAttribute('aria-expanded'), 'false');
+      sinon.assert.calledOnce(parentClick);
+      hasSelectionStub.restore();
+
+      parentClick.resetHistory();
+      toggle.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+      assert.strictEqual(toggle.getAttribute('aria-expanded'), 'true');
+      sinon.assert.notCalled(parentClick);
+    });
   });
 });

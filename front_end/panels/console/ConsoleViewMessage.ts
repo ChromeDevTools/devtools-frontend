@@ -791,6 +791,67 @@ export class ConsoleAccessorParam extends UI.Widget.Widget {
   }
 }
 
+type ResolvedStackTrace = Awaited<
+    ReturnType<Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding['createStackTraceFromProtocolRuntime']>>;
+
+const CONSTRAINED_STACK_TRACE_OPTIONS: Components.JSPresentationUtils.Options = {
+  widthConstrained: true,
+};
+
+interface StackTraceToggleViewInput {
+  messageBody: LitTemplate;
+  /** Whether the message has a stack trace that the user can expand. */
+  hasStackTrace: boolean;
+  /** The stack trace resolved against source maps, once it is. */
+  stackTrace: ResolvedStackTrace|null;
+  expanded: boolean;
+  stackTableState: string;
+  onToggle: () => boolean;
+  onPreviewCreated: (preview: Components.JSPresentationUtils.StackTracePreviewContent) => void;
+}
+
+type StackTraceToggleView = (input: StackTraceToggleViewInput, output: undefined, target: HTMLElement) => void;
+
+function syncStackTraceAriaLabel(root: HTMLElement, hasStackTrace: boolean, stackTableState: string): void {
+  const wrapper = root.querySelector<HTMLElement>(':scope > .console-message-stack-trace-wrapper');
+  if (!wrapper) {
+    return;
+  }
+  if (!hasStackTrace) {
+    wrapper.removeAttribute('aria-label');
+    return;
+  }
+  const messageText = wrapper.querySelector('.source-code')?.textContent ?? '';
+  UI.ARIAUtils.setLabel(wrapper, messageText ? `${messageText} ${stackTableState}` : stackTableState);
+}
+
+export const STACK_TRACE_TOGGLE_VIEW: StackTraceToggleView = (input, _output, target) => {
+  // clang-format off
+  render(html`<div class="console-message-stack-trace-wrapper">
+    <div
+      aria-expanded=${ifDefined(input.hasStackTrace ? input.expanded : undefined)}
+      tabindex=${ifDefined(input.hasStackTrace ? -1 : undefined)}
+      @click=${input.hasStackTrace ? (event: Event) => {
+        if (input.onToggle()) {
+          event.consume();
+        }
+      } : nothing}>${input.hasStackTrace ? html`<devtools-icon
+        class="console-message-expand-icon"
+        name=${input.expanded ? 'triangle-down' : 'triangle-right'}></devtools-icon>` : nothing}${input.messageBody}</div>
+    <div class=${ifDefined(input.expanded ? undefined : 'hidden-stack-trace')} role="group"><devtools-widget
+      data-console-selectable=${SelectableKind.LINKS}
+      ${input.stackTrace
+        ? widget(Components.JSPresentationUtils.StackTracePreviewContent, {
+            options: CONSTRAINED_STACK_TRACE_OPTIONS,
+            stackTrace: input.stackTrace,
+          })
+        : widget(Components.JSPresentationUtils.StackTracePreviewContent, {options: CONSTRAINED_STACK_TRACE_OPTIONS})}
+      ${widgetRef(Components.JSPresentationUtils.StackTracePreviewContent, input.onPreviewCreated)}></devtools-widget></div>
+  </div>`, target);
+  // clang-format on
+  syncStackTraceAriaLabel(target, input.hasStackTrace, input.stackTableState);
+};
+
 export class ConsoleViewMessage implements ConsoleViewportElement {
   protected message: SDK.ConsoleModel.ConsoleMessage;
   private readonly linkifier: Components.Linkifier.Linkifier;
@@ -803,8 +864,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   readonly #objectFunctionTitlePromises = new WeakMap<SDK.RemoteObject.RemoteObject, Promise<LitTemplate>>();
   readonly #functionParameterPromises =
       new WeakMap<SDK.RemoteObject.RemoteObject, Map<boolean, Promise<LitTemplate>>>();
-  // Stack trace previews are also root widgets and follow the message visibility.
-  private readonly stackTracePreviews: Components.JSPresentationUtils.StackTracePreviewContent[] = [];
   private readonly messageResized:
       (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void;
   // The wrapper that contains consoleRowWrapper and other elements in a column.
@@ -836,6 +895,10 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   #adjacentUserCommandResult = false;
   #teaser: ConsoleInsightTeaser|undefined = undefined;
   #anchorLinkElement: HTMLElement|null|undefined = undefined;
+  #stackTraceToggle: HTMLElement|null = null;
+  #messageBody: LitTemplate = nothing;
+  #resolvedStackTrace: ResolvedStackTrace|null = null;
+  #stackTracePreview: Components.JSPresentationUtils.StackTracePreviewContent|null = null;
 
   /** Formatting Error#stack is asynchronous. Allow tests to wait for the result */
   #formatErrorStackPromiseForTest = Promise.resolve();
@@ -901,9 +964,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     for (const nodeParam of this.#nodeParams()) {
       nodeParam.visible = true;
     }
-    for (const stackTracePreview of this.stackTracePreviews) {
-      stackTracePreview.wasShown();
-    }
+    this.#stackTracePreview?.wasShown();
     if (this.elementInternal && this.#teaser) {
       this.#teaser.show(this.elementInternal, this.consoleRowWrapper);
     }
@@ -923,9 +984,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     for (const nodeParam of this.#nodeParams()) {
       nodeParam.visible = false;
     }
-    for (const stackTracePreview of this.stackTracePreviews) {
-      stackTracePreview.willHide();
-    }
+    this.#stackTracePreview?.willHide();
     if (this.#teaser) {
       const {okToRemove} = this.#teaser.abortTeaserGeneration();
       this.#teaser.detach();
@@ -1148,10 +1207,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     return anchorLink;
   }
 
-  private buildMessageWithStackTrace(runtimeModel: SDK.RuntimeModel.RuntimeModel): HTMLElement {
-    const icon = createIcon('triangle-right', 'console-message-expand-icon');
-    const {stackTraceElement, contentElement, messageElement, clickableElement, toggleElement} =
-        this.buildMessageHelper(runtimeModel.target(), this.message.stackTrace, icon);
+  #setUpStackTrace(runtimeModel: SDK.RuntimeModel.RuntimeModel, toggleElement: HTMLElement): void {
     // We debounce the trace expansion metric in case this was accidental.
     const DEBOUNCE_MS = 300;
     let debounce: number|undefined;
@@ -1163,96 +1219,72 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       } else {
         clearTimeout(debounce);
       }
-      icon.name = expand ? 'triangle-down' : 'triangle-right';
-      stackTraceElement.classList.toggle('hidden-stack-trace', !expand);
-      const stackTableState =
-          expand ? i18nString(UIStrings.stackMessageExpanded) : i18nString(UIStrings.stackMessageCollapsed);
-      UI.ARIAUtils.setLabel(contentElement, `${messageElement.textContent} ${stackTableState}`);
-      UI.ARIAUtils.LiveAnnouncer.alert(stackTableState);
-      UI.ARIAUtils.setExpanded(clickableElement, expand);
       this.traceExpanded = expand;
+      this.#renderStackTraceToggle();
+      UI.ARIAUtils.LiveAnnouncer.alert(expand ? i18nString(UIStrings.stackMessageExpanded) :
+                                                i18nString(UIStrings.stackMessageCollapsed));
     };
-
-    const toggleStackTrace = (event: Event): void => {
-      if (UI.UIUtils.isEditing() || contentElement.hasSelection()) {
-        return;
-      }
-      this.expandTrace?.(stackTraceElement.classList.contains('hidden-stack-trace'));
-      event.consume();
-    };
-
-    clickableElement.addEventListener('click', toggleStackTrace, false);
-    if (this.message.type === Protocol.Runtime.ConsoleAPICalledEventType.Trace &&
-        Common.Settings.Settings.instance()
-            .resolve(Settings.ConsoleSettings.consoleTraceExpandSettingDescriptor)
-            .get()) {
-      this.expandTrace(true);
-    }
 
     this.hasStackTrace = true;
 
     // @ts-expect-error
     toggleElement._expandStackTraceForTest = this.expandTrace.bind(this, true);
-    return toggleElement;
-  }
 
-  private buildMessageWithIgnoreLinks(): HTMLElement {
-    const {toggleElement} = this.buildMessageHelper(null, undefined, null);
-    return toggleElement;
-  }
-
-  private buildMessageHelper(
-      target: SDK.Target.Target|null, stackTrace: Protocol.Runtime.StackTrace|undefined, icon: Icon|null): {
-    stackTraceElement: HTMLElement,
-    contentElement: HTMLElement,
-    messageElement: HTMLElement,
-    clickableElement: HTMLElement,
-    toggleElement: HTMLElement,
-  } {
-    const toggleElement = document.createElement('div');
-    toggleElement.classList.add('console-message-stack-trace-toggle');
-    const contentElement = toggleElement.createChild('div', 'console-message-stack-trace-wrapper');
-
-    const clickableElement = contentElement.createChild('div');
-    UI.ARIAUtils.setExpanded(clickableElement, false);
+    const stackTrace = this.message.stackTrace;
     if (stackTrace) {
-      // Intercept focus to avoid highlight on click.
-      clickableElement.tabIndex = -1;
-    }
-    render(html`${icon ?? nothing}${this.buildMessage()}`, clickableElement);
-    const messageElement = clickableElement.querySelector<HTMLElement>('.source-code') ?? clickableElement;
-    this.anchorElement = clickableElement.querySelector<HTMLElement>('.console-message-anchor');
-    const stackTraceElement = contentElement.createChild('div', 'hidden-stack-trace');
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const stackTraceTarget = target ?? targetManager.primaryPageTarget() ?? targetManager.rootTarget();
-    const stackTracePreview = new Components.JSPresentationUtils.StackTracePreviewContent();
-    stackTracePreview.options = {widthConstrained: true};
-    if (stackTraceTarget && stackTrace) {
       const stackTracePromise = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
-                                    .createStackTraceFromProtocolRuntime(stackTrace, stackTraceTarget)
-                                    .then(stackTrace => {
-                                      stackTracePreview.stackTrace = stackTrace;
-                                      return stackTracePreview.updateComplete;
+                                    .createStackTraceFromProtocolRuntime(stackTrace, runtimeModel.target())
+                                    .then(resolved => {
+                                      this.#resolvedStackTrace = resolved;
+                                      this.#renderStackTraceToggle();
+                                      return this.#stackTracePreview?.updateComplete;
                                     });
       this.#formatErrorStackPromiseForTest =
           Promise.all([this.#formatErrorStackPromiseForTest, stackTracePromise]).then(() => {});
     }
-    stackTracePreview.element.setAttribute(SELECTABLE_ATTRIBUTE, SelectableKind.LINKS);
-    stackTracePreview.markAsRoot();
-    stackTracePreview.show(stackTraceElement);
+  }
+
+  readonly #onToggleStackTrace = (): boolean => {
+    const wrapper = this.#stackTraceToggle?.querySelector('.console-message-stack-trace-wrapper');
+    if (UI.UIUtils.isEditing() || wrapper?.hasSelection()) {
+      return false;
+    }
+    this.expandTrace?.(!this.traceExpanded);
+    return true;
+  };
+
+  readonly #onStackTracePreviewCreated = (preview: Components.JSPresentationUtils.StackTracePreviewContent): void => {
+    if (this.#stackTracePreview === preview) {
+      return;
+    }
+    this.#stackTracePreview = preview;
     // The stack trace preview is a root widget, so it does not learn about the
     // message visibility from the widget hierarchy. Follow the message instead
     // (see wasShown/willHide) so that the preview does not stay alive through
     // the global listeners it registers while showing.
-    this.stackTracePreviews.push(stackTracePreview);
     if (!this.isVisibleInternal) {
-      stackTracePreview.willHide();
+      preview.willHide();
     }
-    UI.ARIAUtils.setLabel(
-        contentElement, `${messageElement.textContent} ${i18nString(UIStrings.stackMessageCollapsed)}`);
-    UI.ARIAUtils.markAsGroup(stackTraceElement);
+  };
 
-    return {stackTraceElement, contentElement, messageElement, clickableElement, toggleElement};
+  #renderStackTraceToggle(): void {
+    const toggleElement = this.#stackTraceToggle;
+    if (!toggleElement) {
+      return;
+    }
+    const stackTableState =
+        this.traceExpanded ? i18nString(UIStrings.stackMessageExpanded) : i18nString(UIStrings.stackMessageCollapsed);
+    STACK_TRACE_TOGGLE_VIEW({
+      messageBody: this.#messageBody,
+      hasStackTrace: this.hasStackTrace,
+      stackTrace: this.#resolvedStackTrace,
+      expanded: this.traceExpanded,
+      stackTableState,
+      onToggle: this.#onToggleStackTrace,
+      onPreviewCreated: this.#onStackTracePreviewCreated,
+    },
+                            undefined, toggleElement);
+    this.anchorElement = toggleElement.querySelector<HTMLElement>('.console-message-anchor');
   }
 
   private format(rawParameters: Array<string|SDK.RemoteObject.RemoteObject|Protocol.Runtime.RemoteObject|undefined>):
@@ -1883,19 +1915,26 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     this.contentElementInternal = contentElement;
 
     const runtimeModel = this.message.runtimeModel();
-    let formattedMessage;
     const shouldIncludeTrace = Boolean(this.message.stackTrace) &&
         (this.message.source === Protocol.Log.LogEntrySource.Network ||
          this.message.source === Protocol.Log.LogEntrySource.Violation ||
          this.message.level === Protocol.Log.LogEntryLevel.Error ||
          this.message.level === Protocol.Log.LogEntryLevel.Warning ||
          this.message.type === Protocol.Runtime.ConsoleAPICalledEventType.Trace);
+    const toggleElement = contentElement.createChild('div', 'console-message-stack-trace-toggle');
+    this.#stackTraceToggle = toggleElement;
     if (runtimeModel && shouldIncludeTrace) {
-      formattedMessage = this.buildMessageWithStackTrace(runtimeModel);
-    } else {
-      formattedMessage = this.buildMessageWithIgnoreLinks();
+      this.#setUpStackTrace(runtimeModel, toggleElement);
     }
-    contentElement.appendChild(formattedMessage);
+    // Built once: toggling the stack trace re-renders the toggle, not the message.
+    this.#messageBody = this.buildMessage();
+    this.#renderStackTraceToggle();
+    if (this.hasStackTrace && this.message.type === Protocol.Runtime.ConsoleAPICalledEventType.Trace &&
+        Common.Settings.Settings.instance()
+            .resolve(Settings.ConsoleSettings.consoleTraceExpandSettingDescriptor)
+            .get()) {
+      this.expandTrace?.(true);
+    }
 
     this.updateTimestamp();
     return this.contentElementInternal;

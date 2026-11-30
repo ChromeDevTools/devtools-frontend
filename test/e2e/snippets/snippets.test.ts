@@ -133,7 +133,7 @@ async function waitForConsoleMessages(devToolsPage: DevToolsPage, expectedCount:
         return {ready: false, reason: 'no console-message'};
       }
       const hasStackTrace = Boolean(msg.querySelector('.console-message-expand-icon'));
-      const stackTraceRoot = msg.querySelector('.hidden-stack-trace > div');
+      const stackTraceRoot = msg.querySelector('.hidden-stack-trace > devtools-widget');
       if (hasStackTrace && !stackTraceRoot?.shadowRoot?.querySelector('tbody')) {
         return {ready: false, reason: 'stack trace pending'};
       }

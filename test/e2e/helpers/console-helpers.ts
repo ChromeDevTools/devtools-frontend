@@ -225,7 +225,7 @@ export async function getStructuredConsoleMessages(devToolsPage: DevToolsPage): 
   await asyncScope.exec(() => devToolsPage.page.waitForFunction((selector: string) => {
     return Array.from(document.querySelectorAll(selector)).every(message => {
       // Messages with a stack trace need to wait for the stack trace to show up.
-      const stackTrace = message.querySelector('.hidden-stack-trace > div');
+      const stackTrace = message.querySelector('.hidden-stack-trace devtools-widget[data-console-selectable]');
       if (stackTrace) {
         return Boolean(stackTrace.shadowRoot?.querySelector('tbody'));
       }
@@ -240,7 +240,7 @@ export async function getStructuredConsoleMessages(devToolsPage: DevToolsPage): 
       const source = wrapper.querySelector('.devtools-link')?.textContent;
       const consoleMessage = wrapper.querySelector('.console-message');
       const repeatCount = wrapper.querySelector('.console-message-repeat-count');
-      const stackPreviewRoot = wrapper.querySelector('.hidden-stack-trace > div');
+      const stackPreviewRoot = wrapper.querySelector('.hidden-stack-trace devtools-widget[data-console-selectable]');
       const stackPreview = stackPreviewRoot?.shadowRoot?.querySelectorAll('tbody') ?? null;
       return {
         message,

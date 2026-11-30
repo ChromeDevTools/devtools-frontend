@@ -1,7 +1,7 @@
 Name: Dependencies sourced from the upstream `chromium` repository
 URL: Internal
 Version: N/A
-Revision: 79e7764b43092e46f76c86433e617d2e2ac485ce
+Revision: ba4dee055a41bc524203fe56ca5f3ed46bd34e3b
 Update Mechanism: Manual (https://crbug.com/428069060)
 License: BSD-3-Clause
 License File: LICENSE

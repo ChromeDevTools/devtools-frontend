@@ -701,6 +701,67 @@ export default defineConfig([
     files: ['front_end/core/**/*.ts', 'front_end/models/**/*.ts'],
     rules: {
       '@devtools/no-instance-of-migrated-singletons': 'error',
+      // Foundation modules (core/ and models/) must never depend on the UI
+      // layers. See .agents/rules/models-and-core/core-gn-build-and-module-layering.md.
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/ui/**', '**/panels/**'],
+              message:
+                  'Foundation modules (front_end/core/ and front_end/models/) must not import from front_end/ui/ or front_end/panels/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'Front-end core and models runtime neutrality',
+    // Foundation modules also run in Node.js and workers (trace analysis, MCP
+    // servers), where `window`, `document` and `navigator.userAgent` do not exist.
+    // See .agents/rules/models-and-core/core-runtime-neutrality-and-platform-utils.md.
+    files: ['front_end/core/**/*.ts', 'front_end/models/**/*.ts'],
+    ignores: [
+      'front_end/**/*.test.ts',
+      // API tests evaluate code in the inspected page.
+      'front_end/**/*.test.api.ts',
+      // Browser-specific host implementations and runtime detection.
+      'front_end/core/platform/HostRuntime.ts',
+      'front_end/core/platform/browser/**',
+      'front_end/core/host/InspectorFrontendHostStub.ts',
+      // Code that is serialized into, or runs inside, a page or extension frame.
+      'front_end/core/sdk/PageFunctions.ts',
+      'front_end/models/extensions/ExtensionAPI.ts',
+      'front_end/models/live-metrics/web-vitals-injected/**',
+      // Burndown list of legacy files that still access browser globals directly.
+      // Do NOT add files to this list; use Platform.HostRuntime or globalThis instead.
+      'front_end/core/sdk/RehydratingConnection.ts',
+      'front_end/models/ai-utils/BuiltInAi.ts',
+      'front_end/models/ai_assistance/DOMHelpers.ts',
+    ],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'window',
+          message: 'Foundation modules must be runtime neutral. Use `globalThis` or `Platform.HostRuntime` instead.',
+        },
+        {
+          name: 'document',
+          message:
+              'Foundation modules must be runtime neutral. Move DOM access to front_end/ui/ or front_end/panels/, or use `Platform.HostRuntime`.',
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'navigator',
+          property: 'userAgent',
+          message: 'Use `Platform.HostRuntime.HOST_RUNTIME.getUserAgent()` instead.',
+        },
+      ],
     },
   },
   {

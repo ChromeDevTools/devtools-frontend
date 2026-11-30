@@ -532,7 +532,7 @@ HeapProfilerTestRunner.clickRowAndGetRetainers = function(row, callback) {
   const event = {target: row.element()};
 
   this.currentGrid().mouseDownInDataTable(event);
-  const rootNode = HeapProfilerTestRunner.currentProfileView().retainmentDataGrid.rootNode();
+  const rootNode = HeapProfilerTestRunner.currentRetainmentGrid().rootNode();
   rootNode.once(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode.Events.PopulateComplete)
       .then(() => callback(rootNode));
 };
@@ -697,7 +697,7 @@ HeapProfilerTestRunner.takeSnapshotPromise = function() {
       const profile = profiles[0];
       Profiler.HeapProfilerPanel.HeapProfilerPanel.instance().showProfile(profile);
 
-      const dataGrid = HeapProfilerTestRunner.currentProfileView().dataGrid;
+      const dataGrid = HeapProfilerTestRunner.currentGrid();
       dataGrid.addEventListener(
           Profiler.HeapSnapshotDataGrids.HeapSnapshotSortableDataGridEvents.SortingComplete, sortingComplete, null);
 
@@ -718,15 +718,38 @@ HeapProfilerTestRunner.currentProfileView = function() {
   return Profiler.HeapProfilerPanel.HeapProfilerPanel.instance().visibleView;
 };
 
+function dataGridFromContainer(container) {
+  const gridElement = container?.querySelector('.data-grid');
+  const widgetElement = gridElement?.parentElement;
+  return widgetElement ? UI.Widget.Widget.get(widgetElement)?.dataGrid ?? null : null;
+}
+
+HeapProfilerTestRunner.gridForProfileView = function(view) {
+  if (!view) {
+    return null;
+  }
+  view.performUpdate();
+  return dataGridFromContainer(view.contentElement.querySelector('devtools-split-view:not([hidden]) > [slot="main"]'));
+};
+
+HeapProfilerTestRunner.currentRetainmentGrid = function() {
+  const view = this.currentProfileView();
+  if (!view) {
+    return null;
+  }
+  view.performUpdate();
+  return dataGridFromContainer(view.contentElement.querySelector('.retaining-paths-view'));
+};
+
 HeapProfilerTestRunner.currentGrid = function() {
-  return this.currentProfileView().dataGrid;
+  return this.gridForProfileView(this.currentProfileView());
 };
 
 HeapProfilerTestRunner.snapshotViewShown = function() {
   if (HeapProfilerTestRunner.takeAndOpenSnapshotCallback) {
     const callback = HeapProfilerTestRunner.takeAndOpenSnapshotCallback;
     HeapProfilerTestRunner.takeAndOpenSnapshotCallback = null;
-    const dataGrid = this.dataGrid;
+    const dataGrid = HeapProfilerTestRunner.gridForProfileView(this);
 
     function sortingComplete() {
       dataGrid.removeEventListener(

@@ -289,6 +289,7 @@ export async function changeViewViaDropdown(devToolsPage: DevToolsPage, newPersp
     throw new Error(`Could not find heap snapshot perspective option: ${newPerspective}`);
   }
   await dropdown.select(optionValue);
+  await devToolsPage.raf();
 }
 
 export async function changeAllocationSampleViewViaDropdown(devToolsPage: DevToolsPage,

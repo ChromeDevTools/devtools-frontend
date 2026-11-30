@@ -18,11 +18,13 @@ import * as Profiler from './profiler.js';
 describeWithEnvironment('HeapSnapshotView', () => {
   const {
     ALLOCATION_STACK_DEFAULT_VIEW,
+    DEFAULT_VIEW,
     HeapAllocationStackView,
     HeapProfileHeader,
     HeapSnapshotProfileType,
     HeapSnapshotStatisticsView,
     HeapSnapshotView,
+    PerspectiveType,
     STATISTICS_DEFAULT_VIEW,
     TrackingHeapSnapshotProfileType,
   } = Profiler.HeapSnapshotView;
@@ -64,19 +66,262 @@ describeWithEnvironment('HeapSnapshotView', () => {
     }
   });
 
-  it('stops listening to its heap timeline overview when its profile is removed', () => {
+  it('detaches its declarative heap timeline overview when its profile is removed', async () => {
     const profileType = new TrackingHeapSnapshotProfileType();
     const profile = new HeapProfileHeader(null, profileType, 'Snapshot 1');
     profileType.addProfile(profile);
     const view = createView(profile);
+    renderElementIntoDOM(view);
+    await UI.Widget.Widget.allUpdatesComplete;
 
-    const overview = view.trackingOverviewGrid;
-    assert.exists(overview);
-    assert.isTrue(overview.hasEventListeners(Profiler.HeapTimelineOverview.Events.IDS_RANGE_CHANGED));
+    const overviewElement = view.contentElement.querySelector('#heap-recording-view');
+    assert.instanceOf(overviewElement, UI.Widget.WidgetElement);
+    const overview = overviewElement.getWidget();
+    assert.instanceOf(overview, Profiler.HeapTimelineOverview.HeapTimelineOverview);
+    assert.isTrue(overview.isShowing());
+
+    const rangeSpy = sinon.spy(view, 'onIdsRangeChanged');
+    overview.dispatchEventToListeners(Profiler.HeapTimelineOverview.Events.IDS_RANGE_CHANGED,
+                                      {minId: 1, maxId: 5, size: 100});
+    sinon.assert.calledOnceWithExactly(rangeSpy, {minId: 1, maxId: 5, size: 100});
 
     profileType.removeProfile(profile);
 
-    assert.isFalse(overview.hasEventListeners(Profiler.HeapTimelineOverview.Events.IDS_RANGE_CHANGED));
+    assert.isFalse(overview.isShowing());
+  });
+
+  it('renders declarative split-view layout and updates visibility on perspective change', async () => {
+    const profileType = new HeapSnapshotProfileType();
+    const profile = new HeapProfileHeader(null, profileType, 'Snap');
+    const view = createView(profile);
+    renderElementIntoDOM(view);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.isTrue(view.contentElement.classList.contains('heap-snapshot-view'));
+    assert.exists(view.searchableView());
+    const statsElement = view.contentElement.querySelector('.heap-snapshot-statistics-view');
+    const splitElement = view.contentElement.querySelector('devtools-split-view');
+    assert.isNotNull(statsElement);
+    assert.isNotNull(splitElement);
+    assert.strictEqual(splitElement.getAttribute('resizer'), 'heap-snapshot-details-resizer');
+    assert.isTrue(statsElement.hasAttribute('hidden'));
+    assert.isFalse(splitElement.hasAttribute('hidden'));
+
+    const statsIdx = view.perspectives.findIndex(p => p.type === Profiler.HeapSnapshotView.PerspectiveType.STATISTICS);
+    view.changePerspective(statsIdx);
+    await view.updateComplete;
+    assert.isFalse(statsElement.hasAttribute('hidden'));
+    assert.isTrue(splitElement.hasAttribute('hidden'));
+    view.detach();
+    view.dispose();
+  });
+
+  describe('presenter', () => {
+    function createStubbedPresenter(
+        options: {
+          isHeapTimeline?: boolean,
+          hasAllocationStacks?: boolean,
+          output?: Profiler.HeapSnapshotView.ViewOutput,
+        } = {},
+    ) {
+      const profileType =
+          options.isHeapTimeline ? new TrackingHeapSnapshotProfileType() : new HeapSnapshotProfileType();
+      const profile = new HeapProfileHeader(null, profileType, 'Snapshot 1');
+      profileType.addProfile(profile);
+      const dataDisplayDelegate = {
+        showProfile: () => null,
+        showObject: () => {},
+        linkifyObject: () => Promise.resolve(null),
+      };
+      const registry = {
+        trackingHeapSnapshotProfileType:
+            options.isHeapTimeline ? profileType : {recordAllocationStacksSetting: () => ({get: () => false})},
+      } as Profiler.ProfileTypeRegistry.ProfileTypeRegistry;
+      if (options.isHeapTimeline) {
+        (profileType as Profiler.HeapSnapshotView.TrackingHeapSnapshotProfileType)
+            .recordAllocationStacksSetting()
+            .set(Boolean(options.hasAllocationStacks));
+      }
+      const view = createViewFunctionStub(HeapSnapshotView, options.output);
+      const presenter = new HeapSnapshotView(dataDisplayDelegate, profile, registry, view);
+      renderElementIntoDOM(presenter);
+      return {presenter, profile, profileType, view};
+    }
+
+    it('wires toolbar controls, overview range, aggregate summary, and retainers reset via ViewOutput closures',
+       async () => {
+         const connectToolbarControls = sinon.spy();
+         const resetRetainers = sinon.stub().resolves();
+         const setConstructorSelectionRange = sinon.spy();
+         const disposeGrids = sinon.spy();
+         const {presenter, view} = createStubbedPresenter({
+           output: {
+             connectToolbarControls,
+             resetRetainers,
+             setConstructorSelectionRange,
+             disposeGrids,
+           },
+         });
+         const input = await view.nextInput;
+
+         sinon.assert.calledWithExactly(connectToolbarControls, presenter.classNameFilter,
+                                        presenter.resetRetainersButton);
+
+         input.onIdsRangeChanged({minId: 10, maxId: 50, size: 256});
+         sinon.assert.calledOnceWithExactly(setConstructorSelectionRange, 10, 50);
+
+         input.onAggregatesReceived({count: 4, size: 2048});
+         assert.include(presenter.selectedSizeText.element.textContent, '4');
+
+         presenter.resetRetainersButton.dispatchEventToListeners(UI.Toolbar.ToolbarButton.Events.CLICK,
+                                                                 new Event('click'));
+         sinon.assert.calledOnce(resetRetainers);
+
+         presenter.detach();
+         presenter.dispose();
+         sinon.assert.calledOnce(disposeGrids);
+       });
+
+    it('routes node and allocation selection and stack loading via ViewOutput and ViewInput', async () => {
+      const setRetainersDataSource = sinon.stub().resolves();
+      const setAllocationNodeId = sinon.spy();
+      const activateAllocationPerspective = sinon.spy();
+      const refreshVisibleData = sinon.spy();
+      const updateWidths = sinon.spy();
+      const {presenter, view} = createStubbedPresenter({
+        isHeapTimeline: true,
+        hasAllocationStacks: true,
+        output: {
+          setRetainersDataSource,
+          setAllocationNodeId,
+          activateAllocationPerspective,
+          refreshVisibleData,
+          updateWidths,
+        },
+      });
+      const initialInput = await view.nextInput;
+      assert.isTrue(initialInput.isHeapTimeline);
+      assert.isTrue(initialInput.hasAllocationStacks);
+
+      const frames: HeapSnapshotModel.HeapSnapshotModel.AllocationStackFrame[] = [
+        {functionName: 'alloc', scriptName: 'app.js', scriptId: 1, line: 3, column: 2},
+      ];
+      const snapshot = sinon.createStubInstance(HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy);
+      snapshot.allocationStack.withArgs(7).resolves(frames);
+      const selectedNode = {
+        retainersDataSource: () => ({snapshot, snapshotNodeIndex: 7, snapshotNodeId: 99}),
+      } as unknown as Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode;
+
+      initialInput.onSelectNode(selectedNode);
+      sinon.assert.calledOnceWithExactly(setRetainersDataSource, {snapshot, snapshotNodeIndex: 7, snapshotNodeId: 99});
+      assert.deepEqual((await view.nextInput).allocationStackFrames, frames);
+
+      const allocationNode = {
+        allocationNodeId: () => 123,
+      } as unknown as Profiler.HeapSnapshotGridNodes.AllocationGridNode;
+      view.input.onSelectAllocationNode(allocationNode);
+      sinon.assert.calledOnceWithExactly(setAllocationNodeId, 123);
+      sinon.assert.calledWithExactly(setRetainersDataSource.secondCall, null);
+
+      const allocIdx = presenter.perspectives.findIndex(p => p.type === PerspectiveType.ALLOCATION);
+      presenter.changePerspective(allocIdx);
+      const allocInput = await view.nextInput;
+      assert.strictEqual(allocInput.perspectiveType, PerspectiveType.ALLOCATION);
+      sinon.assert.calledOnce(activateAllocationPerspective);
+      sinon.assert.calledOnceWithExactly(refreshVisibleData, PerspectiveType.ALLOCATION);
+      await presenter.updateComplete;
+      sinon.assert.calledOnceWithExactly(updateWidths, PerspectiveType.ALLOCATION);
+
+      presenter.detach();
+      presenter.dispose();
+    });
+  });
+
+  describe('view', () => {
+    function renderDefaultView(overrides: Partial<Profiler.HeapSnapshotView.ViewInput> = {},
+                               output: Profiler.HeapSnapshotView.ViewOutput = {},
+                               target = renderElementIntoDOM(new UI.Widget.VBox()).contentElement) {
+      const noop = () => {};
+      DEFAULT_VIEW({
+        heapProfilerModel: null,
+        dataDisplayDelegate: {showProfile: () => null, showObject: noop, linkifyObject: () => Promise.resolve(null)},
+        searchProvider: {
+          supportsCaseSensitiveSearch: () => true,
+          supportsWholeWordSearch: () => false,
+          supportsRegexSearch: () => false,
+          onSearchCanceled: noop,
+          performSearch: noop,
+          jumpToNextSearchResult: noop,
+          jumpToPreviousSearchResult: noop,
+        },
+        searchTarget: {},
+        isHeapTimeline: false,
+        hasAllocationStacks: false,
+        perspectiveType: PerspectiveType.SUMMARY,
+        overviewSamples: new Profiler.HeapTimelineOverview.Samples(),
+        overviewRunning: false,
+        allocationStackFrames: undefined,
+        statisticsTotal: 0,
+        statisticsRecords: [],
+        onSelectNode: noop,
+        onSelectAllocationNode: noop,
+        onInspectedObjectChanged: noop,
+        onAggregatesReceived: noop,
+        onIdsRangeChanged: noop,
+        onScroll: noop,
+        ...overrides,
+      },
+                   output, target);
+      return {output, target};
+    }
+
+    it('renders Summary perspective, populates narrow ViewOutput closures, and caches grids per target', async () => {
+      let registeredSearchable: UI.SearchableView.SearchResultsListener|null = null;
+      const {output, target} = renderDefaultView({
+        searchTarget: {
+          setSearchableView: view => {
+            registeredSearchable = view;
+          },
+        },
+      });
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isTrue(target.classList.contains('heap-snapshot-view'));
+      assert.isNotNull(registeredSearchable);
+      assert.isNotEmpty(Object.keys(output));
+      for (const value of Object.values(output)) {
+        assert.isFunction(value);
+      }
+      assert.isDefined(output.getNodeFilter?.(PerspectiveType.SUMMARY));
+      assert.isTrue(target.querySelector('.heap-snapshot-statistics-view')?.hasAttribute('hidden'));
+      assert.isFalse(target.querySelector('devtools-split-view')?.hasAttribute('hidden'));
+
+      const firstMainGrid = target.querySelector('[slot="main"] .data-grid');
+      assert.isNotNull(firstMainGrid);
+      renderDefaultView({}, output, target);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(target.querySelector('[slot="main"] .data-grid'), firstMainGrid);
+    });
+
+    it('renders Statistics perspective', async () => {
+      const {output, target} = renderDefaultView();
+      renderDefaultView({perspectiveType: PerspectiveType.STATISTICS, statisticsTotal: 1000}, output, target);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isUndefined(output.getNodeFilter?.(PerspectiveType.STATISTICS));
+      assert.isFalse(target.querySelector('.heap-snapshot-statistics-view')?.hasAttribute('hidden'));
+      assert.isTrue(target.querySelector('devtools-split-view')?.hasAttribute('hidden'));
+    });
+
+    it('renders timeline overview and allocation perspective when enabled', async () => {
+      const {output, target} = renderDefaultView(
+          {isHeapTimeline: true, hasAllocationStacks: true, perspectiveType: PerspectiveType.ALLOCATION});
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isDefined(output.getNodeFilter?.(PerspectiveType.ALLOCATION));
+      assert.isNotNull(target.querySelector('#heap-recording-view'));
+      assert.isNotNull(target.querySelector('devtools-split-view[resizer="heap-snapshot-allocation-resizer"]'));
+      assert.isNotNull(target.querySelector('devtools-tabbed-pane#heap-snapshot-details-resizer'));
+      assert.isNotNull(target.querySelector('#allocation-stack'));
+      output.disposeGrids?.();
+    });
   });
 
   it('renders STATISTICS_DEFAULT_VIEW with pie chart data', () => {

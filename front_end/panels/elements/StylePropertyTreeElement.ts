@@ -3084,6 +3084,14 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement impleme
       UI.Widget.Widget.get(existingDocWidget)?.detach(/* overrideHideOnDetach= */ true);
     }
     this.listItemElement.removeChildren();
+    // Detach the previous value widget synchronously (after disconnecting `valueElement` so `decrementWidgetCounter`
+    // does not under-count live ancestors) so its pending update is canceled before the new widget renders (otherwise
+    // it could still mutate shared state like `tooltipIdFactory` if an animation frame fires before the disconnect
+    // timer). Obsolete once `#updateTitle` renders declaratively and reuses the widget across updates.
+    const existingValueWidget = this.valueElement?.firstElementChild;
+    if (existingValueWidget) {
+      UI.Widget.Widget.get(existingValueWidget)?.detach(/* overrideHideOnDetach= */ true);
+    }
     const matchedResult = this.property.parseValue(this.matchedStyles(), this.computedStyles);
     this.#edits = matchedResult ? new ValueUpdateTracking(matchedResult.ast) : undefined;
     this.valueElement =

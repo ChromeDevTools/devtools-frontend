@@ -23,10 +23,14 @@ describe('Filtering in the styles tab', () => {
         await Promise.all(matches.map(node => node.evaluate(node => node.getAttribute('aria-expanded'))));
     assert.deepEqual(matchesExpanded, ['true', null, null, null, null]);
 
-    const matchesText = await Promise.all(matches.map(node => node.evaluate(node => node.textContent)));
-    assert.deepEqual(
-        matchesText.map(v => v?.trim()),
-        ['padding: 1px;', 'padding-top: 1px;', 'padding-right: 1px;', 'padding-bottom: 1px;', 'padding-left: 1px;']);
+    const expected =
+        ['padding: 1px;', 'padding-top: 1px;', 'padding-right: 1px;', 'padding-bottom: 1px;', 'padding-left: 1px;'];
+    await devToolsPage.waitForFunction(async () => {
+      const currentMatches = await devToolsPage.$$('.filter-match', stylesTab);
+      const matchesText =
+          await Promise.all(currentMatches.map(node => node.evaluate(node => node.textContent?.trim())));
+      return matchesText.length === expected.length && matchesText.every((text, i) => text === expected[i]);
+    });
   });
 
   it('auto-expands and collapses shorthands when filtering', async ({devToolsPage, inspectedPage}) => {
@@ -44,14 +48,19 @@ describe('Filtering in the styles tab', () => {
         node => node.evaluate(node => node.parentElement?.previousElementSibling?.getAttribute('aria-expanded'))));
     assert.deepEqual(matchesParentsExpanded, ['true', 'true', 'true', 'true', 'true', 'true']);
 
-    const matchesText = await Promise.all(matches.map(node => node.evaluate(node => node.textContent)));
-    assert.deepEqual(matchesText.map(v => v?.trim()), [
+    const expected = [
       'margin-top: 1px;',
       'padding-top: 1px;',
       'border-top-width: 1px;',
       'border-top-style: solid;',
       'border-top-color: black;',
       'margin-top: ;',
-    ]);
+    ];
+    await devToolsPage.waitForFunction(async () => {
+      const currentMatches = await devToolsPage.$$('.filter-match', stylesTab);
+      const matchesText =
+          await Promise.all(currentMatches.map(node => node.evaluate(node => node.textContent?.trim())));
+      return matchesText.length === expected.length && matchesText.every((text, i) => text === expected[i]);
+    });
   });
 });

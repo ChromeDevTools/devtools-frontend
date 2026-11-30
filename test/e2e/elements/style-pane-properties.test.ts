@@ -60,6 +60,28 @@ const prepareElementsTab = async (devToolsPage: DevToolsPage) => {
   await expandSelectedNodeRecursively(devToolsPage);
 };
 
+const waitForDisplayedCSSDeclarations = async (
+    devToolsPage: DevToolsPage,
+    expected: string[],
+    mode: 'exact'|'sameMembers'|'includeMembers' = 'sameMembers',
+    ) => {
+  await devToolsPage.waitForFunction(async () => {
+    const declarations = await getDisplayedCSSDeclarations(devToolsPage);
+    if (mode === 'exact') {
+      return declarations.length === expected.length && declarations.every((value, i) => value === expected[i]);
+    }
+    if (mode === 'includeMembers') {
+      return expected.every(value => declarations.includes(value));
+    }
+    if (declarations.length !== expected.length) {
+      return false;
+    }
+    const sortedActual = declarations.toSorted();
+    const sortedExpected = expected.toSorted();
+    return sortedActual.every((value, i) => value === sortedExpected[i]);
+  });
+};
+
 const deletePropertyByBackspace =
     async (devToolsPage: DevToolsPage, selector: string, root?: puppeteer.ElementHandle<Element>) => {
   await devToolsPage.click(selector, {root});
@@ -351,6 +373,8 @@ describe('The Styles pane', () => {
     const propertiesSection = await getStyleRule(devToolsPage, PROPERTIES_TO_INSPECT_SELECTOR);
 
     const propertyValue = await devToolsPage.waitFor(FIRST_PROPERTY_VALUE_SELECTOR, propertiesSection);
+    await devToolsPage.waitForFunction(
+        () => propertyValue.evaluate(node => (node instanceof HTMLElement ? node.innerText : '') !== ''));
     // Specifying 10px from the left of the value to click on the word var rather than in the middle which would jump to
     // the property definition.
     await propertyValue.click();
@@ -368,7 +392,7 @@ describe('The Styles pane', () => {
 
     const propertiesSection = await getStyleRule(devToolsPage, PROPERTIES_TO_INSPECT_SELECTOR);
     const propertyValue = await devToolsPage.waitFor(FIRST_PROPERTY_VALUE_SELECTOR, propertiesSection);
-    const link = await devToolsPage.$$('.link-swatch-link', propertyValue);
+    const link = await devToolsPage.waitForMany('.link-swatch-link', 1, propertyValue);
     assert.lengthOf(link, 1, 'The expected var link was not created');
   });
 
@@ -381,7 +405,10 @@ describe('The Styles pane', () => {
 
     const propertiesSection = await getStyleRule(devToolsPage, KEYFRAMES_100_PERCENT_RULE_SELECTOR);
     const propertyValue = await devToolsPage.waitFor(FIRST_PROPERTY_VALUE_SELECTOR, propertiesSection);
-    const propertyValueText = await propertyValue.evaluate(node => (node as HTMLElement).innerText);
+    const propertyValueText = await devToolsPage.waitForFunction(async () => {
+      const text = await propertyValue.evaluate(node => (node instanceof HTMLElement ? node.innerText : ''));
+      return text || undefined;
+    });
     assert.strictEqual(
         propertyValueText, 'var(--move-final-width)', 'CSS variable in @keyframes rule is not correctly rendered');
   });
@@ -1093,17 +1120,18 @@ describe('The Styles pane', () => {
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected4');
     await waitForStyleRule(devToolsPage, '#inspected4');
 
-    const inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.deepEqual(inspectedRules, [
-      'margin: 10px;',
-      'margin-top: 10px;',
-      'margin-right: 10px;',
-      'margin-bottom: 10px;',
-      'margin-left: 10px;',
-      'margin-left: 20px;',
-      'display: block;',
-      'unicode-bidi: isolate;',
-    ]);
+    await waitForDisplayedCSSDeclarations(devToolsPage,
+                                          [
+                                            'margin: 10px;',
+                                            'margin-top: 10px;',
+                                            'margin-right: 10px;',
+                                            'margin-bottom: 10px;',
+                                            'margin-left: 10px;',
+                                            'margin-left: 20px;',
+                                            'display: block;',
+                                            'unicode-bidi: isolate;',
+                                          ],
+                                          'exact');
   });
 
   it('shows overridden properties as inactive (ported layout test)', async ({devToolsPage, inspectedPage}) => {
@@ -1847,9 +1875,8 @@ describe('The Styles pane', () => {
     await waitForElementsStyleSection(devToolsPage, undefined);
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
 
-    let propertiesSection = await getStyleRule(devToolsPage, '#inspected');
-    let inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.sameDeepMembers(inspectedRules, ['color: red;', 'display: block;', 'unicode-bidi: isolate;']);
+    const propertiesSection = await getStyleRule(devToolsPage, '#inspected');
+    await waitForDisplayedCSSDeclarations(devToolsPage, ['color: red;', 'display: block;', 'unicode-bidi: isolate;']);
 
     // Start editing style rule for #inspected
     await devToolsPage.click('.webkit-css-property[aria-label="CSS property name: color"]', {root: propertiesSection});
@@ -1857,15 +1884,14 @@ describe('The Styles pane', () => {
 
     // Select another node (#other)
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'other');
-    propertiesSection = await getStyleRule(devToolsPage, '#other');
-    inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.sameDeepMembers(inspectedRules, ['color: blue;', 'display: block;', 'unicode-bidi: isolate;']);
+    await getStyleRule(devToolsPage, '#other');
+    await waitForDisplayedCSSDeclarations(devToolsPage, ['color: blue;', 'display: block;', 'unicode-bidi: isolate;']);
 
     // Selected #inspected again
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
-    propertiesSection = await getStyleRule(devToolsPage, '#inspected');
-    inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.includeDeepMembers(inspectedRules, ['background-color: red;', 'display: block;', 'unicode-bidi: isolate;']);
+    await getStyleRule(devToolsPage, '#inspected');
+    await waitForDisplayedCSSDeclarations(
+        devToolsPage, ['background-color: red;', 'display: block;', 'unicode-bidi: isolate;'], 'includeMembers');
   });
 
   it('correctly removes property after it is disabled', async ({devToolsPage, inspectedPage}) => {
@@ -1951,8 +1977,8 @@ describe('The Styles pane', () => {
 
     const propertiesSectionSelector = getStyleRuleSelector('#inspected');
     let propertiesSection = await devToolsPage.waitFor(propertiesSectionSelector);
-    let inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.sameDeepMembers(inspectedRules, ['font-size: 12px;', 'display: block;', 'unicode-bidi: isolate;']);
+    await waitForDisplayedCSSDeclarations(devToolsPage,
+                                          ['font-size: 12px;', 'display: block;', 'unicode-bidi: isolate;']);
     let displayedNames = await getDisplayedCSSPropertyNames(devToolsPage, propertiesSection);
     assert.deepEqual(
         displayedNames,
@@ -2031,8 +2057,7 @@ describe('The Styles pane', () => {
           'margin-left',
         ],
         'incorrectly displayed style after pasting new styles over \'margin-top\'');
-    inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.sameDeepMembers(inspectedRules, [
+    await waitForDisplayedCSSDeclarations(devToolsPage, [
       'font-size: 12px;',
       'foo: bar;',
       'moo: zoo;',
@@ -2055,9 +2080,9 @@ describe('The Styles pane', () => {
     await waitForElementsStyleSection(devToolsPage, undefined);
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
 
-    let propertiesSection = await getStyleRule(devToolsPage, '#inspected');
-    let inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.sameDeepMembers(inspectedRules, ['font-size: 12px;', 'display: block;', 'unicode-bidi: isolate;']);
+    const propertiesSection = await getStyleRule(devToolsPage, '#inspected');
+    await waitForDisplayedCSSDeclarations(devToolsPage,
+                                          ['font-size: 12px;', 'display: block;', 'unicode-bidi: isolate;']);
 
     await propertiesSection.focus();
     await devToolsPage.typeText('color');
@@ -2070,10 +2095,9 @@ describe('The Styles pane', () => {
 
     // Selected #inspected again
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
-    propertiesSection = await getStyleRule(devToolsPage, '#inspected');
-    inspectedRules = await getDisplayedCSSDeclarations(devToolsPage);
-    assert.sameDeepMembers(
-        inspectedRules, ['font-size: 12px;', 'color: rgb(1);', 'display: block;', 'unicode-bidi: isolate;']);
+    await getStyleRule(devToolsPage, '#inspected');
+    await waitForDisplayedCSSDeclarations(
+        devToolsPage, ['font-size: 12px;', 'color: rgb(1);', 'display: block;', 'unicode-bidi: isolate;']);
   });
 
   describe('AI code completion', () => {

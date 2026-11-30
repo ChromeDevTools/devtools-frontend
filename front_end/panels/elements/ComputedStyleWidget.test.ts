@@ -251,6 +251,7 @@ describeWithEnvironment('ComputedStyleWidget', () => {
       await treeOutline.expandRecursively(2);
 
       const traceElement = await waitForTraceElement(treeOutline);
+      await UI.Widget.Widget.allUpdatesComplete;
       assert.strictEqual(traceElement?.innerText, 'red');
     });
 

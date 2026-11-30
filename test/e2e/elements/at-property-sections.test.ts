@@ -14,14 +14,22 @@ import {
 } from '../helpers/elements-helpers.js';
 import type {DevToolsPage} from '../shared/DevToolsPage.js';
 
-async function getStyleRuleProperties(selector: string, count: number, devToolsPage: DevToolsPage) {
-  const rule = await getStyleRule(devToolsPage, selector);
-  const propertyElements = await devToolsPage.waitForMany(STYLE_PROPERTIES_SELECTOR, count, rule);
-  const properties = await Promise.all(propertyElements.map(e => e.evaluate(e => e.textContent)));
-  properties.sort();
-  const subtitle = await (await devToolsPage.waitFor(SECTION_SUBTITLE_SELECTOR, rule)).evaluate(e => e.textContent);
-
-  return {properties, subtitle};
+async function waitForStyleRuleProperties(selector: string, expected: {properties: string[], subtitle: string},
+                                          devToolsPage: DevToolsPage) {
+  const expectedProperties = expected.properties.toSorted();
+  await devToolsPage.waitForFunction(async () => {
+    const rule = await getStyleRule(devToolsPage, selector);
+    const propertyElements = await devToolsPage.$$(STYLE_PROPERTIES_SELECTOR, rule);
+    if (propertyElements.length !== expectedProperties.length) {
+      return false;
+    }
+    const properties = (await Promise.all(propertyElements.map(e => e.evaluate(e => e.textContent)))).toSorted();
+    if (!properties.every((property, i) => property === expectedProperties[i])) {
+      return false;
+    }
+    const subtitleElement = await devToolsPage.$(SECTION_SUBTITLE_SELECTOR, rule);
+    return (await subtitleElement?.evaluate(e => e.textContent)) === expected.subtitle;
+  });
 }
 
 describe('The styles pane', () => {
@@ -44,18 +52,21 @@ describe('The styles pane', () => {
 
   it('shows registered properties', async ({devToolsPage, inspectedPage}) => {
     await goToResourceAndWaitForStyleSection(devToolsPage, inspectedPage, 'elements/at-property.html');
-    assert.deepEqual(await getStyleRuleProperties('--my-color', 3, devToolsPage), {
+    await waitForStyleRuleProperties('--my-color', {
       properties: ['    inherits: false;', '    initial-value: red;', '    syntax: "<color>";'],
       subtitle: '<style>',
-    });
-    assert.deepEqual(await getStyleRuleProperties('--my-color2', 3, devToolsPage), {
+    },
+                                     devToolsPage);
+    await waitForStyleRuleProperties('--my-color2', {
       properties: ['    inherits: false;', '    initial-value: #c0ffee;', '    syntax: "<color>";'],
       subtitle: '<style>',
-    });
-    assert.deepEqual(await getStyleRuleProperties('--my-cssom-color', 3, devToolsPage), {
+    },
+                                     devToolsPage);
+    await waitForStyleRuleProperties('--my-cssom-color', {
       properties: ['    inherits: false;', '    initial-value: orange;', '    syntax: "<color>";'],
       subtitle: 'CSS.registerProperty',
-    });
+    },
+                                     devToolsPage);
   });
 
   it('shows a foldable @property section when there are 5 or less registered properties',

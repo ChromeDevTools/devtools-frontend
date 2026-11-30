@@ -13,6 +13,7 @@ import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {Printer} from '../../testing/PropertyParser.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
+import * as UI from '../../ui/legacy/legacy.js';
 import {type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 
 import * as Elements from './elements.js';
@@ -20,9 +21,17 @@ import * as Elements from './elements.js';
 const {urlString} = Platform.DevToolsPath;
 
 describeWithEnvironment('PropertyRenderer', () => {
-  function renderValueElement(name: string, value: string) {
-    return Elements.PropertyRenderer.Renderer.renderValueElement(
-        {name, value}, SDK.CSSPropertyParser.matchDeclaration(name, value, []), []);
+  // The value renders asynchronously, and only when the value element is in the document.
+  async function renderValueElement(
+      name: string, value: string,
+      matchedResult: SDK.CSSPropertyParser.BottomUpTreeMatching|null =
+          SDK.CSSPropertyParser.matchDeclaration(name, value, []),
+      renderers: Array<Elements.PropertyRenderer.MatchRenderer<SDK.CSSPropertyParser.Match>> =
+          []): Promise<HTMLElement> {
+    const valueElement = Elements.PropertyRenderer.Renderer.renderValueElement({name, value}, matchedResult, renderers);
+    renderElementIntoDOM(valueElement, {allowMultipleChildren: true});
+    await UI.Widget.Widget.allUpdatesComplete;
+    return valueElement;
   }
 
   describe('Renderer', () => {
@@ -35,16 +44,14 @@ describeWithEnvironment('PropertyRenderer', () => {
       return textFragments(span);
     }
 
-    it('parses text', () => {
-      // Prevent normalization to get an accurate representation of the parser result.
-      sinon.stub(Element.prototype, 'normalize');
-      assert.deepEqual(textFragments(renderValueElement('--p', 'var(--v)')), ['var', '(', '--v', ')']);
+    it('parses text', async () => {
+      assert.deepEqual(textFragments(await renderValueElement('--p', 'var(--v)')), ['var', '(', '--v', ')']);
 
-      assert.deepEqual(textFragments(renderValueElement('--p', '/* comments are text */ 1px solid 4')),
+      assert.deepEqual(textFragments(await renderValueElement('--p', '/* comments are text */ 1px solid 4')),
                        ['/* comments are text */', ' ', '1px', ' ', 'solid', ' ', '4']);
       assert.deepEqual(
           textFragments(
-              renderValueElement('--p', '2px var(--double, var(--fallback, black)) #32a1ce rgb(124 125 21 0)')),
+              await renderValueElement('--p', '2px var(--double, var(--fallback, black)) #32a1ce rgb(124 125 21 0)')),
           [
             '2px', ' ', 'var',     '(', '--double', ',', ' ',   'var', '(',   '--fallback', ',',  ' ', 'black', ')',
             ')',   ' ', '#32a1ce', ' ', 'rgb',      '(', '124', ' ',   '125', ' ',          '21', ' ', '0',     ')',
@@ -89,17 +96,17 @@ describeWithEnvironment('PropertyRenderer', () => {
                        Printer.walk(ast).get());
     });
 
-    it('renders trailing comments', () => {
+    it('renders trailing comments', async () => {
       const property = '/* color: red */ blue /* color: red */';
-      assert.strictEqual(textFragments(renderValueElement('--p', property)).join(''), property);
+      assert.strictEqual(textFragments(await renderValueElement('--p', property)).join(''), property);
 
       const withoutSpaces = '/* color: red */blue/* color: red */';
-      assert.strictEqual(textFragments(renderValueElement('--p', withoutSpaces)).join(''), withoutSpaces);
+      assert.strictEqual(textFragments(await renderValueElement('--p', withoutSpaces)).join(''), withoutSpaces);
     });
 
-    it('renders malformed comments', () => {
+    it('renders malformed comments', async () => {
       const property = 'red /* foo: bar';
-      assert.strictEqual(textFragments(renderValueElement('--p', property)).join(''), property);
+      assert.strictEqual(textFragments(await renderValueElement('--p', property)).join(''), property);
     });
 
     it('computes preceding space from the AST', () => {
@@ -204,10 +211,84 @@ describeWithEnvironment('PropertyRenderer', () => {
       assert.exists(innerCallbacks);
       assert.deepEqual(innerCallbacks, {});
     });
+
+    it('renders plain text without a widget when matchedResult is null', () => {
+      const container = document.createElement('div');
+      render(Elements.PropertyRenderer.Renderer.valueTemplate({name: 'color', value: 'red'}, null, []), container);
+
+      const valueElement = container.querySelector('.value');
+      assert.exists(valueElement);
+      assert.strictEqual(valueElement.textContent, 'red');
+      assert.isNull(valueElement.querySelector('devtools-widget'));
+    });
+  });
+
+  describe('CSSPropertyValueWidget', () => {
+    it('does not schedule a new update when setters receive identical values', async () => {
+      const view = sinon.stub<Parameters<Elements.PropertyRenderer.CSSPropertyValueView>>();
+      const widget = new Elements.PropertyRenderer.CSSPropertyValueWidget(undefined, view);
+      const container = document.createElement('div');
+      renderElementIntoDOM(container);
+      widget.markAsRoot();
+      widget.show(container);
+
+      const property = {name: 'color', value: 'red'};
+      const matchedResult = SDK.CSSPropertyParser.matchDeclaration(property.name, property.value, []);
+      assert.exists(matchedResult);
+      const renderers: Array<Elements.PropertyRenderer.MatchRenderer<SDK.CSSPropertyParser.Match>> = [];
+      const tracing = new Elements.PropertyRenderer.TracingContext(new Elements.PropertyRenderer.Highlighting(), false,
+                                                                   0, matchedResult);
+      const signal = new AbortController().signal;
+      const edits = new Elements.PropertyRenderer.ValueUpdateTracking(matchedResult.ast);
+
+      widget.property = property;
+      widget.matchedResult = matchedResult;
+      widget.renderers = renderers;
+      widget.tracing = tracing;
+      widget.signal = signal;
+      widget.edits = edits;
+      await widget.updateComplete;
+      sinon.assert.calledOnce(view);
+
+      const requestUpdateSpy = sinon.spy(widget, 'requestUpdate');
+      widget.property = property;
+      widget.matchedResult = matchedResult;
+      widget.renderers = renderers;
+      widget.tracing = tracing;
+      widget.signal = signal;
+      widget.edits = edits;
+      await widget.updateComplete;
+
+      sinon.assert.notCalled(requestUpdateSpy);
+      sinon.assert.calledOnce(view);
+      widget.detach();
+    });
+
+    it('renders after detaching and reconnecting before the first animation frame', async () => {
+      const container = document.createElement('div');
+      renderElementIntoDOM(container);
+      const widget = new Elements.PropertyRenderer.CSSPropertyValueWidget();
+      widget.markAsRoot();
+      widget.show(container);
+
+      const property = {name: 'color', value: 'red'};
+      const matchedResult = SDK.CSSPropertyParser.matchDeclaration(property.name, property.value, []);
+      assert.exists(matchedResult);
+      widget.property = property;
+      widget.matchedResult = matchedResult;
+
+      widget.detach();
+      assert.strictEqual(widget.contentElement.textContent, '');
+
+      widget.show(container);
+      await widget.updateComplete;
+      assert.strictEqual(widget.contentElement.textContent, 'red');
+      widget.detach();
+    });
   });
 
   describe('URLRenderer', () => {
-    it('linkifies package relative URLs completed against the stylesheet URL', () => {
+    it('linkifies package relative URLs completed against the stylesheet URL', async () => {
       const mockRule = {
         resourceURL() {
           return urlString`http://example.com/styles/styles-url-linkify.css`;
@@ -221,8 +302,7 @@ describeWithEnvironment('PropertyRenderer', () => {
       const matchedResult = SDK.CSSPropertyParser.matchDeclaration(name, value, matchers);
       assert.exists(matchedResult);
 
-      const valueElement =
-          Elements.PropertyRenderer.Renderer.renderValueElement({name, value}, matchedResult, [renderer]);
+      const valueElement = await renderValueElement(name, value, matchedResult, [renderer]);
 
       const link = valueElement.querySelector('.devtools-link');
       assert.exists(link);
@@ -231,7 +311,7 @@ describeWithEnvironment('PropertyRenderer', () => {
       assert.isTrue(link.classList.contains('devtools-link'));
     });
 
-    it('linkifies package relative URLs resolved against the node context', () => {
+    it('linkifies package relative URLs resolved against the node context', async () => {
       const mockNode = {
         resolveURL(url: string) {
           return urlString`http://example.com/styles/resources/${url}`;
@@ -245,8 +325,7 @@ describeWithEnvironment('PropertyRenderer', () => {
       const matchedResult = SDK.CSSPropertyParser.matchDeclaration(name, value, matchers);
       assert.exists(matchedResult);
 
-      const valueElement =
-          Elements.PropertyRenderer.Renderer.renderValueElement({name, value}, matchedResult, [renderer]);
+      const valueElement = await renderValueElement(name, value, matchedResult, [renderer]);
 
       const link = valueElement.querySelector('.devtools-link');
       assert.exists(link);
@@ -255,7 +334,7 @@ describeWithEnvironment('PropertyRenderer', () => {
       assert.strictEqual(link.textContent, 'iframed.png');
     });
 
-    it('preserves multiple URLs inside -webkit-image-set without collapsing them into one', () => {
+    it('preserves multiple URLs inside -webkit-image-set without collapsing them into one', async () => {
       const mockRule = {
         resourceURL() {
           return urlString`http://example.com/styles/main.css`;
@@ -269,8 +348,7 @@ describeWithEnvironment('PropertyRenderer', () => {
       const matchedResult = SDK.CSSPropertyParser.matchDeclaration(name, value, matchers);
       assert.exists(matchedResult);
 
-      const valueElement =
-          Elements.PropertyRenderer.Renderer.renderValueElement({name, value}, matchedResult, [renderer]);
+      const valueElement = await renderValueElement(name, value, matchedResult, [renderer]);
 
       const links = Array.from(valueElement.querySelectorAll('.devtools-link')) as Array<HTMLElement&{href?: string}>;
       assert.lengthOf(links, 2);
@@ -283,7 +361,7 @@ describeWithEnvironment('PropertyRenderer', () => {
   });
 
   describe('StringRenderer', () => {
-    it('renders string with unescaped tooltip title', () => {
+    it('renders string with unescaped tooltip title', async () => {
       const renderer = new Elements.PropertyRenderer.StringRenderer();
       const name = 'content';
       const value = '"\\2716"';
@@ -291,8 +369,7 @@ describeWithEnvironment('PropertyRenderer', () => {
       const matchedResult = SDK.CSSPropertyParser.matchDeclaration(name, value, matchers);
       assert.exists(matchedResult);
 
-      const valueElement =
-          Elements.PropertyRenderer.Renderer.renderValueElement({name, value}, matchedResult, [renderer]);
+      const valueElement = await renderValueElement(name, value, matchedResult, [renderer]);
 
       const span = valueElement.querySelector('span');
       assert.exists(span);
@@ -363,7 +440,6 @@ describeWithEnvironment('PropertyRenderer', () => {
       });
     });
   });
-
 });
 
 describe('TracingContext', () => {

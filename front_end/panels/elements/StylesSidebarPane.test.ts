@@ -36,6 +36,12 @@ import * as PanelsCommon from '../common/common.js';
 
 import * as Elements from './elements.js';
 
+// The values of style properties render asynchronously, and only when their elements are in the document.
+async function renderSection(section: Elements.StylePropertiesSection.StylePropertiesSection): Promise<void> {
+  renderElementIntoDOM(section.element, {allowMultipleChildren: true});
+  await UI.Widget.Widget.allUpdatesComplete;
+}
+
 describe('StylesSidebarPane', () => {
   let node: SDK.DOMModel.DOMNode;
   beforeEach(() => {
@@ -1706,6 +1712,7 @@ describe('StylesSidebarPane', () => {
       for (let i = 0; i < 3; i++) {
         const section = sectionBlocks[1].sections[i];
         assert.instanceOf(section, Elements.StylePropertiesSection.AtRuleSection);
+        await renderSection(section);
         assert.strictEqual(section.element.deepTextContent(), contents[i]);
       }
     });
@@ -1778,6 +1785,7 @@ describe('StylesSidebarPane', () => {
       assert.strictEqual(sectionBlocks[1].titleText(), '@function');
       assert.lengthOf(sectionBlocks[1].sections, 1);
       assert.instanceOf(sectionBlocks[1].sections[0], Elements.StylePropertiesSection.FunctionRuleSection);
+      await renderSection(sectionBlocks[1].sections[0]);
       assert.strictEqual(
           sectionBlocks[1].sections[0].element.deepTextContent().replaceAll(/\s+/g, ' ').trim(),
           '--f(--x, --y) { @media (width > 400px) { @container --foo (width > 300px) { @supports (color: red) { result: var(--y); } } } result: var(--x);}');
@@ -1843,6 +1851,8 @@ describe('StylesSidebarPane', () => {
       assert.lengthOf(sectionBlocks[1].sections, 2);
       assert.instanceOf(sectionBlocks[1].sections[0], Elements.StylePropertiesSection.FunctionRuleSection);
       assert.instanceOf(sectionBlocks[1].sections[1], Elements.StylePropertiesSection.FunctionRuleSection);
+      await renderSection(sectionBlocks[1].sections[0]);
+      await renderSection(sectionBlocks[1].sections[1]);
 
       assert.strictEqual(sectionBlocks[1].sections[0].element.deepTextContent().replaceAll(/\s+/g, ' ').trim(),
                          '--f() { result: red;}');
@@ -2190,6 +2200,7 @@ describe('StylesSidebarPane', () => {
             const sectionBlocks = await stylesSidebarPane.rebuildSectionsForMatchedStyleRulesForTest(
                 matchedStyles, new Map(), new Map(), null);
             assert.lengthOf(sectionBlocks[0].sections, 1);
+            await renderSection(sectionBlocks[0].sections[0]);
             assert.include(sectionBlocks[0].sections[0].propertiesTreeOutline.contentElement.textContent,
                            'color: blue;');
 
@@ -2197,6 +2208,7 @@ describe('StylesSidebarPane', () => {
                 expectCall(sinon.stub(stylesSidebarPane, 'handledComputedStyleChangedForTest'));
             stylesSidebarPane.onComputedStyleChanged();
             await handledComputedStyleChanged;
+            await UI.Widget.Widget.allUpdatesComplete;
 
             assert.include(sectionBlocks[0].sections[0].propertiesTreeOutline.contentElement.textContent,
                            'color: red;');
@@ -2313,6 +2325,7 @@ describe('StylesSidebarPane', () => {
             const sectionBlocks = await stylesSidebarPane.rebuildSectionsForMatchedStyleRulesForTest(
                 matchedStyles, new Map(), new Map(), null);
             assert.lengthOf(sectionBlocks[0].sections, 1);
+            await renderSection(sectionBlocks[0].sections[0]);
             assert.include(sectionBlocks[0].sections[0].propertiesTreeOutline.contentElement.textContent,
                            'color: blue;');
 
@@ -2320,6 +2333,7 @@ describe('StylesSidebarPane', () => {
                 expectCall(sinon.stub(stylesSidebarPane, 'handledComputedStyleChangedForTest'));
             stylesSidebarPane.onComputedStyleChanged();
             await handledComputedStyleChanged;
+            await UI.Widget.Widget.allUpdatesComplete;
 
             assert.include(sectionBlocks[0].sections[0].propertiesTreeOutline.contentElement.textContent,
                            'color: red;');
@@ -2443,6 +2457,7 @@ describe('StylesSidebarPane', () => {
                  const sectionBlocks = await stylesSidebarPane.rebuildSectionsForMatchedStyleRulesForTest(
                      matchedStyles, new Map(), new Map(), null);
                  assert.lengthOf(sectionBlocks[1].sections, 1);
+                 await renderSection(sectionBlocks[1].sections[0]);
                  assert.include(sectionBlocks[1].sections[0].propertiesTreeOutline.contentElement.textContent,
                                 'color: blue;');
 
@@ -2450,6 +2465,7 @@ describe('StylesSidebarPane', () => {
                      expectCall(sinon.stub(stylesSidebarPane, 'handledComputedStyleChangedForTest'));
                  stylesSidebarPane.onComputedStyleChanged();
                  await handledComputedStyleChanged;
+                 await UI.Widget.Widget.allUpdatesComplete;
 
                  assert.include(sectionBlocks[1].sections[0].propertiesTreeOutline.contentElement.textContent,
                                 'color: red;');

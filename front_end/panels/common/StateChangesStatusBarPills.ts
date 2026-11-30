@@ -27,6 +27,19 @@ const UIStrings = {
   stopCpuThrottling: 'Stop CPU throttling',
   /**
    * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
+   * that the network of the inspected page is throttled or offline. The placeholder is the name of
+   * the network throttling preset.
+   * @example {3G} PH1
+   */
+  networkThrottling: 'Network ({PH1})',
+  /**
+   * @description Tooltip and accessible name of the button in the network throttling pill in the
+   * status bar at the bottom of DevTools. Clicking the button turns off network throttling and
+   * offline mode on the inspected page.
+   */
+  resetNetworkThrottling: 'Reset network throttling',
+  /**
+   * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
    * that the browser user agent string is overridden. The placeholder is the user agent preset name
    * or "Custom".
    * @example {Googlebot} PH1
@@ -223,6 +236,8 @@ function pillTitle(state: DevToolsState.State.State): Platform.UIString.Localize
   switch (state.kind) {
     case DevToolsState.State.StateKind.CPU_THROTTLING:
       return i18nString(UIStrings.cpuThrottling, {PH1: cpuThrottlingRateFormatter.format(Number(state.value))});
+    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
+      return i18nString(UIStrings.networkThrottling, {PH1: String(state.value)});
     case DevToolsState.State.StateKind.USER_AGENT: {
       const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(state.value));
       return i18nString(UIStrings.userAgent, {PH1: preset?.title ?? i18nString(UIStrings.customUserAgent)});
@@ -240,6 +255,8 @@ function pillResetTitle(state: DevToolsState.State.State): Platform.UIString.Loc
   switch (state.kind) {
     case DevToolsState.State.StateKind.CPU_THROTTLING:
       return i18nString(UIStrings.stopCpuThrottling);
+    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
+      return i18nString(UIStrings.resetNetworkThrottling);
     case DevToolsState.State.StateKind.USER_AGENT:
       return i18nString(UIStrings.resetUserAgent);
     case DevToolsState.State.StateKind.CACHE_DISABLED:

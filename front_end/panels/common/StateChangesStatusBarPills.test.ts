@@ -57,6 +57,7 @@ describe('StateChangesStatusBarPills', () => {
 
   it('shows a pill for each state change', async () => {
     universe.cpuThrottlingManager.setCPUThrottlingRate(4);
+    universe.multitargetNetworkManager.setNetworkConditions(SDK.NetworkManager.Slow3GConditions);
     universe.multitargetNetworkManager.setCustomUserAgentOverride(
         'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
     cacheDisabledSetting.set(true);
@@ -66,10 +67,25 @@ describe('StateChangesStatusBarPills', () => {
 
     assert.deepEqual(view.input.pills.map(({id, title, resetTitle}) => ({id, title, resetTitle})), [
       {id: 'cpu-throttling', title: 'CPU (4×)', resetTitle: 'Stop CPU throttling'},
+      {id: 'network-throttling', title: 'Network (3G)', resetTitle: 'Reset network throttling'},
       {id: 'user-agent', title: 'User agent (Googlebot)', resetTitle: 'Reset user agent'},
       {id: 'cache-disabled', title: 'Cache disabled', resetTitle: 'Enable cache'},
       {id: 'java-script-disabled', title: 'JavaScript disabled', resetTitle: 'Enable JavaScript'},
     ]);
+  });
+
+  it('shows the network throttling pill for Slow 4G', async () => {
+    universe.multitargetNetworkManager.setNetworkConditions(SDK.NetworkManager.Slow4GConditions);
+    const {view} = await createWidget();
+
+    assert.deepEqual(pillTitles(view.input), ['Network (Slow 4G)']);
+  });
+
+  it('shows the network throttling pill for Offline', async () => {
+    universe.multitargetNetworkManager.setNetworkConditions(SDK.NetworkManager.OfflineConditions);
+    const {view} = await createWidget();
+
+    assert.deepEqual(pillTitles(view.input), ['Network (Offline)']);
   });
 
   it('shows the preset name when the user agent matches a preset', async () => {

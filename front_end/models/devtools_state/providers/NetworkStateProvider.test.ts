@@ -8,15 +8,39 @@ import sinon from 'sinon';
 
 import * as Common from '../../../core/common/common.js';
 import * as SDK from '../../../core/sdk/sdk.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../../testing/TestUniverse.js';
 import * as DevToolsState from '../devtools_state.js';
 
 describe('NetworkStateProvider', () => {
+  setupLocaleHooks();
   setupRuntimeHooks();
 
   afterEach(() => {
     Common.Revealer.RevealerRegistry.removeInstance();
+  });
+
+  it('reports network throttling changes, including back to default', () => {
+    const networkManager = new TestUniverse().multitargetNetworkManager;
+    const provider = new DevToolsState.NetworkStateProvider.NetworkStateProvider(networkManager);
+    const listener = sinon.spy();
+    provider.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
+
+    networkManager.setNetworkConditions(SDK.NetworkManager.Slow3GConditions);
+    networkManager.setNetworkConditions(SDK.NetworkManager.NoThrottlingConditions);
+
+    sinon.assert.calledTwice(listener);
+    assert.deepEqual(listener.firstCall.args[0].data, {
+      kind: DevToolsState.State.StateKind.NETWORK_THROTTLING,
+      value: '3G',
+      isDefault: false,
+    });
+    assert.deepEqual(listener.secondCall.args[0].data, {
+      kind: DevToolsState.State.StateKind.NETWORK_THROTTLING,
+      value: '',
+      isDefault: true,
+    });
   });
 
   it('reports custom user agent changes, including back to default', () => {
@@ -79,19 +103,34 @@ describe('NetworkStateProvider', () => {
     sinon.assert.notCalled(listener);
   });
 
-  it('lists user agent state', () => {
+  it('lists network throttling and user agent states', () => {
     const networkManager = new TestUniverse().multitargetNetworkManager;
     const provider = new DevToolsState.NetworkStateProvider.NetworkStateProvider(networkManager);
 
     assert.deepEqual(provider.allStates(), [
+      {kind: DevToolsState.State.StateKind.NETWORK_THROTTLING, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.USER_AGENT, value: '', isDefault: true},
     ]);
 
+    networkManager.setNetworkConditions(SDK.NetworkManager.OfflineConditions);
     networkManager.setCustomUserAgentOverride('CustomAgent');
 
     assert.deepEqual(provider.allStates(), [
+      {kind: DevToolsState.State.StateKind.NETWORK_THROTTLING, value: 'Offline', isDefault: false},
       {kind: DevToolsState.State.StateKind.USER_AGENT, value: 'CustomAgent', isDefault: false},
     ]);
+  });
+
+  it('resets network throttling only for StateKind.NETWORK_THROTTLING', () => {
+    const networkManager = new TestUniverse().multitargetNetworkManager;
+    const provider = new DevToolsState.NetworkStateProvider.NetworkStateProvider(networkManager);
+    networkManager.setNetworkConditions(SDK.NetworkManager.Slow3GConditions);
+    networkManager.setCustomUserAgentOverride('CustomAgent');
+
+    provider.reset(DevToolsState.State.StateKind.NETWORK_THROTTLING);
+
+    assert.strictEqual(networkManager.networkConditions(), SDK.NetworkManager.NoThrottlingConditions);
+    assert.strictEqual(networkManager.currentUserAgent(), 'CustomAgent');
   });
 
   it('resets custom user agent only for StateKind.USER_AGENT', () => {
@@ -106,9 +145,6 @@ describe('NetworkStateProvider', () => {
 
     assert.isFalse(networkManager.customUserAgentEnabled());
     assert.strictEqual(networkManager.currentUserAgent(), '');
-    assert.deepEqual(provider.allStates(), [
-      {kind: DevToolsState.State.StateKind.USER_AGENT, value: '', isDefault: true},
-    ]);
   });
 
   it('does not reset emulated user agent override', () => {
@@ -120,34 +156,57 @@ describe('NetworkStateProvider', () => {
 
     assert.strictEqual(networkManager.currentUserAgent(), 'MobileBot');
     assert.deepEqual(provider.allStates(), [
+      {kind: DevToolsState.State.StateKind.NETWORK_THROTTLING, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.USER_AGENT, value: '', isDefault: true},
     ]);
   });
 
-  it('skips reset when user agent already has its default value', () => {
+  it('skips reset when network states already have their default values', () => {
     const networkManager = new TestUniverse().multitargetNetworkManager;
     const provider = new DevToolsState.NetworkStateProvider.NetworkStateProvider(networkManager);
     const listener = sinon.spy();
     provider.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
 
+    provider.reset(DevToolsState.State.StateKind.NETWORK_THROTTLING);
     provider.reset(DevToolsState.State.StateKind.USER_AGENT);
 
     sinon.assert.notCalled(listener);
   });
 
-  it('stops reporting user agent changes after dispose', () => {
+  it('stops reporting network changes after dispose', () => {
     const networkManager = new TestUniverse().multitargetNetworkManager;
     const provider = new DevToolsState.NetworkStateProvider.NetworkStateProvider(networkManager);
     const listener = sinon.spy();
     provider.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
 
     provider.dispose();
+    networkManager.setNetworkConditions(SDK.NetworkManager.Slow3GConditions);
     networkManager.setCustomUserAgentOverride('CustomAgent');
 
     sinon.assert.notCalled(listener);
   });
 
-  it('reveals user agent override and ignores other state kinds', async () => {
+  it('reveals network throttling for StateKind.NETWORK_THROTTLING', async () => {
+    const networkManager = new TestUniverse().multitargetNetworkManager;
+    const provider = new DevToolsState.NetworkStateProvider.NetworkStateProvider(networkManager);
+    const reveal = sinon.stub().resolves();
+    Common.Revealer.registerRevealer({
+      contextTypes() {
+        return [SDK.NetworkManager.RevealableNetworkThrottling];
+      },
+      async loadRevealer() {
+        return {reveal};
+      },
+    });
+
+    await provider.reveal(DevToolsState.State.StateKind.NETWORK_THROTTLING);
+    await provider.reveal(DevToolsState.State.StateKind.CPU_THROTTLING);
+
+    sinon.assert.calledOnceWithExactly(reveal, sinon.match.instanceOf(SDK.NetworkManager.RevealableNetworkThrottling),
+                                       false);
+  });
+
+  it('reveals user agent override for StateKind.USER_AGENT', async () => {
     const networkManager = new TestUniverse().multitargetNetworkManager;
     const provider = new DevToolsState.NetworkStateProvider.NetworkStateProvider(networkManager);
     const reveal = sinon.stub().resolves();

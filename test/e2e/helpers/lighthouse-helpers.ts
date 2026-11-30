@@ -160,13 +160,22 @@ export async function clickStartButton(devToolsPage: DevToolsPage): Promise<void
   await clickEnabledButton(devToolsPage, '.lighthouse-start-button-container');
 }
 
+async function waitForWidgetUpdates(devToolsPage: DevToolsPage): Promise<void> {
+  await devToolsPage.evaluate(`(async () => {
+    const UI = await import('./ui/legacy/legacy.js');
+    await UI.Widget.Widget.allUpdatesComplete;
+  })()`);
+}
+
 export async function isGenerateReportButtonDisabled(devToolsPage: DevToolsPage): Promise<boolean> {
+  await waitForWidgetUpdates(devToolsPage);
   const buttonContainer = await devToolsPage.waitFor<HTMLElement>('.lighthouse-start-button-container');
   const button = await devToolsPage.waitFor('button', buttonContainer);
   return await button.evaluate(element => element.hasAttribute('disabled'));
 }
 
 export async function getHelpText(devToolsPage: DevToolsPage): Promise<string> {
+  await waitForWidgetUpdates(devToolsPage);
   const helpTextHandle = await devToolsPage.waitFor('.lighthouse-start-view .lighthouse-help-text');
   return await helpTextHandle.evaluate(helpTextEl => helpTextEl.textContent);
 }

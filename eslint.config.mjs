@@ -1054,7 +1054,6 @@ export default defineConfig([
       'front_end/panels/lighthouse/LighthousePanel.ts',
       'front_end/panels/lighthouse/LighthouseProtocolService.ts',
       'front_end/panels/lighthouse/LighthouseReportSelector.ts',
-      'front_end/panels/lighthouse/LighthouseStartView.ts',
       'front_end/panels/lighthouse/LighthouseStatusView.ts',
       'front_end/panels/lighthouse/LighthouseTimespanView.ts',
       'front_end/panels/lighthouse/RadioSetting.ts',

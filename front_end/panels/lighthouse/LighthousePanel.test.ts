@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
@@ -66,6 +66,13 @@ describeWithEnvironment('LighthousePanel', () => {
 
     controller = new Lighthouse.LighthouseController.LighthouseController(protocolService);
     sinon.stub(controller, 'getFlags').returns({formFactor: 'desktop', mode: 'navigation'});
+  });
+
+  afterEach(async () => {
+    for (const activeTarget of SDK.TargetManager.TargetManager.instance().targets()) {
+      activeTarget.dispose('afterEach');
+    }
+    await UI.Widget.Widget.allUpdatesComplete;
   });
 
   it('restores the original URL when done', async () => {

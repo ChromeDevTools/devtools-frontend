@@ -288,13 +288,13 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.startView.setUnauditableExplanation(this.unauditableExplanation);
     this.startView.setStartButtonEnabled(!this.unauditableExplanation);
     if (!this.unauditableExplanation) {
-      this.startView.focusStartButton();
+      void this.startView.updateComplete.then(() => this.startView.focus());
     }
     this.startView.setWarningText(this.warningText);
 
     this.newButton.setEnabled(false);
     this.refreshToolbarUI();
-    this.setDefaultFocusedChild(this.startView);
+    this.setDefaultFocusedElement(this.startView.element);
   }
 
   private renderStatusView(): void {

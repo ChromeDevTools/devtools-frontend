@@ -2307,6 +2307,70 @@ describe('TimelineFlameChartView', function() {
     flameChartView.detach(/* overrideHideOnDetach= */ true);
   });
 
+  it('creates a new time range annotation after labeling the previous one without keydown', async function() {
+    const parsedTrace =
+        await TraceLoader.traceEngine(this, 'recursive-blocking-js.json.gz', {withModificationsManager: true});
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
+
+    const manager = Timeline.ModificationsManager.ModificationsManager.activeManager();
+    assert.isNotNull(manager);
+
+    const firstStartMs = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min);
+    const firstEndMs = Trace.Types.Timing.Milli(firstStartMs + 10);
+    flameChartView.updateRangeSelection(firstStartMs, firstEndMs);
+
+    const initialAnnotations = manager.getAnnotations();
+    assert.lengthOf(initialAnnotations, 1);
+    const firstAnnotation = initialAnnotations[0];
+    if (firstAnnotation.type !== 'TIME_RANGE') {
+      assert.fail(`Expected TIME_RANGE annotation, got ${firstAnnotation.type}`);
+    }
+    const originalBounds = {...firstAnnotation.bounds};
+
+    const overlay = manager.getOverlaybyAnnotation(firstAnnotation);
+    assert.isNotNull(overlay);
+    flameChartView.addOverlay(overlay);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const overlayElement = flameChartView.overlays().elementForOverlay(overlay);
+    assert.isOk(overlayElement);
+    const labelBox = overlayElement.querySelector<HTMLElement>('.label-text');
+    assert.isOk(labelBox);
+
+    // Simulate mouse paste into the label without dispatching any keydown event.
+    labelBox.textContent = 'First range';
+    labelBox.dispatchEvent(new InputEvent('input', {bubbles: true}));
+
+    const secondStartMs = Trace.Types.Timing.Milli(firstStartMs + 20);
+    const secondEndMs = Trace.Types.Timing.Milli(firstStartMs + 30);
+    flameChartView.updateRangeSelection(secondStartMs, secondEndMs);
+
+    const expectedSecondBounds = Trace.Helpers.Timing.traceWindowFromMilliSeconds(secondStartMs, secondEndMs);
+    const annotations = manager.getAnnotations();
+    assert.lengthOf(annotations, 2);
+    const [updatedFirstAnnotation, secondAnnotation] = annotations;
+    if (updatedFirstAnnotation.type !== 'TIME_RANGE' || secondAnnotation.type !== 'TIME_RANGE') {
+      assert.fail('Expected TIME_RANGE annotations');
+    }
+    assert.strictEqual(updatedFirstAnnotation.label, 'First range');
+    assert.deepEqual(updatedFirstAnnotation.bounds, originalBounds);
+    assert.deepEqual(secondAnnotation.bounds, expectedSecondBounds);
+
+    // Updating a different overlay must keep the active second range intact.
+    labelBox.textContent = 'First range edited';
+    labelBox.dispatchEvent(new InputEvent('input', {bubbles: true}));
+    const extendedSecondEndMs = Trace.Types.Timing.Milli(firstStartMs + 40);
+    flameChartView.updateRangeSelection(secondStartMs, extendedSecondEndMs);
+    assert.lengthOf(manager.getAnnotations(), 2);
+    assert.strictEqual(updatedFirstAnnotation.label, 'First range edited');
+    assert.deepEqual(secondAnnotation.bounds,
+                     Trace.Helpers.Timing.traceWindowFromMilliSeconds(secondStartMs, extendedSecondEndMs));
+  });
+
   describe('trace state reset', () => {
     it('clears in-progress annotations when the model is cleared', async function() {
       const firstTrace =

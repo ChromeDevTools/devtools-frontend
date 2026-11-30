@@ -498,14 +498,15 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
 
     this.#overlays.addEventListener(Overlays.Overlays.AnnotationOverlayActionEvent.eventName, event => {
       const {overlay, action} = (event as Overlays.Overlays.AnnotationOverlayActionEvent);
+      // Clear the in-progress time range on removal and label updates (which can
+      // arrive without `keydown`, such as mouse paste) so the next range selection
+      // creates a new annotation instead of updating a labeled or removed one.
+      if (this.#timeRangeSelectionAnnotation &&
+          ModificationsManager.activeManager()?.getAnnotationByOverlay(overlay) ===
+              this.#timeRangeSelectionAnnotation) {
+        this.#timeRangeSelectionAnnotation = null;
+      }
       if (action === 'Remove') {
-        // If the overlay removed is the current time range, set it to null so that
-        // we would create a new time range overlay and annotation on the next time range selection instead
-        // of trying to update the current overlay that does not exist.
-        if (ModificationsManager.activeManager()?.getAnnotationByOverlay(overlay) ===
-            this.#timeRangeSelectionAnnotation) {
-          this.#timeRangeSelectionAnnotation = null;
-        }
         ModificationsManager.activeManager()?.removeAnnotationOverlay(overlay);
       } else if (action === 'Update') {
         ModificationsManager.activeManager()?.updateAnnotationOverlay(overlay);

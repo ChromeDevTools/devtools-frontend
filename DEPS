@@ -24,7 +24,7 @@ vars = {
   'inspector_protocol_revision': 'b8a1c19d1106cddaeff727ae3d51b71deb84bcd3',
 
   # Keeping track of the last time we rolled the browser protocol files.
-  'chromium_browser_protocol_revision' : 'f50ce02f2af6e2a686de70d237af6d519e02e917',
+  'chromium_browser_protocol_revision' : '79e7764b43092e46f76c86433e617d2e2ac485ce',
 
   'clang_format_url': 'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git',
   'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
@@ -50,7 +50,7 @@ vars = {
   # Note: This var is no longer referenced in the body of this DEPS file.
   # However it is used by the roll script (scripts/deps/roll_deps.py) to ease
   # version resolution. DO NOT REMOVE!
-  'chrome': '160.0.8187.0',
+  'chrome': '160.0.8192.0',
 
   # 'magic' text to tell depot_tools that git submodules should be accepted but
   # but parity with DEPS file is expected.
@@ -342,10 +342,10 @@ deps = {
     'bucket': 'chrome-for-testing-public',
     'objects': [
       {
-        'object_name': '160.0.8187.0/win64/chrome-win64.zip',
-        'sha256sum': '5442bbd48af67539a56a58db39159fd36d0d2f0679de0bc0ecaf81f2fb42001b',
-        'size_bytes': 220211152,
-        'generation': 1795758322467948,
+        'object_name': '160.0.8192.0/win64/chrome-win64.zip',
+        'sha256sum': 'e3982509d70b6d7ed947977bccf490d5c0e096cc14801f21fe164064731fdb34',
+        'size_bytes': 219676565,
+        'generation': 1795971237736364,
       },
     ],
   },
@@ -355,10 +355,10 @@ deps = {
     'bucket': 'chrome-for-testing-public',
     'objects': [
       {
-        'object_name': '160.0.8187.0/mac-x64/chrome-mac-x64.zip',
-        'sha256sum': '0e3dd2fb1188862a037df23d39e079a2f5015689978f3906dc647a09ea534b9a',
-        'size_bytes': 214305560,
-        'generation': 1795762398370225,
+        'object_name': '160.0.8192.0/mac-x64/chrome-mac-x64.zip',
+        'sha256sum': '61a2f81b8501a8c02c3801e324f441bcdc64f3ee59ce668c9f0191768503fb39',
+        'size_bytes': 213831647,
+        'generation': 1795974774133171,
       },
     ],
   },
@@ -368,10 +368,10 @@ deps = {
     'bucket': 'chrome-for-testing-public',
     'objects': [
       {
-        'object_name': '160.0.8187.0/mac-arm64/chrome-mac-arm64.zip',
-        'sha256sum': '5c18625b0d36b4c3e34c42e61f38818839aab26db068e1fed3785e4e6fc422fe',
-        'size_bytes': 201482137,
-        'generation': 1795758242892478,
+        'object_name': '160.0.8192.0/mac-arm64/chrome-mac-arm64.zip',
+        'sha256sum': '55bfbc71cc1e8bc7899f35572abbc3d098b9793aa878d4a3c4e716b3e07a503b',
+        'size_bytes': 201458628,
+        'generation': 1795970690349908,
       },
     ],
   },
@@ -381,10 +381,10 @@ deps = {
     'bucket': 'chrome-for-testing-public',
     'objects': [
       {
-        'object_name': '160.0.8187.0/linux64/chrome-linux64.zip',
-        'sha256sum': '72633ae4ac874d5ef8b5deab9d06d47097de64a0591927661afb227d1c6b2753',
-        'size_bytes': 215749911,
-        'generation': 1795757312613370,
+        'object_name': '160.0.8192.0/linux64/chrome-linux64.zip',
+        'sha256sum': 'be0f3019de04bdccee60517c1d9dfdd5d142ad18afdcd009d30b3b337b52abbe',
+        'size_bytes': 215699999,
+        'generation': 1795970240678705,
       },
     ],
   },

@@ -453,12 +453,12 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
       assert.isUndefined(validateCode(code));
     });
 
-    it('returns an error with the line count when code exceeds 40 lines', () => {
-      const longCode = Array.from({length: 45}, (_, i) => `const var${i} = ${i};`).join('\n');
+    it('returns an error with the line count when code exceeds 50 lines', () => {
+      const longCode = Array.from({length: 55}, (_, i) => `const var${i} = ${i};`).join('\n');
       assert.strictEqual(
           validateCode(longCode),
           `${SIZE_ERROR_HEADER}\n` +
-              '- The code is 45 lines (max 40). Split the logic into smaller calls and return intermediate results in `data`.',
+              '- The code is 55 lines (max 50). Split the logic into smaller calls and return intermediate results in `data`.',
       );
     });
 
@@ -505,20 +505,20 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
     it('reports every exceeded limit in one error', () => {
       const code = [
         `const longVar = "${'a'.repeat(160)}";`,
-        ...Array.from({length: 40}, (_, i) => `const var${i} = "${'x'.repeat(50)}";`),
+        ...Array.from({length: 50}, (_, i) => `const var${i} = "${'x'.repeat(50)}";`),
       ].join('\n');
       assert.strictEqual(
           validateCode(code),
           `${SIZE_ERROR_HEADER}\n` +
-              '- The code is 41 lines (max 40). Split the logic into smaller calls and return intermediate results in `data`.\n' +
+              '- The code is 51 lines (max 50). Split the logic into smaller calls and return intermediate results in `data`.\n' +
               `${LONG_LINES_ADVICE}\n` +
               `  - Line 1 is 179 characters: \`const longVar = "${'a'.repeat(42)}…\`\n` +
-              '- The code is 2889 characters (max 2500). Remove unneeded code or split the logic into smaller calls.',
+              '- The code is 3569 characters (max 2500). Remove unneeded code or split the logic into smaller calls.',
       );
     });
 
-    it('accepts code that is exactly 40 lines', () => {
-      const code = Array.from({length: 40}, (_, i) => `const var${i} = ${i};`).join('\n');
+    it('accepts code that is exactly 50 lines', () => {
+      const code = Array.from({length: 50}, (_, i) => `const var${i} = ${i};`).join('\n');
       assert.isUndefined(validateCode(code));
     });
 
@@ -530,8 +530,9 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
       assert.isUndefined(validateCode(code));
     });
 
-    it('keeps the 120-character soft target in the prompt description to encourage readability', () => {
+    it('keeps the 40-line and 120-character soft targets in the prompt description to encourage readability', () => {
       const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
+      assert.include(tool.parameters.properties.code.description, 'max 40 lines');
       assert.include(tool.parameters.properties.code.description, 'max 120 characters per line');
     });
   });
@@ -579,7 +580,7 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
 
   it('returns error result when V2 architecture is enabled and code violates limits', async () => {
     updateHostConfig({devToolsAiV2Architecture: {enabled: true}});
-    const longCode = Array.from({length: 45}, (_, i) => `const var${i} = ${i};`).join('\n');
+    const longCode = Array.from({length: 55}, (_, i) => `const var${i} = ${i};`).join('\n');
     const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
     const mockScope = {
       install: sinon.stub().resolves(),
@@ -606,7 +607,7 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
     );
 
     assertIsError(response);
-    assert.match(response.error, /The code is 45 lines \(max 40\)/);
+    assert.match(response.error, /The code is 55 lines \(max 50\)/);
   });
 
   describe('blocked network requests', () => {

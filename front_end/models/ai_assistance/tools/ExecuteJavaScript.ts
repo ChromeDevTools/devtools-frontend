@@ -27,12 +27,12 @@ import {
 
 const lockedString = i18n.i18n.lockedString;
 
-const MAX_LINES = 40;
-// Deliberately higher than the 120-character soft target in
-// `parameters.properties.code.description`: the prompt keeps the model aiming
-// for <= 120 characters/line for readability, while this 160-character hard stop
-// absorbs minor counting overshoots (`describeSizeLimitViolations()` reports 160
-// when exceeded).
+// Deliberately higher than the soft targets in
+// `parameters.properties.code.description` (40 lines, 120 characters/line): the
+// prompt keeps the model aiming for compact snippets for readability, while
+// these hard stops absorb minor counting overshoots
+// (`describeSizeLimitViolations()` reports 50 and 160 when exceeded).
+const MAX_LINES = 50;
 const MAX_LINE_LENGTH = 160;
 const MAX_TOTAL_CHARACTERS = 2500;
 const MAX_LONG_LINES_REPORTED = 3;
@@ -333,8 +333,9 @@ export class ExecuteJavaScriptTool implements
     description: '',
     nullable: false,
     properties: {
-      // The `description` below purposefully states `max 120 characters per line`
-      // as a soft target, while `MAX_LINE_LENGTH` enforces 160 as the hard stop.
+      // The `description` below purposefully states `max 40 lines` and
+      // `max 120 characters per line` as soft targets, while `MAX_LINES` (50)
+      // and `MAX_LINE_LENGTH` (160) enforce the hard stops.
       // The `$0` traversal rule stays scoped to a selected, connected element
       // (`$0?.isConnected`) with a `document.querySelector()` fallback because
       // non-DOM contexts bind `$0` to `document.body` (or `documentElement`) and

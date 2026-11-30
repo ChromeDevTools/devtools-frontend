@@ -24,17 +24,20 @@ export function setUpEnvironment(): { networkPersistenceManager: Persistence.Net
     workspace,
     ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true}),
   });
-  const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-    forceNew: true,
-    targetManager,
-    workspace,
-    debuggerWorkspaceBinding,
-    settings: Common.Settings.Settings.instance(),
-  });
-  Persistence.Persistence.PersistenceImpl.instance({forceNew: true, workspace, breakpointManager});
+  Breakpoints.BreakpointManager.BreakpointManager.removeInstance();
+  Persistence.Persistence.PersistenceImpl.removeInstance();
   const networkPersistenceManager =
       Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({forceNew: true, workspace});
   return {networkPersistenceManager, workspace, debuggerWorkspaceBinding};
+}
+
+export function tearDownEnvironment(): void {
+  Persistence.NetworkPersistenceManager.NetworkPersistenceManager.removeInstance();
+  Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.removeInstance();
+  Persistence.Persistence.PersistenceImpl.removeInstance();
+  Breakpoints.BreakpointManager.BreakpointManager.removeInstance();
+  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
+  Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
 }
 
 export async function createWorkspaceProject(

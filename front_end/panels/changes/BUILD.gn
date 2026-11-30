@@ -84,7 +84,6 @@ devtools_ui_module("unittests") {
     "../../core/platform:bundle",
     "../../core/sdk:bundle",
     "../../models/bindings:bundle",
-    "../../models/breakpoints:bundle",
     "../../models/persistence:bundle",
     "../../models/workspace:bundle",
     "../../models/workspace_diff:bundle",

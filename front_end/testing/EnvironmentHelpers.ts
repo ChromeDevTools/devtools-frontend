@@ -12,6 +12,7 @@ import * as Platform from '../core/platform/platform.js';
 import * as Root from '../core/root/root.js';
 import * as SDK from '../core/sdk/sdk.js';
 import * as Bindings from '../models/bindings/bindings.js';
+import * as Breakpoints from '../models/breakpoints/breakpoints.js';
 import * as EmulationModel from '../models/emulation/emulation.js';
 import * as Formatter from '../models/formatter/formatter.js';
 import * as IssuesManager from '../models/issues_manager/issues_manager.js';
@@ -106,7 +107,9 @@ export async function deinitializeGlobalVars(): Promise<void> {
   Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
   Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.removeInstance();
   Bindings.NetworkProject.NetworkProjectManager.removeInstance();
+  Breakpoints.BreakpointManager.BreakpointManager.removeInstance();
   IssuesManager.IssuesManager.IssuesManager.removeInstance();
+  Persistence.Persistence.PersistenceImpl.removeInstance();
   Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.removeInstance();
   Persistence.NetworkPersistenceManager.NetworkPersistenceManager.removeInstance();
   Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();

@@ -10,7 +10,6 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Bindings from '../../models/bindings/bindings.js';
-import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {
@@ -41,7 +40,7 @@ describeWithEnvironment('SourcesPanel', () => {
       'debugger.toggle-breakpoints-active',
     ]);
     const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-    const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
       forceNew: true,
       targetManager: SDK.TargetManager.TargetManager.instance(),
       resourceMapping:
@@ -49,14 +48,6 @@ describeWithEnvironment('SourcesPanel', () => {
       ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true}),
       workspace,
     });
-    const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-      forceNew: true,
-      targetManager: SDK.TargetManager.TargetManager.instance(),
-      workspace,
-      debuggerWorkspaceBinding,
-      settings: Common.Settings.Settings.instance(),
-    });
-    Persistence.Persistence.PersistenceImpl.instance({forceNew: true, workspace, breakpointManager});
     const networkPersistenceManager =
         sinon.createStubInstance(Persistence.NetworkPersistenceManager.NetworkPersistenceManager);
     sinon.stub(Persistence.NetworkPersistenceManager.NetworkPersistenceManager, 'instance')

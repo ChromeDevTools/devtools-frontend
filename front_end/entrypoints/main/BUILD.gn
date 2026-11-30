@@ -115,6 +115,7 @@ ts_library("unittests") {
     "../../panels/common:bundle",
     "../../testing",
     "../../ui/legacy:bundle",
+    "../../ui/legacy/components/utils:bundle",
     "../../ui/visual_logging:bundle",
   ]
 }

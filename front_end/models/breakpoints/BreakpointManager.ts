@@ -67,36 +67,26 @@ export class BreakpointManager extends Common.ObjectWrapper.ObjectWrapper<EventT
     }
   }
 
-  static instance(opts: {
-    forceNew: boolean|null,
-    targetManager: SDK.TargetManager.TargetManager|null,
-    workspace: Workspace.Workspace.WorkspaceImpl|null,
-    debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding|null,
-    settings: Common.Settings.Settings|null,
-    restoreInitialBreakpointCount?: number,
-  } = {
-    forceNew: null,
-    targetManager: null,
-    workspace: null,
-    debuggerWorkspaceBinding: null,
-    settings: null,
-  }): BreakpointManager {
-    const {forceNew, targetManager, workspace, debuggerWorkspaceBinding, settings, restoreInitialBreakpointCount} =
-        opts;
-    if (!Root.DevToolsContext.globalInstance().has(BreakpointManager) || forceNew) {
-      if (!targetManager || !workspace || !debuggerWorkspaceBinding || !settings) {
-        throw new Error(
-            `Unable to create settings: targetManager, workspace, debuggerWorkspaceBinding, and settings must be provided: ${
-                new Error().stack}`);
-      }
-
+  static instance(): BreakpointManager {
+    if (!Root.DevToolsContext.globalInstance().has(BreakpointManager)) {
       Root.DevToolsContext.globalInstance().set(
           BreakpointManager,
-          new BreakpointManager(targetManager, workspace, debuggerWorkspaceBinding, settings,
-                                restoreInitialBreakpointCount));
+          new BreakpointManager(
+              // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+              SDK.TargetManager.TargetManager.instance(),
+              // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+              Workspace.Workspace.WorkspaceImpl.instance(),
+              // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+              Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+              // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+              Common.Settings.Settings.instance()));
     }
 
     return Root.DevToolsContext.globalInstance().get(BreakpointManager);
+  }
+
+  static removeInstance(): void {
+    Root.DevToolsContext.globalInstance().delete(BreakpointManager);
   }
 
   modelAdded(debuggerModel: SDK.DebuggerModel.DebuggerModel): void {

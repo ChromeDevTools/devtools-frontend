@@ -9,7 +9,6 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Bindings from '../../models/bindings/bindings.js';
-import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as WorkspaceDiff from '../../models/workspace_diff/workspace_diff.js';
@@ -34,7 +33,7 @@ function createWorkspace(): Workspace.Workspace.WorkspaceImpl {
 function createWorkspaceDiff({workspace}: {workspace: Workspace.Workspace.WorkspaceImpl}):
     WorkspaceDiff.WorkspaceDiff.WorkspaceDiffImpl {
   const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-  const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
+  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
     forceNew: true,
     targetManager: SDK.TargetManager.TargetManager.instance(),
     resourceMapping:
@@ -42,14 +41,6 @@ function createWorkspaceDiff({workspace}: {workspace: Workspace.Workspace.Worksp
     ignoreListManager,
     workspace,
   });
-  const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-    forceNew: true,
-    targetManager: SDK.TargetManager.TargetManager.instance(),
-    workspace,
-    debuggerWorkspaceBinding,
-    settings: Common.Settings.Settings.instance(),
-  });
-  Persistence.Persistence.PersistenceImpl.instance({forceNew: true, workspace, breakpointManager});
   Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({forceNew: true, workspace});
   return new WorkspaceDiff.WorkspaceDiff.WorkspaceDiffImpl(
       workspace,

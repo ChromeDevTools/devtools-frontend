@@ -19,6 +19,7 @@ import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {checkForPendingActivity} from '../../testing/TrackAsyncOperations.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
+import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
@@ -251,6 +252,8 @@ function setupMainImplStubs(): void {
   sinon.stub(Main.MainImpl.MainImpl.prototype, 'requestAndRegisterLocaleData').resolves();
   sinon.stub(UI.ContextMenu.ContextMenu, 'installHandler');
   sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'initializeAnnouncerElements');
+  // The link decorator can't be unregistered, so it would otherwise leak into subsequent tests.
+  sinon.stub(Components.Linkifier.Linkifier, 'setLinkDecorator');
 }
 
 async function teardownMainImpl(): Promise<void> {

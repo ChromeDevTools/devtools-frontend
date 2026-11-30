@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Protocol from '../../generated/protocol.js';
@@ -12,7 +12,7 @@ import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
-import {createWorkspaceProject} from '../../testing/OverridesHelpers.js';
+import {createWorkspaceProject, tearDownEnvironment} from '../../testing/OverridesHelpers.js';
 import {getMainFrame, navigate} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -3860,6 +3860,10 @@ describe('InterceptedRequest', () => {
     sinon.stub(target.fetchAgent(), 'invoke_enable');
     fulfillRequestSpy = sinon.spy(target.fetchAgent(), 'invoke_fulfillRequest');
     await networkPersistenceManager.updateInterceptionPatternsForTests();
+  });
+
+  afterEach(() => {
+    tearDownEnvironment();
   });
 
   it('can override headers-only for a status 200 request', async () => {

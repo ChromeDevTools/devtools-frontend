@@ -80,6 +80,130 @@ class PostProcessTest(unittest.TestCase):
                 }
                 """))
 
+    def test_find_unpinned_dependencies_accepts_exact_versions(self):
+        pkg_data = {
+            'dependencies': {
+                'zod': '4.6.7',
+                'pre': '1.2.3-beta.1+build.4',
+            },
+            'devDependencies': {
+                '@typescript/tsc': 'npm:typescript@6.0.2',
+                'typescript': 'npm:@typescript/typescript6@6.0.2',
+            },
+            'optionalDependencies': {
+                'fsevents': '2.3.3',
+            },
+            'overrides': {
+                'foo': '1.0.0',
+                'bar': {
+                    'baz': '2.0.0',
+                },
+            },
+        }
+        self.assertEqual(manage_node_deps.find_unpinned_dependencies(pkg_data),
+                         [])
+
+    def test_find_unpinned_dependencies_rejects_ranges_across_sections(self):
+        pkg_data = {
+            'dependencies': {
+                'tilde': '~1.2.3',
+                'caret': '^1.2.3',
+                'gte': '>=1.0.0',
+                'star': '*',
+                'tag': 'latest',
+                'or': '1.0.0 || 2.0.0',
+                'hyphen': '1.0.0 - 2.0.0',
+                'xrange': '1.2.x',
+            },
+            'devDependencies': {
+                'alias_caret': 'npm:typescript@^6.0.2',
+                'alias_tilde': 'npm:typescript@~6.0.2',
+            },
+            'optionalDependencies': {
+                'opt': '<2.0.0',
+            },
+            'peerDependencies': {
+                'peer': '^4.0.0',
+            },
+            'overrides': {
+                'nested': {
+                    'sub': '^3.0.0',
+                },
+            },
+        }
+        unpinned = manage_node_deps.find_unpinned_dependencies(pkg_data)
+        self.assertEqual(
+            [(section, name) for section, name, _ in unpinned],
+            [
+                ('dependencies', 'tilde'),
+                ('dependencies', 'caret'),
+                ('dependencies', 'gte'),
+                ('dependencies', 'star'),
+                ('dependencies', 'tag'),
+                ('dependencies', 'or'),
+                ('dependencies', 'hyphen'),
+                ('dependencies', 'xrange'),
+                ('devDependencies', 'alias_caret'),
+                ('devDependencies', 'alias_tilde'),
+                ('optionalDependencies', 'opt'),
+                ('peerDependencies', 'peer'),
+                ('overrides.nested', 'sub'),
+            ],
+        )
+
+    def test_run_npm_command_uses_root_npmrc_and_strips_npm_config_env(self):
+        write(
+            self.tmp, 'package.json',
+            textwrap.dedent("""\
+                {
+                  "name": "devtools-frontend",
+                  "devDependencies": {
+                    "typescript": "6.0.2"
+                  }
+                }
+                """))
+        with (
+                mock.patch.dict(
+                    os.environ, {
+                        'npm_config_registry': 'https://evil.example',
+                        'NPM_CONFIG_IGNORE_SCRIPTS': 'false',
+                        'KEEP_ME': '1',
+                    }),
+                mock.patch.object(manage_node_deps.devtools_paths,
+                                  'devtools_root_path',
+                                  return_value=self.tmp),
+                mock.patch.object(manage_node_deps,
+                                  'check_npm_version',
+                                  return_value=False),
+                mock.patch.object(manage_node_deps,
+                                  'exec_command',
+                                  return_value=False) as exec_cmd,
+                mock.patch.object(manage_node_deps,
+                                  'remove_package_json_entries',
+                                  return_value=False),
+                mock.patch.object(manage_node_deps, 'fixChaiExports'),
+                mock.patch.object(manage_node_deps,
+                                  'apply_patches',
+                                  return_value=False),
+                mock.patch.object(manage_node_deps,
+                                  'ensure_licenses',
+                                  return_value=False),
+        ):
+            failed = manage_node_deps.run_npm_command()
+        self.assertFalse(failed)
+        exec_cmd.assert_called_once()
+        cmd, kwargs = exec_cmd.call_args[0][0], exec_cmd.call_args[1]
+        self.assertEqual(
+            cmd,
+            [
+                'npm', 'install',
+                f'--userconfig={os.path.join(self.tmp, ".npmrc")}'
+            ],
+        )
+        self.assertNotIn('npm_config_registry', kwargs['env'])
+        self.assertNotIn('NPM_CONFIG_IGNORE_SCRIPTS', kwargs['env'])
+        self.assertEqual(kwargs['env']['KEEP_ME'], '1')
+
 
 class ArchiveTest(unittest.TestCase):
 

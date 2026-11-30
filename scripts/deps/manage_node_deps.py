@@ -116,16 +116,41 @@ def load_json_file(location):
     return json.load(location, object_pairs_hook=OrderedDict)
 
 
-def load_dev_dependencies():
-    with open(devtools_paths.package_json_path(), 'r') as pkg_file:
-        return load_json_file(pkg_file)["devDependencies"]
+# The parts of package.json that affect node_modules (not `scripts` etc.).
+PACKAGE_JSON_DEPENDENCY_KEYS = ('dependencies', 'devDependencies',
+                                'optionalDependencies', 'peerDependencies',
+                                'overrides')
+
+_SEMVER_EXACT = r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?'
+_NPM_PACKAGE_NAME = r'(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*'
+EXACT_VERSION_PATTERN = re.compile(
+    rf'^(?:npm:{_NPM_PACKAGE_NAME}@)?{_SEMVER_EXACT}$')
 
 
-def exec_command(cmd):
+def _collect_unpinned(section, mapping, unpinned):
+    for name, value in mapping.items():
+        if isinstance(value, dict):
+            _collect_unpinned(f'{section}.{name}', value, unpinned)
+        elif not isinstance(value,
+                            str) or not EXACT_VERSION_PATTERN.match(value):
+            unpinned.append((section, name, value))
+
+
+def find_unpinned_dependencies(pkg_data):
+    """Returns [(section, name, value)] for non-exact version specs."""
+    unpinned = []
+    for section in PACKAGE_JSON_DEPENDENCY_KEYS:
+        entries = pkg_data.get(section)
+        if isinstance(entries, dict):
+            _collect_unpinned(section, entries, unpinned)
+    return unpinned
+
+
+def exec_command(cmd, cwd=None, env=None):
     try:
-        new_env = os.environ.copy()
+        new_env = os.environ.copy() if env is None else env
         subprocess.check_call(cmd,
-                              cwd=devtools_paths.devtools_root_path(),
+                              cwd=cwd or devtools_paths.devtools_root_path(),
                               env=new_env)
     except Exception as error:
         print(error)
@@ -249,18 +274,30 @@ def run_npm_command():
     if check_npm_version():
         return True
 
-    for (name, version) in load_dev_dependencies().items():
-        if (version.find('^') == 0):
-            print(
-                'Versions must be locked to a specific version; remove ^ from the start of the version.'
-            )
-            return True
+    with open(devtools_paths.package_json_path(), 'r',
+              encoding='utf-8') as pkg_file:
+        pkg_data = load_json_file(pkg_file)
 
-    # Modern npm versions do not cause extra updates so it is not necessary to run clean install.
-    if exec_command([
-            'npm',
-            'install',
-    ]):
+    unpinned = find_unpinned_dependencies(pkg_data)
+    if unpinned:
+        for section, name, version in unpinned:
+            print(f'package.json ({section}.{name}): '
+                  f'version {version!r} must be pinned to an exact version.')
+        return True
+
+    # Modern npm versions do not cause extra updates so it is not necessary to
+    # run clean install. Explicitly pass the repo root .npmrc via --userconfig
+    # and strip npm_config_* environment variables so supply-chain settings
+    # (ignore-scripts, registry, min-release-age) cannot be overridden by
+    # ~/.npmrc or env vars.
+    npmrc_path = path.join(devtools_paths.devtools_root_path(), '.npmrc')
+    npm_env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.lower().startswith('npm_config_')
+    }
+    if exec_command(['npm', 'install', f'--userconfig={npmrc_path}'],
+                    env=npm_env):
         return True
 
     if remove_package_json_entries():
@@ -770,9 +807,6 @@ def check_archive(archive_path, deps_file=None, node_modules=None):
 # requires the DEPS entry to change together with them.
 ARCHIVE_INPUT_FILES = ('package-lock.json', 'scripts/deps/npm_exclude.txt')
 ARCHIVE_INPUT_DIRS = ('scripts/deps/node_module_patches/', )
-# The parts of package.json that affect node_modules (not `scripts` etc.).
-PACKAGE_JSON_DEPENDENCY_KEYS = ('dependencies', 'devDependencies',
-                                'optionalDependencies', 'overrides')
 
 
 def package_json_dependencies(text):

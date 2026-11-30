@@ -25,6 +25,8 @@ export interface PlayerData {
   errors: Protocol.Media.PlayerError[];
 }
 
+type ExportedPlayerData = Omit<PlayerData, 'properties'>&{properties: Record<string, string>};
+
 export interface ViewInput {
   players: Map<string, PlayerData>;
   activePlayerId: string|null;
@@ -148,8 +150,13 @@ class PlayerDataCollection implements TriggerHandler {
     this.events.push(event);
   }
 
-  export(): PlayerData {
-    return {properties: this.properties, messages: this.messages, events: this.events, errors: this.errors};
+  export(): ExportedPlayerData {
+    return {
+      properties: Object.fromEntries(this.properties),
+      messages: this.messages,
+      events: this.events,
+      errors: this.errors,
+    };
   }
 }
 
@@ -199,7 +206,7 @@ export class PlayerDataDownloadManager implements TriggerDispatcher {
     playerProperty.onEvent(event);
   }
 
-  exportPlayerData(playerID: string): PlayerData {
+  exportPlayerData(playerID: string): ExportedPlayerData {
     const playerProperty = this.playerDataCollection.get(playerID);
     if (!playerProperty) {
       throw new Error('Unable to find player');

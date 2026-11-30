@@ -51,6 +51,7 @@ import * as Logs from '../../models/logs/logs.js';
 import type * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as StackTrace from '../../models/stack_trace/stack_trace.js';
 import * as NetworkForward from '../../panels/network/forward/forward.js';
+import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -357,6 +358,26 @@ const UIStrings = {
    * from the Console.
    */
   requestOriginatedFromConsole: 'Request originated from Console',
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel. Lists the ad script(s)
+   * responsible for initiating this request.
+   */
+  creatorAdScriptAncestry: 'Creator ad script ancestry',
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel. The filter list rule that
+   * flagged the root script in 'Creator ad script ancestry' as an ad.
+   */
+  rootScriptFilterListRule: 'Root script filter list rule',
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel. The filter list rule that
+   * directly matched this request's URL.
+   */
+  filterListRule: 'Filter list rule',
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel when the request was
+   * identified as ad-related, but no provenance data is available.
+   */
+  noProvenanceAvailable: 'No provenance data is available',
 
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/network/NetworkDataGridNode.ts', UIStrings);
@@ -699,6 +720,12 @@ interface CellViewInput {
   throttling?: {title: string, onClick: () => void};
   /** Set for the first visible name, path or URL cell. This cell owns the icons and the row click handlers. */
   primary?: PrimaryCellViewInput;
+  /** Set for the ad-related cell to show ad provenance details in a rich tooltip. */
+  adProvenance?: {
+    tooltipId: string,
+    target: SDK.Target.Target|null,
+    provenance?: Protocol.Network.AdProvenance,
+  };
 }
 
 // Prevents that a click on the AI button opens the request of the row.
@@ -741,6 +768,63 @@ function renderCellLink(link: CellLink): LitTemplate {
   }
 }
 
+const AD_SCRIPT_LINKIFIER_OPTIONS: Components.Linkifier.LinkifyOptions = {
+  jslogContext: 'ad-script',
+};
+
+const stopEventPropagation = (event: Event): void => {
+  event.stopPropagation();
+};
+
+function renderAdProvenanceTooltip(
+    adProvenance: NonNullable<CellViewInput['adProvenance']>,
+    ): LitTemplate {
+  const {tooltipId, provenance, target} = adProvenance;
+  const hasAncestry = Boolean(provenance?.adScriptAncestry?.ancestryChain.length);
+  // clang-format off
+  return html`
+    <devtools-tooltip
+      id=${tooltipId}
+      variant="rich"
+      @copy=${stopEventPropagation}
+      @mousedown=${stopEventPropagation}
+      @contextmenu=${stopEventPropagation}>
+      ${Tooltips.Tooltip.ifExpanded(() => html`
+        <div class="ad-provenance-tooltip">
+          ${provenance?.filterlistRule ? html`
+            <div class="ad-provenance-tooltip-title">${i18nString(UIStrings.filterListRule)}</div>
+            <div class="ad-provenance-tooltip-content ad-provenance-tooltip-rule">${provenance.filterlistRule}</div>
+          ` : nothing}
+          ${hasAncestry && provenance?.adScriptAncestry ? html`
+            <div class="ad-provenance-tooltip-title">${i18nString(UIStrings.creatorAdScriptAncestry)}</div>
+            <div class="ad-provenance-tooltip-content">
+              ${provenance.adScriptAncestry.ancestryChain.map(script => html`
+                <div>
+                  ${target ? UI.Widget.widget(Components.Linkifier.ScriptLocationLink, {
+                    target,
+                    scriptId: script.scriptId,
+                    sourceURL: script.name as Platform.DevToolsPath.UrlString,
+                    options: AD_SCRIPT_LINKIFIER_OPTIONS,
+                  }) : script.name}
+                </div>
+              `)}
+            </div>
+            ${provenance.adScriptAncestry.rootScriptFilterlistRule ? html`
+              <div class="ad-provenance-tooltip-title">${i18nString(UIStrings.rootScriptFilterListRule)}</div>
+              <div class="ad-provenance-tooltip-content ad-provenance-tooltip-rule">
+                ${provenance.adScriptAncestry.rootScriptFilterlistRule}
+              </div>
+            ` : nothing}
+          ` : nothing}
+          ${!hasAncestry && !provenance?.filterlistRule ? html`
+            <div class="ad-provenance-tooltip-title">${i18nString(UIStrings.noProvenanceAvailable)}</div>
+          ` : nothing}
+        </div>
+      `)}
+    </devtools-tooltip>`;
+  // clang-format on
+}
+
 const CELL_VIEW = (input: CellViewInput, _output: undefined, target: HTMLElement): void => {
   const primary = input.primary;
   const onAiButtonClick = {
@@ -763,6 +847,9 @@ const CELL_VIEW = (input: CellViewInput, _output: undefined, target: HTMLElement
   const attributes: Record<string, string|undefined> = {title: input.title};
   if (primary) {
     attributes.tabindex = '-1';
+  }
+  if (input.adProvenance) {
+    attributes['aria-details'] = input.adProvenance.tooltipId;
   }
   const leftPadding = (primary ?? input.disclosure)?.leftPadding;
   if (leftPadding !== undefined) {
@@ -792,7 +879,8 @@ const CELL_VIEW = (input: CellViewInput, _output: undefined, target: HTMLElement
     ${input.link ? renderCellLink(input.link) : nothing}
     ${input.subtitle !== undefined ? html`
       <div class=${classMap({'network-cell-subtitle': true, 'always-visible': Boolean(input.subtitleAlwaysVisible)})}
-           title=${ifDefined(input.subtitleTitle)}>${input.subtitle}</div>` : nothing}`,
+           title=${ifDefined(input.subtitleTitle)}>${input.subtitle}</div>` : nothing}
+    ${input.adProvenance ? renderAdProvenanceTooltip(input.adProvenance) : nothing}`,
     target, {
       container: {
         classes,
@@ -815,6 +903,8 @@ export class NetworkRequestNode extends NetworkNode {
   #isOnInitiatedPathInternal: boolean;
 
   static readonly #requestNumberByRequest = new WeakMap<SDK.NetworkRequest.NetworkRequest, number>();
+  static #nextAdTooltipId = 0;
+  readonly #adTooltipId = `ad-provenance-tooltip-${++NetworkRequestNode.#nextAdTooltipId}`;
 
   constructor(parentView: NetworkLogViewInterface, request: SDK.NetworkRequest.NetworkRequest) {
     super(parentView);
@@ -1366,6 +1456,25 @@ export class NetworkRequestNode extends NetworkNode {
     CELL_VIEW({text, title: title || text}, undefined, cell);
   }
 
+  #renderIsAdRelatedCell(cell: HTMLElement): void {
+    const isAdRelated = this.#requestInternal.isAdRelated();
+    const text = isAdRelated.toLocaleString();
+    if (!isAdRelated) {
+      this.#renderTextCell(cell, text);
+      return;
+    }
+    const target = SDK.NetworkManager.NetworkManager.forRequest(this.#requestInternal)?.target() || null;
+    CELL_VIEW({
+      text,
+      adProvenance: {
+        tooltipId: this.#adTooltipId,
+        provenance: this.#requestInternal.adProvenance(),
+        target,
+      },
+    },
+              undefined, cell);
+  }
+
   override renderCell(c: Element, columnId: string): void {
     const cell = (c as HTMLElement);
     switch (columnId) {
@@ -1431,7 +1540,7 @@ export class NetworkRequestNode extends NetworkNode {
         break;
       }
       case 'is-ad-related': {
-        this.#renderTextCell(cell, this.#requestInternal.isAdRelated().toLocaleString());
+        this.#renderIsAdRelatedCell(cell);
         break;
       }
       case 'is-preloaded': {

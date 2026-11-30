@@ -11,7 +11,10 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
+import * as Bindings from '../../models/bindings/bindings.js';
 import * as Logs from '../../models/logs/logs.js';
+import * as Workspace from '../../models/workspace/workspace.js';
+import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment, registerNoopActions} from '../../testing/EnvironmentHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
@@ -1430,5 +1433,191 @@ describeWithEnvironment('NetworkLogView', () => {
 
     assert.isTrue(tr.cells[0].classList.contains('disclosure'));
     assert.strictEqual(tr.cells[0].textContent, '');
+  });
+
+  async function renderAdRelatedCellAndExpandTooltip(
+      request: SDK.NetworkRequest.NetworkRequest,
+      ): Promise<{cell: HTMLTableCellElement, tooltip: HTMLElement}> {
+    const networkRequestNode = new Network.NetworkDataGridNode.NetworkRequestNode(createParentView(), request);
+    const table = document.createElement('table');
+    const tr = renderNodeRow(networkRequestNode, ['is-ad-related']);
+    table.appendChild(tr);
+    renderElementIntoDOM(table);
+
+    const cell = tr.cells[0];
+    const tooltip = cell.querySelector('devtools-tooltip');
+    assert.isNotNull(tooltip);
+    assert.strictEqual(cell.getAttribute('aria-details'), tooltip.id);
+    assert.isNull(tooltip.querySelector('.ad-provenance-tooltip'));
+
+    tooltip.showPopover();
+    await raf();
+    return {cell, tooltip};
+  }
+
+  it('renders plain false text without tooltip for non-ad-related request', () => {
+    const request = createNetworkRequest({url: 'https://www.example.com/script.js'});
+    request.setIsAdRelated(false);
+
+    const networkRequestNode = new Network.NetworkDataGridNode.NetworkRequestNode(createParentView(), request);
+    const cell = renderNodeCell(networkRequestNode, 'is-ad-related');
+
+    assert.strictEqual(cell.textContent?.trim(), 'false');
+    assert.isNull(cell.querySelector('devtools-tooltip'));
+    assert.isNull(cell.getAttribute('aria-details'));
+  });
+
+  it('renders ad provenance tooltip with fallback message when provenance is unavailable', async () => {
+    const request = createNetworkRequest({url: 'https://www.example.com/ad.js'});
+    request.setIsAdRelated(true);
+
+    const {cell, tooltip} = await renderAdRelatedCellAndExpandTooltip(request);
+
+    assert.isFalse(cell.hasAttribute('title'));
+    assert.strictEqual(tooltip.querySelector('.ad-provenance-tooltip-title')?.textContent,
+                       'No provenance data is available');
+  });
+
+  it('renders ad provenance tooltip with fallback message when provenance is an empty object', async () => {
+    const request = createNetworkRequest({url: 'https://www.example.com/ad.js'});
+    request.setIsAdRelated(true);
+    request.setAdProvenance({});
+
+    const {tooltip} = await renderAdRelatedCellAndExpandTooltip(request);
+
+    assert.strictEqual(tooltip.querySelector('.ad-provenance-tooltip-title')?.textContent,
+                       'No provenance data is available');
+  });
+
+  it('renders ad provenance tooltip with fallback message when ancestryChain is empty', async () => {
+    const request = createNetworkRequest({url: 'https://www.example.com/ad.js'});
+    request.setIsAdRelated(true);
+    request.setAdProvenance({adScriptAncestry: {ancestryChain: []}});
+
+    const {tooltip} = await renderAdRelatedCellAndExpandTooltip(request);
+
+    assert.strictEqual(tooltip.querySelector('.ad-provenance-tooltip-title')?.textContent,
+                       'No provenance data is available');
+  });
+
+  it('renders ad provenance tooltip with filter list rule', async () => {
+    const request = createNetworkRequest({url: 'https://ads.example.com/banner.png'});
+    request.setIsAdRelated(true);
+    request.setAdProvenance({filterlistRule: '||ads.example.com^'});
+
+    const {tooltip} = await renderAdRelatedCellAndExpandTooltip(request);
+
+    assert.strictEqual(tooltip.querySelector('.ad-provenance-tooltip-title')?.textContent, 'Filter list rule');
+    assert.strictEqual(tooltip.querySelector('.ad-provenance-tooltip-content')?.textContent, '||ads.example.com^');
+  });
+
+  it('renders ad provenance tooltip with script name fallback when target is null', async () => {
+    const request = createNetworkRequest({url: 'https://www.example.com/pixel.gif'});
+    request.setIsAdRelated(true);
+    request.setAdProvenance({
+      adScriptAncestry: {
+        ancestryChain: [
+          {
+            scriptId: '1' as Protocol.Runtime.ScriptId,
+            debuggerId: 'dbg-1' as Protocol.Runtime.UniqueDebuggerId,
+            name: 'https://ads.example.com/child.js',
+          },
+          {
+            scriptId: '2' as Protocol.Runtime.ScriptId,
+            debuggerId: 'dbg-1' as Protocol.Runtime.UniqueDebuggerId,
+            name: 'https://ads.example.com/root.js',
+          },
+        ],
+        rootScriptFilterlistRule: '||ads.example.com/root.js^',
+      },
+    });
+    sinon.stub(SDK.NetworkManager.NetworkManager, 'forRequest').withArgs(request).returns(null);
+
+    const {tooltip} = await renderAdRelatedCellAndExpandTooltip(request);
+
+    const titles = Array.from(tooltip.querySelectorAll('.ad-provenance-tooltip-title')).map(el => el.textContent);
+    assert.deepEqual(titles, ['Creator ad script ancestry', 'Root script filter list rule']);
+    assert.isNull(tooltip.querySelector('.devtools-link'));
+    const contents = tooltip.querySelectorAll('.ad-provenance-tooltip-content');
+    assert.lengthOf(contents, 2);
+    const scriptNames = Array.from(contents[0].querySelectorAll('div')).map(el => el.textContent?.trim());
+    assert.deepEqual(scriptNames, ['https://ads.example.com/child.js', 'https://ads.example.com/root.js']);
+    assert.strictEqual(contents[1].textContent?.trim(), '||ads.example.com/root.js^');
+  });
+
+  it('renders ad provenance tooltip with ad script ancestry and root filter list rule', async () => {
+    const targetManager = SDK.TargetManager.TargetManager.instance();
+    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
+    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
+    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
+      forceNew: true,
+      resourceMapping,
+      targetManager,
+      workspace,
+      ignoreListManager,
+    });
+    const target = createTarget();
+    const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+
+    const childScriptId = '1' as Protocol.Runtime.ScriptId;
+    const rootScriptId = '2' as Protocol.Runtime.ScriptId;
+    const debuggerId = 'dbg-1' as Protocol.Runtime.UniqueDebuggerId;
+    for (const [scriptId, url] of [[childScriptId, 'https://ads.example.com/child.js'],
+                                   [rootScriptId, 'https://ads.example.com/root.js'],
+    ] as const) {
+      dispatchEvent(target, 'Debugger.scriptParsed', {
+        scriptId,
+        url,
+        startLine: 0,
+        startColumn: 0,
+        endLine: 10,
+        endColumn: 10,
+        executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+        hash: '',
+        buildId: '',
+      });
+    }
+
+    const request = createNetworkRequest({url: 'https://www.example.com/pixel.gif'});
+    request.setIsAdRelated(true);
+    request.setAdProvenance({
+      adScriptAncestry: {
+        ancestryChain: [
+          {scriptId: childScriptId, debuggerId, name: 'https://ads.example.com/child.js'},
+          {scriptId: rootScriptId, debuggerId, name: 'https://ads.example.com/root.js'},
+        ],
+        rootScriptFilterlistRule: '||ads.example.com/root.js^',
+      },
+    });
+    sinon.stub(SDK.NetworkManager.NetworkManager, 'forRequest').withArgs(request).returns(networkManager);
+
+    const {tooltip} = await renderAdRelatedCellAndExpandTooltip(request);
+
+    const titles = Array.from(tooltip.querySelectorAll('.ad-provenance-tooltip-title')).map(el => el.textContent);
+    assert.deepEqual(titles, ['Creator ad script ancestry', 'Root script filter list rule']);
+    const links = Array.from(tooltip.querySelectorAll('.devtools-link')).map(el => el.textContent?.trim());
+    assert.deepEqual(links, ['child.js:1', 'root.js:1']);
+    const contents = tooltip.querySelectorAll('.ad-provenance-tooltip-content');
+    assert.lengthOf(contents, 2);
+    assert.strictEqual(contents[1].textContent?.trim(), '||ads.example.com/root.js^');
+  });
+
+  it('stops mousedown, contextmenu, and copy events from bubbling out of the ad provenance tooltip', async () => {
+    const request = createNetworkRequest({url: 'https://ads.example.com/banner.png'});
+    request.setIsAdRelated(true);
+    request.setAdProvenance({filterlistRule: '||ads.example.com^'});
+
+    const {cell, tooltip} = await renderAdRelatedCellAndExpandTooltip(request);
+    const content = tooltip.querySelector('.ad-provenance-tooltip-content');
+    assert.isNotNull(content);
+
+    for (const eventType of ['mousedown', 'contextmenu', 'copy']) {
+      const cellListener = sinon.spy();
+      cell.addEventListener(eventType, cellListener);
+      content.dispatchEvent(new Event(eventType, {bubbles: true}));
+      sinon.assert.notCalled(cellListener);
+      cell.removeEventListener(eventType, cellListener);
+    }
   });
 });

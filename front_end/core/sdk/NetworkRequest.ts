@@ -280,6 +280,7 @@ export class NetworkRequest extends Common.ObjectWrapper.ObjectWrapper<EventType
   directSocketInfo?: DirectSocketInfo;
   readonly #directSocketChunks: DirectSocketChunk[] = [];
   #isAdRelated: boolean;
+  #adProvenance?: Protocol.Network.AdProvenance;
   #isLinkPreload: boolean;
   #appliedNetworkConditionsId?: string;
   readonly #console: Common.Console.Console;
@@ -1977,6 +1978,14 @@ export class NetworkRequest extends Common.ObjectWrapper.ObjectWrapper<EventType
 
   isAdRelated(): boolean {
     return this.#isAdRelated;
+  }
+
+  setAdProvenance(adProvenance: Protocol.Network.AdProvenance|undefined): void {
+    this.#adProvenance = adProvenance;
+  }
+
+  adProvenance(): Protocol.Network.AdProvenance|undefined {
+    return this.#adProvenance;
   }
 
   setIsLinkPreload(isLinkPreload: boolean): void {

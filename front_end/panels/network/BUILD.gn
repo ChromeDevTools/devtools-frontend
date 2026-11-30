@@ -209,6 +209,7 @@ devtools_ui_module("unittests") {
     "../../core/sdk:bundle",
     "../../core/text_utils:bundle",
     "../../generated",
+    "../../models/bindings:bundle",
     "../../models/har:bundle",
     "../../models/logs:bundle",
     "../../models/network_time_calculator:bundle",

@@ -840,7 +840,8 @@ export class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher {
     networkRequest.mixedContentType = request.mixedContentType || Protocol.Security.MixedContentType.None;
     networkRequest.setReferrerPolicy(request.referrerPolicy);
     networkRequest.setIsSameSite(request.isSameSite || false);
-    networkRequest.setIsAdRelated(request.isAdRelated || false);
+    networkRequest.setIsAdRelated(request.isAdRelated || Boolean(request.adProvenance));
+    networkRequest.setAdProvenance(request.adProvenance);
     networkRequest.setIsLinkPreload(request.isLinkPreload || false);
   }
 

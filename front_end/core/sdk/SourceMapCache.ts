@@ -34,8 +34,7 @@ export class SourceMapCache {
       return;
     }
     const cache = await this.#cache();
-    await cache?.put(SourceMapCache.#urlForDebugId(debugId, scriptOrigin, loaderOrigin),
-                     new Response(JSON.stringify(sourceMap)));
+    await cache?.put(urlForDebugId(debugId, scriptOrigin, loaderOrigin), new Response(JSON.stringify(sourceMap)));
   }
 
   async get(debugId: DebugId, scriptOrigin: SecurityOrigin, loaderOrigin: SecurityOrigin): Promise<SourceMapV3|null> {
@@ -43,7 +42,7 @@ export class SourceMapCache {
       return null;
     }
     const cache = await this.#cache();
-    const response = await cache?.match(SourceMapCache.#urlForDebugId(debugId, scriptOrigin, loaderOrigin));
+    const response = await cache?.match(urlForDebugId(debugId, scriptOrigin, loaderOrigin));
     return (await response?.json() as SourceMapV3 | undefined) ?? null;
   }
 
@@ -60,15 +59,18 @@ export class SourceMapCache {
     return await this.#cachePromise;
   }
 
-  /** The Cache API only allows URL as keys, so we construct a simple one. Given that we have our own cache, we have no risk of conflicting URLs */
-  static #urlForDebugId(debugId: DebugId, scriptOrigin: SecurityOrigin, loaderOrigin: SecurityOrigin): string {
-    return `http://debug.id/${encodeURIComponent(debugId)}?origin=${encodeURIComponent(scriptOrigin.siteId())}&loader=${
-        encodeURIComponent(loaderOrigin.siteId())}`;
-  }
-
   async disposeForTest(): Promise<void> {
     await Platform.HostRuntime.HOST_RUNTIME.getCacheStorage()?.delete(this.#name);
   }
+}
+
+/**
+ * The Cache API only allows URLs as keys, so we construct a simple one. Given
+ * that we have our own cache, we have no risk of conflicting URLs.
+ */
+function urlForDebugId(debugId: DebugId, scriptOrigin: SecurityOrigin, loaderOrigin: SecurityOrigin): string {
+  return `http://debug.id/${encodeURIComponent(debugId)}?origin=${encodeURIComponent(scriptOrigin.siteId())}&loader=${
+      encodeURIComponent(loaderOrigin.siteId())}`;
 }
 
 const IN_MEMORY_INSTANCE = new (class implements Pick<SourceMapCache, 'get'|'set'|'disposeForTest'> {
@@ -79,14 +81,14 @@ const IN_MEMORY_INSTANCE = new (class implements Pick<SourceMapCache, 'get'|'set
     if (scriptOrigin.isOpaque() || loaderOrigin.isOpaque()) {
       return;
     }
-    this.#cache.set(`${debugId}|${scriptOrigin.siteId()}|${loaderOrigin.siteId()}`, sourceMap);
+    this.#cache.set(urlForDebugId(debugId, scriptOrigin, loaderOrigin), sourceMap);
   }
 
   async get(debugId: DebugId, scriptOrigin: SecurityOrigin, loaderOrigin: SecurityOrigin): Promise<SourceMapV3|null> {
     if (scriptOrigin.isOpaque() || loaderOrigin.isOpaque()) {
       return null;
     }
-    return this.#cache.get(`${debugId}|${scriptOrigin.siteId()}|${loaderOrigin.siteId()}`) ?? null;
+    return this.#cache.get(urlForDebugId(debugId, scriptOrigin, loaderOrigin)) ?? null;
   }
 
   async disposeForTest(): Promise<void> {

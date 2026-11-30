@@ -378,4 +378,254 @@ describe('IssuesPane', () => {
     assert.isTrue(hiddenRow.selected);
     assert.strictEqual(root.lastChild(), hiddenRow);
   });
+
+  it('selects the first visible row instead of the hidden issues row when toggling group by kind', async () => {
+    const issuesPane = new Issues.IssuesPane.IssuesPane();
+    renderElementIntoDOM(issuesPane);
+    const target = universe.createTarget();
+    universe.targetManager.setScopeTarget(target);
+    const issuesModel = target.model(SDK.IssuesModel.IssuesModel);
+    assert.exists(issuesModel);
+
+    const visibleIssue = new StubIssue('PermissionElementIssue', [], []);
+    sinon.stub(visibleIssue, 'getCategory').returns(IssuesManager.Issue.IssueCategory.PERMISSION_ELEMENT);
+    sinon.stub(visibleIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'invalid-type']]),
+      links: [],
+    });
+    const hiddenIssue = new StubIssue('HiddenIssue', [], []);
+    sinon.stub(hiddenIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
+      links: [],
+    });
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    universe.issuesManager.addIssue(issuesModel, visibleIssue);
+    universe.issuesManager.addIssue(issuesModel, hiddenIssue);
+    await issuesPane.updateComplete;
+
+    const tree = issuesPane.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const root = tree.getInternalTreeOutlineForTest().rootElement();
+    const hiddenRow = root.lastChild();
+    assert.exists(hiddenRow);
+    assert.isFalse(hiddenRow.hidden);
+    assert.isTrue(root.firstChild()?.selected);
+    assert.isFalse(hiddenRow.selected);
+
+    Common.Settings.Settings.instance().createSetting('group-issues-by-kind', false).set(true);
+    await issuesPane.updateComplete;
+
+    assert.isFalse(hiddenRow.selected);
+    assert.isTrue(root.firstChild()?.selected);
+  });
+
+  it('selects the first category row instead of the hidden issues row when grouped by category', async () => {
+    const issuesPane = new Issues.IssuesPane.IssuesPane();
+    renderElementIntoDOM(issuesPane);
+    Issues.IssuesPane.getGroupIssuesByCategorySetting().set(true);
+    const target = universe.createTarget();
+    universe.targetManager.setScopeTarget(target);
+    const issuesModel = target.model(SDK.IssuesModel.IssuesModel);
+    assert.exists(issuesModel);
+
+    const visibleIssue = new StubIssue('CorsIssue', [], []);
+    sinon.stub(visibleIssue, 'getCategory').returns(IssuesManager.Issue.IssueCategory.CORS);
+    sinon.stub(visibleIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'cors']]),
+      links: [],
+    });
+    const hiddenIssue = new StubIssue('HiddenIssue', [], []);
+    sinon.stub(hiddenIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
+      links: [],
+    });
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    universe.issuesManager.addIssue(issuesModel, hiddenIssue);
+    universe.issuesManager.addIssue(issuesModel, visibleIssue);
+    await issuesPane.updateComplete;
+
+    const tree = issuesPane.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const root = tree.getInternalTreeOutlineForTest().rootElement();
+    const hiddenRow = root.lastChild();
+    assert.exists(hiddenRow);
+    assert.isFalse(hiddenRow.hidden);
+    assert.isFalse(hiddenRow.selected);
+    assert.isTrue(root.firstChild()?.selected);
+  });
+
+  it('selects the first visible row when hiding a selected flat issue above the hidden issues row', async () => {
+    const issuesPane = new Issues.IssuesPane.IssuesPane();
+    renderElementIntoDOM(issuesPane);
+    const target = universe.createTarget();
+    universe.targetManager.setScopeTarget(target);
+    const issuesModel = target.model(SDK.IssuesModel.IssuesModel);
+    assert.exists(issuesModel);
+
+    const firstIssue = new StubIssue('FirstIssue', [], []);
+    sinon.stub(firstIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'aaa']]),
+      links: [],
+    });
+    const secondIssue = new StubIssue('SecondIssue', [], []);
+    sinon.stub(secondIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'zzz']]),
+      links: [],
+    });
+    const hiddenIssue = new StubIssue('HiddenIssue', [], []);
+    sinon.stub(hiddenIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
+      links: [],
+    });
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    universe.issuesManager.addIssue(issuesModel, firstIssue);
+    universe.issuesManager.addIssue(issuesModel, secondIssue);
+    universe.issuesManager.addIssue(issuesModel, hiddenIssue);
+    await issuesPane.updateComplete;
+
+    const tree = issuesPane.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const root = tree.getInternalTreeOutlineForTest().rootElement();
+    const secondRow = root.childAt(1);
+    const hiddenRow = root.lastChild();
+    assert.exists(secondRow);
+    assert.exists(hiddenRow);
+    secondRow.select();
+    assert.isTrue(secondRow.selected);
+
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+      SecondIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    await issuesPane.updateComplete;
+
+    assert.isFalse(hiddenRow.selected);
+    assert.isTrue(root.firstChild()?.selected);
+  });
+
+  it('selects the first category row when removing a selected category above the hidden issues row', async () => {
+    const issuesPane = new Issues.IssuesPane.IssuesPane();
+    renderElementIntoDOM(issuesPane);
+    Issues.IssuesPane.getGroupIssuesByCategorySetting().set(true);
+    const target = universe.createTarget();
+    universe.targetManager.setScopeTarget(target);
+    const issuesModel = target.model(SDK.IssuesModel.IssuesModel);
+    assert.exists(issuesModel);
+
+    const corsIssue = new StubIssue('CorsIssue', [], []);
+    sinon.stub(corsIssue, 'getCategory').returns(IssuesManager.Issue.IssueCategory.CORS);
+    sinon.stub(corsIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'cors']]),
+      links: [],
+    });
+    const mixedContentIssue = new StubIssue('MixedContentIssue', [], []);
+    sinon.stub(mixedContentIssue, 'getCategory').returns(IssuesManager.Issue.IssueCategory.MIXED_CONTENT);
+    sinon.stub(mixedContentIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'mixed']]),
+      links: [],
+    });
+    const hiddenIssue = new StubIssue('HiddenIssue', [], []);
+    sinon.stub(hiddenIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
+      links: [],
+    });
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    universe.issuesManager.addIssue(issuesModel, corsIssue);
+    universe.issuesManager.addIssue(issuesModel, mixedContentIssue);
+    universe.issuesManager.addIssue(issuesModel, hiddenIssue);
+    await issuesPane.updateComplete;
+
+    const tree = issuesPane.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const root = tree.getInternalTreeOutlineForTest().rootElement();
+    const secondCategory = root.childAt(1);
+    const hiddenRow = root.lastChild();
+    assert.exists(secondCategory);
+    assert.exists(hiddenRow);
+    secondCategory.select();
+    assert.isTrue(secondCategory.selected);
+
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+      MixedContentIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    await issuesPane.updateComplete;
+
+    assert.isFalse(hiddenRow.selected);
+    assert.isTrue(root.firstChild()?.selected);
+  });
+
+  it('resets the hidden issues row when all issues are cleared before new issues arrive', async () => {
+    const issuesPane = new Issues.IssuesPane.IssuesPane();
+    renderElementIntoDOM(issuesPane);
+    const target = universe.createTarget();
+    universe.targetManager.setScopeTarget(target);
+    const issuesModel = target.model(SDK.IssuesModel.IssuesModel);
+    assert.exists(issuesModel);
+
+    const hiddenIssue = new StubIssue('HiddenIssue', [], []);
+    sinon.stub(hiddenIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
+      links: [],
+    });
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+      HiddenIssue2: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    universe.issuesManager.addIssue(issuesModel, hiddenIssue);
+    await issuesPane.updateComplete;
+
+    const tree = issuesPane.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const root = tree.getInternalTreeOutlineForTest().rootElement();
+    const hiddenRow = root.lastChild();
+    assert.exists(hiddenRow);
+    assert.isFalse(hiddenRow.hidden);
+
+    const secondTarget = universe.createTarget();
+    const secondIssuesModel = secondTarget.model(SDK.IssuesModel.IssuesModel);
+    assert.exists(secondIssuesModel);
+    universe.targetManager.setScopeTarget(secondTarget);
+    await issuesPane.updateComplete;
+    assert.isTrue(hiddenRow.hidden);
+
+    const secondHiddenIssue = new StubIssue('HiddenIssue2', [], []);
+    sinon.stub(secondHiddenIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'hidden2']]),
+      links: [],
+    });
+    const visibleIssue = new StubIssue('VisibleIssue', [], []);
+    sinon.stub(visibleIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'visible']]),
+      links: [],
+    });
+    universe.issuesManager.addIssue(secondIssuesModel, secondHiddenIssue);
+    universe.issuesManager.addIssue(secondIssuesModel, visibleIssue);
+    await issuesPane.updateComplete;
+
+    assert.isFalse(hiddenRow.hidden);
+    assert.isFalse(hiddenRow.selected);
+    assert.isTrue(root.firstChild()?.selected);
+  });
 });

@@ -12,7 +12,7 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': '0e7665318ab25500acb6694530da656387a5b9e8',
+  'build_revision': '4ef62d24fdccf37f6c437730ea3f4e29b72b11b8',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'buildtools_revision': '828c029ac3a096297bb43eab03549e904a5fe488',
@@ -30,7 +30,7 @@ vars = {
   'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
 
   # GN CIPD package version.
-  'gn_version': 'git_revision:5471d5170db5af2d4254ee982a969a06a460aedb',
+  'gn_version': 'git_revision:c1932341b25b5671b5a4ac4244b7fc0dcd1e837a',
 
   'cmake_version': 'version:2@3.21.3',
 

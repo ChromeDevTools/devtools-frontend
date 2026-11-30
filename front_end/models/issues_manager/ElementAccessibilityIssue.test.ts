@@ -45,6 +45,9 @@ describe('ElementAccessibilityIssue', () => {
       Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentOptionChild,
       Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentLegendChild,
       Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant,
+      Protocol.Audits.ElementAccessibilityIssueReason.AnchorMenuDescendant,
+      Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentMenuDescendant,
+      Protocol.Audits.ElementAccessibilityIssueReason.TextMenuDescendant,
     ];
     for (const reason of reasons) {
       const issueDetails = {
@@ -92,5 +95,29 @@ describe('ElementAccessibilityIssue', () => {
     assert.deepEqual(selectIssue.details(), issueDetails);
     assert.strictEqual(selectIssue.getKind(), IssuesManager.Issue.IssueKind.PAGE_ERROR);
     assert.isNotNull(selectIssue.getDescription());
+  });
+
+  it('uses the select attributes description only for select reasons', () => {
+    const cases = [
+      {
+        reason: Protocol.Audits.ElementAccessibilityIssueReason.DisallowedSelectChild,
+        file: 'selectElementAccessibilityInteractiveContentAttributesSelectDescendant.md',
+      },
+      {
+        reason: Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentMenuDescendant,
+        file: 'menuElementAccessibilityInteractiveContentMenuDescendant.md',
+      },
+    ];
+    for (const {reason, file} of cases) {
+      const issue = createProtocolIssueWithDetails({
+        nodeId: 1 as Protocol.DOM.BackendNodeId,
+        elementAccessibilityIssueReason: reason,
+        hasDisallowedAttributes: true,
+      });
+      const elementIssues =
+          IssuesManager.ElementAccessibilityIssue.ElementAccessibilityIssue.fromInspectorIssue(mockModel, issue);
+      assert.lengthOf(elementIssues, 1);
+      assert.strictEqual(elementIssues[0].getDescription()?.file, file);
+    }
   });
 });

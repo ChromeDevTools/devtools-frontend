@@ -62,11 +62,12 @@ export class ElementAccessibilityIssue extends Issue<Protocol.Audits.ElementAcce
   }
 
   isInteractiveContentAttributesSelectDescendantIssue(): boolean {
+    const reason = this.details().elementAccessibilityIssueReason;
     return this.details().hasDisallowedAttributes &&
-        (this.details().elementAccessibilityIssueReason !==
-             Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentOptionChild &&
-         this.details().elementAccessibilityIssueReason !==
-             Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant);
+        (reason === Protocol.Audits.ElementAccessibilityIssueReason.DisallowedSelectChild ||
+         reason === Protocol.Audits.ElementAccessibilityIssueReason.DisallowedOptGroupChild ||
+         reason === Protocol.Audits.ElementAccessibilityIssueReason.NonPhrasingContentOptionChild ||
+         reason === Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentLegendChild);
   }
 
   static fromInspectorIssue(
@@ -121,6 +122,27 @@ const issueDescriptions = new Map<Protocol.Audits.ElementAccessibilityIssueReaso
     Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant,
     {
       file: 'summaryElementAccessibilityInteractiveContentSummaryDescendant.md',
+      links: [],
+    },
+  ],
+  [
+    Protocol.Audits.ElementAccessibilityIssueReason.AnchorMenuDescendant,
+    {
+      file: 'menuElementAccessibilityAnchorMenuDescendant.md',
+      links: [],
+    },
+  ],
+  [
+    Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentMenuDescendant,
+    {
+      file: 'menuElementAccessibilityInteractiveContentMenuDescendant.md',
+      links: [],
+    },
+  ],
+  [
+    Protocol.Audits.ElementAccessibilityIssueReason.TextMenuDescendant,
+    {
+      file: 'menuElementAccessibilityTextMenuDescendant.md',
       links: [],
     },
   ],

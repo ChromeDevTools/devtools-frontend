@@ -128,6 +128,9 @@ async function setupInspectorFrontendHostStub(devToolsPage: DevToolsPage) {
         'ElementAccessibilityIssue::NonPhrasingContentOptionChild': 88,
         'ElementAccessibilityIssue::InteractiveContentOptionChild': 89,
         'ElementAccessibilityIssue::InteractiveContentLegendChild': 90,
+        'ElementAccessibilityIssue::AnchorMenuDescendant': 119,
+        'ElementAccessibilityIssue::InteractiveContentMenuDescendant': 120,
+        'ElementAccessibilityIssue::TextMenuDescendant': 121,
         MAX_VALUE: 1000,
       },
       DevtoolsExperiments: {
@@ -792,6 +795,35 @@ describe('User Metrics for Issue Panel', () => {
            devToolsPage,
        );
      });
+});
+
+describe('User Metrics for menu element accessibility issues', () => {
+  setup({enabledFeatures: ['MenuElements']});
+
+  const cases = [
+    {reason: 'AnchorMenuDescendant', actionCode: 119},
+    {reason: 'InteractiveContentMenuDescendant', actionCode: 120},
+    {reason: 'TextMenuDescendant', actionCode: 121},
+  ];
+  for (const {reason, actionCode} of cases) {
+    it(`dispatches an event when a ElementAccessibility ${reason} issue is created`,
+        async ({devToolsPage, inspectedPage}) => {
+          await setupInspectorFrontendHostStub(devToolsPage);
+          await openPanelViaMoreTools(devToolsPage, 'Issues');
+          await inspectedPage.goToResource(`issues/menu-element-accessibility-issue-${reason}.html`);
+          await devToolsPage.waitFor('.issue');
+
+          await assertHistogramEventsInclude(
+              [
+                {
+                  actionName: 'DevTools.IssueCreated',
+                  actionCode,
+                },
+              ],
+              devToolsPage,
+          );
+        });
+  }
 });
 
 describe('User Metrics for CSS custom properties in the Styles pane', () => {

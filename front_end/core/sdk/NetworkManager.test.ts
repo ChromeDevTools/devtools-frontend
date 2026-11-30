@@ -1465,6 +1465,63 @@ describe('NetworkManager', () => {
     setupSettingsHooks();
     setupRuntimeHooks();
 
+    const FRAME_ID = 'main-frame' as Protocol.Page.FrameId;
+    const REQUEST_ID = 'fetch-req' as Protocol.Network.RequestId;
+
+    /**
+     * Creates a NetworkManager whose RuntimeModel has a default execution
+     * context for FRAME_ID, then dispatches `Network.requestWillBeSent` for a
+     * GET fetch of https://example.test/data.json issued by that frame.
+     */
+    async function createFetchRequest(connection: MockCDPConnection,
+                                      headers: Protocol.Network.Headers): Promise<SDK.NetworkRequest.NetworkRequest> {
+      const universe = new TestUniverse();
+      const networkManager = new SDK.NetworkManager.NetworkManager(universe.createTarget({connection}));
+      const runtimeModel = networkManager.target().model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      runtimeModel.executionContextCreated({
+        id: 1 as Protocol.Runtime.ExecutionContextId,
+        origin: 'https://example.test',
+        name: 'top',
+        uniqueId: 'ctx-1',
+        auxData: {frameId: FRAME_ID, isDefault: true},
+      });
+
+      const requestStartedPromise = networkManager.once(SDK.NetworkManager.Events.RequestStarted);
+      networkManager.dispatcher.requestWillBeSent({
+        requestId: REQUEST_ID,
+        loaderId: 'loader-1' as Protocol.Network.LoaderId,
+        frameId: FRAME_ID,
+        documentURL: 'https://example.test/',
+        request: {
+          url: 'https://example.test/data.json',
+          method: 'GET',
+          headers,
+          initialPriority: Protocol.Network.ResourcePriority.Medium,
+          referrerPolicy: Protocol.Network.RequestReferrerPolicy.Origin,
+        },
+        timestamp: 1,
+        wallTime: 1,
+        initiator: {type: Protocol.Network.InitiatorType.Other},
+        type: Protocol.Network.ResourceType.Fetch,
+        redirectHasExtraInfo: false,
+      });
+      const {request} = await requestStartedPromise;
+      return request;
+    }
+
+    /** Resends `request` and returns the `Runtime.evaluate` params it sent, if any. */
+    async function resendAndCaptureEvaluate(connection: MockCDPConnection, request: SDK.NetworkRequest.NetworkRequest):
+        Promise<Protocol.Runtime.EvaluateRequest|undefined> {
+      let evaluateParams: Protocol.Runtime.EvaluateRequest|undefined;
+      connection.setSuccessHandler('Runtime.evaluate', params => {
+        evaluateParams = params;
+        return {result: {type: Protocol.Runtime.RemoteObjectType.Object}};
+      });
+      await SDK.NetworkManager.NetworkManager.resendRequest(request);
+      return evaluateParams;
+    }
+
     it('uses invoke_replayXHR for XHR requests', async () => {
       const universe = new TestUniverse();
       const connection = new MockCDPConnection();
@@ -1495,72 +1552,30 @@ describe('NetworkManager', () => {
     });
 
     it('uses Runtime.evaluate with fetch, filtering forbidden headers', async () => {
-      const universe = new TestUniverse();
       const connection = new MockCDPConnection();
-      const networkManager = new SDK.NetworkManager.NetworkManager(universe.createTarget({connection}));
-      const requestStartedPromise = networkManager.once(SDK.NetworkManager.Events.RequestStarted);
-      const frameId = 'main-frame' as Protocol.Page.FrameId;
-
-      // Provide a default execution context for the issuing frame.
-      const runtimeModel = networkManager.target().model(SDK.RuntimeModel.RuntimeModel);
-      assert.exists(runtimeModel);
-      runtimeModel!.executionContextCreated({
-        id: 1 as Protocol.Runtime.ExecutionContextId,
-        origin: 'https://example.test',
-        name: 'top',
-        uniqueId: 'ctx-1',
-        auxData: {frameId, isDefault: true},
+      const request = await createFetchRequest(connection, {
+        accept: 'application/json',
+        ':authority': 'example.test',
+        ':method': 'GET',
+        host: 'example.test',
+        cookie: 'session=abc',
       });
 
-      networkManager.dispatcher.requestWillBeSent({
-        requestId: 'fetch-req' as Protocol.Network.RequestId,
-        loaderId: 'loader-1' as Protocol.Network.LoaderId,
-        frameId,
-        documentURL: 'https://example.test/',
-        request: {
-          url: 'https://example.test/data.json',
-          method: 'GET',
-          headers: {
-            accept: 'application/json',
-            ':authority': 'example.test',
-            ':method': 'GET',
-            host: 'example.test',
-            cookie: 'session=abc',
-          },
-          initialPriority: Protocol.Network.ResourcePriority.Medium,
-          referrerPolicy: Protocol.Network.RequestReferrerPolicy.Origin,
-        },
-        timestamp: 1,
-        wallTime: 1,
-        initiator: {type: Protocol.Network.InitiatorType.Other},
-        type: Protocol.Network.ResourceType.Fetch,
-        redirectHasExtraInfo: false,
-      } as Protocol.Network.RequestWillBeSentEvent);
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
 
-      const {request} = await requestStartedPromise;
-
-      let evaluatedExpression: string|undefined;
-      let evaluatedUniqueContextId: string|undefined;
-      connection.setSuccessHandler('Runtime.evaluate', params => {
-        evaluatedExpression = params.expression;
-        evaluatedUniqueContextId = params.uniqueContextId;
-        return {result: {type: Protocol.Runtime.RemoteObjectType.Object}};
-      });
-
-      await SDK.NetworkManager.NetworkManager.resendRequest(request);
-
-      assert.isDefined(evaluatedExpression);
-      assert.strictEqual(evaluatedUniqueContextId, 'ctx-1');
-      assert.include(evaluatedExpression!, 'fetch(');
-      assert.include(evaluatedExpression!, 'https://example.test/data.json');
-      assert.include(evaluatedExpression!, '"credentials":"include"');
+      assert.exists(evaluateParams);
+      assert.strictEqual(evaluateParams.uniqueContextId, 'ctx-1');
+      const {expression} = evaluateParams;
+      assert.include(expression, 'fetch(');
+      assert.include(expression, 'https://example.test/data.json');
+      assert.include(expression, '"credentials":"include"');
       // Pseudo-headers and forbidden headers are excluded.
-      assert.notInclude(evaluatedExpression!, ':authority');
-      assert.notInclude(evaluatedExpression!, ':method');
-      assert.notInclude(evaluatedExpression!, '"host"');
-      assert.notInclude(evaluatedExpression!, '"cookie"');
+      assert.notInclude(expression, ':authority');
+      assert.notInclude(expression, ':method');
+      assert.notInclude(expression, '"host"');
+      assert.notInclude(expression, '"cookie"');
       // Allowed headers are included.
-      assert.include(evaluatedExpression!, '"accept"');
+      assert.include(expression, '"accept"');
     });
 
     it('refuses to resend when the frame navigated to a different origin with the same frameId', async () => {

@@ -1,0 +1,32 @@
+/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+:host-context(.indexed-db-data-view) .data-grid .data-container tr:nth-last-child(1) {
+  background-color: var(--sys-color-cdt-base-container);
+}
+
+:host-context(.indexed-db-data-view) .data-grid .data-container tr:nth-last-child(1) td {
+  border: 0;
+}
+
+:host-context(.indexed-db-data-view) .data-grid .data-container tr:nth-last-child(2) td {
+  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+}
+
+:host-context(.indexed-db-data-view) .data-grid:focus .data-container tr.selected {
+  background-color: var(--sys-color-tonal-container);
+  color: inherit;
+}
+
+.indexed-db-key-path {
+  color: var(--sys-color-error);
+  white-space: pre-wrap;
+  unicode-bidi: isolate;
+}
+
+.source-code.indexed-db-key-path {
+  font-size: unset !important; /* stylelint-disable-line declaration-no-important */
+}

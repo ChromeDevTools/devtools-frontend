@@ -6,13 +6,23 @@ import {assert} from 'chai';
 import {after, afterEach, before, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import {
+  assertScreenshot,
+  doubleRaf,
   raf,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {deinitializeGlobalVars, initializeGlobalVars, setupActionRegistry} from '../../testing/EnvironmentHelpers.js';
+import {
+  beforeEachWithTeardown,
+  deinitializeGlobalVars,
+  initializeGlobalVars,
+  setupActionRegistry,
+} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled} from '../../testing/ExpectStubCall.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -167,5 +177,65 @@ describe('KeyValueStorageItemsView', () => {
     viewFunction.input.onContextMenu?.(MOCK_ITEMS[0], contextMenu);
 
     sinon.assert.calledOnceWithExactly(populateContextMenuSpy, MOCK_ITEMS[0], contextMenu);
+  });
+});
+
+describe('KeyValueStorageItemsView screenshot', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+
+  beforeEachWithTeardown(
+      () => {
+        UI.ZoomManager.ZoomManager.instance({
+          forceNew: null,
+          win: window,
+          frontendHost: Host.InspectorFrontendHost.InspectorFrontendHostInstance,
+        });
+        UI.ActionRegistration.maybeRemoveActionExtension('ai-assistance.storage-floating-button');
+        UI.ActionRegistration.registerActionExtension({
+          actionId: 'ai-assistance.storage-floating-button',
+          category: UI.ActionRegistration.ActionCategory.GLOBAL,
+          title: i18n.i18n.lockedLazyString('Ask AI'),
+        });
+      },
+      () => {
+        UI.ActionRegistry.ActionRegistry.removeInstance();
+        UI.ActionRegistration.maybeRemoveActionExtension('ai-assistance.storage-floating-button');
+        UI.ZoomManager.ZoomManager.removeInstance();
+      });
+
+  class TestKeyValueStorageItemsView extends Application.KeyValueStorageItemsView.KeyValueStorageItemsView {
+    override setItem(_key: string, _value: string): void {
+    }
+    override removeItem(_key: string): void {
+    }
+    override createPreview(_key: string, _value: string): Promise<UI.Widget.Widget|null> {
+      return Promise.resolve(null);
+    }
+    override isAiButtonEnabled(): boolean {
+      return UI.ActionRegistry.ActionRegistry.instance().hasAction('ai-assistance.storage-floating-button');
+    }
+  }
+
+  it('renders items with Ask AI button', async () => {
+    const view = new TestKeyValueStorageItemsView('Items', 'key-value-storage-items-view', true);
+    renderElementIntoDOM(view, {includeCommonStyles: true, width: 600, height: 400});
+    view.showItems([
+      {key: 'foo', value: 'value1'},
+      {key: 'bar', value: 'value2'},
+    ]);
+
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    const dataGrid = view.element.querySelector('devtools-data-grid');
+    assert.isNotNull(dataGrid);
+    assert.isNotNull(dataGrid.shadowRoot);
+    const aiButtonContainer = dataGrid.shadowRoot.querySelector<HTMLElement>('.ai-button-container');
+    const floatingButton = dataGrid.shadowRoot.querySelector<HTMLElement>('devtools-floating-button');
+    assert.isNotNull(aiButtonContainer);
+    assert.isNotNull(floatingButton);
+
+    await assertScreenshot('application/key_value_storage_items_view.png');
   });
 });

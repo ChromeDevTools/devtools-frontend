@@ -4,77 +4,52 @@
  * found in the LICENSE file.
  */
 
-.indexed-db-data-view .data-view-toolbar {
-  position: relative;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
+@scope to (devtools-widget > *) {
+  :scope.indexed-db-data-view .data-view-toolbar {
+    position: relative;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-.indexed-db-data-view devtools-data-grid {
-  border: 0;
-  flex: auto;
-}
+  :scope.indexed-db-data-view devtools-data-grid {
+    border: 0;
+    flex: auto;
+  }
 
-:host-context(.indexed-db-data-view) .data-grid .data-container tr:nth-last-child(1) {
-  background-color: var(--sys-color-cdt-base-container);
-}
+  .object-store-summary-bar {
+    flex: 0 0 var(--sys-size-11);
+    line-height: var(--sys-size-11);
+    padding-left: var(--sys-size-3);
+    background-color: var(--sys-color-cdt-base-container);
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
 
-:host-context(.indexed-db-data-view) .data-grid .data-container tr:nth-last-child(1) td {
-  border: 0;
-}
+  .object-store-summary-bar .separator {
+    padding: 0 0.5em;
+  }
 
-:host-context(.indexed-db-data-view) .data-grid .data-container tr:nth-last-child(2) td {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
+  .key-filter-input {
+    flex-grow: 0.5;
+  }
 
-:host-context(.indexed-db-data-view) .data-grid:focus .data-container tr.selected {
-  background-color: var(--sys-color-tonal-container);
-  color: inherit;
-}
+  .stale-data-warning {
+    display: flex;
+    align-items: center;
+    gap: var(--sys-size-3);
+    padding: 0 var(--sys-size-3);
+  }
 
-.indexed-db-key-path {
-  color: var(--sys-color-error);
-  white-space: pre-wrap;
-  unicode-bidi: isolate;
-}
+  .stale-data-warning .warning-icon {
+    width: var(--sys-size-9);
+    height: var(--sys-size-9);
+  }
 
-.source-code.indexed-db-key-path {
-  font-size: unset !important; /* stylelint-disable-line declaration-no-important */
-}
-
-.object-store-summary-bar {
-  flex: 0 0 var(--sys-size-11);
-  line-height: var(--sys-size-11);
-  padding-left: var(--sys-size-3);
-  background-color: var(--sys-color-cdt-base-container);
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.object-store-summary-bar .separator {
-  padding: 0 0.5em;
-}
-
-.key-filter-input {
-  flex-grow: 0.5;
-}
-
-.stale-data-warning {
-  display: flex;
-  align-items: center;
-  gap: var(--sys-size-3);
-  padding: 0 var(--sys-size-3);
-}
-
-.stale-data-warning .warning-icon {
-  width: var(--sys-size-9);
-  height: var(--sys-size-9);
-}
-
-.data-grid-container {
-  flex: auto;
-  display: flex;
-  flex-direction: column;
+  .data-grid-container {
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+  }
 }

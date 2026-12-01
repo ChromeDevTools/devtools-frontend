@@ -347,6 +347,74 @@ describeWithEnvironment('IDBDataView', () => {
     await assertScreenshot('application/idb_data_view_baseline.png');
   });
 
+  it('renders focused selected row, key path header, and stale warning', async () => {
+    const model = sinon.createStubInstance(Application.IndexedDBModel.IndexedDBModel);
+    model.loadObjectStoreData.callsFake((dbId, storeName, keyRange, skipCount, pageSize, callback) => {
+      const entries = [
+        {
+          key: SDK.RemoteObject.RemoteObject.fromLocalObject('string_key'),
+          primaryKey: SDK.RemoteObject.RemoteObject.fromLocalObject('string_key'),
+          value: SDK.RemoteObject.RemoteObject.fromLocalObject('string_value'),
+        },
+        {
+          key: SDK.RemoteObject.RemoteObject.fromLocalObject(42),
+          primaryKey: SDK.RemoteObject.RemoteObject.fromLocalObject(42),
+          value: SDK.RemoteObject.RemoteObject.fromLocalObject({name: 'Item', count: 5}),
+        },
+        {
+          key: SDK.RemoteObject.RemoteObject.fromLocalObject('boolean_key'),
+          primaryKey: SDK.RemoteObject.RemoteObject.fromLocalObject('boolean_key'),
+          value: SDK.RemoteObject.RemoteObject.fromLocalObject(true),
+        },
+      ];
+      callback(entries, false);
+    });
+    model.getMetadata.resolves({entriesCount: 3, keyGeneratorValue: 42});
+
+    const databaseId = new Application.IndexedDBModel.DatabaseId({storageKey: 'https://example.com'}, 'My Database');
+    const objectStore = new Application.IndexedDBModel.ObjectStore('My Object Store', 'k', false);
+    const refreshCallback = sinon.spy();
+
+    const component = new Application.IndexedDBViews.IDBDataView(model, databaseId, objectStore, null, refreshCallback);
+
+    renderElementIntoDOM(component, {includeCommonStyles: true});
+    component.element.style.height = '240px';
+    component.element.style.width = '1260px';
+    await performActionAndWaitForSettle(component, () => {
+      component.update(objectStore);
+    });
+    component.markNeedsRefresh();
+
+    const dataGrid = component.element.querySelector('devtools-data-grid');
+    assert.isNotNull(dataGrid);
+    assert.isNotNull(dataGrid.shadowRoot);
+
+    const keyPathSpan = dataGrid.shadowRoot.querySelector<HTMLElement>('.indexed-db-key-path');
+    assert.isNotNull(keyPathSpan);
+    const keyHeader = keyPathSpan.closest('th');
+    assert.isNotNull(keyHeader);
+    const keyHeaderContent = keyHeader.firstElementChild;
+    assert.isNotNull(keyHeaderContent);
+    assert.isAtMost(keyHeaderContent.scrollWidth, keyHeaderContent.clientWidth);
+    assert.isAbove(keyPathSpan.getBoundingClientRect().width, 0);
+    assert.isAtMost(keyPathSpan.getBoundingClientRect().right, keyHeader.getBoundingClientRect().right);
+
+    const dataRows = getAllRows(dataGrid.shadowRoot);
+    assert.lengthOf(dataRows, 3);
+    const lastRowCell = dataRows[2].querySelector('td');
+    assert.isNotNull(lastRowCell);
+    lastRowCell.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, composed: true}));
+
+    const innerGrid = dataGrid.shadowRoot.querySelector<HTMLElement>('.data-grid');
+    assert.isNotNull(innerGrid);
+    innerGrid.focus();
+
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    await assertScreenshot('application/idb_data_view_focused_key_path.png');
+  });
+
   it('deletes entry from object store', async () => {
     const model = sinon.createStubInstance(Application.IndexedDBModel.IndexedDBModel);
     model.loadObjectStoreData.callsFake((dbId, storeName, keyRange, skipCount, pageSize, callback) => {

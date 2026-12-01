@@ -9,7 +9,6 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
-import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
@@ -19,6 +18,7 @@ import * as ApplicationComponents from './components/components.js';
 import type {
   Database, DatabaseId, Entry, Index, IndexedDBModel, ObjectStore, ObjectStoreMetadata} from './IndexedDBModel.js';
 import indexedDBViewsStyles from './indexedDBViews.css.js';
+import indexedDBViewsGridStyles from './indexedDBViewsGrid.css.js';
 
 type IDBKeyValue = number|string|Date|IDBKeyValue[];
 
@@ -319,7 +319,7 @@ const renderDataGrid = (input: IndexedDBDataViewInput): LitTemplate => {
   const keyPath = input.isIndex && input.index ? input.index.keyPath : input.objectStore.keyPath;
   // clang-format off
   return html`<devtools-data-grid row-height="auto" striped deletable style="flex: auto;" name=${i18nString(UIStrings.indexedDb)} .template=${html`
-    <style>${indexedDBViewsStyles}</style>
+    <style>${indexedDBViewsGridStyles}</style>
     <table>
       <tr>
         <th id="number" fixed width="50px">#</th>
@@ -443,7 +443,6 @@ export type IDBDataViewView = (input: IndexedDBDataViewInput, output: undefined,
 export const IDB_DATA_VIEW_DEFAULT_VIEW: IDBDataViewView = (input, _output, target) => {
   render(html`
     <style>${indexedDBViewsStyles}</style>
-    <style>${DataGrid.dataGridStyles}</style>
     ${renderToolbar(input)}
     <div class="data-grid-container">
       ${renderDataGrid(input)}

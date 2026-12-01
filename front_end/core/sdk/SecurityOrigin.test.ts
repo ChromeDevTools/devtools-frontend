@@ -89,6 +89,8 @@ describe('SecurityOrigin', () => {
     it('normalizes imported artifact schemes and hostnames to lowercase', () => {
       const harLower = SDK.SecurityOrigin.SecurityOrigin.create('imported-har://example.com');
       const harUpper = SDK.SecurityOrigin.SecurityOrigin.create('IMPORTED-HAR://EXAMPLE.COM/other');
+      const lighthouseLower = SDK.SecurityOrigin.SecurityOrigin.create('imported-lighthouse://example.com');
+      const lighthouseUpper = SDK.SecurityOrigin.SecurityOrigin.create('IMPORTED-LIGHTHOUSE://EXAMPLE.COM/other');
       const traceLower = SDK.SecurityOrigin.SecurityOrigin.create('imported-trace://example.com');
       const traceUpper = SDK.SecurityOrigin.SecurityOrigin.create('IMPORTED-TRACE://EXAMPLE.COM/other');
 
@@ -96,6 +98,11 @@ describe('SecurityOrigin', () => {
       assert.isTrue(harLower.isSameOriginWith(harUpper));
       assert.isTrue(harUpper.isSameOriginWith(harLower));
       assert.strictEqual(harUpper.siteId(), 'imported-har://example.com');
+
+      assert.isFalse(lighthouseUpper.isOpaque());
+      assert.isTrue(lighthouseLower.isSameOriginWith(lighthouseUpper));
+      assert.isTrue(lighthouseUpper.isSameOriginWith(lighthouseLower));
+      assert.strictEqual(lighthouseUpper.siteId(), 'imported-lighthouse://example.com');
 
       assert.isFalse(traceUpper.isOpaque());
       assert.isTrue(traceLower.isSameOriginWith(traceUpper));
@@ -126,6 +133,8 @@ describe('SecurityOrigin', () => {
     it('isolates imported artifact schemes from live web origins and other artifact schemes', () => {
       const har = SDK.SecurityOrigin.SecurityOrigin.create('imported-har://example.com/api/data');
       const harOtherDomain = SDK.SecurityOrigin.SecurityOrigin.create('imported-har://other.com/api/data');
+      const lighthouse = SDK.SecurityOrigin.SecurityOrigin.create('imported-lighthouse://example.com/report.json');
+      const lighthouseOtherDomain = SDK.SecurityOrigin.SecurityOrigin.create('imported-lighthouse://other.com');
       const trace = SDK.SecurityOrigin.SecurityOrigin.create('imported-trace://example.com/trace.json');
       const traceOtherDomain = SDK.SecurityOrigin.SecurityOrigin.create('imported-trace://other.com');
       const livePage = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com/api/data');
@@ -133,15 +142,22 @@ describe('SecurityOrigin', () => {
       // Live page isolation
       assert.isFalse(har.isSameOriginWith(livePage));
       assert.isFalse(livePage.isSameOriginWith(har));
+      assert.isFalse(lighthouse.isSameOriginWith(livePage));
+      assert.isFalse(livePage.isSameOriginWith(lighthouse));
       assert.isFalse(trace.isSameOriginWith(livePage));
       assert.isFalse(livePage.isSameOriginWith(trace));
 
       // Cross-artifact scheme isolation
       assert.isFalse(trace.isSameOriginWith(har));
       assert.isFalse(har.isSameOriginWith(trace));
+      assert.isFalse(lighthouse.isSameOriginWith(har));
+      assert.isFalse(har.isSameOriginWith(lighthouse));
+      assert.isFalse(lighthouse.isSameOriginWith(trace));
+      assert.isFalse(trace.isSameOriginWith(lighthouse));
 
       // Different domain isolation
       assert.isFalse(har.isSameOriginWith(harOtherDomain));
+      assert.isFalse(lighthouse.isSameOriginWith(lighthouseOtherDomain));
       assert.isFalse(trace.isSameOriginWith(traceOtherDomain));
     });
 
@@ -257,6 +273,11 @@ describe('SecurityOrigin', () => {
       assert.isFalse(emptyOrigin.isSameOriginWith(invalidOrigin));
     });
 
+    it('returns an opaque origin when URL is not a string at runtime', () => {
+      const objectOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedTrace({} as unknown as string);
+      assert.isTrue(objectOrigin.isOpaque());
+    });
+
     it('returns an opaque origin for local files without host', () => {
       const origin = SDK.SecurityOrigin.SecurityOrigin.createForImportedTrace('file:///tmp/trace.json');
       assert.isTrue(origin.isOpaque());
@@ -268,6 +289,87 @@ describe('SecurityOrigin', () => {
       assert.isTrue(dataOrigin.isOpaque());
       assert.isTrue(aboutOrigin.isOpaque());
       assert.isFalse(dataOrigin.isSameOriginWith(aboutOrigin));
+    });
+  });
+
+  describe('createForImportedLighthouse', () => {
+    it('creates an imported-lighthouse origin for a standard web URL', () => {
+      const origin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('https://example.com/report/path');
+      const expectedOrigin = SDK.SecurityOrigin.SecurityOrigin.create('imported-lighthouse://example.com');
+      assert.isTrue(origin.isSameOriginWith(expectedOrigin));
+      assert.isFalse(origin.isOpaque());
+    });
+
+    it('creates an imported-lighthouse origin preserving port for URLs with port', () => {
+      const origin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('http://localhost:8080/app');
+      const expectedOrigin = SDK.SecurityOrigin.SecurityOrigin.create('imported-lighthouse://localhost:8080');
+      assert.isTrue(origin.isSameOriginWith(expectedOrigin));
+      assert.isFalse(origin.isOpaque());
+    });
+
+    it('isolates imported lighthouse origin from live web origins and other imported schemes', () => {
+      const lighthouseOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('https://example.com');
+      const webOrigin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+      const traceOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedTrace('https://example.com');
+      const harOrigin = SDK.SecurityOrigin.SecurityOrigin.create('imported-har://example.com');
+
+      assert.isFalse(lighthouseOrigin.isSameOriginWith(webOrigin));
+      assert.isFalse(lighthouseOrigin.isSameOriginWith(traceOrigin));
+      assert.isFalse(lighthouseOrigin.isSameOriginWith(harOrigin));
+    });
+
+    it('returns an opaque origin when URL is null or undefined', () => {
+      const nullOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(null);
+      const undefinedOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(undefined);
+      assert.isTrue(nullOrigin.isOpaque());
+      assert.isTrue(undefinedOrigin.isOpaque());
+      assert.isFalse(nullOrigin.isSameOriginWith(undefinedOrigin));
+    });
+
+    it('returns an opaque origin when URL is empty, invalid, or not a string at runtime', () => {
+      const emptyOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('');
+      const invalidOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('invalid:url');
+      const numericOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(123 as unknown as string);
+      const objectOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse({} as unknown as string);
+      assert.isTrue(emptyOrigin.isOpaque());
+      assert.isTrue(invalidOrigin.isOpaque());
+      assert.isTrue(numericOrigin.isOpaque());
+      assert.isTrue(objectOrigin.isOpaque());
+      assert.isFalse(emptyOrigin.isSameOriginWith(invalidOrigin));
+      assert.isFalse(numericOrigin.isSameOriginWith(objectOrigin));
+    });
+
+    it('returns an opaque origin for local files without host', () => {
+      const origin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('file:///tmp/report.json');
+      assert.isTrue(origin.isOpaque());
+    });
+
+    it('returns an opaque origin for data or about URLs', () => {
+      const dataOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('data:text/html,<html></html>');
+      const aboutOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('about:blank');
+      assert.isTrue(dataOrigin.isOpaque());
+      assert.isTrue(aboutOrigin.isOpaque());
+      assert.isFalse(dataOrigin.isSameOriginWith(aboutOrigin));
+    });
+  });
+
+  describe('isImported', () => {
+    it('returns true for imported artifact origins and false for live, file, and opaque origins', () => {
+      const harOrigin = SDK.SecurityOrigin.SecurityOrigin.create('imported-har://example.com');
+      const traceOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedTrace('https://example.com');
+      const lighthouseOrigin = SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse('https://example.com');
+      const webOrigin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+      const fileOrigin = SDK.SecurityOrigin.SecurityOrigin.create('file:///tmp/index.html');
+      const opaqueOrigin = SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      const emptyImportedOrigin = SDK.SecurityOrigin.SecurityOrigin.create('imported-lighthouse://');
+
+      assert.isTrue(harOrigin.isImported());
+      assert.isTrue(traceOrigin.isImported());
+      assert.isTrue(lighthouseOrigin.isImported());
+      assert.isFalse(webOrigin.isImported());
+      assert.isFalse(fileOrigin.isImported());
+      assert.isFalse(opaqueOrigin.isImported());
+      assert.isFalse(emptyImportedOrigin.isImported());
     });
   });
 });

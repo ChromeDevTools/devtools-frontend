@@ -104,6 +104,39 @@ describe('LighthouseContext', function() {
     assert.strictEqual(context.getTitle(), 'Lighthouse report: https://example.com');
   });
 
+  describe('getOrigin security provenance', () => {
+    it('isolates imported Lighthouse reports into imported-lighthouse:// origins', () => {
+      const importedReport = {
+        ...mockReport,
+        isImported: true,
+        finalDisplayedUrl: 'https://victim.example:8443/dashboard',
+      } satisfies LHModel.ReporterTypes.ReportJSON;
+      const context = new AiAssistance.LighthouseContext.LighthouseContext(importedReport);
+      const origin = context.getOrigin();
+
+      assert.isFalse(origin.isOpaque());
+      assert.isTrue(origin.isImported());
+      assert.isFalse(origin.isSameOriginWith(SDK.SecurityOrigin.SecurityOrigin.create('https://victim.example:8443')));
+      assert.strictEqual(origin.siteId(), 'imported-lighthouse://victim.example:8443');
+    });
+
+    it('returns a unique opaque origin for imported Lighthouse reports with invalid or hostless URLs', () => {
+      for (const badUrl of ['', 'file:///tmp/report.json', 'about:blank', 'not-a-url']) {
+        const importedReport = {
+          ...mockReport,
+          isImported: true,
+          finalDisplayedUrl: badUrl,
+        } satisfies LHModel.ReporterTypes.ReportJSON;
+        const context = new AiAssistance.LighthouseContext.LighthouseContext(importedReport);
+        const origin1 = context.getOrigin();
+        const origin2 = context.getOrigin();
+
+        assert.isTrue(origin1.isOpaque());
+        assert.strictEqual(origin1, origin2);
+      }
+    });
+  });
+
   it('should return prompt details correctly', async function() {
     const context = new AiAssistance.LighthouseContext.LighthouseContext(mockReport);
 

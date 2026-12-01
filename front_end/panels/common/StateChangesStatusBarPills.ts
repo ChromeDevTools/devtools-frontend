@@ -57,6 +57,18 @@ const UIStrings = {
   resetUserAgent: 'Reset user agent',
   /**
    * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
+   * that local network overrides are active for the current domain. The placeholder is the number
+   * of override files for the current domain.
+   * @example {3} PH1
+   */
+  localOverrides: 'Overrides ({PH1})',
+  /**
+   * @description Tooltip and accessible name of the button in the local overrides pill in the status
+   * bar at the bottom of DevTools. Clicking the button disables local network overrides.
+   */
+  disableLocalOverrides: 'Disable local overrides',
+  /**
+   * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
    * that the browser cache is disabled while DevTools is open.
    */
   cacheDisabled: 'Cache disabled',
@@ -290,6 +302,8 @@ function pillTitle(state: DevToolsState.State.State): Platform.UIString.Localize
       const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(state.value));
       return i18nString(UIStrings.userAgent, {PH1: preset?.title ?? i18nString(UIStrings.customUserAgent)});
     }
+    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
+      return i18nString(UIStrings.localOverrides, {PH1: (state.value as string[]).length});
     case DevToolsState.State.StateKind.CACHE_DISABLED:
       return i18nString(UIStrings.cacheDisabled);
     case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
@@ -307,6 +321,8 @@ function pillResetTitle(state: DevToolsState.State.State): Platform.UIString.Loc
       return i18nString(UIStrings.resetNetworkThrottling);
     case DevToolsState.State.StateKind.USER_AGENT:
       return i18nString(UIStrings.resetUserAgent);
+    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
+      return i18nString(UIStrings.disableLocalOverrides);
     case DevToolsState.State.StateKind.CACHE_DISABLED:
       return i18nString(UIStrings.enableCache);
     case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
@@ -314,6 +330,24 @@ function pillResetTitle(state: DevToolsState.State.State): Platform.UIString.Loc
     default:
       Platform.assertNever(state.kind, 'Unknown state');
   }
+}
+
+function toPill(state: DevToolsState.State.State, stateManager: DevToolsState.StateManager.StateManager): Pill {
+  let menuItems: PillMenuItem[] = [];
+  if (state.kind === DevToolsState.State.StateKind.LOCAL_OVERRIDES) {
+    menuItems = (state.value as string[]).map(file => ({
+                                                title: file,
+                                                onSelect: () => void stateManager.reveal(state.kind, file),
+                                              }));
+  }
+  return {
+    id: state.kind,
+    title: pillTitle(state),
+    resetTitle: pillResetTitle(state),
+    onReveal: () => void stateManager.reveal(state.kind),
+    onReset: () => stateManager.reset(state.kind),
+    menuItems,
+  };
 }
 
 function countFittingPills(pillWidths: Array<() => number>, maxWidth: number, gap: number): number {
@@ -396,15 +430,7 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
   }
 
   override performUpdate(): void {
-    const pills: Pill[] =
-        this.#stateManager.nonDefaultStates().map(state => ({
-                                                    id: state.kind,
-                                                    title: pillTitle(state),
-                                                    resetTitle: pillResetTitle(state),
-                                                    onReveal: () => void this.#stateManager.reveal(state.kind),
-                                                    onReset: () => this.#stateManager.reset(state.kind),
-                                                    menuItems: [],
-                                                  }));
+    const pills: Pill[] = this.#stateManager.nonDefaultStates().map(state => toPill(state, this.#stateManager));
     const onResetAll = (): void => {
       for (const pill of pills) {
         pill.onReset();

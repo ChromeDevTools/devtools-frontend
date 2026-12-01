@@ -12,6 +12,7 @@ import type * as Root from '../core/root/root.js';
 import * as SDK from '../core/sdk/sdk.js';
 import type * as Protocol from '../generated/protocol.js';
 import * as DevToolsState from '../models/devtools_state/devtools_state.js';
+import * as Persistence from '../models/persistence/persistence.js';
 import {setupLocaleHooks} from '../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../testing/RuntimeHelpers.js';
@@ -379,6 +380,27 @@ describe('Universe', () => {
 
     universe.stateManager.reset(DevToolsState.State.StateKind.NETWORK_THROTTLING);
     assert.deepEqual(universe.stateManager.nonDefaultStates(), []);
+    universe.dispose();
+  });
+
+  it('wires StateManager to local overrides changes', async () => {
+    const universe = new Foundation.Universe.Universe({
+      settingsCreationOptions: createSettingsCreationOptions(),
+      hostConfig: {} as Root.Runtime.HostConfig,
+      inspectorFrontendHost: Host.InspectorFrontendHost.InspectorFrontendHostInstance,
+      supportsEmulation: false,
+    });
+    const enabledSetting = universe.settings.resolve(
+        Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor);
+    enabledSetting.set(false);
+    const stateChanged = universe.stateManager.once(DevToolsState.State.Events.STATE_CHANGED);
+
+    enabledSetting.set(true);
+    const state = await stateChanged;
+
+    assert.strictEqual(state.kind, DevToolsState.State.StateKind.LOCAL_OVERRIDES);
+    universe.stateManager.reset(DevToolsState.State.StateKind.LOCAL_OVERRIDES);
+    assert.isFalse(enabledSetting.get());
     universe.dispose();
   });
 });

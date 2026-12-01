@@ -74,6 +74,7 @@ devtools_entrypoint("bundle") {
     "../ai_assistance/*",
     "../bindings/*",
     "../breakpoints/*",
+    "../devtools_state/*",
     "../emulation/*",
     "../extensions/*",
     "../formatter/*",

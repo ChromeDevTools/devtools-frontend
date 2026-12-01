@@ -65,6 +65,7 @@ devtools_entrypoint("bundle") {
     "../../testing/*",
     "../bindings:*",
     "../breakpoints/*",
+    "../devtools_state/*",
     "../workspace:*",
     "../workspace_diff/*",
   ]

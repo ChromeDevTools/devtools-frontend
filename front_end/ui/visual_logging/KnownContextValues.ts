@@ -2844,6 +2844,7 @@ export const knownContextValues: Set<string> = new Set([
   'loadstart',
   'local-fonts-disabled',
   'local-fonts-disabled-true',
+  'local-overrides',
   'local-storage',
   'local-storage-data',
   'local-storage-for-domain',

@@ -6,17 +6,21 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import type * as Common from '../../core/common/common.js';
+import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import * as DevToolsState from '../../models/devtools_state/devtools_state.js';
+import * as Persistence from '../../models/persistence/persistence.js';
 import {findMenuItemWithLabel, getMenu, getMenuItemLabels} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
+import {createFileSystemUISourceCode} from '../../testing/UISourceCodeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -24,6 +28,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import * as PanelCommon from './common.js';
 
 const {StateChangesStatusBarPills, DEFAULT_VIEW} = PanelCommon.StateChangesStatusBarPills;
+const {urlString} = Platform.DevToolsPath;
 
 describe('StateChangesStatusBarPills', () => {
   setupLocaleHooks();
@@ -36,6 +41,36 @@ describe('StateChangesStatusBarPills', () => {
     universe = new TestUniverse();
     cacheDisabledSetting = universe.settings.resolve(SDK.SDKSettings.cacheDisabledSettingDescriptor);
   });
+
+  afterEach(() => {
+    universe.dispose();
+  });
+
+  async function enableLocalOverrides(): Promise<void> {
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler('Fetch.enable', () => ({}));
+    connection.setSuccessHandler('Fetch.disable', () => ({}));
+    const target = universe.createTarget({connection, url: urlString`https://www.google.com/`});
+    target.setInspectedURL(urlString`https://www.google.com/`);
+    const manager = universe.networkPersistenceManager;
+    universe.settings.resolve(Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor)
+        .set(true);
+    const projectChanged = manager.once(Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED);
+    const {project} = createFileSystemUISourceCode({
+      url: urlString`file:///path/to/devtools-overrides/www.google.com/index.html`,
+      mimeType: 'text/html',
+      fileSystemPath: 'file:///path/to/devtools-overrides',
+      type: Persistence.PlatformFileSystem.PlatformFileSystemType.OVERRIDES,
+      universe,
+    });
+    project.addUISourceCode(
+        project.createUISourceCode(urlString`file:///path/to/devtools-overrides/www.google.com/.headers`,
+                                   Common.ResourceType.resourceTypes.Document));
+    project.addUISourceCode(
+        project.createUISourceCode(urlString`file:///path/to/devtools-overrides/other.example.com/ignored.js`,
+                                   Common.ResourceType.resourceTypes.Script));
+    await projectChanged;
+  }
 
   async function createWidget(outputValues?: PanelCommon.StateChangesStatusBarPills.ViewOutput) {
     const view = createViewFunctionStub(StateChangesStatusBarPills, outputValues);
@@ -60,6 +95,7 @@ describe('StateChangesStatusBarPills', () => {
     universe.multitargetNetworkManager.setNetworkConditions(SDK.NetworkManager.Slow3GConditions);
     universe.multitargetNetworkManager.setCustomUserAgentOverride(
         'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
+    await enableLocalOverrides();
     cacheDisabledSetting.set(true);
     universe.settings.resolve(SDK.SDKSettings.javaScriptDisabledSettingDescriptor).set(true);
 
@@ -69,9 +105,29 @@ describe('StateChangesStatusBarPills', () => {
       {id: 'cpu-throttling', title: 'CPU (4×)', resetTitle: 'Stop CPU throttling'},
       {id: 'network-throttling', title: 'Network (3G)', resetTitle: 'Reset network throttling'},
       {id: 'user-agent', title: 'User agent (Googlebot)', resetTitle: 'Reset user agent'},
+      {id: 'local-overrides', title: 'Overrides (2)', resetTitle: 'Disable local overrides'},
       {id: 'cache-disabled', title: 'Cache disabled', resetTitle: 'Enable cache'},
       {id: 'java-script-disabled', title: 'JavaScript disabled', resetTitle: 'Enable JavaScript'},
     ]);
+  });
+
+  it('populates override file menu items for the current domain that reveal individual files', async () => {
+    const revealStub = sinon.stub(universe.stateManager, 'reveal').resolves();
+    await enableLocalOverrides();
+
+    const {view} = await createWidget();
+
+    const overridesPill = view.input.pills[0];
+    assert.isOk(overridesPill);
+    assert.strictEqual(overridesPill.title, 'Overrides (2)');
+    assert.deepEqual(overridesPill.menuItems?.map(item => item.title), [
+      'devtools-overrides/www.google.com/index.html',
+      'devtools-overrides/www.google.com/.headers',
+    ]);
+
+    overridesPill.menuItems?.[0].onSelect();
+    sinon.assert.calledOnceWithExactly(revealStub, DevToolsState.State.StateKind.LOCAL_OVERRIDES,
+                                       'devtools-overrides/www.google.com/index.html');
   });
 
   it('shows the network throttling pill for Slow 4G', async () => {

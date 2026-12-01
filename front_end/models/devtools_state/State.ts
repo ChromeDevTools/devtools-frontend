@@ -9,6 +9,7 @@ export const enum StateKind {
   CPU_THROTTLING = 'cpu-throttling',
   NETWORK_THROTTLING = 'network-throttling',
   USER_AGENT = 'user-agent',
+  LOCAL_OVERRIDES = 'local-overrides',
   CACHE_DISABLED = 'cache-disabled',
   JAVASCRIPT_DISABLED = 'java-script-disabled',
 }

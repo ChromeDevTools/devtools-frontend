@@ -75,6 +75,7 @@ devtools_foundation_module("unittests") {
     "../core/sdk:bundle",
     "../generated",
     "../models/devtools_state:bundle",
+    "../models/persistence:bundle",
     "../testing",
   ]
 }

@@ -251,6 +251,8 @@ export class Universe {
     const stateManager = new DevToolsState.StateManager.StateManager([
       new DevToolsState.CPUThrottlingStateProvider.CPUThrottlingStateProvider(cpuThrottlingManager),
       new DevToolsState.NetworkStateProvider.NetworkStateProvider(multitargetNetworkManager),
+      new DevToolsState.LocalOverridesStateProvider.LocalOverridesStateProvider(networkPersistenceManager, workspace,
+                                                                                targetManager, settings),
       new DevToolsState.SettingsStateProvider.SettingsStateProvider(settings),
     ]);
     context.set(DevToolsState.StateManager.StateManager, stateManager);

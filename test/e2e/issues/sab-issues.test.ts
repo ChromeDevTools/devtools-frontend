@@ -20,7 +20,7 @@ describe('SAB issues test', () => {
        await navigateToIssuesTab(devToolsPage);
        const issueElement = await getAndExpandSpecificIssueByTitle(
            devToolsPage, 'SharedArrayBuffer usage is restricted to cross-origin isolated sites');
-       assert.isNotNull(issueElement);
+       assert.exists(issueElement);
        if (issueElement) {
          const section = await getResourcesElement(devToolsPage, 'violation', issueElement, undefined);
          const text = await section.label.evaluate(el => el.textContent);

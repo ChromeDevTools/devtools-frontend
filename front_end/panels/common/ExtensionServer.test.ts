@@ -559,7 +559,7 @@ describe('Extensions', () => {
   it('cannot show a Recorder view registered by another extension', async () => {
     sinon.stub(console, 'error');
     const view = await context.chrome.devtools?.recorder.createView('Test', 'test.html');
-    assert.isNotNull(view);
+    assert.exists(view);
     const viewId = (view as unknown as {_id: string})._id;
 
     const server = PanelCommon.ExtensionServer.ExtensionServer.instance();

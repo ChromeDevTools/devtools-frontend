@@ -28,7 +28,7 @@ describe('ColorMixSwatch', () => {
     const swatchIcon = swatch.shadowRoot?.querySelector('.swatch-icon');
 
     assert.strictEqual(swatch?.getText(), 'color-mix(in srgb, red, blue)');
-    assert.isNotNull(swatchIcon);
+    assert.exists(swatchIcon);
     assert.lengthOf(swatch.shadowRoot?.querySelectorAll('.swatch') ?? [], 3);
   });
 
@@ -39,7 +39,7 @@ describe('ColorMixSwatch', () => {
     assert.strictEqual(swatch?.getText(), 'color-mix(in srgb, red, blue)');
 
     const swatchIcon = swatch.shadowRoot?.querySelector('.swatch-icon');
-    assert.isNotNull(swatchIcon);
+    assert.exists(swatchIcon);
   });
 
   it('changes only the color of the given item when the colors are the same', () => {

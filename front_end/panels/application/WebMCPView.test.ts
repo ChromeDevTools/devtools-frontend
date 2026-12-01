@@ -249,7 +249,7 @@ describe('WebMCPView (View)', () => {
 
     const toolListWidget = target.querySelector('.tool-list devtools-widget');
     const emptyStateHeader = toolListWidget?.shadowRoot?.querySelector('.empty-state-header');
-    assert.isNotNull(emptyStateHeader);
+    assert.exists(emptyStateHeader);
     assert.strictEqual(emptyStateHeader?.textContent, 'Available WebMCP tools');
 
     const callListElements = target.querySelectorAll('.call-item');
@@ -257,7 +257,7 @@ describe('WebMCPView (View)', () => {
 
     const callListWidget = target.querySelector('.call-log devtools-widget');
     const callListEmptyHeader = callListWidget?.shadowRoot?.querySelector('.empty-state-header');
-    assert.isNotNull(callListEmptyHeader);
+    assert.exists(callListEmptyHeader);
     assert.strictEqual(callListEmptyHeader?.textContent, 'Tool activity');
 
     await assertScreenshot('application/webmcp-empty.png');

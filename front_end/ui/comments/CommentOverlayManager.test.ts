@@ -935,7 +935,7 @@ describeWithEnvironment('CommentOverlayManager', () => {
       const thread =
           manager.createComment(customTarget, 'Investigate custom target', {coordinates: {clientX: 40, clientY: 60}});
       assert.isNotNull(thread);
-      assert.isNotNull(thread?.anchor.timeline);
+      assert.exists(thread?.anchor.timeline);
       assert.strictEqual(thread?.anchor.timeline?.traceId, 'trace-test-1');
       assert.strictEqual(thread?.anchor.timeline?.startTimeMicro, 40000);
       assert.strictEqual(thread?.comments[0].text, 'Investigate custom target');

@@ -223,7 +223,7 @@ describeWithEnvironment('HeapProfileView', () => {
     view.changeView();
 
     let tree = view.profileDataGridTree;
-    assert.isNotNull(tree);
+    assert.exists(tree);
 
     let children = tree!.children as Profiler.ProfileDataGrid.ProfileEntry[];
     assert.lengthOf(children, 1);
@@ -243,7 +243,7 @@ describeWithEnvironment('HeapProfileView', () => {
     view.changeView();
 
     tree = view.profileDataGridTree;
-    assert.isNotNull(tree);
+    assert.exists(tree);
 
     children = tree!.children as Profiler.ProfileDataGrid.ProfileEntry[];
     const anonymousNodeHeavy = children.find(node => node.functionName === '(anonymous)');

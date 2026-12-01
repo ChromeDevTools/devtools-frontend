@@ -700,7 +700,7 @@ describe('TimelinePanel', function() {
         const chromeExtensionSourceMaps = file.metadata.sourceMaps?.filter(value => {
           return value.url.startsWith('chrome-extension:');
         });
-        assert.isNotNull(chromeExtensionSourceMaps);
+        assert.exists(chromeExtensionSourceMaps);
         assert.strictEqual(chromeExtensionSourceMaps?.length, 0);
       });
     });

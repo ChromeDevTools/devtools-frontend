@@ -1264,10 +1264,8 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       stylePropertyTreeElement.treeOutline = new LegacyUI.TreeOutline.TreeOutline();
       await updateTitle(stylePropertyTreeElement);
 
-      const tooltip = stylePropertyTreeElement.listItemElement.querySelector('devtools-tooltip');
-      assert.exists(tooltip);
-      tooltip.showPopover();
-      const popoverElement = tooltip.querySelector('.css-variable-value-view');
+      const popoverElement =
+          stylePropertyTreeElement.listItemElement.querySelector('devtools-tooltip > .css-variable-value-view');
       assert.exists(popoverElement);
       const popoverContents = LegacyUI.Widget.Widget.get(popoverElement);
       assert.instanceOf(popoverContents, ElementsComponents.CSSVariableValueView.CSSVariableValueView);
@@ -3489,99 +3487,6 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
     assert.exists(stylePropertyTreeElement.nameElement.parentElement);
     assert.notExists(stylePropertyTreeElement.nameElement.parentElement.querySelector('devtools-tooltip'));
   });
-
-  it('attaches property-name tooltips for property names with escapes, comments, and punctuation', async () => {
-    Common.Settings.Settings.instance()
-        .resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor)
-        .set(true);
-    const localMatchedStyles = await getMatchedStyles({
-      connection,
-      cssModel,
-      matchedPayload: [ruleMatch('div',
-                                 [
-                                   {name: '--foo\\/bar', value: '1'},
-                                   {name: '--foo/bar', value: '2'},
-                                   {name: '--foo:bar', value: '3'},
-                                   {name: 'color /* "x" */', value: 'red'},
-                                 ])],
-    });
-    const section = new Elements.StylePropertiesSection.StylePropertiesSection(
-        stylesSidebarPane, localMatchedStyles, localMatchedStyles.nodeStyles()[0], 0, null, null, null);
-    renderElementIntoDOM(section.element, {allowMultipleChildren: true});
-    await LegacyUI.Widget.Widget.allUpdatesComplete;
-
-    const children = section.propertiesTreeOutline.rootElement().children();
-    assert.lengthOf(children, 4);
-    const tooltipIds: string[] = [];
-    for (const child of children) {
-      assert.instanceOf(child, Elements.StylePropertyTreeElement.StylePropertyTreeElement);
-      const tooltip = child.listItemElement.querySelector('devtools-tooltip');
-      assert.exists(tooltip);
-      assert.strictEqual(tooltip.anchor, child.nameElement);
-      assert.match(tooltip.id, /^[a-zA-Z0-9_-]+$/);
-      tooltipIds.push(tooltip.id);
-    }
-    assert.strictEqual(new Set(tooltipIds).size, 4);
-  });
-
-  it('assigns unique tooltip ids when expanding var() shorthands alongside matching longhands and sibling shorthands',
-     async () => {
-       Common.Settings.Settings.instance()
-           .resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor)
-           .set(true);
-       connection.setHandler('CSS.getLonghandProperties', null);
-       connection.setHandler('CSS.getLonghandProperties', (request: Protocol.CSS.GetLonghandPropertiesRequest) => ({
-                                                            result: {
-                                                              longhandProperties: [
-                                                                {name: 'margin-top', value: request.value},
-                                                                {name: 'margin-right', value: request.value},
-                                                              ],
-                                                            },
-                                                          }));
-       const localMatchedStyles = await getMatchedStyles({
-         connection,
-         cssModel,
-         matchedPayload: [ruleMatch('div',
-                                    [
-                                      {name: '--m1', value: '1px'},
-                                      {name: '--m2', value: '2px'},
-                                      {name: 'margin-top', value: '5px'},
-                                      {name: 'margin', value: 'var(--m1)'},
-                                      {name: 'margin', value: 'var(--m2)'},
-                                    ])],
-       });
-       const section = new Elements.StylePropertiesSection.StylePropertiesSection(
-           stylesSidebarPane, localMatchedStyles, localMatchedStyles.nodeStyles()[0], 0, null, null, null);
-       renderElementIntoDOM(section.element, {allowMultipleChildren: true});
-
-       const shorthands = section.propertiesTreeOutline.rootElement().children().filter(
-           (child): child is Elements.StylePropertyTreeElement.StylePropertyTreeElement =>
-               child instanceof Elements.StylePropertyTreeElement.StylePropertyTreeElement && child.name === 'margin');
-       assert.lengthOf(shorthands, 2);
-       for (const shorthand of shorthands) {
-         await shorthand.onpopulate();
-         shorthand.expand();
-       }
-       await LegacyUI.Widget.Widget.allUpdatesComplete;
-
-       const expandedValues = shorthands.map(shorthand => {
-         const firstLonghand = shorthand.childAt(0);
-         assert.instanceOf(firstLonghand, Elements.StylePropertyTreeElement.StylePropertyTreeElement);
-         const tooltip = firstLonghand.listItemElement.querySelector('devtools-tooltip');
-         assert.exists(tooltip);
-         assert.strictEqual(tooltip.anchor, firstLonghand.nameElement);
-         return firstLonghand.valueElement?.innerText;
-       });
-       assert.deepEqual(expandedValues, ['1px', '2px']);
-
-       const allTooltips =
-           Array.from(section.propertiesTreeOutline.contentElement.querySelectorAll('devtools-tooltip'));
-       const allIds = allTooltips.map(tooltip => tooltip.id);
-       assert.lengthOf(section.propertiesTreeOutline.contentElement.querySelectorAll(
-                           'devtools-tooltip[jslogcontext="elements.css-property-doc"]'),
-                       7);
-       assert.strictEqual(new Set(allIds).size, allIds.length);
-     });
 
   it('correctly identifies when a semicolon terminates editing a property', () => {
     const inputText = '" " ( ) [ ] { } { ( ) } { [ ( " ) " ) ] } { [ } ] } ( " ) " )';

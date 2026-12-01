@@ -264,24 +264,14 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 };
 
 export class CSSPropertyDocsView extends UI.Widget.Widget {
-  #cssProperty?: CSSProperty;
+  readonly #cssProperty: CSSProperty;
   readonly #view: View;
 
-  constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
+  constructor(cssProperty: CSSProperty, element?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(element);
-    this.#view = view;
-  }
-
-  get cssProperty(): CSSProperty|undefined {
-    return this.#cssProperty;
-  }
-
-  set cssProperty(cssProperty: CSSProperty|undefined) {
-    if (this.#cssProperty === cssProperty) {
-      return;
-    }
     this.#cssProperty = cssProperty;
-    this.requestUpdate();
+    this.#view = view;
+    this.performUpdate();
   }
 
   #dontShowChanged = (showDocumentation: boolean): void => {
@@ -290,15 +280,7 @@ export class CSSPropertyDocsView extends UI.Widget.Widget {
         .set(showDocumentation);
   };
 
-  override wasShown(): void {
-    super.wasShown();
-    this.performUpdate();
-  }
-
   override performUpdate(): void {
-    if (!this.#cssProperty) {
-      return;
-    }
     this.#view(
         {
           cssProperty: this.#cssProperty,

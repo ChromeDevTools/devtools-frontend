@@ -92,18 +92,6 @@ describe('Tooltip', () => {
     assert.strictEqual(container.querySelector('devtools-tooltip')?.querySelector('p')?.textContent, 'Rich content');
   });
 
-  it('attaches to anchors when the id contains CSS special characters', () => {
-    const detailsContainer = renderTooltip({id: 'tooltip--foo\\/bar: "x"', variant: 'rich', attribute: 'aria-details'});
-    const detailsTooltip = detailsContainer.querySelector('devtools-tooltip');
-    assert.exists(detailsTooltip);
-    assert.strictEqual(detailsTooltip.anchor, detailsContainer.querySelector('button'));
-
-    const describedbyContainer = renderTooltip({id: '0:tooltip/bar\\baz', attribute: 'aria-describedby'});
-    const describedbyTooltip = describedbyContainer.querySelector('devtools-tooltip');
-    assert.exists(describedbyTooltip);
-    assert.strictEqual(describedbyTooltip.anchor, describedbyContainer.querySelector('button'));
-  });
-
   it('should be activated if hovered', async () => {
     const container = renderTooltip();
     const tooltip = container.querySelector('devtools-tooltip');
@@ -667,27 +655,5 @@ describe('IdFactory', () => {
     const factory = new Tooltips.Tooltip.IdFactory();
     const id = factory.get(1);
     assert.strictEqual(id, CSS.escape(id));
-  });
-
-  it('encodes non-alphanumeric characters injectively without double-encoding subfactories', () => {
-    const factory = new Tooltips.Tooltip.IdFactory('root');
-    const names = [
-      '--foo\\/bar',
-      '--foo/bar',
-      '--foo:bar',
-      '--foo_bar',
-      '--foo_2f_bar',
-      'color /* "x" */',
-      '--\u{1F525}',
-    ];
-    const ids = names.map(name => factory.subfactory('swatch-tooltip', name).get('k'));
-    for (const id of ids) {
-      assert.match(id, /^[a-zA-Z0-9_-]+$/);
-      assert.strictEqual(id, CSS.escape(id));
-    }
-    assert.strictEqual(new Set(ids).size, names.length);
-
-    const sub = factory.subfactory('child', '--a/b');
-    assert.strictEqual(sub.subfactory('grandchild', 'x').get('k'), 'grandchild-child-root---a_2f_b-x-k');
   });
 });

@@ -613,12 +613,11 @@ export class Tooltip extends HTMLElement {
         throw new Error('<devtools-tooltip> must have an id.');
       }
       const root = this.getRootNode() as Document | ShadowRoot;
-      const escapedId = CSS.escape(id);
-      if (root.querySelectorAll(`#${escapedId}`)?.length > 1) {
+      if (root.querySelectorAll(`#${id}`)?.length > 1) {
         throw new Error('Duplicate <devtools-tooltip> ids found.');
       }
-      const describedbyAnchor = root.querySelector(`[aria-describedby="${escapedId}"]`);
-      const detailsAnchor = root.querySelector(`[aria-details="${escapedId}"]`);
+      const describedbyAnchor = root.querySelector(`[aria-describedby="${id}"]`);
+      const detailsAnchor = root.querySelector(`[aria-details="${id}"]`);
       const anchor = describedbyAnchor ?? detailsAnchor;
       if (!anchor) {
         throw new Error(`No anchor for tooltip with id ${id} found.`);
@@ -664,12 +663,8 @@ export class IdFactory {
   #keys = new Map<string|number, number>();
   #id: string;
 
-  static #encode(segment: string|number): string {
-    return String(segment).replace(/[^a-zA-Z0-9-]/gu, c => `_${c.codePointAt(0)?.toString(16)}_`);
-  }
-
   constructor(id?: string) {
-    this.#id = id !== undefined ? IdFactory.#encode(id) : `id${IdFactory.#nextId++}`;
+    this.#id = id ?? `id${IdFactory.#nextId++}`;
   }
 
   keyed(key: string|number, ...additionalSuffixes: Array<number|string>): string {
@@ -679,7 +674,7 @@ export class IdFactory {
   }
 
   get(suffix: string|number, ...additionalSuffixes: Array<number|string>): string {
-    return `${this.#id}-${[suffix, ...additionalSuffixes].map(IdFactory.#encode).join('-')}`;
+    return `${this.#id}-${[suffix, ...additionalSuffixes].join('-')}`;
   }
 
   clearKeys(): void {
@@ -687,9 +682,7 @@ export class IdFactory {
   }
 
   subfactory(name: string, suffix: string|number): IdFactory {
-    const sub = new IdFactory('');
-    sub.#id = `${IdFactory.#encode(name)}-${this.#id}-${IdFactory.#encode(suffix)}`;
-    return sub;
+    return new IdFactory(`${name}-${this.#id}-${suffix}`);
   }
 }
 

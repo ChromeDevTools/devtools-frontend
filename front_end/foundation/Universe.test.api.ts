@@ -3,10 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
+import sinon from 'sinon';
 
 import {describe, it, setup} from '../../test/api/mocha-interface.js';
+import {createTargetUniverse} from '../../test/api/TargetUniverse.js';
+import * as Common from '../core/common/common.js';
 import * as Root from '../core/root/root.js';
 import * as SDK from '../core/sdk/sdk.js';
+import * as Formatter from '../models/formatter/formatter.js';
 
 describe('Universe API Test', () => {
   describe('ConsoleModel', () => {
@@ -76,5 +80,66 @@ describe('Universe API Test', () => {
     it('restores default hostConfig after previous test suite cleaned up', async () => {
       assert.isUndefined(Root.Runtime.hostConfig.devToolsConsoleInsights?.modelId);
     });
+  });
+
+  describe('TargetUniverse lifecycle', () => {
+    it('awaits initial SDK model startup before running the test body', async ({universe}) => {
+      const primaryTarget = universe.targetManager.primaryPageTarget();
+      assert.isNotNull(primaryTarget);
+
+      const resourceTreeModel = primaryTarget.model(SDK.ResourceTreeModel.ResourceTreeModel);
+      assert.isNotNull(resourceTreeModel);
+      assert.isTrue(resourceTreeModel.cachedResourcesLoaded());
+
+      const cssModel = primaryTarget.model(SDK.CSSModel.CSSModel);
+      assert.isNotNull(cssModel);
+      assert.isTrue(cssModel.isEnabled());
+
+      const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+      assert.isNotNull(debuggerModel);
+      assert.isTrue(debuggerModel.isReadyToPause());
+
+      const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
+      assert.isNotNull(runtimeModel);
+      assert.isNotNull(runtimeModel.defaultExecutionContext());
+    });
+
+    it('disposes the target, universe, and formatter worker pool idempotently during cleanup',
+       async ({inspectedPage, universe}) => {
+         const outerSettings = universe.settings;
+         const session = await inspectedPage.page.createCDPSession();
+         const sandbox = sinon.createSandbox();
+         try {
+           const targetUniverse = await createTargetUniverse(session);
+           try {
+             const universeDisposeSpy = sandbox.spy(targetUniverse.universe, 'dispose');
+             const workerPool = Formatter.FormatterWorkerPool.FormatterWorkerPool.instance();
+             const workerPoolDisposeSpy = sandbox.spy(workerPool, 'dispose');
+
+             assert.isFalse(targetUniverse.target.isDisposed());
+             assert.isNotEmpty(targetUniverse.universe.targetManager.targets());
+
+             targetUniverse.cleanup();
+             assert.isTrue(targetUniverse.target.isDisposed());
+             assert.isEmpty(targetUniverse.universe.targetManager.targets());
+             sinon.assert.calledOnce(universeDisposeSpy);
+             sinon.assert.calledOnce(workerPoolDisposeSpy);
+             assert.strictEqual(Root.DevToolsContext.globalInstance().get(Common.Settings.Settings), outerSettings);
+
+             const recreatedWorkerPool = Formatter.FormatterWorkerPool.FormatterWorkerPool.instance();
+             assert.notStrictEqual(recreatedWorkerPool, workerPool);
+
+             // Calling cleanup again should be a safe no-op that does not re-dispose.
+             targetUniverse.cleanup();
+             sinon.assert.calledOnce(universeDisposeSpy);
+           } finally {
+             targetUniverse.cleanup();
+             Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
+           }
+         } finally {
+           sandbox.restore();
+           await session.detach().catch(() => {});
+         }
+       });
   });
 });

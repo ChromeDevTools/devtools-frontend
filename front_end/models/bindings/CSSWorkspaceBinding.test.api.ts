@@ -41,22 +41,10 @@ describe('CSSWorkspaceBinding API Test', () => {
        const primaryTarget = universe.targetManager.primaryPageTarget();
        assert.isNotNull(primaryTarget);
 
-       const resourceTreeModel = primaryTarget.model(SDK.ResourceTreeModel.ResourceTreeModel);
-       assert.isNotNull(resourceTreeModel);
        const cssModel = primaryTarget.model(SDK.CSSModel.CSSModel);
        assert.isNotNull(cssModel);
        const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
        assert.isNotNull(debuggerModel);
-
-       if (!resourceTreeModel.cachedResourcesLoaded()) {
-         await resourceTreeModel.once(SDK.ResourceTreeModel.Events.CachedResourcesLoaded);
-       }
-       if (!cssModel.isEnabled()) {
-         await cssModel.once(SDK.CSSModel.Events.ModelWasEnabled);
-       }
-       if (!debuggerModel.isReadyToPause()) {
-         await debuggerModel.once(SDK.DebuggerModel.Events.DebuggerIsReadyToPause);
-       }
 
        const resourceUrl =
            urlString`${`${inspectedPage.getResourcesPath()}/sources/inline-styles-scripts-locations.html`}`;

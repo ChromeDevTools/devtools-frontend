@@ -62,10 +62,6 @@ describe('NetworkRequest', () => {
     const networkManager = primaryTarget.model(SDK.NetworkManager.NetworkManager);
     assert.exists(networkManager);
 
-    // Ensure Network.enable has settled on primaryTarget before navigating on
-    // inspectedPage's separate CDP session.
-    await primaryTarget.networkAgent().invoke_setCacheDisabled({cacheDisabled: false});
-
     const initialWaiter = waitForRequestFinished(networkManager, /abe\.png$/);
     try {
       const [initialRequest] = await Promise.all([
@@ -117,10 +113,6 @@ describe('NetworkRequest', () => {
     assert.exists(primaryTarget);
     const networkManager = primaryTarget.model(SDK.NetworkManager.NetworkManager);
     assert.exists(networkManager);
-
-    // Ensure Network.enable has settled on primaryTarget before fetching on
-    // inspectedPage's separate CDP session.
-    await primaryTarget.networkAgent().invoke_setCacheDisabled({cacheDisabled: false});
 
     const resourcesPath = inspectedPage.getResourcesPath();
     const request1Url =

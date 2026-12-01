@@ -69,21 +69,31 @@ export class ApiStateProvider implements TestStateProvider<State, SuiteSettings>
 
     const settings = this.#getSettings(suite);
     const browsingContext = await browser.createBrowserContext();
-    const inspectedPage = await this.setupInspectedPage(browsingContext, StateProvider.serverPort);
+    try {
+      const inspectedPage = await this.setupInspectedPage(browsingContext, StateProvider.serverPort);
 
-    const targetUrl = settings?.targetUrl ?? `${inspectedPage.domain()}/test/e2e/resources/empty.html`;
-    await inspectedPage.goTo(targetUrl);
-    const session = await inspectedPage.page.createCDPSession();
+      const targetUrl = settings?.targetUrl ?? `${inspectedPage.domain()}/test/e2e/resources/empty.html`;
+      await inspectedPage.goTo(targetUrl);
+      const session = await inspectedPage.page.createCDPSession();
 
-    await initializeGlobalLocaleVars();
-    const targetUniverse = await createTargetUniverse(session, settings?.creationOptions);
+      await initializeGlobalLocaleVars();
+      const targetUniverse = await createTargetUniverse(session, settings?.creationOptions);
 
-    const state: State = {
-      inspectedPage,
-      universe: targetUniverse.universe,
-    };
-    this.#stateToCleanupMap.set(state, targetUniverse.cleanup);
-    return state;
+      const state: State = {
+        inspectedPage,
+        universe: targetUniverse.universe,
+      };
+      this.#stateToCleanupMap.set(state, targetUniverse.cleanup);
+      return state;
+    } catch (err) {
+      try {
+        await browsingContext.close();
+      } catch (closeErr) {
+        console.error('Unexpected error closing browser context after createState failure', closeErr);
+      }
+      deinitializeGlobalLocaleVars();
+      throw err;
+    }
   }
 
   async cleanupState(state: State): Promise<void> {

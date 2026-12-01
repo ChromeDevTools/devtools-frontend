@@ -123,6 +123,5 @@ devtools_api_test_module("api_tests") {
     "../../core/common:bundle",
     "../../core/sdk:bundle",
     "../../core/text_utils:bundle",
-    "../formatter:bundle",
   ]
 }

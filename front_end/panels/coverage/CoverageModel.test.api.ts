@@ -114,12 +114,6 @@ describe('CoverageModel API Test', () => {
     assert.exists(cssModel);
     assert.exists(runtimeModel);
 
-    await Promise.all([
-      debuggerModel.debuggerEnabled() ? Promise.resolve() :
-                                        debuggerModel.once(SDK.DebuggerModel.Events.DebuggerWasEnabled),
-      cssModel.isEnabled() ? Promise.resolve() : cssModel.once(SDK.CSSModel.Events.ModelWasEnabled),
-    ]);
-
     const coverageScriptLoaded = waitForScript(debuggerModel, '/coverage/coverage.js');
     const highlightCssLoaded = waitForStyleSheet(cssModel, '/coverage/highlight-in-source.css');
     await inspectedPage.goToResource('coverage/basic-coverage.html');

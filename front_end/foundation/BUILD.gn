@@ -57,8 +57,10 @@ devtools_api_test_module("api_tests") {
 
   ts_deps = [
     "../../test/api",
+    "../core/common:bundle",
     "../core/root:bundle",
     "../core/sdk:bundle",
+    "../models/formatter:bundle",
   ]
 }
 

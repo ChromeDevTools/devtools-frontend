@@ -101,18 +101,8 @@ async function setupConsoleExceptionTest(
   assert.isNotNull(consoleModel);
   const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
   assert.isNotNull(runtimeModel);
-  const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
-  assert.isNotNull(debuggerModel);
-  const resourceTreeModel = primaryTarget.model(SDK.ResourceTreeModel.ResourceTreeModel);
-  assert.isNotNull(resourceTreeModel);
 
   await inspectedPage.goToResource('empty.html');
-  if (!resourceTreeModel.cachedResourcesLoaded()) {
-    await resourceTreeModel.once(SDK.ResourceTreeModel.Events.CachedResourcesLoaded);
-  }
-  if (!debuggerModel.isReadyToPause()) {
-    await debuggerModel.once(SDK.DebuggerModel.Events.DebuggerIsReadyToPause);
-  }
 
   let executionContext = runtimeModel.defaultExecutionContext();
   while (!executionContext || !executionContext.origin.startsWith('https://')) {

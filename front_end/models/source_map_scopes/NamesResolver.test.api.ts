@@ -699,7 +699,6 @@ describe('NamesResolver API Test', () => {
          if (debuggerModel.isPaused()) {
            await debuggerModel.resume();
          }
-         Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
        }
      });
 
@@ -1004,7 +1003,6 @@ describe('NamesResolver API Test', () => {
       if (debuggerModel.isPaused()) {
         await debuggerModel.resume();
       }
-      Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
     }
   });
 });

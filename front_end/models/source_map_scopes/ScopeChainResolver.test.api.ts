@@ -66,8 +66,7 @@ describe('ScopeChainResolver API Test', () => {
        const consoleModel = primaryTarget.model(SDK.ConsoleModel.ConsoleModel);
        assert.isNotNull(consoleModel);
 
-       // Load the page first: A `debugger` statement that runs while the page loads can race with the
-       // debugger getting enabled.
+       // Load an empty page first so navigation does not block on the debugger statement.
        await inspectedPage.goToHtml('<!DOCTYPE html><html><body></body></html>');
        const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
        void inspectedPage.evaluate(() => {

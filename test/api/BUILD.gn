@@ -27,10 +27,12 @@ node_ts_library("api") {
   ts_deps = [
     "../../front_end/core/common:bundle",
     "../../front_end/core/host:bundle",
+    "../../front_end/core/protocol_client:bundle",
     "../../front_end/core/protocol_client:puppeteer_devtools_connection",
     "../../front_end/core/root:bundle",
     "../../front_end/core/sdk:bundle",
     "../../front_end/foundation:bundle",
+    "../../front_end/models/formatter:bundle",
     "../../front_end/testing",
     "../conductor:core",
     "../conductor:implementation",

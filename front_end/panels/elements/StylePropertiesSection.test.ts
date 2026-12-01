@@ -14,7 +14,7 @@ import * as Bindings from '../../models/bindings/bindings.js';
 import * as ChangeTracker from '../../models/change_tracker/change_tracker.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as Workspace from '../../models/workspace/workspace.js';
-import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {getMatchedStylesWithBlankRule, getMatchedStylesWithStylesheet} from '../../testing/StyleHelpers.js';
@@ -2501,5 +2501,167 @@ describeWithEnvironment('StylesPropertySection', () => {
                        'Expected CSSQuery to reconcile existing CSSVariableValueView widget instance across updates');
     assert.isTrue(firstPopover.element.isConnected);
     assert.deepEqual(queryWidget.children(), [firstPopover]);
+  });
+
+  describe('FunctionRuleSection', () => {
+    describe('view', () => {
+      it('renders a condition block via FUNCTION_CONDITION_VIEW', () => {
+        const target = renderElementIntoDOM(document.createElement('div'));
+        Elements.StylePropertiesSection.FUNCTION_CONDITION_VIEW({
+          condition: {
+            type: 'query',
+            data: {
+              queryPrefix: '@media',
+              queryText: '(width > 0px)',
+              jslogContext: 'media-query',
+            },
+          },
+          indent: '  ',
+          nestingLevel: 1,
+        },
+                                                                undefined, target);
+
+        const condition = target.querySelector<HTMLElement>('devtools-widget.css-function-inline-block');
+        assert.exists(condition);
+        const queryWidget = UI.Widget.Widget.get(condition);
+        assert.instanceOf(queryWidget, ElementsComponents.CSSQuery.CSSQuery);
+        assert.strictEqual(queryWidget.contentElement.querySelector('.query')?.textContent, '@media (width > 0px) {');
+        assert.strictEqual(condition.querySelector('[slot="indent"]')?.textContent, '  ');
+      });
+
+      it('renders a closing brace via FUNCTION_CONDITION_VIEW', () => {
+        const closingBraceTarget = renderElementIntoDOM(document.createElement('div'));
+        Elements.StylePropertiesSection.FUNCTION_CONDITION_VIEW({condition: null, indent: '  ', nestingLevel: 1},
+                                                                undefined, closingBraceTarget);
+
+        const closingBrace =
+            closingBraceTarget.querySelector<HTMLElement>('.css-function-inline-block.sidebar-pane-closing-brace');
+        assert.exists(closingBrace);
+        assert.strictEqual(closingBrace.querySelector('[slot="indent"]')?.textContent, '  ');
+        assert.strictEqual(closingBrace.textContent, '  }');
+      });
+    });
+
+    it('passes the condition blocks of a @function rule to the condition view', async () => {
+      Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).set('  ');
+      const cssModel = createTarget({connection}).model(SDK.CSSModel.CSSModel);
+      assert.exists(cssModel);
+      const origin = Protocol.CSS.StyleSheetOrigin.Regular;
+      const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+      const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
+      const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
+      const functionRules: Protocol.CSS.CSSFunctionRule[] = [{
+        name: {text: '--my-func', range},
+        origin,
+        styleSheetId,
+        parameters: [],
+        children: [{
+          condition: {
+            media: {text: '(width > 0px)', source: Protocol.CSS.CSSMediaSource.MediaRule, styleSheetId},
+            conditionText: '(width > 0px)',
+            children: [{
+              style:
+                  {styleSheetId, range, cssProperties: [{name: 'result', value: '1px', range}], shorthandEntries: []},
+            }],
+          },
+        }],
+      }];
+      const matchedStyles =
+          await getMatchedStylesWithStylesheet({cssModel, origin, styleSheetId, functionRules, connection});
+      const functionRule = matchedStyles.functionRules()[0];
+      assert.exists(functionRule);
+      const conditionView = sinon.stub<Parameters<Elements.StylePropertiesSection.FunctionConditionView>>();
+      new Elements.StylePropertiesSection.FunctionRuleSection(stylesSidebarPane, matchedStyles, functionRule.style,
+                                                              functionRule.children(), 0,
+                                                              functionRule.nameWithParameters(), true, conditionView);
+
+      sinon.assert.calledTwice(conditionView);
+      assert.strictEqual(conditionView.firstCall.args[0].condition?.data.queryPrefix, '@media');
+      assert.strictEqual(conditionView.firstCall.args[0].condition?.data.queryText, '(width > 0px)');
+      assert.strictEqual(conditionView.firstCall.args[0].indent, '  ');
+      assert.strictEqual(conditionView.firstCall.args[0].nestingLevel, 1);
+      assert.isNull(conditionView.secondCall.args[0].condition);
+      assert.strictEqual(conditionView.secondCall.args[0].indent, '  ');
+      assert.strictEqual(conditionView.secondCall.args[0].nestingLevel, 1);
+    });
+
+    async function renderFunctionRuleSection(children: Protocol.CSS.CSSFunctionNode[]):
+        Promise<Elements.StylePropertiesSection.FunctionRuleSection> {
+      Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).set('  ');
+      const cssModel = createTarget({connection}).model(SDK.CSSModel.CSSModel);
+      assert.exists(cssModel);
+      const origin = Protocol.CSS.StyleSheetOrigin.Regular;
+      const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+      const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
+      const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
+      const functionRules: Protocol.CSS.CSSFunctionRule[] = [{
+        name: {text: '--my-func', range},
+        origin,
+        styleSheetId,
+        parameters: [],
+        children,
+      }];
+      const matchedStyles =
+          await getMatchedStylesWithStylesheet({cssModel, origin, styleSheetId, functionRules, connection});
+      const functionRule = matchedStyles.functionRules()[0];
+      assert.exists(functionRule);
+      return new Elements.StylePropertiesSection.FunctionRuleSection(stylesSidebarPane, matchedStyles,
+                                                                     functionRule.style, functionRule.children(), 0,
+                                                                     functionRule.nameWithParameters(), true);
+    }
+
+    it('screenshots a @function rule with a condition block', async () => {
+      const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+      const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
+      const section = await renderFunctionRuleSection([{
+        condition: {
+          media: {text: '(width > 0px)', source: Protocol.CSS.CSSMediaSource.MediaRule, styleSheetId},
+          conditionText: '(width > 0px)',
+          children: [{
+            style: {styleSheetId, range, cssProperties: [{name: 'result', value: '1px', range}], shorthandEntries: []},
+          }],
+        },
+      }]);
+      const container = new UI.Widget.VBox({useShadowDom: true});
+      renderElementIntoDOM(container, {width: 320, height: 120});
+      Elements.StandaloneStylesContainer.DEFAULT_VIEW({sections: [section]}, undefined, container.contentElement);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await assertScreenshot('elements/function_rule_section.png');
+    });
+
+    it('screenshots a @function rule with nested condition blocks', async () => {
+      const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+      const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
+      const section = await renderFunctionRuleSection([
+        {
+          style: {styleSheetId, range, cssProperties: [{name: 'result', value: '0px', range}], shorthandEntries: []},
+        },
+        {
+          condition: {
+            media: {text: '(width > 0px)', source: Protocol.CSS.CSSMediaSource.MediaRule, styleSheetId},
+            conditionText: '(width > 0px)',
+            children: [{
+              condition: {
+                supports: {text: '(display: grid)', active: true, styleSheetId},
+                conditionText: '(display: grid)',
+                children: [{
+                  style: {
+                    styleSheetId,
+                    range,
+                    cssProperties: [{name: 'result', value: '2px', range}],
+                    shorthandEntries: [],
+                  },
+                }],
+              },
+            }],
+          },
+        },
+      ]);
+      const container = new UI.Widget.VBox({useShadowDom: true});
+      renderElementIntoDOM(container, {width: 320, height: 160});
+      Elements.StandaloneStylesContainer.DEFAULT_VIEW({sections: [section]}, undefined, container.contentElement);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await assertScreenshot('elements/function_rule_section_nested.png');
+    });
   });
 });

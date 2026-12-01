@@ -135,7 +135,13 @@ const UIStrings = {
 
 const str_ = i18n.i18n.registerUIStrings('panels/elements/StylePropertiesSection.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-const {widget} = UI.Widget;
+const {widget, widgetRef} = UI.Widget;
+
+/**
+ * Passed to `widgetRef` so that the views create the widgets of the ancestor
+ * rules eagerly, and the widgets render while the section is not in the DOM.
+ */
+const createEagerly = (): void => {};
 
 const STYLE_TAG = '<style>';
 const DEFAULT_MAX_PROPERTIES = 50;
@@ -152,6 +158,42 @@ export interface ActiveAiSuggestion {
   clearCachedRequest?: () => void;
   cssProperty: SDK.CSSProperty.CSSProperty;
 }
+
+/**
+ * An at-rule, such as `@media` or `@container`, that contains the rule that a
+ * section shows.
+ */
+export interface AncestorQuery {
+  type: 'query';
+  data: ElementsComponents.CSSQuery.CSSQueryData;
+  styleQueryContext?: ElementsComponents.CSSQuery.StyleQueryContext;
+}
+
+export interface FunctionConditionViewInput {
+  condition: AncestorQuery|null;
+  indent: string;
+  nestingLevel: number;
+}
+
+/**
+ * Renders a condition block of a `@function` rule, or the closing brace of
+ * the block when `condition` is `null`, into a tree element of the section.
+ */
+// clang-format off
+export const FUNCTION_CONDITION_VIEW = (
+    input: FunctionConditionViewInput, _output: undefined, target: HTMLElement): void => {
+  // The tree nesting adds the margins, so the indent is only added for the clipboard.
+  const indent = html`
+    <span class="styles-clipboard-only" slot="indent">${input.indent.repeat(input.nestingLevel)}</span>`;
+  render(input.condition ? html`
+    <devtools-widget class="css-function-inline-block"
+        ${widget(ElementsComponents.CSSQuery.CSSQuery, {data: input.condition.data})}
+        ${widgetRef(ElementsComponents.CSSQuery.CSSQuery, createEagerly)}>${indent}</devtools-widget>` : html`
+    <div class="css-function-inline-block sidebar-pane-closing-brace">${indent}}</div>`, target);
+};
+// clang-format on
+
+export type FunctionConditionView = typeof FUNCTION_CONDITION_VIEW;
 
 export class StylePropertiesSection {
   protected stylesContainer: StylesContainer;
@@ -1050,7 +1092,7 @@ export class StylePropertiesSection {
     return element;
   }
 
-  protected createMediaElement(media: SDK.CSSMedia.CSSMedia): ElementsComponents.CSSQuery.CSSQuery|undefined {
+  protected createMediaQuery(media: SDK.CSSMedia.CSSMedia): AncestorQuery|undefined {
     // Don't display trivial non-print media types.
     const isMedia = !media.text || !media.text.includes('(') && media.text !== 'print';
     if (isMedia) {
@@ -1080,39 +1122,99 @@ export class StylePropertiesSection {
       }
     }
 
-    const mediaQueryElement = new ElementsComponents.CSSQuery.CSSQuery();
-    mediaQueryElement.data = {
-      queryPrefix,
-      queryText,
-      onQueryTextClick,
-      jslogContext: 'media-query',
+    return {
+      type: 'query',
+      data: {
+        queryPrefix,
+        queryText,
+        onQueryTextClick,
+        jslogContext: 'media-query',
+      },
     };
-    return mediaQueryElement;
   }
 
-  protected createContainerQueryElement(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery,
-                                        style?: SDK.CSSStyleDeclaration.CSSStyleDeclaration):
-      ElementsComponents.CSSQuery.CSSQuery|undefined {
+  protected createContainerQuery(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery): AncestorQuery {
     let onQueryTextClick;
     if (containerQuery.styleSheetId) {
       onQueryTextClick = this.handleQueryRuleClick.bind(this, containerQuery);
     }
 
-    const containerQueryElement = new ElementsComponents.CSSQuery.CSSQuery();
-    containerQueryElement.data = {
-      queryPrefix: '@container',
-      queryName: containerQuery.textIsConditionText ? undefined : containerQuery.name,
-      queryText: containerQuery.text,
-      onQueryTextClick,
-      onLinkActivate: async(resolvedVariable: string|SDK.CSSMatchedStyles.CSSValueSource): Promise<void> => {
-        handleVarDefinitionActivate(resolvedVariable, this.stylesContainer);
+    return {
+      type: 'query',
+      data: {
+        queryPrefix: '@container',
+        queryName: containerQuery.textIsConditionText ? undefined : containerQuery.name,
+        queryText: containerQuery.text,
+        onQueryTextClick,
+        onLinkActivate: async(resolvedVariable: string|SDK.CSSMatchedStyles.CSSValueSource): Promise<void> => {
+          handleVarDefinitionActivate(resolvedVariable, this.stylesContainer);
+        },
+        getRegisteredPropertyDetails:
+            (variableName: string): ElementsComponents.CSSVariableValueView.RegisteredPropertyDetails | undefined => {
+              return this.stylesContainer.getRegisteredPropertyDetails(this.matchedStyles, variableName);
+            },
+        jslogContext: 'container-query',
       },
-      getRegisteredPropertyDetails:
-          (variableName: string): ElementsComponents.CSSVariableValueView.RegisteredPropertyDetails | undefined => {
-            return this.stylesContainer.getRegisteredPropertyDetails(this.matchedStyles, variableName);
-          },
-      jslogContext: 'container-query',
     };
+  }
+
+  protected createSupportsQuery(supports: SDK.CSSSupports.CSSSupports): AncestorQuery|undefined {
+    if (!supports.text) {
+      return;
+    }
+
+    let onQueryTextClick;
+    if (supports.styleSheetId) {
+      onQueryTextClick = this.handleQueryRuleClick.bind(this, supports);
+    }
+
+    return {
+      type: 'query',
+      data: {
+        queryPrefix: '@supports',
+        queryText: supports.text,
+        onQueryTextClick,
+        jslogContext: 'supports',
+      },
+    };
+  }
+
+  protected createNavigationQuery(navigation: SDK.CSSNavigation.CSSNavigation): AncestorQuery|undefined {
+    if (!navigation.text) {
+      return;
+    }
+
+    let onQueryTextClick;
+    if (navigation.styleSheetId) {
+      onQueryTextClick = this.handleQueryRuleClick.bind(this, navigation);
+    }
+
+    return {
+      type: 'query',
+      data: {
+        queryPrefix: '@navigation',
+        queryText: navigation.text,
+        onQueryTextClick,
+        jslogContext: 'navigation',
+      },
+    };
+  }
+
+  protected createMediaElement(media: SDK.CSSMedia.CSSMedia): ElementsComponents.CSSQuery.CSSQuery|undefined {
+    const query = this.createMediaQuery(media);
+    if (!query) {
+      return;
+    }
+    const element = new ElementsComponents.CSSQuery.CSSQuery();
+    element.data = query.data;
+    return element;
+  }
+
+  protected createContainerQueryElement(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery,
+                                        style?: SDK.CSSStyleDeclaration.CSSStyleDeclaration):
+      ElementsComponents.CSSQuery.CSSQuery {
+    const containerQueryElement = new ElementsComponents.CSSQuery.CSSQuery();
+    containerQueryElement.data = this.createContainerQuery(containerQuery).data;
     if (style) {
       const tooltipPrefix = this.sectionTooltipIdFactory.subfactory('container', this.nestingLevel);
       void containerQuery.getContainerForNode(this.matchedStyles.node().id).then(container => {
@@ -1159,44 +1261,24 @@ export class StylePropertiesSection {
 
   protected createSupportsElement(supports: SDK.CSSSupports.CSSSupports): ElementsComponents.CSSQuery.CSSQuery
       |undefined {
-    if (!supports.text) {
+    const query = this.createSupportsQuery(supports);
+    if (!query) {
       return;
     }
-
-    let onQueryTextClick;
-    if (supports.styleSheetId) {
-      onQueryTextClick = this.handleQueryRuleClick.bind(this, supports);
-    }
-
-    const supportsElement = new ElementsComponents.CSSQuery.CSSQuery();
-    supportsElement.data = {
-      queryPrefix: '@supports',
-      queryText: supports.text,
-      onQueryTextClick,
-      jslogContext: 'supports',
-    };
-    return supportsElement;
+    const element = new ElementsComponents.CSSQuery.CSSQuery();
+    element.data = query.data;
+    return element;
   }
 
   protected createNavigationElement(navigation: SDK.CSSNavigation.CSSNavigation): ElementsComponents.CSSQuery.CSSQuery
       |undefined {
-    if (!navigation.text) {
+    const query = this.createNavigationQuery(navigation);
+    if (!query) {
       return;
     }
-
-    let onQueryTextClick;
-    if (navigation.styleSheetId) {
-      onQueryTextClick = this.handleQueryRuleClick.bind(this, navigation);
-    }
-
-    const navigationElement = new ElementsComponents.CSSQuery.CSSQuery();
-    navigationElement.data = {
-      queryPrefix: '@navigation',
-      queryText: navigation.text,
-      onQueryTextClick,
-      jslogContext: 'navigation',
-    };
-    return navigationElement;
+    const element = new ElementsComponents.CSSQuery.CSSQuery();
+    element.data = query.data;
+    return element;
   }
 
   protected createNestingElement(rule: SDK.CSSRule.CSSStyleRule, nestingIndex: number): HTMLElement|undefined {
@@ -2273,27 +2355,20 @@ export class RegisteredPropertiesSection extends StylePropertiesSection {
 }
 
 export class FunctionRuleSection extends StylePropertiesSection {
-  private conditionWidgets?: ElementsComponents.CSSQuery.CSSQuery[];
+  readonly #conditionView: FunctionConditionView;
 
-  constructor(
-      stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,
-      style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, children: SDK.CSSRule.CSSNestedStyle[], sectionIdx: number,
-      functionName: string, expandedByDefault: boolean) {
+  constructor(stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,
+              style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, children: SDK.CSSRule.CSSNestedStyle[],
+              sectionIdx: number, functionName: string, expandedByDefault: boolean,
+              conditionView: FunctionConditionView = FUNCTION_CONDITION_VIEW) {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null, functionName);
+    this.#conditionView = conditionView;
     if (!expandedByDefault) {
       this.element.classList.add('hidden');
     }
     this.selectorElement.className = 'function-key';
     this.customPopulateCallback = () => this.addChildren(children, this.propertiesTreeOutline);
     this.onpopulate();
-  }
-
-  override onpopulate(): void {
-    for (const widget of this.conditionWidgets ?? []) {
-      widget.detach(true);
-    }
-    this.conditionWidgets = [];
-    super.onpopulate();
   }
 
   override isHeaderEditable(): boolean {
@@ -2318,29 +2393,29 @@ export class FunctionRuleSection extends StylePropertiesSection {
     }
   }
 
-  createConditionElement(condition: SDK.CSSRule.CSSNestedStyleCondition): ElementsComponents.CSSQuery.CSSQuery
-      |undefined {
+  createConditionQuery(condition: SDK.CSSRule.CSSNestedStyleCondition): AncestorQuery|undefined {
     if ('media' in condition) {
-      return this.createMediaElement(condition.media);
+      return this.createMediaQuery(condition.media);
     }
     if ('container' in condition) {
-      return this.createContainerQueryElement(condition.container);
+      return this.createContainerQuery(condition.container);
     }
     if ('supports' in condition) {
-      return this.createSupportsElement(condition.supports);
+      return this.createSupportsQuery(condition.supports);
     }
     if ('navigation' in condition) {
-      return this.createNavigationElement(condition.navigation);
+      return this.createNavigationQuery(condition.navigation);
     }
     return;
   }
 
-  positionNestingElement(element: HTMLElement): HTMLElement {
-    // Add this class to get the same margins as a property and syntax highlighting.
-    element.classList.add('css-function-inline-block');
-    // Also add the clipboard text, but don't add additional margins because
-    // the tree nesting takes care of that.
-    return this.indentElement(element, this.nestingLevel, true);
+  #renderCondition(condition: AncestorQuery|null, treeElement: UI.TreeOutline.TreeElement): void {
+    this.#conditionView({
+      condition,
+      indent: Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get(),
+      nestingLevel: this.nestingLevel,
+    },
+                        undefined, treeElement.listItemElement);
   }
 
   addChildren(children: SDK.CSSRule.CSSNestedStyle[], parent: TreeElementParent): void {
@@ -2348,23 +2423,22 @@ export class FunctionRuleSection extends StylePropertiesSection {
       if ('style' in child) {
         this.populateStyle(child.style, parent);
       } else if ('children' in child) {
-        const conditionElement = this.createConditionElement(child);
+        const condition = this.createConditionQuery(child);
         let newParent = parent;
         this.nestingLevel++;
-        if (conditionElement) {
+        if (condition) {
+          // The condition blocks are tree elements of the imperative properties TreeOutline.
           const treeElement = new UI.TreeOutline.TreeElement();
-          this.positionNestingElement(conditionElement.element);
-          conditionElement.show(treeElement.listItemElement, null, /* suppressOrphanWidgetError= */ true);
-          this.conditionWidgets?.push(conditionElement);
+          this.#renderCondition(condition, treeElement);
           treeElement.setExpandable(true);
           treeElement.setCollapsible(false);
           parent.appendChild(treeElement);
           newParent = treeElement;
         }
         this.addChildren(child.children, newParent);
-        if (conditionElement) {
+        if (condition) {
           const treeElement = new UI.TreeOutline.TreeElement();
-          treeElement.listItemElement.appendChild(this.positionNestingElement(this.createClosingBrace()));
+          this.#renderCondition(null, treeElement);
           parent.appendChild(treeElement);
         }
         this.nestingLevel--;

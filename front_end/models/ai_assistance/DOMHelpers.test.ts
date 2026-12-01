@@ -92,14 +92,56 @@ describe('DOMHelpers', () => {
       });
     });
 
-    it('omits number keys for CSSStyleDeclaration', () => {
-      const {json, elements} = AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(getComputedStyle(document.body));
-      if (json === undefined) {
-        assert.fail('Expected JSON string');
-      }
-      const parsedResult = JSON.parse(json);
-      assert.isUndefined(parsedResult[0]);
-      assert.deepEqual(elements, []);
+    it('replaces top-level computed CSSStyleDeclaration with placeholder', () => {
+      assert.deepEqual(
+          AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(getComputedStyle(document.body)),
+          {
+            json: JSON.stringify(AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER),
+            elements: [],
+          },
+      );
+    });
+
+    it('replaces inline el.style CSSStyleDeclaration with placeholder', () => {
+      const el = document.createElement('div');
+      el.style.color = 'red';
+      assert.deepEqual(
+          AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(el.style),
+          {
+            json: JSON.stringify(AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER),
+            elements: [],
+          },
+      );
+    });
+
+    it('replaces nested CSSStyleDeclaration alongside collected elements', () => {
+      const el = document.createElement('div');
+      const result = AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(
+          {style: getComputedStyle(document.body), el},
+          {maxElements: 50, uidPlaceholderPrefix: '__uid_'},
+      );
+      assert.strictEqual(
+          result.json,
+          JSON.stringify({
+            style: AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER,
+            el: '__uid_0__<div></div>',
+          }),
+      );
+      assert.deepEqual(result.elements, [el]);
+    });
+
+    it('marks repeated CSSStyleDeclaration references as cycles', () => {
+      const style = getComputedStyle(document.body);
+      assert.deepEqual(
+          AiAssistance.DOMHelpers.stringifyObjectOnThePage.call({first: style, second: style}),
+          {
+            json: JSON.stringify({
+              first: AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER,
+              second: '(cycle)',
+            }),
+            elements: [],
+          },
+      );
     });
 
     it('serializes SVGElement without options as plain JSON with empty elements', () => {

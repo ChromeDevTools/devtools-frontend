@@ -778,6 +778,57 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
     assert.include(response.result, 'Do not retry executeJavaScript');
   });
 
+  describe('CSSStyleDeclaration hint', () => {
+    const CSS_STYLE_DECLARATION_V2_HINT =
+        'To inspect CSS styles for an element, load the `styling` skill with `learnSkills` if it is not loaded yet, then use `getStyles` with specific property names.';
+
+    const defaultArgs = {
+      explanation: 'Inspect element styles',
+      title: 'Inspecting element styles',
+      code: 'const data = getComputedStyle($0);',
+    };
+
+    it('warns against raw CSSStyleDeclaration objects in the code parameter description without V2 tool names', () => {
+      const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
+      const {description} = tool.parameters.properties.code;
+      assert.include(description, 'getComputedStyle()');
+      assert.include(description, 'el.style');
+      assert.notInclude(description, 'learnSkills');
+      assert.notInclude(description, 'getStyles');
+    });
+
+    it('appends the V2 styling hint when an observation contains the CSSStyleDeclaration placeholder', async () => {
+      updateHostConfig({devToolsAiV2Architecture: {enabled: true}});
+      const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
+      const observation = JSON.stringify({styles: AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER});
+      const response = await tool.handler(defaultArgs, createContext(observation));
+
+      assertIsResult(response);
+      assert.strictEqual(response.result, `${observation}\n${CSS_STYLE_DECLARATION_V2_HINT}`);
+    });
+
+    it('leaves an observation containing the CSSStyleDeclaration placeholder unchanged in V1', async () => {
+      const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
+      const observation = JSON.stringify({styles: AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER});
+      const response = await tool.handler(defaultArgs, createContext(observation));
+
+      assertIsResult(response);
+      assert.strictEqual(response.result, observation);
+      assert.notInclude(response.result, 'learnSkills');
+      assert.notInclude(response.result, 'getStyles');
+    });
+
+    it('leaves a normal JSON observation unchanged in V2', async () => {
+      updateHostConfig({devToolsAiV2Architecture: {enabled: true}});
+      const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
+      const observation = '{"display":"flex"}';
+      const response = await tool.handler(defaultArgs, createContext(observation));
+
+      assertIsResult(response);
+      assert.strictEqual(response.result, observation);
+    });
+  });
+
   describe('missing top-level data hint', () => {
     const MISSING_TOP_LEVEL_DATA_HINT =
         'No top-level `data` variable was assigned. Assign a top-level `data` variable directly (use top-level `await` instead of `.then()` or an IIFE; do not rely on inner `return` statements, bare expressions, or `data` declared inside a block).';

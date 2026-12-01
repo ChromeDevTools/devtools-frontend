@@ -61,6 +61,8 @@ describe('AiHistoryStorage', () => {
     mimeType: 'image/jpeg',
   };
 
+  let settings: Common.Settings.Settings;
+
   beforeEach(() => {
     let data: Record<string, string> = {};
     const dummyStorage = new Common.Settings.SettingsStorage({}, {
@@ -78,9 +80,7 @@ describe('AiHistoryStorage', () => {
       },
       register(_setting) {},
     });
-    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    Common.Settings.Settings.instance({
-      forceNew: true,
+    settings = new Common.Settings.Settings({
       syncedStorage: dummyStorage,
       globalStorage: dummyStorage,
       localStorage: dummyStorage,
@@ -89,7 +89,7 @@ describe('AiHistoryStorage', () => {
   });
 
   function getStorage(maxStorageSize?: number) {
-    return AiAssistance.AiHistoryStorage.AiHistoryStorage.instance({forceNew: true, maxStorageSize});
+    return new AiAssistance.AiHistoryStorage.AiHistoryStorage(settings, maxStorageSize);
   }
 
   it('should create and retrieve history entry', async () => {
@@ -496,8 +496,11 @@ describe('AiHistoryStorage', () => {
   describe('Conversation', () => {
     describe('title', () => {
       it('should return undefined if there is not USER_QUERY entry in history', () => {
-        const conversation = new AiAssistance.AiConversation.AiConversation(
-            {type: AiAssistance.AiHistoryStorage.ConversationType.STYLING, data: []});
+        const conversation = new AiAssistance.AiConversation.AiConversation({
+          type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+          data: [],
+          aiHistoryStorage: getStorage(),
+        });
 
         assert.isUndefined(conversation.title);
       });
@@ -509,6 +512,7 @@ describe('AiHistoryStorage', () => {
             type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
             query: 'this is less than 80',
           }],
+          aiHistoryStorage: getStorage(),
         });
         assert.strictEqual(conversation.title, 'this is less than 80');
       });
@@ -522,6 +526,7 @@ describe('AiHistoryStorage', () => {
                query:
                    'this is more than 80 characters because I\'m just going to keep typing words and words and words until it\'s really, really long, see?',
              }],
+             aiHistoryStorage: getStorage(),
            });
 
            assert.strictEqual(
@@ -723,6 +728,7 @@ describe('AiHistoryStorage', () => {
       const conversation = new AiAssistance.AiConversation.AiConversation({
         type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
         data: history,
+        aiHistoryStorage: getStorage(),
       });
       const markdown = conversation.getConversationMarkdown();
 

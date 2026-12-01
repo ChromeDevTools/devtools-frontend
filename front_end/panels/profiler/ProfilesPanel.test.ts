@@ -10,7 +10,8 @@ import * as Host from '../../core/host/host.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Workspace from '../../models/workspace/workspace.js';
-import {setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -135,18 +136,245 @@ describe('ProfilesPanel', () => {
     sinon.assert.calledOnce(click);
   });
 
-  it('renders and selects the launcher item in the sidebar tree by default', () => {
+  it('renders and selects the launcher item in the sidebar tree by default', async () => {
     const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
-    const launcherItem = panel.sidebarTree.firstChild();
-    assert.isTrue(launcherItem?.selected);
+    await panel.updateComplete;
+    const tree = panel.element.querySelector('devtools-tree')!;
+    tree.flushPendingUpdatesForTesting();
+    assert.isTrue(tree.getInternalTreeOutlineForTest().firstChild()?.selected);
   });
 
-  it('selects newly added profiles in the sidebar tree', () => {
+  it('selects newly added profiles in the sidebar tree', async () => {
     const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
     const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(
         null, ProfilesPanel.registry.heapSnapshotProfileType, 'Snapshot 1');
     panel.addProfileHeader(profile);
-    assert.strictEqual(panel.sidebarTree.selectedTreeElement?.listItemElement.querySelector('.title')?.textContent,
-                       'Snapshot 1');
+    renderElementIntoDOM(panel);
+    await panel.updateComplete;
+    assert.strictEqual(panel.visibleView, panel.viewForProfile(profile));
+    const section = panel.typeIdToSidebarSection[profile.profileType().id].toSidebarSection();
+    assert.lengthOf(section.entries, 1);
+    const tree = panel.element.querySelector('devtools-tree')!;
+    tree.flushPendingUpdatesForTesting();
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.strictEqual(
+        tree.getInternalTreeOutlineForTest().selectedTreeElement?.listItemElement.querySelector('.title')?.textContent,
+        'Snapshot 1');
+    panel.detach();
   });
+
+  it('opens the profile options menu when clicking the rendered menu button', async () => {
+    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+    const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(
+        null, ProfilesPanel.registry.heapSnapshotProfileType, 'Snapshot 1');
+    panel.addProfileHeader(profile);
+    renderElementIntoDOM(panel);
+    try {
+      await panel.updateComplete;
+      const tree = panel.element.querySelector('devtools-tree')!;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const selectedItem = tree.getInternalTreeOutlineForTest().selectedTreeElement?.listItemElement;
+      assert.exists(selectedItem);
+      const menuButton = selectedItem.querySelector<UI.ContextMenu.MenuButton>('devtools-menu-button');
+      assert.exists(menuButton);
+
+      const appendItems = sinon.spy(UI.ContextMenu.ContextMenu.prototype, 'appendItemsAtLocation');
+      const show = sinon.stub(UI.ContextMenu.ContextMenu.prototype, 'show');
+      const showCalled = expectCall(show, {fakeFn: () => Promise.resolve()});
+      const innerButton = menuButton.shadowRoot?.querySelector<HTMLElement>('devtools-button');
+      assert.exists(innerButton);
+      innerButton.click();
+      await showCalled;
+
+      sinon.assert.calledOnceWithExactly(appendItems, 'profilerMenu');
+      sinon.assert.calledOnce(show);
+    } finally {
+      panel.detach();
+    }
+  });
+
+  it('updates subtitle, aria-label, and preserves an in-progress rename across updates', async () => {
+    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+    const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(
+        null, ProfilesPanel.registry.heapSnapshotProfileType, 'Snapshot 1');
+    panel.addProfileHeader(profile);
+    renderElementIntoDOM(panel);
+    try {
+      await panel.updateComplete;
+      const tree = panel.element.querySelector('devtools-tree')!;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const treeElement = tree.getInternalTreeOutlineForTest().selectedTreeElement!;
+      const listItem = treeElement.listItemElement;
+      const prompt = listItem.querySelector<UI.TextPrompt.TextPromptElement>('devtools-prompt');
+      assert.exists(prompt);
+
+      listItem.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+      await panel.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isTrue(prompt.hasAttribute('editing'));
+      const editable = prompt.shadowRoot?.querySelector<HTMLElement>('.text-prompt');
+      assert.exists(editable);
+      editable.textContent = 'Draft';
+
+      profile.updateStatus('Loading\u2026', true);
+      await panel.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      // Prompt element and in-progress draft survive status updates without DOM recreation.
+      assert.strictEqual(listItem.querySelector('devtools-prompt'), prompt);
+      assert.isTrue(prompt.hasAttribute('editing'));
+      assert.strictEqual(editable.textContent, 'Draft');
+      assert.strictEqual(listItem.querySelector('.subtitle')?.textContent, '(Loading\u2026)');
+      assert.isTrue(listItem.classList.contains('wait'));
+      assert.strictEqual(listItem.getAttribute('aria-label'), 'Snapshot 1, Loading\u2026');
+
+      const sidebarEntry = panel.typeIdToSidebarSection[profile.profileType().id].sidebarElementForProfile(profile)!;
+      sidebarEntry.setMainTitle('Run 2');
+      await panel.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(editable.textContent, 'Draft');
+
+      editable.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+      await panel.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(prompt.hasAttribute('editing'));
+      assert.strictEqual(prompt.textContent, 'Run 2');
+    } finally {
+      panel.detach();
+    }
+  });
+
+  it('removes a profile on Delete keydown and ignores Delete while editing', async () => {
+    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+    const profileType = ProfilesPanel.registry.heapSnapshotProfileType;
+    const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'Snapshot 1');
+    panel.addProfileHeader(profile);
+    renderElementIntoDOM(panel);
+    try {
+      await panel.updateComplete;
+      const tree = panel.element.querySelector('devtools-tree')!;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const listItem = tree.getInternalTreeOutlineForTest().selectedTreeElement!.listItemElement;
+      const removeProfile = sinon.stub(profileType, 'removeProfile');
+
+      listItem.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+      await panel.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      listItem.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', bubbles: true, cancelable: true}));
+      sinon.assert.notCalled(removeProfile);
+
+      const sidebarEntry = panel.typeIdToSidebarSection[profileType.id].sidebarElementForProfile(profile)!;
+      sidebarEntry.cancelEditing();
+      await panel.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      listItem.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', bubbles: true, cancelable: true}));
+      sinon.assert.calledOnceWithExactly(removeProfile, profile);
+    } finally {
+      panel.detach();
+    }
+  });
+
+  it('keeps section headers expanded on ArrowLeft and makes group headers non-selectable toggle-on-click', async () => {
+    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+    const profileType = ProfilesPanel.registry.heapSnapshotProfileType;
+    const first = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'Snapshot 1');
+    const second = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'Snapshot 1');
+    panel.addProfileHeader(first);
+    panel.addProfileHeader(second);
+    renderElementIntoDOM(panel);
+    try {
+      await panel.updateComplete;
+      const tree = panel.element.querySelector('devtools-tree')!;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const outline = tree.getInternalTreeOutlineForTest();
+      const sectionElement = outline.rootElement().childAt(1)!;
+      assert.isFalse(sectionElement.isCollapsible());
+      assert.isTrue(sectionElement.expanded);
+
+      const groupElement = sectionElement.childAt(0)!;
+      assert.isFalse(groupElement.selectable);
+      assert.isTrue(groupElement.toggleOnClick);
+      assert.isTrue(groupElement.expanded);
+
+      // Clicking the group header collapses it rather than selecting it.
+      groupElement.listItemElement.click();
+      assert.isFalse(groupElement.expanded);
+      groupElement.listItemElement.click();
+      assert.isTrue(groupElement.expanded);
+
+      // ArrowLeft on a top-level item in a section must not collapse the section header.
+      const third = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'Standalone');
+      panel.addProfileHeader(third);
+      panel.showProfile(third);
+      await panel.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      const standaloneElement = sectionElement.childAt(1)!;
+      standaloneElement.select();
+      outline.contentElement.dispatchEvent(
+          new KeyboardEvent('keydown', {key: 'ArrowLeft', bubbles: true, cancelable: true}));
+      assert.isTrue(sectionElement.expanded);
+    } finally {
+      panel.detach();
+    }
+  });
+
+  it('selects remaining profile when deleting selected run of a 2-run group and handles renamed/prototype titles',
+     async () => {
+       const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+       const profileType = ProfilesPanel.registry.heapSnapshotProfileType;
+       const first = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'constructor');
+       const second = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'constructor');
+       panel.addProfileHeader(first);
+       panel.addProfileHeader(second);
+       panel.showProfile(first);
+       renderElementIntoDOM(panel);
+       try {
+         await panel.updateComplete;
+         const tree = panel.element.querySelector('devtools-tree')!;
+         tree.flushPendingUpdatesForTesting();
+         await UI.Widget.Widget.allUpdatesComplete;
+
+         // Rename the first grouped run before deleting it.
+         const firstEntry = panel.typeIdToSidebarSection[profileType.id].sidebarElementForProfile(first)!;
+         firstEntry.ondblclick();
+         firstEntry.commitEditing('Renamed run');
+         assert.strictEqual(firstEntry.mainTitle, 'Renamed run');
+
+         panel.removeProfileHeader(first);
+         await panel.updateComplete;
+         tree.flushPendingUpdatesForTesting();
+         await UI.Widget.Widget.allUpdatesComplete;
+
+         assert.strictEqual(panel.visibleView, panel.viewForProfile(second));
+         const entries = panel.typeIdToSidebarSection[profileType.id].toSidebarSection().entries;
+         assert.lengthOf(entries, 1);
+         assert.strictEqual(tree.getInternalTreeOutlineForTest()
+                                .selectedTreeElement?.listItemElement.querySelector('.title')
+                                ?.textContent,
+                            'constructor');
+
+         panel.removeProfileHeader(second);
+         await panel.updateComplete;
+         assert.strictEqual(panel.visibleView, panel.launcherView);
+         assert.strictEqual(panel.typeIdToSidebarSection[profileType.id].profileGroups.size, 0);
+       } finally {
+         panel.detach();
+       }
+     });
 });

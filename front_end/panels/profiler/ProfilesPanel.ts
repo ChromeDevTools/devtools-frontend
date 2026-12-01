@@ -29,15 +29,15 @@
  */
 
 import '../../ui/legacy/legacy.js';
+import '../../ui/kit/kit.js';
 
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
-import {createIcon} from '../../ui/kit/kit.js';
 import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {html, render} from '../../ui/lit/lit.js';
+import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {
@@ -98,15 +98,216 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/profiler/ProfilesPanel.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
+const {classMap, ifDefined, repeat} = Directives;
 const {bindToAction} = UI.UIUtils;
+const {widget} = UI.Widget;
+
+export interface SidebarProfileGroup {
+  title: string;
+  elements: readonly ProfileSidebarTreeElement[];
+}
+
+export type SidebarSectionEntry = ProfileSidebarTreeElement|SidebarProfileGroup;
+
+export interface SidebarSection {
+  typeId: string;
+  title: string;
+  entries: readonly SidebarSectionEntry[];
+}
+
+interface ProfileSidebarItemViewInput {
+  title: string;
+  subtitle: string;
+  wait: boolean;
+  isEditing: boolean;
+  profileOptionsTitle: string;
+  onCommit: (newTitle: string) => void;
+  onCancel: () => void;
+  populateMenuCall: (contextMenu: UI.ContextMenu.ContextMenu) => void;
+}
+
+const PROFILE_SIDEBAR_ITEM_VIEW =
+    (input: ProfileSidebarItemViewInput, _output: undefined, target: HTMLElement): void => {
+      const hasSubtitle = input.subtitle.length > 0;
+      // clang-format off
+  render(html`
+    <div class=${classMap({icon: true, spinner: input.wait})}></div>
+    <div class=${classMap({titles: true, 'no-subtitle': !hasSubtitle})}
+         jslog=${VisualLogging.value('title').track({dblclick: true, change: true})}>
+      <span class="title-container">
+        <devtools-prompt
+            class=${classMap({title: true, editing: input.isEditing})}
+            value=${input.title}
+            ?editing=${input.isEditing}
+            @commit=${(event: UI.TextPrompt.TextPromptElement.CommitEvent) => input.onCommit(event.detail)}
+            @cancel=${input.onCancel}>${input.title}</devtools-prompt>
+      </span>
+      <span class="subtitle">${hasSubtitle ? `(${input.subtitle})` : nothing}</span>
+    </div>
+    <devtools-menu-button
+        .iconName=${'dots-vertical'}
+        title=${input.profileOptionsTitle}
+        tabindex="-1"
+        jslog=${VisualLogging.dropDown('profile-options').track({click: true})}
+        .populateMenuCall=${input.populateMenuCall}></devtools-menu-button>`, target);
+      // clang-format on
+    };
+
+class ProfileSidebarItemWidget extends UI.Widget.Widget {
+  #title = '';
+  #subtitle = '';
+  #wait = false;
+  #isEditing = false;
+  #profileOptionsTitle = '';
+  #onCommit: (newTitle: string) => void = () => {};
+  #onCancel: () => void = () => {};
+  #populateMenuCall: (contextMenu: UI.ContextMenu.ContextMenu) => void = () => {};
+  readonly #view: typeof PROFILE_SIDEBAR_ITEM_VIEW;
+
+  constructor(element?: HTMLElement, view = PROFILE_SIDEBAR_ITEM_VIEW) {
+    super(element);
+    this.#view = view;
+  }
+
+  set title(value: string) {
+    if (this.#title === value) {
+      return;
+    }
+    this.#title = value;
+    this.requestUpdate();
+  }
+
+  set subtitle(value: string) {
+    if (this.#subtitle === value) {
+      return;
+    }
+    this.#subtitle = value;
+    this.requestUpdate();
+  }
+
+  set wait(value: boolean) {
+    if (this.#wait === value) {
+      return;
+    }
+    this.#wait = value;
+    this.requestUpdate();
+  }
+
+  set isEditing(value: boolean) {
+    if (this.#isEditing === value) {
+      return;
+    }
+    this.#isEditing = value;
+    this.requestUpdate();
+  }
+
+  set profileOptionsTitle(value: string) {
+    if (this.#profileOptionsTitle === value) {
+      return;
+    }
+    this.#profileOptionsTitle = value;
+    this.requestUpdate();
+  }
+
+  set onCommit(value: (newTitle: string) => void) {
+    if (this.#onCommit === value) {
+      return;
+    }
+    this.#onCommit = value;
+    this.requestUpdate();
+  }
+
+  set onCancel(value: () => void) {
+    if (this.#onCancel === value) {
+      return;
+    }
+    this.#onCancel = value;
+    this.requestUpdate();
+  }
+
+  set populateMenuCall(value: (contextMenu: UI.ContextMenu.ContextMenu) => void) {
+    if (this.#populateMenuCall === value) {
+      return;
+    }
+    this.#populateMenuCall = value;
+    this.requestUpdate();
+  }
+
+  override wasShown(): void {
+    super.wasShown();
+    this.requestUpdate();
+  }
+
+  override performUpdate(): void {
+    this.#view(
+        {
+          title: this.#title,
+          subtitle: this.#subtitle,
+          wait: this.#wait,
+          isEditing: this.#isEditing,
+          profileOptionsTitle: this.#profileOptionsTitle,
+          onCommit: this.#onCommit,
+          onCancel: this.#onCancel,
+          populateMenuCall: this.#populateMenuCall,
+        },
+        undefined,
+        this.contentElement,
+    );
+  }
+}
+
+function renderProfileTreeItem(entry: ProfileSidebarTreeElement, selected: boolean): LitTemplate {
+  const ariaLabel = entry.hasStatusSubtitle ? `${entry.profile.title}, ${entry.subtitle}` : undefined;
+  // clang-format off
+  return html`
+    <li role="treeitem"
+        class=${classMap({
+          [entry.className]: Boolean(entry.className),
+          small: entry.small,
+          wait: entry.wait,
+        })}
+        jslog-context="profile-item"
+        aria-description=${entry.profile.profileType().name}
+        aria-label=${ifDefined(ariaLabel)}
+        ?selected=${selected}
+        @select=${(event: UI.TreeOutline.TreeViewElement.SelectEvent) => {
+          if (event.detail.selectedByUser) {
+            entry.onselect();
+          }
+        }}
+        @dblclick=${() => entry.ondblclick()}
+        @contextmenu=${(event: Event) => entry.handleContextMenuEvent(event)}
+        @keydown=${(event: KeyboardEvent) => {
+          if ((event.key === 'Backspace' || event.key === 'Delete') && !entry.isEditing && !UI.UIUtils.isEditing()) {
+            entry.ondelete();
+            event.consume(true);
+          }
+        }}>
+      ${widget(ProfileSidebarItemWidget, {
+        title: entry.mainTitle,
+        subtitle: entry.subtitle,
+        wait: entry.wait,
+        isEditing: entry.isEditing,
+        profileOptionsTitle: entry.profileOptionsTitle,
+        onCommit: newTitle => entry.commitEditing(newTitle),
+        onCancel: () => entry.cancelEditing(),
+        populateMenuCall: contextMenu => entry.populateContextMenu(contextMenu),
+      })}
+    </li>`;
+  // clang-format on
+}
 
 function createSidebarTreeElement(
-    profiler: ProfileHeader, dataDisplayDelegate: DataDisplayDelegate): ProfileSidebarTreeElement {
+    profiler: ProfileHeader,
+    dataDisplayDelegate: DataDisplayDelegate,
+    onStateChange?: () => void,
+    ): ProfileSidebarTreeElement {
   if (profiler instanceof HeapProfileHeader) {
-    return new ProfileSidebarTreeElement(dataDisplayDelegate, profiler, 'heap-snapshot-sidebar-tree-item');
+    return new ProfileSidebarTreeElement(dataDisplayDelegate, profiler, 'heap-snapshot-sidebar-tree-item',
+                                         onStateChange);
   }
   if (profiler instanceof WritableProfileHeader) {
-    return new ProfileSidebarTreeElement(dataDisplayDelegate, profiler, 'profile-sidebar-tree-item');
+    return new ProfileSidebarTreeElement(dataDisplayDelegate, profiler, 'profile-sidebar-tree-item', onStateChange);
   }
 
   throw new Error('Not implemented.');
@@ -135,8 +336,9 @@ interface MaybeSearchableView {
 }
 
 export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisplayDelegate {
-  profilesItemTreeElement: ProfilesSidebarTreeElement;
-  sidebarTree: UI.TreeOutline.TreeOutlineInShadow;
+  readonly #sidebarTreeContainer = document.createElement('div');
+  #sidebarSections: ProfileTypeSidebarSection[] = [];
+  #selectedSidebarElement: ProfileSidebarTreeElement|null = null;
   profileViews: HTMLDivElement;
   readonly toolbarElement: HTMLDivElement;
   toggleRecordAction: UI.ActionRegistration.Action;
@@ -183,16 +385,7 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
     const mainContainer = new UI.Widget.VBox();
     this.splitWidget().setMainWidget(mainContainer);
 
-    this.profilesItemTreeElement = new ProfilesSidebarTreeElement(this);
-
-    this.sidebarTree = new UI.TreeOutline.TreeOutlineInShadow();
-    this.sidebarTree.registerRequiredCSS(profilesSidebarTreeStyles);
-    this.sidebarTree.element.classList.add('profiles-sidebar-tree-box');
-    this.panelSidebarElement().appendChild(this.sidebarTree.element);
-
-    this.sidebarTree.appendChild(this.profilesItemTreeElement);
-
-    this.sidebarTree.element.addEventListener('keydown', this.onKeyDown.bind(this), false);
+    this.panelSidebarElement().appendChild(this.#sidebarTreeContainer);
 
     this.profileViews = document.createElement('div');
     this.profileViews.id = 'profile-views';
@@ -229,7 +422,6 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
       this.registerProfileType(types[i]);
     }
     this.launcherView.restoreSelectedProfileType();
-    this.profilesItemTreeElement.select();
     this.showLauncherView();
     this.requestUpdate();
 
@@ -274,6 +466,61 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
         attributes: {jslog: `${VisualLogging.toolbar('profiles-sidebar')}`},
       },
     });
+    render(html`<devtools-tree class="profiles-sidebar-tree-box" autofocus
+                       .template=${html`
+                         <style>${profilesSidebarTreeStyles}</style>
+                         <ul role="tree">
+                           <li role="treeitem"
+                               class="profile-launcher-view-tree-item"
+                               ?selected=${(this.visibleView === this.launcherView)}
+                               @select=${(event: UI.TreeOutline.TreeViewElement.SelectEvent) => {
+                                 if (event.detail.selectedByUser) {
+                                   this.#onSelectLauncher();
+                                 }
+                               }}>
+                             <div class="leading-icons icons-container">
+                               <devtools-icon name="tune"></devtools-icon>
+                             </div>
+                             <div class="titles no-subtitle">
+                               <span class="title-container">
+                                 <span class="title">${i18nString(UIStrings.profiles)}</span>
+                               </span>
+                             </div>
+                           </li>
+                           ${repeat(
+                               this.#sidebarSections.map(s => s.toSidebarSection()).filter(section => section.entries.length > 0),
+                               section => section.typeId,
+                               section => html`
+                             <li role="treeitem"
+                                 class="profiles-tree-section"
+                                 selectable="false"
+                                 collapsible="false"
+                                 open>
+                               ${section.title}
+                               <ul role="group">
+                                 ${repeat(section.entries, entry => entry, entry =>
+                                     entry instanceof ProfileSidebarTreeElement ?
+                                         renderProfileTreeItem(entry, entry === this.#selectedSidebarElement) : html`
+                                       <li role="treeitem"
+                                           class="profile-group-sidebar-tree-item"
+                                           selectable="false"
+                                           toggle-on-click
+                                           open>
+                                         <div class="icon"></div>
+                                         <div class="titles no-subtitle">
+                                           <span class="title-container">
+                                             <span class="title">${entry.title}</span>
+                                           </span>
+                                         </div>
+                                         <ul role="group">
+                                           ${repeat(entry.elements, el => el, el =>
+                                               renderProfileTreeItem(el, el === this.#selectedSidebarElement))}
+                                         </ul>
+                                       </li>`)}
+                               </ul>
+                             </li>`)}
+                         </ul>`}>
+        </devtools-tree>`, this.#sidebarTreeContainer, {container: {classes: ['vbox', 'flex-auto']}});
     // clang-format on
   }
 
@@ -281,20 +528,14 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
     void this.toggleRecordAction.execute();
   };
 
+  readonly #onSelectLauncher = (): void => {
+    if (this.visibleView !== this.launcherView) {
+      this.showLauncherView();
+    }
+  };
+
   get profileTypes(): ProfileType[] {
     return Object.values(ProfilesPanel.registry);
-  }
-
-  onKeyDown(event: KeyboardEvent): void {
-    let handled = false;
-    if (event.key === 'ArrowDown' && !event.altKey) {
-      handled = this.sidebarTree.selectNext();
-    } else if (event.key === 'ArrowUp' && !event.altKey) {
-      handled = this.sidebarTree.selectPrevious();
-    }
-    if (handled) {
-      event.consume(true);
-    }
   }
 
   override searchableView(): UI.SearchableView.SearchableView|null {
@@ -402,28 +643,27 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
     this.updateToggleRecordAction(false);
     this.launcherView.profileFinished();
 
-    this.sidebarTree.element.classList.remove('some-expandable');
-
     this.profileViewToolbar.removeToolbarItems();
-
-    this.profilesItemTreeElement.select();
     this.showLauncherView();
   }
 
   showLauncherView(): void {
     this.closeVisibleView();
+    this.#selectedSidebarElement = null;
     this.profileViewToolbar.removeToolbarItems();
     this.launcherView.show(this.profileViews);
     this.visibleView = this.launcherView;
     this.toolbarElement.classList.add('hidden');
     this.#saveToFileAction.setEnabled(false);
+    this.requestUpdate();
   }
 
   registerProfileType(profileType: ProfileType): void {
     this.launcherView.addProfileType(profileType);
-    const profileTypeSection = new ProfileTypeSidebarSection(this, profileType);
+    const profileTypeSection = new ProfileTypeSidebarSection(this, profileType, () => this.requestUpdate());
     this.typeIdToSidebarSection[profileType.id] = profileTypeSection;
-    this.sidebarTree.appendChild(profileTypeSection);
+    this.#sidebarSections.push(profileTypeSection);
+    this.requestUpdate();
 
     function onAddProfileHeader(this: ProfilesPanel, event: Common.EventTarget.EventTargetEvent<ProfileHeader>): void {
       this.addProfileHeader(event.data);
@@ -458,6 +698,7 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
     const profileType = profile.profileType();
     const typeId = profileType.id;
     this.typeIdToSidebarSection[typeId].addProfileHeader(profile);
+    this.requestUpdate();
     if (!this.visibleView || this.visibleView === this.launcherView) {
       this.showProfile(profile);
     }
@@ -473,14 +714,21 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
       this.profileToView.splice(i, 1);
     }
 
+    const wasSelected = this.#selectedSidebarElement?.profile === profile;
     const typeId = profile.profileType().id;
-    const sectionIsEmpty = this.typeIdToSidebarSection[typeId].removeProfileHeader(profile);
+    const {sectionIsEmpty, nextProfile} = this.typeIdToSidebarSection[typeId].removeProfileHeader(profile);
+    this.requestUpdate();
 
     // No other item will be selected if there aren't any other profiles, so
     // make sure that view gets cleared when the last profile is removed.
     if (sectionIsEmpty) {
-      this.profilesItemTreeElement.select();
       this.showLauncherView();
+    } else if (wasSelected) {
+      if (nextProfile) {
+        this.showProfile(nextProfile);
+      } else {
+        this.showLauncherView();
+      }
     }
   }
 
@@ -490,6 +738,11 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
       return null;
     }
 
+    const profileTypeSection = this.typeIdToSidebarSection[profile.profileType().id];
+    const sidebarElement = profileTypeSection?.sidebarElementForProfile(profile) ?? null;
+    this.#selectSidebarElement(sidebarElement);
+    this.#saveToFileAction.setEnabled(profile.canSaveToFile());
+
     const view = this.viewForProfile(profile);
     if (view === this.visibleView) {
       return view;
@@ -497,17 +750,10 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
 
     this.closeVisibleView();
     UI.Context.Context.instance().setFlavor(ProfileHeader, profile);
-    this.#saveToFileAction.setEnabled(profile.canSaveToFile());
-
     view.show(this.profileViews);
     this.toolbarElement.classList.remove('hidden');
     this.visibleView = view;
-
-    const profileTypeSection = this.typeIdToSidebarSection[profile.profileType().id];
-    const sidebarElement = profileTypeSection.sidebarElementForProfile(profile);
-    if (sidebarElement) {
-      sidebarElement.revealAndSelect();
-    }
+    this.requestUpdate();
 
     this.profileViewToolbar.removeToolbarItems();
 
@@ -549,8 +795,9 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
     delete this.visibleView;
   }
 
-  override focus(): void {
-    this.sidebarTree.focus();
+  #selectSidebarElement(sidebarElement: ProfileSidebarTreeElement|null): void {
+    this.#selectedSidebarElement = sidebarElement;
+    this.requestUpdate();
   }
 
   override wasShown(): void {
@@ -565,119 +812,128 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
   }
 }
 
-export class ProfileTypeSidebarSection extends UI.TreeOutline.TreeElement {
+export class ProfileTypeSidebarSection {
   dataDisplayDelegate: DataDisplayDelegate;
+  readonly #profileType: ProfileType;
+  readonly #onUpdate?: () => void;
   readonly profileTreeElements: ProfileSidebarTreeElement[];
-  profileGroups: Record<string, ProfileGroup>;
+  profileGroups: Map<string, ProfileGroup>;
+  readonly #elementToGroup = new WeakMap<ProfileSidebarTreeElement, {key: string, group: ProfileGroup}>();
+  #entries: SidebarSectionEntry[] = [];
 
-  constructor(dataDisplayDelegate: DataDisplayDelegate, profileType: ProfileType) {
-    super(profileType.treeItemTitle, true);
-    this.selectable = false;
+  constructor(dataDisplayDelegate: DataDisplayDelegate, profileType: ProfileType, onUpdate?: () => void) {
     this.dataDisplayDelegate = dataDisplayDelegate;
+    this.#profileType = profileType;
+    this.#onUpdate = onUpdate;
     this.profileTreeElements = [];
-    this.profileGroups = {};
-    this.expand();
-    this.hidden = true;
-    this.setCollapsible(false);
+    this.profileGroups = new Map();
+  }
+
+  toSidebarSection(): SidebarSection {
+    return {
+      typeId: this.#profileType.id,
+      title: this.#profileType.treeItemTitle,
+      entries: [...this.#entries],
+    };
   }
 
   addProfileHeader(profile: ProfileHeader): void {
-    this.hidden = false;
     const profileType = profile.profileType();
-    let sidebarParent: ProfileGroupSidebarTreeElement|null|this = this;
-    const profileTreeElement = createSidebarTreeElement(profile, this.dataDisplayDelegate);
+    const profileTreeElement = createSidebarTreeElement(profile, this.dataDisplayDelegate, this.#onUpdate);
     this.profileTreeElements.push(profileTreeElement);
 
     if (!profile.fromFile() && profileType.profileBeingRecorded() !== profile) {
       const profileTitle = profile.title;
-      let group: ProfileGroup = this.profileGroups[profileTitle];
+      let group = this.profileGroups.get(profileTitle);
       if (!group) {
+        const elements: ProfileSidebarTreeElement[] = [];
         group = {
-          profileSidebarTreeElements: [],
-          sidebarTreeElement: null,
+          profileSidebarTreeElements: elements,
+          sidebarGroup: {
+            title: profileTitle,
+            elements,
+          },
         };
-        this.profileGroups[profileTitle] = group;
+        this.profileGroups.set(profileTitle, group);
       }
       group.profileSidebarTreeElements.push(profileTreeElement);
+      this.#elementToGroup.set(profileTreeElement, {key: profileTitle, group});
 
       const groupSize = group.profileSidebarTreeElements.length;
       if (groupSize === 2) {
-        // Make a group UI.TreeOutline.TreeElement now that there are 2 profiles.
-        group.sidebarTreeElement = new ProfileGroupSidebarTreeElement(this.dataDisplayDelegate, profile.title);
-
         const firstProfileTreeElement = group.profileSidebarTreeElements[0];
-        // Insert at the same index for the first profile of the group.
-        const index = this.children().indexOf(firstProfileTreeElement);
-        this.insertChild(group.sidebarTreeElement, index);
-
-        // Move the first profile to the group.
-        const selected = firstProfileTreeElement.selected;
-        this.removeChild(firstProfileTreeElement);
-        group.sidebarTreeElement.appendChild(firstProfileTreeElement);
-        if (selected) {
-          firstProfileTreeElement.revealAndSelect();
+        // Replace the first profile at the same index with the group.
+        const index = this.#entries.indexOf(firstProfileTreeElement);
+        if (index !== -1) {
+          this.#entries.splice(index, 1, group.sidebarGroup);
+        } else {
+          this.#entries.push(group.sidebarGroup);
         }
 
         firstProfileTreeElement.setSmall(true);
         firstProfileTreeElement.setMainTitle(i18nString(UIStrings.runD, {PH1: 1}));
-
-        if (this.treeOutline) {
-          this.treeOutline.element.classList.add('some-expandable');
-        }
       }
 
       if (groupSize >= 2) {
-        sidebarParent = group.sidebarTreeElement;
         profileTreeElement.setSmall(true);
         profileTreeElement.setMainTitle(i18nString(UIStrings.runD, {PH1: groupSize}));
+        group.sidebarGroup.elements = [...group.profileSidebarTreeElements];
+        return;
       }
     }
 
-    if (sidebarParent) {
-      sidebarParent.appendChild(profileTreeElement);
-    }
+    this.#entries.push(profileTreeElement);
   }
 
-  removeProfileHeader(profile: ProfileHeader): boolean {
+  removeProfileHeader(profile: ProfileHeader): {sectionIsEmpty: boolean, nextProfile: ProfileHeader|null} {
     const index = this.sidebarElementIndex(profile);
     if (index === -1) {
-      return false;
+      return {sectionIsEmpty: false, nextProfile: null};
     }
     const profileTreeElement = this.profileTreeElements[index];
     this.profileTreeElements.splice(index, 1);
 
-    let sidebarParent: (ProfileGroupSidebarTreeElement|null)|this = this;
-    const group = this.profileGroups[profile.title];
-    if (group) {
+    let nextProfile: ProfileHeader|null = null;
+    const groupInfo = this.#elementToGroup.get(profileTreeElement);
+    this.#elementToGroup.delete(profileTreeElement);
+    if (groupInfo) {
+      const {key, group} = groupInfo;
       const groupElements = group.profileSidebarTreeElements;
-      groupElements.splice(groupElements.indexOf(profileTreeElement), 1);
+      const groupIndex = groupElements.indexOf(profileTreeElement);
+      if (groupIndex !== -1) {
+        groupElements.splice(groupIndex, 1);
+      }
+      group.sidebarGroup.elements = [...groupElements];
       if (groupElements.length === 1) {
         // Move the last profile out of its group and remove the group.
-        const pos = sidebarParent.children().indexOf((group.sidebarTreeElement as ProfileGroupSidebarTreeElement));
-        if (group.sidebarTreeElement) {
-          group.sidebarTreeElement.removeChild(groupElements[0]);
+        const pos = this.#entries.indexOf(group.sidebarGroup);
+        if (pos !== -1) {
+          this.#entries.splice(pos, 1, groupElements[0]);
         }
-        this.insertChild(groupElements[0], pos);
         groupElements[0].setSmall(false);
-        groupElements[0].setMainTitle(profile.title);
-        if (group.sidebarTreeElement) {
-          this.removeChild(group.sidebarTreeElement);
+        groupElements[0].setMainTitle(groupElements[0].profile.title);
+        nextProfile = groupElements[0].profile;
+      } else if (groupElements.length === 0) {
+        const entryIndex = this.#entries.indexOf(profileTreeElement);
+        if (entryIndex !== -1) {
+          this.#entries.splice(entryIndex, 1);
         }
+        this.profileGroups.delete(key);
+      } else if (groupIndex !== -1) {
+        nextProfile = groupElements[Math.min(groupIndex, groupElements.length - 1)].profile;
       }
-      if (groupElements.length !== 0) {
-        sidebarParent = group.sidebarTreeElement;
+    } else {
+      const entryIndex = this.#entries.indexOf(profileTreeElement);
+      if (entryIndex !== -1) {
+        this.#entries.splice(entryIndex, 1);
       }
     }
-    if (sidebarParent) {
-      sidebarParent.removeChild(profileTreeElement);
+    if (!nextProfile && this.profileTreeElements.length > 0) {
+      nextProfile = this.profileTreeElements[Math.min(index, this.profileTreeElements.length - 1)].profile;
     }
     profileTreeElement.dispose();
 
-    if (this.childCount()) {
-      return false;
-    }
-    this.hidden = true;
-    return true;
+    return {sectionIsEmpty: this.#entries.length === 0, nextProfile};
   }
 
   sidebarElementForProfile(profile: ProfileHeader): ProfileSidebarTreeElement|null {
@@ -694,73 +950,11 @@ export class ProfileTypeSidebarSection extends UI.TreeOutline.TreeElement {
     }
     return -1;
   }
-
-  override onattach(): void {
-    this.listItemElement.classList.add('profiles-tree-section');
-  }
 }
 
 export interface ProfileGroup {
   profileSidebarTreeElements: ProfileSidebarTreeElement[];
-  sidebarTreeElement: ProfileGroupSidebarTreeElement|null;
-}
-
-export class ProfileGroupSidebarTreeElement extends UI.TreeOutline.TreeElement {
-  readonly dataDisplayDelegate: DataDisplayDelegate;
-  profileTitle: string;
-
-  constructor(dataDisplayDelegate: DataDisplayDelegate, title: string) {
-    super('', true);
-    this.selectable = false;
-    this.dataDisplayDelegate = dataDisplayDelegate;
-    this.profileTitle = title;
-    this.expand();
-    this.toggleOnClick = true;
-  }
-
-  override onselect(): boolean {
-    const hasChildren = this.childCount() > 0;
-    if (hasChildren) {
-      const lastChild = this.lastChild();
-      if (lastChild instanceof ProfileSidebarTreeElement) {
-        this.dataDisplayDelegate.showProfile(lastChild.profile);
-      }
-    }
-    return hasChildren;
-  }
-
-  override onattach(): void {
-    this.listItemElement.classList.add('profile-group-sidebar-tree-item');
-    this.listItemElement.createChild('div', 'icon');
-    this.listItemElement.createChild('div', 'titles no-subtitle')
-        .createChild('span', 'title-container')
-        .createChild('span', 'title')
-        .textContent = this.profileTitle;
-  }
-}
-
-export class ProfilesSidebarTreeElement extends UI.TreeOutline.TreeElement {
-  readonly panel: ProfilesPanel;
-
-  constructor(panel: ProfilesPanel) {
-    super('', false);
-    this.selectable = true;
-    this.panel = panel;
-  }
-
-  override onselect(): boolean {
-    this.panel.showLauncherView();
-    return true;
-  }
-
-  override onattach(): void {
-    this.listItemElement.classList.add('profile-launcher-view-tree-item');
-    this.listItemElement.createChild('div', 'titles no-subtitle')
-        .createChild('span', 'title-container')
-        .createChild('span', 'title')
-        .textContent = i18nString(UIStrings.profiles);
-    this.setLeadingIcons([createIcon('tune')]);
-  }
+  sidebarGroup: SidebarProfileGroup;
 }
 
 export class ActionDelegate implements UI.ActionRegistration.ActionDelegate {

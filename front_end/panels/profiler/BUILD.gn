@@ -135,5 +135,4 @@ devtools_ui_module("unittests") {
     "../../ui/legacy/theme_support:bundle",
     "../../ui/lit:bundle",
   ]
-  deps = [ ":css_files" ]
 }

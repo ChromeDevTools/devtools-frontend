@@ -58,7 +58,7 @@ export async function takeHeapSnapshot(devToolsPage: DevToolsPage, name = 'Snaps
   await devToolsPage.waitForNone('.heap-snapshot-sidebar-tree-item.wait');
   await devToolsPage.waitForFunction(async () => {
     const selected = await devToolsPage.waitFor('.heap-snapshot-sidebar-tree-item.selected');
-    const title = await devToolsPage.waitFor('span.title', selected);
+    const title = await devToolsPage.waitFor('.title', selected);
     return (await title.evaluate(e => e.textContent)) === name ? title : undefined;
   });
 }

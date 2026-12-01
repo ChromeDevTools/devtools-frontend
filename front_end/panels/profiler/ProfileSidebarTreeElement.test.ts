@@ -6,12 +6,10 @@ import {assert} from 'chai';
 import {it} from 'mocha';
 import sinon from 'sinon';
 
-import {assertScreenshot, dispatchKeyDownEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Profiler from './profiler.js';
-import profilesSidebarTreeStyles from './profilesSidebarTree.css.js';
 
 describeWithEnvironment('ProfileSidebarTreeElement', () => {
   function createDataDisplayDelegate() {
@@ -26,124 +24,108 @@ describeWithEnvironment('ProfileSidebarTreeElement', () => {
     const profileType = new Profiler.ProfileHeader.ProfileType('test-profile-type', 'Test profile type');
     const profile = new Profiler.ProfileHeader.ProfileHeader(profileType, title);
     const dataDisplayDelegate = createDataDisplayDelegate();
+    const onStateChange = sinon.stub();
     const treeElement = new Profiler.ProfileSidebarTreeElement.ProfileSidebarTreeElement(
-        dataDisplayDelegate, profile, 'heap-snapshot-sidebar-tree-item');
-    const treeOutline = new UI.TreeOutline.TreeOutlineInShadow();
-    treeOutline.registerRequiredCSS(profilesSidebarTreeStyles);
-    renderElementIntoDOM(treeOutline.element, {includeCommonStyles: true});
-    treeOutline.appendChild(treeElement);
-    const listItem = treeElement.listItemElement;
-    const query = (selector: string): HTMLElement => {
-      const element = listItem.querySelector<HTMLElement>(selector);
-      assert.exists(element, `Missing element ${selector}`);
-      return element;
-    };
-    return {profileType, profile, dataDisplayDelegate, treeElement, treeOutline, listItem, query};
+        dataDisplayDelegate, profile, 'heap-snapshot-sidebar-tree-item', onStateChange);
+    return {profileType, profile, dataDisplayDelegate, treeElement, onStateChange};
   }
 
-  it('renders the icon, title and menu button', () => {
-    const {listItem, query} = setUp();
+  it('exposes the initial state', () => {
+    const {profile, treeElement} = setUp();
 
-    assert.isTrue(listItem.classList.contains('heap-snapshot-sidebar-tree-item'));
-    assert.isFalse(listItem.classList.contains('small'));
-    assert.isFalse(listItem.classList.contains('wait'));
-    assert.isFalse(query('.icon').classList.contains('spinner'));
-    assert.isTrue(query('.titles').classList.contains('no-subtitle'));
-    assert.strictEqual(query('.titles > .title-container > .title').textContent, 'Profile 1');
-    assert.strictEqual(query('.titles > .subtitle').textContent, '');
-    assert.strictEqual(query('devtools-menu-button').title, 'Profile options');
-    assert.strictEqual(listItem.getAttribute('aria-description'), 'Test profile type');
+    assert.strictEqual(treeElement.className, 'heap-snapshot-sidebar-tree-item');
+    assert.strictEqual(treeElement.profile, profile);
+    assert.strictEqual(treeElement.mainTitle, 'Profile 1');
+    assert.strictEqual(treeElement.subtitle, '');
+    assert.isFalse(treeElement.hasStatusSubtitle);
+    assert.isFalse(treeElement.small);
+    assert.isFalse(treeElement.wait);
+    assert.isFalse(treeElement.isEditing);
+    assert.strictEqual(treeElement.profileOptionsTitle, 'Profile options');
   });
 
-  it('updates subtitle and spinner on status updates', () => {
-    const {profile, listItem, query} = setUp();
+  it('updates subtitle and wait state on status updates', () => {
+    const {profile, treeElement, onStateChange} = setUp();
 
     profile.updateStatus('Loading\u2026', true);
-    assert.strictEqual(query('.subtitle').textContent, '(Loading\u2026)');
-    assert.isFalse(query('.titles').classList.contains('no-subtitle'));
-    assert.isTrue(query('.icon').classList.contains('spinner'));
-    assert.isTrue(listItem.classList.contains('wait'));
-    assert.strictEqual(listItem.getAttribute('aria-label'), 'Profile 1, Loading\u2026');
+    assert.strictEqual(treeElement.subtitle, 'Loading\u2026');
+    assert.isTrue(treeElement.hasStatusSubtitle);
+    assert.isTrue(treeElement.wait);
+    sinon.assert.calledOnce(onStateChange);
 
     profile.updateStatus(null, false);
-    assert.strictEqual(query('.subtitle').textContent, '(Loading\u2026)', 'null subtitle keeps the old subtitle');
-    assert.isFalse(query('.icon').classList.contains('spinner'));
-    assert.isFalse(listItem.classList.contains('wait'));
+    assert.strictEqual(treeElement.subtitle, 'Loading\u2026', 'null subtitle keeps the old subtitle');
+    assert.isFalse(treeElement.wait);
 
     profile.updateStatus('');
-    assert.strictEqual(query('.subtitle').textContent, '');
-    assert.isTrue(query('.titles').classList.contains('no-subtitle'));
+    assert.strictEqual(treeElement.subtitle, '');
   });
 
   it('supports small items with a different main title', () => {
-    const {profile, treeElement, listItem, query} = setUp();
+    const {profile, treeElement, onStateChange} = setUp();
 
     treeElement.setSmall(true);
     treeElement.setMainTitle('Run 2');
-    assert.isTrue(listItem.classList.contains('small'));
-    assert.strictEqual(query('.title').textContent, 'Run 2');
+    assert.isTrue(treeElement.small);
+    assert.strictEqual(treeElement.mainTitle, 'Run 2');
+    sinon.assert.calledTwice(onStateChange);
 
-    profile.updateStatus('10 MB');
-    assert.strictEqual(query('.title').textContent, 'Run 2', 'status updates keep the main title');
+    profile.setTitle('Renamed');
+    assert.strictEqual(treeElement.mainTitle, 'Run 2', 'small items keep their main title');
 
     treeElement.setSmall(false);
     treeElement.setMainTitle(profile.title);
-    assert.isFalse(listItem.classList.contains('small'));
-    assert.strictEqual(query('.title').textContent, 'Profile 1');
+    assert.isFalse(treeElement.small);
+    assert.strictEqual(treeElement.mainTitle, 'Renamed');
   });
 
-  it('renames the profile on double click', () => {
-    const {profile, query} = setUp();
-    const title = query('.title');
+  it('renames the profile when editing is committed', () => {
+    const {profile, treeElement} = setUp();
 
-    title.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
-    assert.isTrue(title.classList.contains('editing'));
+    treeElement.ondblclick();
+    assert.isTrue(treeElement.isEditing);
 
-    title.textContent = 'Renamed';
-    dispatchKeyDownEvent(title, {key: 'Enter'});
-    assert.isFalse(title.classList.contains('editing'));
+    treeElement.commitEditing('Renamed');
+    assert.isFalse(treeElement.isEditing);
     assert.strictEqual(profile.title, 'Renamed');
-
-    profile.updateStatus('10 MB');
-    assert.strictEqual(query('.title').textContent, 'Renamed', 'status updates keep the new title');
+    assert.strictEqual(treeElement.mainTitle, 'Renamed');
   });
 
-  it('preserves an in-progress rename across updates', () => {
-    const {profile, treeElement, query} = setUp();
-    const title = query('.title');
+  it('updates mainTitle when editing is committed on a grouped small item', () => {
+    const {profile, treeElement} = setUp();
+    treeElement.setSmall(true);
+    treeElement.setMainTitle('Run 1');
 
-    title.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
-    title.textContent = 'Draft';
-    profile.updateStatus('Loading\u2026', true);
-
-    assert.isTrue(title.classList.contains('editing'));
-    assert.strictEqual(title.textContent, 'Draft');
-    assert.strictEqual(query('.subtitle').textContent, '(Loading\u2026)');
-
-    treeElement.setMainTitle('Run 2');
-    assert.strictEqual(title.textContent, 'Draft');
-
-    dispatchKeyDownEvent(title, {key: 'Escape'});
-    assert.isFalse(title.classList.contains('editing'));
-    assert.strictEqual(title.textContent, 'Run 2');
+    treeElement.ondblclick();
+    treeElement.commitEditing('Custom run');
+    assert.isFalse(treeElement.isEditing);
+    assert.strictEqual(profile.title, 'Custom run');
+    assert.strictEqual(treeElement.mainTitle, 'Custom run');
   });
 
   it('keeps the old title when the new title is empty', () => {
-    const {profile, query} = setUp();
-    const title = query('.title');
+    const {profile, treeElement} = setUp();
 
-    title.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
-    title.textContent = '  ';
-    dispatchKeyDownEvent(title, {key: 'Enter'});
-    assert.isFalse(title.classList.contains('editing'));
-    assert.strictEqual(title.textContent, 'Profile 1');
+    treeElement.ondblclick();
+    treeElement.commitEditing('  ');
+    assert.isFalse(treeElement.isEditing);
+    assert.strictEqual(profile.title, 'Profile 1');
+    assert.strictEqual(treeElement.mainTitle, 'Profile 1');
+  });
+
+  it('cancels editing', () => {
+    const {profile, treeElement} = setUp();
+
+    treeElement.ondblclick();
+    treeElement.cancelEditing();
+    assert.isFalse(treeElement.isEditing);
     assert.strictEqual(profile.title, 'Profile 1');
   });
 
   it('shows the profile on select', () => {
     const {profile, dataDisplayDelegate, treeElement} = setUp();
 
-    treeElement.select();
+    assert.isTrue(treeElement.onselect());
     sinon.assert.calledOnceWithExactly(dataDisplayDelegate.showProfile, profile);
   });
 
@@ -156,60 +138,30 @@ describeWithEnvironment('ProfileSidebarTreeElement', () => {
   });
 
   it('shows the context menu on right click', () => {
-    const {listItem} = setUp();
+    const {treeElement} = setUp();
     const show = sinon.stub(UI.ContextMenu.ContextMenu.prototype, 'show').resolves();
 
-    listItem.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
+    treeElement.handleContextMenuEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
     sinon.assert.calledOnce(show);
   });
 
-  it('stops listening to status updates after dispose', () => {
-    const {profile, treeElement, query} = setUp();
-
-    treeElement.dispose();
-    profile.updateStatus('Loading\u2026', true);
-    assert.strictEqual(query('.subtitle').textContent, '');
-    assert.isFalse(query('.icon').classList.contains('spinner'));
-  });
-
-  it('passes its state to the view', () => {
-    const profileType = new Profiler.ProfileHeader.ProfileType('test-profile-type', 'Test profile type');
-    const profile = new Profiler.ProfileHeader.ProfileHeader(profileType, 'Profile 1');
-    const view = sinon.stub<Parameters<Profiler.ProfileSidebarTreeElement.View>, void>();
-    const treeElement = new Profiler.ProfileSidebarTreeElement.ProfileSidebarTreeElement(
-        createDataDisplayDelegate(), profile, 'heap-snapshot-sidebar-tree-item', view);
-    const input = (): Profiler.ProfileSidebarTreeElement.ViewInput => view.lastCall.args[0];
-    sinon.assert.calledOnce(view);
-    assert.deepInclude(input(), {title: 'Profile 1', subtitle: null, wait: false, editing: false});
-
-    profile.updateStatus('Loading\u2026', true);
-    assert.deepInclude(input(), {title: 'Profile 1', subtitle: 'Loading\u2026', wait: true, editing: false});
-
-    treeElement.setMainTitle('Run 2');
-    assert.strictEqual(input().title, 'Run 2');
-
+  it('populates the profile options menu', () => {
+    const {treeElement} = setUp();
     const contextMenu = sinon.createStubInstance(UI.ContextMenu.ContextMenu);
-    input().populateContextMenu(contextMenu);
+
+    treeElement.populateContextMenu(contextMenu);
     sinon.assert.calledOnceWithExactly(contextMenu.appendItemsAtLocation, 'profilerMenu');
   });
 
-  it('renders normal and small items', async () => {
-    const {profile, treeElement, treeOutline} = setUp('Snapshot 1');
-    profile.updateStatus('12.3 MB');
-    treeElement.select();
+  it('stops listening to profile updates after dispose', () => {
+    const {profile, treeElement, onStateChange} = setUp();
 
-    const profileType = profile.profileType();
-    const small = new Profiler.ProfileSidebarTreeElement.ProfileSidebarTreeElement(
-        createDataDisplayDelegate(), new Profiler.ProfileHeader.ProfileHeader(profileType, 'Snapshot 2'),
-        'heap-snapshot-sidebar-tree-item');
-    treeOutline.appendChild(small);
-    small.setSmall(true);
-    small.setMainTitle('Run 2');
-
-    treeOutline.appendChild(new Profiler.ProfileSidebarTreeElement.ProfileSidebarTreeElement(
-        createDataDisplayDelegate(), new Profiler.ProfileHeader.ProfileHeader(profileType, 'Profile 3'),
-        'profile-sidebar-tree-item'));
-
-    await assertScreenshot('profiler/profile_sidebar_tree_element.png');
+    treeElement.dispose();
+    profile.updateStatus('Loading\u2026', true);
+    profile.setTitle('Renamed');
+    assert.strictEqual(treeElement.subtitle, '');
+    assert.isFalse(treeElement.wait);
+    assert.strictEqual(treeElement.mainTitle, 'Profile 1');
+    sinon.assert.notCalled(onStateChange);
   });
 });

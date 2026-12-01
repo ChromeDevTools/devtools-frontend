@@ -1694,6 +1694,8 @@ class TreeViewTreeElement extends TreeElement {
     this.hidden = hasBooleanAttribute(this.configElement, 'hidden');
     this.selectable =
         !this.configElement.hasAttribute('selectable') || hasBooleanAttribute(this.configElement, 'selectable');
+    this.setCollapsible(!this.configElement.hasAttribute('collapsible') ||
+                        hasBooleanAttribute(this.configElement, 'collapsible'));
     this.updateExpansionFromAttribute();
   }
 

@@ -21,7 +21,7 @@ vars = {
   'depot_tools_revision': '82ce5edfbbb5fceb92ad43f5a5f1c91cd2cbb2a5',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
-  'inspector_protocol_revision': '548ffbb8c8c079b517b96b46352bc408dc5b4f5e',
+  'inspector_protocol_revision': '5c00d75b269cc4106b43cf25db7b611e080df013',
 
   # Keeping track of the last time we rolled the browser protocol files.
   'chromium_browser_protocol_revision' : '8ecea703db1428f6cb57ef5c134aa059c821cfd4',

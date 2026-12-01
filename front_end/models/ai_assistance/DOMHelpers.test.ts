@@ -356,6 +356,111 @@ describe('DOMHelpers', () => {
         'margin-bottom': '0px',
       });
     });
+
+    it('retains valid border and directional shorthands whose CSSOM serialization is empty', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        border: 'none',
+        borderTop: 'none',
+        borderBottom: 'none',
+        borderBlock: 'none',
+        borderInline: 'none',
+      });
+      assert.deepEqual(sanitized, {
+        border: 'none',
+        'border-top': 'none',
+        'border-bottom': 'none',
+        'border-block': 'none',
+        'border-inline': 'none',
+      });
+    });
+
+    it('retains multi-token all-initial shorthands whose CSSOM serialization is empty', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        border: 'medium none currentcolor',
+      });
+      assert.deepEqual(sanitized, {
+        border: 'medium none currentcolor',
+      });
+    });
+
+    it('preserves !important priority on empty-serialization shorthands', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        border: 'none !important',
+        borderBottom: 'none ! important',
+        all: 'unset !important',
+      });
+      assert.deepEqual(sanitized, {
+        border: 'none !important',
+        'border-bottom': 'none !important',
+        all: 'unset !important',
+      });
+    });
+
+    it('tolerates a single trailing semicolon on CSS values', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        display: 'flex;',
+        border: 'none;',
+        color: 'red !important;',
+      });
+      assert.deepEqual(sanitized, {
+        display: 'flex',
+        border: 'none',
+        color: 'red !important',
+      });
+    });
+
+    it('resets CSSOM state between declarations after an empty-serialization shorthand', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        border: 'none',
+        color: 'not-a-color',
+        unknownProperty: '123',
+      });
+      assert.deepEqual(sanitized, {
+        border: 'none',
+      });
+    });
+
+    it('rejects semicolon and brace injection attempts inside CSS values', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        border: 'invalid; color: red',
+        borderTop: 'none; color: red;',
+        borderBottom: 'none } body { color: red',
+      });
+      assert.deepEqual(sanitized, {});
+    });
+
+    it('rejects duplicate !important priority tokens', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        border: 'none !important !important',
+        color: 'red !important !important',
+      });
+      assert.deepEqual(sanitized, {});
+    });
+
+    it('rejects malformed property names containing CSS syntax delimiters', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        '': 'red',
+        '-': 'red',
+        '1color': 'red',
+        '--} }': '1',
+        '--foo: bar': '1',
+        'border: top': 'none',
+        color: 'red',
+        'color: }': 'blue',
+      });
+      assert.deepEqual(sanitized, {
+        color: 'red',
+      });
+    });
+
+    it('rejects double trailing semicolons and lone semicolons', async () => {
+      const sanitized = await AiAssistance.DOMHelpers.sanitizeStyleChanges('div', {
+        border: 'none;;',
+        display: 'flex;;',
+        color: ';',
+      });
+      assert.deepEqual(sanitized, {});
+    });
   });
 
   describe('removeInlineStyleProperties', () => {

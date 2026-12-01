@@ -117,6 +117,7 @@ export function stringifyObjectOnThePage(this: unknown, options?: StringifyObjec
 }
 
 const DISALLOWED_CSS_URL_FUNCTION_REGEX = /(?:^|[^a-zA-Z0-9_-])(?:-webkit-image-set|image-set|url|src)\s*\(/i;
+const IMPORTANT_SUFFIX_REGEX = /\s*!\s*important\s*$/i;
 
 function isDisallowedCssValue(value: string): boolean {
   // Reject CSS backslash escapes (`\`) and comment openers (`/*`) outright.
@@ -130,20 +131,31 @@ function isDisallowedCssValue(value: string): boolean {
  * Sanitizes a record of CSS property declarations against the browser's CSS
  * parser and rejects URL-referencing values.
  *
- * 1. Converts camelCase property names to kebab-case.
+ * 1. Drops invalid property names and converts camelCase names to kebab-case.
  * 2. Drops empty values and values containing CSS backslash escapes (`\`),
  *    comment openers (`/*`), or external URL functions (`url()`,
- *    `image-set()`, `-webkit-image-set()`, `src()`) so style edits cannot
- *    trigger outbound network requests.
- * 3. Validates the remaining declarations with `CSSStyleSheet` so unknown
- *    property names and invalid property values are omitted, re-checks
- *    serialized CSSOM values against `DISALLOWED_CSS_URL_FUNCTION_REGEX`, and
- *    preserves `!important` priority on valid declarations.
+ *    `image-set()`, `-webkit-image-set()`, `src()`).
+ * 3. Validates each remaining declaration with `CSSStyleSheet`, retains valid
+ *    shorthands with empty Blink CSSOM serialization when expanded longhands
+ *    exist, re-checks `cssRule.style.cssText` against
+ *    `DISALLOWED_CSS_URL_FUNCTION_REGEX`, and preserves `!important` priority.
  */
 export async function sanitizeStyleChanges(selector: string,
                                            styles: Record<string, string>): Promise<Record<string, string>> {
+  const kebabStyles: Record<string, string> = {};
+  for (const [rawStyle, value] of Object.entries(styles)) {
+    // Reject empty names and any key that `CSS.escape()` modifies (ASCII
+    // syntax delimiters such as `:`, `;`, `}`, whitespace, control characters,
+    // invalid leading digits, and lone `-`). Run this before `toKebabCase()`,
+    // which strips non-word characters and would otherwise rewrite malformed
+    // keys like `'color: }'` into `'color'`.
+    if (!rawStyle || (typeof CSS !== 'undefined' && CSS.escape(rawStyle) !== rawStyle)) {
+      continue;
+    }
+    kebabStyles[Platform.StringUtilities.toKebabCase(rawStyle)] = value;
+  }
+
   const changedStyles: string[] = [];
-  const kebabStyles = Platform.StringUtilities.toKebabCaseKeys(styles);
   for (const [style, value] of Object.entries(kebabStyles)) {
     // Reject values that reference external URLs or use CSS escapes/comments
     // so style changes cannot trigger outbound network requests.
@@ -170,19 +182,37 @@ export async function sanitizeStyleChanges(selector: string,
       continue;
     }
     for (const style of changedStyles) {
-      // Parse each declaration in isolation so mixed-priority shorthand and
-      // longhand pairs do not drop the shorthand or overwrite the longhand.
-      cssRule.style.cssText = `${style}: ${kebabStyles[style]};`;
-      // Trim trailing whitespace that Blink retains before `!important` on
-      // unparsed `var()` values.
-      const value = cssRule.style.getPropertyValue(style).trim();
-      // Re-check Blink's serialized CSSOM value against URL functions only;
-      // Pass 1 already blocked raw `\` and `/*`, while CSSOM legitimately
-      // inserts `\"` when canonicalizing quoted strings (such as `'"AI"'`).
-      if (value && !DISALLOWED_CSS_URL_FUNCTION_REGEX.test(value)) {
-        const priority = cssRule.style.getPropertyPriority(style);
-        sanitizedStyles[style] = priority === 'important' ? `${value} !important` : value;
+      // Strip at most one trailing `;` and `!important` so interior semicolons
+      // and duplicate `!important` tokens remain in `declarationValue` and are
+      // rejected by `setProperty()`. Clearing `cssText` before `setProperty()`
+      // prevents mixed-priority interference and ensures `length` reflects only
+      // this declaration.
+      const rawValue = kebabStyles[style].trim().replace(/;$/, '');
+      const requestedPriority = IMPORTANT_SUFFIX_REGEX.test(rawValue) ? 'important' : '';
+      const declarationValue = rawValue.replace(IMPORTANT_SUFFIX_REGEX, '').trim();
+      if (!declarationValue) {
+        continue;
       }
+      cssRule.style.cssText = '';
+      cssRule.style.setProperty(style, declarationValue, requestedPriority);
+
+      // Valid all-initial shorthands (such as `border: none` and `all`)
+      // serialize to `''` in Blink, so `length > 0` proves validity because
+      // `cssText` was cleared before `setProperty()`.
+      const value = cssRule.style.getPropertyValue(style).trim();
+      const sanitizedValue = value || (cssRule.style.length > 0 ? declarationValue : '');
+
+      // Re-check `cssRule.style.cssText` against URL functions only (covering
+      // both direct values and expanded shorthand longhands). Pass 1 already
+      // blocked raw `\` and `/*`, while CSSOM legitimately inserts `\"` when
+      // canonicalizing quoted strings (such as `'"AI"'`).
+      if (!sanitizedValue || DISALLOWED_CSS_URL_FUNCTION_REGEX.test(cssRule.style.cssText)) {
+        continue;
+      }
+
+      // Preserve `requestedPriority` directly because `getPropertyPriority()`
+      // returns `''` for `all: unset !important` in Blink.
+      sanitizedStyles[style] = requestedPriority === 'important' ? `${sanitizedValue} !important` : sanitizedValue;
     }
   }
 

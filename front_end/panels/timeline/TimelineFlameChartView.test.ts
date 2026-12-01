@@ -671,8 +671,6 @@ describe('TimelineFlameChartView', function() {
     const input = await view.nextInput;
     assert.instanceOf(input.mainFlameChart, PerfUI.FlameChart.FlameChart);
     assert.instanceOf(input.networkFlameChart, PerfUI.FlameChart.FlameChart);
-    assert.isTrue(input.overlaysContainer.classList.contains('timeline-overlays-container'));
-    assert.isTrue(input.tooltipElement.classList.contains('timeline-entry-tooltip-element'));
     assert.isFalse(input.inert);
 
     flameChartView.overlays().dispatchEvent(new Overlays.Overlays.ConsentDialogVisibilityChange(true));
@@ -704,15 +702,9 @@ describe('TimelineFlameChartView', function() {
 
   function createDefaultViewInput(overrides: Partial<Timeline.TimelineFlameChartView.ViewInput> = {}):
       Timeline.TimelineFlameChartView.ViewInput {
-    const overlaysContainer = document.createElement('div');
-    overlaysContainer.classList.add('timeline-overlays-container');
-    const tooltipElement = document.createElement('div');
-    tooltipElement.classList.add('timeline-entry-tooltip-element');
     return {
       mainFlameChart: new PerfUI.FlameChart.FlameChart(new FakeFlameChartProvider(), new MockFlameChartDelegate()),
       networkFlameChart: new PerfUI.FlameChart.FlameChart(new FakeFlameChartProvider(), new MockFlameChartDelegate()),
-      overlaysContainer,
-      tooltipElement,
       delegate: new MockViewDelegate(),
       countersModel: {parsedTrace: null, events: null},
       detailsModel: {
@@ -805,17 +797,69 @@ describe('TimelineFlameChartView', function() {
     sinon.assert.calledOnceWithExactly(onTreeRowClicked, payload);
   });
 
-  it('renders flame-charts-container with overlays and tooltip elements in DEFAULT_VIEW', () => {
+  it('renders flame-charts-container with declarative overlays and tooltip elements in DEFAULT_VIEW', () => {
     const container = new UI.Widget.Widget();
     activeWidgets.push(container);
     renderElementIntoDOM(container);
     const input = createDefaultViewInput();
+    const output: Timeline.TimelineFlameChartView.ViewOutput = {};
 
-    Timeline.TimelineFlameChartView.DEFAULT_VIEW(input, {}, container.contentElement);
+    Timeline.TimelineFlameChartView.DEFAULT_VIEW(input, output, container.contentElement);
     const chartsContainer = container.contentElement.querySelector('.flame-charts-container');
     assert.exists(chartsContainer);
-    assert.strictEqual(chartsContainer.querySelector('.timeline-overlays-container'), input.overlaysContainer);
-    assert.strictEqual(chartsContainer.querySelector('.timeline-entry-tooltip-element'), input.tooltipElement);
+    const overlaysContainer = chartsContainer.querySelector<HTMLElement>('.timeline-overlays-container');
+    const tooltipElement = chartsContainer.querySelector<HTMLElement>('.timeline-entry-tooltip-element');
+    assert.exists(overlaysContainer);
+    assert.exists(tooltipElement);
+    assert.strictEqual(input.mainFlameChart.getPopoverElementForTest(), tooltipElement);
+    assert.strictEqual(input.networkFlameChart.getPopoverElementForTest(), tooltipElement);
+
+    const overlays = sinon.createStubInstance(Overlays.Overlays.Overlays);
+    assert.exists(output.mountOverlays);
+    output.mountOverlays(overlays);
+    sinon.assert.calledOnceWithExactly(overlays.setContainer, overlaysContainer);
+  });
+
+  it('mounts overlays added before the initial update completes', async () => {
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderWidgetInVbox(flameChartView, {width: 800, height: 600});
+
+    flameChartView.overlays().updateChartDimensions('main', {
+      widthPixels: 800,
+      heightPixels: 400,
+      scrollOffsetPixels: 0,
+      allGroupsCollapsed: false,
+    });
+    flameChartView.overlays().updateVisibleWindow(microsecondsTraceWindow(0, 1_000));
+    flameChartView.overlays().toggleAllOverlaysDisplayed(false);
+    flameChartView.addTimestampMarkerOverlay(Trace.Types.Timing.Micro(500));
+
+    await flameChartView.updateComplete;
+    const overlaysContainer = flameChartView.element.querySelector<HTMLElement>('.timeline-overlays-container');
+    assert.exists(overlaysContainer);
+    assert.strictEqual(overlaysContainer.style.display, 'none');
+    assert.lengthOf(overlaysContainer.querySelectorAll('.overlay-type-TIMESTAMP_MARKER'), 1);
+  });
+
+  it('renders flame chart search popover into the declarative tooltip element', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderWidgetInVbox(flameChartView, {width: 800, height: 600});
+    TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(parsedTrace.data.Meta.traceBounds);
+    flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
+    await flameChartView.updateComplete;
+
+    const tooltipElement = flameChartView.element.querySelector<HTMLElement>('.timeline-entry-tooltip-element');
+    assert.exists(tooltipElement);
+    assert.strictEqual(flameChartView.getMainFlameChart().getPopoverElementForTest(), tooltipElement);
+    assert.strictEqual(flameChartView.getNetworkFlameChart().getPopoverElementForTest(), tooltipElement);
+
+    flameChartView.getMainFlameChart().showPopoverForSearchResult(0);
+    assert.isAbove(tooltipElement.children.length, 0);
   });
 
   it('wires setNetworkSidebarSize in DEFAULT_VIEW', () => {

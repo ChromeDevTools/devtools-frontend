@@ -97,8 +97,6 @@ const {widget, widgetRef} = UI.Widget;
 export interface ViewInput {
   mainFlameChart: PerfUI.FlameChart.FlameChart;
   networkFlameChart: PerfUI.FlameChart.FlameChart;
-  overlaysContainer: HTMLElement;
-  tooltipElement: HTMLElement;
   delegate: TimelineModeViewDelegate;
   countersModel: CountersModel;
   detailsModel: TimelineDetailsModel;
@@ -118,6 +116,7 @@ export interface ViewOutput {
   selectDetailsTab?: (tabName: Tab, node: Trace.Extras.TraceTree.Node|null) => void;
   revealEventInTreeView?: (event: Trace.Types.Events.Event|null) => void;
   setNetworkSidebarSize?: (size: number) => boolean;
+  mountOverlays?: (overlays: Overlays.Overlays.Overlays) => void;
 }
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 
@@ -186,8 +185,15 @@ export const DEFAULT_VIEW: View = (input, output, target): void => {
                   })}></div>
             </div>
           </devtools-split-view>
-          ${input.overlaysContainer}
-          ${input.tooltipElement}
+          <div class="timeline-overlays-container" ${Directives.ref(el => {
+            output.mountOverlays = el instanceof HTMLElement ? overlays => overlays.setContainer(el) : undefined;
+          })}></div>
+          <div class="timeline-entry-tooltip-element" ${Directives.ref(el => {
+            if (el instanceof HTMLElement) {
+              input.mainFlameChart.tooltipElement = el;
+              input.networkFlameChart.tooltipElement = el;
+            }
+          })}></div>
         </div>
         <devtools-widget slot="sidebar"
             ${widget(CountersGraph, {delegate: input.delegate, model: input.countersModel})}></devtools-widget>
@@ -282,7 +288,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
   #debouncedUpdateSearchResults: (() => void)&
       {cancel: () => void} = Common.Debouncer.debounce(() => this.#updateSearchResults(false, false), 100);
 
-  #overlaysContainer: HTMLElement = document.createElement('div');
   #overlays: Overlays.Overlays.Overlays;
 
   // Tracks the in-progress time range annotation when the user alt/option clicks + drags, or when the user uses the keyboard
@@ -296,8 +301,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
   #currentInsightOverlays: Trace.Types.Overlays.Overlay[] = [];
   #activeInsight: TimelineComponents.Sidebar.ActiveInsight|null = null;
   #markers: Trace.Types.Overlays.TimingsMarker[] = [];
-
-  #tooltipElement = document.createElement('div');
 
   // We use an symbol as the loggable for each group. This is because
   // groups can get re-built at times and we need a common reference to act as
@@ -368,9 +371,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.#delegate = delegate;
     this.#parsedTrace = null;
 
-    this.#overlaysContainer.classList.add('timeline-overlays-container');
-    this.#tooltipElement.classList.add('timeline-entry-tooltip-element');
-
     this.#mainPersistedGroupConfigSetting =
         Common.Settings.Settings.instance().createSetting<PerfUI.FlameChart.PersistedGroupConfig[]|null>(
             'timeline-persisted-main-flamechart-track-config', null);
@@ -387,7 +387,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.mainFlameChart = new PerfUI.FlameChart.FlameChart(this.mainDataProvider, this, {
       // The TimelineOverlays are used for selected elements
       selectedElementOutline: false,
-      tooltipElement: this.#tooltipElement,
       useOverlaysForCursorRuler: true,
       canvasVELogContext: 'timeline.flamechart.main',
     });
@@ -405,7 +404,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.networkFlameChart = new PerfUI.FlameChart.FlameChart(this.#networkDataProvider, this, {
       // The TimelineOverlays are used for selected elements
       selectedElementOutline: false,
-      tooltipElement: this.#tooltipElement,
       useOverlaysForCursorRuler: true,
       canvasVELogContext: 'timeline.flamechart.network',
     });
@@ -433,7 +431,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     });
 
     this.#overlays = new Overlays.Overlays.Overlays({
-      container: this.#overlaysContainer,
       flameChartsContainers: {
         main: this.mainFlameChart.element,
         network: this.networkFlameChart.element,
@@ -1629,8 +1626,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.#view({
       mainFlameChart: this.mainFlameChart,
       networkFlameChart: this.networkFlameChart,
-      overlaysContainer: this.#overlaysContainer,
-      tooltipElement: this.#tooltipElement,
       delegate: this.#delegate,
       countersModel: this.#countersModel,
       detailsModel: this.#detailsModel,
@@ -1647,6 +1642,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       onTreeRowClicked: this.#onTreeRowClicked,
     },
                this.#viewOutput, this.contentElement);
+    this.#viewOutput.mountOverlays?.(this.#overlays);
     this.#renderedShowNetworkChart = this.#showNetworkChart;
     this.#renderedIsNetworkExpanded = this.#isNetworkExpanded;
     this.#renderedDetailsModel = this.#detailsModel;

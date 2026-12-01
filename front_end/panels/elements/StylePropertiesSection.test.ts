@@ -75,7 +75,7 @@ describeWithEnvironment('StylesPropertySection', () => {
     const section = new Elements.StylePropertiesSection.StylePropertiesSection(
         new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel), matchedStyles,
         matchedStyles.nodeStyles()[0], 0, new Map(), new Map(), null);
-    section.renderSelectors([{text: '.child', specificity}], [true], new WeakMap());
+    section.renderSelectors([{text: '.child', specificity}], [true]);
     const selectorElement = section.element.querySelector('.selector');
     assert.strictEqual(selectorElement?.textContent, '.child');
     const tooltip = section.element?.querySelector('devtools-tooltip');
@@ -96,17 +96,16 @@ describeWithEnvironment('StylesPropertySection', () => {
         new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel), matchedStyles,
         matchedStyles.nodeStyles()[0], 0, new Map(), new Map(), null);
     section.renderSelectors(
-        [{text: '.child', specificity: {a: 0, b: 2, c: 0}}, {text: '.item', specificity: {a: 0, b: 2, c: 0}}], [true],
-        new WeakMap());
+        [{text: '.child', specificity: {a: 0, b: 2, c: 0}}, {text: '.item', specificity: {a: 0, b: 2, c: 0}}], [true]);
     const selectorElement = section.element.querySelector('.selector');
     assert.deepEqual(selectorElement?.textContent, '.child, .item');
     section.renderSelectors(
-        [{text: '.child', specificity: {a: 0, b: 2, c: 0}}, {text: '& .item', specificity: {a: 0, b: 2, c: 0}}], [true],
-        new WeakMap());
+        [{text: '.child', specificity: {a: 0, b: 2, c: 0}}, {text: '& .item', specificity: {a: 0, b: 2, c: 0}}],
+        [true]);
     assert.deepEqual(selectorElement?.textContent, '.child, & .item');
     section.renderSelectors(
         [{text: '&.child', specificity: {a: 0, b: 2, c: 0}}, {text: '& .item', specificity: {a: 0, b: 2, c: 0}}],
-        [true], new WeakMap());
+        [true]);
     assert.deepEqual(selectorElement?.textContent, '&.child, & .item');
   });
 
@@ -2511,6 +2510,59 @@ describeWithEnvironment('StylesPropertySection', () => {
                        'Expected CSSQuery to reconcile existing CSSVariableValueView widget instance across updates');
     assert.isTrue(firstPopover.element.isConnected);
     assert.deepEqual(queryWidget.children(), [firstPopover]);
+  });
+
+  describe('selector filter highlighting', () => {
+    const origin = Protocol.CSS.StyleSheetOrigin.Regular;
+    const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+    const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
+
+    async function createSectionWithFilter(filterRegex?: RegExp) {
+      const cssModel = createTarget({connection}).model(SDK.CSSModel.CSSModel);
+      assert.exists(cssModel);
+      const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
+      if (filterRegex) {
+        sinon.stub(stylesSidebarPane, 'filterRegex').returns(filterRegex);
+      }
+      const matchedStyles = await getMatchedStylesWithStylesheet({
+        cssModel,
+        origin,
+        styleSheetId,
+        ...range,
+        matchedPayload: [{
+          rule: {
+            selectorList: {selectors: [{text: '.foo'}, {text: '.bar'}], text: '.foo, .bar'},
+            origin,
+            styleSheetId,
+            style: {styleSheetId, cssProperties: [{name: 'color', value: 'red', range}], shorthandEntries: [], range},
+          },
+          matchingSelectors: [1],
+        }],
+        connection,
+      });
+      return new Elements.StylePropertiesSection.StylePropertiesSection(
+          stylesSidebarPane, matchedStyles, matchedStyles.nodeStyles()[0], 0, null, null, null);
+    }
+
+    it('highlights only the simple selectors that match the filter', async () => {
+      const section = await createSectionWithFilter(/foo/);
+
+      const simpleSelectors = section.element.querySelectorAll('.selector .simple-selector');
+      assert.lengthOf(simpleSelectors, 2);
+      assert.isTrue(simpleSelectors[0].classList.contains('filter-match'));
+      assert.isFalse(simpleSelectors[1].classList.contains('filter-match'));
+      assert.isFalse(simpleSelectors[0].classList.contains('selector-matches'));
+      assert.isTrue(simpleSelectors[1].classList.contains('selector-matches'));
+    });
+
+    it('does not highlight simple selectors without a filter', async () => {
+      const section = await createSectionWithFilter();
+
+      const simpleSelectors = section.element.querySelectorAll('.selector .simple-selector');
+      assert.lengthOf(simpleSelectors, 2);
+      assert.isFalse(simpleSelectors[0].classList.contains('filter-match'));
+      assert.isFalse(simpleSelectors[1].classList.contains('filter-match'));
+    });
   });
 
   describe('FunctionRuleSection', () => {

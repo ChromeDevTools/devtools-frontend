@@ -435,6 +435,22 @@ Cannot read properties of undefined (reading 'bar')`);
             'Symbol(sym)');
       });
 
+      it('serializes a CDP null result without calling the page', async () => {
+        const universe = new TestUniverse();
+        const target = universe.createTarget();
+        const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+        assert.exists(runtimeModel);
+        const callFunctionOnStub = sinon.stub(target.runtimeAgent(), 'invoke_callFunctionOn');
+        const nullObject = runtimeModel.createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          subtype: Protocol.Runtime.RemoteObjectSubtype.Null,
+          value: null,
+        });
+
+        assert.strictEqual(await AiAssistance.EvaluateAction.stringifyRemoteObject(nullObject, exampleCode), 'null');
+        sinon.assert.notCalled(callFunctionOnStub);
+      });
+
       it('skips elements getOwnProperties and DOM.describeNode when elements array is empty', async () => {
         const {
           object,

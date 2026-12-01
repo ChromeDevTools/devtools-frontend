@@ -194,6 +194,10 @@ export async function stringifyRemoteObject(
     case Protocol.Runtime.RemoteObjectType.Function:
       return `${object.description}`;
     case Protocol.Runtime.RemoteObjectType.Object: {
+      // CDP returns `null` without an `objectId`, so it cannot be serialized on the page.
+      if (object.subtype === Protocol.Runtime.RemoteObjectSubtype.Null) {
+        return 'null';
+      }
       if (object.subtype === 'error') {
         const res = await object.callFunctionJSON(getErrorStackOnThePage, [], {throwOnSideEffect: true});
 

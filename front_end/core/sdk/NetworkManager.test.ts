@@ -1510,6 +1510,36 @@ describe('NetworkManager', () => {
       return request;
     }
 
+    /**
+     * Dispatches `Network.responseReceived` for the request created by
+     * createFetchRequest, which applies any pending ExtraInfo to it.
+     */
+    function receiveResponse(
+        networkManager: SDK.NetworkManager.NetworkManager,
+        {hasExtraInfo, requestHeaders}: {hasExtraInfo: boolean, requestHeaders?: Protocol.Network.Headers}): void {
+      networkManager.dispatcher.responseReceived({
+        requestId: REQUEST_ID,
+        loaderId: 'loader-1' as Protocol.Network.LoaderId,
+        timestamp: 2,
+        type: Protocol.Network.ResourceType.Fetch,
+        response: {
+          url: 'https://example.test/data.json',
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          requestHeaders,
+          mimeType: 'application/json',
+          charset: 'utf-8',
+          connectionReused: false,
+          connectionId: 1,
+          encodedDataLength: 10,
+          securityState: Protocol.Security.SecurityState.Secure,
+        },
+        hasExtraInfo,
+        frameId: FRAME_ID,
+      });
+    }
+
     /** Resends `request` and returns the `Runtime.evaluate` params it sent, if any. */
     async function resendAndCaptureEvaluate(connection: MockCDPConnection, request: SDK.NetworkRequest.NetworkRequest):
         Promise<Protocol.Runtime.EvaluateRequest|undefined> {
@@ -1576,6 +1606,86 @@ describe('NetworkManager', () => {
       assert.notInclude(expression, '"cookie"');
       // Allowed headers are included.
       assert.include(expression, '"accept"');
+    });
+
+    it('replays only the headers from requestWillBeSent, not the ExtraInfo headers', async () => {
+      const connection = new MockCDPConnection();
+      const request = await createFetchRequest(connection, {accept: 'application/json', 'x-page': 'page-value'});
+      const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
+      assert.exists(networkManager);
+      networkManager.dispatcher.requestWillBeSentExtraInfo({
+        requestId: REQUEST_ID,
+        associatedCookies: [],
+        headers: {
+          accept: 'application/json',
+          'x-page': 'modified-value',
+          authorization: 'Basic dXNlcjpwYXNz',
+          'proxy-authorization': 'Basic cHJveHk6cGFzcw==',
+          'x-injected': 'injected-value',
+        },
+        connectTiming: {requestTime: 1},
+      });
+      receiveResponse(networkManager, {hasExtraInfo: true});
+      // The Network panel still shows the headers that were actually sent.
+      assert.strictEqual(request.requestHeaderValue('authorization'), 'Basic dXNlcjpwYXNz');
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["accept","application/json"],' +
+              '["x-page","page-value"]],"credentials":"include"})');
+    });
+
+    it('replays only the headers from requestWillBeSent, not the response requestHeaders', async () => {
+      const connection = new MockCDPConnection();
+      const request = await createFetchRequest(connection, {accept: 'application/json'});
+      const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
+      assert.exists(networkManager);
+      receiveResponse(
+          networkManager,
+          {hasExtraInfo: false, requestHeaders: {accept: 'application/json', authorization: 'Basic dXNlcjpwYXNz'}});
+      assert.strictEqual(request.requestHeaderValue('authorization'), 'Basic dXNlcjpwYXNz');
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["accept","application/json"]],' +
+              '"credentials":"include"})');
+    });
+
+    it('does not replay extra HTTP headers that DevTools set', async () => {
+      const connection = new MockCDPConnection();
+      connection.setSuccessHandler('Network.setExtraHTTPHeaders', () => ({}));
+      // Blink applies Network.setExtraHTTPHeaders before requestWillBeSent.
+      const request = await createFetchRequest(connection, {accept: 'application/json', 'X-Extension-Token': 'secret'});
+      const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
+      assert.exists(networkManager);
+      networkManager.target().targetManager().getNetworkManager().setExtraHTTPHeaders({'x-extension-token': 'secret'});
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["accept","application/json"]],' +
+              '"credentials":"include"})');
+    });
+
+    it('replays an Authorization header set by the page', async () => {
+      const connection = new MockCDPConnection();
+      const request = await createFetchRequest(connection, {authorization: 'Bearer page-token'});
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["authorization","Bearer page-token"]],' +
+              '"credentials":"include"})');
     });
 
     it('refuses to resend when the frame navigated to a different origin with the same frameId', async () => {

@@ -298,7 +298,16 @@ export class NetworkManager extends SDKModel<EventTypes> {
     const method = request.requestMethod;
     const url = request.url();
     const headers: Array<[string, string]> = [];
-    for (const {name, value} of request.requestHeaders()) {
+    // The fetch() call runs in the page, so only replay the headers reported
+    // before the network stack. requestHeaders() is later replaced by the
+    // headers the network stack sent, which can include browser-held
+    // credentials. Blink applies Network.setExtraHTTPHeaders before
+    // requestWillBeSent, so also skip the extra headers DevTools set; Blink
+    // adds them to the replayed request itself. Extra headers set by other CDP
+    // clients cannot be told apart and are still replayed.
+    const extraHeaderNames = new Set(
+        Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders()).map(name => name.toLowerCase()));
+    for (const {name, value} of request.provisionalRequestHeaders()) {
       // Skip HTTP/2+ pseudo-headers (e.g. :authority, :method, :path, :scheme).
       if (name.startsWith(':')) {
         continue;
@@ -306,7 +315,7 @@ export class NetworkManager extends SDKModel<EventTypes> {
       // Skip headers the browser sets automatically for fetch.
       const lower = name.toLowerCase();
       if (lower === 'host' || lower === 'connection' || lower === 'content-length' || lower === 'cookie' ||
-          lower === 'origin' || lower === 'referer') {
+          lower === 'origin' || lower === 'referer' || extraHeaderNames.has(lower)) {
         continue;
       }
       headers.push([name, value]);
@@ -830,7 +839,9 @@ export class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher {
 
   private updateNetworkRequestWithRequest(networkRequest: NetworkRequest, request: Protocol.Network.Request): void {
     networkRequest.requestMethod = request.method;
-    networkRequest.setRequestHeaders(this.headersMapToHeadersArray(request.headers));
+    const headers = this.headersMapToHeadersArray(request.headers);
+    networkRequest.setProvisionalRequestHeaders(headers);
+    networkRequest.setRequestHeaders(headers);
     // If the request body is compressed, discard the inline postData which is
     // garbled (binary-as-text). The getRequestPostData command will provide
     // properly base64-encoded data that we can decompress.
@@ -2445,6 +2456,10 @@ export class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrappe
     for (const agent of this.#networkAgents) {
       void agent.invoke_setExtraHTTPHeaders({headers: this.#extraHeaders});
     }
+  }
+
+  extraHTTPHeaders(): Protocol.Network.Headers {
+    return this.#extraHeaders ?? {};
   }
 
   customUserAgent(): string {

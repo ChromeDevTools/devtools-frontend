@@ -193,6 +193,7 @@ export class StylePropertiesSection {
   #customHeaderText: string|undefined;
   readonly #specificityTooltips: HTMLSpanElement;
   readonly sectionTooltipIdFactory: Tooltips.Tooltip.IdFactory = new Tooltips.Tooltip.IdFactory();
+  #nextStyleTooltipIdIdx = 0;
 
   private ghostStyleTreeElements: GhostStylePropertyTreeElement[] = [];
   #activeAiSuggestion?: ActiveAiSuggestion;
@@ -1374,11 +1375,13 @@ export class StylePropertiesSection {
   onpopulate(): void {
     this.stylesContainer.setActiveProperty(null);
     this.nextEditorTriggerButtonIdx = 1;
+    this.#nextStyleTooltipIdIdx = 0;
     this.propertiesTreeOutline.removeChildren();
     this.customPopulateCallback();
   }
 
   populateStyle(style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, parent: TreeElementParent): void {
+    const styleTooltipIdFactory = this.sectionTooltipIdFactory.subfactory('style', this.#nextStyleTooltipIdIdx++);
     let count = 0;
     const properties = style.leadingProperties();
     const maxProperties = DEFAULT_MAX_PROPERTIES + properties.length - this.originalPropertiesCount;
@@ -1403,6 +1406,7 @@ export class StylePropertiesSection {
         inherited,
         overloaded,
         newProperty: false,
+        styleTooltipIdFactory,
       });
       item.setComputedStyles(this.computedStyles);
       item.setParentsComputedStyles(this.parentsComputedStyles);

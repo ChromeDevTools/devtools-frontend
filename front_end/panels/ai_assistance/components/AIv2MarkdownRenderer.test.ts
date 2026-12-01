@@ -26,50 +26,40 @@ import * as AiAssistance from '../ai_assistance.js';
 const {urlString} = Platform.DevToolsPath;
 
 describeWithEnvironment('AIv2MarkdownRenderer', () => {
-  it('should transform code token for multiline code blocks with `css` language written in the first line', () => {
-    const renderer = new AiAssistance.AIv2MarkdownRenderer({
-      getOriginLock: () => ({status: 'UNINITIALIZED'}),
-    });
-    const templateForTokenStub =
-        sinon.stub(MarkdownView.MarkdownView.MarkdownInsightRenderer.prototype, 'templateForToken');
-    const codeBlock = `\`\`\`
-css
-* {
-color: red;
-}
-\`\`\``;
-    const codeToken = Marked.Marked.lexer(codeBlock)[0] as Marked.Marked.Tokens.Code;
-    assert.isEmpty(codeToken.lang);
-    renderer.renderToken(codeToken);
+  const renderToElem = (string: string, options?: Partial<AiAssistance.AIv2MarkdownRendererOptions>): Element => {
+    const component = new MarkdownView.MarkdownView.MarkdownView();
+    renderElementIntoDOM(component, {allowMultipleChildren: true});
+    component.data = {
+      tokens: Marked.Marked.lexer(string),
+      renderer: new AiAssistance.AIv2MarkdownRenderer({
+        getOriginLock: () => ({status: 'UNINITIALIZED'}),
+        ...options,
+      }),
+    };
+    for (const el of component.shadowRoot?.children ?? []) {
+      if (el.nodeType === Node.ELEMENT_NODE && el.tagName !== 'STYLE') {
+        return el;
+      }
+    }
 
-    sinon.assert.calledWith(templateForTokenStub, sinon.match({
-      lang: 'css',
-      text: `* {
-color: red;
-}`,
-    }));
+    assert.fail('No Element node found');
+  };
+
+  it('inherits bare language tag normalization for multiline code blocks', () => {
+    const codeBlockInput = `\`\`\`
+js
+(function() {
+  return 1;
+})();
+\`\`\``;
+    const elem = renderToElem(codeBlockInput);
+    const codeBlock = elem.querySelector('devtools-code-block');
+    assert.exists(codeBlock);
+    assert.strictEqual(codeBlock.code, '(function() {\n  return 1;\n})();');
+    assert.strictEqual(codeBlock.shadowRoot?.querySelector('.heading-text')?.textContent?.trim(), 'js');
   });
 
   describe('links', () => {
-    const renderToElem = (string: string, options?: Partial<AiAssistance.AIv2MarkdownRendererOptions>): Element => {
-      const component = new MarkdownView.MarkdownView.MarkdownView();
-      renderElementIntoDOM(component, {allowMultipleChildren: true});
-      component.data = {
-        tokens: Marked.Marked.lexer(string),
-        renderer: new AiAssistance.AIv2MarkdownRenderer({
-          getOriginLock: () => ({status: 'UNINITIALIZED'}),
-          ...options,
-        }),
-      };
-      for (const el of component.shadowRoot?.children ?? []) {
-        if (el.nodeType === Node.ELEMENT_NODE && el.tagName !== 'STYLE') {
-          return el;
-        }
-      }
-
-      assert.fail('No Element node found');
-    };
-
     describe('DevTools resources', () => {
       beforeEach(() => {
         AiAssistanceModel.ListSources.ListSourcesTool.reset();

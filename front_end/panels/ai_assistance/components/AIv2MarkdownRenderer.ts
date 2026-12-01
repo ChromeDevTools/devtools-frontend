@@ -204,14 +204,6 @@ export class AIv2MarkdownRenderer extends MarkdownView.MarkdownView.MarkdownInsi
       }
     }
 
-    if (token.type === 'code') {
-      const lines = (token.text).split('\n');
-      if (lines[0]?.trim() === 'css') {
-        token.lang = 'css';
-        token.text = lines.slice(1).join('\n');
-      }
-    }
-
     if (token.type === 'codespan') {
       // LLM likes outputting the link inside a codespan block.
       // Remove the codespan and render the link directly.

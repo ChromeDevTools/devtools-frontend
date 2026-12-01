@@ -6,11 +6,12 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Host from '../../../core/host/host.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Deprecation from '../../../generated/Deprecation.js';
 import ISSUE_DESCRIPTIONS from '../../../models/issues_manager/description_list.json' with {type : 'json'};
 import * as IssuesManager from '../../../models/issues_manager/issues_manager.js';
-import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {dispatchClickEvent, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../../testing/SettingsHelpers.js';
 import * as Marked from '../../../third_party/marked/marked.js';
@@ -478,6 +479,150 @@ console.log('test')
       assert.strictEqual(cells[0].style.textAlign, 'left');
       assert.strictEqual(cells[1].textContent?.trim(), 'Cell 2');
       assert.strictEqual(cells[1].style.textAlign, 'center');
+    });
+  });
+
+  describe('MarkdownInsightRenderer bare language tag normalization', () => {
+    setupLocaleHooks();
+    setupSettingsHooks();
+
+    function renderCodeBlock(
+        markdown: string,
+        renderer: MarkdownView.MarkdownView.MarkdownLitRenderer =
+            new MarkdownView.MarkdownView.MarkdownInsightRenderer(),
+        ): {codeBlock: MarkdownView.CodeBlock.CodeBlock, tokens: Marked.Marked.TokensList} {
+      const component = new MarkdownView.MarkdownView.MarkdownView();
+      renderElementIntoDOM(component);
+      const tokens = Marked.Marked.lexer(markdown);
+      component.data = {tokens, renderer};
+      const codeBlock = component.shadowRoot?.querySelector('devtools-code-block');
+      assert.exists(codeBlock);
+      return {codeBlock, tokens};
+    }
+
+    function getHeadingText(codeBlock: MarkdownView.CodeBlock.CodeBlock): string|undefined {
+      return codeBlock.shadowRoot?.querySelector('.heading-text')?.textContent?.trim();
+    }
+
+    const promoteCases = [
+      {lang: 'js', body: '(function() {\n  return 1;\n})();'},
+      {lang: 'javascript', body: 'const x = 1;'},
+      {lang: 'css', body: 'body {\n  color: red;\n}'},
+      {lang: 'html', body: '<div>Hi</div>'},
+      {lang: 'xml', body: '<root/>'},
+      {lang: 'text', body: 'Plain output'},
+      {lang: 'php', body: '<?php echo 1;'},
+    ];
+    for (const {lang, body} of promoteCases) {
+      it(`promotes and strips bare ${lang} language tag on line 1 without mutating input token`, () => {
+        const {codeBlock, tokens} = renderCodeBlock(`\`\`\`\n${lang}\n${body}\n\`\`\``);
+        assert.strictEqual(codeBlock.code, body);
+        assert.strictEqual(getHeadingText(codeBlock), lang);
+        const codeToken = tokens[0] as Marked.Marked.Tokens.Code;
+        assert.strictEqual(codeToken.lang, '');
+        assert.strictEqual(codeToken.text, `${lang}\n${body}`);
+      });
+    }
+
+    it('promotes and strips bare language tag with trailing spaces and CRLF on line 1', () => {
+      const {codeBlock} = renderCodeBlock('```\njs  \r\nconsole.log(1);\n```');
+      assert.strictEqual(codeBlock.code, 'console.log(1);');
+      assert.strictEqual(getHeadingText(codeBlock), 'js');
+    });
+
+    it('copies stripped code without bare language tag when clicking copy button', () => {
+      sinon.useFakeTimers({shouldClearNativeTimers: true});
+      const copyText = sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'copyText').returns();
+      const {codeBlock} = renderCodeBlock('```\njs\n(function() { return 1; })();\n```');
+      const copyButton = codeBlock.shadowRoot?.querySelector('devtools-button');
+      assert.exists(copyButton);
+      dispatchClickEvent(copyButton, {bubbles: true, composed: true});
+      sinon.assert.calledOnceWithExactly(copyText, '(function() { return 1; })();');
+    });
+
+    const preserveCases = [
+      {
+        label: 'when fence already specifies a language tag',
+        markdown: '```text\njs\nconsole.log(1);\n```',
+        expectedCode: 'js\nconsole.log(1);',
+        expectedHeading: 'text',
+      },
+      {
+        label: 'for indented code blocks',
+        markdown: '    js\n    console.log(1);',
+        expectedCode: 'js\nconsole.log(1);',
+        expectedHeading: 'Code',
+      },
+      {
+        label: 'when language word has leading indentation',
+        markdown: '```\n  js\n  console.log(1);\n```',
+        expectedCode: '  js\n  console.log(1);',
+        expectedHeading: 'Code',
+      },
+      {
+        label: 'when language word is uppercase',
+        markdown: '```\nJS\nconsole.log(1);\n```',
+        expectedCode: 'JS\nconsole.log(1);',
+        expectedHeading: 'Code',
+      },
+      {
+        label: 'for single-line bare language tag',
+        markdown: '```\njs\n```',
+        expectedCode: 'js',
+        expectedHeading: 'Code',
+      },
+      {
+        label: 'when remainder contains only whitespace',
+        markdown: '```\njs\n   \n```',
+        expectedCode: 'js\n   ',
+        expectedHeading: 'Code',
+      },
+      {
+        label: 'for non-allowlisted bare word on line 1',
+        markdown: '```\nless\nfile.txt\n```',
+        expectedCode: 'less\nfile.txt',
+        expectedHeading: 'Code',
+      },
+      {
+        label: 'for indented html tree without leading "<"',
+        markdown: '```\nhtml\n  body\n    div.card\n```',
+        expectedCode: 'html\n  body\n    div.card',
+        expectedHeading: 'Code',
+      },
+      {
+        label: 'for css descendant selector starting with html',
+        markdown: '```\nhtml\nbody {\n  margin: 0;\n}\n```',
+        expectedCode: 'html\nbody {\n  margin: 0;\n}',
+        expectedHeading: 'css',
+      },
+      {
+        label: 'for xml block without leading "<"',
+        markdown: '```\nxml\nroot\n  child\n```',
+        expectedCode: 'xml\nroot\n  child',
+        expectedHeading: 'Code',
+      },
+    ];
+    for (const {label, markdown, expectedCode, expectedHeading} of preserveCases) {
+      it(`preserves line 1 ${label}`, () => {
+        const {codeBlock} = renderCodeBlock(markdown);
+        assert.strictEqual(codeBlock.code, expectedCode);
+        assert.strictEqual(getHeadingText(codeBlock), expectedHeading);
+      });
+    }
+
+    it('leaves static MarkdownLitRenderer untouched', () => {
+      const {codeBlock} = renderCodeBlock(
+          '```\njs\nconsole.log(1);\n```',
+          new MarkdownView.MarkdownView.MarkdownLitRenderer(),
+      );
+      assert.strictEqual(codeBlock.code, 'js\nconsole.log(1);');
+      assert.strictEqual(getHeadingText(codeBlock), 'Code');
+    });
+
+    it('normalizes nested code blocks inside list items', () => {
+      const {codeBlock} = renderCodeBlock('- Run:\n\n  ```\n  js\n  console.log(1);\n  ```');
+      assert.strictEqual(codeBlock.code, 'console.log(1);');
+      assert.strictEqual(getHeadingText(codeBlock), 'js');
     });
   });
 

@@ -1015,8 +1015,6 @@ export default defineConfig([
             'front_end/panels/ai_assistance/components/ChatInput.ts',
             'front_end/panels/ai_assistance/components/RelevantDataDisclaimer.ts',
             'front_end/panels/application/BackgroundServiceView.ts',
-            'front_end/panels/application/CrashReportContextView.ts',
-            'front_end/panels/application/DeviceBoundSessionsView.ts',
             'front_end/panels/application/IndexedDBViews.ts',
             'front_end/panels/application/KeyValueStorageItemsView.ts',
             'front_end/panels/application/ResourcesPanel.ts',

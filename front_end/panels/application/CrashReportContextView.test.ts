@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
 
@@ -199,5 +202,66 @@ describeWithEnvironment('CrashReportContextView', () => {
     input.onFilterChanged(new CustomEvent('change', {detail: ''}));
     const clearedInput = await view.nextInput;
     assert.deepEqual(clearedInput.filters, []);
+  });
+});
+
+describe('CrashReportContextView view', () => {
+  setupLocaleHooks();
+
+  let target!: HTMLElement;
+
+  beforeEach(() => {
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {
+      includeCommonStyles: true,
+      width: 600,
+      height: 400,
+    });
+    target = widget.contentElement;
+  });
+
+  it('renders populated view', async () => {
+    Application.CrashReportContextView.DEFAULT_VIEW({
+      frames: [
+        {
+          url: 'https://example.com/index.html',
+          frameId: 'frame-1',
+          displayName: 'https://example.com/index.html',
+          entries: [
+            {key: 'user_id', value: '12345', frameId: 'frame-1' as Protocol.Page.FrameId},
+            {key: 'feature_flag', value: 'enabled', frameId: 'frame-1' as Protocol.Page.FrameId},
+          ],
+        },
+        {
+          url: 'https://sub.example.com/widget.html',
+          frameId: 'frame-2',
+          displayName: 'https://sub.example.com/widget.html',
+          entries: [
+            {key: 'session', value: 'abc-def', frameId: 'frame-2' as Protocol.Page.FrameId},
+          ],
+        },
+      ],
+      selectedKey: 'user_id',
+      filters: [],
+      onRowSelected: () => {},
+      onRefresh: () => {},
+      onFilterChanged: () => {},
+    },
+                                                    undefined, target);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await assertScreenshot('application/crash_report_context_view.png');
+  });
+
+  it('renders empty view', async () => {
+    Application.CrashReportContextView.DEFAULT_VIEW({
+      frames: [],
+      selectedKey: null,
+      filters: [],
+      onRowSelected: () => {},
+      onRefresh: () => {},
+      onFilterChanged: () => {},
+    },
+                                                    undefined, target);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await assertScreenshot('application/crash_report_context_view_empty.png');
   });
 });

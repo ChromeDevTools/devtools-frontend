@@ -3,25 +3,29 @@
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
-.device-bound-session-grid-wrapper {
-  margin: 0 var(--sys-size-9) var(--sys-size-3);
-}
+@scope to (devtools-widget > *) {
+  .device-bound-session-grid-wrapper {
+    margin: 0 var(--sys-size-9) var(--sys-size-3);
+  }
 
-.device-bound-session-grid-wrapper devtools-data-grid {
-  display: block;
-}
+  .device-bound-session-grid-wrapper devtools-data-grid {
+    display: block;
+  }
 
-.device-bound-session-view-wrapper, .device-bound-session-sidebar {
-  overflow-y: auto;
-  scroll-behavior: smooth;
-  padding-bottom: var(--sys-size-9);
-}
+  .device-bound-session-view-wrapper,
+  .device-bound-session-sidebar {
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    padding-bottom: var(--sys-size-9);
+  }
 
-.device-bound-session-no-events-wrapper, .device-bound-session-no-event-details {
-  padding: 0 var(--sys-size-9);
-}
+  .device-bound-session-no-events-wrapper,
+  .device-bound-session-no-event-details {
+    padding: 0 var(--sys-size-9);
+  }
 
-.device-bound-sessions-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  .device-bound-sessions-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 }

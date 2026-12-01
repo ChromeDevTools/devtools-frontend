@@ -582,7 +582,6 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
     }
     render(
         html`
-      <style>${UI.inspectorCommonStyles}</style>
       <style>${deviceBoundSessionsViewStyles}</style>
       ${toolbarHtml}
       <devtools-widget ${widget(UI.EmptyWidget.EmptyWidget, {header: defaultTitle, text: defaultDescription})} jslog=${
@@ -823,7 +822,6 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
 
   render(
       html`
-        <style>${UI.inspectorCommonStyles}</style>
         <style>${deviceBoundSessionsViewStyles}</style>
         ${toolbarHtml}
         <devtools-split-view sidebar-position="second">

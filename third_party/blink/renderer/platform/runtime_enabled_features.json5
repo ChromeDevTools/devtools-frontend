@@ -328,6 +328,12 @@
       public: true,
     },
     {
+      // Treat an <img> whose alt contains only whitespace like alt="". Kill
+      // switch; remove once it has shipped safely. crbug.com/526669134
+      name: "AccessibilityWhitespaceOnlyAltIsEmpty",
+      status: "stable",
+    },
+    {
       // https://chromestatus.com/feature/5113389252739072
       // https://issues.chromium.org/issues/41119923
       name: "AccessKeyLabel",
@@ -5346,6 +5352,7 @@
     {
       name: "PermissionsPolicyForDedicatedWorkers",
       status: "experimental",
+      public: true,
     },
     {
       name: "PermissionsPolicyForSharedWorkers",
@@ -6031,6 +6038,11 @@
     // Spec: https://w3c.github.io/webrtc-svc/
     {
       name: "RTCSvcScalabilityMode",
+      status: "stable",
+    },
+    {
+      // https://crbug.com/591253706
+      name: "RubyDeferFloats",
       status: "stable",
     },
     {

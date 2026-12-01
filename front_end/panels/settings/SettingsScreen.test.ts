@@ -596,3 +596,94 @@ describe('GENERIC_SETTINGS_TAB_DEFAULT_VIEW', () => {
     sinon.assert.calledOnceWithExactly(highlightStub, checkbox);
   });
 });
+
+describe('SettingsScreen.Revealer', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupSettingsHooks();
+
+  afterEach(() => {
+    UI.ViewManager.ViewManager.removeInstance();
+    UI.ViewManager.resetViewRegistration();
+  });
+
+  function registerSetting(name: string, category: Common.Settings.SettingCategory): Common.Settings.Setting<string> {
+    const descriptor: Common.Settings.SettingDescriptor<string> = {
+      name,
+      type: Common.Settings.SettingType.ENUM,
+      defaultValue: '',
+    };
+    SettingsUI.SettingUIRegistration.register(descriptor, {
+      category,
+      title: () => i18n.i18n.lockedString(name),
+    });
+    return Common.Settings.Settings.instance().resolve(descriptor);
+  }
+
+  function registerViewForSetting(id: Lowercase<string>, location: UI.ViewManager.ViewLocationValues,
+                                  settingName: string) {
+    const highlightObject = sinon.spy();
+    const widget = Object.assign(new UI.Widget.Widget(), {highlightObject});
+    UI.ViewManager.registerViewExtension({
+      id,
+      location,
+      title: () => i18n.i18n.lockedString(id),
+      commandPrompt: () => i18n.i18n.lockedString(id),
+      settings: [settingName],
+      async loadView() {
+        return widget;
+      },
+    });
+    const universe = new TestUniverse();
+    const viewManager = UI.ViewManager.ViewManager.instance({forceNew: true, universe});
+    registerTestTeardown(() => universe.dispose());
+    return {highlightObject, viewManager};
+  }
+
+  it('does not open Preferences for a setting in an excluded category', async () => {
+    const setting = registerSetting('test-rendering-setting', Common.Settings.SettingCategory.RENDERING);
+    const {viewManager} =
+        registerViewForSetting('rendering', UI.ViewManager.ViewLocationValues.DRAWER_VIEW, setting.name);
+    const showSettingsScreenStub = sinon.stub(Settings.SettingsScreen.SettingsScreen, 'showSettingsScreen').resolves();
+    sinon.stub(viewManager, 'showView').resolves();
+
+    await new Settings.SettingsScreen.Revealer().reveal(setting);
+
+    sinon.assert.notCalled(showSettingsScreenStub);
+  });
+
+  it('shows the owning drawer view when revealing its setting', async () => {
+    const setting = registerSetting('test-rendering-setting', Common.Settings.SettingCategory.RENDERING);
+    const {viewManager} =
+        registerViewForSetting('rendering', UI.ViewManager.ViewLocationValues.DRAWER_VIEW, setting.name);
+    const showViewStub = sinon.stub(viewManager, 'showView').resolves();
+
+    await new Settings.SettingsScreen.Revealer().reveal(setting);
+
+    sinon.assert.calledOnceWithExactly(showViewStub, 'rendering');
+  });
+
+  it('highlights the setting on the owning drawer widget', async () => {
+    const setting = registerSetting('test-rendering-setting', Common.Settings.SettingCategory.RENDERING);
+    const {highlightObject, viewManager} =
+        registerViewForSetting('rendering', UI.ViewManager.ViewLocationValues.DRAWER_VIEW, setting.name);
+    sinon.stub(viewManager, 'showView').resolves();
+
+    await new Settings.SettingsScreen.Revealer().reveal(setting);
+
+    sinon.assert.calledOnceWithExactly(highlightObject, setting);
+  });
+
+  it('shows the owning Settings tab when revealing its setting', async () => {
+    const setting = registerSetting('test-ai-setting', Common.Settings.SettingCategory.AI);
+    const {viewManager} =
+        registerViewForSetting('chrome-ai', UI.ViewManager.ViewLocationValues.SETTINGS_VIEW, setting.name);
+    const showSettingsScreenStub = sinon.stub(Settings.SettingsScreen.SettingsScreen, 'showSettingsScreen').resolves();
+    const showViewStub = sinon.stub(viewManager, 'showView').resolves();
+
+    await new Settings.SettingsScreen.Revealer().reveal(setting);
+
+    sinon.assert.calledOnceWithExactly(showSettingsScreenStub, {name: 'chrome-ai'});
+    sinon.assert.notCalled(showViewStub);
+  });
+});

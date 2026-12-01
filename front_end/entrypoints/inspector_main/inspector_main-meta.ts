@@ -368,28 +368,6 @@ Common.Runnable.registerEarlyInitializationRunnable(function() {
   };
 });
 
-UI.ViewManager.registerViewExtension({
-  location: UI.ViewManager.ViewLocationValues.DRAWER_VIEW,
-  id: 'rendering',
-  title: i18nLazyString(UIStrings.rendering),
-  commandPrompt: i18nLazyString(UIStrings.showRendering),
-  persistence: UI.ViewManager.ViewPersistence.CLOSEABLE,
-  order: 50,
-  async loadView() {
-    const InspectorMain = await loadInspectorMainModule();
-    return new InspectorMain.RenderingOptions.RenderingOptionsView();
-  },
-  tags: [
-    i18nLazyString(UIStrings.paint),
-    i18nLazyString(UIStrings.layout),
-    i18nLazyString(UIStrings.fps),
-    i18nLazyString(UIStrings.cssMediaType),
-    i18nLazyString(UIStrings.cssMediaFeature),
-    i18nLazyString(UIStrings.visionDeficiency),
-    i18nLazyString(UIStrings.colorVisionDeficiency),
-  ],
-});
-
 UI.ActionRegistration.registerActionExtension({
   category: UI.ActionRegistration.ActionCategory.NAVIGATION,
   actionId: 'inspector-main.reload',
@@ -506,8 +484,20 @@ UI.Toolbar.registerToolbarItem({
   location: UI.Toolbar.ToolbarItemLocation.MAIN_TOOLBAR_RIGHT,
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showPaintRectsSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+const renderingSettings: string[] = [];
+
+function registerRenderingSetting<T>(
+    descriptor: Common.Settings.SettingDescriptor<T>,
+    uiDescriptor: SettingsUI.SettingUIRegistration.SettingUIDescriptor,
+    ): void {
+  SettingsUI.SettingUIRegistration.register(descriptor, {
+    ...uiDescriptor,
+    category: Common.Settings.SettingCategory.RENDERING,
+  });
+  renderingSettings.push(descriptor.name);
+}
+
+registerRenderingSetting(SDK.SDKSettings.showPaintRectsSettingDescriptor, {
   options: [
     {
       value: true,
@@ -520,8 +510,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showPaintRectsSettingD
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showLayoutShiftRegionsSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.showLayoutShiftRegionsSettingDescriptor, {
   options: [
     {
       value: true,
@@ -534,8 +523,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showLayoutShiftRegions
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showAdHighlightsSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.showAdHighlightsSettingDescriptor, {
   options: [
     {
       value: true,
@@ -548,8 +536,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showAdHighlightsSettin
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showDebugBordersSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.showDebugBordersSettingDescriptor, {
   options: [
     {
       value: true,
@@ -562,8 +549,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showDebugBordersSettin
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showFPSCounterSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.showFPSCounterSettingDescriptor, {
   options: [
     {
       value: true,
@@ -576,8 +562,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showFPSCounterSettingD
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showScrollBottleneckRectsSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.showScrollBottleneckRectsSettingDescriptor, {
   options: [
     {
       value: true,
@@ -590,8 +575,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.showScrollBottleneckRe
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatePageFocusSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatePageFocusSettingDescriptor, {
   title: i18nLazyString(UIStrings.emulateAFocusedPage),
   options: [
     {
@@ -605,8 +589,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatePageFocusSettin
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaSettingDescriptor, {
   title: i18nLazyString(UIStrings.emulateCssMediaType),
   options: [
     {
@@ -630,8 +613,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaSettin
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor, {
   options: [
     {
       title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'prefers-color-scheme'}),
@@ -655,8 +637,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeatur
   title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-color-scheme'}),
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor, {
   options: [
     {
       title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'forced-colors'}),
@@ -680,29 +661,26 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeatur
   title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'forced-colors'}),
 });
 
-SettingsUI.SettingUIRegistration.register(
-    SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMotionSettingDescriptor, {
-      category: Common.Settings.SettingCategory.RENDERING,
-      options: [
-        {
-          title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'prefers-reduced-motion'}),
-          text: i18nLazyString(UIStrings.noEmulation),
-          value: '',
-        },
-        {
-          title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-motion: reduce'}),
-          text: i18n.i18n.lockedLazyString('prefers-reduced-motion: reduce'),
-          value: 'reduce',
-        },
-      ],
-      tags: [
-        i18nLazyString(UIStrings.query),
-      ],
-      title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-reduced-motion'}),
-    });
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMotionSettingDescriptor, {
+  options: [
+    {
+      title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'prefers-reduced-motion'}),
+      text: i18nLazyString(UIStrings.noEmulation),
+      value: '',
+    },
+    {
+      title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-motion: reduce'}),
+      text: i18n.i18n.lockedLazyString('prefers-reduced-motion: reduce'),
+      value: 'reduce',
+    },
+  ],
+  tags: [
+    i18nLazyString(UIStrings.query),
+  ],
+  title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-reduced-motion'}),
+});
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor, {
   options: [
     {
       title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'prefers-contrast'}),
@@ -731,8 +709,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeatur
   title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-contrast'}),
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedDataSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedDataSettingDescriptor, {
   options: [
     {
       title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'prefers-reduced-data'}),
@@ -751,29 +728,26 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeatur
   title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-reduced-data'}),
 });
 
-SettingsUI.SettingUIRegistration.register(
-    SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedTransparencySettingDescriptor, {
-      category: Common.Settings.SettingCategory.RENDERING,
-      options: [
-        {
-          title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'prefers-reduced-transparency'}),
-          text: i18nLazyString(UIStrings.noEmulation),
-          value: '',
-        },
-        {
-          title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-transparency: reduce'}),
-          text: i18n.i18n.lockedLazyString('prefers-reduced-transparency: reduce'),
-          value: 'reduce',
-        },
-      ],
-      tags: [
-        i18nLazyString(UIStrings.query),
-      ],
-      title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-reduced-transparency'}),
-    });
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedTransparencySettingDescriptor, {
+  options: [
+    {
+      title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'prefers-reduced-transparency'}),
+      text: i18nLazyString(UIStrings.noEmulation),
+      value: '',
+    },
+    {
+      title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-transparency: reduce'}),
+      text: i18n.i18n.lockedLazyString('prefers-reduced-transparency: reduce'),
+      value: 'reduce',
+    },
+  ],
+  tags: [
+    i18nLazyString(UIStrings.query),
+  ],
+  title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-reduced-transparency'}),
+});
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeatureColorGamutSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeatureColorGamutSettingDescriptor, {
   options: [
     {
       title: i18nLazyString(UIStrings.doNotEmulateCss, {PH1: 'color-gamut'}),
@@ -802,8 +776,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedCSSMediaFeatur
   title: i18nLazyString(UIStrings.emulateCssMediaFeature, {PH1: 'color-gamut'}),
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedVisionDeficiencySettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedVisionDeficiencySettingDescriptor, {
   options: [
     {
       title: i18nLazyString(UIStrings.doNotEmulateAnyVisionDeficiency),
@@ -847,8 +820,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedVisionDeficien
   title: i18nLazyString(UIStrings.emulateVisionDeficiencies),
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedOSTextScaleSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulatedOSTextScaleSettingDescriptor, {
   options: [
     {
       title: i18nLazyString(UIStrings.doNotEmulateOsTextScale),
@@ -912,8 +884,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulatedOSTextScaleSet
   title: i18nLazyString(UIStrings.emulateOsTextScale),
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.localFontsDisabledSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.localFontsDisabledSettingDescriptor, {
   options: [
     {
       value: true,
@@ -926,8 +897,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.localFontsDisabledSett
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.avifFormatDisabledSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.avifFormatDisabledSettingDescriptor, {
   options: [
     {
       value: true,
@@ -940,8 +910,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.avifFormatDisabledSett
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.jpegXlFormatDisabledSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.jpegXlFormatDisabledSettingDescriptor, {
   options: [
     {
       value: true,
@@ -954,8 +923,7 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.jpegXlFormatDisabledSe
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.webpFormatDisabledSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.webpFormatDisabledSettingDescriptor, {
   options: [
     {
       value: true,
@@ -968,7 +936,30 @@ SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.webpFormatDisabledSett
   ],
 });
 
-SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.emulateAutoDarkModeSettingDescriptor, {
-  category: Common.Settings.SettingCategory.RENDERING,
+registerRenderingSetting(SDK.SDKSettings.emulateAutoDarkModeSettingDescriptor, {
   title: i18nLazyString(UIStrings.emulateAutoDarkMode),
+});
+
+// Register after all rendering settings so `renderingSettings` is complete.
+UI.ViewManager.registerViewExtension({
+  location: UI.ViewManager.ViewLocationValues.DRAWER_VIEW,
+  id: 'rendering',
+  title: i18nLazyString(UIStrings.rendering),
+  commandPrompt: i18nLazyString(UIStrings.showRendering),
+  persistence: UI.ViewManager.ViewPersistence.CLOSEABLE,
+  order: 50,
+  async loadView() {
+    const InspectorMain = await loadInspectorMainModule();
+    return new InspectorMain.RenderingOptions.RenderingOptionsView();
+  },
+  settings: renderingSettings,
+  tags: [
+    i18nLazyString(UIStrings.paint),
+    i18nLazyString(UIStrings.layout),
+    i18nLazyString(UIStrings.fps),
+    i18nLazyString(UIStrings.cssMediaType),
+    i18nLazyString(UIStrings.cssMediaFeature),
+    i18nLazyString(UIStrings.visionDeficiency),
+    i18nLazyString(UIStrings.colorVisionDeficiency),
+  ],
 });

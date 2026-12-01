@@ -1599,4 +1599,97 @@ describeWithEnvironment('Overlays', () => {
       assert.strictEqual(labelEl.style.marginLeft, '');
     });
   });
+
+  it('defers rendering until setContainer and preserves display state', async () => {
+    const charts = createCharts();
+    const overlays = new Overlays.Overlays.Overlays({
+      flameChartsContainers: {
+        main: document.createElement('div'),
+        network: document.createElement('div'),
+      },
+      charts,
+      entryQueries: FAKE_OVERLAY_ENTRY_QUERIES,
+    });
+    overlays.updateChartDimensions('main', {
+      widthPixels: 1000,
+      heightPixels: 500,
+      scrollOffsetPixels: 0,
+      allGroupsCollapsed: false,
+    });
+    overlays.updateVisibleWindow(microsecondsTraceWindow(0, 1_000));
+    overlays.toggleAllOverlaysDisplayed(false);
+    const marker = overlays.add({type: 'TIMESTAMP_MARKER', timestamp: Trace.Types.Timing.Micro(500)});
+    await overlays.update();
+    assert.isNull(overlays.elementForOverlay(marker));
+
+    const container = document.createElement('div');
+    renderElementIntoDOM(container, {allowMultipleChildren: true});
+    overlays.setContainer(container);
+    assert.strictEqual(container.style.display, 'none');
+    const markerElement = container.querySelector<HTMLElement>('.overlay-type-TIMESTAMP_MARKER');
+    assert.exists(markerElement);
+    assert.strictEqual(markerElement.style.left, '500px');
+  });
+
+  it('does not render overlays cleared before setContainer', async () => {
+    const charts = createCharts();
+    const overlays = new Overlays.Overlays.Overlays({
+      flameChartsContainers: {
+        main: document.createElement('div'),
+        network: document.createElement('div'),
+      },
+      charts,
+      entryQueries: FAKE_OVERLAY_ENTRY_QUERIES,
+    });
+    overlays.updateChartDimensions('main', {
+      widthPixels: 1000,
+      heightPixels: 500,
+      scrollOffsetPixels: 0,
+      allGroupsCollapsed: false,
+    });
+    overlays.updateVisibleWindow(microsecondsTraceWindow(0, 1_000));
+    overlays.add({type: 'TIMESTAMP_MARKER', timestamp: Trace.Types.Timing.Micro(500)});
+    await overlays.update();
+    overlays.reset();
+
+    const updatedSpy = sinon.spy();
+    overlays.addEventListener(Overlays.Overlays.OverlaysUpdated.eventName, updatedSpy);
+
+    const container = document.createElement('div');
+    overlays.setContainer(container);
+    assert.isEmpty(container.children);
+    sinon.assert.notCalled(updatedSpy);
+  });
+
+  it('moves existing overlays when setContainer replaces an existing container', async () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    renderElementIntoDOM(firstContainer, {allowMultipleChildren: true});
+    renderElementIntoDOM(secondContainer, {allowMultipleChildren: true});
+    const overlays = new Overlays.Overlays.Overlays({
+      container: firstContainer,
+      flameChartsContainers: {
+        main: document.createElement('div'),
+        network: document.createElement('div'),
+      },
+      charts: createCharts(),
+      entryQueries: FAKE_OVERLAY_ENTRY_QUERIES,
+    });
+    overlays.updateChartDimensions('main', {
+      widthPixels: 1000,
+      heightPixels: 500,
+      scrollOffsetPixels: 0,
+      allGroupsCollapsed: false,
+    });
+    overlays.updateVisibleWindow(microsecondsTraceWindow(0, 1_000));
+    overlays.add({type: 'TIMESTAMP_MARKER', timestamp: Trace.Types.Timing.Micro(250)});
+    await overlays.update();
+    assert.lengthOf(firstContainer.querySelectorAll('.overlay-type-TIMESTAMP_MARKER'), 1);
+
+    overlays.setContainer(secondContainer);
+    assert.isEmpty(firstContainer.children);
+    const moved = secondContainer.querySelector<HTMLElement>('.overlay-type-TIMESTAMP_MARKER');
+    assert.exists(moved);
+    assert.strictEqual(moved.style.left, '250px');
+  });
 });

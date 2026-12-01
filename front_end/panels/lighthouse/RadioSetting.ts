@@ -3,8 +3,10 @@
 // found in the LICENSE file.
 
 import type * as Common from '../../core/common/common.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, render} from '../../ui/lit/lit.js';
+import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 const {ifDefined} = Directives;
 
@@ -38,6 +40,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
               value=${option.value}
               name=${input.name}
               .checked=${option.value === input.value}
+              jslog=${VisualLogging.item(Platform.StringUtilities.toKebabCase(option.value)).track({click: true})}
               @change=${(event: Event) => {
                 if ((event.target as HTMLInputElement).checked) {
                   input.onChange(option.value);

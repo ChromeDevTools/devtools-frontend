@@ -96,6 +96,7 @@ devtools_ui_module("unittests") {
     "LighthousePanel.test.ts",
     "LighthouseProtocolService.test.ts",
     "LighthouseReportRenderer.test.ts",
+    "LighthouseReportSelector.test.ts",
     "LighthouseStartView.test.ts",
     "LighthouseStatusView.test.ts",
     "LighthouseTimespanView.test.ts",
@@ -113,6 +114,7 @@ devtools_ui_module("unittests") {
     "../../models/live-metrics:bundle",
     "../../testing",
     "../../ui/legacy:bundle",
+    "../../ui/lit:bundle",
     "../../ui/settings:bundle",
     "../common:bundle",
   ]

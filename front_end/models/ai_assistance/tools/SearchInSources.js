@@ -7,6 +7,7 @@ import * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../core/text_utils/text_utils.js';
 import * as Bindings from '../../bindings/bindings.js';
+import { formatSourceLoadError } from './GetSourceContent.js';
 import { formatSourceName, ListSourcesTool } from './ListSources.js';
 import { resolveOriginFromLock, } from './Tool.js';
 const MAX_TOTAL_MATCHES = 50;
@@ -134,7 +135,7 @@ export async function searchSingleSource(options) {
         case 'interrupted':
             return fileResult.error;
         case 'load-error':
-            return { error: `Failed to load file content: ${fileResult.error}` };
+            return { error: formatSourceLoadError(fileResult.error) };
         case 'non-text':
             return { error: 'File content is not text.' };
         case 'ok':

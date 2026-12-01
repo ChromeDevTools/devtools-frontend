@@ -57,11 +57,13 @@ export class LiveMetrics extends Common.ObjectWrapper.ObjectWrapper {
     #targetManager;
     #deviceModeModel;
     #settings;
-    constructor(targetManager, settings, deviceModeModel) {
+    #cruxManager;
+    constructor(targetManager, settings, deviceModeModel, cruxManager) {
         super();
         this.#targetManager = targetManager;
         this.#settings = settings;
         this.#deviceModeModel = deviceModeModel;
+        this.#cruxManager = cruxManager;
         this.#targetManager.observeTargets(this, { scoped: true });
         this.#targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
         this.#settings.resolve(timelineEnableSoftNavigationsSettingDescriptor)
@@ -89,9 +91,9 @@ export class LiveMetrics extends Common.ObjectWrapper.ObjectWrapper {
     static instance(opts = { forceNew: false }) {
         const { forceNew } = opts;
         if (!Root.DevToolsContext.globalInstance().has(LiveMetrics) || forceNew) {
-            Root.DevToolsContext.globalInstance().set(LiveMetrics, 
-            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-            new LiveMetrics(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance(), EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance()));
+            /* eslint-disable @devtools/no-instance-of-migrated-singletons */
+            Root.DevToolsContext.globalInstance().set(LiveMetrics, new LiveMetrics(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance(), EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance(), CrUXManager.CrUXManager.instance()));
+            /* eslint-enable @devtools/no-instance-of-migrated-singletons */
         }
         return Root.DevToolsContext.globalInstance().get(LiveMetrics);
     }
@@ -374,10 +376,8 @@ export class LiveMetrics extends Common.ObjectWrapper.ObjectWrapper {
                 this.#clearMetrics();
                 this.#navigationType = webVitalsEvent.navigationType;
                 if (webVitalsEvent.url) {
-                    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-                    CrUXManager.CrUXManager.instance().setMainDocumentURL(webVitalsEvent.url);
-                    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-                    void CrUXManager.CrUXManager.instance().refresh();
+                    this.#cruxManager.setMainDocumentURL(webVitalsEvent.url);
+                    void this.#cruxManager.refresh();
                 }
                 break;
             }

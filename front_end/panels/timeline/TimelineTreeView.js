@@ -418,7 +418,7 @@ export class TimelineTreeView extends TimelineTreeViewBase {
     matchWholeWord;
     #parsedTrace = null;
     #entityMapper = null;
-    #lastHighlightedEvent = null;
+    #lastHighlightedNode = null;
     // Compact mode is used to render the tree view in a more compact UI,
     // suitable for AI assistance widgets. It removes sidebars and toolbars.
     #compactMode = false;
@@ -637,17 +637,11 @@ export class TimelineTreeView extends TimelineTreeViewBase {
         this.refreshTree();
     }
     highlightEventInTree(event) {
-        // Potentially clear last highlight
-        const dataGridElem = event && this.dataGridElementForEvent(event);
-        if (!event || (dataGridElem && dataGridElem !== this.#lastHighlightedEvent)) {
-            this.#lastHighlightedEvent?.style.setProperty('background-color', '');
-        }
-        if (event) {
-            const rowElem = dataGridElem;
-            if (rowElem) {
-                this.#lastHighlightedEvent = rowElem;
-                this.#lastHighlightedEvent.style.backgroundColor = 'var(--sys-color-yellow-container)';
-            }
+        const gridNode = event ? this.dataGridNodeForEvent(event) : null;
+        if (gridNode !== this.#lastHighlightedNode) {
+            this.#lastHighlightedNode?.setHighlighted(false);
+            this.#lastHighlightedNode = gridNode;
+            gridNode?.setHighlighted(true);
         }
     }
     filters() {
@@ -998,11 +992,14 @@ export class TimelineTreeView extends TimelineTreeViewBase {
         }
         return null;
     }
+    dataGridNodeForEvent(event) {
+        return this.gridNodeForEvent(event);
+    }
     dataGridElementForEvent(event) {
         if (!event) {
             return null;
         }
-        return this.gridNodeForEvent(event)?.element() ?? null;
+        return this.dataGridNodeForEvent(event)?.element() ?? null;
     }
     dataGridNodeForTreeNode(treeNode) {
         return treeNodeToGridNode.get(treeNode) || null;

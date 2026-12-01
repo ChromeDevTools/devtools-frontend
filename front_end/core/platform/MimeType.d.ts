@@ -19,6 +19,10 @@ export declare const enum MimeType {
  */
 export declare function isTextType(mimeType: string): boolean;
 /**
+ * @returns true iff `mimeType` is a known raster image MIME type.
+ */
+export declare function isRasterImageType(mimeType: string): boolean;
+/**
  * Port of net::HttpUtils::ParseContentType to extract mimeType and charset from
  * the 'Content-Type' header.
  */

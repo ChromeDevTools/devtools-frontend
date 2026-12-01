@@ -4864,7 +4864,8 @@ var ElementAccessibilityIssue = class _ElementAccessibilityIssue extends Issue {
     return "Other" /* OTHER */;
   }
   isInteractiveContentAttributesSelectDescendantIssue() {
-    return this.details().hasDisallowedAttributes && (this.details().elementAccessibilityIssueReason !== Audits.ElementAccessibilityIssueReason.InteractiveContentOptionChild && this.details().elementAccessibilityIssueReason !== Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant);
+    const reason = this.details().elementAccessibilityIssueReason;
+    return this.details().hasDisallowedAttributes && (reason === Audits.ElementAccessibilityIssueReason.DisallowedSelectChild || reason === Audits.ElementAccessibilityIssueReason.DisallowedOptGroupChild || reason === Audits.ElementAccessibilityIssueReason.NonPhrasingContentOptionChild || reason === Audits.ElementAccessibilityIssueReason.InteractiveContentLegendChild);
   }
   static fromInspectorIssue(issuesModel, inspectorIssue) {
     const elementAccessibilityIssueDetails = inspectorIssue.details.elementAccessibilityIssueDetails;
@@ -4915,6 +4916,27 @@ var issueDescriptions5 = /* @__PURE__ */ new Map([
     Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant,
     {
       file: "summaryElementAccessibilityInteractiveContentSummaryDescendant.md",
+      links: []
+    }
+  ],
+  [
+    Audits.ElementAccessibilityIssueReason.AnchorMenuDescendant,
+    {
+      file: "menuElementAccessibilityAnchorMenuDescendant.md",
+      links: []
+    }
+  ],
+  [
+    Audits.ElementAccessibilityIssueReason.InteractiveContentMenuDescendant,
+    {
+      file: "menuElementAccessibilityInteractiveContentMenuDescendant.md",
+      links: []
+    }
+  ],
+  [
+    Audits.ElementAccessibilityIssueReason.TextMenuDescendant,
+    {
+      file: "menuElementAccessibilityTextMenuDescendant.md",
       links: []
     }
   ]
@@ -7960,6 +7982,61 @@ var UnencodedDigestIssue = class _UnencodedDigestIssue extends Issue {
   }
 };
 
+// ../../front_end/models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts
+var ViewportFitCoverMissingSafeAreaInsetTopIssue_exports = {};
+__export(ViewportFitCoverMissingSafeAreaInsetTopIssue_exports, {
+  ViewportFitCoverMissingSafeAreaInsetTopIssue: () => ViewportFitCoverMissingSafeAreaInsetTopIssue
+});
+import * as i18n49 from "../../core/i18n/i18n.js";
+var UIStrings26 = {
+  /**
+   * @description Link title for the viewport-fit=cover without safe-area-inset-top issue in the Issues panel.
+   */
+  viewportFitCoverMissingSafeAreaInsetTop: "Building edge-to-edge experiences with `env(safe-area-inset-*)`"
+};
+var str_25 = i18n49.i18n.registerUIStrings("models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts", UIStrings26);
+var i18nString12 = i18n49.i18n.getLocalizedString.bind(void 0, str_25);
+var ViewportFitCoverMissingSafeAreaInsetTopIssue = class _ViewportFitCoverMissingSafeAreaInsetTopIssue extends Issue {
+  constructor(issueDetails, issuesModel) {
+    super(
+      {
+        code: Audits.InspectorIssueCode.ViewportFitCoverMissingSafeAreaInsetTopIssue,
+        umaCode: Audits.InspectorIssueCode.ViewportFitCoverMissingSafeAreaInsetTopIssue
+      },
+      issueDetails,
+      issuesModel
+    );
+  }
+  primaryKey() {
+    return `${this.code()}-(${this.details().frameId})`;
+  }
+  getCategory() {
+    return "Other" /* OTHER */;
+  }
+  getDescription() {
+    return {
+      file: "viewportFitCoverMissingSafeAreaInsetTop.md",
+      links: [
+        {
+          link: "https://developer.chrome.com/docs/css-ui/edge-to-edge",
+          linkTitle: i18nString12(UIStrings26.viewportFitCoverMissingSafeAreaInsetTop)
+        }
+      ]
+    };
+  }
+  getKind() {
+    return "Improvement" /* IMPROVEMENT */;
+  }
+  static fromInspectorIssue(issuesModel, inspectorIssue) {
+    const details = inspectorIssue.details.viewportFitCoverMissingSafeAreaInsetTopIssueDetails;
+    if (!details) {
+      console.warn("Viewport-fit cover missing safe-area-inset-top issue without details received.");
+      return [];
+    }
+    return [new _ViewportFitCoverMissingSafeAreaInsetTopIssue(details, issuesModel)];
+  }
+};
+
 // ../../front_end/models/issues_manager/WebInstallIssue.ts
 var WebInstallIssue_exports = {};
 __export(WebInstallIssue_exports, {
@@ -8130,6 +8207,10 @@ var issueCodeHandlers = /* @__PURE__ */ new Map(
     [
       Audits.InspectorIssueCode.LazyLoadImageIssue,
       LazyLoadImageIssue.fromInspectorIssue
+    ],
+    [
+      Audits.InspectorIssueCode.ViewportFitCoverMissingSafeAreaInsetTopIssue,
+      ViewportFitCoverMissingSafeAreaInsetTopIssue.fromInspectorIssue
     ]
   ]
 );
@@ -8537,6 +8618,7 @@ export {
   SourceFrameIssuesManager_exports as SourceFrameIssuesManager,
   StylesheetLoadingIssue_exports as StylesheetLoadingIssue,
   UnencodedDigestIssue_exports as UnencodedDigestIssue,
+  ViewportFitCoverMissingSafeAreaInsetTopIssue_exports as ViewportFitCoverMissingSafeAreaInsetTopIssue,
   WebInstallIssue_exports as WebInstallIssue
 };
 //# sourceMappingURL=issues_manager.js.map

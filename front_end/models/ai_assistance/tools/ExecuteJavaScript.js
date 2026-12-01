@@ -9,12 +9,12 @@ import { JavascriptExecutor, MAX_OBSERVATION_BYTE_LENGTH } from '../agents/Execu
 import { MAX_SERIALIZED_ELEMENT_UIDS } from '../EvaluateAction.js';
 import { isOriginAllowedByLock, resolveOriginFromLock, } from './Tool.js';
 const lockedString = i18n.i18n.lockedString;
-const MAX_LINES = 40;
-// Deliberately higher than the 120-character soft target in
-// `parameters.properties.code.description`: the prompt keeps the model aiming
-// for <= 120 characters/line for readability, while this 160-character hard stop
-// absorbs minor counting overshoots (`describeSizeLimitViolations()` reports 160
-// when exceeded).
+// Deliberately higher than the soft targets in
+// `parameters.properties.code.description` (40 lines, 120 characters/line): the
+// prompt keeps the model aiming for compact snippets for readability, while
+// these hard stops absorb minor counting overshoots
+// (`describeSizeLimitViolations()` reports 50 and 160 when exceeded).
+const MAX_LINES = 50;
 const MAX_LINE_LENGTH = 160;
 const MAX_TOTAL_CHARACTERS = 2500;
 const MAX_LONG_LINES_REPORTED = 3;
@@ -52,6 +52,13 @@ const ISOLATED_WORLD_HINT = 'JavaScript run by this tool executes in an isolated
  * `'undefined'` without assigning a top-level `data` variable.
  */
 const MISSING_TOP_LEVEL_DATA_HINT = 'No top-level `data` variable was assigned. Assign a top-level `data` variable directly (use top-level `await` instead of `.then()` or an IIFE; do not rely on inner `return` statements, bare expressions, or `data` declared inside a block).';
+/**
+ * Matches the observation produced when `executeJsCode()` fails to resolve
+ * `contextNode` (for example after the selected DOM node detaches or the page
+ * re-renders) and `JavascriptExecutor#generateObservation()` prefixes `Error: `.
+ */
+const UNRESOLVED_REMOTE_OBJECT_ERROR = 'Error: Cannot execute JavaScript because remote object cannot be resolved';
+const UNRESOLVED_REMOTE_OBJECT_HINT = 'The execution context element ($0) is no longer attached to the page (for example after a re-render or navigation). Do not retry executeJavaScript; ask the user to select a current element in the Elements panel or start a new chat.';
 /**
  * Matches a column-zero top-level `data` declaration or assignment after common
  * leading indentation is stripped.
@@ -253,8 +260,14 @@ export class ExecuteJavaScriptTool {
         description: '',
         nullable: false,
         properties: {
-            // The `description` below purposefully states `max 120 characters per line`
-            // as a soft target, while `MAX_LINE_LENGTH` enforces 160 as the hard stop.
+            // The `description` below purposefully states `max 40 lines` and
+            // `max 120 characters per line` as soft targets, while `MAX_LINES` (50)
+            // and `MAX_LINE_LENGTH` (160) enforce the hard stops.
+            // The `$0` traversal rule stays scoped to a selected, connected element
+            // (`$0?.isConnected`) with a `document.querySelector()` fallback because
+            // non-DOM contexts bind `$0` to `document.body` (or `documentElement`) and
+            // a selected node can detach. The description also omits V2-only tool names
+            // (such as `setElementStyles`) because V1 does not declare them.
             code: {
                 type: 1 /* Host.AidaClient.ParametersTypes.STRING */,
                 description: `JavaScript code snippet to run on the inspected page. Make sure the code is formatted for readability.
@@ -262,7 +275,7 @@ export class ExecuteJavaScriptTool {
 # Instructions
 
 * To return data, define a top-level \`data\` variable and populate it with data you want to get. JSON-serializable objects and DOM \`Element\` objects (directly or inside objects/arrays) can be assigned to \`data\`. Serialized DOM \`Element\` objects are prefixed with \`(uid=<backendNodeId>)\` (for example \`(uid=15) <div id="card">...</div>\`, up to ${MAX_SERIALIZED_ELEMENT_UIDS} elements per call), whose numeric \`uid\` can be passed to tools accepting numeric element \`uid\`s. Serialized output must not exceed ${MAX_OBSERVATION_BYTE_LENGTH} bytes (return targeted properties or slices rather than full DOM subtrees).
-* $0 refers to the currently selected DOM node (or document body if none selected).
+* $0 refers to the currently selected DOM node (or document body if none selected). When inspecting a selected element or its parent, siblings, or descendants, traverse from \`$0\` (\`$0\`, \`$0.parentElement\`, \`$0.children\`, \`$0.closest(...)\`, \`$0.querySelector(...)\`) whenever \`$0?.isConnected\` is \`true\` (this also works inside Shadow DOM). Fall back to \`document.querySelector()\` with verified specific attributes or ancestors only when no element is selected, \`$0\` is \`undefined\` or detached (\`!$0.isConnected\`), or you need an unrelated element elsewhere on the page.
 * **CRITICAL** Top-level \`await\` works directly; never wrap code in an IIFE (such as \`(async () => { ... })()\`), rely on inner \`return\` statements, end with a bare expression, or declare \`data\` only inside an \`if\` block or function.
 * **CRITICAL** Do not call \`console\` methods (e.g., \`console.log\`, \`console.warn\`, \`console.error\`) by default when returning data via \`data\`.
 * **CRITICAL** Never assume a selector for the elements unless you verified your knowledge.
@@ -337,6 +350,9 @@ const data = {
             }
             if (result.result === 'undefined' && shouldHintMissingTopLevelData(params.code, Boolean(options?.approved))) {
                 return { ...result, result: `${result.result}\n${MISSING_TOP_LEVEL_DATA_HINT}` };
+            }
+            if (result.result === UNRESOLVED_REMOTE_OBJECT_ERROR) {
+                return { ...result, result: `${result.result}\n${UNRESOLVED_REMOTE_OBJECT_HINT}` };
             }
         }
         return result;

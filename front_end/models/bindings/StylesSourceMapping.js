@@ -76,7 +76,8 @@ export class StylesSourceMapping {
         if (header.isInline && !header.hasSourceURL && header.origin !== 'inspector') {
             return false;
         }
-        if (!header.resourceURL()) {
+        const url = header.resourceURL();
+        if (!url || Common.ParsedURL.schemeIs(url, 'snippet:')) {
             return false;
         }
         return true;

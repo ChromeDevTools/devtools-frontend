@@ -134,7 +134,7 @@ export class Universe {
         context.set(IssuesManager.DOMIssuesManager.DOMIssuesManager, domIssuesManager);
         const javaScriptMetadata = new JavaScriptMetadata.JavaScriptMetadata.JavaScriptMetadataImpl();
         context.set(JavaScriptMetadata.JavaScriptMetadata.JavaScriptMetadataImpl, javaScriptMetadata);
-        const liveMetrics = new LiveMetrics.LiveMetrics(targetManager, settings, deviceModeModel);
+        const liveMetrics = new LiveMetrics.LiveMetrics(targetManager, settings, deviceModeModel, cruxManager);
         context.set(LiveMetrics.LiveMetrics, liveMetrics);
         const userBadges = new Badges.UserBadges(settings, gdpClient, options.inspectorFrontendHost);
         context.set(Badges.UserBadges, userBadges);

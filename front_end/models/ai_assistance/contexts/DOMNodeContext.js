@@ -86,8 +86,17 @@ export class DOMNodeContext extends ConversationContext {
         }
         return;
     }
+    /**
+     * Formats the inspected element context for the model prompt.
+     *
+     * Prepends the `$0` / `executeJavaScript` traversal directive here rather than
+     * in `describe()` so internal tool names and model-only instructions stay out
+     * of user-facing context details.
+     */
     async getPromptDetails() {
         return `# Inspected element
+
+In \`executeJavaScript\`, this inspected element is bound to \`$0\` while connected (\`$0?.isConnected\`). Traverse from \`$0\` instead of passing the non-unique simple selector to \`document.querySelector()\`.
 
 ${await this.describe()}`;
     }
@@ -99,10 +108,18 @@ ${await this.describe()}`;
             },
         ];
     }
+    /**
+     * Builds a neutral summary of the node and its immediate DOM neighbors.
+     *
+     * Keeps output free of internal tool names (such as `executeJavaScript`) and
+     * `$0` prompt directives because this summary renders directly in user-facing
+     * UI. Labels `DOMNode#simpleSelector()` values as non-unique because they are
+     * local tag/id/class shorthands with no ancestor path, not unique CSS selectors.
+     */
     async describe() {
         const element = this.#node;
         let output = `* Element's uid is ${element.backendNodeId()}.
-* Its selector is \`${element.simpleSelector()}\``;
+* Simple selector (not unique): \`${element.simpleSelector()}\``;
         const childNodes = await element.getChildNodesPromise();
         if (childNodes) {
             const textChildNodes = childNodes.filter(childNode => childNode.nodeType() === 3 /* SDK.DOMModel.NodeType.TEXT_NODE */);
@@ -147,7 +164,7 @@ ${await this.describe()}`;
         const parentNode = element.parentNode;
         if (parentNode) {
             const parentChildrenNodes = await parentNode.getChildNodesPromise();
-            output += `\n* Its parent's selector is \`${parentNode.simpleSelector()}\` (uid=${parentNode.backendNodeId()})`;
+            output += `\n* Parent simple selector (not unique): \`${parentNode.simpleSelector()}\` (uid=${parentNode.backendNodeId()})`;
             const elementOrNodeElementNodeText = parentNode.nodeType() === 1 /* SDK.DOMModel.NodeType.ELEMENT_NODE */ ? 'an element' : 'a non element';
             output += `\n* Its parent is ${elementOrNodeElementNodeText} node`;
             if (parentNode.isShadowRoot()) {

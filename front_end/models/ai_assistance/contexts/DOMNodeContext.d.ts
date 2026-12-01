@@ -16,7 +16,22 @@ export declare class DOMNodeContext extends ConversationContext<SDK.DOMModel.DOM
     getItem(): SDK.DOMModel.DOMNode;
     getTitle(): string;
     getSuggestions(): Promise<ConversationSuggestions | undefined>;
+    /**
+     * Formats the inspected element context for the model prompt.
+     *
+     * Prepends the `$0` / `executeJavaScript` traversal directive here rather than
+     * in `describe()` so internal tool names and model-only instructions stay out
+     * of user-facing context details.
+     */
     getPromptDetails(): Promise<string | null>;
     getUserFacingDetails(): Promise<[ContextDetail, ...ContextDetail[]] | null>;
+    /**
+     * Builds a neutral summary of the node and its immediate DOM neighbors.
+     *
+     * Keeps output free of internal tool names (such as `executeJavaScript`) and
+     * `$0` prompt directives because this summary renders directly in user-facing
+     * UI. Labels `DOMNode#simpleSelector()` values as non-unique because they are
+     * local tag/id/class shorthands with no ancestor path, not unique CSS selectors.
+     */
     describe(): Promise<string>;
 }

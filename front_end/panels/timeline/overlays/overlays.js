@@ -224,6 +224,8 @@ var Overlays = class extends EventTarget {
    * created so we can manage its contents as overlays come and go.
    */
   #overlaysContainer;
+  #allOverlaysDisplayed = true;
+  #pendingUpdate = false;
   // Setting that specified if the annotations overlays need to be visible.
   // It is switched on/off from the annotations tab in the sidebar.
   #annotationsHiddenSetting;
@@ -236,7 +238,7 @@ var Overlays = class extends EventTarget {
   #queries;
   constructor(init) {
     super();
-    this.#overlaysContainer = init.container;
+    this.#overlaysContainer = init.container ?? null;
     this.#charts = init.charts;
     this.#queries = init.entryQueries;
     this.#entriesLinkInProgress = null;
@@ -251,6 +253,24 @@ var Overlays = class extends EventTarget {
       (event) => this.#updateMouseCoordinatesProgressEntriesLink.bind(this)(event, "network")
     );
   }
+  setContainer(container) {
+    if (this.#overlaysContainer === container) {
+      return;
+    }
+    this.#overlaysContainer = container;
+    container.style.display = this.#allOverlaysDisplayed ? "block" : "none";
+    let needsUpdate = this.#pendingUpdate;
+    this.#pendingUpdate = false;
+    for (const element of this.#overlaysToElements.values()) {
+      if (element) {
+        container.appendChild(element);
+        needsUpdate = true;
+      }
+    }
+    if (needsUpdate) {
+      this.#render(container);
+    }
+  }
   // Toggle display of the whole OverlaysContainer.
   // This function is used to hide all overlays when the Flamechart is in the 'reorder tracks' state.
   // If the tracks are being reordered, they are collapsed and we do not want to display
@@ -259,7 +279,10 @@ var Overlays = class extends EventTarget {
   // Do not change individual overlays visibility with 'setOverlayElementVisibility' since we do not
   // want to overwrite the overlays visibility state that was set before entering the reordering state.
   toggleAllOverlaysDisplayed(allOverlaysDisplayed) {
-    this.#overlaysContainer.style.display = allOverlaysDisplayed ? "block" : "none";
+    this.#allOverlaysDisplayed = allOverlaysDisplayed;
+    if (this.#overlaysContainer) {
+      this.#overlaysContainer.style.display = allOverlaysDisplayed ? "block" : "none";
+    }
   }
   // Mousemove event listener to get mouse coordinates and update them for the entries link that is being created.
   //
@@ -406,14 +429,14 @@ var Overlays = class extends EventTarget {
    */
   remove(overlay) {
     const htmlElement = this.#overlaysToElements.get(overlay);
-    if (htmlElement && this.#overlaysContainer) {
+    if (htmlElement) {
       if (overlay.type === "BOTTOM_INFO_BAR") {
         this.#detachBottomInfoBar(htmlElement);
         if (overlay.infobar instanceof UI.Infobar.Infobar) {
           overlay.infobar.detach();
         }
       }
-      this.#overlaysContainer.removeChild(htmlElement);
+      htmlElement.remove();
     }
     this.#overlaysToElements.delete(overlay);
     if (overlayIsSingleton(overlay)) {
@@ -453,6 +476,7 @@ var Overlays = class extends EventTarget {
     if (this.#overlaysContainer) {
       this.#overlaysContainer.innerHTML = "";
     }
+    this.#pendingUpdate = false;
     this.#overlaysToElements.clear();
     this.#singletonOverlays.clear();
     this.#dimensions.trace.visibleWindow = null;
@@ -465,12 +489,19 @@ var Overlays = class extends EventTarget {
    * rendered in the right place.
    */
   async update() {
+    if (!this.#overlaysContainer) {
+      this.#pendingUpdate = true;
+      return;
+    }
+    this.#render(this.#overlaysContainer);
+  }
+  #render(container) {
     const timeRangeOverlays = [];
     for (const [overlay, existingElement] of this.#overlaysToElements) {
       const element = existingElement || this.#createElementForNewOverlay(overlay);
       if (!existingElement) {
         this.#overlaysToElements.set(overlay, element);
-        this.#overlaysContainer.appendChild(element);
+        container.appendChild(element);
       }
       this.#updateOverlayBeforePositioning(overlay, element);
       this.#positionOverlay(overlay, element);

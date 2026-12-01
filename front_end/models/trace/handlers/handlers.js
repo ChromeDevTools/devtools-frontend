@@ -7628,18 +7628,12 @@ function data28() {
 // ../../front_end/models/trace/handlers/WarningsHandler.ts
 var warningsPerEvent = /* @__PURE__ */ new WeakMap();
 var eventsPerWarning = /* @__PURE__ */ new Map();
-var allEventsStack = [];
-var jsInvokeStack = [];
-var taskReflowEvents = [];
 var longTaskEvents = [];
 var FORCED_REFLOW_THRESHOLD = Helpers19.Timing.milliToMicro(Types30.Timing.Milli(30));
 var LONG_MAIN_THREAD_TASK_THRESHOLD = Helpers19.Timing.milliToMicro(Types30.Timing.Milli(50));
 function reset29() {
   warningsPerEvent = /* @__PURE__ */ new WeakMap();
   eventsPerWarning = /* @__PURE__ */ new Map();
-  allEventsStack = [];
-  jsInvokeStack = [];
-  taskReflowEvents = [];
   longTaskEvents = [];
 }
 function storeWarning(event, warning) {
@@ -7651,7 +7645,6 @@ function storeWarning(event, warning) {
   eventsPerWarning.set(warning, existingEvents);
 }
 function handleEvent29(event) {
-  processForcedReflowWarning(event);
   if (event.name === Types30.Events.Name.RUN_TASK) {
     const { duration } = Helpers19.Timing.eventTimingsMicroSeconds(event);
     if (duration > LONG_MAIN_THREAD_TASK_THRESHOLD) {
@@ -7667,43 +7660,48 @@ function handleEvent29(event) {
     return;
   }
 }
-function processForcedReflowWarning(event) {
-  accomodateEventInStack(event, allEventsStack);
-  accomodateEventInStack(
-    event,
-    jsInvokeStack,
-    /* pushEventToStack */
-    Types30.Events.isJSInvocationEvent(event)
-  );
-  if (jsInvokeStack.length) {
-    if (event.name === Types30.Events.Name.LAYOUT || event.name === Types30.Events.Name.RECALC_STYLE) {
-      taskReflowEvents.push(event);
-      return;
+function storeForcedReflowWarnings() {
+  const { processes: processes2, entryToNode: entryToNode4 } = data7();
+  for (const process of processes2.values()) {
+    for (const thread of process.threads.values()) {
+      const reflowsByTaskRoot = /* @__PURE__ */ new Map();
+      for (const entry of thread.entries) {
+        if (entry.name !== Types30.Events.Name.LAYOUT && entry.name !== Types30.Events.Name.RECALC_STYLE) {
+          continue;
+        }
+        const node = entryToNode4.get(entry);
+        if (!node) {
+          continue;
+        }
+        let hasJSAncestor = false;
+        let root = node;
+        let cursor = node.parent;
+        while (cursor) {
+          if (Types30.Events.isProfileCall(cursor.entry) || Types30.Events.isJSInvocationEvent(cursor.entry)) {
+            hasJSAncestor = true;
+          }
+          root = cursor;
+          cursor = cursor.parent;
+        }
+        if (!hasJSAncestor) {
+          continue;
+        }
+        Platform16.MapUtilities.getWithDefault(reflowsByTaskRoot, root, () => []).push(entry);
+      }
+      for (const reflowEvents of reflowsByTaskRoot.values()) {
+        const totalTime = reflowEvents.reduce((time, event) => time + (event.dur || 0), 0);
+        if (totalTime >= FORCED_REFLOW_THRESHOLD) {
+          reflowEvents.forEach((reflowEvent) => storeWarning(reflowEvent, "FORCED_REFLOW"));
+        }
+      }
     }
   }
-  if (allEventsStack.length === 1) {
-    const totalTime = taskReflowEvents.reduce((time, event2) => time + (event2.dur || 0), 0);
-    if (totalTime >= FORCED_REFLOW_THRESHOLD) {
-      taskReflowEvents.forEach((reflowEvent) => storeWarning(reflowEvent, "FORCED_REFLOW"));
-    }
-    taskReflowEvents.length = 0;
-  }
-}
-function accomodateEventInStack(event, stack, pushEventToStack = true) {
-  let nextItem = stack.at(-1);
-  while (nextItem && event.ts > nextItem.ts + (nextItem.dur || 0)) {
-    stack.pop();
-    nextItem = stack.at(-1);
-  }
-  if (!pushEventToStack) {
-    return;
-  }
-  stack.push(event);
 }
 function deps16() {
-  return ["UserInteractions", "Workers"];
+  return ["Renderer", "UserInteractions", "Workers"];
 }
 async function finalize29() {
+  storeForcedReflowWarnings();
   const longInteractions = data27().interactionsOverThreshold;
   for (const interaction of longInteractions) {
     storeWarning(interaction, "LONG_INTERACTION");

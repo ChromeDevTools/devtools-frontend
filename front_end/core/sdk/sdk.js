@@ -15826,6 +15826,7 @@ __export(SecurityOrigin_exports, {
 import * as Common3 from "../common/common.js";
 var OPAQUE_EXACT_MATCHES = /* @__PURE__ */ new Set([
   "",
+  "://",
   "null",
   "undefined",
   "data:",
@@ -35994,7 +35995,8 @@ var NetworkDispatcher = class {
     networkRequest.mixedContentType = request.mixedContentType || Security.MixedContentType.None;
     networkRequest.setReferrerPolicy(request.referrerPolicy);
     networkRequest.setIsSameSite(request.isSameSite || false);
-    networkRequest.setIsAdRelated(request.isAdRelated || false);
+    networkRequest.setIsAdRelated(request.isAdRelated || Boolean(request.adProvenance));
+    networkRequest.setAdProvenance(request.adProvenance);
     networkRequest.setIsLinkPreload(request.isLinkPreload || false);
   }
   updateNetworkRequestWithResponse(networkRequest, response) {
@@ -38853,6 +38855,7 @@ var NetworkRequest = class _NetworkRequest extends Common31.ObjectWrapper.Object
   directSocketInfo;
   #directSocketChunks = [];
   #isAdRelated;
+  #adProvenance;
   #isLinkPreload;
   #appliedNetworkConditionsId;
   #console;
@@ -40179,6 +40182,12 @@ var NetworkRequest = class _NetworkRequest extends Common31.ObjectWrapper.Object
   }
   isAdRelated() {
     return this.#isAdRelated;
+  }
+  setAdProvenance(adProvenance) {
+    this.#adProvenance = adProvenance;
+  }
+  adProvenance() {
+    return this.#adProvenance;
   }
   setIsLinkPreload(isLinkPreload) {
     this.#isLinkPreload = isLinkPreload;

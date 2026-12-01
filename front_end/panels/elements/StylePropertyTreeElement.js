@@ -1473,14 +1473,10 @@ export class GridTemplateRenderer extends GridTemplateRendererBase {
             return Renderer.render(ASTUtils.siblings(ASTUtils.declValue(match.node)), context);
         }
         const indent = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get();
-        return html `
-      ${match.lines.map(line => {
+        return html `${match.lines.map(line => {
             const lines = Renderer.render(line, context);
-            return html `
-        <span class='styles-clipboard-only'>${indent.repeat(2)}</span>
-        ${lines}`;
-        })}
-    `;
+            return html `<br><span class="styles-clipboard-only">${indent.repeat(2)}</span>${lines}`;
+        })}`;
     }
 }
 export const SHORTHANDS_FOR_PERCENTAGES = new Set([
@@ -2458,8 +2454,7 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement {
             }
             this.listItemElement.classList.toggle('inactive', !this.property.activeInStyle());
             this.listItemElement.appendChild(this.nameElement);
-            const lineBreakValue = this.valueElement.firstElementChild?.tagName === 'BR';
-            this.listItemElement.createChild('span', 'styles-name-value-separator').textContent = lineBreakValue ? ':' : ': ';
+            this.listItemElement.createChild('span', 'styles-name-value-separator').textContent = ': ';
             this.listItemElement.appendChild(this.valueElement);
             this.listItemElement.createChild('span', 'styles-semicolon').textContent = ';';
             this.#stylesContainer.trackForLazyRendering(this.listItemElement, () => {
@@ -2549,6 +2544,14 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement {
             UI.Widget.Widget.get(existingDocWidget)?.detach(/* overrideHideOnDetach= */ true);
         }
         this.listItemElement.removeChildren();
+        // Detach the previous value widget synchronously (after disconnecting `valueElement` so `decrementWidgetCounter`
+        // does not under-count live ancestors) so its pending update is canceled before the new widget renders (otherwise
+        // it could still mutate shared state like `tooltipIdFactory` if an animation frame fires before the disconnect
+        // timer). Obsolete once `#updateTitle` renders declaratively and reuses the widget across updates.
+        const existingValueWidget = this.valueElement?.firstElementChild;
+        if (existingValueWidget) {
+            UI.Widget.Widget.get(existingValueWidget)?.detach(/* overrideHideOnDetach= */ true);
+        }
         const matchedResult = this.property.parseValue(this.matchedStyles(), this.computedStyles);
         this.#edits = matchedResult ? new ValueUpdateTracking(matchedResult.ast) : undefined;
         this.valueElement =
@@ -2615,7 +2618,8 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement {
             this.listItemElement.appendChild(tooltip);
         }
         if (this.valueElement) {
-            const lineBreakValue = this.valueElement.firstElementChild?.tagName === 'BR';
+            const rootMatch = matchedResult?.getMatch(matchedResult.ast.tree);
+            const lineBreakValue = rootMatch instanceof SDK.CSSPropertyParserMatchers.GridTemplateMatch && rootMatch.lines.length > 1;
             const separator = lineBreakValue ? ':' : ': ';
             this.listItemElement.createChild('span', 'styles-name-value-separator').textContent = separator;
             if (this.expandElement) {

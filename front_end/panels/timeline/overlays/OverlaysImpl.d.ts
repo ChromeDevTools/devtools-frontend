@@ -147,14 +147,15 @@ export declare class OverlaysUpdated extends Event {
 export declare class Overlays extends EventTarget {
     #private;
     constructor(init: {
-        container: HTMLElement;
         flameChartsContainers: {
             main: HTMLElement;
             network: HTMLElement;
         };
         charts: TimelineCharts;
         entryQueries: OverlayEntryQueries;
+        container?: HTMLElement;
     });
+    setContainer(container: HTMLElement): void;
     toggleAllOverlaysDisplayed(allOverlaysDisplayed: boolean): void;
     /**
      * Add a new overlay to the view.

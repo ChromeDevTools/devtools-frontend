@@ -7666,6 +7666,10 @@ var chatView_css_default = `/*
   background-color: var(--sys-color-cdt-base-container);
 }
 
+img {
+  -webkit-user-drag: none;
+}
+
 .chat-ui {
   width: 100%;
   height: 100%;

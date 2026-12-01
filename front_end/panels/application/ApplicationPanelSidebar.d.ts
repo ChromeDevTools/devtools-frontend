@@ -20,9 +20,8 @@ import { type SubAppEntry } from './SubAppsView.js';
 import { TrustTokensTreeElement } from './TrustTokensTreeElement.js';
 import { WebMCPTreeElement } from './WebMCPTreeElement.js';
 export declare class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.TargetManager.Observer {
+    #private;
     panel: ResourcesPanel;
-    private readonly sidebarTree;
-    private readonly applicationTreeElement;
     serviceWorkersTreeElement: ServiceWorkersTreeElement;
     localStorageListTreeElement: ExpandableApplicationPanelTreeElement;
     sessionStorageListTreeElement: ExpandableApplicationPanelTreeElement;
@@ -58,10 +57,12 @@ export declare class ApplicationPanelSidebar extends UI.Widget.VBox implements S
     private target?;
     private previousHoveredElement?;
     constructor(panel: ResourcesPanel);
-    private addSidebarSection;
+    private get sidebarTree();
+    private get applicationTreeElement();
+    wasShown(): void;
+    performUpdate(): void;
     targetAdded(target: SDK.Target.Target): void;
     targetRemoved(target: SDK.Target.Target): void;
-    focus(): void;
     private initialize;
     private domStorageModelAdded;
     private domStorageModelRemoved;
@@ -87,13 +88,11 @@ export declare class ApplicationPanelSidebar extends UI.Widget.VBox implements S
     private extensionStorageRemoved;
     private removeExtensionStorage;
     showResource(resource: SDK.Resource.Resource, line?: number, column?: number): Promise<void>;
-    showFrame(frame: SDK.ResourceTreeModel.ResourceTreeFrame): void;
+    showFrame(frame: SDK.ResourceTreeModel.ResourceTreeFrame): Promise<void>;
     showPreloadingRuleSetView(revealInfo: PreloadingHelper.PreloadingForward.RuleSetView): void;
     showPreloadingAttemptViewWithFilter(filter: PreloadingHelper.PreloadingForward.AttemptViewWithFilter): void;
     showStorageBucket(bucketInfo: Protocol.Storage.StorageBucketInfo): void;
     showStorage(): void;
-    private onmousemove;
-    private onmouseleave;
 }
 export declare class BackgroundServiceTreeElement extends ApplicationPanelTreeElement {
     #private;
@@ -114,10 +113,12 @@ export declare class ServiceWorkersTreeElement extends ApplicationPanelTreeEleme
     onselect(selectedByUser?: boolean): boolean;
 }
 export declare class AppManifestTreeElement extends ApplicationPanelTreeElement {
+    #private;
     private view;
     constructor(storagePanel: ResourcesPanel);
     get itemURL(): Platform.DevToolsPath.UrlString;
     onselect(selectedByUser?: boolean): boolean;
+    selectWithoutTriggeringOnSelect(): void;
     generateChildren(): void;
     onInvoke(): void;
 }
@@ -249,11 +250,13 @@ export declare class CookieTreeElement extends ApplicationPanelTreeElement {
     onselect(selectedByUser?: boolean): boolean;
 }
 export declare class ResourcesSection implements SDK.TargetManager.Observer {
+    #private;
     panel: ResourcesPanel;
-    private readonly treeElement;
     private treeElementForFrameId;
     private treeElementForTargetId;
-    constructor(storagePanel: ResourcesPanel, treeElement: UI.TreeOutline.TreeElement);
+    constructor(storagePanel: ResourcesPanel, treeElementOrOnFramesChanged?: UI.TreeOutline.TreeElement | (() => void), getSectionTreeElement?: () => UI.TreeOutline.TreeElement | undefined);
+    get treeElement(): UI.TreeOutline.TreeElement | undefined;
+    topLevelFrameTreeElements(): readonly FrameTreeElement[];
     private initialize;
     targetAdded(target: SDK.Target.Target): void;
     private workerAdded;

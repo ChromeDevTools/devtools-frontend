@@ -381,6 +381,7 @@ function getWithDefault(map, key, defaultValueFactory) {
 var MimeType_exports = {};
 __export(MimeType_exports, {
   MimeType: () => MimeType,
+  isRasterImageType: () => isRasterImageType,
   isTextType: () => isTextType,
   parseContentType: () => parseContentType
 });
@@ -416,6 +417,25 @@ var ADDITIONAL_TEXT_MIME_TYPES = /* @__PURE__ */ new Set([
 ]);
 function isTextType(mimeType) {
   return mimeType.startsWith("text/") || mimeType.startsWith("multipart/") || mimeType.includes("json") || mimeType.endsWith("+xml") || ADDITIONAL_TEXT_MIME_TYPES.has(mimeType);
+}
+var RASTER_IMAGE_MIME_TYPES = /* @__PURE__ */ new Set([
+  "image/apng",
+  "image/avif",
+  "image/bmp",
+  "image/gif",
+  "image/ico",
+  "image/jpeg",
+  "image/jpg",
+  "image/jxl",
+  "image/pjpeg",
+  "image/png",
+  "image/vnd.microsoft.icon",
+  "image/webp",
+  "image/x-icon",
+  "image/x-png"
+]);
+function isRasterImageType(mimeType) {
+  return RASTER_IMAGE_MIME_TYPES.has(mimeType);
 }
 function parseContentType(contentType) {
   if (contentType === "*/*") {

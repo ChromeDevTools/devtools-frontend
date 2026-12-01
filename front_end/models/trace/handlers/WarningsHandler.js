@@ -4,24 +4,11 @@
 import * as Platform from '../../../core/platform/platform.js';
 import * as Helpers from '../helpers/helpers.js';
 import * as Types from '../types/types.js';
+import { data as rendererData } from './RendererHandler.js';
 import { data as userInteractionsHandlerData } from './UserInteractionsHandler.js';
 import { data as workersData } from './WorkersHandler.js';
 let warningsPerEvent = new WeakMap();
 let eventsPerWarning = new Map();
-/**
- * Tracks the stack formed by nested trace events up to a given point
- */
-let allEventsStack = [];
-/**
- * Tracks the stack formed by JS invocation trace events up to a given point.
- * F.e. FunctionCall, EvaluateScript, V8Execute.
- * Not to be confused with ProfileCalls.
- */
-let jsInvokeStack = [];
-/**
- * Tracks reflow events in a task.
- */
-let taskReflowEvents = [];
 /**
  * Tracks events containing long running tasks. These are compared later against the worker thread pool to filter out long tasks from worker threads.
  */
@@ -31,9 +18,6 @@ export const LONG_MAIN_THREAD_TASK_THRESHOLD = Helpers.Timing.milliToMicro(Types
 export function reset() {
     warningsPerEvent = new WeakMap();
     eventsPerWarning = new Map();
-    allEventsStack = [];
-    jsInvokeStack = [];
-    taskReflowEvents = [];
     longTaskEvents = [];
 }
 function storeWarning(event, warning) {
@@ -45,7 +29,6 @@ function storeWarning(event, warning) {
     eventsPerWarning.set(warning, existingEvents);
 }
 export function handleEvent(event) {
-    processForcedReflowWarning(event);
     if (event.name === Types.Events.Name.RUN_TASK) {
         const { duration } = Helpers.Timing.eventTimingsMicroSeconds(event);
         if (duration > LONG_MAIN_THREAD_TASK_THRESHOLD) {
@@ -63,53 +46,54 @@ export function handleEvent(event) {
 }
 /**
  * Reflows* are added a warning to if:
- * 1. They are forced/sync, meaning they are invoked by JS and finish
- *    during the Script execution.
- * 2. Their duration exceeds a threshold.
+ * 1. They are forced/sync, meaning they have a same-thread JS execution
+ *    ancestor in the Renderer event tree.
+ * 2. Their combined duration within an enclosing top-level task meets or
+ *    exceeds `FORCED_REFLOW_THRESHOLD`.
  * - *Reflow: The style recalculation and layout steps in a render task.
  */
-function processForcedReflowWarning(event) {
-    // Update the event and the JS invocation stacks.
-    accomodateEventInStack(event, allEventsStack);
-    accomodateEventInStack(event, jsInvokeStack, /* pushEventToStack */ Types.Events.isJSInvocationEvent(event));
-    if (jsInvokeStack.length) {
-        // Current event falls inside a JS call.
-        if (event.name === Types.Events.Name.LAYOUT || event.name === Types.Events.Name.RECALC_STYLE) {
-            // A forced reflow happened. However we need to check if
-            // the threshold is surpassed to add a warning. Accumulate the
-            // event to check for this after the current Task is over.
-            taskReflowEvents.push(event);
-            return;
+function storeForcedReflowWarnings() {
+    const { processes, entryToNode } = rendererData();
+    for (const process of processes.values()) {
+        for (const thread of process.threads.values()) {
+            const reflowsByTaskRoot = new Map();
+            for (const entry of thread.entries) {
+                if (entry.name !== Types.Events.Name.LAYOUT && entry.name !== Types.Events.Name.RECALC_STYLE) {
+                    continue;
+                }
+                const node = entryToNode.get(entry);
+                if (!node) {
+                    continue;
+                }
+                let hasJSAncestor = false;
+                let root = node;
+                let cursor = node.parent;
+                while (cursor) {
+                    if (Types.Events.isProfileCall(cursor.entry) || Types.Events.isJSInvocationEvent(cursor.entry)) {
+                        hasJSAncestor = true;
+                    }
+                    root = cursor;
+                    cursor = cursor.parent;
+                }
+                if (!hasJSAncestor) {
+                    continue;
+                }
+                Platform.MapUtilities.getWithDefault(reflowsByTaskRoot, root, () => []).push(entry);
+            }
+            for (const reflowEvents of reflowsByTaskRoot.values()) {
+                const totalTime = reflowEvents.reduce((time, event) => time + (event.dur || 0), 0);
+                if (totalTime >= FORCED_REFLOW_THRESHOLD) {
+                    reflowEvents.forEach(reflowEvent => storeWarning(reflowEvent, 'FORCED_REFLOW'));
+                }
+            }
         }
     }
-    if (allEventsStack.length === 1) {
-        // We hit a new task. Check if the forced reflows in the previous
-        // task exceeded the threshold and add a warning if so.
-        const totalTime = taskReflowEvents.reduce((time, event) => time + (event.dur || 0), 0);
-        if (totalTime >= FORCED_REFLOW_THRESHOLD) {
-            taskReflowEvents.forEach(reflowEvent => storeWarning(reflowEvent, 'FORCED_REFLOW'));
-        }
-        taskReflowEvents.length = 0;
-    }
-}
-/**
- * Updates a given trace event stack given a new event.
- */
-function accomodateEventInStack(event, stack, pushEventToStack = true) {
-    let nextItem = stack.at(-1);
-    while (nextItem && event.ts > nextItem.ts + (nextItem.dur || 0)) {
-        stack.pop();
-        nextItem = stack.at(-1);
-    }
-    if (!pushEventToStack) {
-        return;
-    }
-    stack.push(event);
 }
 export function deps() {
-    return ['UserInteractions', 'Workers'];
+    return ['Renderer', 'UserInteractions', 'Workers'];
 }
 export async function finalize() {
+    storeForcedReflowWarnings();
     // These events do exist on the UserInteractionsHandler, but we also put
     // them into the WarningsHandler so that the warnings handler can be the
     // source of truth and the way to look up all warnings for a given event.

@@ -19,9 +19,12 @@ export interface ViewInput {
 }
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
+export declare function hasPaintProfilerDataForEvent(parsedTrace: Trace.TraceModel.ParsedTrace | undefined, event: Trace.Types.Events.Event): boolean;
 export declare class TimelinePaintProfilerView extends UI.Widget.VBox {
     #private;
     constructor(element?: HTMLElement, parsedTrace?: Trace.TraceModel.ParsedTrace, view?: View);
+    set parsedTrace(parsedTrace: Trace.TraceModel.ParsedTrace);
+    reset(): void;
     wasShown(): void;
     setSnapshot(snapshot: SDK.PaintProfiler.PaintProfilerSnapshot): void;
     setEvent(paintProfilerModel: SDK.PaintProfiler.PaintProfilerModel, event: Trace.Types.Events.Event): boolean;

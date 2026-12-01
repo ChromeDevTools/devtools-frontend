@@ -101,7 +101,9 @@ export class Automapping {
             if (!FileSystemWorkspaceBinding.fileSystemSupportsAutomapping(project)) {
                 return;
             }
-            this.#filesIndex.addPath(uiSourceCode.url());
+            if (!Common.ParsedURL.schemeIs(uiSourceCode.url(), 'snippet:')) {
+                this.#filesIndex.addPath(uiSourceCode.url());
+            }
             this.#fileSystemUISourceCodes.add(uiSourceCode);
             this.#scheduleSweep();
         }
@@ -111,7 +113,9 @@ export class Automapping {
     }
     #onUISourceCodeRemoved(uiSourceCode) {
         if (uiSourceCode.project().type() === Workspace.Workspace.projectTypes.FileSystem) {
-            this.#filesIndex.removePath(uiSourceCode.url());
+            if (!Common.ParsedURL.schemeIs(uiSourceCode.url(), 'snippet:')) {
+                this.#filesIndex.removePath(uiSourceCode.url());
+            }
             this.#fileSystemUISourceCodes.delete(uiSourceCode.url());
             const status = this.#sourceCodeToAutoMappingStatusMap.get(uiSourceCode);
             if (status) {
@@ -127,13 +131,17 @@ export class Automapping {
         if (uiSourceCode.project().type() !== Workspace.Workspace.projectTypes.FileSystem) {
             return;
         }
-        this.#filesIndex.removePath(oldURL);
+        if (!Common.ParsedURL.schemeIs(oldURL, 'snippet:')) {
+            this.#filesIndex.removePath(oldURL);
+        }
         this.#fileSystemUISourceCodes.delete(oldURL);
         const status = this.#sourceCodeToAutoMappingStatusMap.get(uiSourceCode);
         if (status) {
             this.#clearNetworkStatus(status.network);
         }
-        this.#filesIndex.addPath(uiSourceCode.url());
+        if (!Common.ParsedURL.schemeIs(uiSourceCode.url(), 'snippet:')) {
+            this.#filesIndex.addPath(uiSourceCode.url());
+        }
         this.#fileSystemUISourceCodes.add(uiSourceCode);
         this.#scheduleSweep();
     }
@@ -294,10 +302,20 @@ export class Automapping {
     }
     async #createBinding(networkSourceCode) {
         const url = networkSourceCode.url();
-        if (Common.ParsedURL.schemeIs(url, 'file:') || Common.ParsedURL.schemeIs(url, 'snippet:')) {
+        if (Common.ParsedURL.schemeIs(url, 'snippet:')) {
+            // Only Script UISourceCodes (excluding stylesheets, source-map scripts, etc.) may bind to a DevTools Snippet.
+            if (networkSourceCode.contentType() !== Common.ResourceType.resourceTypes.Script) {
+                return null;
+            }
             const fileSourceCode = this.#fileSystemUISourceCodes.get(url);
-            const status = fileSourceCode ? new AutomappingStatus(networkSourceCode, fileSourceCode, false) : null;
-            return status;
+            if (!fileSourceCode || fileSourceCode.contentType() !== Common.ResourceType.resourceTypes.Script) {
+                return null;
+            }
+            return new AutomappingStatus(networkSourceCode, fileSourceCode, false);
+        }
+        if (Common.ParsedURL.schemeIs(url, 'file:')) {
+            const fileSourceCode = this.#fileSystemUISourceCodes.get(url);
+            return fileSourceCode ? new AutomappingStatus(networkSourceCode, fileSourceCode, false) : null;
         }
         let networkPath = Common.ParsedURL.ParsedURL.extractPath(url);
         if (networkPath === null) {

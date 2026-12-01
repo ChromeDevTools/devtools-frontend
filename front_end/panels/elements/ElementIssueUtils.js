@@ -72,6 +72,21 @@ const UIStrings = {
      * @description Tooltip text shown in the Elements panel when an interactive element is inside a summary element.
      */
     interactiveContentSummaryDescendant: 'Interactive element inside of a <summary> element',
+    /**
+     * @description Tooltip text shown in the Elements panel when an <a> element is inside of a
+     * <menubar> or <menulist> element.
+     */
+    anchorMenuDescendant: '<a> element inside of a <menubar> or <menulist> element',
+    /**
+     * @description Tooltip text shown in the Elements panel when an interactive element is inside
+     * of a <menubar> or <menulist> element.
+     */
+    interactiveContentMenuDescendant: 'Interactive element inside of a <menubar> or <menulist> element',
+    /**
+     * @description Tooltip text shown in the Elements panel when text is outside of a menu item or
+     * <legend> element inside of a <menubar> or <menulist> element.
+     */
+    textMenuDescendant: 'Text outside of a menu item or <legend> element inside of a <menubar> or <menulist> element',
 };
 const str_ = i18n.i18n.registerUIStrings('panels/elements/ElementIssueUtils.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -147,6 +162,12 @@ function getTooltipFromElementAccessibilityIssue(reason) {
             return i18nString(UIStrings.interactiveContentLegendChild);
         case "InteractiveContentSummaryDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant */:
             return i18nString(UIStrings.interactiveContentSummaryDescendant);
+        case "AnchorMenuDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.AnchorMenuDescendant */:
+            return i18nString(UIStrings.anchorMenuDescendant);
+        case "InteractiveContentMenuDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentMenuDescendant */:
+            return i18nString(UIStrings.interactiveContentMenuDescendant);
+        case "TextMenuDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.TextMenuDescendant */:
+            return i18nString(UIStrings.textMenuDescendant);
         default:
             return '';
     }

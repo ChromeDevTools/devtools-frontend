@@ -207,7 +207,7 @@ export class ResourceRevealer {
 export class FrameDetailsRevealer {
     async reveal(frame) {
         const sidebar = await ResourcesPanel.showAndGetSidebar();
-        sidebar.showFrame(frame);
+        await sidebar.showFrame(frame);
     }
 }
 export class RuleSetViewRevealer {

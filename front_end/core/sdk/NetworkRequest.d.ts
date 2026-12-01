@@ -325,6 +325,8 @@ export declare class NetworkRequest extends Common.ObjectWrapper.ObjectWrapper<E
     isSameSite(): boolean | null;
     setIsAdRelated(isAdRelated: boolean): void;
     isAdRelated(): boolean;
+    setAdProvenance(adProvenance: Protocol.Network.AdProvenance | undefined): void;
+    adProvenance(): Protocol.Network.AdProvenance | undefined;
     setIsLinkPreload(isLinkPreload: boolean): void;
     isLinkPreload(): boolean;
     getAssociatedData(key: string): object | null;

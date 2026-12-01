@@ -37,7 +37,7 @@ var imagePreview_css_default = `/*
   background-image: var(--image-file-checker);
   user-select: text;
   vertical-align: top;
-  -webkit-user-drag: auto;
+  -webkit-user-drag: none;
 }
 
 .image-container {

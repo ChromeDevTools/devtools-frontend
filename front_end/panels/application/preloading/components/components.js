@@ -5462,13 +5462,18 @@ var UsedPreloadingView = class extends UI7.Widget.VBox {
   #isPrerenderAttempt(attempt) {
     return this.#isPrerenderLike(attempt.action);
   }
+  #selectAttempt(attempts) {
+    return attempts.findLast((attempt) => attempt.status === SDK7.PreloadingModel.PreloadingStatus.SUCCESS) ?? attempts.findLast((attempt) => attempt.status === SDK7.PreloadingModel.PreloadingStatus.FAILURE) ?? attempts.at(-1);
+  }
   #getSpeculativeLoadingStatusForThisPageData() {
     const pageURL = Common4.ParsedURL.ParsedURL.urlWithoutHash(this.#data.pageURL);
     const forThisPage = this.#data.previousAttempts.filter(
       (attempt) => Common4.ParsedURL.ParsedURL.urlWithoutHash(attempt.key.url) === pageURL
     );
-    const prefetch = forThisPage.findLast((attempt) => attempt.key.action === Preload.SpeculationAction.Prefetch);
-    const prerenderLike = forThisPage.findLast((attempt) => this.#isPrerenderLike(attempt.action));
+    const prefetch = this.#selectAttempt(
+      forThisPage.filter((attempt) => attempt.key.action === Preload.SpeculationAction.Prefetch)
+    );
+    const prerenderLike = this.#selectAttempt(forThisPage.filter((attempt) => this.#isPrerenderLike(attempt.action)));
     let kind = "NoPreloads" /* NO_PRELOADS */;
     if (prerenderLike?.status === SDK7.PreloadingModel.PreloadingStatus.FAILURE && prefetch?.status === SDK7.PreloadingModel.PreloadingStatus.SUCCESS) {
       kind = "DowngradedPrerenderToPrefetchAndUsed" /* DOWNGRADED_PRERENDER_TO_PREFETCH_AND_USED */;

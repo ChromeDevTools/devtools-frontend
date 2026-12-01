@@ -163,6 +163,7 @@ export declare class TimelineTreeView extends TimelineTreeViewBase implements UI
     onGridNodeOpened(): void;
     private onContextMenu;
     gridNodeForEvent(event: Trace.Types.Events.Event, parentNode?: DataGrid.DataGrid.DataGridNode<GridNode>): GridNode | null;
+    protected dataGridNodeForEvent(event: Trace.Types.Events.Event): GridNode | null;
     dataGridElementForEvent(event: Trace.Types.Events.Event | null): HTMLElement | null;
     dataGridNodeForTreeNode(treeNode: Trace.Extras.TraceTree.Node): GridNode | null;
     /** Hook for unaggregated views to index grid nodes by their event. */

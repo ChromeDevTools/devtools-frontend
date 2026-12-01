@@ -9,9 +9,18 @@ export default `/*
  * found in the LICENSE file.
  */
 
-.navigator-toolbar {
+::slotted(.navigator-toolbar) {
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   padding-left: var(--sys-size-5);
+}
+
+::slotted(.automatic-file-system-nudge) {
+  flex-shrink: 0;
+  font-style: italic;
+  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  padding: var(--sys-size-3);
+  text-align: center;
+  color: var(--sys-color-on-surface-subtle);
 }
 
 /*# sourceURL=${import.meta.resolve('./navigatorView.css')} */`;

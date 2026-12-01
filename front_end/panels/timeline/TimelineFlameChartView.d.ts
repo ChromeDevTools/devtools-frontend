@@ -6,7 +6,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import type * as TimelineComponents from './components/components.js';
 import { type CountersModel } from './CountersGraph.js';
 import * as Overlays from './overlays/overlays.js';
-import { type Tab, type TimelineDetailsModel } from './TimelineDetailsView.js';
+import { type Tab, type TimelineDetailsModel, TimelineDetailsPane } from './TimelineDetailsView.js';
 import { TimelineFlameChartDataProvider } from './TimelineFlameChartDataProvider.js';
 import { TimelineFlameChartNetworkDataProvider } from './TimelineFlameChartNetworkDataProvider.js';
 import type { TimelineModeViewDelegate } from './TimelinePanel.js';
@@ -24,8 +24,6 @@ type TreeRowEvent = TimelineTreeView.EventTypes[TimelineTreeView.Events.TREE_ROW
 export interface ViewInput {
     mainFlameChart: PerfUI.FlameChart.FlameChart;
     networkFlameChart: PerfUI.FlameChart.FlameChart;
-    overlaysContainer: HTMLElement;
-    tooltipElement: HTMLElement;
     delegate: TimelineModeViewDelegate;
     countersModel: CountersModel;
     detailsModel: TimelineDetailsModel;
@@ -48,6 +46,7 @@ export interface ViewOutput {
     selectDetailsTab?: (tabName: Tab, node: Trace.Extras.TraceTree.Node | null) => void;
     revealEventInTreeView?: (event: Trace.Types.Events.Event | null) => void;
     setNetworkSidebarSize?: (size: number) => boolean;
+    mountOverlays?: (overlays: Overlays.Overlays.Overlays) => void;
 }
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
@@ -57,7 +56,11 @@ export declare class TimelineFlameChartView extends TimelineFlameChartViewBase i
     private mainDataProvider;
     private readonly mainFlameChart;
     private readonly networkFlameChart;
-    private get detailsView();
+    /**
+     * Accessed in Chromium web_tests.
+     * @internal
+     */
+    get detailsView(): TimelineDetailsPane | undefined;
     constructor(delegate: TimelineModeViewDelegate, commentManager: CommentManager.CommentManager.CommentManager, view?: View);
     containingElement(): HTMLElement;
     dimThirdPartiesIfRequired(): void;
@@ -116,7 +119,7 @@ export declare class TimelineFlameChartView extends TimelineFlameChartViewBase i
     willHide(): void;
     onDetach(): void;
     wasShown(): void;
-    performUpdate(): void;
+    performUpdate(): Promise<void>;
     updateCountersGraphToggle(showMemoryGraph: boolean): void;
     zoomEvent(event: Trace.Types.Events.Event): void;
     revealEvent(event: Trace.Types.Events.Event): void;

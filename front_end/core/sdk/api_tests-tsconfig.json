@@ -17,7 +17,8 @@
       "ES2024.Promise",
       "ESNext.Iterator",
       "ESNext.Collection",
-      "ESNext.Array"
+      "ESNext.Array",
+      "ESNext.Disposable"
     ],
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -47,6 +48,7 @@
   },
   "files": [
     "../../../../../../front_end/core/sdk/CSSModel.test.api.ts",
+    "../../../../../../front_end/core/sdk/ConsoleModel.test.api.ts",
     "../../../../../../front_end/core/sdk/DOMModel.test.api.ts",
     "../../../../../../front_end/core/sdk/DebuggerModel.test.api.ts",
     "../../../../../../front_end/core/sdk/HeapProfilerModel.test.api.ts",
@@ -68,6 +70,9 @@
     },
     {
       "path": "../../generated/generated-tsconfig.ref.json"
+    },
+    {
+      "path": "../../models/bindings/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../testing/testing-tsconfig.ref.json"

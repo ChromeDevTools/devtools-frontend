@@ -3782,6 +3782,20 @@ var FlameChart = class extends FlameChartBase {
   setEditModeForTest(editMode) {
     this.#inTrackConfigEditMode = editMode;
   }
+  set tooltipElement(element) {
+    if (this.popoverElement === element) {
+      return;
+    }
+    this.#renderPopover(nothing);
+    if (this.popoverElement.parentElement === this.viewportElement) {
+      this.popoverElement.remove();
+    }
+    this.popoverElement = element;
+    this.lastPopoverState = { entryIndex: -1, groupIndex: -1, hiddenEntriesPopover: false };
+    if (this.#searchResultEntryIndex !== null) {
+      this.showPopoverForSearchResult(this.#searchResultEntryIndex);
+    }
+  }
   getPopoverElementForTest() {
     return this.popoverElement;
   }

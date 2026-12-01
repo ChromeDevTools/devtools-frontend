@@ -10,6 +10,7 @@ import * as Trace from '../../models/trace/trace.js';
 import type * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as TimelineComponents from './components/components.js';
+import { type IsolateOption } from './IsolateSelector.js';
 import { type Client } from './TimelineController.js';
 import { TimelineFlameChartView } from './TimelineFlameChartView.js';
 import { type TimelineSelection } from './TimelineSelection.js';
@@ -21,6 +22,12 @@ export interface SettingsToggleViewInput {
     checked: boolean;
     title: string;
     onToggle: () => void;
+}
+export interface IsolateSelectorViewInput {
+    title: string;
+    options: IsolateOption[];
+    selectedId: string | null;
+    disabled: boolean;
 }
 export interface RightToolbarViewInput {
     isNode: boolean;

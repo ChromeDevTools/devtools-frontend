@@ -2885,6 +2885,7 @@ import * as AiAssistance2 from "../../models/ai_assistance/ai_assistance.js";
 import { createIcon as createIcon10 } from "../../ui/kit/kit.js";
 import * as SourceFrame6 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI32 from "../../ui/legacy/legacy.js";
+import { Directives as Directives10, html as html22, render as render23 } from "../../ui/lit/lit.js";
 
 // ../../front_end/panels/application/ApplicationPanelTreeElement.ts
 var ApplicationPanelTreeElement_exports = {};
@@ -10822,18 +10823,11 @@ var str_15 = i18n29.i18n.registerUIStrings("panels/application/ReportingApiTreeE
 var i18nString15 = i18n29.i18n.getLocalizedString.bind(void 0, str_15);
 var ReportingApiTreeElement = class extends ApplicationPanelTreeElement {
   view;
-  #childrenInitialized = false;
   constructor(storagePanel) {
     super(storagePanel, i18nString15(UIStrings15.reportingApi), true, "reporting-api");
     const icon = createIcon5("document");
     this.setLeadingIcons([icon]);
-  }
-  onattach() {
-    super.onattach();
-    if (!this.#childrenInitialized) {
-      this.#childrenInitialized = true;
-      this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
-    }
+    this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
   }
   get itemURL() {
     return "reportingApi://";
@@ -16018,7 +16012,7 @@ var ResourceRevealer = class {
 var FrameDetailsRevealer = class {
   async reveal(frame) {
     const sidebar = await ResourcesPanel.showAndGetSidebar();
-    sidebar.showFrame(frame);
+    await sidebar.showFrame(frame);
   }
 };
 var RuleSetViewRevealer = class {
@@ -18893,6 +18887,36 @@ var WebMCPTreeElement = class extends ApplicationPanelTreeElement {
 };
 
 // ../../front_end/panels/application/ApplicationPanelSidebar.ts
+var { ifDefined: ifDefined3, repeat: repeat4 } = Directives10;
+var { clonedRef } = UI32.UIUtils;
+function syncSectionChildren(listItem, title, children) {
+  if (!listItem) {
+    return void 0;
+  }
+  const sectionTreeElement = UI32.TreeOutline.TreeElement.getTreeElementBylistItemNode(listItem);
+  if (!sectionTreeElement) {
+    return void 0;
+  }
+  sectionTreeElement.setCollapsible(false);
+  UI32.ARIAUtils.markAsHeading(sectionTreeElement.listItemElement, 3);
+  UI32.ARIAUtils.setLabel(sectionTreeElement.childrenListElement, title);
+  const nextSet = new Set(children);
+  for (const existing of [...sectionTreeElement.children()]) {
+    if (!nextSet.has(existing)) {
+      sectionTreeElement.removeChild(existing);
+    }
+  }
+  for (let i = 0; i < children.length; ++i) {
+    const child = children[i];
+    if (sectionTreeElement.childAt(i) !== child) {
+      if (child.parent) {
+        child.parent.removeChild(child);
+      }
+      sectionTreeElement.insertChild(child, i);
+    }
+  }
+  return sectionTreeElement;
+}
 var UIStrings31 = {
   /**
    * @description Tree item label for Sub Apps in the sidebar of the Application panel.
@@ -19120,8 +19144,11 @@ function nameForExtensionStorageArea(storageArea) {
 }
 var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
   panel;
-  sidebarTree;
-  applicationTreeElement;
+  #applicationChildren = [];
+  #storageChildren = [];
+  #backgroundServiceChildren = [];
+  #manifestTreeElement;
+  #framesSectionElement;
   serviceWorkersTreeElement;
   localStorageListTreeElement;
   sessionStorageListTreeElement;
@@ -19160,38 +19187,26 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
   constructor(panel) {
     super();
     this.panel = panel;
-    this.sidebarTree = new UI32.TreeOutline.TreeOutlineInShadow(UI32.TreeOutline.TreeVariant.NAVIGATION_TREE);
-    this.sidebarTree.registerRequiredCSS(resourcesSidebar_css_default);
-    this.sidebarTree.element.classList.add("resources-sidebar");
-    this.sidebarTree.setHideOverflow(true);
-    this.sidebarTree.element.classList.add("filter-all");
-    this.sidebarTree.addEventListener(UI32.TreeOutline.Events.ElementAttached, this.treeElementAdded, this);
-    this.contentElement.appendChild(this.sidebarTree.element);
-    const applicationSectionTitle = i18nString31(UIStrings31.application);
-    this.applicationTreeElement = this.addSidebarSection(applicationSectionTitle, "application");
-    const applicationPanelSidebar = this.applicationTreeElement.treeOutline?.contentElement;
-    if (applicationPanelSidebar) {
-      applicationPanelSidebar.ariaLabel = i18nString31(UIStrings31.applicationSidebarPanel);
-    }
     const manifestTreeElement = new AppManifestTreeElement(panel);
-    this.applicationTreeElement.appendChild(manifestTreeElement);
+    this.#manifestTreeElement = manifestTreeElement;
+    this.#applicationChildren.push(manifestTreeElement);
     manifestTreeElement.generateChildren();
     this.subAppsTreeElement = new SubAppsTreeElement(panel);
-    this.applicationTreeElement.appendChild(this.subAppsTreeElement);
+    this.#applicationChildren.push(this.subAppsTreeElement);
     this.serviceWorkersTreeElement = new ServiceWorkersTreeElement(panel);
-    this.applicationTreeElement.appendChild(this.serviceWorkersTreeElement);
+    this.#applicationChildren.push(this.serviceWorkersTreeElement);
     this.storageTreeElement = new StorageTreeElement(panel);
-    this.applicationTreeElement.appendChild(this.storageTreeElement);
+    this.#applicationChildren.push(this.storageTreeElement);
     this.webMcpTreeElement = new WebMCPTreeElement(panel);
-    this.applicationTreeElement.appendChild(this.webMcpTreeElement);
+    this.#applicationChildren.push(this.webMcpTreeElement);
     if (Root2.Runtime.hostConfig.devToolsAdsPanel?.enabled) {
       const adsTreeElement = new ApplicationPanelTreeElement(panel, i18nString31(UIStrings31.ads), false, "ads");
       adsTreeElement.listItemElement.classList.add("ads-tree-element");
       const icon = createIcon10("ads");
       adsTreeElement.setLeadingIcons([icon]);
-      const experimentIcon = createIcon10("experiment", "medium");
-      UI32.Tooltip.Tooltip.install(experimentIcon, i18nString31(UIStrings31.experimental));
-      adsTreeElement.setTrailingIcons([experimentIcon]);
+      adsTreeElement.setTrailingIcons([
+        html22`<devtools-icon name="experiment" class="medium" title=${i18nString31(UIStrings31.experimental)}></devtools-icon>`
+      ]);
       adsTreeElement.itemURL = "ads://";
       let adsView;
       adsTreeElement.onselect = (selectedByUser) => {
@@ -19204,10 +19219,8 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
         return false;
       };
       this.adsTreeElement = adsTreeElement;
-      this.applicationTreeElement.appendChild(this.adsTreeElement);
+      this.#applicationChildren.push(this.adsTreeElement);
     }
-    const storageSectionTitle = i18nString31(UIStrings31.storage);
-    const storageTreeElement = this.addSidebarSection(storageSectionTitle, "storage");
     this.localStorageListTreeElement = new ExpandableApplicationPanelTreeElement(
       panel,
       i18nString31(UIStrings31.localStorage),
@@ -19218,7 +19231,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     this.localStorageListTreeElement.setLink("https://developer.chrome.com/docs/devtools/storage/localstorage/");
     const localStorageIcon = createIcon10("table");
     this.localStorageListTreeElement.setLeadingIcons([localStorageIcon]);
-    storageTreeElement.appendChild(this.localStorageListTreeElement);
+    this.#storageChildren.push(this.localStorageListTreeElement);
     this.sessionStorageListTreeElement = new ExpandableApplicationPanelTreeElement(
       panel,
       i18nString31(UIStrings31.sessionStorage),
@@ -19229,7 +19242,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     this.sessionStorageListTreeElement.setLink("https://developer.chrome.com/docs/devtools/storage/sessionstorage/");
     const sessionStorageIcon = createIcon10("table");
     this.sessionStorageListTreeElement.setLeadingIcons([sessionStorageIcon]);
-    storageTreeElement.appendChild(this.sessionStorageListTreeElement);
+    this.#storageChildren.push(this.sessionStorageListTreeElement);
     this.extensionStorageListTreeElement = new ExpandableApplicationPanelTreeElement(
       panel,
       i18nString31(UIStrings31.extensionStorage),
@@ -19242,10 +19255,10 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     );
     const extensionStorageIcon = createIcon10("table");
     this.extensionStorageListTreeElement.setLeadingIcons([extensionStorageIcon]);
-    storageTreeElement.appendChild(this.extensionStorageListTreeElement);
+    this.#storageChildren.push(this.extensionStorageListTreeElement);
     this.indexedDBListTreeElement = new IndexedDBTreeElement(panel);
     this.indexedDBListTreeElement.setLink("https://developer.chrome.com/docs/devtools/storage/indexeddb/");
-    storageTreeElement.appendChild(this.indexedDBListTreeElement);
+    this.#storageChildren.push(this.indexedDBListTreeElement);
     this.cookieListTreeElement = new ExpandableApplicationPanelTreeElement(
       panel,
       i18nString31(UIStrings31.cookies),
@@ -19256,9 +19269,9 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     this.cookieListTreeElement.setLink("https://developer.chrome.com/docs/devtools/storage/cookies/");
     const cookieIcon = createIcon10("cookie");
     this.cookieListTreeElement.setLeadingIcons([cookieIcon]);
-    storageTreeElement.appendChild(this.cookieListTreeElement);
+    this.#storageChildren.push(this.cookieListTreeElement);
     this.trustTokensTreeElement = new TrustTokensTreeElement(panel);
-    storageTreeElement.appendChild(this.trustTokensTreeElement);
+    this.#storageChildren.push(this.trustTokensTreeElement);
     if (Root2.Runtime.hostConfig.devToolsPrivateVerificationTokens?.enabled) {
       const privateVerificationTokensTreeElement = new ApplicationPanelTreeElement(
         panel,
@@ -19280,50 +19293,52 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
         return false;
       };
       this.privateVerificationTokensTreeElement = privateVerificationTokensTreeElement;
-      storageTreeElement.appendChild(this.privateVerificationTokensTreeElement);
+      this.#storageChildren.push(this.privateVerificationTokensTreeElement);
     }
     this.cacheStorageListTreeElement = new ServiceWorkerCacheTreeElement(panel);
-    storageTreeElement.appendChild(this.cacheStorageListTreeElement);
+    this.#storageChildren.push(this.cacheStorageListTreeElement);
     this.storageBucketsTreeElement = new StorageBucketsTreeParentElement(panel);
-    storageTreeElement.appendChild(this.storageBucketsTreeElement);
-    const backgroundServiceSectionTitle = i18nString31(UIStrings31.backgroundServices);
-    const backgroundServiceTreeElement = this.addSidebarSection(backgroundServiceSectionTitle, "background-services");
+    this.#storageChildren.push(this.storageBucketsTreeElement);
     this.backForwardCacheListTreeElement = new BackForwardCacheTreeElement(panel);
-    backgroundServiceTreeElement.appendChild(this.backForwardCacheListTreeElement);
+    this.#backgroundServiceChildren.push(this.backForwardCacheListTreeElement);
     this.backgroundFetchTreeElement = new BackgroundServiceTreeElement(panel, BackgroundService.ServiceName.BackgroundFetch);
-    backgroundServiceTreeElement.appendChild(this.backgroundFetchTreeElement);
+    this.#backgroundServiceChildren.push(this.backgroundFetchTreeElement);
     this.backgroundSyncTreeElement = new BackgroundServiceTreeElement(panel, BackgroundService.ServiceName.BackgroundSync);
-    backgroundServiceTreeElement.appendChild(this.backgroundSyncTreeElement);
+    this.#backgroundServiceChildren.push(this.backgroundSyncTreeElement);
     this.bounceTrackingMitigationsTreeElement = new BounceTrackingMitigationsTreeElement(panel);
-    backgroundServiceTreeElement.appendChild(this.bounceTrackingMitigationsTreeElement);
+    this.#backgroundServiceChildren.push(this.bounceTrackingMitigationsTreeElement);
     this.notificationsTreeElement = new BackgroundServiceTreeElement(panel, BackgroundService.ServiceName.Notifications);
-    backgroundServiceTreeElement.appendChild(this.notificationsTreeElement);
+    this.#backgroundServiceChildren.push(this.notificationsTreeElement);
     this.paymentHandlerTreeElement = new BackgroundServiceTreeElement(panel, BackgroundService.ServiceName.PaymentHandler);
-    backgroundServiceTreeElement.appendChild(this.paymentHandlerTreeElement);
+    this.#backgroundServiceChildren.push(this.paymentHandlerTreeElement);
     this.periodicBackgroundSyncTreeElement = new BackgroundServiceTreeElement(panel, BackgroundService.ServiceName.PeriodicBackgroundSync);
-    backgroundServiceTreeElement.appendChild(this.periodicBackgroundSyncTreeElement);
+    this.#backgroundServiceChildren.push(this.periodicBackgroundSyncTreeElement);
     this.preloadingSummaryTreeElement = new PreloadingSummaryTreeElement(panel);
-    backgroundServiceTreeElement.appendChild(this.preloadingSummaryTreeElement);
+    this.#backgroundServiceChildren.push(this.preloadingSummaryTreeElement);
     this.preloadingSummaryTreeElement.constructChildren(panel);
     this.pushMessagingTreeElement = new BackgroundServiceTreeElement(panel, BackgroundService.ServiceName.PushMessaging);
-    backgroundServiceTreeElement.appendChild(this.pushMessagingTreeElement);
+    this.#backgroundServiceChildren.push(this.pushMessagingTreeElement);
     this.reportingApiTreeElement = new ReportingApiTreeElement(panel);
-    backgroundServiceTreeElement.appendChild(this.reportingApiTreeElement);
+    this.#backgroundServiceChildren.push(this.reportingApiTreeElement);
     if (Root2.Runtime.hostConfig.deviceBoundSessionsDebugging?.enabled) {
       this.deviceBoundSessionsModel = new DeviceBoundSessionsModel();
       this.deviceBoundSessionsRootTreeElement = new RootTreeElement(panel, this.deviceBoundSessionsModel);
-      backgroundServiceTreeElement.appendChild(this.deviceBoundSessionsRootTreeElement);
+      this.#backgroundServiceChildren.push(this.deviceBoundSessionsRootTreeElement);
     }
-    const resourcesSectionTitle = i18nString31(UIStrings31.frames);
-    const resourcesTreeElement = this.addSidebarSection(resourcesSectionTitle, "frames");
-    this.resourcesSection = new ResourcesSection(panel, resourcesTreeElement);
+    this.resourcesSection = new ResourcesSection(
+      panel,
+      () => {
+        if (this.isShowing()) {
+          this.requestUpdate();
+        }
+      },
+      () => this.#framesSectionElement
+    );
     this.domStorageTreeElements = /* @__PURE__ */ new Map();
     this.extensionIdToStorageTreeParentElement = /* @__PURE__ */ new Map();
     this.extensionStorageTreeElements = /* @__PURE__ */ new Map();
     this.extensionStorageModels = [];
     this.domains = {};
-    this.sidebarTree.contentElement.addEventListener("mousemove", this.onmousemove.bind(this), false);
-    this.sidebarTree.contentElement.addEventListener("mouseleave", this.onmouseleave.bind(this), false);
     SDK25.TargetManager.TargetManager.instance().observeTargets(this, { scoped: true });
     SDK25.TargetManager.TargetManager.instance().addModelListener(
       SDK25.ResourceTreeModel.ResourceTreeModel,
@@ -19332,10 +19347,24 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       this,
       { scoped: true }
     );
+    this.performUpdate();
     const selection = this.panel.lastSelectedItemPath();
     if (!selection.length) {
-      manifestTreeElement.select();
+      manifestTreeElement.onselect(false);
     }
+    void Promise.resolve().then(() => {
+      if (!this.sidebarTree) {
+        return;
+      }
+      this.sidebarTree.addEventListener(UI32.TreeOutline.Events.ElementAttached, this.treeElementAdded, this);
+      for (let current = this.sidebarTree.firstChild(); current; current = current.traverseNextTreeElement(false, null, true)) {
+        this.treeElementAdded({ data: current });
+      }
+      const currentSelection = this.panel.lastSelectedItemPath();
+      if (!currentSelection.length && !this.sidebarTree.selectedTreeElement) {
+        manifestTreeElement.selectWithoutTriggeringOnSelect();
+      }
+    });
     SDK25.TargetManager.TargetManager.instance().observeModels(
       SDK25.DOMStorageModel.DOMStorageModel,
       {
@@ -19368,17 +19397,67 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       },
       { scoped: true }
     );
-    this.contentElement.style.contain = "layout style";
   }
-  addSidebarSection(title, jslogContext) {
-    const treeElement = new UI32.TreeOutline.TreeElement(title, true, jslogContext);
-    treeElement.listItemElement.classList.add("storage-group-list-item");
-    treeElement.setCollapsible(false);
-    treeElement.selectable = false;
-    this.sidebarTree.appendChild(treeElement);
-    UI32.ARIAUtils.markAsHeading(treeElement.listItemElement, 3);
-    UI32.ARIAUtils.setLabel(treeElement.childrenListElement, title);
-    return treeElement;
+  get sidebarTree() {
+    return this.#manifestTreeElement.treeOutline;
+  }
+  // Accessed in web_tests.
+  get applicationTreeElement() {
+    return this.sidebarTree?.rootElement().firstChild() ?? null;
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  performUpdate() {
+    const sections = [
+      { title: i18nString31(UIStrings31.application), jslogContext: "application", children: this.#applicationChildren },
+      { title: i18nString31(UIStrings31.storage), jslogContext: "storage", children: this.#storageChildren },
+      {
+        title: i18nString31(UIStrings31.backgroundServices),
+        jslogContext: "background-services",
+        children: this.#backgroundServiceChildren
+      },
+      {
+        title: i18nString31(UIStrings31.frames),
+        jslogContext: "frames",
+        ariaLabel: "Resources Section",
+        children: this.resourcesSection.topLevelFrameTreeElements()
+      }
+    ];
+    render23(
+      html22`
+      <devtools-tree
+        class="resources-sidebar filter-all"
+        autofocus
+        navigation-variant
+        hide-overflow
+        @mousemove=${this.#onMouseMove}
+        @mouseleave=${this.#onMouseLeave}
+        .template=${html22`
+          <style>${resourcesSidebar_css_default}</style>
+          <ul role="tree" aria-label=${i18nString31(UIStrings31.applicationSidebarPanel)}>
+            ${repeat4(sections, (section9) => section9.jslogContext, (section9) => html22`
+              <li role="treeitem"
+                  class="storage-group-list-item always-parent"
+                  aria-label=${ifDefined3(section9.ariaLabel)}
+                  jslog-context=${section9.jslogContext}
+                  selectable="false"
+                  open
+                  ${clonedRef((el) => {
+        const sectionTreeElement = syncSectionChildren(el, section9.title, section9.children);
+        if (section9.jslogContext === "frames") {
+          this.#framesSectionElement = sectionTreeElement;
+        }
+      })}>
+                ${section9.title}
+                <ul role="group" aria-label=${section9.title}></ul>
+              </li>`)}
+          </ul>`}
+      ></devtools-tree>`,
+      this.contentElement,
+      { container: { attributes: { style: "contain: layout style;" } } }
+    );
   }
   targetAdded(target) {
     if (target !== target.outermostTarget()) {
@@ -19414,9 +19493,6 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       );
     }
     this.resetWithFrames();
-  }
-  focus() {
-    this.sidebarTree.focus();
   }
   initialize() {
     for (const frame of SDK25.ResourceTreeModel.ResourceTreeModel.frames(this.target?.targetManager() ?? SDK25.TargetManager.TargetManager.instance())) {
@@ -19521,7 +19597,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     if (frame.isOutermostFrame()) {
       this.reset();
       void this.subAppsTreeElement.update(frame.resourceTreeModel());
-      const selectedElement = this.sidebarTree.selectedTreeElement;
+      const selectedElement = this.sidebarTree?.selectedTreeElement;
       if (selectedElement instanceof ExpandableApplicationPanelTreeElement) {
         const item4 = selectedElement.createGenericStorageAiContext();
         if (item4) {
@@ -19665,9 +19741,13 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     this.extensionStorageTreeElements.delete(extensionStorage.key);
   }
   async showResource(resource, line, column) {
+    this.requestUpdate();
+    await this.updateComplete;
     await this.resourcesSection.revealResource(resource, line, column);
   }
-  showFrame(frame) {
+  async showFrame(frame) {
+    this.requestUpdate();
+    await this.updateComplete;
     this.resourcesSection.revealAndSelectFrame(frame);
   }
   showPreloadingRuleSetView(revealInfo) {
@@ -19692,16 +19772,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
   showStorage() {
     this.storageTreeElement?.select();
   }
-  onmousemove(event) {
-    const nodeUnderMouse = event.target;
-    if (!nodeUnderMouse) {
-      return;
-    }
-    const listNode = UI32.UIUtils.enclosingNodeOrSelfWithNodeName(nodeUnderMouse, "li");
-    if (!listNode) {
-      return;
-    }
-    const element = UI32.TreeOutline.TreeElement.getTreeElementBylistItemNode(listNode);
+  #onTreeElementHover = (element) => {
     if (this.previousHoveredElement === element) {
       return;
     }
@@ -19713,13 +19784,21 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       this.previousHoveredElement = element;
       element.hovered = true;
     }
-  }
-  onmouseleave(_event) {
+  };
+  #onMouseMove = (event) => {
+    const targetNode = event.composedPath()[0];
+    if (!(targetNode instanceof Node)) {
+      return;
+    }
+    const listNode = UI32.UIUtils.enclosingNodeOrSelfWithNodeName(targetNode, "li");
+    this.#onTreeElementHover(listNode ? UI32.TreeOutline.TreeElement.getTreeElementBylistItemNode(listNode) : void 0);
+  };
+  #onMouseLeave = () => {
     if (this.previousHoveredElement) {
       this.previousHoveredElement.hovered = false;
       delete this.previousHoveredElement;
     }
-  }
+  };
 };
 var BackgroundServiceTreeElement = class extends ApplicationPanelTreeElement {
   serviceName;
@@ -19816,6 +19895,7 @@ var ServiceWorkersTreeElement = class extends ApplicationPanelTreeElement {
 };
 var AppManifestTreeElement = class extends ApplicationPanelTreeElement {
   view;
+  #suppressNextOnSelect = false;
   constructor(storagePanel) {
     super(storagePanel, i18nString31(UIStrings31.manifest), true, "manifest");
     const icon = createIcon10("document");
@@ -19833,9 +19913,17 @@ var AppManifestTreeElement = class extends ApplicationPanelTreeElement {
   }
   onselect(selectedByUser) {
     super.onselect(selectedByUser);
+    if (this.#suppressNextOnSelect) {
+      return false;
+    }
     this.showView(this.view);
     UI32.UIUserMetrics.UIUserMetrics.instance().panelShown("app-manifest");
     return false;
+  }
+  selectWithoutTriggeringOnSelect() {
+    this.#suppressNextOnSelect = true;
+    this.select();
+    this.#suppressNextOnSelect = false;
   }
   generateChildren() {
     const staticSections = this.view.getStaticSections();
@@ -20589,13 +20677,21 @@ var CookieTreeElement = class extends ApplicationPanelTreeElement {
 };
 var ResourcesSection = class {
   panel;
-  treeElement;
+  #legacyTreeElement;
+  #onFramesChanged;
+  #getSectionTreeElement;
+  #topLevelFrameTreeElements = [];
   treeElementForFrameId;
   treeElementForTargetId;
-  constructor(storagePanel, treeElement) {
+  constructor(storagePanel, treeElementOrOnFramesChanged, getSectionTreeElement) {
     this.panel = storagePanel;
-    this.treeElement = treeElement;
-    UI32.ARIAUtils.setLabel(this.treeElement.listItemNode, "Resources Section");
+    this.#getSectionTreeElement = getSectionTreeElement;
+    if (typeof treeElementOrOnFramesChanged === "function") {
+      this.#onFramesChanged = treeElementOrOnFramesChanged;
+    } else if (treeElementOrOnFramesChanged) {
+      this.#legacyTreeElement = treeElementOrOnFramesChanged;
+      UI32.ARIAUtils.setLabel(this.#legacyTreeElement.listItemNode, "Resources Section");
+    }
     this.treeElementForFrameId = /* @__PURE__ */ new Map();
     this.treeElementForTargetId = /* @__PURE__ */ new Map();
     const frameManager = SDK25.FrameManager.FrameManager.instance();
@@ -20643,6 +20739,13 @@ var ResourcesSection = class {
       );
       SDK25.TargetManager.TargetManager.instance().observeTargets(this, { scoped: true });
     }
+  }
+  // Accessed in legacy_test_runner.
+  get treeElement() {
+    return this.#legacyTreeElement ?? this.#getSectionTreeElement?.();
+  }
+  topLevelFrameTreeElements() {
+    return [...this.#topLevelFrameTreeElements];
   }
   initialize() {
     const frameManager = SDK25.FrameManager.FrameManager.instance();
@@ -20723,13 +20826,17 @@ var ResourcesSection = class {
       return;
     }
     const parentFrame = frame.parentFrame();
-    const parentTreeElement = parentFrame ? this.treeElementForFrameId.get(parentFrame.id) : this.treeElement;
-    if (!parentTreeElement) {
+    const parentTreeElement = parentFrame ? this.treeElementForFrameId.get(parentFrame.id) : this.#legacyTreeElement;
+    if (parentFrame && !parentTreeElement) {
       return;
     }
     const existingElement = this.treeElementForFrameId.get(frame.id);
     if (existingElement) {
       this.treeElementForFrameId.delete(frame.id);
+      const existingTopLevelIndex = this.#topLevelFrameTreeElements.indexOf(existingElement);
+      if (existingTopLevelIndex !== -1) {
+        this.#topLevelFrameTreeElements.splice(existingTopLevelIndex, 1);
+      }
       if (existingElement.parent) {
         existingElement.parent.removeChild(existingElement);
       }
@@ -20740,7 +20847,13 @@ var ResourcesSection = class {
     if (!this.treeElementForTargetId.get(targetId)) {
       this.treeElementForTargetId.set(targetId, frameTreeElement);
     }
-    parentTreeElement.appendChild(frameTreeElement);
+    if (parentTreeElement) {
+      parentTreeElement.appendChild(frameTreeElement);
+    }
+    if (!parentFrame) {
+      this.#topLevelFrameTreeElements.push(frameTreeElement);
+      this.#onFramesChanged?.();
+    }
     for (const resource of frame.resources()) {
       this.resourceAdded(resource);
     }
@@ -20751,6 +20864,11 @@ var ResourcesSection = class {
       return;
     }
     this.treeElementForFrameId.delete(frameId);
+    const topLevelIndex = this.#topLevelFrameTreeElements.indexOf(frameTreeElement);
+    if (topLevelIndex !== -1) {
+      this.#topLevelFrameTreeElements.splice(topLevelIndex, 1);
+      this.#onFramesChanged?.();
+    }
     if (frameTreeElement.parent) {
       frameTreeElement.parent.removeChild(frameTreeElement);
     }
@@ -20806,9 +20924,14 @@ var ResourcesSection = class {
     }
   }
   reset() {
-    this.treeElement.removeChildren();
+    for (const frameTreeElement of this.#topLevelFrameTreeElements) {
+      frameTreeElement.parent?.removeChild(frameTreeElement);
+    }
+    this.#topLevelFrameTreeElements.length = 0;
+    this.#legacyTreeElement?.removeChildren();
     this.treeElementForFrameId.clear();
     this.treeElementForTargetId.clear();
+    this.#onFramesChanged?.();
   }
 };
 var FrameTreeElement = class _FrameTreeElement extends ApplicationPanelTreeElement {
@@ -20837,10 +20960,7 @@ var FrameTreeElement = class _FrameTreeElement extends ApplicationPanelTreeEleme
     return frame.unreachableUrl() ? "iframe-crossed" : "iframe";
   }
   async frameNavigated(frame) {
-    const icon = createIcon10(this.getIconTypeForFrame(frame));
-    if (frame.unreachableUrl()) {
-      icon.classList.add("red-icon");
-    }
+    const icon = createIcon10(this.getIconTypeForFrame(frame), frame.unreachableUrl() ? "red-icon" : void 0);
     this.setLeadingIcons([icon]);
     this.invalidateChildren();
     if (this.title !== frame.displayName()) {
@@ -21022,8 +21142,7 @@ var FrameResourceTreeElement = class extends ApplicationPanelTreeElement {
     this.previewPromise = null;
     this.tooltip = resource.url;
     resourceToFrameResourceTreeElement.set(this.resource, this);
-    const icon = createIcon10("document", "navigator-file-tree-item");
-    icon.classList.add("navigator-" + resource.resourceType().name() + "-tree-item");
+    const icon = createIcon10("document", `navigator-file-tree-item navigator-${resource.resourceType().name()}-tree-item`);
     this.setLeadingIcons([icon]);
   }
   static forResource(resource) {
@@ -21037,12 +21156,7 @@ var FrameResourceTreeElement = class extends ApplicationPanelTreeElement {
       return this.previewPromise;
     }
     const viewPromise = SourceFrame6.PreviewFactory.PreviewFactory.createPreview(this.resource, this.resource.mimeType);
-    this.previewPromise = viewPromise.then((view) => {
-      if (view) {
-        return view;
-      }
-      return new UI32.EmptyWidget.EmptyWidget("", this.resource.url);
-    });
+    this.previewPromise = viewPromise.then((view) => view ?? new UI32.EmptyWidget.EmptyWidget("", this.resource.url));
     return this.previewPromise;
   }
   onselect(selectedByUser) {

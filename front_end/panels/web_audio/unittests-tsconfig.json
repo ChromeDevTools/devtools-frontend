@@ -17,7 +17,8 @@
       "ES2024.Promise",
       "ESNext.Iterator",
       "ESNext.Collection",
-      "ESNext.Array"
+      "ESNext.Array",
+      "ESNext.Disposable"
     ],
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -48,6 +49,7 @@
   "files": [
     "../../../../../../front_end/panels/web_audio/WebAudioModel.test.ts",
     "../../../../../../front_end/panels/web_audio/WebAudioView.test.ts",
+    "../../../../../../front_end/panels/web_audio/WebAudioViewA11y.test.ts",
     "../../../../../../front_end/panels/web_audio/web_audio.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
@@ -57,6 +59,12 @@
   "references": [
     {
       "path": "bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/common/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/i18n/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../core/platform/bundle-tsconfig.ref.json"

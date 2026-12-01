@@ -5591,7 +5591,11 @@ var DebuggerPausedMessage = class _DebuggerPausedMessage extends UI5.Widget.Widg
   #recurringPauseDetector;
   static descriptionWithoutStack(description) {
     const firstCallFrame = /^\s+at\s/m.exec(description);
-    return firstCallFrame ? description.substring(0, firstCallFrame.index - 1) : description.substring(0, description.lastIndexOf("\n"));
+    if (firstCallFrame) {
+      return description.substring(0, firstCallFrame.index - 1);
+    }
+    const lastNewline = description.lastIndexOf("\n");
+    return lastNewline !== -1 ? description.substring(0, lastNewline) : description;
   }
   static async createDOMBreakpointHitMessageDetails(details) {
     const domDebuggerModel = details.debuggerModel.target().model(SDK4.DOMDebuggerModel.DOMDebuggerModel);
@@ -5964,9 +5968,18 @@ var navigatorView_css_default = `/*
  * found in the LICENSE file.
  */
 
-.navigator-toolbar {
+::slotted(.navigator-toolbar) {
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   padding-left: var(--sys-size-5);
+}
+
+::slotted(.automatic-file-system-nudge) {
+  flex-shrink: 0;
+  font-style: italic;
+  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  padding: var(--sys-size-3);
+  text-align: center;
+  color: var(--sys-color-on-surface-subtle);
 }
 
 /*# sourceURL=${import.meta.resolve("./navigatorView.css")} */`;
@@ -8539,29 +8552,6 @@ var NavigatorGroupTreeNode = class extends NavigatorTreeNode {
   }
 };
 
-// gen/front_end/panels/sources/sourcesNavigator.css.js
-var sourcesNavigator_css_default = `/*
- * Copyright 2022 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-.navigator-toolbar {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  padding-left: var(--sys-size-5);
-}
-
-.automatic-file-system-nudge {
-  flex-shrink: 0;
-  font-style: italic;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  padding: var(--sys-size-3);
-  text-align: center;
-  color: var(--sys-color-on-surface-subtle);
-}
-
-/*# sourceURL=${import.meta.resolve("./sourcesNavigator.css")} */`;
-
 // ../../front_end/panels/sources/SourcesNavigator.ts
 var { html: html7, render: render6, Directives: { ref: ref2 } } = Lit3;
 var { urlString } = Platform6.DevToolsPath;
@@ -8660,7 +8650,6 @@ var SourcesNavigatorView = class extends UI8.Widget.VBox {
 var NETWORK_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
   render6(
     html7`
-        <style>${sourcesNavigator_css_default}</style>
         <devtools-widget
           jslog=${VisualLogging6.pane("navigator-network").track({ resize: true })}
           @ui-source-code-added=${(e) => input.onUISourceCodeAdded(e.detail)}
@@ -8756,7 +8745,6 @@ var NetworkNavigatorView = class _NetworkNavigatorView extends SourcesNavigatorV
 var FILES_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
   render6(
     html7`
-        <style>${sourcesNavigator_css_default}</style>
         <devtools-widget
           jslog=${VisualLogging6.pane("navigator-files").track({ resize: true })}
           @contextmenu=${input.onContextMenu}
@@ -8858,7 +8846,6 @@ var FilesNavigatorView = class extends SourcesNavigatorView {
 var OVERRIDES_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
   render6(
     html7`
-        <style>${sourcesNavigator_css_default}</style>
         <devtools-widget
           jslog=${VisualLogging6.pane("navigator-overrides").track({ resize: true })}
           @source-selected=${input.onSourceSelected}
@@ -8997,7 +8984,6 @@ var OverridesNavigatorView = class _OverridesNavigatorView extends SourcesNaviga
 var CONTENT_SCRIPTS_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
   render6(
     html7`
-        <style>${sourcesNavigator_css_default}</style>
         <devtools-widget
           jslog=${VisualLogging6.pane("navigator-content-scripts").track({ resize: true })}
           ${widget3(NavigatorView, {
@@ -9045,7 +9031,6 @@ var ContentScriptsNavigatorView = class extends SourcesNavigatorView {
 var SNIPPETS_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
   render6(
     html7`
-        <style>${sourcesNavigator_css_default}</style>
         <devtools-widget
           jslog=${VisualLogging6.pane("navigator-snippets").track({ resize: true })}
           @contextmenu=${input.onContextMenu}

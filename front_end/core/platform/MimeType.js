@@ -46,6 +46,32 @@ export function isTextType(mimeType) {
         mimeType.endsWith('+xml') || ADDITIONAL_TEXT_MIME_TYPES.has(mimeType);
 }
 /**
+ * Raster image MIME types that cannot execute scripts when opened as a
+ * standalone document.
+ */
+const RASTER_IMAGE_MIME_TYPES = new Set([
+    'image/apng',
+    'image/avif',
+    'image/bmp',
+    'image/gif',
+    'image/ico',
+    'image/jpeg',
+    'image/jpg',
+    'image/jxl',
+    'image/pjpeg',
+    'image/png',
+    'image/vnd.microsoft.icon',
+    'image/webp',
+    'image/x-icon',
+    'image/x-png',
+]);
+/**
+ * @returns true iff `mimeType` is a known raster image MIME type.
+ */
+export function isRasterImageType(mimeType) {
+    return RASTER_IMAGE_MIME_TYPES.has(mimeType);
+}
+/**
  * Port of net::HttpUtils::ParseContentType to extract mimeType and charset from
  * the 'Content-Type' header.
  */

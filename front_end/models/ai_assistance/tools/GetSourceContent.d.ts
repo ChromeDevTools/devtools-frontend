@@ -1,5 +1,14 @@
 import * as Host from '../../../core/host/host.js';
 import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+/**
+ * Formats a `ContentDataOrError.error` string (from `UISourceCode#requestContentData()`
+ * or `UISourceCode#loadError()`) and appends recovery guidance when Chromium did not
+ * cache the resource. Because `UISourceCode#requestContentData()` caches the failed load
+ * promise on the instance, retrying the same file ID cannot succeed until the page reloads.
+ * Matches `"resource was not cached"` case-insensitively as a substring to catch prefixed
+ * payloads such as `"Content unavailable. Resource was not cached"`.
+ */
+export declare function formatSourceLoadError(error: string): string;
 export interface GetSourceContentArgs extends ToolArgs {
     id: number;
     offset?: number;

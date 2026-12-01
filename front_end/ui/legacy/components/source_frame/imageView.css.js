@@ -32,7 +32,7 @@ export default `/*
     background-image: var(--image-file-checker);
     box-shadow: 0 var(--sys-size-3) var(--sys-size-5) var(--sys-color-outline);
     user-select: text;
-    -webkit-user-drag: auto;
+    -webkit-user-drag: none;
   }
 
   .resource-image-unavailable {

@@ -3,10 +3,12 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import { type LitTemplate } from '../../ui/lit/lit.js';
 import * as TimelineComponents from './components/components.js';
 import type { TimelineModeViewDelegate } from './TimelinePanel.js';
 import { type TimelineSelection } from './TimelineSelection.js';
 import { AggregatedTimelineTreeView, TimelineTreeView } from './TimelineTreeView.js';
+import { TracingFrameLayerTree } from './TracingLayerTree.js';
 export declare enum Tab {
     Details = "details",
     EventLog = "event-log",
@@ -39,6 +41,12 @@ interface SummaryData {
     filmStrip: Trace.Extras.FilmStrip.Data | null;
     selectedRange: SelectedRange | null;
 }
+export interface ExtraTabViewOutput {
+    showLayerTree?: (layerTree: TracingFrameLayerTree) => void;
+    setPaintProfilerSnapshot?: (snapshot: SDK.PaintProfiler.PaintProfilerSnapshot) => void;
+    setPaintProfilerEvent?: (paintProfilerModel: SDK.PaintProfiler.PaintProfilerModel, event: Trace.Types.Events.Event) => void;
+    setSelectorStatsEvents?: (events: Trace.Types.Events.RecalcStyle[]) => void;
+}
 type TreeRowCallback = (node: Trace.Extras.TraceTree.Node | null, events?: Trace.Types.Events.Event[]) => void;
 export interface SummaryTabViewInput {
     summary: SummaryData;
@@ -47,6 +55,8 @@ export interface SummaryTabViewInput {
     onBottomUpButtonClicked: (node: Trace.Extras.TraceTree.Node | null) => void;
 }
 export type SummaryTabView = (input: SummaryTabViewInput, output: undefined, target: HTMLElement) => void;
+export type ExtraTabView = (templateInput: LitTemplate, output: ExtraTabViewOutput, target: HTMLElement) => void;
+export declare const EXTRA_TAB_VIEW: ExtraTabView;
 export declare const SUMMARY_TAB_VIEW: SummaryTabView;
 declare const TimelineDetailsPaneBase: Common.ObjectWrapper.EventMixin<TimelineTreeView.EventTypes, typeof UI.Widget.VBox>;
 export declare class TimelineDetailsPane extends TimelineDetailsPaneBase {
@@ -55,9 +65,6 @@ export declare class TimelineDetailsPane extends TimelineDetailsPaneBase {
     private tabbedPane;
     private readonly defaultDetailsWidget;
     private rangeDetailViews;
-    private lazyPaintProfilerView?;
-    private lazyLayersView?;
-    private lazySelectorStatsView;
     static makeEventWidget(event: Trace.Types.Events.Event, parsedTrace: Trace.TraceModel.ParsedTrace): TimelineDetailsPane;
     constructor(delegate: Pick<TimelineModeViewDelegate, 'highlightEvent'>, summaryTabView?: SummaryTabView);
     constructor(element?: HTMLElement, summaryTabView?: SummaryTabView);
@@ -71,7 +78,6 @@ export declare class TimelineDetailsPane extends TimelineDetailsPaneBase {
      * if a groupBySetting is included, we groupBy.
      */
     selectTab(tabName: Tab, node: Trace.Extras.TraceTree.Node | null, groupBySetting?: AggregatedTimelineTreeView.GroupBy): void;
-    private selectorStatsView;
     getDetailsContentElementForTest(): HTMLElement;
     revealEventInTreeView(event: Trace.Types.Events.Event | null): void;
     set model(data: TimelineDetailsModel);
@@ -96,10 +102,6 @@ export declare class TimelineDetailsPane extends TimelineDetailsPaneBase {
     private updateContentsFromWindow;
     setSelection(selection: TimelineSelection | null): Promise<void>;
     private tabSelected;
-    private layersView;
-    private paintProfilerView;
-    private showSnapshotInPaintProfiler;
-    private showSelectorStatsForIndividualEvent;
     private showAggregatedSelectorStats;
     /**
      * When some events are selected, we show extra tabs. E.g. paint events get

@@ -153,7 +153,7 @@ export class TestUniverse {
         ],
         [
             LiveMetrics.LiveMetrics,
-            () => new LiveMetrics.LiveMetrics(this.targetManager, this.settings, this.deviceModeModel),
+            () => new LiveMetrics.LiveMetrics(this.targetManager, this.settings, this.deviceModeModel, this.cruxManager),
         ],
         [
             Logs.LogManager.LogManager,

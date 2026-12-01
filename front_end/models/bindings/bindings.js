@@ -1285,7 +1285,8 @@ var StylesSourceMapping = class {
     if (header.isInline && !header.hasSourceURL && header.origin !== "inspector") {
       return false;
     }
-    if (!header.resourceURL()) {
+    const url = header.resourceURL();
+    if (!url || Common5.ParsedURL.schemeIs(url, "snippet:")) {
       return false;
     }
     return true;

@@ -2178,8 +2178,8 @@ var timelineFlamechartPopover_css_default = `/*
 var TimelineFlameChartView_exports = {};
 __export(TimelineFlameChartView_exports, {
   ColorBy: () => ColorBy,
-  DEFAULT_VIEW: () => DEFAULT_VIEW8,
-  Events: () => Events2,
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
+  Events: () => Events4,
   FlameChartStyle: () => FlameChartStyle,
   SORT_ORDER_PAGE_LOAD_MARKERS: () => SORT_ORDER_PAGE_LOAD_MARKERS,
   Selection: () => Selection,
@@ -2207,8 +2207,8 @@ var CountersGraph_exports = {};
 __export(CountersGraph_exports, {
   Calculator: () => Calculator,
   Counter: () => Counter,
-  CounterUI: () => CounterUI,
-  CountersGraph: () => CountersGraph
+  CountersGraph: () => CountersGraph,
+  DEFAULT_VIEW: () => DEFAULT_VIEW
 });
 import "../../ui/legacy/legacy.js";
 import * as Common4 from "../../core/common/common.js";
@@ -2265,102 +2265,422 @@ var str_8 = i18n15.i18n.registerUIStrings("panels/timeline/CountersGraph.ts", UI
 var i18nString8 = i18n15.i18n.getLocalizedString.bind(void 0, str_8);
 var DEFAULT_CANVAS_WIDTH = 300;
 var DEFAULT_CANVAS_HEIGHT = 150;
+var VERTICAL_PADDING = 10;
+function createCounterColors(graphColor) {
+  const parsedColor = Common4.Color.parse(graphColor);
+  return {
+    graph: graphColor,
+    filter: parsedColor?.setAlpha(0.5).asString(Common4.Color.Format.RGBA) ?? null,
+    limit: parsedColor?.setAlpha(0.3).asString(Common4.Color.Format.RGBA) ?? null
+  };
+}
+var COUNTER_COLORS = {
+  jsHeapSizeUsed: createCounterColors("hsl(220, 90%, 43%)"),
+  documents: createCounterColors("hsl(0, 90%, 43%)"),
+  nodes: createCounterColors("hsl(120, 90%, 43%)"),
+  jsEventListeners: createCounterColors("hsl(38, 90%, 43%)"),
+  gpuMemoryUsedKB: createCounterColors("hsl(300, 90%, 43%)")
+};
+var lastDrawnCanvasState = /* @__PURE__ */ new WeakMap();
+var graphContainers = /* @__PURE__ */ new WeakMap();
+function isSameDrawnCanvasState(prev, input, canvasWidth, canvasHeight, dpr) {
+  if (!prev || prev.width !== canvasWidth || prev.height !== canvasHeight || prev.dpr !== dpr || prev.windowMin !== input.windowMin || prev.windowMax !== input.windowMax || prev.counters.length !== input.counters.length) {
+    return false;
+  }
+  for (let i = 0; i < input.counters.length; ++i) {
+    const a = prev.counters[i];
+    const b = input.counters[i];
+    if (a.id !== b.id || a.visible !== b.visible || a.times !== b.series?.times || a.timesLength !== (b.series?.times.length ?? 0) || a.values !== b.series?.values || a.minimumIndex !== b.series?.minimumIndex || a.maximumIndex !== b.series?.maximumIndex || a.minValue !== b.series?.minValue || a.maxValue !== b.series?.maxValue || a.limitValue !== b.series?.limitValue) {
+      return false;
+    }
+  }
+  return true;
+}
+function calculateDividerPositions(windowMin, windowMax, zeroTime, canvasWidth) {
+  if (canvasWidth <= 0 || windowMax <= windowMin) {
+    return [];
+  }
+  const calculator = new Calculator();
+  calculator.setZeroTime(zeroTime);
+  calculator.setWindow(windowMin, windowMax);
+  calculator.setDisplayWidth(canvasWidth);
+  const clientWidth = calculator.computePosition(calculator.maximumBoundary());
+  if (!clientWidth || !Number.isFinite(clientWidth)) {
+    return [];
+  }
+  const { offsets } = PerfUI8.TimelineGrid.TimelineGrid.calculateGridOffsets(calculator);
+  return offsets.map((offset) => 100 * offset.position / clientWidth);
+}
+function calculateMarkerPosition(counter, input, cssWidth, canvasHeight, dpr) {
+  const series = counter.series;
+  const height = canvasHeight - 2 * VERTICAL_PADDING;
+  if (!counter.visible || !series || input.hoveredTime === null || counter.hoveredValue === null || height <= 0 || input.windowMax <= input.windowMin || input.hoveredTime < input.windowMin || input.hoveredTime > input.windowMax) {
+    return null;
+  }
+  const rawX = (input.hoveredTime - input.windowMin) / (input.windowMax - input.windowMin) * cssWidth;
+  const x = Math.round(rawX * 1e3) / 1e3;
+  const maxYRange = series.maxValue - series.minValue;
+  const yFactor = maxYRange ? height / maxYRange : 1;
+  const y = Math.round(VERTICAL_PADDING + height - (counter.hoveredValue - series.minValue) * yFactor) / dpr;
+  return { x, y };
+}
+function drawCountersCanvas(canvas, input, canvasWidth, canvasHeight, dpr) {
+  if (isSameDrawnCanvasState(lastDrawnCanvasState.get(canvas), input, canvasWidth, canvasHeight, dpr)) {
+    return;
+  }
+  lastDrawnCanvasState.set(canvas, {
+    width: canvasWidth,
+    height: canvasHeight,
+    dpr,
+    windowMin: input.windowMin,
+    windowMax: input.windowMax,
+    counters: input.counters.map((c) => ({
+      id: c.id,
+      visible: c.visible,
+      times: c.series?.times,
+      timesLength: c.series?.times.length ?? 0,
+      values: c.series?.values,
+      minimumIndex: c.series?.minimumIndex,
+      maximumIndex: c.series?.maximumIndex,
+      minValue: c.series?.minValue,
+      maxValue: c.series?.maxValue,
+      limitValue: c.series?.limitValue
+    }))
+  });
+  if (canvas.width !== canvasWidth) {
+    canvas.width = canvasWidth;
+  }
+  if (canvas.height !== canvasHeight) {
+    canvas.height = canvasHeight;
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Unable to get canvas context");
+  }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const height = canvasHeight - 2 * VERTICAL_PADDING;
+  if (height <= 0) {
+    return;
+  }
+  const span = input.windowMax - input.windowMin;
+  const xFactor = span > 0 ? canvasWidth / span : 0;
+  for (const counter of input.counters) {
+    const series = counter.series;
+    if (!counter.visible || !series || !series.values.length) {
+      continue;
+    }
+    const colors = COUNTER_COLORS[counter.id];
+    const maxYRange = series.maxValue - series.minValue;
+    const yFactor = maxYRange ? height / maxYRange : 1;
+    const toY = (value) => Math.round(VERTICAL_PADDING + height - (value - series.minValue) * yFactor);
+    ctx.save();
+    ctx.lineWidth = dpr;
+    if (ctx.lineWidth % 2) {
+      ctx.translate(0.5, 0.5);
+    }
+    ctx.beginPath();
+    let currentValue = series.values[series.minimumIndex];
+    let currentY = toY(currentValue);
+    ctx.moveTo(0, currentY);
+    if (span > 0) {
+      for (let i = series.minimumIndex + 1; i <= series.maximumIndex; i++) {
+        const x = Math.round(xFactor * (series.times[i] - input.windowMin));
+        ctx.lineTo(x, currentY);
+        const nextValue = series.values[i];
+        if (nextValue !== void 0) {
+          currentValue = nextValue;
+        }
+        currentY = toY(currentValue);
+        ctx.lineTo(x, currentY);
+      }
+    }
+    ctx.lineTo(canvasWidth, currentY);
+    ctx.strokeStyle = colors.graph;
+    ctx.stroke();
+    if (series.limitValue) {
+      const limitLineY = toY(series.limitValue);
+      ctx.moveTo(0, limitLineY);
+      ctx.lineTo(canvasWidth, limitLineY);
+      if (colors.limit) {
+        ctx.strokeStyle = colors.limit;
+      }
+      ctx.stroke();
+    }
+    ctx.closePath();
+    ctx.restore();
+  }
+}
+var DEFAULT_VIEW = (input, _output, target) => {
+  const xToTime = (event) => {
+    const container2 = event.currentTarget;
+    const width = container2.clientWidth;
+    if (width <= 0 || input.windowMax <= input.windowMin) {
+      return null;
+    }
+    const x = event.x - container2.getBoundingClientRect().left;
+    return input.windowMin + x / width * (input.windowMax - input.windowMin);
+  };
+  const handleMouseMove = (event) => {
+    const time = xToTime(event);
+    if (time !== null) {
+      input.onHoverTime(time);
+    }
+  };
+  const handleClick = (event) => {
+    const time = xToTime(event);
+    if (time !== null) {
+      input.onSelectTime(time);
+    }
+  };
+  const getSize = (el) => ({
+    width: el?.clientWidth || DEFAULT_CANVAS_WIDTH,
+    height: el?.clientHeight || DEFAULT_CANVAS_HEIGHT
+  });
+  const existingContainer = graphContainers.get(target);
+  let size = getSize(existingContainer?.isConnected ? existingContainer : void 0);
+  let container;
+  let canvas;
+  for (let pass = 0; pass < 2; ++pass) {
+    const cssWidth = size.width;
+    const cssHeight = size.height;
+    const dpr = window.devicePixelRatio;
+    const canvasWidth = cssWidth * dpr;
+    const canvasHeight = cssHeight * dpr;
+    const dividerPositions = calculateDividerPositions(input.windowMin, input.windowMax, input.zeroTime, canvasWidth);
+    render(html`
+      <div id="timeline-counters-resizer" class="hbox timeline-memory-header">
+        <devtools-toolbar class="timeline-memory-toolbar">
+          ${input.counters.map((counter) => {
+      const colors = COUNTER_COLORS[counter.id];
+      return html`
+              <devtools-checkbox
+                title=${counter.label}
+                aria-label=${counter.label}
+                style=${styleMap({
+        backgroundColor: colors.filter ?? void 0,
+        borderColor: colors.filter ? "transparent" : void 0
+      })}
+                ${bindToSetting(counter.setting)}
+                @change=${input.onCounterGraphToggle}
+              >${counter.label}</devtools-checkbox>
+            `;
+    })}
+        </devtools-toolbar>
+      </div>
+      <div class="vbox flex-auto">
+        <div
+          id="memory-graphs-canvas-container"
+          class="vbox flex-auto"
+          ${ref((el) => {
+      container = el instanceof HTMLElement ? el : void 0;
+      if (container) {
+        graphContainers.set(target, container);
+      } else {
+        graphContainers.delete(target);
+      }
+    })}
+          @mouseover=${handleMouseMove}
+          @mousemove=${handleMouseMove}
+          @mouseleave=${input.onHoverEnd}
+          @click=${handleClick}
+        >
+          <canvas
+            id="memory-counters-graph"
+            ${ref((el) => {
+      canvas = el instanceof HTMLCanvasElement ? el : void 0;
+    })}
+          ></canvas>
+          <div class="no-events-found" ?hidden=${!input.showNoEventsMessage}>
+            <p>${i18nString8(UIStrings8.noEventsFound)}</p>
+          </div>
+          <div class="resources-dividers">
+            ${dividerPositions.map((position) => html`
+              <div class="resources-divider" style=${styleMap({ left: `${position}%` })}></div>
+            `)}
+          </div>
+          ${input.counters.map((counter) => {
+      const colors = COUNTER_COLORS[counter.id];
+      const markerPosition = calculateMarkerPosition(counter, input, cssWidth, canvasHeight, dpr);
+      return html`
+              <div
+                class="memory-counter-marker"
+                ?hidden=${!markerPosition}
+                style=${styleMap({
+        backgroundColor: colors.graph,
+        left: markerPosition ? `${markerPosition.x}px` : void 0,
+        top: markerPosition ? `${markerPosition.y}px` : void 0
+      })}
+              ></div>
+            `;
+    })}
+        </div>
+        <div id="counter-values-bar">
+          ${input.counters.map((counter) => html`
+            <span
+              class="memory-counter-value"
+              ?hidden=${!counter.visible}
+              style=${styleMap({ color: COUNTER_COLORS[counter.id].graph })}
+            >${counter.currentValueText}</span>
+          `)}
+        </div>
+      </div>
+    `, target, {
+      container: {
+        attributes: { id: "memory-graphs-container" }
+      }
+    });
+    const measuredSize = getSize(container);
+    if (existingContainer || measuredSize.width === size.width && measuredSize.height === size.height) {
+      break;
+    }
+    size = measuredSize;
+  }
+  if (canvas) {
+    const dpr = window.devicePixelRatio;
+    drawCountersCanvas(canvas, input, size.width * dpr, size.height * dpr, dpr);
+  }
+};
+var CounterState = class {
+  id;
+  counter;
+  formatter;
+  setting;
+  counterName;
+  label;
+  series = null;
+  currentValueText = "";
+  hoveredValue = null;
+  constructor(id, title, setting, counter, formatter) {
+    this.id = id;
+    this.counter = counter;
+    this.formatter = formatter;
+    this.setting = setting;
+    this.counterName = title;
+    this.label = title;
+  }
+  reset() {
+    this.label = this.counterName;
+    this.series = null;
+    this.clearCurrentValue();
+  }
+  updateSeries(windowMin, windowMax) {
+    if (!this.counter.values.length) {
+      this.series = null;
+      return;
+    }
+    this.counter.calculateVisibleIndexes(windowMin, windowMax);
+    const bounds = this.counter.calculateBounds();
+    this.label = i18nString8(UIStrings8.counterRange, {
+      PH1: this.counterName,
+      PH2: this.formatter(bounds.min),
+      PH3: this.formatter(bounds.max)
+    });
+    this.series = {
+      times: this.counter.times,
+      values: this.counter.values,
+      minimumIndex: this.counter.minimumIndex,
+      maximumIndex: this.counter.maximumIndex,
+      minValue: bounds.min,
+      maxValue: bounds.max,
+      limitValue: this.counter.limitValue
+    };
+  }
+  updateCurrentValue(time) {
+    if (!this.visible() || !this.series) {
+      this.clearCurrentValue();
+      return;
+    }
+    const index = this.counter.recordIndexAtTime(time);
+    const rawValue = this.counter.values[index];
+    this.currentValueText = i18nString8(UIStrings8.counterCurrentValue, { PH1: this.counterName, PH2: this.formatter(rawValue) });
+    this.hoveredValue = rawValue;
+  }
+  clearCurrentValue() {
+    this.currentValueText = "";
+    this.hoveredValue = null;
+  }
+  visible() {
+    return this.setting.get();
+  }
+};
 var CountersGraph = class extends UI2.Widget.VBox {
+  #view;
   delegate;
-  #headerElement;
-  #canvas;
-  calculator;
-  counters;
-  counterUI;
-  countersByName;
+  #counterStates = [];
+  #countersByName = /* @__PURE__ */ new Map();
   #parsedTrace = null;
   #events = null;
-  markerXPosition;
+  #windowMin = 0;
+  #windowMax = 0;
+  #zeroTime = 0;
+  #hoveredTime = null;
   #onTraceBoundsChangeBound = this.#onTraceBoundsChange.bind(this);
   #showNoEventsMessage = false;
-  #needsResize = false;
-  #needsCanvasRedraw = true;
-  #dividerPositions = [];
+  #needsSeriesUpdate = true;
   #defaultNumberFormatter;
-  constructor(delegateOrElement) {
-    super(delegateOrElement instanceof HTMLElement ? delegateOrElement : void 0);
+  constructor(elementOrDelegate, delegateOrView, view = DEFAULT_VIEW) {
+    const isElement = elementOrDelegate instanceof HTMLElement || elementOrDelegate === void 0;
+    super(isElement ? elementOrDelegate : void 0);
+    this.#view = typeof delegateOrView === "function" ? delegateOrView : view;
+    const delegate = isElement ? typeof delegateOrView === "function" ? void 0 : delegateOrView : elementOrDelegate;
     this.#defaultNumberFormatter = new Intl.NumberFormat(
       i18n15.DevToolsLocale.DevToolsLocale.instance().locale
     );
-    if (delegateOrElement && !(delegateOrElement instanceof HTMLElement)) {
-      this.delegate = delegateOrElement;
-    }
-    this.calculator = new Calculator();
-    this.counters = [];
-    this.counterUI = [];
-    this.countersByName = /* @__PURE__ */ new Map();
-    this.countersByName.set(
+    this.delegate = delegate;
+    this.#createCounter(
       "jsHeapSizeUsed",
-      this.createCounter(
-        i18nString8(UIStrings8.jsHeap),
-        Common4.Settings.Settings.instance().resolve(
-          SettingUIRegistration.TimelineSettings.timelineCountersGraphJsHeapSizeUsedSettingDescriptor
-        ),
-        "hsl(220, 90%, 43%)",
-        i18n15.ByteUtilities.bytesToString
-      )
+      i18nString8(UIStrings8.jsHeap),
+      Common4.Settings.Settings.instance().resolve(
+        SettingUIRegistration.TimelineSettings.timelineCountersGraphJsHeapSizeUsedSettingDescriptor
+      ),
+      i18n15.ByteUtilities.bytesToString
     );
-    this.countersByName.set(
+    this.#createCounter(
       "documents",
-      this.createCounter(
-        i18nString8(UIStrings8.documents),
-        Common4.Settings.Settings.instance().resolve(
-          SettingUIRegistration.TimelineSettings.timelineCountersGraphDocumentsSettingDescriptor
-        ),
-        "hsl(0, 90%, 43%)"
+      i18nString8(UIStrings8.documents),
+      Common4.Settings.Settings.instance().resolve(
+        SettingUIRegistration.TimelineSettings.timelineCountersGraphDocumentsSettingDescriptor
       )
     );
-    this.countersByName.set(
+    this.#createCounter(
       "nodes",
-      this.createCounter(
-        i18nString8(UIStrings8.nodes),
-        Common4.Settings.Settings.instance().resolve(
-          SettingUIRegistration.TimelineSettings.timelineCountersGraphNodesSettingDescriptor
-        ),
-        "hsl(120, 90%, 43%)"
+      i18nString8(UIStrings8.nodes),
+      Common4.Settings.Settings.instance().resolve(
+        SettingUIRegistration.TimelineSettings.timelineCountersGraphNodesSettingDescriptor
       )
     );
-    this.countersByName.set(
+    this.#createCounter(
       "jsEventListeners",
-      this.createCounter(
-        i18nString8(UIStrings8.listeners),
-        Common4.Settings.Settings.instance().resolve(
-          SettingUIRegistration.TimelineSettings.timelineCountersGraphJsEventListenersSettingDescriptor
-        ),
-        "hsl(38, 90%, 43%)"
+      i18nString8(UIStrings8.listeners),
+      Common4.Settings.Settings.instance().resolve(
+        SettingUIRegistration.TimelineSettings.timelineCountersGraphJsEventListenersSettingDescriptor
       )
     );
-    this.countersByName.set(
+    this.#createCounter(
       "gpuMemoryUsedKB",
-      this.createCounter(
-        i18nString8(UIStrings8.gpuMemory),
-        Common4.Settings.Settings.instance().resolve(
-          SettingUIRegistration.TimelineSettings.timelineCountersGraphGpuMemoryUsedKbSettingDescriptor
-        ),
-        "hsl(300, 90%, 43%)",
-        i18n15.ByteUtilities.bytesToString
-      )
+      i18nString8(UIStrings8.gpuMemory),
+      Common4.Settings.Settings.instance().resolve(
+        SettingUIRegistration.TimelineSettings.timelineCountersGraphGpuMemoryUsedKbSettingDescriptor
+      ),
+      i18n15.ByteUtilities.bytesToString
     );
     TraceBounds3.TraceBounds.onChange(this.#onTraceBoundsChangeBound);
   }
   wasShown() {
     super.wasShown();
-    this.#needsCanvasRedraw = true;
+    this.#needsSeriesUpdate = true;
     this.requestUpdate();
   }
   onResize() {
-    this.#resize();
+    this.requestUpdate();
   }
   #onTraceBoundsChange(event) {
     if (event.updateType === "RESET" || event.updateType === "VISIBLE_WINDOW") {
       const newWindow = event.state.milli.timelineTraceWindow;
-      this.calculator.setWindow(newWindow.min, newWindow.max);
-      this.refresh();
+      this.#windowMin = newWindow.min;
+      this.#windowMax = newWindow.max;
+      this.#needsSeriesUpdate = true;
+      this.requestUpdate();
     }
   }
   set model(data) {
@@ -2372,16 +2692,17 @@ var CountersGraph = class extends UI2.Widget.VBox {
   setModel(parsedTrace, events) {
     this.#parsedTrace = parsedTrace;
     this.#events = events;
+    this.#hoveredTime = null;
     if (!events || !parsedTrace) {
       return;
     }
-    const minTime = Trace11.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).min;
-    this.calculator.setZeroTime(minTime);
-    for (let i = 0; i < this.counters.length; ++i) {
-      this.counters[i].reset();
-      this.counterUI[i].reset();
+    this.#zeroTime = Trace11.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).min;
+    for (const counterState of this.#counterStates) {
+      counterState.counter.reset();
+      counterState.reset();
     }
-    this.refresh();
+    this.#needsSeriesUpdate = true;
+    this.requestUpdate();
     let counterEventsFound = 0;
     for (let i = 0; i < events.length; ++i) {
       const event = events[i];
@@ -2396,7 +2717,7 @@ var CountersGraph = class extends UI2.Widget.VBox {
       const { startTime } = Trace11.Helpers.Timing.eventTimingsMilliSeconds(event);
       const counterKeys = ["jsHeapSizeUsed", "documents", "nodes", "jsEventListeners"];
       for (const name of counterKeys) {
-        const counter = this.countersByName.get(name);
+        const counter = this.#countersByName.get(name);
         const value = counters[name];
         if (counter && typeof value === "number") {
           counter.appendSample(startTime, value);
@@ -2404,214 +2725,104 @@ var CountersGraph = class extends UI2.Widget.VBox {
       }
     }
     this.#showNoEventsMessage = counterEventsFound === 0;
-    this.refresh();
+    this.#needsSeriesUpdate = true;
+    this.requestUpdate();
   }
-  createCounter(uiName, setting, color, formatter) {
+  #createCounter(id, uiName, setting, formatter) {
     const counter = new Counter();
-    this.counters.push(counter);
-    this.counterUI.push(
-      new CounterUI(uiName, setting, color, counter, formatter ?? this.#defaultNumberFormatter.format)
+    this.#countersByName.set(id, counter);
+    this.#counterStates.push(
+      new CounterState(id, uiName, setting, counter, formatter ?? this.#defaultNumberFormatter.format)
     );
-    return counter;
-  }
-  resizerElement() {
-    if (!this.#headerElement) {
-      this.performUpdate();
-    }
-    return this.#headerElement;
-  }
-  #updateCanvasSize() {
-    const canvas = this.#canvas;
-    const parentElement = canvas?.parentElement;
-    if (!canvas || !parentElement) {
-      return;
-    }
-    canvas.width = parentElement.clientWidth * window.devicePixelRatio;
-    canvas.height = parentElement.clientHeight * window.devicePixelRatio;
-    this.calculator.setDisplayWidth(canvas.width);
-    this.#needsResize = false;
-    this.#needsCanvasRedraw = true;
-  }
-  #resize() {
-    if (!this.#canvas) {
-      this.#needsResize = true;
-      return;
-    }
-    this.#updateCanvasSize();
-    this.refresh();
-  }
-  #calculateDividerPositions() {
-    const clientWidth = this.calculator.computePosition(this.calculator.maximumBoundary());
-    if (!clientWidth || !Number.isFinite(clientWidth)) {
-      return [];
-    }
-    const { offsets } = PerfUI8.TimelineGrid.TimelineGrid.calculateGridOffsets(this.calculator);
-    return offsets.map((offset) => 100 * offset.position / clientWidth);
-  }
-  #recalculateGraphData() {
-    const canvasWidth = this.#canvas?.width || DEFAULT_CANVAS_WIDTH * window.devicePixelRatio;
-    const canvasHeight = this.#canvas?.height || DEFAULT_CANVAS_HEIGHT * window.devicePixelRatio;
-    for (const counter of this.counters) {
-      counter.calculateVisibleIndexes(this.calculator);
-      counter.calculateXValues(canvasWidth);
-    }
-    for (const counterUI of this.counterUI) {
-      counterUI.calculateYValues(canvasHeight);
-    }
-    this.#dividerPositions = this.#calculateDividerPositions();
-  }
-  #renderContent() {
-    const handleMouseMove = (e) => this.onMouseMove(e.x - e.currentTarget.getBoundingClientRect().left);
-    const handleClick = (e) => this.onClick(e.x - e.currentTarget.getBoundingClientRect().left);
-    render(html`
-      <div class="hbox timeline-memory-header"
-          ${ref((el) => {
-      this.#headerElement = el instanceof HTMLElement ? el : void 0;
-    })}>
-        <devtools-toolbar class="timeline-memory-toolbar">
-          ${this.counterUI.map((c) => html`
-            <devtools-checkbox title=${c.label} aria-label=${c.label}
-                style=${styleMap({ backgroundColor: c.filterColor ?? void 0, borderColor: c.filterColor ? "transparent" : void 0 })}
-                ${bindToSetting(c.setting)} @change=${() => this.refresh()}>${c.label}</devtools-checkbox>`)}
-        </devtools-toolbar>
-      </div>
-      <div class="vbox flex-auto">
-        <div id="memory-graphs-canvas-container" class="vbox flex-auto"
-            @mouseover=${handleMouseMove} @mousemove=${handleMouseMove}
-            @mouseleave=${() => this.onMouseLeave()} @click=${handleClick}>
-          <canvas id="memory-counters-graph"
-              ${ref((el) => {
-      this.#canvas = el instanceof HTMLCanvasElement ? el : void 0;
-    })}></canvas>
-          <div class="no-events-found" ?hidden=${!this.#showNoEventsMessage}>
-            <p>${i18nString8(UIStrings8.noEventsFound)}</p>
-          </div>
-          <div class="resources-dividers">
-            ${this.#dividerPositions.map((pos) => html`
-              <div class="resources-divider" style=${styleMap({ left: `${pos}%` })}></div>`)}
-          </div>
-          ${this.counterUI.map((c) => html`
-            <div class="memory-counter-marker" ?hidden=${!c.markerPosition}
-                style=${styleMap({
-      backgroundColor: c.graphColor,
-      left: c.markerPosition ? `${c.markerPosition.x}px` : void 0,
-      top: c.markerPosition ? `${c.markerPosition.y}px` : void 0
-    })}></div>`)}
-        </div>
-        <div id="counter-values-bar">
-          ${this.counterUI.map((c) => html`
-            <span class="memory-counter-value" ?hidden=${!c.visible()}
-                style=${styleMap({ color: c.graphColor })}>${c.currentValueText}</span>`)}
-        </div>
-      </div>`, this.contentElement, { container: { attributes: { id: "memory-graphs-container" } } });
   }
   performUpdate() {
-    if (this.#needsResize && this.#canvas) {
-      this.#updateCanvasSize();
+    if (this.#needsSeriesUpdate) {
+      this.#needsSeriesUpdate = false;
+      for (const counterState of this.#counterStates) {
+        counterState.updateSeries(this.#windowMin, this.#windowMax);
+      }
     }
-    const shouldRedraw = this.#needsCanvasRedraw;
-    if (shouldRedraw) {
-      this.#needsCanvasRedraw = false;
-      this.#recalculateGraphData();
+    const hoveredTimeInWindow = this.#hoveredTime !== null && this.#windowMax > this.#windowMin && this.#hoveredTime >= this.#windowMin && this.#hoveredTime <= this.#windowMax;
+    if (hoveredTimeInWindow && this.#hoveredTime !== null) {
+      for (const counterState of this.#counterStates) {
+        counterState.updateCurrentValue(this.#hoveredTime);
+      }
+    } else {
+      for (const counterState of this.#counterStates) {
+        counterState.clearCurrentValue();
+      }
     }
-    this.refreshCurrentValues();
-    this.#renderContent();
-    if (this.#needsResize && this.#canvas) {
-      this.#updateCanvasSize();
-      this.#needsCanvasRedraw = false;
-      this.#recalculateGraphData();
-      this.refreshCurrentValues();
-      this.#renderContent();
-      this.draw();
-      return;
-    }
-    if (shouldRedraw) {
-      this.draw();
-    }
+    const input = {
+      counters: this.#counterStates.map((counterState) => ({
+        id: counterState.id,
+        label: counterState.label,
+        setting: counterState.setting,
+        visible: counterState.visible(),
+        currentValueText: counterState.currentValueText,
+        hoveredValue: counterState.hoveredValue,
+        series: counterState.series
+      })),
+      windowMin: this.#windowMin,
+      windowMax: this.#windowMax,
+      zeroTime: this.#zeroTime,
+      hoveredTime: hoveredTimeInWindow ? this.#hoveredTime : null,
+      showNoEventsMessage: this.#showNoEventsMessage,
+      onCounterGraphToggle: () => {
+        this.requestUpdate();
+      },
+      onSelectTime: (time) => {
+        this.#onSelectTime(time);
+      },
+      onHoverTime: (time) => {
+        this.#onHoverTime(time);
+      },
+      onHoverEnd: () => {
+        this.#onHoverEnd();
+      }
+    };
+    this.#view(input, void 0, this.contentElement);
   }
-  draw() {
-    const canvas = this.#canvas;
-    if (!canvas) {
-      return;
-    }
-    this.clear();
-    for (const counterUI of this.counterUI) {
-      counterUI.drawGraph(canvas);
-    }
-  }
-  onClick(x) {
+  #onSelectTime(time) {
     let minDistance = Infinity;
     let bestTime;
-    for (const counterUI of this.counterUI) {
-      if (!counterUI.counter.times.length) {
+    for (const counterState of this.#counterStates) {
+      if (!counterState.counter.times.length) {
         continue;
       }
-      const index = counterUI.recordIndexAt(x);
-      const distance = Math.abs(x * window.devicePixelRatio - counterUI.counter.x[index]);
+      const index = counterState.counter.recordIndexAtTime(time);
+      const distance = Math.abs(time - counterState.counter.times[index]);
       if (distance < minDistance) {
         minDistance = distance;
-        bestTime = counterUI.counter.times[index];
+        bestTime = counterState.counter.times[index];
       }
     }
     if (bestTime !== void 0 && this.#events) {
       this.delegate?.selectEntryAtTime(this.#events, bestTime);
     }
   }
-  onMouseLeave() {
-    this.markerXPosition = void 0;
-    this.clearCurrentValueAndMarker();
+  #onHoverTime(time) {
+    this.#hoveredTime = time;
     this.requestUpdate();
   }
-  clearCurrentValueAndMarker() {
-    for (let i = 0; i < this.counterUI.length; i++) {
-      this.counterUI[i].clearCurrentValueAndMarker();
+  #onHoverEnd() {
+    this.#hoveredTime = null;
+    for (const counterState of this.#counterStates) {
+      counterState.clearCurrentValue();
     }
-  }
-  onMouseMove(x) {
-    this.markerXPosition = x;
     this.requestUpdate();
-  }
-  refreshCurrentValues() {
-    if (this.markerXPosition === void 0) {
-      return;
-    }
-    for (let i = 0; i < this.counterUI.length; ++i) {
-      this.counterUI[i].updateCurrentValue(this.markerXPosition);
-    }
-  }
-  refresh() {
-    this.#needsCanvasRedraw = true;
-    this.requestUpdate();
-  }
-  clear() {
-    const canvas = this.#canvas;
-    if (!canvas) {
-      return;
-    }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      throw new Error("Unable to get canvas context");
-    }
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   }
 };
 var Counter = class {
   times;
   values;
-  x;
   minimumIndex;
   maximumIndex;
-  #maxTime;
-  #minTime;
   limitValue;
   constructor() {
     this.times = [];
     this.values = [];
-    this.x = [];
     this.minimumIndex = 0;
     this.maximumIndex = 0;
-    this.#maxTime = 0;
-    this.#minTime = 0;
   }
   appendSample(time, value) {
     if (this.values.length && this.values[this.values.length - 1] === value) {
@@ -2649,184 +2860,26 @@ var Counter = class {
     }
     return { min: minValue, max: maxValue };
   }
-  calculateVisibleIndexes(calculator) {
-    const start = calculator.minimumBoundary();
-    const end = calculator.maximumBoundary();
+  calculateVisibleIndexes(minTime, maxTime) {
     this.minimumIndex = Platform5.NumberUtilities.clamp(
-      Platform5.ArrayUtilities.upperBound(this.times, start, Platform5.ArrayUtilities.DEFAULT_COMPARATOR) - 1,
+      Platform5.ArrayUtilities.upperBound(this.times, minTime, Platform5.ArrayUtilities.DEFAULT_COMPARATOR) - 1,
       0,
       this.times.length - 1
     );
     this.maximumIndex = Platform5.NumberUtilities.clamp(
-      Platform5.ArrayUtilities.lowerBound(this.times, end, Platform5.ArrayUtilities.DEFAULT_COMPARATOR),
+      Platform5.ArrayUtilities.lowerBound(this.times, maxTime, Platform5.ArrayUtilities.DEFAULT_COMPARATOR),
       0,
       this.times.length - 1
     );
-    this.#minTime = start;
-    this.#maxTime = end;
   }
-  calculateXValues(width) {
-    if (!this.values.length) {
-      return;
-    }
-    const xFactor = width / (this.#maxTime - this.#minTime);
-    this.x = new Array(this.values.length);
-    for (let i = this.minimumIndex + 1; i <= this.maximumIndex; i++) {
-      this.x[i] = xFactor * (this.times[i] - this.#minTime);
-    }
-  }
-};
-var CounterUI = class {
-  counter;
-  formatter;
-  setting;
-  graphColor;
-  limitColor;
-  filterColor;
-  graphYValues;
-  #scale = null;
-  verticalPadding;
-  counterName;
-  label;
-  currentValueText = "";
-  markerPosition = null;
-  constructor(title, setting, graphColor, counter, formatter) {
-    this.counter = counter;
-    this.formatter = formatter;
-    this.setting = setting;
-    const parsedColor = Common4.Color.parse(graphColor);
-    if (parsedColor) {
-      this.filterColor = parsedColor.setAlpha(0.5).asString(Common4.Color.Format.RGBA);
-      this.limitColor = parsedColor.setAlpha(0.3).asString(Common4.Color.Format.RGBA);
-    }
-    this.graphColor = graphColor;
-    this.graphYValues = [];
-    this.verticalPadding = 10;
-    this.counterName = title;
-    this.label = title;
-    this.clearCurrentValueAndMarker();
-  }
-  reset() {
-    this.label = this.counterName;
-    this.graphYValues = [];
-    this.#scale = null;
-    this.clearCurrentValueAndMarker();
-  }
-  setRange(minValue, maxValue) {
-    const min = this.formatter(minValue);
-    const max = this.formatter(maxValue);
-    this.label = i18nString8(UIStrings8.counterRange, { PH1: this.counterName, PH2: min, PH3: max });
-  }
-  calculateYValues(canvasHeight) {
-    const height = canvasHeight - 2 * this.verticalPadding;
-    if (height <= 0) {
-      this.graphYValues = [];
-      this.#scale = null;
-      return null;
-    }
-    const counter = this.counter;
-    const values = counter.values;
-    if (!values.length) {
-      this.graphYValues = [];
-      this.#scale = null;
-      return null;
-    }
-    const bounds = counter.calculateBounds();
-    const minValue = bounds.min;
-    const maxValue = bounds.max;
-    this.setRange(minValue, maxValue);
-    if (!this.visible()) {
-      this.graphYValues = [];
-      this.#scale = null;
-      return null;
-    }
-    const originY = this.verticalPadding;
-    const yValues = this.graphYValues;
-    const maxYRange = maxValue - minValue;
-    const yFactor = maxYRange ? height / maxYRange : 1;
-    let value = values[counter.minimumIndex];
-    let i = counter.minimumIndex;
-    for (; i <= counter.maximumIndex; i++) {
-      const currentValue = values[i];
-      if (typeof currentValue !== "undefined") {
-        value = currentValue;
-      }
-      yValues[i] = Math.round(originY + height - (value - minValue) * yFactor);
-    }
-    yValues.length = i;
-    this.#scale = { minValue, yFactor };
-    return this.#scale;
-  }
-  recordIndexAt(x) {
+  recordIndexAtTime(time) {
     return Platform5.ArrayUtilities.upperBound(
-      this.counter.x,
-      x * window.devicePixelRatio,
+      this.times,
+      time,
       Platform5.ArrayUtilities.DEFAULT_COMPARATOR,
-      this.counter.minimumIndex + 1,
-      this.counter.maximumIndex + 1
+      this.minimumIndex + 1,
+      this.maximumIndex + 1
     ) - 1;
-  }
-  updateCurrentValue(x) {
-    if (!this.visible() || !this.counter.values.length || !this.counter.x) {
-      this.clearCurrentValueAndMarker();
-      return;
-    }
-    const index = this.recordIndexAt(x);
-    const value = this.formatter(this.counter.values[index]);
-    this.currentValueText = i18nString8(UIStrings8.counterCurrentValue, { PH1: this.counterName, PH2: value });
-    const y = this.graphYValues[index] / window.devicePixelRatio;
-    this.markerPosition = { x, y };
-  }
-  clearCurrentValueAndMarker() {
-    this.currentValueText = "";
-    this.markerPosition = null;
-  }
-  drawGraph(canvas) {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      throw new Error("Unable to get canvas context");
-    }
-    const scale = this.#scale;
-    const counter = this.counter;
-    const yValues = this.graphYValues;
-    if (!scale || !yValues.length) {
-      return;
-    }
-    const width = canvas.width;
-    const height = canvas.height - 2 * this.verticalPadding;
-    const originY = this.verticalPadding;
-    const { minValue, yFactor } = scale;
-    ctx.save();
-    ctx.lineWidth = window.devicePixelRatio;
-    if (ctx.lineWidth % 2) {
-      ctx.translate(0.5, 0.5);
-    }
-    ctx.beginPath();
-    let currentY = yValues[counter.minimumIndex];
-    ctx.moveTo(0, currentY);
-    for (let i = counter.minimumIndex; i <= counter.maximumIndex; i++) {
-      const x = Math.round(counter.x[i]);
-      ctx.lineTo(x, currentY);
-      currentY = yValues[i];
-      ctx.lineTo(x, currentY);
-    }
-    ctx.lineTo(width, currentY);
-    ctx.strokeStyle = this.graphColor;
-    ctx.stroke();
-    if (counter.limitValue) {
-      const limitLineY = Math.round(originY + height - (counter.limitValue - minValue) * yFactor);
-      ctx.moveTo(0, limitLineY);
-      ctx.lineTo(width, limitLineY);
-      if (this.limitColor) {
-        ctx.strokeStyle = this.limitColor;
-      }
-      ctx.stroke();
-    }
-    ctx.closePath();
-    ctx.restore();
-  }
-  visible() {
-    return this.setting.get();
   }
 };
 var Calculator = class {
@@ -3361,6 +3414,7 @@ var TimelineCommentController = class {
 // ../../front_end/panels/timeline/TimelineDetailsView.ts
 var TimelineDetailsView_exports = {};
 __export(TimelineDetailsView_exports, {
+  EXTRA_TAB_VIEW: () => EXTRA_TAB_VIEW,
   SUMMARY_TAB_VIEW: () => SUMMARY_TAB_VIEW,
   Tab: () => Tab,
   TimelineDetailsPane: () => TimelineDetailsPane
@@ -3405,7 +3459,7 @@ import * as Trace25 from "../../models/trace/trace.js";
 // ../../front_end/panels/timeline/TimelineUIUtils.ts
 var TimelineUIUtils_exports = {};
 __export(TimelineUIUtils_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW4,
+  DEFAULT_VIEW: () => DEFAULT_VIEW5,
   EventDispatchTypeDescriptor: () => EventDispatchTypeDescriptor,
   TimelineDetailsContentHelper: () => TimelineDetailsContentHelper,
   TimelineUIUtils: () => TimelineUIUtils,
@@ -3450,7 +3504,7 @@ var imagePreview_css_default = `/*
   background-image: var(--image-file-checker);
   user-select: text;
   vertical-align: top;
-  -webkit-user-drag: auto;
+  -webkit-user-drag: none;
 }
 
 .image-container {
@@ -3534,7 +3588,7 @@ __export(TimelinePanel_exports, {
   DEFAULT_RIGHT_TOOLBAR_VIEW: () => DEFAULT_RIGHT_TOOLBAR_VIEW,
   DEFAULT_SETTINGS_PANE_VIEW: () => DEFAULT_SETTINGS_PANE_VIEW,
   EventRevealer: () => EventRevealer,
-  Events: () => Events3,
+  Events: () => Events5,
   InsightRevealer: () => InsightRevealer,
   ParsedTraceRevealable: () => ParsedTraceRevealable,
   ParsedTraceRevealer: () => ParsedTraceRevealer,
@@ -6486,25 +6540,42 @@ var UIStrings9 = {
 };
 var str_9 = i18n17.i18n.registerUIStrings("panels/timeline/IsolateSelector.ts", UIStrings9);
 var i18nString9 = i18n17.i18n.getLocalizedString.bind(void 0, str_9);
-var IsolateSelector = class extends UI3.Toolbar.ToolbarComboBox {
-  itemByIsolate = /* @__PURE__ */ new Map();
+var IsolateSelector = class extends Common5.ObjectWrapper.ObjectWrapper {
   #targetManager;
   #isolateManager;
-  #emptyOption;
+  #isolates = /* @__PURE__ */ new Map();
+  #selectedId = null;
   constructor(targetManager, isolateManager) {
-    super(() => this.#onOptionSelected(), i18nString9(UIStrings9.selectJavascriptVmInstance));
+    super();
     this.#targetManager = targetManager;
     this.#isolateManager = isolateManager;
-    this.#emptyOption = this.createOption(i18nString9(UIStrings9.selectJavascriptVmInstance), "");
-    this.#emptyOption.disabled = true;
-    this.#emptyOption.hidden = true;
-    this.#emptyOption.selected = true;
-    this.addOption(this.#emptyOption);
     this.#isolateManager.observeIsolates(this);
     this.#targetManager.addEventListener(SDK3.TargetManager.Events.NAME_CHANGED, this.targetChanged, this);
     this.#targetManager.addEventListener(SDK3.TargetManager.Events.INSPECTED_URL_CHANGED, this.targetChanged, this);
   }
-  #updateIsolateItem(isolate, itemForIsolate) {
+  get title() {
+    return i18nString9(UIStrings9.selectJavascriptVmInstance);
+  }
+  options() {
+    return [...this.#isolates].map(([id, isolate]) => ({ id, title: this.#isolateTitle(isolate) }));
+  }
+  selectedId() {
+    return this.#selectedId;
+  }
+  select(id) {
+    const isolate = this.#isolates.get(id);
+    if (!isolate) {
+      return;
+    }
+    this.#selectedId = id;
+    const model = isolate.runtimeModel();
+    UI3.Context.Context.instance().setFlavor(
+      SDK3.CPUProfilerModel.CPUProfilerModel,
+      model?.target().model(SDK3.CPUProfilerModel.CPUProfilerModel) ?? null
+    );
+    this.dispatchEventToListeners("Changed" /* CHANGED */);
+  }
+  #isolateTitle(isolate) {
     const modelCountByName = /* @__PURE__ */ new Map();
     for (const model of isolate.models()) {
       const target = model.target();
@@ -6519,42 +6590,25 @@ var IsolateSelector = class extends UI3.Toolbar.ToolbarComboBox {
       const modelTitle = count > 1 ? `${name} (${count})` : name;
       modelTitles.push(modelTitle);
     }
-    itemForIsolate.text = modelTitles.join(", ") || i18nString9(UIStrings9.empty);
-  }
-  #onOptionSelected() {
-    const selectedOption = this.selectedOption();
-    for (const [isolate, option] of this.itemByIsolate) {
-      if (option === selectedOption) {
-        const model = isolate.runtimeModel();
-        UI3.Context.Context.instance().setFlavor(
-          SDK3.CPUProfilerModel.CPUProfilerModel,
-          model?.target().model(SDK3.CPUProfilerModel.CPUProfilerModel) ?? null
-        );
-        break;
-      }
-    }
+    return modelTitles.join(", ") || i18nString9(UIStrings9.empty);
   }
   isolateAdded(isolate) {
-    const isolateItem = this.createOption("", isolate.id());
-    this.addOption(isolateItem);
-    this.itemByIsolate.set(isolate, isolateItem);
-    this.#updateIsolateItem(isolate, isolateItem);
+    this.#isolates.set(isolate.id(), isolate);
+    this.dispatchEventToListeners("Changed" /* CHANGED */);
   }
   isolateRemoved(isolate) {
-    const isolateItem = this.itemByIsolate.get(isolate);
-    if (isolateItem) {
-      if (isolateItem === this.selectedOption()) {
-        this.select(this.#emptyOption);
-        UI3.Context.Context.instance().setFlavor(SDK3.CPUProfilerModel.CPUProfilerModel, null);
-      }
-      this.removeOption(isolateItem);
-      this.itemByIsolate.delete(isolate);
+    if (!this.#isolates.delete(isolate.id())) {
+      return;
     }
+    if (this.#selectedId === isolate.id()) {
+      this.#selectedId = null;
+      UI3.Context.Context.instance().setFlavor(SDK3.CPUProfilerModel.CPUProfilerModel, null);
+    }
+    this.dispatchEventToListeners("Changed" /* CHANGED */);
   }
   isolateChanged(isolate) {
-    const isolateItem = this.itemByIsolate.get(isolate);
-    if (isolateItem) {
-      this.#updateIsolateItem(isolate, isolateItem);
+    if (this.#isolates.has(isolate.id())) {
+      this.dispatchEventToListeners("Changed" /* CHANGED */);
     }
   }
   targetChanged(event) {
@@ -6618,7 +6672,7 @@ function* traceJsonGenerator(traceEvents, metadata) {
 // ../../front_end/panels/timeline/StatusDialog.ts
 var StatusDialog_exports = {};
 __export(StatusDialog_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW,
+  DEFAULT_VIEW: () => DEFAULT_VIEW2,
   StatusDialog: () => StatusDialog
 });
 import "../../ui/legacy/legacy.js";
@@ -6755,7 +6809,7 @@ var UIStrings10 = {
 };
 var str_10 = i18n19.i18n.registerUIStrings("panels/timeline/StatusDialog.ts", UIStrings10);
 var i18nString10 = i18n19.i18n.getLocalizedString.bind(void 0, str_10);
-var DEFAULT_VIEW = (input, output, target) => {
+var DEFAULT_VIEW2 = (input, output, target) => {
   render2(html2`
     <style>${timelineStatusDialog_css_default}</style>
     <div class="timeline-status-dialog">
@@ -6828,7 +6882,7 @@ var StatusDialog = class extends UI4.Widget.VBox {
   #startTime;
   #timeUpdateTimer;
   #rawEvents;
-  constructor(options, onButtonClickCallback, view = DEFAULT_VIEW) {
+  constructor(options, onButtonClickCallback, view = DEFAULT_VIEW2) {
     super({ useShadowDom: "pure" });
     this.#view = view;
     this.#showTimer = Boolean(options.showTimer);
@@ -7374,12 +7428,14 @@ var TimelineController = class {
 // ../../front_end/panels/timeline/TimelineHistoryManager.ts
 var TimelineHistoryManager_exports = {};
 __export(TimelineHistoryManager_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW2,
+  DEFAULT_VIEW: () => DEFAULT_VIEW3,
   DropDown: () => DropDown,
+  Events: () => Events2,
   LANDING_PAGE_INDEX_DROPDOWN_CHOICE: () => LANDING_PAGE_INDEX_DROPDOWN_CHOICE,
   TimelineHistoryManager: () => TimelineHistoryManager,
   maxRecordings: () => maxRecordings,
-  previewWidth: () => previewWidth
+  previewWidth: () => previewWidth,
+  renderHistoryButton: () => renderHistoryButton
 });
 import * as Common7 from "../../core/common/common.js";
 import * as i18n25 from "../../core/i18n/i18n.js";
@@ -8169,11 +8225,14 @@ var listFormatter = /* @__PURE__ */ (function defineFormatter() {
     }
   };
 })();
-var TimelineHistoryManager = class _TimelineHistoryManager {
+var Events2 = /* @__PURE__ */ ((Events6) => {
+  Events6["BUTTON_STATE_CHANGED"] = "ButtonStateChanged";
+  return Events6;
+})(Events2 || {});
+var TimelineHistoryManager = class _TimelineHistoryManager extends Common7.ObjectWrapper.ObjectWrapper {
   #recordings;
   #action;
   #nextNumberByDomain;
-  #buttonItem;
   #allOverviews;
   #totalHeight;
   #enabled;
@@ -8181,15 +8240,14 @@ var TimelineHistoryManager = class _TimelineHistoryManager {
   #minimapComponent;
   #landingPageTitle;
   constructor(minimapComponent, isNode) {
+    super();
     this.#recordings = [];
     this.#minimapComponent = minimapComponent;
     this.#action = UI6.ActionRegistry.ActionRegistry.instance().getAction("timeline.show-history");
     this.#nextNumberByDomain = /* @__PURE__ */ new Map();
-    this.#buttonItem = new UI6.Toolbar.ToolbarItem(document.createElement("button"));
-    this.#buttonItem.setEnabled(this.#action.enabled());
     this.#action.addEventListener(
       UI6.ActionRegistration.Events.ENABLED,
-      (event) => this.#buttonItem.setEnabled(event.data)
+      () => this.dispatchEventToListeners("ButtonStateChanged" /* BUTTON_STATE_CHANGED */)
     );
     this.#landingPageTitle = isNode ? i18nString13(UIStrings13.nodeLandingPageTitle) : i18nString13(UIStrings13.landingPageTitle);
     this.clear();
@@ -8250,8 +8308,14 @@ var TimelineHistoryManager = class _TimelineHistoryManager {
     this.#enabled = enabled;
     this.#updateState();
   }
-  button() {
-    return this.#buttonItem;
+  buttonState() {
+    const title = this.#lastActiveTrace ? this.#title(this.#lastActiveTrace) : this.#landingPageTitle;
+    const ariaLabel = this.#lastActiveTrace ? i18nString13(UIStrings13.currentSessionSS, { PH1: title, PH2: this.#action.title() }) : this.#action.title();
+    return { title, ariaLabel, tooltip: this.#action.title(), enabled: this.#action.enabled() };
+  }
+  /** Runs the `timeline.show-history` action, as if the user clicked the history button. */
+  activateButton() {
+    void this.#action.execute();
   }
   clear() {
     this.#recordings = [];
@@ -8269,14 +8333,14 @@ var TimelineHistoryManager = class _TimelineHistoryManager {
     }
     return this.#lastActiveTrace.parsedTraceIndex;
   }
-  async showHistoryDropDown() {
+  async showHistoryDropDown(anchor) {
     if (this.#recordings.length < 1 || !this.#enabled) {
       return null;
     }
     const activeTraceIndex = await DropDown.show(
       this.#recordings.map((recording) => recording.parsedTraceIndex),
       this.#getActiveTraceIndex(),
-      this.#buttonItem.element,
+      anchor,
       this.#landingPageTitle
     );
     if (activeTraceIndex === null) {
@@ -8334,15 +8398,7 @@ var TimelineHistoryManager = class _TimelineHistoryManager {
     this.#updateButton();
   }
   #updateButton() {
-    const title = this.#lastActiveTrace ? this.#title(this.#lastActiveTrace) : this.#landingPageTitle;
-    const ariaLabel = this.#lastActiveTrace ? i18nString13(UIStrings13.currentSessionSS, { PH1: title, PH2: this.#action.title() }) : this.#action.title();
-    const input = {
-      title,
-      ariaLabel,
-      tooltip: this.#action.title(),
-      onClick: () => void this.#action.execute()
-    };
-    BUTTON_VIEW(input, void 0, this.#buttonItem.element);
+    this.dispatchEventToListeners("ButtonStateChanged" /* BUTTON_STATE_CHANGED */);
   }
   #updateState() {
     this.#action.setEnabled(this.#recordings.length >= 1 && this.#enabled);
@@ -8492,7 +8548,7 @@ function renderEntry(item5, isSelected, posInSet, setSize, onHover, onActivate) 
     </div>
   `;
 }
-var DEFAULT_VIEW2 = (input, _output, target) => {
+var DEFAULT_VIEW3 = (input, _output, target) => {
   const activeDescendantId = input.selectedItem ? itemId(input.selectedItem) : nothing3;
   const onKeyDown = (event) => {
     switch (event.key) {
@@ -8558,7 +8614,7 @@ var DropDown = class _DropDown extends UI6.Widget.Widget {
   #glassPane = null;
   #previousFocus = null;
   #selectionDone = null;
-  constructor(element, view = DEFAULT_VIEW2) {
+  constructor(element, view = DEFAULT_VIEW3) {
     super(element, { useShadowDom: "pure" });
     this.#view = view;
   }
@@ -8598,7 +8654,7 @@ var DropDown = class _DropDown extends UI6.Widget.Widget {
     };
     this.#view(input, void 0, this.contentElement);
   }
-  static show(availableparsedTraceIndexes, activeparsedTraceIndex, anchor, landingPageTitle = i18nString13(UIStrings13.landingPageTitle), view = DEFAULT_VIEW2) {
+  static show(availableparsedTraceIndexes, activeparsedTraceIndex, anchor, landingPageTitle = i18nString13(UIStrings13.landingPageTitle), view = DEFAULT_VIEW3) {
     if (_DropDown.instance) {
       return Promise.resolve(null);
     }
@@ -8714,26 +8770,11 @@ var DropDown = class _DropDown extends UI6.Widget.Widget {
   }
   static instance = null;
 };
-var BUTTON_VIEW = (input, _output, target) => {
-  render4(
-    html4`<span class="content">${input.title}</span>`,
-    target,
-    {
-      container: {
-        classes: ["history-dropdown-button"],
-        attributes: {
-          "aria-haspopup": "true",
-          "aria-label": input.ariaLabel,
-          title: input.tooltip,
-          jslog: `${VisualLogging4.dropDown("history")}`
-        },
-        listeners: {
-          click: input.onClick
-        }
-      }
-    }
-  );
-};
+function renderHistoryButton(state, onClick) {
+  return html4`<button class="history-dropdown-button" aria-haspopup="true" aria-label=${state.ariaLabel}
+      title=${state.tooltip} ?disabled=${!state.enabled} jslog=${VisualLogging4.dropDown("history")}
+      @click=${onClick}><span class="content">${state.title}</span></button>`;
+}
 
 // ../../front_end/panels/timeline/TimelineLoader.ts
 var TimelineLoader_exports = {};
@@ -8964,7 +9005,7 @@ var LoadingState = /* @__PURE__ */ ((LoadingState2) => {
 // ../../front_end/panels/timeline/TimelineMiniMap.ts
 var TimelineMiniMap_exports = {};
 __export(TimelineMiniMap_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW3,
+  DEFAULT_VIEW: () => DEFAULT_VIEW4,
   TimelineMiniMap: () => TimelineMiniMap
 });
 import * as Common9 from "../../core/common/common.js";
@@ -9233,7 +9274,7 @@ var MiniMapOverviewPane = class extends PerfUI10.TimelineOverviewPane.TimelineOv
     super.performUpdate();
   }
 };
-var DEFAULT_VIEW3 = (input, output, target) => {
+var DEFAULT_VIEW4 = (input, output, target) => {
   render5(html5`
     <style>${timelineMiniMap_css_default}</style>
     ${widget(TimelineComponents2.BreadcrumbsUI.BreadcrumbsUI, {
@@ -9301,7 +9342,7 @@ var TimelineMiniMap = class extends TimelineMiniMapBase {
   #onOverviewMouseLeaveBound = () => {
     this.dispatchEventToListeners(PerfUI10.TimelineOverviewPane.Events.OVERVIEW_PANE_MOUSE_LEAVE);
   };
-  constructor(view = DEFAULT_VIEW3) {
+  constructor(view = DEFAULT_VIEW4) {
     super();
     this.#view = view;
     TraceBounds7.TraceBounds.onChange(this.#onTraceBoundsChangeBound);
@@ -10147,7 +10188,7 @@ var UIDevtoolsController = class extends TimelineController {
 // ../../front_end/panels/timeline/TimelinePanel.ts
 var { bindToSetting: bindToSetting2 } = UI9.UIUtils;
 var { widget: widget2 } = UI9.Widget;
-var { ref: ref4 } = Directives4;
+var { live, ref: ref4, repeat } = Directives4;
 var UIStrings17 = {
   /**
    * @description Text shown on the drag-and-drop overlay in the Performance panel.
@@ -10385,6 +10426,23 @@ var SOURCE_MAP_LOAD_TIMEOUT_MS = 5e3;
 var TimelinePanelBase = Common10.ObjectWrapper.eventMixin(
   UI9.Panel.Panel
 );
+var HISTORY_BUTTON_VIEW = (input, _output, target) => {
+  target.setAttribute("aria-label", input.ariaLabel);
+  target.title = input.tooltip;
+  render6(html6`<span class="content">${input.title}</span>`, target);
+};
+var ISOLATE_SELECTOR_VIEW = (input, _output, target) => {
+  target.title = input.title;
+  target.setAttribute("aria-label", input.title);
+  target.disabled = input.disabled;
+  render6(
+    html6`
+        <option value="" disabled hidden .selected=${live(input.selectedId === null)}>${input.title}</option>
+        ${repeat(input.options, (option) => option.id, (option) => html6`
+          <option value=${option.id} .selected=${live(option.id === input.selectedId)}>${option.title}</option>`)}`,
+    target
+  );
+};
 function renderRightToolbar(input) {
   const { settingsToggle } = input;
   return html6`
@@ -10540,6 +10598,9 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
   showScreenshotsSetting;
   showMemorySetting;
   panelToolbar;
+  #historyButton = document.createElement("button");
+  #historyButtonItem = new UI9.Toolbar.ToolbarItem(this.#historyButton);
+  #isolateSelect = document.createElement("select");
   #rightToolbarContainer = document.createElement("div");
   #isolateSelector;
   #thirdPartyCheckboxDisabled = false;
@@ -10666,8 +10727,14 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     this.toggleRecordAction = UI9.ActionRegistry.ActionRegistry.instance().getAction("timeline.toggle-recording");
     this.recordReloadAction = UI9.ActionRegistry.ActionRegistry.instance().getAction("timeline.record-reload");
     this.#historyManager = new TimelineHistoryManager(this.#minimapComponent, this.#isNode);
+    this.#historyManager.addEventListener(
+      "ButtonStateChanged" /* BUTTON_STATE_CHANGED */,
+      () => this.requestUpdate(),
+      this
+    );
     if (this.#isNode) {
       this.#isolateSelector = new IsolateSelector(this.#targetManager, this.#isolateManager);
+      this.#isolateSelector.addEventListener("Changed" /* CHANGED */, () => this.requestUpdate(), this);
     }
     this.traceLoadStart = null;
     this.disableCaptureJSProfileSetting = Common10.Settings.Settings.instance().resolve(
@@ -10846,6 +10913,8 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     return this.element.querySelector(".timeline-settings-pane");
   }
   performUpdate() {
+    this.#renderHistoryToolbarButton();
+    this.#renderIsolateToolbarSelector();
     const isNavClassic = this.#navigationSetting.get() === "classic";
     const shortcutsDialogOpen = this.#shortcutsDialogOpen;
     this.#shortcutsDialogOpen = false;
@@ -10893,6 +10962,27 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
       },
       this.#settingsPaneOutput,
       this.#settingsPaneContainer
+    );
+  }
+  #renderHistoryToolbarButton() {
+    const state = this.#historyManager.buttonState();
+    this.#historyButtonItem.setEnabled(state.enabled);
+    HISTORY_BUTTON_VIEW(state, void 0, this.#historyButton);
+  }
+  #renderIsolateToolbarSelector() {
+    const selector = this.#isolateSelector;
+    if (!selector) {
+      return;
+    }
+    ISOLATE_SELECTOR_VIEW(
+      {
+        title: selector.title,
+        options: selector.options(),
+        selectedId: selector.selectedId(),
+        disabled: this.state === "Loading" /* LOADING */
+      },
+      void 0,
+      this.#isolateSelect
     );
   }
   zoomEvent(event) {
@@ -11237,7 +11327,12 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
         this.panelToolbar.appendSeparator();
       }
     }
-    this.panelToolbar.appendToolbarItem(this.#historyManager.button());
+    this.#historyButton.className = "history-dropdown-button";
+    this.#historyButton.setAttribute("aria-haspopup", "true");
+    this.#historyButton.setAttribute("jslog", `${VisualLogging5.dropDown("history")}`);
+    this.#historyButton.addEventListener("click", () => this.#historyManager.activateButton());
+    this.panelToolbar.appendToolbarItem(this.#historyButtonItem);
+    this.#renderHistoryToolbarButton();
     this.panelToolbar.appendSeparator();
     if (!this.#isNode) {
       this.showScreenshotsToolbarCheckbox = this.createSettingCheckbox(this.showScreenshotsSetting, i18nString17(UIStrings17.captureScreenshots));
@@ -11259,7 +11354,12 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     }
     if (this.#isolateSelector) {
       this.panelToolbar.appendSeparator();
-      this.panelToolbar.appendToolbarItem(this.#isolateSelector);
+      this.#isolateSelect.setAttribute("jslog", `${VisualLogging5.dropDown("isolates").track({ change: true })}`);
+      this.#isolateSelect.addEventListener("change", () => {
+        this.#isolateSelector?.select(this.#isolateSelect.value);
+      });
+      this.panelToolbar.appendToolbarItem(new UI9.Toolbar.ToolbarItem(this.#isolateSelect));
+      this.#renderIsolateToolbarSelector();
     }
   }
   #setupNavigationSetting() {
@@ -11604,7 +11704,11 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     this.statusDialog.updateStatus(i18nString17(UIStrings17.exportingFailed));
   }
   async showHistoryDropdown() {
-    const recordingData = await this.#historyManager.showHistoryDropDown();
+    const anchor = this.element.querySelector(".history-dropdown-button");
+    if (!anchor) {
+      return;
+    }
+    const recordingData = await this.#historyManager.showHistoryDropDown(anchor);
     if (recordingData) {
       if (recordingData.type === "LANDING_PAGE") {
         this.#changeView({ mode: "LANDING_PAGE" });
@@ -12976,11 +13080,11 @@ var SelectedInsight = class {
   }
   insight;
 };
-var Events3 = /* @__PURE__ */ ((Events4) => {
-  Events4["IS_VIEWING_TRACE"] = "IsViewingTrace";
-  Events4["RECORDING_COMPLETED"] = "RecordingCompleted";
-  return Events4;
-})(Events3 || {});
+var Events5 = /* @__PURE__ */ ((Events6) => {
+  Events6["IS_VIEWING_TRACE"] = "IsViewingTrace";
+  Events6["RECORDING_COMPLETED"] = "RecordingCompleted";
+  return Events6;
+})(Events5 || {});
 function calculateAutoZoomWindow(traceBounds, topMostMainThreadAppenderEntries) {
   if (!topMostMainThreadAppenderEntries || topMostMainThreadAppenderEntries.length === 0) {
     return null;
@@ -14927,7 +15031,7 @@ function renderDetailsRow(row) {
       Platform12.assertNever(row, `Unknown details row: ${JSON.stringify(row)}`);
   }
 }
-var DEFAULT_VIEW4 = (input, _output, target) => {
+var DEFAULT_VIEW5 = (input, _output, target) => {
   render7(html7`${input.sections.map((section4) => html7`
     <div class="timeline-details-view-block" jslog=${VisualLogging6.section("timeline.event-details")}>
       ${section4.title ? html7`
@@ -14952,7 +15056,7 @@ var TimelineDetailsContentHelper = class {
   #target;
   #sections = [];
   #currentSection = { title: "", rows: [] };
-  constructor(target, linkifier, view = DEFAULT_VIEW4) {
+  constructor(target, linkifier, view = DEFAULT_VIEW5) {
     this.#linkifier = linkifier;
     this.#target = target;
     this.#view = view;
@@ -15310,37 +15414,38 @@ var timelineTreeView_css_default = `/*
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 }
 
-.timeline-tree-view .data-grid {
+.timeline-tree-view .data-grid,
+.timeline-tree-view devtools-data-grid {
   flex: auto;
 }
 
-.timeline-tree-view .data-grid .data-container {
+:is(.timeline-tree-view, :host) .data-grid .data-container {
   overflow: scroll;
 }
 
-.timeline-tree-view .data-grid.data-grid-fits-viewport .corner {
+:is(.timeline-tree-view, :host) .data-grid.data-grid-fits-viewport .corner {
   display: table-cell;
 }
 
-.timeline-tree-view .data-grid table.data {
+:is(.timeline-tree-view, :host) .data-grid table.data {
   width: max-content;
   background: var(--sys-color-cdt-base-container);
 }
 
-.timeline-tree-view .data-grid .odd {
+:is(.timeline-tree-view, :host) .data-grid .odd {
   background-color: var(--sys-color-surface1);
 }
 
-.timeline-tree-view .data-grid tr:hover td:not(.bottom-filler-td) {
+:is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
   background-color: var(--sys-color-state-hover-on-subtle);
 }
 
-.timeline-tree-view .data-grid td.numeric-column {
+:is(.timeline-tree-view, :host) .data-grid td.numeric-column {
   text-align: right;
   position: relative;
 }
 
-.timeline-tree-view .data-grid td.activity-column {
+:is(.timeline-tree-view, :host) .data-grid td.activity-column {
   padding-left: 0;
 
   &::before {
@@ -15353,38 +15458,43 @@ var timelineTreeView_css_default = `/*
   }
 }
 
-.timeline-tree-view .data-grid div.background-bar-text {
+:is(.timeline-tree-view, :host) .data-grid div.background-bar-text {
   position: relative;
   z-index: 1;
 }
 
-.timeline-tree-view .data-grid span.percent-column {
+:is(.timeline-tree-view, :host) .data-grid span.percent-column {
   color: var(--sys-color-token-subtle);
   width: 45px;
   display: inline-block;
 }
 
-.timeline-tree-view .data-grid tr.selected span {
+:is(.timeline-tree-view, :host) .data-grid tr.selected span {
   color: inherit;
 }
 
-.timeline-tree-view .data-grid tr.selected {
+:is(.timeline-tree-view, :host) .data-grid tr.selected {
   background-color: var(--sys-color-tonal-container);
 }
 
-.timeline-tree-view .data-grid .name-container {
+/* The row of the event that is hovered in the flame chart. */
+:is(.timeline-tree-view, :host) .data-grid tr.data-grid-data-grid-node.highlighted {
+  background-color: var(--sys-color-yellow-container);
+}
+
+:is(.timeline-tree-view, :host) .data-grid .name-container {
   display: flex;
   align-items: center;
 }
 
-.timeline-tree-view .data-grid .name-container .activity-icon {
+:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
   width: var(--sys-size-6);
   height: var(--sys-size-6);
   border: var(--sys-size-1) solid var(--divider-line);
   margin: 3px 0;
 }
 
-.timeline-tree-view .data-grid .name-container .activity-icon-container {
+:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon-container {
   margin-right: 3px;
   display: flex;
   flex-wrap: wrap;
@@ -15395,20 +15505,20 @@ var timelineTreeView_css_default = `/*
   overflow: hidden;
 }
 
-.timeline-tree-view .data-grid .name-container .activity-link {
+:is(.timeline-tree-view, :host) .data-grid .name-container .activity-link {
   flex: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   margin-left: 5px;
 }
 
-.timeline-tree-view .data-grid .background-bar-container {
+:is(.timeline-tree-view, :host) .data-grid .background-bar-container {
   position: absolute;
   /* Small gap on the left side so the first row (which has a 100% width bar, has a distinguishable bar */
   inset: 0 0 0 var(--sys-size-2);
 }
 
-.timeline-tree-view .data-grid .background-bar {
+:is(.timeline-tree-view, :host) .data-grid .background-bar {
   height: 18px;
   background-color: var(--sys-color-surface-yellow);
   border-bottom: var(--sys-size-1) solid var(--sys-color-yellow-outline);
@@ -15416,34 +15526,34 @@ var timelineTreeView_css_default = `/*
   right: 0;
 }
 
-.timeline-tree-view .data-grid .selected .background-bar {
+:is(.timeline-tree-view, :host) .data-grid .selected .background-bar {
   background-color: var(--app-color-selected-progress-bar);
   border-bottom: var(--sys-size-1) solid var(--app-border-selected-progress-bar);
 }
 
-.timeline-tree-view .data-grid thead {
+:is(.timeline-tree-view, :host) .data-grid thead {
   height: 21px;
   /* so the header is always above any body rows that the user has scrolled past */
   z-index: 2;
 }
 
 @media (forced-colors: active) {
-  .timeline-tree-view .data-grid .name-container .activity-icon {
+  :is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
     forced-color-adjust: none;
   }
 
-  .timeline-tree-view .data-grid tr.selected span.percent-column,
-  .timeline-tree-view .data-grid tr.selected div.background-bar-text span,
-  .timeline-tree-view .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
+  :is(.timeline-tree-view, :host) .data-grid tr.selected span.percent-column,
+  :is(.timeline-tree-view, :host) .data-grid tr.selected div.background-bar-text span,
+  :is(.timeline-tree-view, :host) .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
     color: HighlightText;
   }
 
-  .timeline-tree-view .data-grid .background-bar,
-  .timeline-tree-view .data-grid tr:hover td:not(.bottom-filler-td) {
+  :is(.timeline-tree-view, :host) .data-grid .background-bar,
+  :is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
     background-color: transparent;
   }
 
-  .timeline-tree-view .data-grid tr.selected .background-bar {
+  :is(.timeline-tree-view, :host) .data-grid tr.selected .background-bar {
     background-color: transparent;
     border-bottom-color: HighlightText;
   }
@@ -15621,7 +15731,7 @@ function renderDetailsPlaceholder(input, _output, target) {
     target
   );
 }
-var { classMap: classMap3, ifDefined: ifDefined3, repeat, styleMap: styleMap4 } = Directives6;
+var { classMap: classMap3, ifDefined: ifDefined3, repeat: repeat2, styleMap: styleMap4 } = Directives6;
 var CellKind = /* @__PURE__ */ ((CellKind2) => {
   CellKind2["NAME"] = "name";
   CellKind2["VALUE"] = "value";
@@ -15701,7 +15811,7 @@ function renderCell(cell, output) {
 var GRID_ROW_VIEW = (input, output, target) => {
   render8(
     html8`
-    ${repeat(input.cells, (cell) => cell.columnId, (cell) => renderCell(cell, output))}
+    ${repeat2(input.cells, (cell) => cell.columnId, (cell) => renderCell(cell, output))}
     <td class="corner" aria-hidden="true"></td>`,
     target
   );
@@ -15828,7 +15938,7 @@ var TimelineTreeView = class _TimelineTreeView extends TimelineTreeViewBase {
   matchWholeWord;
   #parsedTrace = null;
   #entityMapper = null;
-  #lastHighlightedEvent = null;
+  #lastHighlightedNode = null;
   // Compact mode is used to render the tree view in a more compact UI,
   // suitable for AI assistance widgets. It removes sidebars and toolbars.
   #compactMode = false;
@@ -16039,16 +16149,11 @@ var TimelineTreeView = class _TimelineTreeView extends TimelineTreeViewBase {
     this.refreshTree();
   }
   highlightEventInTree(event) {
-    const dataGridElem = event && this.dataGridElementForEvent(event);
-    if (!event || dataGridElem && dataGridElem !== this.#lastHighlightedEvent) {
-      this.#lastHighlightedEvent?.style.setProperty("background-color", "");
-    }
-    if (event) {
-      const rowElem = dataGridElem;
-      if (rowElem) {
-        this.#lastHighlightedEvent = rowElem;
-        this.#lastHighlightedEvent.style.backgroundColor = "var(--sys-color-yellow-container)";
-      }
+    const gridNode = event ? this.dataGridNodeForEvent(event) : null;
+    if (gridNode !== this.#lastHighlightedNode) {
+      this.#lastHighlightedNode?.setHighlighted(false);
+      this.#lastHighlightedNode = gridNode;
+      gridNode?.setHighlighted(true);
     }
   }
   filters() {
@@ -16397,11 +16502,14 @@ var TimelineTreeView = class _TimelineTreeView extends TimelineTreeViewBase {
     }
     return null;
   }
+  dataGridNodeForEvent(event) {
+    return this.gridNodeForEvent(event);
+  }
   dataGridElementForEvent(event) {
     if (!event) {
       return null;
     }
-    return this.gridNodeForEvent(event)?.element() ?? null;
+    return this.dataGridNodeForEvent(event)?.element() ?? null;
   }
   dataGridNodeForTreeNode(treeNode) {
     return treeNodeToGridNode.get(treeNode) || null;
@@ -16451,12 +16559,12 @@ var TimelineTreeView = class _TimelineTreeView extends TimelineTreeViewBase {
   }
 };
 ((TimelineTreeView2) => {
-  let Events4;
-  ((Events5) => {
-    Events5["TREE_ROW_HOVERED"] = "TreeRowHovered";
-    Events5["BOTTOM_UP_BUTTON_CLICKED"] = "BottomUpButtonClicked";
-    Events5["TREE_ROW_CLICKED"] = "TreeRowClicked";
-  })(Events4 = TimelineTreeView2.Events || (TimelineTreeView2.Events = {}));
+  let Events6;
+  ((Events7) => {
+    Events7["TREE_ROW_HOVERED"] = "TreeRowHovered";
+    Events7["BOTTOM_UP_BUTTON_CLICKED"] = "BottomUpButtonClicked";
+    Events7["TREE_ROW_CLICKED"] = "TreeRowClicked";
+  })(Events6 = TimelineTreeView2.Events || (TimelineTreeView2.Events = {}));
 })(TimelineTreeView || (TimelineTreeView = {}));
 var GridNode = class extends DataGrid.SortableDataGrid.SortableDataGridNode {
   populated;
@@ -16957,11 +17065,11 @@ var TimelineStackView = class _TimelineStackView extends TimelineStackViewBase {
   }
 };
 ((TimelineStackView2) => {
-  let Events4;
-  ((Events5) => {
-    Events5["SELECTION_CHANGED"] = "SelectionChanged";
-    Events5["TREE_ROW_HOVERED"] = "TreeRowHovered";
-  })(Events4 = TimelineStackView2.Events || (TimelineStackView2.Events = {}));
+  let Events6;
+  ((Events7) => {
+    Events7["SELECTION_CHANGED"] = "SelectionChanged";
+    Events7["TREE_ROW_HOVERED"] = "TreeRowHovered";
+  })(Events6 = TimelineStackView2.Events || (TimelineStackView2.Events = {}));
 })(TimelineStackView || (TimelineStackView = {}));
 
 // ../../front_end/panels/timeline/EventsTimelineTreeView.ts
@@ -17049,12 +17157,9 @@ var EventsTimelineTreeView = class extends TimelineTreeView {
       this.#eventToTreeNode.set(node.event, node);
     }
   }
-  dataGridElementForEvent(event) {
-    if (!event) {
-      return null;
-    }
+  dataGridNodeForEvent(event) {
     const node = this.#eventToTreeNode.get(event);
-    return (node && this.dataGridNodeForTreeNode(node)?.element()) ?? null;
+    return (node && this.dataGridNodeForTreeNode(node)) ?? null;
   }
   onFilterChanged() {
     const lastSelectedNode = this.lastSelectedNode();
@@ -17548,14 +17653,14 @@ var ThirdPartyTreeViewWidget = class extends TimelineTreeView {
 // ../../front_end/panels/timeline/TimelineLayersView.ts
 var TimelineLayersView_exports = {};
 __export(TimelineLayersView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW5,
+  DEFAULT_VIEW: () => DEFAULT_VIEW6,
   TimelineLayersView: () => TimelineLayersView
 });
 import * as UI13 from "../../ui/legacy/legacy.js";
 import { html as html10, render as render10 } from "../../ui/lit/lit.js";
 import * as LayerViewer from "../layer_viewer/layer_viewer.js";
 var { widget: widget4, widgetRef: widgetRef2 } = UI13.Widget;
-var DEFAULT_VIEW5 = (input, output, target) => {
+var DEFAULT_VIEW6 = (input, output, target) => {
   render10(html10`
     <devtools-split-view
         class="timeline-layers-view"
@@ -17601,7 +17706,7 @@ var TimelineLayersView = class extends UI13.Widget.VBox {
   #onPaintProfilerRequestedBound = this.#onPaintProfilerRequested.bind(this);
   #frameLayerTree;
   #updateWhenVisible;
-  constructor(showPaintProfilerCallback, view = DEFAULT_VIEW5) {
+  constructor(showPaintProfilerCallback, view = DEFAULT_VIEW6) {
     super(showPaintProfilerCallback instanceof HTMLElement ? showPaintProfilerCallback : void 0);
     this.#view = view;
     if (typeof showPaintProfilerCallback === "function") {
@@ -17657,10 +17762,11 @@ var TimelineLayersView = class extends UI13.Widget.VBox {
 // ../../front_end/panels/timeline/TimelinePaintProfilerView.ts
 var TimelinePaintProfilerView_exports = {};
 __export(TimelinePaintProfilerView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW6,
+  DEFAULT_VIEW: () => DEFAULT_VIEW7,
   IMAGE_VIEW_DEFAULT_VIEW: () => IMAGE_VIEW_DEFAULT_VIEW,
   TimelinePaintImageView: () => TimelinePaintImageView,
-  TimelinePaintProfilerView: () => TimelinePaintProfilerView
+  TimelinePaintProfilerView: () => TimelinePaintProfilerView,
+  hasPaintProfilerDataForEvent: () => hasPaintProfilerDataForEvent
 });
 import * as SDK10 from "../../core/sdk/sdk.js";
 import * as Trace29 from "../../models/trace/trace.js";
@@ -18062,7 +18168,7 @@ async function getPaintProfilerSnapshot(paintProfilerModel, paint) {
 // ../../front_end/panels/timeline/TimelinePaintProfilerView.ts
 var { ifDefined: ifDefined4, styleMap: styleMap5 } = Directives7;
 var { widget: widget5 } = UI14.Widget;
-var DEFAULT_VIEW6 = (input, _output, target) => {
+var DEFAULT_VIEW7 = (input, _output, target) => {
   render11(
     html11`
     <style>${timelinePaintProfiler_css_default}</style>
@@ -18092,6 +18198,19 @@ var DEFAULT_VIEW6 = (input, _output, target) => {
     target
   );
 };
+function hasPaintProfilerDataForEvent(parsedTrace, event) {
+  if (!parsedTrace) {
+    return false;
+  }
+  if (Trace29.Types.Events.isPaint(event)) {
+    return Boolean(parsedTrace.data.LayerTree.paintsToSnapshots.get(event));
+  }
+  if (Trace29.Types.Events.isRasterTask(event)) {
+    const data = event.args.tileData;
+    return Boolean(data && parsedTrace.data.Frames.framesById[data.sourceFrameNumber]?.layerTree);
+  }
+  return false;
+}
 var TimelinePaintProfilerView = class extends UI14.Widget.VBox {
   #view;
   #needsUpdateWhenVisible = false;
@@ -18099,16 +18218,38 @@ var TimelinePaintProfilerView = class extends UI14.Widget.VBox {
   #event = null;
   #paintProfilerModel = null;
   #lastLoadedSnapshot = null;
+  #snapshotRequestId = 0;
   #parsedTrace;
   #snapshot = null;
   #log = [];
   #clipRect = null;
   #selectionWindow = null;
   #imageURL = void 0;
-  constructor(element, parsedTrace, view = DEFAULT_VIEW6) {
+  constructor(element, parsedTrace, view = DEFAULT_VIEW7) {
     super(element);
     this.#parsedTrace = parsedTrace;
     this.#view = view;
+  }
+  set parsedTrace(parsedTrace) {
+    if (this.#parsedTrace === parsedTrace) {
+      return;
+    }
+    this.#parsedTrace = parsedTrace;
+    this.reset();
+  }
+  reset() {
+    ++this.#snapshotRequestId;
+    this.#releasePendingSnapshot();
+    this.#releaseSnapshot();
+    this.#event = null;
+    this.#paintProfilerModel = null;
+    this.#needsUpdateWhenVisible = false;
+    this.#snapshot = null;
+    this.#log = [];
+    this.#clipRect = null;
+    this.#selectionWindow = null;
+    this.#imageURL = void 0;
+    this.requestUpdate();
   }
   wasShown() {
     super.wasShown();
@@ -18119,36 +18260,21 @@ var TimelinePaintProfilerView = class extends UI14.Widget.VBox {
     }
   }
   setSnapshot(snapshot) {
+    if (this.#pendingSnapshot !== snapshot) {
+      this.#releasePendingSnapshot();
+    }
     this.#releaseSnapshot();
     this.#pendingSnapshot = snapshot;
     this.#event = null;
     this.#updateWhenVisible();
   }
-  #rasterEventHasTile(event) {
-    const data = event.args.tileData;
-    if (!data) {
-      return false;
-    }
-    const frame = this.#parsedTrace?.data.Frames.framesById[data.sourceFrameNumber];
-    if (!frame?.layerTree) {
-      return false;
-    }
-    return true;
-  }
   setEvent(paintProfilerModel, event) {
+    this.#releasePendingSnapshot();
     this.#releaseSnapshot();
     this.#paintProfilerModel = paintProfilerModel;
-    this.#pendingSnapshot = null;
     this.#event = event;
     this.#updateWhenVisible();
-    if (Trace29.Types.Events.isPaint(event)) {
-      const snapshot = this.#parsedTrace?.data.LayerTree.paintsToSnapshots.get(event);
-      return Boolean(snapshot);
-    }
-    if (Trace29.Types.Events.isRasterTask(event)) {
-      return this.#rasterEventHasTile(event);
-    }
-    return false;
+    return hasPaintProfilerDataForEvent(this.#parsedTrace, event);
   }
   #updateWhenVisible() {
     if (this.isShowing()) {
@@ -18181,13 +18307,16 @@ var TimelinePaintProfilerView = class extends UI14.Widget.VBox {
     return tracingLayerTree ? await tracingLayerTree.pictureForRasterTile(data.tileId.id_ref) : null;
   }
   #updateSnapshot() {
+    const requestId = ++this.#snapshotRequestId;
     this.#snapshot = null;
     this.#log = [];
     this.#selectionWindow = null;
     this.requestUpdate();
     let snapshotPromise;
     if (this.#pendingSnapshot) {
-      snapshotPromise = Promise.resolve({ rect: null, snapshot: this.#pendingSnapshot });
+      const pendingSnapshot = this.#pendingSnapshot;
+      this.#pendingSnapshot = null;
+      snapshotPromise = Promise.resolve({ rect: null, snapshot: pendingSnapshot });
     } else if (this.#event && this.#paintProfilerModel && Trace29.Types.Events.isPaint(this.#event)) {
       const snapshotEvent = this.#parsedTrace?.data.LayerTree.paintsToSnapshots.get(this.#event);
       if (snapshotEvent) {
@@ -18205,6 +18334,10 @@ var TimelinePaintProfilerView = class extends UI14.Widget.VBox {
       return;
     }
     void snapshotPromise.then((snapshotWithRect) => {
+      if (requestId !== this.#snapshotRequestId) {
+        snapshotWithRect?.snapshot.release();
+        return;
+      }
       this.#releaseSnapshot();
       if (!snapshotWithRect) {
         this.#imageURL = void 0;
@@ -18218,12 +18351,22 @@ var TimelinePaintProfilerView = class extends UI14.Widget.VBox {
       void snapshot.commandLog().then((log) => onCommandLogDone.call(this, snapshot, snapshotWithRect.rect, log || []));
     });
     function onCommandLogDone(snapshot, clipRect, log) {
+      if (requestId !== this.#snapshotRequestId) {
+        return;
+      }
       this.#snapshot = snapshot;
       this.#log = log || [];
       this.#clipRect = clipRect;
       this.#selectionWindow = null;
       this.requestUpdate();
     }
+  }
+  #releasePendingSnapshot() {
+    if (!this.#pendingSnapshot) {
+      return;
+    }
+    this.#pendingSnapshot.release();
+    this.#pendingSnapshot = null;
   }
   #releaseSnapshot() {
     if (!this.#lastLoadedSnapshot) {
@@ -18506,7 +18649,7 @@ var UIStrings22 = {
 var str_22 = i18n43.i18n.registerUIStrings("panels/timeline/TimelineSelectorStatsView.ts", UIStrings22);
 var i18nString22 = i18n43.i18n.getLocalizedString.bind(void 0, str_22);
 var SelectorTimingsKey = Trace30.Types.Events.SelectorTimingsKey;
-var DEFAULT_VIEW7 = (input, _output, target) => {
+var DEFAULT_VIEW8 = (input, _output, target) => {
   render12(
     html12`
       <style>${timelineSelectorStatsView_css_default}</style>
@@ -18588,7 +18731,7 @@ var TimelineSelectorStatsView = class extends UI15.Widget.VBox {
   #lastStatsSourceEventOrEvents = null;
   #view;
   #timings = [];
-  constructor(element, parsedTrace = null, view = DEFAULT_VIEW7) {
+  constructor(element, parsedTrace = null, view = DEFAULT_VIEW8) {
     super(element);
     this.#view = view;
     this.#selectorLocations = /* @__PURE__ */ new Map();
@@ -18887,7 +19030,7 @@ var UIStrings23 = {
 };
 var str_23 = i18n45.i18n.registerUIStrings("panels/timeline/TimelineDetailsView.ts", UIStrings23);
 var i18nString23 = i18n45.i18n.getLocalizedString.bind(void 0, str_23);
-var { widget: widget6 } = UI16.Widget;
+var { widget: widget6, widgetRef: widgetRef3 } = UI16.Widget;
 var Tab = /* @__PURE__ */ ((Tab2) => {
   Tab2["Details"] = "details";
   Tab2["EventLog"] = "event-log";
@@ -18919,6 +19062,43 @@ function revealNodeInBottomUpTree(bottomUp, node, groupBySetting) {
   bottomUp.selectProfileNode(gridNode.profileNode, true);
   gridNode.expand();
 }
+function renderLayerViewerTab(onPaintProfilerRequested, output) {
+  return html13`
+    <devtools-widget
+        id=${"layer-viewer" /* LayerViewer */}
+        label=${i18nString23(UIStrings23.layers)}
+        ${widget6(TimelineLayersView, { showPaintProfilerCallback: onPaintProfilerRequested })}
+        ${widgetRef3(TimelineLayersView, (layersView) => {
+    output.showLayerTree = (layerTree) => layersView.showLayerTree(layerTree);
+  })}></devtools-widget>`;
+}
+function renderPaintProfilerTab(paintProfiler, output) {
+  return html13`
+    <devtools-widget
+        id=${"paint-profiler" /* PaintProfiler */}
+        label=${i18nString23(UIStrings23.paintProfiler)}
+        ?closeable=${paintProfiler.closeable}
+        ${widget6(TimelinePaintProfilerView, { parsedTrace: paintProfiler.parsedTrace })}
+        ${widgetRef3(TimelinePaintProfilerView, (paintProfilerView) => {
+    output.setPaintProfilerSnapshot = (snapshot) => paintProfilerView.setSnapshot(snapshot);
+    output.setPaintProfilerEvent = (paintProfilerModel, event) => {
+      paintProfilerView.setEvent(paintProfilerModel, event);
+    };
+  })}></devtools-widget>`;
+}
+function renderSelectorStatsTab(selectorStats, output) {
+  return html13`
+    <devtools-widget
+        id=${"selector-stats" /* SelectorStats */}
+        label=${i18nString23(UIStrings23.selectorStats)}
+        ${widget6(TimelineSelectorStatsView, { parsedTrace: selectorStats.parsedTrace })}
+        ${widgetRef3(TimelineSelectorStatsView, (selectorStatsView) => {
+    output.setSelectorStatsEvents = (events) => selectorStatsView.setAggregatedEvents(events);
+  })}></devtools-widget>`;
+}
+var EXTRA_TAB_VIEW = (templateInput, _output, target) => {
+  render13(templateInput, target);
+};
 var SummaryContentDirective = class extends Directive.Directive {
   #summary;
   render(_summary, renderContent) {
@@ -18974,6 +19154,8 @@ var TimelineDetailsPaneBase = Common15.ObjectWrapper.eventMixin(
 var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPaneBase {
   delegate;
   #summaryTabView;
+  #extraTabView;
+  #closingExtraTab = false;
   #detailsLinkifier = new Components3.Linkifier.Linkifier();
   tabbedPane;
   defaultDetailsWidget;
@@ -18991,8 +19173,9 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   #summaryNeedsUpdate = false;
   rangeDetailViews;
   #selectedEvents = null;
-  lazyPaintProfilerView;
-  lazyLayersView;
+  #output = {};
+  #extraTabHosts = /* @__PURE__ */ new Map();
+  #extraTabCloseable = /* @__PURE__ */ new Map();
   #headerHidden = false;
   #tabHistory = ["details" /* Details */];
   #preferredTab = "details" /* Details */;
@@ -19000,10 +19183,15 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   #renderedTreeViewModel = null;
   #rangeSelections = /* @__PURE__ */ new Map();
   #renderedRangeSelections = /* @__PURE__ */ new Map();
+  #paintProfilerTab = null;
+  #layerViewerShown = false;
+  #selectorStatsShown = false;
+  #pendingLayerTree = null;
+  #pendingPaintProfilerSource = null;
+  #pendingSelectorStatsEvents = null;
   #selection = null;
   #hasPendingWindowUpdate = false;
   #debouncedUpdateContentsFromWindow = Common15.Debouncer.debounce(() => this.updateContentsFromWindow(), 100);
-  lazySelectorStatsView;
   #parsedTrace = null;
   #modelInput;
   #eventToRelatedInsightsMap = null;
@@ -19027,12 +19215,13 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     });
     return pane7;
   }
-  constructor(delegateOrElement, summaryTabView = SUMMARY_TAB_VIEW) {
+  constructor(delegateOrElement, summaryTabView = SUMMARY_TAB_VIEW, extraTabView = EXTRA_TAB_VIEW) {
     super(delegateOrElement instanceof HTMLElement ? delegateOrElement : void 0);
     if (delegateOrElement && !(delegateOrElement instanceof HTMLElement)) {
       this.delegate = delegateOrElement;
     }
     this.#summaryTabView = summaryTabView;
+    this.#extraTabView = extraTabView;
     this.registerRequiredCSS(timelineDetailsView_css_default);
     this.element.classList.add("timeline-details");
     this.tabbedPane = new UI16.TabbedPane.TabbedPane();
@@ -19066,14 +19255,14 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     });
     this.tabbedPane.addEventListener(UI16.TabbedPane.Events.TabSelected, this.tabSelected, this);
     this.tabbedPane.addEventListener(UI16.TabbedPane.Events.TabClosed, (event) => {
-      if (isTab(event.data.tabId)) {
+      if (!this.#closingExtraTab && isTab(event.data.tabId)) {
         this.#onTabClosed(event.data.tabId);
       }
     });
-    this.lazySelectorStatsView = null;
     this.requestUpdate();
   }
   performUpdate() {
+    const output = {};
     this.#summaryTabView(
       {
         summary: this.#renderedSummary,
@@ -19084,6 +19273,30 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
       void 0,
       this.defaultDetailsWidget.contentElement
     );
+    const parsedTrace = this.#parsedTrace;
+    this.#syncExtraTab(
+      "layer-viewer" /* LayerViewer */,
+      i18nString23(UIStrings23.layers),
+      false,
+      this.#layerViewerShown ? renderLayerViewerTab(this.#onPaintProfilerRequested, output) : null,
+      output
+    );
+    this.#syncExtraTab(
+      "paint-profiler" /* PaintProfiler */,
+      i18nString23(UIStrings23.paintProfiler),
+      Boolean(this.#paintProfilerTab?.closeable),
+      this.#paintProfilerTab && parsedTrace ? renderPaintProfilerTab({ parsedTrace, closeable: this.#paintProfilerTab.closeable }, output) : null,
+      output
+    );
+    this.#syncExtraTab(
+      "selector-stats" /* SelectorStats */,
+      i18nString23(UIStrings23.selectorStats),
+      false,
+      this.#selectorStatsShown && parsedTrace ? renderSelectorStatsTab({ parsedTrace }, output) : null,
+      output
+    );
+    this.#output = output;
+    this.#flushPendingTabData();
     const modelChanged = this.#renderedTreeViewModel !== this.#treeViewModel;
     this.#renderedTreeViewModel = this.#treeViewModel;
     for (const [tabId, view] of this.rangeDetailViews.entries()) {
@@ -19102,6 +19315,59 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     const targetTab = this.#selectedTab();
     if (this.tabbedPane.hasTab(targetTab) && this.tabbedPane.selectedTabId !== targetTab) {
       this.tabbedPane.selectTab(targetTab);
+    }
+  }
+  #closeTabbedPaneExtraTab(tab) {
+    if (!this.tabbedPane.hasTab(tab)) {
+      return;
+    }
+    this.#closingExtraTab = true;
+    try {
+      this.tabbedPane.closeTab(tab, false);
+    } finally {
+      this.#closingExtraTab = false;
+    }
+    this.#extraTabCloseable.delete(tab);
+  }
+  #clearExtraTabHosts() {
+    for (const tab of [...this.#extraTabHosts.keys()]) {
+      this.#closeTabbedPaneExtraTab(tab);
+    }
+    for (const host of this.#extraTabHosts.values()) {
+      for (const widgetElement of host.contentElement.querySelectorAll("devtools-widget")) {
+        const childWidget = UI16.Widget.Widget.get(widgetElement);
+        if (childWidget instanceof TimelinePaintProfilerView) {
+          childWidget.reset();
+          childWidget.performUpdate();
+        }
+      }
+    }
+    this.#extraTabHosts.clear();
+    this.#output = {};
+  }
+  #setPendingPaintProfilerSource(source) {
+    if (this.#pendingPaintProfilerSource && "snapshot" in this.#pendingPaintProfilerSource && (!source || !("snapshot" in source) || source.snapshot !== this.#pendingPaintProfilerSource.snapshot)) {
+      this.#pendingPaintProfilerSource.snapshot.release();
+    }
+    this.#pendingPaintProfilerSource = source;
+  }
+  #syncExtraTab(tab, title, closeable, tpl, output) {
+    if (!tpl) {
+      this.#closeTabbedPaneExtraTab(tab);
+      return;
+    }
+    let host = this.#extraTabHosts.get(tab);
+    if (!host) {
+      host = new UI16.Widget.VBox();
+      this.#extraTabHosts.set(tab, host);
+    }
+    this.#extraTabView(tpl, output, host.contentElement);
+    if (this.tabbedPane.hasTab(tab) && this.#extraTabCloseable.get(tab) !== closeable) {
+      this.#closeTabbedPaneExtraTab(tab);
+    }
+    if (!this.tabbedPane.hasTab(tab)) {
+      this.tabbedPane.appendTab(tab, title, host, void 0, void 0, closeable);
+      this.#extraTabCloseable.set(tab, closeable);
     }
   }
   #onTreeRowHovered = (node, events) => {
@@ -19137,6 +19403,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   }
   onDetach() {
     this.#debouncedUpdateContentsFromWindow.cancel();
+    this.#setPendingPaintProfilerSource(null);
     super.onDetach();
   }
   /**
@@ -19181,13 +19448,6 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
       }
     }
   }
-  selectorStatsView() {
-    if (this.lazySelectorStatsView) {
-      return this.lazySelectorStatsView;
-    }
-    this.lazySelectorStatsView = new TimelineSelectorStatsView(void 0, this.#parsedTrace);
-    return this.lazySelectorStatsView;
-  }
   getDetailsContentElementForTest() {
     const summaryElement = this.element.querySelector(`#${"details" /* Details */}`);
     if (!summaryElement) {
@@ -19219,11 +19479,9 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     void this.setModel(data);
   }
   async setModel(data) {
+    const traceChanged = this.#parsedTrace !== data.parsedTrace;
     this.#modelInput = data;
-    if (this.#parsedTrace !== data.parsedTrace) {
-      this.lazySelectorStatsView = null;
-      this.#parsedTrace = data.parsedTrace;
-    }
+    this.#parsedTrace = data.parsedTrace;
     if (data.parsedTrace) {
       this.#summary.filmStrip = Trace31.Extras.FilmStrip.fromHandlerData(data.parsedTrace.data);
       this.#entityMapper = data.entityMapper ?? new Trace31.EntityMapper.EntityMapper(data.parsedTrace);
@@ -19238,7 +19496,10 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     this.#summary.eventToRelatedInsightsMap = this.#eventToRelatedInsightsMap;
     this.#summary.parsedTrace = this.#parsedTrace;
     this.#summary.entityMapper = this.#entityMapper;
-    this.tabbedPane.closeTabs(["paint-profiler" /* PaintProfiler */, "layer-viewer" /* LayerViewer */], false);
+    this.#closeExtraTabs();
+    if (traceChanged) {
+      this.#clearExtraTabHosts();
+    }
     this.#rangeSelections.clear();
     this.#renderedRangeSelections.clear();
     this.#treeViewModel = {
@@ -19248,34 +19509,22 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     };
     this.requestUpdate();
     if (!this.#parsedTrace || !this.#selectedEvents || !TraceBounds13.TraceBounds.BoundsManager.instance().state()) {
-      this.#closeExtraTabs();
       void this.updateSummaryPane();
     }
-    this.lazyPaintProfilerView = null;
-    this.lazyLayersView = null;
     await this.setSelection(null);
-  }
-  #closeExtraTabs() {
-    this.#summaryNeedsUpdate = false;
-    const allTabs = this.tabbedPane.otherTabs("details" /* Details */);
-    for (let i = 0; i < allTabs.length; ++i) {
-      if (!this.rangeDetailViews.has(allTabs[i])) {
-        this.tabbedPane.closeTab(allTabs[i]);
-      }
-    }
   }
   /**
    * Updates the UI shown in the Summary tab. If the summary tab is not
    * currently selected, the update is deferred until the tab becomes active.
    */
   async updateSummaryPane() {
+    this.requestUpdate();
     if (this.#selectedTab() !== "details" /* Details */) {
       this.#summaryNeedsUpdate = true;
       return;
     }
     this.#summaryNeedsUpdate = false;
     this.#commitSummary();
-    this.requestUpdate();
     await this.updateComplete;
   }
   #commitSummary() {
@@ -19345,12 +19594,12 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   #addLayerTreeForSelectedFrame(frame) {
     const target = SDK12.TargetManager.TargetManager.instance().rootTarget();
     if (frame.layerTree && target) {
-      const layerTreeForFrame = new TracingFrameLayerTree(target, frame.layerTree);
-      const layersView = this.layersView();
-      layersView.showLayerTree(layerTreeForFrame);
-      if (!this.tabbedPane.hasTab("layer-viewer" /* LayerViewer */)) {
-        this.appendTab("layer-viewer" /* LayerViewer */, i18nString23(UIStrings23.layers), layersView);
+      this.#pendingLayerTree = new TracingFrameLayerTree(target, frame.layerTree);
+      if (!this.#layerViewerShown) {
+        this.#layerViewerShown = true;
+        this.#onTabAppended("layer-viewer" /* LayerViewer */);
       }
+      this.requestUpdate();
     }
   }
   async #setSelectionForTraceEvent(event) {
@@ -19363,9 +19612,6 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     this.#summary.linkifier = this.#detailsLinkifier;
     this.#summary.target = targetForEvent(this.#parsedTrace, event);
     this.#closeExtraTabs();
-    if (Trace31.Types.Events.isLegacyTimelineFrame(event)) {
-      this.#addLayerTreeForSelectedFrame(event);
-    }
     this.appendExtraDetailsTabsForTraceEvent(event);
     await this.updateSummaryPane();
   }
@@ -19396,6 +19642,9 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     this.updateContents();
   }
   tabSelected(event) {
+    if (this.#closingExtraTab) {
+      return;
+    }
     if (isTab(event.data.tabId)) {
       this.#onTabSelected(event.data.tabId, Boolean(event.data.isUserGesture));
     }
@@ -19414,9 +19663,11 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
       case "event-log" /* EventLog */:
         return true;
       case "paint-profiler" /* PaintProfiler */:
+        return this.#paintProfilerTab !== null && this.#parsedTrace !== null;
       case "layer-viewer" /* LayerViewer */:
+        return this.#layerViewerShown;
       case "selector-stats" /* SelectorStats */:
-        return this.tabbedPane.hasTab(tab);
+        return this.#selectorStatsShown && this.#parsedTrace !== null;
       default:
         Platform14.assertNever(tab, `Unknown Tab: ${tab}. Add new case to switch.`);
     }
@@ -19446,47 +19697,73 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
       this.requestUpdate();
     }
   };
+  #closeExtraTabs() {
+    this.#paintProfilerTab = null;
+    this.#layerViewerShown = false;
+    this.#selectorStatsShown = false;
+    this.#setPendingPaintProfilerSource(null);
+    this.#pendingLayerTree = null;
+    this.#pendingSelectorStatsEvents = null;
+  }
+  /** Hands over data to the legacy tab widgets once they are rendered. */
+  #flushPendingTabData() {
+    const output = this.#output;
+    if (this.#pendingLayerTree && output.showLayerTree) {
+      output.showLayerTree(this.#pendingLayerTree);
+      this.#pendingLayerTree = null;
+    }
+    const paintProfilerSource = this.#pendingPaintProfilerSource;
+    if (paintProfilerSource && "snapshot" in paintProfilerSource && output.setPaintProfilerSnapshot) {
+      output.setPaintProfilerSnapshot(paintProfilerSource.snapshot);
+      this.#pendingPaintProfilerSource = null;
+    } else if (paintProfilerSource && "event" in paintProfilerSource && output.setPaintProfilerEvent) {
+      output.setPaintProfilerEvent(paintProfilerSource.paintProfilerModel, paintProfilerSource.event);
+      this.#pendingPaintProfilerSource = null;
+    }
+    if (this.#pendingSelectorStatsEvents && output.setSelectorStatsEvents) {
+      output.setSelectorStatsEvents(this.#pendingSelectorStatsEvents);
+      this.#pendingSelectorStatsEvents = null;
+    }
+  }
   #onTabClosed = (tab) => {
+    if (tab === "paint-profiler" /* PaintProfiler */) {
+      this.#paintProfilerTab = null;
+      this.#setPendingPaintProfilerSource(null);
+    } else if (tab === "layer-viewer" /* LayerViewer */) {
+      this.#layerViewerShown = false;
+    } else if (tab === "selector-stats" /* SelectorStats */) {
+      this.#selectorStatsShown = false;
+    } else {
+      return;
+    }
+    this.#extraTabCloseable.delete(tab);
     this.#tabHistory = this.#tabHistory.filter((previousTab) => previousTab !== tab);
     this.requestUpdate();
   };
-  layersView() {
-    if (this.lazyLayersView) {
-      return this.lazyLayersView;
-    }
-    this.lazyLayersView = new TimelineLayersView(this.showSnapshotInPaintProfiler.bind(this));
-    return this.lazyLayersView;
-  }
-  paintProfilerView() {
-    if (this.lazyPaintProfilerView) {
-      return this.lazyPaintProfilerView;
-    }
+  #onPaintProfilerRequested = (snapshot) => {
     if (!this.#parsedTrace) {
-      return null;
-    }
-    this.lazyPaintProfilerView = new TimelinePaintProfilerView(void 0, this.#parsedTrace);
-    return this.lazyPaintProfilerView;
-  }
-  showSnapshotInPaintProfiler(snapshot) {
-    const paintProfilerView = this.paintProfilerView();
-    if (!paintProfilerView) {
+      snapshot.release();
       return;
     }
-    paintProfilerView.setSnapshot(snapshot);
-    if (!this.tabbedPane.hasTab("paint-profiler" /* PaintProfiler */)) {
-      this.appendTab("paint-profiler" /* PaintProfiler */, i18nString23(UIStrings23.paintProfiler), paintProfilerView, true);
+    this.#setPendingPaintProfilerSource({ snapshot });
+    if (!this.#paintProfilerTab) {
+      this.#paintProfilerTab = { closeable: true };
+      this.#onTabAppended("paint-profiler" /* PaintProfiler */);
     }
-    this.tabbedPane.selectTab("paint-profiler" /* PaintProfiler */, true);
-  }
-  showSelectorStatsForIndividualEvent(event) {
-    this.showAggregatedSelectorStats([event]);
-  }
+    this.#onTabSelected(
+      "paint-profiler" /* PaintProfiler */,
+      /* isUserGesture */
+      true
+    );
+    this.requestUpdate();
+  };
   showAggregatedSelectorStats(events) {
-    const selectorStatsView = this.selectorStatsView();
-    selectorStatsView.setAggregatedEvents(events);
-    if (!this.tabbedPane.hasTab("selector-stats" /* SelectorStats */)) {
-      this.appendTab("selector-stats" /* SelectorStats */, i18nString23(UIStrings23.selectorStats), selectorStatsView);
+    this.#pendingSelectorStatsEvents = events;
+    if (!this.#selectorStatsShown) {
+      this.#selectorStatsShown = true;
+      this.#onTabAppended("selector-stats" /* SelectorStats */);
     }
+    this.requestUpdate();
   }
   /**
    * When some events are selected, we show extra tabs. E.g. paint events get
@@ -19494,30 +19771,30 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
    * they are available in the trace.
    */
   appendExtraDetailsTabsForTraceEvent(event) {
+    if (Trace31.Types.Events.isLegacyTimelineFrame(event)) {
+      this.#addLayerTreeForSelectedFrame(event);
+    }
     if (Trace31.Types.Events.isPaint(event) || Trace31.Types.Events.isRasterTask(event)) {
       this.showEventInPaintProfiler(event);
     }
     if (Trace31.Types.Events.isRecalcStyle(event)) {
-      this.showSelectorStatsForIndividualEvent(event);
+      this.showAggregatedSelectorStats([event]);
     }
   }
   showEventInPaintProfiler(event) {
     const paintProfilerModel = SDK12.TargetManager.TargetManager.instance().models(SDK12.PaintProfiler.PaintProfilerModel)[0];
-    if (!paintProfilerModel) {
+    if (!paintProfilerModel || !this.#parsedTrace) {
       return;
     }
-    const paintProfilerView = this.paintProfilerView();
-    if (!paintProfilerView) {
+    if (!hasPaintProfilerDataForEvent(this.#parsedTrace, event)) {
       return;
     }
-    const hasProfileData = paintProfilerView.setEvent(paintProfilerModel, event);
-    if (!hasProfileData) {
-      return;
+    this.#setPendingPaintProfilerSource({ paintProfilerModel, event });
+    if (!this.#paintProfilerTab) {
+      this.#paintProfilerTab = { closeable: false };
+      this.#onTabAppended("paint-profiler" /* PaintProfiler */);
     }
-    if (this.tabbedPane.hasTab("paint-profiler" /* PaintProfiler */)) {
-      return;
-    }
-    this.appendTab("paint-profiler" /* PaintProfiler */, i18nString23(UIStrings23.paintProfiler), paintProfilerView);
+    this.requestUpdate();
   }
   async updateSelectedRangeStats(startTime, endTime) {
     if (!this.#selectedEvents || !this.#parsedTrace || !this.#entityMapper) {
@@ -20559,7 +20836,7 @@ var SORT_ORDER_PAGE_LOAD_MARKERS = {
   [Trace34.Types.Events.Name.MARK_LCP_CANDIDATE_FOR_SOFT_NAVIGATION]: 7
 };
 var TIMESTAMP_THRESHOLD_MS = Trace34.Types.Timing.Micro(10);
-var { widget: widget7, widgetRef: widgetRef3 } = UI18.Widget;
+var { widget: widget7, widgetRef: widgetRef4 } = UI18.Widget;
 function configureNetworkSplit(split, resizer, output) {
   split.hideDefaultResizer(true);
   split.installResizer(resizer);
@@ -20571,11 +20848,9 @@ function configureNetworkSplit(split, resizer, output) {
     return true;
   };
 }
-var DEFAULT_VIEW8 = (input, output, target) => {
+var DEFAULT_VIEW9 = (input, output, target) => {
   let detailsSplit;
-  let chartSplit;
   let networkSplit;
-  let countersResizer;
   const container = {
     classes: ["timeline-flamechart"],
     attributes: { jslog: VisualLogging12.section("timeline.flame-chart-view"), inert: input.inert },
@@ -20603,25 +20878,22 @@ var DEFAULT_VIEW8 = (input, output, target) => {
     html15`<style>${timelineFlameChartView_css_default}</style>
     <devtools-split-view class="timeline-details-split" direction="row" sidebar-position="second"
         name="timeline-panel-details-split-view-state"
-        ${widgetRef3(UI18.SplitWidget.SplitWidget, (split) => {
+        ${widgetRef4(UI18.SplitWidget.SplitWidget, (split) => {
       detailsSplit = split;
     })}>
       <devtools-split-view slot="main" direction="row" sidebar-position="second"
-          name="timeline-counters-split-view-state" show=${input.showMemoryGraph ? "both" : "main"}
-          ${widgetRef3(UI18.SplitWidget.SplitWidget, (split) => {
-      chartSplit = split;
-      split.hideDefaultResizer();
-    })}>
+          name="timeline-counters-split-view-state" resizer="timeline-counters-resizer"
+          show=${input.showMemoryGraph ? "both" : "main"}>
         <div slot="main" class="flame-charts-container vbox flex-auto">
           <devtools-split-view direction="row" sidebar-position="first"
               name="timeline-flamechart-main-view" sidebar-initial-size="150"
               show=${input.showNetworkChart ? "both" : "main"}
-              ${widgetRef3(UI18.SplitWidget.SplitWidget, (split) => {
+              ${widgetRef4(UI18.SplitWidget.SplitWidget, (split) => {
       networkSplit = split;
     })}>
             <div slot="main" ${widget7(UI18.Widget.WrapperWidget, { widget: input.mainFlameChart })}></div>
             <div slot="sidebar" class="vbox flex-auto"
-                ${widgetRef3(UI18.Widget.Widget, (sidebar) => sidebar.setMinimumSize(23, 23))}>
+                ${widgetRef4(UI18.Widget.Widget, (sidebar) => sidebar.setMinimumSize(23, 23))}>
               <div ${widget7(UI18.Widget.WrapperWidget, { widget: input.networkFlameChart })}></div>
               <div class="timeline-flamechart-resizer" ?hidden=${!input.isNetworkExpanded}
                   ${Directives9.ref((el) => {
@@ -20631,18 +20903,22 @@ var DEFAULT_VIEW8 = (input, output, target) => {
     })}></div>
             </div>
           </devtools-split-view>
-          ${input.overlaysContainer}
-          ${input.tooltipElement}
+          <div class="timeline-overlays-container" ${Directives9.ref((el) => {
+      output.mountOverlays = el instanceof HTMLElement ? (overlays) => overlays.setContainer(el) : void 0;
+    })}></div>
+          <div class="timeline-entry-tooltip-element" ${Directives9.ref((el) => {
+      if (el instanceof HTMLElement) {
+        input.mainFlameChart.tooltipElement = el;
+        input.networkFlameChart.tooltipElement = el;
+      }
+    })}></div>
         </div>
         <devtools-widget slot="sidebar"
-            ${widget7(CountersGraph, { delegate: input.delegate, model: input.countersModel })}
-            ${widgetRef3(CountersGraph, (counters) => {
-      countersResizer = counters.resizerElement();
-    })}></devtools-widget>
+            ${widget7(CountersGraph, { delegate: input.delegate, model: input.countersModel })}></devtools-widget>
       </devtools-split-view>
       <devtools-widget slot="sidebar"
           ${widget7(TimelineDetailsPane, { delegate: input.delegate, model: input.detailsModel })}
-          ${widgetRef3(TimelineDetailsPane, (details) => {
+          ${widgetRef4(TimelineDetailsPane, (details) => {
       detailsSplit?.installResizer(details.headerElement());
       output.setDetailsSelection = (selection) => details.setSelection(selection);
       output.selectDetailsTab = (tabName, node) => details.selectTab(tabName, node);
@@ -20654,9 +20930,6 @@ var DEFAULT_VIEW8 = (input, output, target) => {
     target,
     { container }
   );
-  if (chartSplit && countersResizer) {
-    chartSplit.installResizer(countersResizer);
-  }
 };
 var TimelineFlameChartViewBase = Common16.ObjectWrapper.eventMixin(
   UI18.Widget.VBox
@@ -20682,9 +20955,17 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     eventToRelatedInsightsMap: null,
     entityMapper: null
   };
-  // eslint-disable-next-line @devtools/prefer-private-class-members -- Accessed in Chromium web_tests.
+  /**
+   * Accessed in Chromium web_tests.
+   * @internal
+   */
   get detailsView() {
-    return this.contentElement.querySelector("devtools-widget.timeline-details")?.getWidget();
+    let detailsWidget = this.contentElement.querySelector("devtools-widget.timeline-details")?.getWidget();
+    if (!detailsWidget) {
+      void this.performUpdate();
+      detailsWidget = this.contentElement.querySelector("devtools-widget.timeline-details")?.getWidget();
+    }
+    return detailsWidget;
   }
   #onMainAddEntryLabelAnnotation;
   #onNetworkAddEntryLabelAnnotation;
@@ -20706,7 +20987,6 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   #onTraceBoundsChangeBound = this.#onTraceBoundsChange.bind(this);
   #overlaysUpdateScheduled = false;
   #debouncedUpdateSearchResults = Common16.Debouncer.debounce(() => this.#updateSearchResults(false, false), 100);
-  #overlaysContainer = document.createElement("div");
   #overlays;
   // Tracks the in-progress time range annotation when the user alt/option clicks + drags, or when the user uses the keyboard
   #timeRangeSelectionAnnotation = null;
@@ -20717,7 +20997,6 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   #currentInsightOverlays = [];
   #activeInsight = null;
   #markers = [];
-  #tooltipElement = document.createElement("div");
   // We use an symbol as the loggable for each group. This is because
   // groups can get re-built at times and we need a common reference to act as
   // the reference for each group that we log. By storing these symbols in
@@ -20758,7 +21037,11 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   #listenersAttached = false;
   #showMemoryGraph = true;
   #showNetworkChart = true;
+  #renderedShowNetworkChart = true;
   #isNetworkExpanded = false;
+  #renderedIsNetworkExpanded = null;
+  #renderedDetailsModel = null;
+  #pendingDetailsSelection = void 0;
   #inert = false;
   #view;
   #viewOutput = {};
@@ -20771,13 +21054,11 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   #onTreeRowClicked = (data) => {
     this.#updateFlameChartDimmerWithEvents(this.#treeRowClickDimmer, data.events ?? data.node?.events ?? null);
   };
-  constructor(delegate, commentManager, view = DEFAULT_VIEW8) {
+  constructor(delegate, commentManager, view = DEFAULT_VIEW9) {
     super();
     this.#view = view;
     this.#delegate = delegate;
     this.#parsedTrace = null;
-    this.#overlaysContainer.classList.add("timeline-overlays-container");
-    this.#tooltipElement.classList.add("timeline-entry-tooltip-element");
     this.#mainPersistedGroupConfigSetting = Common16.Settings.Settings.instance().createSetting(
       "timeline-persisted-main-flamechart-track-config",
       null
@@ -20795,7 +21076,6 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     this.mainFlameChart = new PerfUI15.FlameChart.FlameChart(this.mainDataProvider, this, {
       // The TimelineOverlays are used for selected elements
       selectedElementOutline: false,
-      tooltipElement: this.#tooltipElement,
       useOverlaysForCursorRuler: true,
       canvasVELogContext: "timeline.flamechart.main"
     });
@@ -20811,12 +21091,14 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     this.networkFlameChart = new PerfUI15.FlameChart.FlameChart(this.#networkDataProvider, this, {
       // The TimelineOverlays are used for selected elements
       selectedElementOutline: false,
-      tooltipElement: this.#tooltipElement,
       useOverlaysForCursorRuler: true,
       canvasVELogContext: "timeline.flamechart.network"
     });
     this.networkFlameChart.alwaysShowVerticalScroll();
     this.networkFlameChart.addEventListener(PerfUI15.FlameChart.Events.LATEST_DRAW_DIMENSIONS, (dimensions) => {
+      if (!this.#showNetworkChart) {
+        return;
+      }
       this.#overlays.updateChartDimensions("network", dimensions.data.chart);
       this.#overlays.updateVisibleWindow(dimensions.data.traceWindow);
       this.#scheduleOverlaysUpdate();
@@ -20829,7 +21111,6 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
       void this.#processFlameChartMouseMoveEvent(event.data);
     });
     this.#overlays = new Overlays5.Overlays.Overlays({
-      container: this.#overlaysContainer,
       flameChartsContainers: {
         main: this.mainFlameChart.element,
         network: this.networkFlameChart.element
@@ -20858,7 +21139,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
         return;
       }
       this.#inert = isVisible;
-      this.performUpdate();
+      void this.performUpdate();
     });
     this.#overlays.addEventListener(Overlays5.Overlays.EntryLabelMouseClick.eventName, (event) => {
       const { overlay } = event;
@@ -20880,10 +21161,10 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     });
     this.#overlays.addEventListener(Overlays5.Overlays.AnnotationOverlayActionEvent.eventName, (event) => {
       const { overlay, action: action3 } = event;
+      if (this.#timeRangeSelectionAnnotation && ModificationsManager.activeManager()?.getAnnotationByOverlay(overlay) === this.#timeRangeSelectionAnnotation) {
+        this.#timeRangeSelectionAnnotation = null;
+      }
       if (action3 === "Remove") {
-        if (ModificationsManager.activeManager()?.getAnnotationByOverlay(overlay) === this.#timeRangeSelectionAnnotation) {
-          this.#timeRangeSelectionAnnotation = null;
-        }
         ModificationsManager.activeManager()?.removeAnnotationOverlay(overlay);
       } else if (action3 === "Update") {
         ModificationsManager.activeManager()?.updateAnnotationOverlay(overlay);
@@ -21605,6 +21886,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     this.#networkDataProvider.reset();
     this.mainFlameChart.enableRuler(true);
     this.#showNetworkChart = false;
+    this.mainFlameChart.setTooltipYPixelAdjustment(0);
     this.requestUpdate();
     this.#overlays.reset();
     this.mainFlameChart.reset();
@@ -21634,6 +21916,8 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     this.mainFlameChart.enableRuler(!this.#showNetworkChart);
     if (this.#showNetworkChart) {
       this.resizeToPreferredHeights();
+    } else {
+      this.mainFlameChart.setTooltipYPixelAdjustment(0);
     }
     this.requestUpdate();
     this.#overlays.reset();
@@ -21650,6 +21934,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     this.setupWindowTimes();
     this.#updateSearchResults(false, false);
     this.#updateFlameCharts();
+    this.#updateDetailViews();
     this.resizeToPreferredHeights();
     this.setMarkers(this.#parsedTrace);
     this.dimThirdPartiesIfRequired();
@@ -21694,11 +21979,14 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
       eventToRelatedInsightsMap: this.#eventToRelatedInsightsMap,
       entityMapper: this.#entityMapper
     };
+    this.#pendingDetailsSelection = void 0;
     this.requestUpdate();
   }
   #updateFlameCharts() {
     this.mainFlameChart.scheduleUpdate();
-    this.networkFlameChart.scheduleUpdate();
+    if (this.#showNetworkChart) {
+      this.networkFlameChart.scheduleUpdate();
+    }
     this.#registerLoggableGroups();
   }
   hasHiddenTracks() {
@@ -21807,13 +22095,12 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     }
     this.#updateFlameCharts();
   }
-  performUpdate() {
+  async performUpdate() {
+    const wasShowingNetworkChart = this.#renderedShowNetworkChart;
     this.#view(
       {
         mainFlameChart: this.mainFlameChart,
         networkFlameChart: this.networkFlameChart,
-        overlaysContainer: this.#overlaysContainer,
-        tooltipElement: this.#tooltipElement,
         delegate: this.#delegate,
         countersModel: this.#countersModel,
         detailsModel: this.#detailsModel,
@@ -21832,8 +22119,20 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
       this.#viewOutput,
       this.contentElement
     );
+    this.#viewOutput.mountOverlays?.(this.#overlays);
+    this.#renderedShowNetworkChart = this.#showNetworkChart;
+    this.#renderedIsNetworkExpanded = this.#isNetworkExpanded;
+    this.#renderedDetailsModel = this.#detailsModel;
+    if (wasShowingNetworkChart && !this.#showNetworkChart) {
+      this.networkFlameChart.reset();
+    }
     if (this.#needsResizeToPreferredHeights) {
       this.resizeToPreferredHeights();
+    }
+    if (this.#pendingDetailsSelection !== void 0) {
+      const pendingSelection = this.#pendingDetailsSelection;
+      this.#pendingDetailsSelection = void 0;
+      await this.#viewOutput.setDetailsSelection?.(pendingSelection);
     }
   }
   updateCountersGraphToggle(showMemoryGraph) {
@@ -21898,7 +22197,12 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     const networkIndex = this.#networkDataProvider.entryIndexForSelection(selection);
     this.#networkDataProvider.buildFlowForInitiator(networkIndex);
     this.networkFlameChart.setSelectedEntry(networkIndex);
-    await this.#viewOutput.setDetailsSelection?.(selection);
+    if (this.#renderedDetailsModel !== this.#detailsModel) {
+      this.#pendingDetailsSelection = selection;
+      this.requestUpdate();
+    } else {
+      await this.#viewOutput.setDetailsSelection?.(selection);
+    }
     if (selectionIsEvent(selection)) {
       this.addOverlay({
         type: "ENTRY_SELECTED",
@@ -21928,7 +22232,12 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   // their entry with a new UI. Because of that, their entries can no longer be "selected" in the timings track,
   // so if clicked, we only open their details view.
   async openSelectionDetailsView(selection) {
-    await this.#viewOutput.setDetailsSelection?.(selection);
+    if (this.#renderedDetailsModel !== this.#detailsModel) {
+      this.#pendingDetailsSelection = selection;
+      this.requestUpdate();
+    } else {
+      await this.#viewOutput.setDetailsSelection?.(selection);
+    }
   }
   /**
    * Schedules an update pass for the overlays via a microtask.
@@ -22098,7 +22407,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
       return;
     }
     const expanded = this.#networkDataProvider.isExpanded();
-    if (this.#isNetworkExpanded !== expanded) {
+    if (this.#isNetworkExpanded !== expanded || this.#renderedIsNetworkExpanded !== expanded) {
       this.#isNetworkExpanded = expanded;
       this.#needsResizeToPreferredHeights = true;
       this.requestUpdate();
@@ -22304,13 +22613,13 @@ function groupForLevel(groups, level) {
   });
   return groupForLevel2 ?? null;
 }
-var Events2 = /* @__PURE__ */ ((Events4) => {
-  Events4["ENTRY_LABEL_ANNOTATION_CLICKED"] = "EntryLabelAnnotationClicked";
-  Events4["MAIN_ENTRY_HOVERED"] = "MainEntryHovered";
-  Events4["TIME_RANGE_MOUSE_OVER"] = "TimeRangeMouseOver";
-  Events4["TIME_RANGE_MOUSE_OUT"] = "TimeRangeMouseOut";
-  return Events4;
-})(Events2 || {});
+var Events4 = /* @__PURE__ */ ((Events6) => {
+  Events6["ENTRY_LABEL_ANNOTATION_CLICKED"] = "EntryLabelAnnotationClicked";
+  Events6["MAIN_ENTRY_HOVERED"] = "MainEntryHovered";
+  Events6["TIME_RANGE_MOUSE_OVER"] = "TimeRangeMouseOver";
+  Events6["TIME_RANGE_MOUSE_OUT"] = "TimeRangeMouseOut";
+  return Events6;
+})(Events4 || {});
 
 // ../../front_end/panels/timeline/TimelineFlameChartDataProvider.ts
 import * as Utils7 from "./utils/utils.js";
@@ -23283,10 +23592,10 @@ var TimelineFlameChartDataProvider = class extends Common17.ObjectWrapper.Object
   }
 };
 var InstantEventVisibleDurationMs = Trace35.Types.Timing.Milli(1e-3);
-var Events = /* @__PURE__ */ ((Events4) => {
-  Events4["DATA_CHANGED"] = "DataChanged";
-  Events4["FLAME_CHART_ITEM_HOVERED"] = "FlameChartItemHovered";
-  return Events4;
+var Events = /* @__PURE__ */ ((Events6) => {
+  Events6["DATA_CHANGED"] = "DataChanged";
+  Events6["FLAME_CHART_ITEM_HOVERED"] = "FlameChartItemHovered";
+  return Events6;
 })(Events || {});
 var EntryType = /* @__PURE__ */ ((EntryType2) => {
   EntryType2["FRAME"] = "Frame";

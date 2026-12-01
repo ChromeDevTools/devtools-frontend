@@ -21,18 +21,11 @@ const str_ = i18n.i18n.registerUIStrings('panels/application/ReportingApiTreeEle
 export const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class ReportingApiTreeElement extends ApplicationPanelTreeElement {
     view;
-    #childrenInitialized = false;
     constructor(storagePanel) {
         super(storagePanel, i18nString(UIStrings.reportingApi), true, 'reporting-api');
         const icon = createIcon('document');
         this.setLeadingIcons([icon]);
-    }
-    onattach() {
-        super.onattach();
-        if (!this.#childrenInitialized) {
-            this.#childrenInitialized = true;
-            this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
-        }
+        this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
     }
     get itemURL() {
         return 'reportingApi://';

@@ -98,12 +98,9 @@ export class EventsTimelineTreeView extends TimelineTreeView {
             this.#eventToTreeNode.set(node.event, node);
         }
     }
-    dataGridElementForEvent(event) {
-        if (!event) {
-            return null;
-        }
+    dataGridNodeForEvent(event) {
         const node = this.#eventToTreeNode.get(event);
-        return (node && this.dataGridNodeForTreeNode(node)?.element()) ?? null;
+        return (node && this.dataGridNodeForTreeNode(node)) ?? null;
     }
     onFilterChanged() {
         const lastSelectedNode = this.lastSelectedNode();

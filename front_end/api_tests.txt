@@ -1,4 +1,5 @@
 core/sdk/CSSModel.test.api.js
+core/sdk/ConsoleModel.test.api.js
 core/sdk/DOMModel.test.api.js
 core/sdk/DebuggerModel.test.api.js
 core/sdk/HeapProfilerModel.test.api.js

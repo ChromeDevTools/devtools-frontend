@@ -25,6 +25,7 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/elements/PropertyRenderer.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+const { widget } = UI.Widget;
 export function precedingSpace(node, ast, matchedResult) {
     let cur = node;
     while (cur && !cur.prevSibling) {
@@ -568,6 +569,116 @@ export class EditableContent extends UI.Widget.Widget {
         this.#view({ editedValue: this.#editedValue, onValueEdit: this.#onValueEdit }, undefined, this.contentElement);
     }
 }
+export const DEFAULT_CSS_PROPERTY_VALUE_VIEW = (input, _output, target) => {
+    const nodes = Renderer.renderValueNodes(input.property, input.matchedResult, input.renderers, input.tracing, input.signal, input.edits);
+    render(nodes, target);
+};
+/**
+ * Renders the value of a CSS property. The view runs the renderers, see `Renderer.renderValueNodes`.
+ *
+ * The renderers create the controls of the value, e.g. swatches, and the controls hold UI state, such as the color
+ * that the user picked. The value is rendered again only when one of the inputs changes.
+ **/
+export class CSSPropertyValueWidget extends UI.Widget.Widget {
+    #property;
+    #matchedResult = null;
+    #renderers = [];
+    #tracing;
+    #signal;
+    #edits;
+    #needsUpdate = false;
+    #view;
+    constructor(element, view = DEFAULT_CSS_PROPERTY_VALUE_VIEW) {
+        super(element);
+        this.#view = view;
+    }
+    get property() {
+        return this.#property;
+    }
+    set property(property) {
+        if (this.#property === property) {
+            return;
+        }
+        this.#property = property;
+        this.#needsUpdate = true;
+        this.requestUpdate();
+    }
+    get matchedResult() {
+        return this.#matchedResult;
+    }
+    set matchedResult(matchedResult) {
+        if (this.#matchedResult === matchedResult) {
+            return;
+        }
+        this.#matchedResult = matchedResult;
+        this.#needsUpdate = true;
+        this.requestUpdate();
+    }
+    get renderers() {
+        return this.#renderers;
+    }
+    set renderers(renderers) {
+        if (this.#renderers === renderers) {
+            return;
+        }
+        this.#renderers = renderers;
+        this.#needsUpdate = true;
+        this.requestUpdate();
+    }
+    get tracing() {
+        return this.#tracing;
+    }
+    set tracing(tracing) {
+        if (this.#tracing === tracing) {
+            return;
+        }
+        this.#tracing = tracing;
+        this.#needsUpdate = true;
+        this.requestUpdate();
+    }
+    get signal() {
+        return this.#signal;
+    }
+    set signal(signal) {
+        if (this.#signal === signal) {
+            return;
+        }
+        this.#signal = signal;
+        this.#needsUpdate = true;
+        this.requestUpdate();
+    }
+    get edits() {
+        return this.#edits;
+    }
+    set edits(edits) {
+        if (this.#edits === edits) {
+            return;
+        }
+        this.#edits = edits;
+        this.#needsUpdate = true;
+        this.requestUpdate();
+    }
+    wasShown() {
+        super.wasShown();
+        if (this.#needsUpdate) {
+            this.requestUpdate();
+        }
+    }
+    performUpdate() {
+        if (!this.#property) {
+            return;
+        }
+        this.#needsUpdate = false;
+        this.#view({
+            property: this.#property,
+            matchedResult: this.#matchedResult,
+            renderers: this.#renderers,
+            tracing: this.#tracing,
+            signal: this.#signal,
+            edits: this.#edits,
+        }, undefined, this.contentElement);
+    }
+}
 export class RenderingContext {
     ast;
     property;
@@ -713,11 +824,15 @@ export class Renderer extends SDK.CSSPropertyParser.TreeWalker {
         const valueElement = fragment.firstElementChild;
         // Detach from the render fragment so callers get a standalone element.
         valueElement.remove();
-        valueElement.normalize();
         return valueElement;
     }
+    // When `matchedResult` is present, the value is rendered by a `CSSPropertyValueWidget` inside of the value element
+    // on the next animation frame after the element enters the document. Without a `matchedResult` (such as lazy
+    // placeholders), the plain text is rendered directly to avoid widget overhead.
     static valueTemplate(property, matchedResult, renderers, tracing, signal, edits) {
-        const nodes = this.renderValueNodes(property, matchedResult, renderers, tracing, signal, edits);
+        const content = matchedResult ?
+            widget(CSSPropertyValueWidget, { property, matchedResult, renderers, tracing, signal, edits }) :
+            property.value;
         // clang-format off
         return html `<span
       jslog=${VisualLogging.value().track({
@@ -727,7 +842,7 @@ export class Renderer extends SDK.CSSPropertyParser.TreeWalker {
       aria-label=${i18nString(UIStrings.cssPropertyValue, { PH1: property.value })}
       class="value"
       tabindex="-1"
-    >${nodes}</span>`;
+    >${content}</span>`;
         // clang-format on
     }
     static renderValueNodes(property, matchedResult, renderers, tracing, signal, edits, callbacks) {

@@ -322,7 +322,8 @@ ${skillsManifest}`,
         }
     }
     /**
-     * Maps selected contexts (DOMNodeContext, RequestContext, FileContext) to their domain skill to skip a redundant step-1 learnSkills round trip.
+     * Maps a selected conversation context to its domain skill to skip a
+     * redundant step-1 `learnSkills` round trip.
      */
     #skillForContext(selected) {
         if (selected instanceof DOMNodeContext) {
@@ -333,6 +334,12 @@ ${skillsManifest}`,
         }
         if (selected instanceof FileContext) {
             return 'sources';
+        }
+        if (selected instanceof PerformanceTraceContext) {
+            return 'performance';
+        }
+        if (selected instanceof LighthouseContext) {
+            return 'lighthouse';
         }
         return null;
     }

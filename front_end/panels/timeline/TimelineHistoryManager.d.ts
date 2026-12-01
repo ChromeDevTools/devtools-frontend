@@ -1,6 +1,7 @@
 import * as Common from '../../core/common/common.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import { type LitTemplate } from '../../ui/lit/lit.js';
 import type { TimelineMiniMap } from './TimelineMiniMap.js';
 /**
  * The dropdown works by returning an index which is the trace index; but we
@@ -27,14 +28,29 @@ export interface NewHistoryRecordingData {
     filmStripForPreview: Trace.Extras.FilmStrip.Data | null;
     parsedTrace: Trace.TraceModel.ParsedTrace;
 }
-export declare class TimelineHistoryManager {
+/** State of the toolbar button that opens the history dropdown. */
+export interface HistoryButtonState {
+    title: string;
+    ariaLabel: string;
+    tooltip: string;
+    enabled: boolean;
+}
+export declare const enum Events {
+    BUTTON_STATE_CHANGED = "ButtonStateChanged"
+}
+export interface EventTypes {
+    [Events.BUTTON_STATE_CHANGED]: void;
+}
+export declare class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
     constructor(minimapComponent?: TimelineMiniMap, isNode?: boolean);
     addRecording(newInput: NewHistoryRecordingData): void;
     setEnabled(enabled: boolean): void;
-    button(): UI.Toolbar.ToolbarItem;
+    buttonState(): HistoryButtonState;
+    /** Runs the `timeline.show-history` action, as if the user clicked the history button. */
+    activateButton(): void;
     clear(): void;
-    showHistoryDropDown(): Promise<RecordingData | null>;
+    showHistoryDropDown(anchor: Element): Promise<RecordingData | null>;
     cancelIfShowing(): void;
     /**
      * Navigate by 1 in either direction to the next trace.
@@ -87,4 +103,6 @@ export declare class DropDown extends UI.Widget.Widget<ShadowRoot> {
     static cancelIfShowing(): void;
     static instance: DropDown | null;
 }
+/** Renders the toolbar button that opens the history dropdown. */
+export declare function renderHistoryButton(state: HistoryButtonState, onClick: () => void): LitTemplate;
 export {};

@@ -128,8 +128,11 @@ export class TreeOutline extends HTMLElement {
         this.#treeData = data.tree;
         this.#nodeFilter = data.filter;
         this.#compact = data.compact || false;
-        if (!this.#hasRenderedAtLeastOnce) {
-            this.#selectedTreeNode = this.#treeData[0];
+        if (this.#treeData.length === 0) {
+            this.#selectedTreeNode = null;
+        }
+        else if (!this.#hasRenderedAtLeastOnce || !this.#selectedTreeNode) {
+            this.#selectedTreeNode = this.#treeData[0] ?? null;
         }
         void this.#render();
     }

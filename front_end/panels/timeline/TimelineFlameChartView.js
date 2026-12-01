@@ -73,9 +73,7 @@ function configureNetworkSplit(split, resizer, output) {
 }
 export const DEFAULT_VIEW = (input, output, target) => {
     let detailsSplit;
-    let chartSplit;
     let networkSplit;
-    let countersResizer;
     const container = {
         classes: ['timeline-flamechart'],
         attributes: { jslog: VisualLogging.section('timeline.flame-chart-view'), inert: input.inert },
@@ -106,11 +104,8 @@ export const DEFAULT_VIEW = (input, output, target) => {
         name="timeline-panel-details-split-view-state"
         ${widgetRef(UI.SplitWidget.SplitWidget, split => { detailsSplit = split; })}>
       <devtools-split-view slot="main" direction="row" sidebar-position="second"
-          name="timeline-counters-split-view-state" show=${input.showMemoryGraph ? 'both' : 'main'}
-          ${widgetRef(UI.SplitWidget.SplitWidget, split => {
-        chartSplit = split;
-        split.hideDefaultResizer();
-    })}>
+          name="timeline-counters-split-view-state" resizer="timeline-counters-resizer"
+          show=${input.showMemoryGraph ? 'both' : 'main'}>
         <div slot="main" class="flame-charts-container vbox flex-auto">
           <devtools-split-view direction="row" sidebar-position="first"
               name="timeline-flamechart-main-view" sidebar-initial-size="150"
@@ -128,12 +123,18 @@ export const DEFAULT_VIEW = (input, output, target) => {
     })}></div>
             </div>
           </devtools-split-view>
-          ${input.overlaysContainer}
-          ${input.tooltipElement}
+          <div class="timeline-overlays-container" ${Directives.ref(el => {
+        output.mountOverlays = el instanceof HTMLElement ? overlays => overlays.setContainer(el) : undefined;
+    })}></div>
+          <div class="timeline-entry-tooltip-element" ${Directives.ref(el => {
+        if (el instanceof HTMLElement) {
+            input.mainFlameChart.tooltipElement = el;
+            input.networkFlameChart.tooltipElement = el;
+        }
+    })}></div>
         </div>
         <devtools-widget slot="sidebar"
-            ${widget(CountersGraph, { delegate: input.delegate, model: input.countersModel })}
-            ${widgetRef(CountersGraph, counters => { countersResizer = counters.resizerElement(); })}></devtools-widget>
+            ${widget(CountersGraph, { delegate: input.delegate, model: input.countersModel })}></devtools-widget>
       </devtools-split-view>
       <devtools-widget slot="sidebar"
           ${widget(TimelineDetailsPane, { delegate: input.delegate, model: input.detailsModel })}
@@ -147,9 +148,6 @@ export const DEFAULT_VIEW = (input, output, target) => {
           @TreeRowClicked=${(e) => input.onTreeRowClicked(e.detail)}></devtools-widget>
     </devtools-split-view>`, target, { container });
     // clang-format on
-    if (chartSplit && countersResizer) {
-        chartSplit.installResizer(countersResizer);
-    }
 };
 const TimelineFlameChartViewBase = Common.ObjectWrapper.eventMixin(UI.Widget.VBox);
 export class TimelineFlameChartView extends TimelineFlameChartViewBase {
@@ -173,11 +171,22 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         eventToRelatedInsightsMap: null,
         entityMapper: null,
     };
-    // eslint-disable-next-line @devtools/prefer-private-class-members -- Accessed in Chromium web_tests.
+    /**
+     * Accessed in Chromium web_tests.
+     * @internal
+     */
     get detailsView() {
-        return this.contentElement
+        let detailsWidget = this.contentElement
             .querySelector('devtools-widget.timeline-details')
             ?.getWidget();
+        if (!detailsWidget) {
+            void this.performUpdate();
+            detailsWidget =
+                this.contentElement
+                    .querySelector('devtools-widget.timeline-details')
+                    ?.getWidget();
+        }
+        return detailsWidget;
     }
     #onMainAddEntryLabelAnnotation;
     #onNetworkAddEntryLabelAnnotation;
@@ -199,7 +208,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
     #onTraceBoundsChangeBound = this.#onTraceBoundsChange.bind(this);
     #overlaysUpdateScheduled = false;
     #debouncedUpdateSearchResults = Common.Debouncer.debounce(() => this.#updateSearchResults(false, false), 100);
-    #overlaysContainer = document.createElement('div');
     #overlays;
     // Tracks the in-progress time range annotation when the user alt/option clicks + drags, or when the user uses the keyboard
     #timeRangeSelectionAnnotation = null;
@@ -210,7 +218,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
     #currentInsightOverlays = [];
     #activeInsight = null;
     #markers = [];
-    #tooltipElement = document.createElement('div');
     // We use an symbol as the loggable for each group. This is because
     // groups can get re-built at times and we need a common reference to act as
     // the reference for each group that we log. By storing these symbols in
@@ -251,7 +258,11 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
     #listenersAttached = false;
     #showMemoryGraph = true;
     #showNetworkChart = true;
+    #renderedShowNetworkChart = true;
     #isNetworkExpanded = false;
+    #renderedIsNetworkExpanded = null;
+    #renderedDetailsModel = null;
+    #pendingDetailsSelection = undefined;
     #inert = false;
     #view;
     #viewOutput = {};
@@ -269,8 +280,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         this.#view = view;
         this.#delegate = delegate;
         this.#parsedTrace = null;
-        this.#overlaysContainer.classList.add('timeline-overlays-container');
-        this.#tooltipElement.classList.add('timeline-entry-tooltip-element');
         this.#mainPersistedGroupConfigSetting =
             Common.Settings.Settings.instance().createSetting('timeline-persisted-main-flamechart-track-config', null);
         this.#networkPersistedGroupConfigSetting =
@@ -281,7 +290,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         this.mainFlameChart = new PerfUI.FlameChart.FlameChart(this.mainDataProvider, this, {
             // The TimelineOverlays are used for selected elements
             selectedElementOutline: false,
-            tooltipElement: this.#tooltipElement,
             useOverlaysForCursorRuler: true,
             canvasVELogContext: 'timeline.flamechart.main',
         });
@@ -297,12 +305,14 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         this.networkFlameChart = new PerfUI.FlameChart.FlameChart(this.#networkDataProvider, this, {
             // The TimelineOverlays are used for selected elements
             selectedElementOutline: false,
-            tooltipElement: this.#tooltipElement,
             useOverlaysForCursorRuler: true,
             canvasVELogContext: 'timeline.flamechart.network',
         });
         this.networkFlameChart.alwaysShowVerticalScroll();
         this.networkFlameChart.addEventListener("LatestDrawDimensions" /* PerfUI.FlameChart.Events.LATEST_DRAW_DIMENSIONS */, dimensions => {
+            if (!this.#showNetworkChart) {
+                return;
+            }
             this.#overlays.updateChartDimensions('network', dimensions.data.chart);
             this.#overlays.updateVisibleWindow(dimensions.data.traceWindow);
             this.#scheduleOverlaysUpdate();
@@ -318,7 +328,6 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
             void this.#processFlameChartMouseMoveEvent(event.data);
         });
         this.#overlays = new Overlays.Overlays.Overlays({
-            container: this.#overlaysContainer,
             flameChartsContainers: {
                 main: this.mainFlameChart.element,
                 network: this.networkFlameChart.element,
@@ -351,7 +360,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
             this.#inert = isVisible;
             // Flush synchronously so inert is toggled before focus shifts into the consent dialog
             // or back to EntryLabelOverlay when it closes.
-            this.performUpdate();
+            void this.performUpdate();
         });
         this.#overlays.addEventListener(Overlays.Overlays.EntryLabelMouseClick.eventName, event => {
             const { overlay } = event;
@@ -367,14 +376,15 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         });
         this.#overlays.addEventListener(Overlays.Overlays.AnnotationOverlayActionEvent.eventName, event => {
             const { overlay, action } = event;
-            if (action === 'Remove') {
-                // If the overlay removed is the current time range, set it to null so that
-                // we would create a new time range overlay and annotation on the next time range selection instead
-                // of trying to update the current overlay that does not exist.
-                if (ModificationsManager.activeManager()?.getAnnotationByOverlay(overlay) ===
+            // Clear the in-progress time range on removal and label updates (which can
+            // arrive without `keydown`, such as mouse paste) so the next range selection
+            // creates a new annotation instead of updating a labeled or removed one.
+            if (this.#timeRangeSelectionAnnotation &&
+                ModificationsManager.activeManager()?.getAnnotationByOverlay(overlay) ===
                     this.#timeRangeSelectionAnnotation) {
-                    this.#timeRangeSelectionAnnotation = null;
-                }
+                this.#timeRangeSelectionAnnotation = null;
+            }
+            if (action === 'Remove') {
                 ModificationsManager.activeManager()?.removeAnnotationOverlay(overlay);
             }
             else if (action === 'Update') {
@@ -1096,6 +1106,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         this.#networkDataProvider.reset();
         this.mainFlameChart.enableRuler(true);
         this.#showNetworkChart = false;
+        this.mainFlameChart.setTooltipYPixelAdjustment(0);
         this.requestUpdate();
         this.#overlays.reset();
         this.mainFlameChart.reset();
@@ -1129,6 +1140,9 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         if (this.#showNetworkChart) {
             this.resizeToPreferredHeights();
         }
+        else {
+            this.mainFlameChart.setTooltipYPixelAdjustment(0);
+        }
         this.requestUpdate();
         this.#overlays.reset();
         this.mainFlameChart.reset();
@@ -1149,6 +1163,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         this.setupWindowTimes();
         this.#updateSearchResults(false, false);
         this.#updateFlameCharts();
+        this.#updateDetailViews();
         this.resizeToPreferredHeights();
         this.setMarkers(this.#parsedTrace);
         this.dimThirdPartiesIfRequired();
@@ -1195,11 +1210,14 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
             eventToRelatedInsightsMap: this.#eventToRelatedInsightsMap,
             entityMapper: this.#entityMapper,
         };
+        this.#pendingDetailsSelection = undefined;
         this.requestUpdate();
     }
     #updateFlameCharts() {
         this.mainFlameChart.scheduleUpdate();
-        this.networkFlameChart.scheduleUpdate();
+        if (this.#showNetworkChart) {
+            this.networkFlameChart.scheduleUpdate();
+        }
         this.#registerLoggableGroups();
     }
     hasHiddenTracks() {
@@ -1306,12 +1324,11 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         }
         this.#updateFlameCharts();
     }
-    performUpdate() {
+    async performUpdate() {
+        const wasShowingNetworkChart = this.#renderedShowNetworkChart;
         this.#view({
             mainFlameChart: this.mainFlameChart,
             networkFlameChart: this.networkFlameChart,
-            overlaysContainer: this.#overlaysContainer,
-            tooltipElement: this.#tooltipElement,
             delegate: this.#delegate,
             countersModel: this.#countersModel,
             detailsModel: this.#detailsModel,
@@ -1327,8 +1344,20 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
             onTreeRowHovered: this.#onTreeRowHovered,
             onTreeRowClicked: this.#onTreeRowClicked,
         }, this.#viewOutput, this.contentElement);
+        this.#viewOutput.mountOverlays?.(this.#overlays);
+        this.#renderedShowNetworkChart = this.#showNetworkChart;
+        this.#renderedIsNetworkExpanded = this.#isNetworkExpanded;
+        this.#renderedDetailsModel = this.#detailsModel;
+        if (wasShowingNetworkChart && !this.#showNetworkChart) {
+            this.networkFlameChart.reset();
+        }
         if (this.#needsResizeToPreferredHeights) {
             this.resizeToPreferredHeights();
+        }
+        if (this.#pendingDetailsSelection !== undefined) {
+            const pendingSelection = this.#pendingDetailsSelection;
+            this.#pendingDetailsSelection = undefined;
+            await this.#viewOutput.setDetailsSelection?.(pendingSelection);
         }
     }
     updateCountersGraphToggle(showMemoryGraph) {
@@ -1402,7 +1431,13 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         const networkIndex = this.#networkDataProvider.entryIndexForSelection(selection);
         this.#networkDataProvider.buildFlowForInitiator(networkIndex);
         this.networkFlameChart.setSelectedEntry(networkIndex);
-        await this.#viewOutput.setDetailsSelection?.(selection);
+        if (this.#renderedDetailsModel !== this.#detailsModel) {
+            this.#pendingDetailsSelection = selection;
+            this.requestUpdate();
+        }
+        else {
+            await this.#viewOutput.setDetailsSelection?.(selection);
+        }
         // Create the entry selected overlay if the selection represents a trace event
         if (selectionIsEvent(selection)) {
             this.addOverlay({
@@ -1441,7 +1476,13 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
     // their entry with a new UI. Because of that, their entries can no longer be "selected" in the timings track,
     // so if clicked, we only open their details view.
     async openSelectionDetailsView(selection) {
-        await this.#viewOutput.setDetailsSelection?.(selection);
+        if (this.#renderedDetailsModel !== this.#detailsModel) {
+            this.#pendingDetailsSelection = selection;
+            this.requestUpdate();
+        }
+        else {
+            await this.#viewOutput.setDetailsSelection?.(selection);
+        }
     }
     /**
      * Schedules an update pass for the overlays via a microtask.
@@ -1621,7 +1662,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
             return;
         }
         const expanded = this.#networkDataProvider.isExpanded();
-        if (this.#isNetworkExpanded !== expanded) {
+        if (this.#isNetworkExpanded !== expanded || this.#renderedIsNetworkExpanded !== expanded) {
             this.#isNetworkExpanded = expanded;
             this.#needsResizeToPreferredHeights = true;
             this.requestUpdate();

@@ -78,6 +78,20 @@ export declare class ConsoleAccessorParam extends UI.Widget.Widget {
     set renderResult(renderResult: (result: SDK.RemoteObject.CallFunctionResult) => LitTemplate | null);
     performUpdate(): void;
 }
+type ResolvedStackTrace = Awaited<ReturnType<Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding['createStackTraceFromProtocolRuntime']>>;
+interface StackTraceToggleViewInput {
+    messageBody: LitTemplate;
+    /** Whether the message has a stack trace that the user can expand. */
+    hasStackTrace: boolean;
+    /** The stack trace resolved against source maps, once it is. */
+    stackTrace: ResolvedStackTrace | null;
+    expanded: boolean;
+    stackTableState: string;
+    onToggle: () => boolean;
+    onPreviewCreated: (preview: Components.JSPresentationUtils.StackTracePreviewContent) => void;
+}
+type StackTraceToggleView = (input: StackTraceToggleViewInput, output: undefined, target: HTMLElement) => void;
+export declare const STACK_TRACE_TOGGLE_VIEW: StackTraceToggleView;
 export declare class ConsoleViewMessage implements ConsoleViewportElement {
     #private;
     protected message: SDK.ConsoleModel.ConsoleMessage;
@@ -85,7 +99,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     private repeatCountInternal;
     private closeGroupDecorationCount;
     private consoleGroupInternal;
-    private readonly stackTracePreviews;
     private readonly messageResized;
     protected elementInternal: HTMLElement | null;
     protected consoleRowWrapper: HTMLElement | null;
@@ -126,9 +139,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     private formatAsNetworkRequest;
     private createAffectedResourceLinks;
     protected buildMessageAnchor(): LitTemplate | null;
-    private buildMessageWithStackTrace;
-    private buildMessageWithIgnoreLinks;
-    private buildMessageHelper;
     private format;
     protected formatParameter(output: SDK.RemoteObject.RemoteObject, forceObjectFormat?: boolean, includePreview?: boolean): LitTemplate;
     private formatParameterAsValue;

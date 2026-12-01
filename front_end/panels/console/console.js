@@ -3742,6 +3742,7 @@ __export(ConsoleViewMessage_exports, {
   ConsoleViewMessage: () => ConsoleViewMessage,
   ERROR_PARAM_VIEW: () => ERROR_PARAM_VIEW,
   NODE_PARAM_VIEW: () => NODE_PARAM_VIEW,
+  STACK_TRACE_TOGGLE_VIEW: () => STACK_TRACE_TOGGLE_VIEW,
   getLongStringVisibleLength: () => getLongStringVisibleLength,
   getMaxTokenizableStringLength: () => getMaxTokenizableStringLength,
   getMessageForElement: () => getMessageForElement,
@@ -5364,6 +5365,43 @@ var ConsoleAccessorParam = class extends UI3.Widget.Widget {
     this.#view({ result: this.#result, onInvoke }, void 0, this.contentElement);
   }
 };
+var CONSTRAINED_STACK_TRACE_OPTIONS = {
+  widthConstrained: true
+};
+function syncStackTraceAriaLabel(root, hasStackTrace, stackTableState) {
+  const wrapper = root.querySelector(":scope > .console-message-stack-trace-wrapper");
+  if (!wrapper) {
+    return;
+  }
+  if (!hasStackTrace) {
+    wrapper.removeAttribute("aria-label");
+    return;
+  }
+  const messageText = wrapper.querySelector(".source-code")?.textContent ?? "";
+  UI3.ARIAUtils.setLabel(wrapper, messageText ? `${messageText} ${stackTableState}` : stackTableState);
+}
+var STACK_TRACE_TOGGLE_VIEW = (input, _output, target) => {
+  render3(html3`<div class="console-message-stack-trace-wrapper">
+    <div
+      aria-expanded=${ifDefined(input.hasStackTrace ? input.expanded : void 0)}
+      tabindex=${ifDefined(input.hasStackTrace ? -1 : void 0)}
+      @click=${input.hasStackTrace ? (event) => {
+    if (input.onToggle()) {
+      event.consume();
+    }
+  } : nothing3}>${input.hasStackTrace ? html3`<devtools-icon
+        class="console-message-expand-icon"
+        name=${input.expanded ? "triangle-down" : "triangle-right"}></devtools-icon>` : nothing3}${input.messageBody}</div>
+    <div class=${ifDefined(input.expanded ? void 0 : "hidden-stack-trace")} role="group"><devtools-widget
+      data-console-selectable=${"links" /* LINKS */}
+      ${input.stackTrace ? widget2(Components2.JSPresentationUtils.StackTracePreviewContent, {
+    options: CONSTRAINED_STACK_TRACE_OPTIONS,
+    stackTrace: input.stackTrace
+  }) : widget2(Components2.JSPresentationUtils.StackTracePreviewContent, { options: CONSTRAINED_STACK_TRACE_OPTIONS })}
+      ${widgetRef(Components2.JSPresentationUtils.StackTracePreviewContent, input.onPreviewCreated)}></devtools-widget></div>
+  </div>`, target);
+  syncStackTraceAriaLabel(target, input.hasStackTrace, input.stackTableState);
+};
 var ConsoleViewMessage = class _ConsoleViewMessage {
   message;
   linkifier;
@@ -5375,8 +5413,6 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
   #remoteObjects = /* @__PURE__ */ new WeakMap();
   #objectFunctionTitlePromises = /* @__PURE__ */ new WeakMap();
   #functionParameterPromises = /* @__PURE__ */ new WeakMap();
-  // Stack trace previews are also root widgets and follow the message visibility.
-  stackTracePreviews = [];
   messageResized;
   // The wrapper that contains consoleRowWrapper and other elements in a column.
   elementInternal;
@@ -5407,6 +5443,10 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
   #adjacentUserCommandResult = false;
   #teaser = void 0;
   #anchorLinkElement = void 0;
+  #stackTraceToggle = null;
+  #messageBody = nothing3;
+  #resolvedStackTrace = null;
+  #stackTracePreview = null;
   /** Formatting Error#stack is asynchronous. Allow tests to wait for the result */
   #formatErrorStackPromiseForTest = Promise.resolve();
   constructor(consoleMessage, linkifier, requestResolver, issueResolver, onResize) {
@@ -5463,9 +5503,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
     for (const nodeParam of this.#nodeParams()) {
       nodeParam.visible = true;
     }
-    for (const stackTracePreview of this.stackTracePreviews) {
-      stackTracePreview.wasShown();
-    }
+    this.#stackTracePreview?.wasShown();
     if (this.elementInternal && this.#teaser) {
       this.#teaser.show(this.elementInternal, this.consoleRowWrapper);
     }
@@ -5482,9 +5520,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
     for (const nodeParam of this.#nodeParams()) {
       nodeParam.visible = false;
     }
-    for (const stackTracePreview of this.stackTracePreviews) {
-      stackTracePreview.willHide();
-    }
+    this.#stackTracePreview?.willHide();
     if (this.#teaser) {
       const { okToRemove } = this.#teaser.abortTeaserGeneration();
       this.#teaser.detach();
@@ -5696,9 +5732,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
     this.#anchorLinkElement = anchorLink;
     return anchorLink;
   }
-  buildMessageWithStackTrace(runtimeModel) {
-    const icon = createIcon("triangle-right", "console-message-expand-icon");
-    const { stackTraceElement, contentElement, messageElement, clickableElement, toggleElement } = this.buildMessageHelper(runtimeModel.target(), this.message.stackTrace, icon);
+  #setUpStackTrace(runtimeModel, toggleElement) {
     const DEBOUNCE_MS = 300;
     let debounce;
     this.expandTrace = (expand) => {
@@ -5709,71 +5743,60 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
       } else {
         clearTimeout(debounce);
       }
-      icon.name = expand ? "triangle-down" : "triangle-right";
-      stackTraceElement.classList.toggle("hidden-stack-trace", !expand);
-      const stackTableState = expand ? i18nString2(UIStrings2.stackMessageExpanded) : i18nString2(UIStrings2.stackMessageCollapsed);
-      UI3.ARIAUtils.setLabel(contentElement, `${messageElement.textContent} ${stackTableState}`);
-      UI3.ARIAUtils.LiveAnnouncer.alert(stackTableState);
-      UI3.ARIAUtils.setExpanded(clickableElement, expand);
       this.traceExpanded = expand;
+      this.#renderStackTraceToggle();
+      UI3.ARIAUtils.LiveAnnouncer.alert(expand ? i18nString2(UIStrings2.stackMessageExpanded) : i18nString2(UIStrings2.stackMessageCollapsed));
     };
-    const toggleStackTrace = (event) => {
-      if (UI3.UIUtils.isEditing() || contentElement.hasSelection()) {
-        return;
-      }
-      this.expandTrace?.(stackTraceElement.classList.contains("hidden-stack-trace"));
-      event.consume();
-    };
-    clickableElement.addEventListener("click", toggleStackTrace, false);
-    if (this.message.type === Runtime.ConsoleAPICalledEventType.Trace && Common2.Settings.Settings.instance().resolve(Settings2.ConsoleSettings.consoleTraceExpandSettingDescriptor).get()) {
-      this.expandTrace(true);
-    }
     this.hasStackTrace = true;
     toggleElement._expandStackTraceForTest = this.expandTrace.bind(this, true);
-    return toggleElement;
-  }
-  buildMessageWithIgnoreLinks() {
-    const { toggleElement } = this.buildMessageHelper(null, void 0, null);
-    return toggleElement;
-  }
-  buildMessageHelper(target, stackTrace, icon) {
-    const toggleElement = document.createElement("div");
-    toggleElement.classList.add("console-message-stack-trace-toggle");
-    const contentElement = toggleElement.createChild("div", "console-message-stack-trace-wrapper");
-    const clickableElement = contentElement.createChild("div");
-    UI3.ARIAUtils.setExpanded(clickableElement, false);
+    const stackTrace = this.message.stackTrace;
     if (stackTrace) {
-      clickableElement.tabIndex = -1;
-    }
-    render3(html3`${icon ?? nothing3}${this.buildMessage()}`, clickableElement);
-    const messageElement = clickableElement.querySelector(".source-code") ?? clickableElement;
-    this.anchorElement = clickableElement.querySelector(".console-message-anchor");
-    const stackTraceElement = contentElement.createChild("div", "hidden-stack-trace");
-    const targetManager = SDK3.TargetManager.TargetManager.instance();
-    const stackTraceTarget = target ?? targetManager.primaryPageTarget() ?? targetManager.rootTarget();
-    const stackTracePreview = new Components2.JSPresentationUtils.StackTracePreviewContent();
-    stackTracePreview.options = { widthConstrained: true };
-    if (stackTraceTarget && stackTrace) {
-      const stackTracePromise = Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance().createStackTraceFromProtocolRuntime(stackTrace, stackTraceTarget).then((stackTrace2) => {
-        stackTracePreview.stackTrace = stackTrace2;
-        return stackTracePreview.updateComplete;
+      const stackTracePromise = Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance().createStackTraceFromProtocolRuntime(stackTrace, runtimeModel.target()).then((resolved) => {
+        this.#resolvedStackTrace = resolved;
+        this.#renderStackTraceToggle();
+        return this.#stackTracePreview?.updateComplete;
       });
       this.#formatErrorStackPromiseForTest = Promise.all([this.#formatErrorStackPromiseForTest, stackTracePromise]).then(() => {
       });
     }
-    stackTracePreview.element.setAttribute(SELECTABLE_ATTRIBUTE, "links" /* LINKS */);
-    stackTracePreview.markAsRoot();
-    stackTracePreview.show(stackTraceElement);
-    this.stackTracePreviews.push(stackTracePreview);
-    if (!this.isVisibleInternal) {
-      stackTracePreview.willHide();
+  }
+  #onToggleStackTrace = () => {
+    const wrapper = this.#stackTraceToggle?.querySelector(".console-message-stack-trace-wrapper");
+    if (UI3.UIUtils.isEditing() || wrapper?.hasSelection()) {
+      return false;
     }
-    UI3.ARIAUtils.setLabel(
-      contentElement,
-      `${messageElement.textContent} ${i18nString2(UIStrings2.stackMessageCollapsed)}`
+    this.expandTrace?.(!this.traceExpanded);
+    return true;
+  };
+  #onStackTracePreviewCreated = (preview) => {
+    if (this.#stackTracePreview === preview) {
+      return;
+    }
+    this.#stackTracePreview = preview;
+    if (!this.isVisibleInternal) {
+      preview.willHide();
+    }
+  };
+  #renderStackTraceToggle() {
+    const toggleElement = this.#stackTraceToggle;
+    if (!toggleElement) {
+      return;
+    }
+    const stackTableState = this.traceExpanded ? i18nString2(UIStrings2.stackMessageExpanded) : i18nString2(UIStrings2.stackMessageCollapsed);
+    STACK_TRACE_TOGGLE_VIEW(
+      {
+        messageBody: this.#messageBody,
+        hasStackTrace: this.hasStackTrace,
+        stackTrace: this.#resolvedStackTrace,
+        expanded: this.traceExpanded,
+        stackTableState,
+        onToggle: this.#onToggleStackTrace,
+        onPreviewCreated: this.#onStackTracePreviewCreated
+      },
+      void 0,
+      toggleElement
     );
-    UI3.ARIAUtils.markAsGroup(stackTraceElement);
-    return { stackTraceElement, contentElement, messageElement, clickableElement, toggleElement };
+    this.anchorElement = toggleElement.querySelector(".console-message-anchor");
   }
   format(rawParameters) {
     const parts = [];
@@ -6301,14 +6324,17 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
     }
     this.contentElementInternal = contentElement;
     const runtimeModel = this.message.runtimeModel();
-    let formattedMessage;
     const shouldIncludeTrace = Boolean(this.message.stackTrace) && (this.message.source === Log.LogEntrySource.Network || this.message.source === Log.LogEntrySource.Violation || this.message.level === Log.LogEntryLevel.Error || this.message.level === Log.LogEntryLevel.Warning || this.message.type === Runtime.ConsoleAPICalledEventType.Trace);
+    const toggleElement = contentElement.createChild("div", "console-message-stack-trace-toggle");
+    this.#stackTraceToggle = toggleElement;
     if (runtimeModel && shouldIncludeTrace) {
-      formattedMessage = this.buildMessageWithStackTrace(runtimeModel);
-    } else {
-      formattedMessage = this.buildMessageWithIgnoreLinks();
+      this.#setUpStackTrace(runtimeModel, toggleElement);
     }
-    contentElement.appendChild(formattedMessage);
+    this.#messageBody = this.buildMessage();
+    this.#renderStackTraceToggle();
+    if (this.hasStackTrace && this.message.type === Runtime.ConsoleAPICalledEventType.Trace && Common2.Settings.Settings.instance().resolve(Settings2.ConsoleSettings.consoleTraceExpandSettingDescriptor).get()) {
+      this.expandTrace?.(true);
+    }
     this.updateTimestamp();
     return this.contentElementInternal;
   }

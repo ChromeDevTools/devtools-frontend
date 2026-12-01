@@ -268,6 +268,7 @@ models/issues_manager/SelectivePermissionsInterventionIssue.test.js
 models/issues_manager/SharedDictionaryIssue.test.js
 models/issues_manager/StylesheetLoadingIssue.test.js
 models/issues_manager/UnencodedDigestIssue.test.js
+models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.test.js
 models/issues_manager/WebInstallIssue.test.js
 models/javascript_metadata/JavaScriptMetadata.test.js
 models/live-metrics/LiveMetrics.test.js
@@ -803,6 +804,7 @@ panels/timeline/utils/Treemap.test.js
 panels/utils/utils.test.js
 panels/web_audio/WebAudioModel.test.js
 panels/web_audio/WebAudioView.test.js
+panels/web_audio/WebAudioViewA11y.test.js
 panels/web_audio/web_audio.test.js
 panels/webauthn/WebauthnPane.test.js
 panels/whats_new/ReleaseNote.test.js

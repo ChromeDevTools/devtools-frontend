@@ -75,11 +75,14 @@ const listFormatter = (function defineFormatter() {
         },
     };
 })();
-export class TimelineHistoryManager {
+export var Events;
+(function (Events) {
+    Events["BUTTON_STATE_CHANGED"] = "ButtonStateChanged";
+})(Events || (Events = {}));
+export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper {
     #recordings;
     #action;
     #nextNumberByDomain;
-    #buttonItem;
     #allOverviews;
     #totalHeight;
     #enabled;
@@ -87,13 +90,12 @@ export class TimelineHistoryManager {
     #minimapComponent;
     #landingPageTitle;
     constructor(minimapComponent, isNode) {
+        super();
         this.#recordings = [];
         this.#minimapComponent = minimapComponent;
         this.#action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
         this.#nextNumberByDomain = new Map();
-        this.#buttonItem = new UI.Toolbar.ToolbarItem(document.createElement('button'));
-        this.#buttonItem.setEnabled(this.#action.enabled());
-        this.#action.addEventListener("Enabled" /* UI.ActionRegistration.Events.ENABLED */, event => this.#buttonItem.setEnabled(event.data));
+        this.#action.addEventListener("Enabled" /* UI.ActionRegistration.Events.ENABLED */, () => this.dispatchEventToListeners("ButtonStateChanged" /* Events.BUTTON_STATE_CHANGED */));
         this.#landingPageTitle =
             isNode ? i18nString(UIStrings.nodeLandingPageTitle) : i18nString(UIStrings.landingPageTitle);
         this.clear();
@@ -154,8 +156,16 @@ export class TimelineHistoryManager {
         this.#enabled = enabled;
         this.#updateState();
     }
-    button() {
-        return this.#buttonItem;
+    buttonState() {
+        const title = this.#lastActiveTrace ? this.#title(this.#lastActiveTrace) : this.#landingPageTitle;
+        const ariaLabel = this.#lastActiveTrace ?
+            i18nString(UIStrings.currentSessionSS, { PH1: title, PH2: this.#action.title() }) :
+            this.#action.title();
+        return { title, ariaLabel, tooltip: this.#action.title(), enabled: this.#action.enabled() };
+    }
+    /** Runs the `timeline.show-history` action, as if the user clicked the history button. */
+    activateButton() {
+        void this.#action.execute();
     }
     clear() {
         this.#recordings = [];
@@ -173,12 +183,12 @@ export class TimelineHistoryManager {
         }
         return this.#lastActiveTrace.parsedTraceIndex;
     }
-    async showHistoryDropDown() {
+    async showHistoryDropDown(anchor) {
         if (this.#recordings.length < 1 || !this.#enabled) {
             return null;
         }
         // DropDown.show() function finishes when the dropdown menu is closed via selection or losing focus
-        const activeTraceIndex = await DropDown.show(this.#recordings.map(recording => recording.parsedTraceIndex), this.#getActiveTraceIndex(), this.#buttonItem.element, this.#landingPageTitle);
+        const activeTraceIndex = await DropDown.show(this.#recordings.map(recording => recording.parsedTraceIndex), this.#getActiveTraceIndex(), anchor, this.#landingPageTitle);
         if (activeTraceIndex === null) {
             return null;
         }
@@ -236,17 +246,7 @@ export class TimelineHistoryManager {
         this.#updateButton();
     }
     #updateButton() {
-        const title = this.#lastActiveTrace ? this.#title(this.#lastActiveTrace) : this.#landingPageTitle;
-        const ariaLabel = this.#lastActiveTrace ?
-            i18nString(UIStrings.currentSessionSS, { PH1: title, PH2: this.#action.title() }) :
-            this.#action.title();
-        const input = {
-            title,
-            ariaLabel,
-            tooltip: this.#action.title(),
-            onClick: () => void this.#action.execute(),
-        };
-        BUTTON_VIEW(input, undefined, this.#buttonItem.element);
+        this.dispatchEventToListeners("ButtonStateChanged" /* Events.BUTTON_STATE_CHANGED */);
     }
     #updateState() {
         this.#action.setEnabled(this.#recordings.length >= 1 && this.#enabled);
@@ -610,20 +610,12 @@ export class DropDown extends UI.Widget.Widget {
     }
     static instance = null;
 }
-const BUTTON_VIEW = (input, _output, target) => {
-    render(html `<span class="content">${input.title}</span>`, target, {
-        container: {
-            classes: ['history-dropdown-button'],
-            attributes: {
-                'aria-haspopup': 'true',
-                'aria-label': input.ariaLabel,
-                title: input.tooltip,
-                jslog: `${VisualLogging.dropDown('history')}`,
-            },
-            listeners: {
-                click: input.onClick,
-            },
-        },
-    });
-};
+/** Renders the toolbar button that opens the history dropdown. */
+export function renderHistoryButton(state, onClick) {
+    // clang-format off
+    return html `<button class="history-dropdown-button" aria-haspopup="true" aria-label=${state.ariaLabel}
+      title=${state.tooltip} ?disabled=${!state.enabled} jslog=${VisualLogging.dropDown('history')}
+      @click=${onClick}><span class="content">${state.title}</span></button>`;
+    // clang-format on
+}
 //# sourceMappingURL=TimelineHistoryManager.js.map

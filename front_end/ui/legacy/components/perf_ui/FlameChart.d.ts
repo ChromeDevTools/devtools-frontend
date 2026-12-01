@@ -456,6 +456,7 @@ export declare class FlameChart extends FlameChartBase implements NetworkTimeCal
      * Now this function is only used for tests.
      */
     setEditModeForTest(editMode: boolean): void;
+    set tooltipElement(element: HTMLElement);
     getPopoverElementForTest(): HTMLElement;
     /**
      * Returns the visibility of a level in the.

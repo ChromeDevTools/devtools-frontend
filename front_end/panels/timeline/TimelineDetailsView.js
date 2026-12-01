@@ -20,7 +20,7 @@ import { targetForEvent } from './TargetForEvent.js';
 import { ThirdPartyTreeViewWidget } from './ThirdPartyTreeView.js';
 import detailsViewStyles from './timelineDetailsView.css.js';
 import { TimelineLayersView } from './TimelineLayersView.js';
-import { TimelinePaintProfilerView } from './TimelinePaintProfilerView.js';
+import { hasPaintProfilerDataForEvent, TimelinePaintProfilerView } from './TimelinePaintProfilerView.js';
 import { selectionFromRangeMilliSeconds, selectionIsEvent, selectionIsRange, } from './TimelineSelection.js';
 import { TimelineSelectorStatsView } from './TimelineSelectorStatsView.js';
 import { AggregatedTimelineTreeView, BottomUpTimelineTreeView, CallTreeTimelineTreeView, GridNode, TimelineTreeView, } from './TimelineTreeView.js';
@@ -58,7 +58,7 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/timeline/TimelineDetailsView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-const { widget } = UI.Widget;
+const { widget, widgetRef } = UI.Widget;
 export var Tab;
 (function (Tab) {
     /* eslint-disable @typescript-eslint/naming-convention -- Used by web_tests. */
@@ -96,6 +96,49 @@ function revealNodeInBottomUpTree(bottomUp, node, groupBySetting) {
     bottomUp.selectProfileNode(gridNode.profileNode, true);
     gridNode.expand();
 }
+function renderLayerViewerTab(onPaintProfilerRequested, output) {
+    // clang-format off
+    return html `
+    <devtools-widget
+        id=${Tab.LayerViewer}
+        label=${i18nString(UIStrings.layers)}
+        ${widget(TimelineLayersView, { showPaintProfilerCallback: onPaintProfilerRequested })}
+        ${widgetRef(TimelineLayersView, layersView => {
+        output.showLayerTree = layerTree => layersView.showLayerTree(layerTree);
+    })}></devtools-widget>`;
+    // clang-format on
+}
+function renderPaintProfilerTab(paintProfiler, output) {
+    // clang-format off
+    return html `
+    <devtools-widget
+        id=${Tab.PaintProfiler}
+        label=${i18nString(UIStrings.paintProfiler)}
+        ?closeable=${paintProfiler.closeable}
+        ${widget(TimelinePaintProfilerView, { parsedTrace: paintProfiler.parsedTrace })}
+        ${widgetRef(TimelinePaintProfilerView, paintProfilerView => {
+        output.setPaintProfilerSnapshot = snapshot => paintProfilerView.setSnapshot(snapshot);
+        output.setPaintProfilerEvent = (paintProfilerModel, event) => {
+            paintProfilerView.setEvent(paintProfilerModel, event);
+        };
+    })}></devtools-widget>`;
+    // clang-format on
+}
+function renderSelectorStatsTab(selectorStats, output) {
+    // clang-format off
+    return html `
+    <devtools-widget
+        id=${Tab.SelectorStats}
+        label=${i18nString(UIStrings.selectorStats)}
+        ${widget(TimelineSelectorStatsView, { parsedTrace: selectorStats.parsedTrace })}
+        ${widgetRef(TimelineSelectorStatsView, selectorStatsView => {
+        output.setSelectorStatsEvents = events => selectorStatsView.setAggregatedEvents(events);
+    })}></devtools-widget>`;
+    // clang-format on
+}
+export const EXTRA_TAB_VIEW = (templateInput, _output, target) => {
+    render(templateInput, target);
+};
 /**
  * Renders the summary content only when the committed summary changes, so
  * unrelated re-renders of the details pane don't re-run the async rendering of
@@ -159,6 +202,8 @@ const TimelineDetailsPaneBase = Common.ObjectWrapper.eventMixin(UI.Widget.VBox);
 export class TimelineDetailsPane extends TimelineDetailsPaneBase {
     delegate;
     #summaryTabView;
+    #extraTabView;
+    #closingExtraTab = false;
     #detailsLinkifier = new Components.Linkifier.Linkifier();
     tabbedPane;
     defaultDetailsWidget;
@@ -176,8 +221,9 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
     #summaryNeedsUpdate = false;
     rangeDetailViews;
     #selectedEvents = null;
-    lazyPaintProfilerView;
-    lazyLayersView;
+    #output = {};
+    #extraTabHosts = new Map();
+    #extraTabCloseable = new Map();
     #headerHidden = false;
     #tabHistory = [Tab.Details];
     #preferredTab = Tab.Details;
@@ -185,10 +231,15 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
     #renderedTreeViewModel = null;
     #rangeSelections = new Map();
     #renderedRangeSelections = new Map();
+    #paintProfilerTab = null;
+    #layerViewerShown = false;
+    #selectorStatsShown = false;
+    #pendingLayerTree = null;
+    #pendingPaintProfilerSource = null;
+    #pendingSelectorStatsEvents = null;
     #selection = null;
     #hasPendingWindowUpdate = false;
     #debouncedUpdateContentsFromWindow = Common.Debouncer.debounce(() => this.updateContentsFromWindow(), 100);
-    lazySelectorStatsView;
     #parsedTrace = null;
     #modelInput;
     #eventToRelatedInsightsMap = null;
@@ -215,12 +266,13 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         });
         return pane;
     }
-    constructor(delegateOrElement, summaryTabView = SUMMARY_TAB_VIEW) {
+    constructor(delegateOrElement, summaryTabView = SUMMARY_TAB_VIEW, extraTabView = EXTRA_TAB_VIEW) {
         super(delegateOrElement instanceof HTMLElement ? delegateOrElement : undefined);
         if (delegateOrElement && !(delegateOrElement instanceof HTMLElement)) {
             this.delegate = delegateOrElement;
         }
         this.#summaryTabView = summaryTabView;
+        this.#extraTabView = extraTabView;
         this.registerRequiredCSS(detailsViewStyles);
         this.element.classList.add('timeline-details');
         this.tabbedPane = new UI.TabbedPane.TabbedPane();
@@ -250,20 +302,28 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         });
         this.tabbedPane.addEventListener(UI.TabbedPane.Events.TabSelected, this.tabSelected, this);
         this.tabbedPane.addEventListener(UI.TabbedPane.Events.TabClosed, event => {
-            if (isTab(event.data.tabId)) {
+            if (!this.#closingExtraTab && isTab(event.data.tabId)) {
                 this.#onTabClosed(event.data.tabId);
             }
         });
-        this.lazySelectorStatsView = null;
         this.requestUpdate();
     }
     performUpdate() {
+        const output = {};
         this.#summaryTabView({
             summary: this.#renderedSummary,
             onTreeRowHovered: this.#onTreeRowHovered,
             onTreeRowClicked: this.#onTreeRowClicked,
             onBottomUpButtonClicked: this.#onBottomUpButtonClicked,
         }, undefined, this.defaultDetailsWidget.contentElement);
+        const parsedTrace = this.#parsedTrace;
+        this.#syncExtraTab(Tab.LayerViewer, i18nString(UIStrings.layers), false, this.#layerViewerShown ? renderLayerViewerTab(this.#onPaintProfilerRequested, output) : null, output);
+        this.#syncExtraTab(Tab.PaintProfiler, i18nString(UIStrings.paintProfiler), Boolean(this.#paintProfilerTab?.closeable), this.#paintProfilerTab && parsedTrace ?
+            renderPaintProfilerTab({ parsedTrace, closeable: this.#paintProfilerTab.closeable }, output) :
+            null, output);
+        this.#syncExtraTab(Tab.SelectorStats, i18nString(UIStrings.selectorStats), false, this.#selectorStatsShown && parsedTrace ? renderSelectorStatsTab({ parsedTrace }, output) : null, output);
+        this.#output = output;
+        this.#flushPendingTabData();
         const modelChanged = this.#renderedTreeViewModel !== this.#treeViewModel;
         this.#renderedTreeViewModel = this.#treeViewModel;
         for (const [tabId, view] of this.rangeDetailViews.entries()) {
@@ -282,6 +342,61 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         const targetTab = this.#selectedTab();
         if (this.tabbedPane.hasTab(targetTab) && this.tabbedPane.selectedTabId !== targetTab) {
             this.tabbedPane.selectTab(targetTab);
+        }
+    }
+    #closeTabbedPaneExtraTab(tab) {
+        if (!this.tabbedPane.hasTab(tab)) {
+            return;
+        }
+        this.#closingExtraTab = true;
+        try {
+            this.tabbedPane.closeTab(tab, false);
+        }
+        finally {
+            this.#closingExtraTab = false;
+        }
+        this.#extraTabCloseable.delete(tab);
+    }
+    #clearExtraTabHosts() {
+        for (const tab of [...this.#extraTabHosts.keys()]) {
+            this.#closeTabbedPaneExtraTab(tab);
+        }
+        for (const host of this.#extraTabHosts.values()) {
+            for (const widgetElement of host.contentElement.querySelectorAll('devtools-widget')) {
+                const childWidget = UI.Widget.Widget.get(widgetElement);
+                if (childWidget instanceof TimelinePaintProfilerView) {
+                    childWidget.reset();
+                    childWidget.performUpdate();
+                }
+            }
+        }
+        this.#extraTabHosts.clear();
+        this.#output = {};
+    }
+    #setPendingPaintProfilerSource(source) {
+        if (this.#pendingPaintProfilerSource && 'snapshot' in this.#pendingPaintProfilerSource &&
+            (!source || !('snapshot' in source) || source.snapshot !== this.#pendingPaintProfilerSource.snapshot)) {
+            this.#pendingPaintProfilerSource.snapshot.release();
+        }
+        this.#pendingPaintProfilerSource = source;
+    }
+    #syncExtraTab(tab, title, closeable, tpl, output) {
+        if (!tpl) {
+            this.#closeTabbedPaneExtraTab(tab);
+            return;
+        }
+        let host = this.#extraTabHosts.get(tab);
+        if (!host) {
+            host = new UI.Widget.VBox();
+            this.#extraTabHosts.set(tab, host);
+        }
+        this.#extraTabView(tpl, output, host.contentElement);
+        if (this.tabbedPane.hasTab(tab) && this.#extraTabCloseable.get(tab) !== closeable) {
+            this.#closeTabbedPaneExtraTab(tab);
+        }
+        if (!this.tabbedPane.hasTab(tab)) {
+            this.tabbedPane.appendTab(tab, title, host, undefined, undefined, closeable);
+            this.#extraTabCloseable.set(tab, closeable);
         }
     }
     #onTreeRowHovered = (node, events) => {
@@ -321,6 +436,7 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
     }
     onDetach() {
         this.#debouncedUpdateContentsFromWindow.cancel();
+        this.#setPendingPaintProfilerSource(null);
         super.onDetach();
     }
     /**
@@ -365,13 +481,6 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
             }
         }
     }
-    selectorStatsView() {
-        if (this.lazySelectorStatsView) {
-            return this.lazySelectorStatsView;
-        }
-        this.lazySelectorStatsView = new TimelineSelectorStatsView(undefined, this.#parsedTrace);
-        return this.lazySelectorStatsView;
-    }
     getDetailsContentElementForTest() {
         const summaryElement = this.element.querySelector(`#${Tab.Details}`);
         if (!summaryElement) {
@@ -410,13 +519,9 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         void this.setModel(data);
     }
     async setModel(data) {
+        const traceChanged = this.#parsedTrace !== data.parsedTrace;
         this.#modelInput = data;
-        if (this.#parsedTrace !== data.parsedTrace) {
-            // Clear the selector stats view, so the next time the user views it we
-            // reconstruct it with the new trace data.
-            this.lazySelectorStatsView = null;
-            this.#parsedTrace = data.parsedTrace;
-        }
+        this.#parsedTrace = data.parsedTrace;
         if (data.parsedTrace) {
             this.#summary.filmStrip = Trace.Extras.FilmStrip.fromHandlerData(data.parsedTrace.data);
             this.#entityMapper = data.entityMapper ?? new Trace.EntityMapper.EntityMapper(data.parsedTrace);
@@ -432,7 +537,10 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         this.#summary.eventToRelatedInsightsMap = this.#eventToRelatedInsightsMap;
         this.#summary.parsedTrace = this.#parsedTrace;
         this.#summary.entityMapper = this.#entityMapper;
-        this.tabbedPane.closeTabs([Tab.PaintProfiler, Tab.LayerViewer], false);
+        this.#closeExtraTabs();
+        if (traceChanged) {
+            this.#clearExtraTabHosts();
+        }
         this.#rangeSelections.clear();
         this.#renderedRangeSelections.clear();
         this.#treeViewModel = {
@@ -444,34 +552,22 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         // `setSelection(null)` short-circuits without updating the summary pane when any
         // of these dependencies are missing, so trigger the update directly.
         if (!this.#parsedTrace || !this.#selectedEvents || !TraceBounds.TraceBounds.BoundsManager.instance().state()) {
-            this.#closeExtraTabs();
             void this.updateSummaryPane();
         }
-        this.lazyPaintProfilerView = null;
-        this.lazyLayersView = null;
         await this.setSelection(null);
-    }
-    #closeExtraTabs() {
-        this.#summaryNeedsUpdate = false;
-        const allTabs = this.tabbedPane.otherTabs(Tab.Details);
-        for (let i = 0; i < allTabs.length; ++i) {
-            if (!this.rangeDetailViews.has(allTabs[i])) {
-                this.tabbedPane.closeTab(allTabs[i]);
-            }
-        }
     }
     /**
      * Updates the UI shown in the Summary tab. If the summary tab is not
      * currently selected, the update is deferred until the tab becomes active.
      */
     async updateSummaryPane() {
+        this.requestUpdate();
         if (this.#selectedTab() !== Tab.Details) {
             this.#summaryNeedsUpdate = true;
             return;
         }
         this.#summaryNeedsUpdate = false;
         this.#commitSummary();
-        this.requestUpdate();
         await this.updateComplete;
     }
     #commitSummary() {
@@ -541,12 +637,12 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
     #addLayerTreeForSelectedFrame(frame) {
         const target = SDK.TargetManager.TargetManager.instance().rootTarget();
         if (frame.layerTree && target) {
-            const layerTreeForFrame = new TracingFrameLayerTree(target, frame.layerTree);
-            const layersView = this.layersView();
-            layersView.showLayerTree(layerTreeForFrame);
-            if (!this.tabbedPane.hasTab(Tab.LayerViewer)) {
-                this.appendTab(Tab.LayerViewer, i18nString(UIStrings.layers), layersView);
+            this.#pendingLayerTree = new TracingFrameLayerTree(target, frame.layerTree);
+            if (!this.#layerViewerShown) {
+                this.#layerViewerShown = true;
+                this.#onTabAppended(Tab.LayerViewer);
             }
+            this.requestUpdate();
         }
     }
     async #setSelectionForTraceEvent(event) {
@@ -559,9 +655,6 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         this.#summary.linkifier = this.#detailsLinkifier;
         this.#summary.target = targetForEvent(this.#parsedTrace, event);
         this.#closeExtraTabs();
-        if (Trace.Types.Events.isLegacyTimelineFrame(event)) {
-            this.#addLayerTreeForSelectedFrame(event);
-        }
         this.appendExtraDetailsTabsForTraceEvent(event);
         await this.updateSummaryPane();
     }
@@ -594,6 +687,9 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         this.updateContents();
     }
     tabSelected(event) {
+        if (this.#closingExtraTab) {
+            return;
+        }
         if (isTab(event.data.tabId)) {
             this.#onTabSelected(event.data.tabId, Boolean(event.data.isUserGesture));
         }
@@ -612,9 +708,11 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
             case Tab.EventLog:
                 return true;
             case Tab.PaintProfiler:
+                return this.#paintProfilerTab !== null && this.#parsedTrace !== null;
             case Tab.LayerViewer:
+                return this.#layerViewerShown;
             case Tab.SelectorStats:
-                return this.tabbedPane.hasTab(tab);
+                return this.#selectorStatsShown && this.#parsedTrace !== null;
             default:
                 Platform.assertNever(tab, `Unknown Tab: ${tab}. Add new case to switch.`);
         }
@@ -644,47 +742,73 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
             this.requestUpdate();
         }
     };
+    #closeExtraTabs() {
+        this.#paintProfilerTab = null;
+        this.#layerViewerShown = false;
+        this.#selectorStatsShown = false;
+        this.#setPendingPaintProfilerSource(null);
+        this.#pendingLayerTree = null;
+        this.#pendingSelectorStatsEvents = null;
+    }
+    /** Hands over data to the legacy tab widgets once they are rendered. */
+    #flushPendingTabData() {
+        const output = this.#output;
+        if (this.#pendingLayerTree && output.showLayerTree) {
+            output.showLayerTree(this.#pendingLayerTree);
+            this.#pendingLayerTree = null;
+        }
+        const paintProfilerSource = this.#pendingPaintProfilerSource;
+        if (paintProfilerSource && 'snapshot' in paintProfilerSource && output.setPaintProfilerSnapshot) {
+            output.setPaintProfilerSnapshot(paintProfilerSource.snapshot);
+            this.#pendingPaintProfilerSource = null;
+        }
+        else if (paintProfilerSource && 'event' in paintProfilerSource && output.setPaintProfilerEvent) {
+            output.setPaintProfilerEvent(paintProfilerSource.paintProfilerModel, paintProfilerSource.event);
+            this.#pendingPaintProfilerSource = null;
+        }
+        if (this.#pendingSelectorStatsEvents && output.setSelectorStatsEvents) {
+            output.setSelectorStatsEvents(this.#pendingSelectorStatsEvents);
+            this.#pendingSelectorStatsEvents = null;
+        }
+    }
     #onTabClosed = (tab) => {
+        if (tab === Tab.PaintProfiler) {
+            this.#paintProfilerTab = null;
+            this.#setPendingPaintProfilerSource(null);
+        }
+        else if (tab === Tab.LayerViewer) {
+            this.#layerViewerShown = false;
+        }
+        else if (tab === Tab.SelectorStats) {
+            this.#selectorStatsShown = false;
+        }
+        else {
+            return;
+        }
+        this.#extraTabCloseable.delete(tab);
         this.#tabHistory = this.#tabHistory.filter(previousTab => previousTab !== tab);
         this.requestUpdate();
     };
-    layersView() {
-        if (this.lazyLayersView) {
-            return this.lazyLayersView;
-        }
-        this.lazyLayersView = new TimelineLayersView(this.showSnapshotInPaintProfiler.bind(this));
-        return this.lazyLayersView;
-    }
-    paintProfilerView() {
-        if (this.lazyPaintProfilerView) {
-            return this.lazyPaintProfilerView;
-        }
+    #onPaintProfilerRequested = (snapshot) => {
         if (!this.#parsedTrace) {
-            return null;
-        }
-        this.lazyPaintProfilerView = new TimelinePaintProfilerView(undefined, this.#parsedTrace);
-        return this.lazyPaintProfilerView;
-    }
-    showSnapshotInPaintProfiler(snapshot) {
-        const paintProfilerView = this.paintProfilerView();
-        if (!paintProfilerView) {
+            snapshot.release();
             return;
         }
-        paintProfilerView.setSnapshot(snapshot);
-        if (!this.tabbedPane.hasTab(Tab.PaintProfiler)) {
-            this.appendTab(Tab.PaintProfiler, i18nString(UIStrings.paintProfiler), paintProfilerView, true);
+        this.#setPendingPaintProfilerSource({ snapshot });
+        if (!this.#paintProfilerTab) {
+            this.#paintProfilerTab = { closeable: true };
+            this.#onTabAppended(Tab.PaintProfiler);
         }
-        this.tabbedPane.selectTab(Tab.PaintProfiler, true);
-    }
-    showSelectorStatsForIndividualEvent(event) {
-        this.showAggregatedSelectorStats([event]);
-    }
+        this.#onTabSelected(Tab.PaintProfiler, /* isUserGesture */ true);
+        this.requestUpdate();
+    };
     showAggregatedSelectorStats(events) {
-        const selectorStatsView = this.selectorStatsView();
-        selectorStatsView.setAggregatedEvents(events);
-        if (!this.tabbedPane.hasTab(Tab.SelectorStats)) {
-            this.appendTab(Tab.SelectorStats, i18nString(UIStrings.selectorStats), selectorStatsView);
+        this.#pendingSelectorStatsEvents = events;
+        if (!this.#selectorStatsShown) {
+            this.#selectorStatsShown = true;
+            this.#onTabAppended(Tab.SelectorStats);
         }
+        this.requestUpdate();
     }
     /**
      * When some events are selected, we show extra tabs. E.g. paint events get
@@ -692,30 +816,30 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
      * they are available in the trace.
      */
     appendExtraDetailsTabsForTraceEvent(event) {
+        if (Trace.Types.Events.isLegacyTimelineFrame(event)) {
+            this.#addLayerTreeForSelectedFrame(event);
+        }
         if (Trace.Types.Events.isPaint(event) || Trace.Types.Events.isRasterTask(event)) {
             this.showEventInPaintProfiler(event);
         }
         if (Trace.Types.Events.isRecalcStyle(event)) {
-            this.showSelectorStatsForIndividualEvent(event);
+            this.showAggregatedSelectorStats([event]);
         }
     }
     showEventInPaintProfiler(event) {
         const paintProfilerModel = SDK.TargetManager.TargetManager.instance().models(SDK.PaintProfiler.PaintProfilerModel)[0];
-        if (!paintProfilerModel) {
+        if (!paintProfilerModel || !this.#parsedTrace) {
             return;
         }
-        const paintProfilerView = this.paintProfilerView();
-        if (!paintProfilerView) {
+        if (!hasPaintProfilerDataForEvent(this.#parsedTrace, event)) {
             return;
         }
-        const hasProfileData = paintProfilerView.setEvent(paintProfilerModel, event);
-        if (!hasProfileData) {
-            return;
+        this.#setPendingPaintProfilerSource({ paintProfilerModel, event });
+        if (!this.#paintProfilerTab) {
+            this.#paintProfilerTab = { closeable: false };
+            this.#onTabAppended(Tab.PaintProfiler);
         }
-        if (this.tabbedPane.hasTab(Tab.PaintProfiler)) {
-            return;
-        }
-        this.appendTab(Tab.PaintProfiler, i18nString(UIStrings.paintProfiler), paintProfilerView);
+        this.requestUpdate();
     }
     async updateSelectedRangeStats(startTime, endTime) {
         if (!this.#selectedEvents || !this.#parsedTrace || !this.#entityMapper) {

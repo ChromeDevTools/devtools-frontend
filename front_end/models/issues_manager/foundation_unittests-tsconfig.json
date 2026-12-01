@@ -17,7 +17,8 @@
       "ES2024.Promise",
       "ESNext.Iterator",
       "ESNext.Collection",
-      "ESNext.Array"
+      "ESNext.Array",
+      "ESNext.Disposable"
     ],
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -67,6 +68,7 @@
     "../../../../../../front_end/models/issues_manager/SharedDictionaryIssue.test.ts",
     "../../../../../../front_end/models/issues_manager/StylesheetLoadingIssue.test.ts",
     "../../../../../../front_end/models/issues_manager/UnencodedDigestIssue.test.ts",
+    "../../../../../../front_end/models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.test.ts",
     "../../../../../../front_end/models/issues_manager/WebInstallIssue.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",

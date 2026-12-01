@@ -1862,7 +1862,7 @@ function getHsvFromColor(gamut, color) {
       const displayP3color = color.as(Common6.Color.Format.DISPLAY_P3);
       return [
         ...Common6.Color.rgb2hsv([displayP3color.p0, displayP3color.p1, displayP3color.p2]),
-        displayP3color.alpha || 1
+        displayP3color.alpha ?? 1
       ];
     }
     case "srgb" /* SRGB */: {

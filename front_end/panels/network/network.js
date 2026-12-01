@@ -4795,6 +4795,7 @@ import * as Bindings from "../../models/bindings/bindings.js";
 import * as Logs2 from "../../models/logs/logs.js";
 import * as StackTrace from "../../models/stack_trace/stack_trace.js";
 import * as NetworkForward from "./forward/forward.js";
+import * as Tooltips from "../../ui/components/tooltips/tooltips.js";
 import * as DataGrid from "../../ui/legacy/components/data_grid/data_grid.js";
 import * as PerfUI from "../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as Components from "../../ui/legacy/components/utils/utils.js";
@@ -5089,7 +5090,27 @@ var UIStrings6 = {
    * @description Tooltip for the console icon in the Network panel, indicating a request was initiated
    * from the Console.
    */
-  requestOriginatedFromConsole: "Request originated from Console"
+  requestOriginatedFromConsole: "Request originated from Console",
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel. Lists the ad script(s)
+   * responsible for initiating this request.
+   */
+  creatorAdScriptAncestry: "Creator ad script ancestry",
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel. The filter list rule that
+   * flagged the root script in 'Creator ad script ancestry' as an ad.
+   */
+  rootScriptFilterListRule: "Root script filter list rule",
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel. The filter list rule that
+   * directly matched this request's URL.
+   */
+  filterListRule: "Filter list rule",
+  /**
+   * @description Title of a section in the ad provenance tooltip in the Network panel when the request was
+   * identified as ad-related, but no provenance data is available.
+   */
+  noProvenanceAvailable: "No provenance data is available"
 };
 var str_6 = i18n11.i18n.registerUIStrings("panels/network/NetworkDataGridNode.ts", UIStrings6);
 var i18nString6 = i18n11.i18n.getLocalizedString.bind(void 0, str_6);
@@ -5322,6 +5343,56 @@ function renderCellLink(link2) {
       )}`;
   }
 }
+var AD_SCRIPT_LINKIFIER_OPTIONS = {
+  jslogContext: "ad-script"
+};
+var stopEventPropagation = (event) => {
+  event.stopPropagation();
+};
+function renderAdProvenanceTooltip(adProvenance) {
+  const { tooltipId, provenance, target } = adProvenance;
+  const hasAncestry = Boolean(provenance?.adScriptAncestry?.ancestryChain.length);
+  return html6`
+    <devtools-tooltip
+      id=${tooltipId}
+      variant="rich"
+      @copy=${stopEventPropagation}
+      @mousedown=${stopEventPropagation}
+      @contextmenu=${stopEventPropagation}>
+      ${Tooltips.Tooltip.ifExpanded(() => html6`
+        <div class="ad-provenance-tooltip">
+          ${provenance?.filterlistRule ? html6`
+            <div class="ad-provenance-tooltip-title">${i18nString6(UIStrings6.filterListRule)}</div>
+            <div class="ad-provenance-tooltip-content ad-provenance-tooltip-rule">${provenance.filterlistRule}</div>
+          ` : nothing4}
+          ${hasAncestry && provenance?.adScriptAncestry ? html6`
+            <div class="ad-provenance-tooltip-title">${i18nString6(UIStrings6.creatorAdScriptAncestry)}</div>
+            <div class="ad-provenance-tooltip-content">
+              ${provenance.adScriptAncestry.ancestryChain.map((script) => html6`
+                <div>
+                  ${target ? UI6.Widget.widget(Components.Linkifier.ScriptLocationLink, {
+    target,
+    scriptId: script.scriptId,
+    sourceURL: script.name,
+    options: AD_SCRIPT_LINKIFIER_OPTIONS
+  }) : script.name}
+                </div>
+              `)}
+            </div>
+            ${provenance.adScriptAncestry.rootScriptFilterlistRule ? html6`
+              <div class="ad-provenance-tooltip-title">${i18nString6(UIStrings6.rootScriptFilterListRule)}</div>
+              <div class="ad-provenance-tooltip-content ad-provenance-tooltip-rule">
+                ${provenance.adScriptAncestry.rootScriptFilterlistRule}
+              </div>
+            ` : nothing4}
+          ` : nothing4}
+          ${!hasAncestry && !provenance?.filterlistRule ? html6`
+            <div class="ad-provenance-tooltip-title">${i18nString6(UIStrings6.noProvenanceAvailable)}</div>
+          ` : nothing4}
+        </div>
+      `)}
+    </devtools-tooltip>`;
+}
 var CELL_VIEW = (input, _output, target) => {
   const primary = input.primary;
   const onAiButtonClick = {
@@ -5344,6 +5415,9 @@ var CELL_VIEW = (input, _output, target) => {
   const attributes = { title: input.title };
   if (primary) {
     attributes.tabindex = "-1";
+  }
+  if (input.adProvenance) {
+    attributes["aria-details"] = input.adProvenance.tooltipId;
   }
   const leftPadding = (primary ?? input.disclosure)?.leftPadding;
   if (leftPadding !== void 0) {
@@ -5373,7 +5447,8 @@ var CELL_VIEW = (input, _output, target) => {
     ${input.link ? renderCellLink(input.link) : nothing4}
     ${input.subtitle !== void 0 ? html6`
       <div class=${classMap2({ "network-cell-subtitle": true, "always-visible": Boolean(input.subtitleAlwaysVisible) })}
-           title=${ifDefined2(input.subtitleTitle)}>${input.subtitle}</div>` : nothing4}`,
+           title=${ifDefined2(input.subtitleTitle)}>${input.subtitle}</div>` : nothing4}
+    ${input.adProvenance ? renderAdProvenanceTooltip(input.adProvenance) : nothing4}`,
     target,
     {
       container: {
@@ -5395,6 +5470,8 @@ var NetworkRequestNode = class _NetworkRequestNode extends NetworkNode {
   #isOnInitiatorPathInternal;
   #isOnInitiatedPathInternal;
   static #requestNumberByRequest = /* @__PURE__ */ new WeakMap();
+  static #nextAdTooltipId = 0;
+  #adTooltipId = `ad-provenance-tooltip-${++_NetworkRequestNode.#nextAdTooltipId}`;
   constructor(parentView, request) {
     super(parentView);
     this.#requestInternal = request;
@@ -5861,6 +5938,27 @@ var NetworkRequestNode = class _NetworkRequestNode extends NetworkNode {
   #renderTextCell(cell, text, title) {
     CELL_VIEW({ text, title: title || text }, void 0, cell);
   }
+  #renderIsAdRelatedCell(cell) {
+    const isAdRelated = this.#requestInternal.isAdRelated();
+    const text = isAdRelated.toLocaleString();
+    if (!isAdRelated) {
+      this.#renderTextCell(cell, text);
+      return;
+    }
+    const target = SDK5.NetworkManager.NetworkManager.forRequest(this.#requestInternal)?.target() || null;
+    CELL_VIEW(
+      {
+        text,
+        adProvenance: {
+          tooltipId: this.#adTooltipId,
+          provenance: this.#requestInternal.adProvenance(),
+          target
+        }
+      },
+      void 0,
+      cell
+    );
+  }
   renderCell(c, columnId) {
     const cell = c;
     switch (columnId) {
@@ -5929,7 +6027,7 @@ var NetworkRequestNode = class _NetworkRequestNode extends NetworkNode {
         break;
       }
       case "is-ad-related": {
-        this.#renderTextCell(cell, this.#requestInternal.isAdRelated().toLocaleString());
+        this.#renderIsAdRelatedCell(cell);
         break;
       }
       case "is-preloaded": {
@@ -7915,6 +8013,35 @@ var networkLogView_css_default = `/*
     .network-waterfall-header:hover .sort-order-icon-container devtools-icon {
       color: HighlightText;
     }
+  }
+
+  .ad-provenance-tooltip {
+    user-select: text;
+    white-space: normal;
+    max-width: 400px;
+    max-height: 300px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .ad-provenance-tooltip-title {
+    color: var(--sys-color-on-surface-subtle);
+    margin-top: var(--sys-size-3);
+  }
+
+  .ad-provenance-tooltip-title:first-child {
+    margin-top: 0;
+  }
+
+  .ad-provenance-tooltip-content {
+    padding-left: var(--sys-size-8);
+  }
+
+  .ad-provenance-tooltip-rule {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
 }
 

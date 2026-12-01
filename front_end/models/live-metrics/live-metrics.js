@@ -55,11 +55,13 @@ var LiveMetrics = class _LiveMetrics extends Common.ObjectWrapper.ObjectWrapper 
   #targetManager;
   #deviceModeModel;
   #settings;
-  constructor(targetManager, settings, deviceModeModel) {
+  #cruxManager;
+  constructor(targetManager, settings, deviceModeModel, cruxManager) {
     super();
     this.#targetManager = targetManager;
     this.#settings = settings;
     this.#deviceModeModel = deviceModeModel;
+    this.#cruxManager = cruxManager;
     this.#targetManager.observeTargets(this, { scoped: true });
     this.#targetManager.addModelListener(
       SDK.ResourceTreeModel.ResourceTreeModel,
@@ -92,11 +94,11 @@ var LiveMetrics = class _LiveMetrics extends Common.ObjectWrapper.ObjectWrapper 
     if (!Root.DevToolsContext.globalInstance().has(_LiveMetrics) || forceNew) {
       Root.DevToolsContext.globalInstance().set(
         _LiveMetrics,
-        // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
         new _LiveMetrics(
           SDK.TargetManager.TargetManager.instance(),
           Common.Settings.Settings.instance(),
-          EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance()
+          EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance(),
+          CrUXManager.CrUXManager.instance()
         )
       );
     }
@@ -356,8 +358,8 @@ var LiveMetrics = class _LiveMetrics extends Common.ObjectWrapper.ObjectWrapper 
         this.#clearMetrics();
         this.#navigationType = webVitalsEvent.navigationType;
         if (webVitalsEvent.url) {
-          CrUXManager.CrUXManager.instance().setMainDocumentURL(webVitalsEvent.url);
-          void CrUXManager.CrUXManager.instance().refresh();
+          this.#cruxManager.setMainDocumentURL(webVitalsEvent.url);
+          void this.#cruxManager.refresh();
         }
         break;
       }

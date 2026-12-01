@@ -4,7 +4,7 @@ import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import type { TimelineModeViewDelegate } from './TimelinePanel.js';
 import { type TimelineSelection } from './TimelineSelection.js';
-import { TimelineTreeView } from './TimelineTreeView.js';
+import { type GridNode, TimelineTreeView } from './TimelineTreeView.js';
 export declare class EventsTimelineTreeView extends TimelineTreeView {
     #private;
     private readonly filtersControl;
@@ -15,7 +15,7 @@ export declare class EventsTimelineTreeView extends TimelineTreeView {
     set activeSelection(selection: TimelineSelection);
     buildTree(): Trace.Extras.TraceTree.Node;
     indexTreeNode(node: Trace.Extras.TraceTree.Node): void;
-    dataGridElementForEvent(event: Trace.Types.Events.Event | null): HTMLElement | null;
+    protected dataGridNodeForEvent(event: Trace.Types.Events.Event): GridNode | null;
     private onFilterChanged;
     private selectEvent;
     populateColumns(columns: DataGrid.DataGrid.ColumnDescriptor[]): void;

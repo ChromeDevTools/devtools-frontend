@@ -4748,6 +4748,8 @@ var Item = class {
 // ../../front_end/panels/lighthouse/LighthouseStartView.ts
 var LighthouseStartView_exports = {};
 __export(LighthouseStartView_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW3,
+  Layout: () => Layout,
   StartView: () => StartView,
   TOOLBAR_CHECKBOX_SETTINGS: () => TOOLBAR_CHECKBOX_SETTINGS,
   TOOLBAR_DROPDOWN_SETTINGS: () => TOOLBAR_DROPDOWN_SETTINGS,
@@ -5045,7 +5047,7 @@ var RadioSetting = class extends UI4.Widget.Widget {
 };
 
 // ../../front_end/panels/lighthouse/LighthouseStartView.ts
-var { ifDefined: ifDefined2 } = Directives2;
+var { classMap, ifDefined: ifDefined2 } = Directives2;
 var { bindToSetting } = UI5.UIUtils;
 var { widget: widget2 } = UI5.Widget;
 var UIStrings3 = {
@@ -5084,9 +5086,20 @@ var UIStrings3 = {
 };
 var str_3 = i18n6.i18n.registerUIStrings("panels/lighthouse/LighthouseStartView.ts", UIStrings3);
 var i18nString3 = i18n6.i18n.getLocalizedString.bind(void 0, str_3);
+var Layout = /* @__PURE__ */ ((Layout2) => {
+  Layout2["NARROW"] = "narrow";
+  Layout2["DEFAULT"] = "default";
+  Layout2["WIDE"] = "wide";
+  return Layout2;
+})(Layout || {});
 function renderLearnMoreLink(url, style) {
-  return html3`<devtools-link class="lighthouse-learn-more devtools-link" style=${ifDefined2(style)}
-      href=${url} jslogcontext="learn-more">${i18nString3(UIStrings3.learnMore)}</devtools-link>`;
+  return html3`
+    <devtools-link
+      class="lighthouse-learn-more devtools-link"
+      style=${ifDefined2(style)}
+      href=${url}
+      jslogcontext="learn-more"
+    >${i18nString3(UIStrings3.learnMore)}</devtools-link>`;
 }
 function renderRuntimeSettingAsRadio(input) {
   return html3`
@@ -5109,24 +5122,36 @@ function renderCategories(categories) {
           ${bindToSetting(category.setting)}>${category.title}</devtools-checkbox>
     </div>`)}`;
 }
-var renderStartView = (input, output, target) => {
+var DEFAULT_VIEW3 = (input, _output, target) => {
+  const narrow = input.layout === "narrow" /* NARROW */;
   render3(
     html3`
+      <style>${lighthouseStartView_css_default}</style>
       <form class="lighthouse-start-view">
-        <header class="hbox">
+        <header class=${classMap({ hbox: !narrow, vbox: narrow })}>
           <div class="lighthouse-logo"></div>
           <h1 class="lighthouse-title">
             ${i18nString3(UIStrings3.generateLighthouseReport)}
           </h1>
-          <div class="lighthouse-start-button-container"></div>
+          <div class="lighthouse-start-button-container">
+            <devtools-button
+              ?autofocus=${input.startButtonEnabled}
+              .variant=${Buttons.Button.Variant.PRIMARY}
+              .jslogContext=${"lighthouse.start"}
+              .disabled=${!input.startButtonEnabled}
+              @click=${input.onStart}
+            >${input.startButtonLabel}</devtools-button>
+          </div>
         </header>
-        <div
-          ${Directives2.ref((e) => {
-      output.helpText = e;
-    })}
-          class="lighthouse-help-text hidden"
-        ></div>
-        <div class="lighthouse-options hbox">
+        <div class="lighthouse-help-text" ?hidden=${input.startButtonEnabled}>
+          ${input.unauditableExplanation ?? nothing2}
+        </div>
+        <div class=${classMap({
+      "lighthouse-options": true,
+      hbox: true,
+      wide: input.layout === "wide" /* WIDE */,
+      narrow
+    })}>
           <div class="lighthouse-form-section">
             <div class="lighthouse-form-elements">
               ${renderRuntimeSettingAsRadio(input.modeSetting)}
@@ -5148,15 +5173,13 @@ var renderStartView = (input, output, target) => {
             </fieldset>
           </div>
         </div>
-        <div
-          ${Directives2.ref((e) => {
-      output.warningText = e;
-    })}
-          class="lighthouse-warning-text hidden"
-        ></div>
+        <div class="lighthouse-warning-text" ?hidden=${!input.warningText}>
+          ${input.warningText ?? nothing2}
+        </div>
       </form>
     `,
-    target
+    target,
+    { container: { classes: ["vbox", "flex-auto"] } }
   );
 };
 function getRuntimeSetting(settingName) {
@@ -5189,109 +5212,92 @@ function getCategory(preset, mode) {
   };
 }
 var StartView = class extends UI5.Widget.Widget {
-  controller;
-  panel;
+  #controller;
+  #panel;
+  #view;
   #settingsToolbar = document.createElement("devtools-toolbar");
   #onDropdownSettingChanged = () => this.#renderSettingsToolbar();
-  startButton;
-  helpText;
-  warningText;
-  constructor(controller, panel) {
-    super({ useShadowDom: true });
-    this.registerRequiredCSS(lighthouseStartView_css_default);
-    this.controller = controller;
-    this.panel = panel;
+  #layout = "default" /* DEFAULT */;
+  #startButtonEnabled = true;
+  #unauditableExplanation = null;
+  #warningText = null;
+  constructor(elementOrController, controllerOrPanel, panelOrView, viewOrElement) {
+    const isElementFirst = elementOrController === void 0 || elementOrController instanceof HTMLElement;
+    const element = isElementFirst ? elementOrController : viewOrElement;
+    const controller = isElementFirst ? controllerOrPanel : elementOrController;
+    const panel = isElementFirst ? panelOrView : controllerOrPanel;
+    const view = (isElementFirst ? viewOrElement : panelOrView) ?? DEFAULT_VIEW3;
+    super(element, { useShadowDom: "pure" });
+    this.#controller = controller;
+    this.#panel = panel;
+    this.#view = view;
     this.#renderSettingsToolbar();
-    this.render();
   }
-  #renderForm(mode) {
-    const output = {};
-    renderStartView(
-      {
-        modeSetting: getSetting("lighthouse.mode", i18nString3(UIStrings3.mode)),
-        deviceTypeSetting: getSetting("lighthouse.device-type", i18nString3(UIStrings3.device)),
-        categories: getPresets().map((preset) => getCategory(preset, mode))
-      },
-      output,
-      this.contentElement
-    );
-    this.helpText = output.helpText;
-    this.warningText = output.warningText;
-  }
-  render() {
-    this.refresh();
-  }
-  populateStartButton(mode) {
-    let buttonLabel;
-    let callback;
+  performUpdate() {
+    const { mode } = this.#controller.getFlags();
+    let startButtonLabel;
+    let onStart;
     if (mode === "timespan") {
-      buttonLabel = i18nString3(UIStrings3.startTimespan);
-      callback = () => {
-        void this.panel.handleTimespanStart();
+      startButtonLabel = i18nString3(UIStrings3.startTimespan);
+      onStart = () => {
+        void this.#panel.handleTimespanStart();
       };
     } else if (mode === "snapshot") {
-      buttonLabel = i18nString3(UIStrings3.analyzeSnapshot);
-      callback = () => {
-        void this.panel.handleCompleteRun();
+      startButtonLabel = i18nString3(UIStrings3.analyzeSnapshot);
+      onStart = () => {
+        void this.#panel.handleCompleteRun();
       };
     } else {
-      buttonLabel = i18nString3(UIStrings3.analyzeNavigation);
-      callback = () => {
-        void this.panel.handleCompleteRun();
+      startButtonLabel = i18nString3(UIStrings3.analyzeNavigation);
+      onStart = () => {
+        void this.#panel.handleCompleteRun();
       };
     }
-    const startButtonContainer = this.contentElement.querySelector(".lighthouse-start-button-container");
-    if (startButtonContainer) {
-      startButtonContainer.textContent = "";
-      this.startButton = UI5.UIUtils.createTextButton(
-        buttonLabel,
-        callback,
-        { variant: Buttons.Button.Variant.PRIMARY, jslogContext: "lighthouse.start" }
-      );
-      startButtonContainer.append(this.startButton);
-    }
+    const input = {
+      layout: this.#layout,
+      modeSetting: getSetting("lighthouse.mode", i18nString3(UIStrings3.mode)),
+      deviceTypeSetting: getSetting("lighthouse.device-type", i18nString3(UIStrings3.device)),
+      categories: getPresets().map((preset) => getCategory(preset, mode)),
+      startButtonLabel,
+      startButtonEnabled: this.#startButtonEnabled,
+      unauditableExplanation: this.#unauditableExplanation,
+      warningText: this.#warningText,
+      onStart
+    };
+    this.#view(input, void 0, this.contentElement);
   }
   refresh() {
-    const { mode } = this.controller.getFlags();
-    this.#renderForm(mode);
-    this.populateStartButton(mode);
-    this.onResize();
+    this.requestUpdate();
   }
   onResize() {
-    const useNarrowLayout = this.contentElement.offsetWidth < 500;
-    const useWideLayout = this.contentElement.offsetWidth > 800;
-    const headerEl = this.contentElement.querySelector(".lighthouse-start-view header");
-    const optionsEl = this.contentElement.querySelector(".lighthouse-options");
-    if (headerEl) {
-      headerEl.classList.toggle("hbox", !useNarrowLayout);
-      headerEl.classList.toggle("vbox", useNarrowLayout);
+    const width = this.element.offsetWidth;
+    const layout = width < 500 ? "narrow" /* NARROW */ : width > 800 ? "wide" /* WIDE */ : "default" /* DEFAULT */;
+    if (this.#layout === layout) {
+      return;
     }
-    if (optionsEl) {
-      optionsEl.classList.toggle("wide", useWideLayout);
-      optionsEl.classList.toggle("narrow", useNarrowLayout);
-    }
-  }
-  focusStartButton() {
-    this.startButton.focus();
+    this.#layout = layout;
+    this.requestUpdate();
   }
   setStartButtonEnabled(isEnabled) {
-    if (this.helpText) {
-      this.helpText.classList.toggle("hidden", isEnabled);
+    if (this.#startButtonEnabled === isEnabled) {
+      return;
     }
-    if (this.startButton) {
-      this.startButton.disabled = !isEnabled;
-    }
+    this.#startButtonEnabled = isEnabled;
+    this.requestUpdate();
   }
   setUnauditableExplanation(text) {
-    if (this.helpText) {
-      this.helpText.textContent = text;
+    if (this.#unauditableExplanation === text) {
+      return;
     }
+    this.#unauditableExplanation = text;
+    this.requestUpdate();
   }
   setWarningText(text) {
-    if (this.warningText) {
-      this.warningText.textContent = text;
-      this.warningText.classList.toggle("hidden", !text);
+    if (this.#warningText === text) {
+      return;
     }
+    this.#warningText = text;
+    this.requestUpdate();
   }
   wasShown() {
     super.wasShown();
@@ -5299,7 +5305,8 @@ var StartView = class extends UI5.Widget.Widget {
       getRuntimeSetting(settingName).setting.addChangeListener(this.#onDropdownSettingChanged);
     }
     this.#renderSettingsToolbar();
-    this.controller.recomputePageAuditability();
+    this.requestUpdate();
+    this.#controller.recomputePageAuditability();
   }
   willHide() {
     for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
@@ -5386,7 +5393,7 @@ function getToolbarDropdownInput(settingName) {
 // ../../front_end/panels/lighthouse/LighthouseStatusView.ts
 var LighthouseStatusView_exports = {};
 __export(LighthouseStatusView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW3,
+  DEFAULT_VIEW: () => DEFAULT_VIEW4,
   StatusPhases: () => StatusPhases,
   StatusView: () => StatusView,
   fastFactRotationInterval: () => fastFactRotationInterval,
@@ -5660,7 +5667,7 @@ var UIStrings4 = {
 var str_4 = i18n8.i18n.registerUIStrings("panels/lighthouse/LighthouseStatusView.ts", UIStrings4);
 var i18nString4 = i18n8.i18n.getLocalizedString.bind(void 0, str_4);
 var i18nLazyString2 = i18n8.i18n.getLazilyComputedLocalizedString.bind(void 0, str_4);
-var DEFAULT_VIEW3 = (input, _output, target) => {
+var DEFAULT_VIEW4 = (input, _output, target) => {
   const {
     statusHeader,
     statusText,
@@ -5764,7 +5771,7 @@ var StatusView = class {
       this.dialog.setSizeBehavior(UI6.GlassPane.SizeBehavior.SET_EXACT_WIDTH_MAX_HEIGHT);
       this.dialog.setMaxContentSize(new Geometry.Size(500, 400));
     }
-    DEFAULT_VIEW3(
+    DEFAULT_VIEW4(
       {
         statusHeader: this.statusHeader,
         statusText: this.statusText,
@@ -6344,12 +6351,12 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
     this.startView.setUnauditableExplanation(this.unauditableExplanation);
     this.startView.setStartButtonEnabled(!this.unauditableExplanation);
     if (!this.unauditableExplanation) {
-      this.startView.focusStartButton();
+      void this.startView.updateComplete.then(() => this.startView.focus());
     }
     this.startView.setWarningText(this.warningText);
     this.newButton.setEnabled(false);
     this.refreshToolbarUI();
-    this.setDefaultFocusedChild(this.startView);
+    this.setDefaultFocusedElement(this.startView.element);
   }
   renderStatusView() {
     const currentRun = this.controller.getCurrentRun();

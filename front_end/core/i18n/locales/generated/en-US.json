@@ -1616,6 +1616,9 @@
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP Unencoded Digest specification"
   },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Building edge-to-edge experiences with env(safe-area-inset-*)"
+  },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simulating a device after the page loads can affect LCP. Reload the page for accurate LCP."
   },
@@ -8123,6 +8126,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "View issue:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a> element inside of a <menubar> or <menulist> element"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Invalid element or text node within <optgroup>"
   },
@@ -8165,6 +8171,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interactive element inside of a <legend> element"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interactive element inside of a <menubar> or <menulist> element"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interactive element inside of an <option> element"
   },
@@ -8173,6 +8182,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Non-phrasing content used within an <option> element"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Text outside of a menu item or <legend> element inside of a <menubar> or <menulist> element"
   },
   "panels/elements/elements-meta.ts | apca": {
     "message": "Advanced Perceptual Contrast Algorithm (APCA) replacing previous contrast ratio and AA/AAA guidelines"
@@ -10862,6 +10874,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS error"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Creator ad script ancestry"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Cross-Origin Resource Sharing error: {PH1}"
   },
@@ -10888,6 +10903,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(failed)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Filter list rule"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Finished"
@@ -10924,6 +10942,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | nonBlockingDynamic": {
     "message": "Non-blocking dynamic"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "No provenance data is available"
   },
   "panels/network/NetworkDataGridNode.ts | origin": {
     "message": "origin"
@@ -10963,6 +10984,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Request originated from Console"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Root script filter list rule"
   },
   "panels/network/NetworkDataGridNode.ts | script": {
     "message": "Script"

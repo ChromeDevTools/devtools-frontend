@@ -267,6 +267,7 @@ export class NetworkRequest extends Common.ObjectWrapper.ObjectWrapper {
     directSocketInfo;
     #directSocketChunks = [];
     #isAdRelated;
+    #adProvenance;
     #isLinkPreload;
     #appliedNetworkConditionsId;
     #console;
@@ -1507,6 +1508,12 @@ export class NetworkRequest extends Common.ObjectWrapper.ObjectWrapper {
     }
     isAdRelated() {
         return this.#isAdRelated;
+    }
+    setAdProvenance(adProvenance) {
+        this.#adProvenance = adProvenance;
+    }
+    adProvenance() {
+        return this.#adProvenance;
     }
     setIsLinkPreload(isLinkPreload) {
         this.#isLinkPreload = isLinkPreload;

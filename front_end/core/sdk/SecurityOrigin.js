@@ -5,6 +5,7 @@ import * as Common from '../common/common.js';
 /** Exact string matches that represent an invalid or opaque origin. */
 const OPAQUE_EXACT_MATCHES = new Set([
     '',
+    '://',
     'null',
     'undefined',
     'data:',

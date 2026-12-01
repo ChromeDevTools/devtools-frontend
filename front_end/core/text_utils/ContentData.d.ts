@@ -66,10 +66,12 @@ export declare class ContentData {
     /**
      * Gets the image as either a data: or blob: URL.
      *
-     * We prefer data: for simplicity, but these are limited in size to 1MB. If
-     * the resource is >1MB, we fall back to a blob: URL.
+     * We prefer data: for simplicity, but these are limited in size to 1MB. If a
+     * raster image is >1MB, we fall back to a blob: URL. Non-raster types (such
+     * as SVG) never fall back to blob: URLs to avoid minting scriptable
+     * same-origin documents, and return `null` above 1MB.
      *
-     * @returns An object URL, or `null` if the content exceeds the 10MB safety limit.
+     * @returns A preview URL, or `null` if the content exceeds the size limit.
      */
     asImagePreviewUrl(): string | null;
     /**

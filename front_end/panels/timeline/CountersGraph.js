@@ -1,7 +1,6 @@
 // Copyright 2012 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
@@ -57,53 +56,401 @@ const str_ = i18n.i18n.registerUIStrings('panels/timeline/CountersGraph.ts', UIS
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const DEFAULT_CANVAS_WIDTH = 300;
 const DEFAULT_CANVAS_HEIGHT = 150;
+const VERTICAL_PADDING = 10;
+function createCounterColors(graphColor) {
+    const parsedColor = Common.Color.parse(graphColor);
+    return {
+        graph: graphColor,
+        filter: parsedColor?.setAlpha(0.5).asString("rgba" /* Common.Color.Format.RGBA */) ?? null,
+        limit: parsedColor?.setAlpha(0.3).asString("rgba" /* Common.Color.Format.RGBA */) ?? null,
+    };
+}
+const COUNTER_COLORS = {
+    jsHeapSizeUsed: createCounterColors('hsl(220, 90%, 43%)'),
+    documents: createCounterColors('hsl(0, 90%, 43%)'),
+    nodes: createCounterColors('hsl(120, 90%, 43%)'),
+    jsEventListeners: createCounterColors('hsl(38, 90%, 43%)'),
+    gpuMemoryUsedKB: createCounterColors('hsl(300, 90%, 43%)'),
+};
+const lastDrawnCanvasState = new WeakMap();
+const graphContainers = new WeakMap();
+function isSameDrawnCanvasState(prev, input, canvasWidth, canvasHeight, dpr) {
+    if (!prev || prev.width !== canvasWidth || prev.height !== canvasHeight || prev.dpr !== dpr ||
+        prev.windowMin !== input.windowMin || prev.windowMax !== input.windowMax ||
+        prev.counters.length !== input.counters.length) {
+        return false;
+    }
+    for (let i = 0; i < input.counters.length; ++i) {
+        const a = prev.counters[i];
+        const b = input.counters[i];
+        if (a.id !== b.id || a.visible !== b.visible || a.times !== b.series?.times ||
+            a.timesLength !== (b.series?.times.length ?? 0) || a.values !== b.series?.values ||
+            a.minimumIndex !== b.series?.minimumIndex || a.maximumIndex !== b.series?.maximumIndex ||
+            a.minValue !== b.series?.minValue || a.maxValue !== b.series?.maxValue ||
+            a.limitValue !== b.series?.limitValue) {
+            return false;
+        }
+    }
+    return true;
+}
+function calculateDividerPositions(windowMin, windowMax, zeroTime, canvasWidth) {
+    if (canvasWidth <= 0 || windowMax <= windowMin) {
+        return [];
+    }
+    const calculator = new Calculator();
+    calculator.setZeroTime(zeroTime);
+    calculator.setWindow(windowMin, windowMax);
+    calculator.setDisplayWidth(canvasWidth);
+    const clientWidth = calculator.computePosition(calculator.maximumBoundary());
+    if (!clientWidth || !Number.isFinite(clientWidth)) {
+        return [];
+    }
+    const { offsets } = PerfUI.TimelineGrid.TimelineGrid.calculateGridOffsets(calculator);
+    return offsets.map(offset => 100 * offset.position / clientWidth);
+}
+function calculateMarkerPosition(counter, input, cssWidth, canvasHeight, dpr) {
+    const series = counter.series;
+    const height = canvasHeight - 2 * VERTICAL_PADDING;
+    if (!counter.visible || !series || input.hoveredTime === null || counter.hoveredValue === null || height <= 0 ||
+        input.windowMax <= input.windowMin || input.hoveredTime < input.windowMin ||
+        input.hoveredTime > input.windowMax) {
+        return null;
+    }
+    const rawX = (input.hoveredTime - input.windowMin) / (input.windowMax - input.windowMin) * cssWidth;
+    const x = Math.round(rawX * 1000) / 1000;
+    const maxYRange = series.maxValue - series.minValue;
+    const yFactor = maxYRange ? height / maxYRange : 1;
+    const y = Math.round(VERTICAL_PADDING + height - (counter.hoveredValue - series.minValue) * yFactor) / dpr;
+    return { x, y };
+}
+function drawCountersCanvas(canvas, input, canvasWidth, canvasHeight, dpr) {
+    if (isSameDrawnCanvasState(lastDrawnCanvasState.get(canvas), input, canvasWidth, canvasHeight, dpr)) {
+        return;
+    }
+    lastDrawnCanvasState.set(canvas, {
+        width: canvasWidth,
+        height: canvasHeight,
+        dpr,
+        windowMin: input.windowMin,
+        windowMax: input.windowMax,
+        counters: input.counters.map(c => ({
+            id: c.id,
+            visible: c.visible,
+            times: c.series?.times,
+            timesLength: c.series?.times.length ?? 0,
+            values: c.series?.values,
+            minimumIndex: c.series?.minimumIndex,
+            maximumIndex: c.series?.maximumIndex,
+            minValue: c.series?.minValue,
+            maxValue: c.series?.maxValue,
+            limitValue: c.series?.limitValue,
+        })),
+    });
+    if (canvas.width !== canvasWidth) {
+        canvas.width = canvasWidth;
+    }
+    if (canvas.height !== canvasHeight) {
+        canvas.height = canvasHeight;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        throw new Error('Unable to get canvas context');
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const height = canvasHeight - 2 * VERTICAL_PADDING;
+    if (height <= 0) {
+        return;
+    }
+    const span = input.windowMax - input.windowMin;
+    const xFactor = span > 0 ? canvasWidth / span : 0;
+    for (const counter of input.counters) {
+        const series = counter.series;
+        if (!counter.visible || !series || !series.values.length) {
+            continue;
+        }
+        const colors = COUNTER_COLORS[counter.id];
+        const maxYRange = series.maxValue - series.minValue;
+        const yFactor = maxYRange ? height / maxYRange : 1;
+        const toY = (value) => Math.round(VERTICAL_PADDING + height - (value - series.minValue) * yFactor);
+        ctx.save();
+        ctx.lineWidth = dpr;
+        if (ctx.lineWidth % 2) {
+            ctx.translate(0.5, 0.5);
+        }
+        ctx.beginPath();
+        let currentValue = series.values[series.minimumIndex];
+        let currentY = toY(currentValue);
+        ctx.moveTo(0, currentY);
+        if (span > 0) {
+            for (let i = series.minimumIndex + 1; i <= series.maximumIndex; i++) {
+                const x = Math.round(xFactor * (series.times[i] - input.windowMin));
+                ctx.lineTo(x, currentY);
+                const nextValue = series.values[i];
+                if (nextValue !== undefined) {
+                    currentValue = nextValue;
+                }
+                currentY = toY(currentValue);
+                ctx.lineTo(x, currentY);
+            }
+        }
+        ctx.lineTo(canvasWidth, currentY);
+        ctx.strokeStyle = colors.graph;
+        ctx.stroke();
+        if (series.limitValue) {
+            const limitLineY = toY(series.limitValue);
+            ctx.moveTo(0, limitLineY);
+            ctx.lineTo(canvasWidth, limitLineY);
+            if (colors.limit) {
+                ctx.strokeStyle = colors.limit;
+            }
+            ctx.stroke();
+        }
+        ctx.closePath();
+        ctx.restore();
+    }
+}
+export const DEFAULT_VIEW = (input, _output, target) => {
+    const xToTime = (event) => {
+        const container = event.currentTarget;
+        const width = container.clientWidth;
+        if (width <= 0 || input.windowMax <= input.windowMin) {
+            return null;
+        }
+        const x = event.x - container.getBoundingClientRect().left;
+        return input.windowMin + (x / width) * (input.windowMax - input.windowMin);
+    };
+    const handleMouseMove = (event) => {
+        const time = xToTime(event);
+        if (time !== null) {
+            input.onHoverTime(time);
+        }
+    };
+    const handleClick = (event) => {
+        const time = xToTime(event);
+        if (time !== null) {
+            input.onSelectTime(time);
+        }
+    };
+    const getSize = (el) => ({
+        width: el?.clientWidth || DEFAULT_CANVAS_WIDTH,
+        height: el?.clientHeight || DEFAULT_CANVAS_HEIGHT,
+    });
+    const existingContainer = graphContainers.get(target);
+    let size = getSize(existingContainer?.isConnected ? existingContainer : undefined);
+    let container;
+    let canvas;
+    for (let pass = 0; pass < 2; ++pass) {
+        const cssWidth = size.width;
+        const cssHeight = size.height;
+        const dpr = window.devicePixelRatio;
+        const canvasWidth = cssWidth * dpr;
+        const canvasHeight = cssHeight * dpr;
+        const dividerPositions = calculateDividerPositions(input.windowMin, input.windowMax, input.zeroTime, canvasWidth);
+        // clang-format off
+        render(html `
+      <div id="timeline-counters-resizer" class="hbox timeline-memory-header">
+        <devtools-toolbar class="timeline-memory-toolbar">
+          ${input.counters.map(counter => {
+            const colors = COUNTER_COLORS[counter.id];
+            return html `
+              <devtools-checkbox
+                title=${counter.label}
+                aria-label=${counter.label}
+                style=${styleMap({
+                backgroundColor: colors.filter ?? undefined,
+                borderColor: colors.filter ? 'transparent' : undefined,
+            })}
+                ${bindToSetting(counter.setting)}
+                @change=${input.onCounterGraphToggle}
+              >${counter.label}</devtools-checkbox>
+            `;
+        })}
+        </devtools-toolbar>
+      </div>
+      <div class="vbox flex-auto">
+        <div
+          id="memory-graphs-canvas-container"
+          class="vbox flex-auto"
+          ${ref(el => {
+            container = el instanceof HTMLElement ? el : undefined;
+            if (container) {
+                graphContainers.set(target, container);
+            }
+            else {
+                graphContainers.delete(target);
+            }
+        })}
+          @mouseover=${handleMouseMove}
+          @mousemove=${handleMouseMove}
+          @mouseleave=${input.onHoverEnd}
+          @click=${handleClick}
+        >
+          <canvas
+            id="memory-counters-graph"
+            ${ref(el => {
+            canvas = el instanceof HTMLCanvasElement ? el : undefined;
+        })}
+          ></canvas>
+          <div class="no-events-found" ?hidden=${!input.showNoEventsMessage}>
+            <p>${i18nString(UIStrings.noEventsFound)}</p>
+          </div>
+          <div class="resources-dividers">
+            ${dividerPositions.map(position => html `
+              <div class="resources-divider" style=${styleMap({ left: `${position}%` })}></div>
+            `)}
+          </div>
+          ${input.counters.map(counter => {
+            const colors = COUNTER_COLORS[counter.id];
+            const markerPosition = calculateMarkerPosition(counter, input, cssWidth, canvasHeight, dpr);
+            return html `
+              <div
+                class="memory-counter-marker"
+                ?hidden=${!markerPosition}
+                style=${styleMap({
+                backgroundColor: colors.graph,
+                left: markerPosition ? `${markerPosition.x}px` : undefined,
+                top: markerPosition ? `${markerPosition.y}px` : undefined,
+            })}
+              ></div>
+            `;
+        })}
+        </div>
+        <div id="counter-values-bar">
+          ${input.counters.map(counter => html `
+            <span
+              class="memory-counter-value"
+              ?hidden=${!counter.visible}
+              style=${styleMap({ color: COUNTER_COLORS[counter.id].graph })}
+            >${counter.currentValueText}</span>
+          `)}
+        </div>
+      </div>
+    `, target, {
+            container: {
+                attributes: { id: 'memory-graphs-container' },
+            },
+        });
+        // clang-format on
+        const measuredSize = getSize(container);
+        if (existingContainer || (measuredSize.width === size.width && measuredSize.height === size.height)) {
+            break;
+        }
+        size = measuredSize;
+    }
+    if (canvas) {
+        const dpr = window.devicePixelRatio;
+        drawCountersCanvas(canvas, input, size.width * dpr, size.height * dpr, dpr);
+    }
+};
+class CounterState {
+    id;
+    counter;
+    formatter;
+    setting;
+    counterName;
+    label;
+    series = null;
+    currentValueText = '';
+    hoveredValue = null;
+    constructor(id, title, setting, counter, formatter) {
+        this.id = id;
+        this.counter = counter;
+        this.formatter = formatter;
+        this.setting = setting;
+        this.counterName = title;
+        this.label = title;
+    }
+    reset() {
+        this.label = this.counterName;
+        this.series = null;
+        this.clearCurrentValue();
+    }
+    updateSeries(windowMin, windowMax) {
+        if (!this.counter.values.length) {
+            this.series = null;
+            return;
+        }
+        this.counter.calculateVisibleIndexes(windowMin, windowMax);
+        const bounds = this.counter.calculateBounds();
+        this.label = i18nString(UIStrings.counterRange, {
+            PH1: this.counterName,
+            PH2: this.formatter(bounds.min),
+            PH3: this.formatter(bounds.max),
+        });
+        this.series = {
+            times: this.counter.times,
+            values: this.counter.values,
+            minimumIndex: this.counter.minimumIndex,
+            maximumIndex: this.counter.maximumIndex,
+            minValue: bounds.min,
+            maxValue: bounds.max,
+            limitValue: this.counter.limitValue,
+        };
+    }
+    updateCurrentValue(time) {
+        if (!this.visible() || !this.series) {
+            this.clearCurrentValue();
+            return;
+        }
+        const index = this.counter.recordIndexAtTime(time);
+        const rawValue = this.counter.values[index];
+        this.currentValueText =
+            i18nString(UIStrings.counterCurrentValue, { PH1: this.counterName, PH2: this.formatter(rawValue) });
+        this.hoveredValue = rawValue;
+    }
+    clearCurrentValue() {
+        this.currentValueText = '';
+        this.hoveredValue = null;
+    }
+    visible() {
+        return this.setting.get();
+    }
+}
 export class CountersGraph extends UI.Widget.VBox {
+    #view;
     delegate;
-    #headerElement;
-    #canvas;
-    calculator;
-    counters;
-    counterUI;
-    countersByName;
+    #counterStates = [];
+    #countersByName = new Map();
     #parsedTrace = null;
     #events = null;
-    markerXPosition;
+    #windowMin = 0;
+    #windowMax = 0;
+    #zeroTime = 0;
+    #hoveredTime = null;
     #onTraceBoundsChangeBound = this.#onTraceBoundsChange.bind(this);
     #showNoEventsMessage = false;
-    #needsResize = false;
-    #needsCanvasRedraw = true;
-    #dividerPositions = [];
+    #needsSeriesUpdate = true;
     #defaultNumberFormatter;
-    constructor(delegateOrElement) {
-        super(delegateOrElement instanceof HTMLElement ? delegateOrElement : undefined);
+    constructor(elementOrDelegate, delegateOrView, view = DEFAULT_VIEW) {
+        const isElement = elementOrDelegate instanceof HTMLElement || elementOrDelegate === undefined;
+        super(isElement ? elementOrDelegate : undefined);
+        this.#view = typeof delegateOrView === 'function' ? delegateOrView : view;
+        const delegate = (isElement ? (typeof delegateOrView === 'function' ? undefined : delegateOrView) :
+            elementOrDelegate);
         this.#defaultNumberFormatter = new Intl.NumberFormat(i18n.DevToolsLocale.DevToolsLocale.instance().locale);
-        if (delegateOrElement && !(delegateOrElement instanceof HTMLElement)) {
-            this.delegate = delegateOrElement;
-        }
-        this.calculator = new Calculator();
-        this.counters = [];
-        this.counterUI = [];
-        this.countersByName = new Map();
-        this.countersByName.set('jsHeapSizeUsed', this.createCounter(i18nString(UIStrings.jsHeap), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphJsHeapSizeUsedSettingDescriptor), 'hsl(220, 90%, 43%)', i18n.ByteUtilities.bytesToString));
-        this.countersByName.set('documents', this.createCounter(i18nString(UIStrings.documents), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphDocumentsSettingDescriptor), 'hsl(0, 90%, 43%)'));
-        this.countersByName.set('nodes', this.createCounter(i18nString(UIStrings.nodes), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphNodesSettingDescriptor), 'hsl(120, 90%, 43%)'));
-        this.countersByName.set('jsEventListeners', this.createCounter(i18nString(UIStrings.listeners), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphJsEventListenersSettingDescriptor), 'hsl(38, 90%, 43%)'));
-        this.countersByName.set('gpuMemoryUsedKB', this.createCounter(i18nString(UIStrings.gpuMemory), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphGpuMemoryUsedKbSettingDescriptor), 'hsl(300, 90%, 43%)', i18n.ByteUtilities.bytesToString));
+        this.delegate = delegate;
+        this.#createCounter('jsHeapSizeUsed', i18nString(UIStrings.jsHeap), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphJsHeapSizeUsedSettingDescriptor), i18n.ByteUtilities.bytesToString);
+        this.#createCounter('documents', i18nString(UIStrings.documents), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphDocumentsSettingDescriptor));
+        this.#createCounter('nodes', i18nString(UIStrings.nodes), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphNodesSettingDescriptor));
+        this.#createCounter('jsEventListeners', i18nString(UIStrings.listeners), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphJsEventListenersSettingDescriptor));
+        this.#createCounter('gpuMemoryUsedKB', i18nString(UIStrings.gpuMemory), Common.Settings.Settings.instance().resolve(SettingUIRegistration.TimelineSettings.timelineCountersGraphGpuMemoryUsedKbSettingDescriptor), i18n.ByteUtilities.bytesToString);
         TraceBounds.TraceBounds.onChange(this.#onTraceBoundsChangeBound);
     }
     wasShown() {
         super.wasShown();
-        this.#needsCanvasRedraw = true;
+        this.#needsSeriesUpdate = true;
         this.requestUpdate();
     }
     onResize() {
-        this.#resize();
+        this.requestUpdate();
     }
     #onTraceBoundsChange(event) {
         if (event.updateType === 'RESET' || event.updateType === 'VISIBLE_WINDOW') {
             const newWindow = event.state.milli.timelineTraceWindow;
-            this.calculator.setWindow(newWindow.min, newWindow.max);
-            this.refresh();
+            this.#windowMin = newWindow.min;
+            this.#windowMax = newWindow.max;
+            this.#needsSeriesUpdate = true;
+            this.requestUpdate();
         }
     }
     set model(data) {
@@ -115,16 +462,17 @@ export class CountersGraph extends UI.Widget.VBox {
     setModel(parsedTrace, events) {
         this.#parsedTrace = parsedTrace;
         this.#events = events;
+        this.#hoveredTime = null;
         if (!events || !parsedTrace) {
             return;
         }
-        const minTime = Trace.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).min;
-        this.calculator.setZeroTime(minTime);
-        for (let i = 0; i < this.counters.length; ++i) {
-            this.counters[i].reset();
-            this.counterUI[i].reset();
+        this.#zeroTime = Trace.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).min;
+        for (const counterState of this.#counterStates) {
+            counterState.counter.reset();
+            counterState.reset();
         }
-        this.refresh();
+        this.#needsSeriesUpdate = true;
+        this.requestUpdate();
         let counterEventsFound = 0;
         for (let i = 0; i < events.length; ++i) {
             const event = events[i];
@@ -139,7 +487,7 @@ export class CountersGraph extends UI.Widget.VBox {
             const { startTime } = Trace.Helpers.Timing.eventTimingsMilliSeconds(event);
             const counterKeys = ['jsHeapSizeUsed', 'documents', 'nodes', 'jsEventListeners'];
             for (const name of counterKeys) {
-                const counter = this.countersByName.get(name);
+                const counter = this.#countersByName.get(name);
                 const value = counters[name];
                 if (counter && typeof value === 'number') {
                     counter.appendSample(startTime, value);
@@ -147,210 +495,104 @@ export class CountersGraph extends UI.Widget.VBox {
             }
         }
         this.#showNoEventsMessage = counterEventsFound === 0;
-        this.refresh();
+        this.#needsSeriesUpdate = true;
+        this.requestUpdate();
     }
-    createCounter(uiName, setting, color, formatter) {
+    #createCounter(id, uiName, setting, formatter) {
         const counter = new Counter();
-        this.counters.push(counter);
-        this.counterUI.push(new CounterUI(uiName, setting, color, counter, formatter ?? this.#defaultNumberFormatter.format));
-        return counter;
-    }
-    resizerElement() {
-        if (!this.#headerElement) {
-            // TimelineFlameChartView installs the split-widget resizer synchronously
-            // after constructing CountersGraph, before wasShown() runs.
-            this.performUpdate();
-        }
-        return this.#headerElement;
-    }
-    #updateCanvasSize() {
-        const canvas = this.#canvas;
-        const parentElement = canvas?.parentElement;
-        if (!canvas || !parentElement) {
-            return;
-        }
-        canvas.width = parentElement.clientWidth * window.devicePixelRatio;
-        canvas.height = parentElement.clientHeight * window.devicePixelRatio;
-        this.calculator.setDisplayWidth(canvas.width);
-        this.#needsResize = false;
-        this.#needsCanvasRedraw = true;
-    }
-    #resize() {
-        if (!this.#canvas) {
-            this.#needsResize = true;
-            return;
-        }
-        this.#updateCanvasSize();
-        this.refresh();
-    }
-    #calculateDividerPositions() {
-        const clientWidth = this.calculator.computePosition(this.calculator.maximumBoundary());
-        if (!clientWidth || !Number.isFinite(clientWidth)) {
-            return [];
-        }
-        const { offsets } = PerfUI.TimelineGrid.TimelineGrid.calculateGridOffsets(this.calculator);
-        return offsets.map(offset => 100 * offset.position / clientWidth);
-    }
-    #recalculateGraphData() {
-        const canvasWidth = this.#canvas?.width || DEFAULT_CANVAS_WIDTH * window.devicePixelRatio;
-        const canvasHeight = this.#canvas?.height || DEFAULT_CANVAS_HEIGHT * window.devicePixelRatio;
-        for (const counter of this.counters) {
-            counter.calculateVisibleIndexes(this.calculator);
-            counter.calculateXValues(canvasWidth);
-        }
-        for (const counterUI of this.counterUI) {
-            counterUI.calculateYValues(canvasHeight);
-        }
-        this.#dividerPositions = this.#calculateDividerPositions();
-    }
-    #renderContent() {
-        const handleMouseMove = (e) => this.onMouseMove(e.x - e.currentTarget.getBoundingClientRect().left);
-        const handleClick = (e) => this.onClick(e.x - e.currentTarget.getBoundingClientRect().left);
-        // clang-format off
-        render(html `
-      <div class="hbox timeline-memory-header"
-          ${ref(el => { this.#headerElement = el instanceof HTMLElement ? el : undefined; })}>
-        <devtools-toolbar class="timeline-memory-toolbar">
-          ${this.counterUI.map(c => html `
-            <devtools-checkbox title=${c.label} aria-label=${c.label}
-                style=${styleMap({ backgroundColor: c.filterColor ?? undefined, borderColor: c.filterColor ? 'transparent' : undefined })}
-                ${bindToSetting(c.setting)} @change=${() => this.refresh()}>${c.label}</devtools-checkbox>`)}
-        </devtools-toolbar>
-      </div>
-      <div class="vbox flex-auto">
-        <div id="memory-graphs-canvas-container" class="vbox flex-auto"
-            @mouseover=${handleMouseMove} @mousemove=${handleMouseMove}
-            @mouseleave=${() => this.onMouseLeave()} @click=${handleClick}>
-          <canvas id="memory-counters-graph"
-              ${ref(el => { this.#canvas = el instanceof HTMLCanvasElement ? el : undefined; })}></canvas>
-          <div class="no-events-found" ?hidden=${!this.#showNoEventsMessage}>
-            <p>${i18nString(UIStrings.noEventsFound)}</p>
-          </div>
-          <div class="resources-dividers">
-            ${this.#dividerPositions.map(pos => html `
-              <div class="resources-divider" style=${styleMap({ left: `${pos}%` })}></div>`)}
-          </div>
-          ${this.counterUI.map(c => html `
-            <div class="memory-counter-marker" ?hidden=${!c.markerPosition}
-                style=${styleMap({ backgroundColor: c.graphColor,
-            left: c.markerPosition ? `${c.markerPosition.x}px` : undefined,
-            top: c.markerPosition ? `${c.markerPosition.y}px` : undefined })}></div>`)}
-        </div>
-        <div id="counter-values-bar">
-          ${this.counterUI.map(c => html `
-            <span class="memory-counter-value" ?hidden=${!c.visible()}
-                style=${styleMap({ color: c.graphColor })}>${c.currentValueText}</span>`)}
-        </div>
-      </div>`, this.contentElement, { container: { attributes: { id: 'memory-graphs-container' } } });
-        // clang-format on
+        this.#countersByName.set(id, counter);
+        this.#counterStates.push(new CounterState(id, uiName, setting, counter, formatter ?? this.#defaultNumberFormatter.format));
     }
     performUpdate() {
-        if (this.#needsResize && this.#canvas) {
-            this.#updateCanvasSize();
+        if (this.#needsSeriesUpdate) {
+            this.#needsSeriesUpdate = false;
+            for (const counterState of this.#counterStates) {
+                counterState.updateSeries(this.#windowMin, this.#windowMax);
+            }
         }
-        const shouldRedraw = this.#needsCanvasRedraw;
-        if (shouldRedraw) {
-            this.#needsCanvasRedraw = false;
-            this.#recalculateGraphData();
+        const hoveredTimeInWindow = this.#hoveredTime !== null && this.#windowMax > this.#windowMin &&
+            this.#hoveredTime >= this.#windowMin && this.#hoveredTime <= this.#windowMax;
+        if (hoveredTimeInWindow && this.#hoveredTime !== null) {
+            for (const counterState of this.#counterStates) {
+                counterState.updateCurrentValue(this.#hoveredTime);
+            }
         }
-        this.refreshCurrentValues();
-        this.#renderContent();
-        if (this.#needsResize && this.#canvas) {
-            this.#updateCanvasSize();
-            this.#needsCanvasRedraw = false;
-            this.#recalculateGraphData();
-            this.refreshCurrentValues();
-            this.#renderContent();
-            this.draw();
-            return;
+        else {
+            for (const counterState of this.#counterStates) {
+                counterState.clearCurrentValue();
+            }
         }
-        if (shouldRedraw) {
-            this.draw();
-        }
+        const input = {
+            counters: this.#counterStates.map(counterState => ({
+                id: counterState.id,
+                label: counterState.label,
+                setting: counterState.setting,
+                visible: counterState.visible(),
+                currentValueText: counterState.currentValueText,
+                hoveredValue: counterState.hoveredValue,
+                series: counterState.series,
+            })),
+            windowMin: this.#windowMin,
+            windowMax: this.#windowMax,
+            zeroTime: this.#zeroTime,
+            hoveredTime: hoveredTimeInWindow ? this.#hoveredTime : null,
+            showNoEventsMessage: this.#showNoEventsMessage,
+            onCounterGraphToggle: () => {
+                this.requestUpdate();
+            },
+            onSelectTime: (time) => {
+                this.#onSelectTime(time);
+            },
+            onHoverTime: (time) => {
+                this.#onHoverTime(time);
+            },
+            onHoverEnd: () => {
+                this.#onHoverEnd();
+            },
+        };
+        this.#view(input, undefined, this.contentElement);
     }
-    draw() {
-        const canvas = this.#canvas;
-        if (!canvas) {
-            return;
-        }
-        this.clear();
-        for (const counterUI of this.counterUI) {
-            counterUI.drawGraph(canvas);
-        }
-    }
-    onClick(x) {
+    #onSelectTime(time) {
         let minDistance = Infinity;
         let bestTime;
-        for (const counterUI of this.counterUI) {
-            if (!counterUI.counter.times.length) {
+        for (const counterState of this.#counterStates) {
+            if (!counterState.counter.times.length) {
                 continue;
             }
-            const index = counterUI.recordIndexAt(x);
-            const distance = Math.abs(x * window.devicePixelRatio - counterUI.counter.x[index]);
+            const index = counterState.counter.recordIndexAtTime(time);
+            const distance = Math.abs(time - counterState.counter.times[index]);
             if (distance < minDistance) {
                 minDistance = distance;
-                bestTime = counterUI.counter.times[index];
+                bestTime = counterState.counter.times[index];
             }
         }
         if (bestTime !== undefined && this.#events) {
             this.delegate?.selectEntryAtTime(this.#events, bestTime);
         }
     }
-    onMouseLeave() {
-        this.markerXPosition = undefined;
-        this.clearCurrentValueAndMarker();
+    #onHoverTime(time) {
+        this.#hoveredTime = time;
         this.requestUpdate();
     }
-    clearCurrentValueAndMarker() {
-        for (let i = 0; i < this.counterUI.length; i++) {
-            this.counterUI[i].clearCurrentValueAndMarker();
+    #onHoverEnd() {
+        this.#hoveredTime = null;
+        for (const counterState of this.#counterStates) {
+            counterState.clearCurrentValue();
         }
-    }
-    onMouseMove(x) {
-        this.markerXPosition = x;
         this.requestUpdate();
-    }
-    refreshCurrentValues() {
-        if (this.markerXPosition === undefined) {
-            return;
-        }
-        for (let i = 0; i < this.counterUI.length; ++i) {
-            this.counterUI[i].updateCurrentValue(this.markerXPosition);
-        }
-    }
-    refresh() {
-        this.#needsCanvasRedraw = true;
-        this.requestUpdate();
-    }
-    clear() {
-        const canvas = this.#canvas;
-        if (!canvas) {
-            return;
-        }
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-            throw new Error('Unable to get canvas context');
-        }
-        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     }
 }
 export class Counter {
     times;
     values;
-    x;
     minimumIndex;
     maximumIndex;
-    #maxTime;
-    #minTime;
     limitValue;
     constructor() {
         this.times = [];
         this.values = [];
-        this.x = [];
         this.minimumIndex = 0;
         this.maximumIndex = 0;
-        this.#maxTime = 0;
-        this.#minTime = 0;
     }
     appendSample(time, value) {
         if (this.values.length && this.values[this.values.length - 1] === value) {
@@ -388,174 +630,15 @@ export class Counter {
         }
         return { min: minValue, max: maxValue };
     }
-    calculateVisibleIndexes(calculator) {
-        const start = calculator.minimumBoundary();
-        const end = calculator.maximumBoundary();
-        // Maximum index of element whose time <= start.
-        this.minimumIndex = Platform.NumberUtilities.clamp(Platform.ArrayUtilities.upperBound(this.times, start, Platform.ArrayUtilities.DEFAULT_COMPARATOR) - 1, 0, this.times.length - 1);
-        // Minimum index of element whose time >= end.
-        this.maximumIndex = Platform.NumberUtilities.clamp(Platform.ArrayUtilities.lowerBound(this.times, end, Platform.ArrayUtilities.DEFAULT_COMPARATOR), 0, this.times.length - 1);
-        // Current window bounds.
-        this.#minTime = start;
-        this.#maxTime = end;
+    calculateVisibleIndexes(minTime, maxTime) {
+        // Maximum index of element whose time <= minTime.
+        this.minimumIndex = Platform.NumberUtilities.clamp(Platform.ArrayUtilities.upperBound(this.times, minTime, Platform.ArrayUtilities.DEFAULT_COMPARATOR) - 1, 0, this.times.length - 1);
+        // Minimum index of element whose time >= maxTime.
+        this.maximumIndex = Platform.NumberUtilities.clamp(Platform.ArrayUtilities.lowerBound(this.times, maxTime, Platform.ArrayUtilities.DEFAULT_COMPARATOR), 0, this.times.length - 1);
     }
-    calculateXValues(width) {
-        if (!this.values.length) {
-            return;
-        }
-        const xFactor = width / (this.#maxTime - this.#minTime);
-        this.x = new Array(this.values.length);
-        for (let i = this.minimumIndex + 1; i <= this.maximumIndex; i++) {
-            this.x[i] = xFactor * (this.times[i] - this.#minTime);
-        }
-    }
-}
-export class CounterUI {
-    counter;
-    formatter;
-    setting;
-    graphColor;
-    limitColor;
-    filterColor;
-    graphYValues;
-    #scale = null;
-    verticalPadding;
-    counterName;
-    label;
-    currentValueText = '';
-    markerPosition = null;
-    constructor(title, setting, graphColor, counter, formatter) {
-        this.counter = counter;
-        this.formatter = formatter;
-        this.setting = setting;
-        const parsedColor = Common.Color.parse(graphColor);
-        if (parsedColor) {
-            this.filterColor = parsedColor.setAlpha(0.5).asString("rgba" /* Common.Color.Format.RGBA */);
-            this.limitColor = parsedColor.setAlpha(0.3).asString("rgba" /* Common.Color.Format.RGBA */);
-        }
-        this.graphColor = graphColor;
-        this.graphYValues = [];
-        this.verticalPadding = 10;
-        this.counterName = title;
-        this.label = title;
-        this.clearCurrentValueAndMarker();
-    }
-    reset() {
-        this.label = this.counterName;
-        this.graphYValues = [];
-        this.#scale = null;
-        this.clearCurrentValueAndMarker();
-    }
-    setRange(minValue, maxValue) {
-        const min = this.formatter(minValue);
-        const max = this.formatter(maxValue);
-        this.label = i18nString(UIStrings.counterRange, { PH1: this.counterName, PH2: min, PH3: max });
-    }
-    calculateYValues(canvasHeight) {
-        const height = canvasHeight - 2 * this.verticalPadding;
-        if (height <= 0) {
-            this.graphYValues = [];
-            this.#scale = null;
-            return null;
-        }
-        const counter = this.counter;
-        const values = counter.values;
-        if (!values.length) {
-            this.graphYValues = [];
-            this.#scale = null;
-            return null;
-        }
-        const bounds = counter.calculateBounds();
-        const minValue = bounds.min;
-        const maxValue = bounds.max;
-        this.setRange(minValue, maxValue);
-        if (!this.visible()) {
-            this.graphYValues = [];
-            this.#scale = null;
-            return null;
-        }
-        const originY = this.verticalPadding;
-        const yValues = this.graphYValues;
-        const maxYRange = maxValue - minValue;
-        const yFactor = maxYRange ? height / maxYRange : 1;
-        let value = values[counter.minimumIndex];
-        let i = counter.minimumIndex;
-        for (; i <= counter.maximumIndex; i++) {
-            const currentValue = values[i];
-            if (typeof currentValue !== 'undefined') {
-                value = currentValue;
-            }
-            yValues[i] = Math.round(originY + height - (value - minValue) * yFactor);
-        }
-        yValues.length = i;
-        this.#scale = { minValue, yFactor };
-        return this.#scale;
-    }
-    recordIndexAt(x) {
-        return Platform.ArrayUtilities.upperBound(this.counter.x, x * window.devicePixelRatio, Platform.ArrayUtilities.DEFAULT_COMPARATOR, this.counter.minimumIndex + 1, this.counter.maximumIndex + 1) -
+    recordIndexAtTime(time) {
+        return Platform.ArrayUtilities.upperBound(this.times, time, Platform.ArrayUtilities.DEFAULT_COMPARATOR, this.minimumIndex + 1, this.maximumIndex + 1) -
             1;
-    }
-    updateCurrentValue(x) {
-        if (!this.visible() || !this.counter.values.length || !this.counter.x) {
-            this.clearCurrentValueAndMarker();
-            return;
-        }
-        const index = this.recordIndexAt(x);
-        const value = this.formatter(this.counter.values[index]);
-        this.currentValueText = i18nString(UIStrings.counterCurrentValue, { PH1: this.counterName, PH2: value });
-        const y = this.graphYValues[index] / window.devicePixelRatio;
-        this.markerPosition = { x, y };
-    }
-    clearCurrentValueAndMarker() {
-        this.currentValueText = '';
-        this.markerPosition = null;
-    }
-    drawGraph(canvas) {
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-            throw new Error('Unable to get canvas context');
-        }
-        const scale = this.#scale;
-        const counter = this.counter;
-        const yValues = this.graphYValues;
-        if (!scale || !yValues.length) {
-            return;
-        }
-        const width = canvas.width;
-        const height = canvas.height - 2 * this.verticalPadding;
-        const originY = this.verticalPadding;
-        const { minValue, yFactor } = scale;
-        ctx.save();
-        ctx.lineWidth = window.devicePixelRatio;
-        if (ctx.lineWidth % 2) {
-            ctx.translate(0.5, 0.5);
-        }
-        ctx.beginPath();
-        let currentY = yValues[counter.minimumIndex];
-        ctx.moveTo(0, currentY);
-        for (let i = counter.minimumIndex; i <= counter.maximumIndex; i++) {
-            const x = Math.round(counter.x[i]);
-            ctx.lineTo(x, currentY);
-            currentY = yValues[i];
-            ctx.lineTo(x, currentY);
-        }
-        ctx.lineTo(width, currentY);
-        ctx.strokeStyle = this.graphColor;
-        ctx.stroke();
-        if (counter.limitValue) {
-            const limitLineY = Math.round(originY + height - (counter.limitValue - minValue) * yFactor);
-            ctx.moveTo(0, limitLineY);
-            ctx.lineTo(width, limitLineY);
-            if (this.limitColor) {
-                ctx.strokeStyle = this.limitColor;
-            }
-            ctx.stroke();
-        }
-        ctx.closePath();
-        ctx.restore();
-    }
-    visible() {
-        return this.setting.get();
     }
 }
 export class Calculator {

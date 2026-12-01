@@ -127,6 +127,49 @@ export declare class EditableContent extends UI.Widget.Widget<DocumentFragment> 
     constructor(element?: HTMLElement, view?: View);
     performUpdate(): void;
 }
+export interface CSSPropertyValueViewInput {
+    property: SDK.CSSProperty.CSSProperty | {
+        name: string;
+        value: string;
+    };
+    matchedResult: SDK.CSSPropertyParser.BottomUpTreeMatching | null;
+    renderers: Array<MatchRenderer<SDK.CSSPropertyParser.Match>>;
+    tracing?: TracingContext;
+    signal?: AbortSignal;
+    edits?: ValueUpdateTracking;
+}
+export type CSSPropertyValueView = (input: CSSPropertyValueViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_CSS_PROPERTY_VALUE_VIEW: CSSPropertyValueView;
+/**
+ * Renders the value of a CSS property. The view runs the renderers, see `Renderer.renderValueNodes`.
+ *
+ * The renderers create the controls of the value, e.g. swatches, and the controls hold UI state, such as the color
+ * that the user picked. The value is rendered again only when one of the inputs changes.
+ **/
+export declare class CSSPropertyValueWidget extends UI.Widget.Widget {
+    #private;
+    constructor(element?: HTMLElement, view?: CSSPropertyValueView);
+    get property(): SDK.CSSProperty.CSSProperty | {
+        name: string;
+        value: string;
+    } | undefined;
+    set property(property: SDK.CSSProperty.CSSProperty | {
+        name: string;
+        value: string;
+    } | undefined);
+    get matchedResult(): SDK.CSSPropertyParser.BottomUpTreeMatching | null;
+    set matchedResult(matchedResult: SDK.CSSPropertyParser.BottomUpTreeMatching | null);
+    get renderers(): Array<MatchRenderer<SDK.CSSPropertyParser.Match>>;
+    set renderers(renderers: Array<MatchRenderer<SDK.CSSPropertyParser.Match>>);
+    get tracing(): TracingContext | undefined;
+    set tracing(tracing: TracingContext | undefined);
+    get signal(): AbortSignal | undefined;
+    set signal(signal: AbortSignal | undefined);
+    get edits(): ValueUpdateTracking | undefined;
+    set edits(edits: ValueUpdateTracking | undefined);
+    wasShown(): void;
+    performUpdate(): void;
+}
 export declare class RenderingContext {
     readonly ast: SDK.CSSPropertyParser.SyntaxTree;
     readonly property: SDK.CSSProperty.CSSProperty | null;

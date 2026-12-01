@@ -7,37 +7,54 @@ export interface CountersModel {
     parsedTrace: Trace.TraceModel.ParsedTrace | null;
     events: Trace.Types.Events.Event[] | null;
 }
+export type CounterId = 'jsHeapSizeUsed' | 'documents' | 'nodes' | 'jsEventListeners' | 'gpuMemoryUsedKB';
+export interface CounterSeries {
+    times: readonly number[];
+    values: readonly number[];
+    minimumIndex: number;
+    maximumIndex: number;
+    minValue: number;
+    maxValue: number;
+    limitValue?: number;
+}
+export interface CounterViewData {
+    id: CounterId;
+    label: Common.UIString.LocalizedString;
+    setting: Common.Settings.Setting<boolean>;
+    visible: boolean;
+    currentValueText: string;
+    hoveredValue: number | null;
+    series: CounterSeries | null;
+}
+export interface ViewInput {
+    counters: CounterViewData[];
+    windowMin: number;
+    windowMax: number;
+    zeroTime: number;
+    hoveredTime: number | null;
+    showNoEventsMessage: boolean;
+    onCounterGraphToggle: () => void;
+    onSelectTime: (time: number) => void;
+    onHoverTime: (time: number) => void;
+    onHoverEnd: () => void;
+}
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export declare class CountersGraph extends UI.Widget.VBox {
     #private;
     delegate?: TimelineModeViewDelegate;
-    private readonly calculator;
-    private readonly counters;
-    private readonly counterUI;
-    private readonly countersByName;
-    private markerXPosition?;
-    constructor(delegate: TimelineModeViewDelegate);
-    constructor(element?: HTMLElement);
+    constructor(element?: HTMLElement, delegate?: TimelineModeViewDelegate, view?: View);
+    constructor(delegate: TimelineModeViewDelegate, view?: View);
+    constructor(element?: HTMLElement, view?: View);
     wasShown(): void;
     onResize(): void;
     set model(data: CountersModel);
     setModel(parsedTrace: Trace.TraceModel.ParsedTrace | null, events: Trace.Types.Events.Event[] | null): void;
-    private createCounter;
-    resizerElement(): Element;
     performUpdate(): void;
-    draw(): void;
-    private onClick;
-    private onMouseLeave;
-    private clearCurrentValueAndMarker;
-    private onMouseMove;
-    private refreshCurrentValues;
-    refresh(): void;
-    private clear;
 }
 export declare class Counter {
-    #private;
     times: number[];
     values: number[];
-    x: number[];
     minimumIndex: number;
     maximumIndex: number;
     limitValue?: number;
@@ -49,38 +66,8 @@ export declare class Counter {
         min: number;
         max: number;
     };
-    calculateVisibleIndexes(calculator: Calculator): void;
-    calculateXValues(width: number): void;
-}
-export declare class CounterUI {
-    #private;
-    counter: Counter;
-    readonly formatter: (arg0: number) => string;
-    readonly setting: Common.Settings.Setting<boolean>;
-    graphColor: string;
-    limitColor: string | null | undefined;
-    filterColor: string | null | undefined;
-    graphYValues: number[];
-    private readonly verticalPadding;
-    readonly counterName: Common.UIString.LocalizedString;
-    label: Common.UIString.LocalizedString;
-    currentValueText: string;
-    markerPosition: {
-        x: number;
-        y: number;
-    } | null;
-    constructor(title: Common.UIString.LocalizedString, setting: Common.Settings.Setting<boolean>, graphColor: string, counter: Counter, formatter: (arg0: number) => string);
-    reset(): void;
-    setRange(minValue: number, maxValue: number): void;
-    calculateYValues(canvasHeight: number): {
-        minValue: number;
-        yFactor: number;
-    } | null;
-    recordIndexAt(x: number): number;
-    updateCurrentValue(x: number): void;
-    clearCurrentValueAndMarker(): void;
-    drawGraph(canvas: HTMLCanvasElement): void;
-    visible(): boolean;
+    calculateVisibleIndexes(minTime: number, maxTime: number): void;
+    recordIndexAtTime(time: number): number;
 }
 export declare class Calculator {
     #private;

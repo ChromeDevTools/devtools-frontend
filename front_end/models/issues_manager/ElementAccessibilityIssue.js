@@ -45,9 +45,12 @@ export class ElementAccessibilityIssue extends Issue {
         return "Other" /* IssueCategory.OTHER */;
     }
     isInteractiveContentAttributesSelectDescendantIssue() {
+        const reason = this.details().elementAccessibilityIssueReason;
         return this.details().hasDisallowedAttributes &&
-            (this.details().elementAccessibilityIssueReason !== "InteractiveContentOptionChild" /* Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentOptionChild */ &&
-                this.details().elementAccessibilityIssueReason !== "InteractiveContentSummaryDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant */);
+            (reason === "DisallowedSelectChild" /* Protocol.Audits.ElementAccessibilityIssueReason.DisallowedSelectChild */ ||
+                reason === "DisallowedOptGroupChild" /* Protocol.Audits.ElementAccessibilityIssueReason.DisallowedOptGroupChild */ ||
+                reason === "NonPhrasingContentOptionChild" /* Protocol.Audits.ElementAccessibilityIssueReason.NonPhrasingContentOptionChild */ ||
+                reason === "InteractiveContentLegendChild" /* Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentLegendChild */);
     }
     static fromInspectorIssue(issuesModel, inspectorIssue) {
         const elementAccessibilityIssueDetails = inspectorIssue.details.elementAccessibilityIssueDetails;
@@ -98,6 +101,27 @@ const issueDescriptions = new Map([
         "InteractiveContentSummaryDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentSummaryDescendant */,
         {
             file: 'summaryElementAccessibilityInteractiveContentSummaryDescendant.md',
+            links: [],
+        },
+    ],
+    [
+        "AnchorMenuDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.AnchorMenuDescendant */,
+        {
+            file: 'menuElementAccessibilityAnchorMenuDescendant.md',
+            links: [],
+        },
+    ],
+    [
+        "InteractiveContentMenuDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.InteractiveContentMenuDescendant */,
+        {
+            file: 'menuElementAccessibilityInteractiveContentMenuDescendant.md',
+            links: [],
+        },
+    ],
+    [
+        "TextMenuDescendant" /* Protocol.Audits.ElementAccessibilityIssueReason.TextMenuDescendant */,
+        {
+            file: 'menuElementAccessibilityTextMenuDescendant.md',
             links: [],
         },
     ],

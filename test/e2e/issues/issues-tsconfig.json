@@ -17,7 +17,8 @@
       "ES2024.Promise",
       "ESNext.Iterator",
       "ESNext.Collection",
-      "ESNext.Array"
+      "ESNext.Array",
+      "ESNext.Disposable"
     ],
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -64,6 +65,7 @@
     "../../../../../../test/e2e/issues/issue-links.test.ts",
     "../../../../../../test/e2e/issues/issue-view-caching.test.ts",
     "../../../../../../test/e2e/issues/issue-view-reparent.test.ts",
+    "../../../../../../test/e2e/issues/menu-element-accessibility-issues.test.ts",
     "../../../../../../test/e2e/issues/partitioning-blob-url-issues.test.ts",
     "../../../../../../test/e2e/issues/privacy-sandbox-extensions-api.test.ts",
     "../../../../../../test/e2e/issues/quirks-mode-issues.test.ts",

@@ -18,7 +18,6 @@ import * as Lit from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as Snippets from '../snippets/snippets.js';
 import { NavigatorView } from './NavigatorView.js';
-import sourcesNavigatorStyles from './sourcesNavigator.css.js';
 const { html, render, Directives: { ref } } = Lit;
 const { urlString } = Platform.DevToolsPath;
 const { bindToAction, bindToSetting } = UI.UIUtils;
@@ -121,7 +120,6 @@ export const NETWORK_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
     // via `ref` and read `getWidget()` when accessed.
     // clang-format off
     render(html `
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-network').track({ resize: true })}
           @ui-source-code-added=${(e) => input.onUISourceCodeAdded(e.detail)}
@@ -209,7 +207,6 @@ export class NetworkNavigatorView extends SourcesNavigatorView {
 export const FILES_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-files').track({ resize: true })}
           @contextmenu=${input.onContextMenu}
@@ -296,7 +293,6 @@ export class FilesNavigatorView extends SourcesNavigatorView {
 export const OVERRIDES_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-overrides').track({ resize: true })}
           @source-selected=${input.onSourceSelected}
@@ -425,7 +421,6 @@ export class OverridesNavigatorView extends SourcesNavigatorView {
 export const CONTENT_SCRIPTS_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-content-scripts').track({ resize: true })}
           ${widget(NavigatorView, {
@@ -468,7 +463,6 @@ export class ContentScriptsNavigatorView extends SourcesNavigatorView {
 export const SNIPPETS_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
-        <style>${sourcesNavigatorStyles}</style>
         <devtools-widget
           jslog=${VisualLogging.pane('navigator-snippets').track({ resize: true })}
           @contextmenu=${input.onContextMenu}

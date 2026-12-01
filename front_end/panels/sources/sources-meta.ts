@@ -9,6 +9,7 @@ import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
+import * as Persistence from '../../models/persistence/persistence.js';
 import * as StackTrace from '../../models/stack_trace/stack_trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
@@ -2047,6 +2048,17 @@ Common.Revealer.registerRevealer({
   async loadRevealer() {
     const Sources = await loadSourcesModule();
     return new Sources.SearchSourcesView.Revealer();
+  },
+});
+
+Common.Revealer.registerRevealer({
+  contextTypes() {
+    return [Persistence.NetworkPersistenceManager.NetworkPersistenceManager];
+  },
+  destination: Common.Revealer.RevealerDestination.SOURCES_PANEL,
+  async loadRevealer() {
+    const Sources = await loadSourcesModule();
+    return new Sources.SourcesNavigator.OverridesRevealer();
   },
 });
 

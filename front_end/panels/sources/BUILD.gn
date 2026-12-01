@@ -147,6 +147,7 @@ devtools_entrypoint("meta") {
     "../../core/sdk:bundle",
     "../../models/bindings:bundle",
     "../../models/breakpoints:bundle",
+    "../../models/persistence:bundle",
     "../../models/stack_trace:bundle",
     "../../models/workspace:bundle",
     "../../ui/legacy:bundle",

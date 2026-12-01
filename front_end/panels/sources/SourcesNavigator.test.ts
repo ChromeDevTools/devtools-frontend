@@ -1285,6 +1285,15 @@ describe('OverridesNavigatorView', () => {
     project.removeProject();
     await navigatorView.updateComplete;
   });
+
+  it('reveals the Overrides navigator tab', async () => {
+    const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+
+    const revealer = new Sources.SourcesNavigator.OverridesRevealer();
+    await revealer.reveal();
+
+    sinon.assert.calledOnceWithExactly(showViewStub, 'navigator-overrides');
+  });
 });
 
 describe('SnippetsNavigatorView', () => {

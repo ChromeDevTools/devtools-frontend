@@ -676,3 +676,10 @@ export class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
     return false;
   }
 }
+
+export class OverridesRevealer implements
+    Common.Revealer.Revealer<Persistence.NetworkPersistenceManager.NetworkPersistenceManager> {
+  async reveal(): Promise<void> {
+    await UI.ViewManager.ViewManager.instance().showView('navigator-overrides');
+  }
+}

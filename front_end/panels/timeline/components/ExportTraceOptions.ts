@@ -1,7 +1,6 @@
 // Copyright 2025 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import '../../../ui/kit/kit.js';
 import '../../../ui/components/tooltips/tooltips.js';
@@ -16,11 +15,9 @@ import * as Buttons from '../../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
 import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
 import type * as UI from '../../../ui/legacy/legacy.js';
-import * as Lit from '../../../ui/lit/lit.js';
+import {html, type LitTemplate, nothing, render} from '../../../ui/lit/lit.js';
 
 import exportTraceOptionsStyles from './exportTraceOptions.css.js';
-
-const {html} = Lit;
 
 const UIStrings = {
   /**
@@ -89,11 +86,166 @@ export interface ExportTraceOptionsState {
   shouldCompress: boolean;
 }
 
-type CheckboxId = 'annotations'|'resource-content'|'script-source-maps'|'compress-with-gzip';
+export type CheckboxId = 'annotations'|'resource-content'|'script-source-maps'|'compress-with-gzip';
 const checkboxesWithInfoDialog = new Set<CheckboxId>(['resource-content', 'script-source-maps']);
+
+function accessibleLabelForInfoCheckbox(checkboxId: CheckboxId): string {
+  if (checkboxId === 'script-source-maps') {
+    return i18nString(UIStrings.moreInfoWithDescription, {PH1: i18nString(UIStrings.sourceMapsContentPrivacyInfo)});
+  }
+
+  if (checkboxId === 'resource-content') {
+    return i18nString(UIStrings.moreInfoWithDescription, {PH1: i18nString(UIStrings.resourceContentPrivacyInfo)});
+  }
+
+  return '';
+}
+
+export interface ViewInput {
+  buttonEnabled: boolean;
+  dialogState: Dialogs.Dialog.DialogState;
+  includeAnnotations: boolean;
+  includeResourceContent: boolean;
+  includeSourceMaps: boolean;
+  shouldCompress: boolean;
+  annotationsExist: boolean;
+  onButtonDialogClick: () => void;
+  onOptionChange: (option: CheckboxId, checked: boolean) => void;
+  onExportClick: () => void;
+}
+
+export type View = (input: ViewInput, output: undefined, target: HTMLElement|DocumentFragment) => void;
+
+export const DEFAULT_VIEW: View = (input, _output, target) => {
+  const renderCheckbox = (
+      checkboxId: CheckboxId,
+      title: Common.UIString.LocalizedString,
+      checked: boolean,
+      jslogContext: string,
+      disabled = false,
+      ): LitTemplate => {
+    // clang-format off
+    return html`
+      <div class='export-trace-options-row'>
+        <devtools-checkbox
+          title=${title}
+          aria-label=${title}
+          .checked=${checked}
+          ?disabled=${disabled}
+          .jslogContext=${jslogContext}
+          @change=${(event: Event) => {
+            const checkbox = event.currentTarget as UI.UIUtils.CheckboxLabel;
+            input.onOptionChange(checkboxId, checkbox.checked);
+          }}>
+          ${title}
+        </devtools-checkbox>
+        ${checkboxesWithInfoDialog.has(checkboxId) ? html`
+          <devtools-button
+            aria-details=${`export-trace-tooltip-${checkboxId}`}
+            .accessibleLabel=${accessibleLabelForInfoCheckbox(checkboxId)}
+            class="pen-icon"
+            .iconName=${'info'}
+            .variant=${Buttons.Button.Variant.ICON}
+          ></devtools-button>
+        ` : nothing}
+      </div>
+    `;
+    // clang-format on
+  };
+
+  const renderInfoTooltip = (checkboxId: CheckboxId): LitTemplate => {
+    if (!checkboxesWithInfoDialog.has(checkboxId)) {
+      return nothing;
+    }
+
+    const privacyInfo = checkboxId === 'resource-content' ? i18nString(UIStrings.resourceContentPrivacyInfo) :
+                                                            i18nString(UIStrings.sourceMapsContentPrivacyInfo);
+
+    // clang-format off
+    return html`
+      <devtools-tooltip
+        variant="rich"
+        id=${`export-trace-tooltip-${checkboxId}`}
+      >
+        <div class="info-tooltip-container">
+          <p>${privacyInfo}</p>
+        </div>
+      </devtools-tooltip>
+    `;
+    // clang-format on
+  };
+
+  // clang-format off
+  render(html`
+    <style>${exportTraceOptionsStyles}</style>
+    <devtools-button-dialog
+      class="export-trace-dialog"
+      @click=${input.onButtonDialogClick}
+      .data=${{
+        openOnRender: false,
+        jslogContext: 'timeline.export-trace-options',
+        variant: Buttons.Button.Variant.TOOLBAR,
+        iconName: 'download',
+        disabled: !input.buttonEnabled,
+        iconTitle: i18nString(UIStrings.showExportTraceOptionsDialogTitle),
+        horizontalAlignment: Dialogs.Dialog.DialogHorizontalAlignment.AUTO,
+        closeButton: false,
+        dialogTitle: i18nString(UIStrings.exportTraceOptionsDialogTitle),
+        state: input.dialogState,
+        closeOnESC: true,
+      } as Dialogs.ButtonDialog.ButtonDialogData}>
+      <div class='export-trace-options-content'>
+        ${input.annotationsExist ? renderCheckbox(
+            'annotations',
+            i18nString(UIStrings.includeAnnotations),
+            input.includeAnnotations,
+            'timeline.export-trace-options.annotations-checkbox') : nothing}
+        ${renderCheckbox(
+            'resource-content',
+            i18nString(UIStrings.includeResourceContent),
+            input.includeResourceContent,
+            'timeline.export-trace-options.resource-content-checkbox')}
+        ${renderCheckbox(
+            'script-source-maps',
+            i18nString(UIStrings.includeSourcemap),
+            input.includeSourceMaps,
+            'timeline.export-trace-options.source-maps-checkbox',
+            !input.includeResourceContent)}
+        ${renderCheckbox(
+            'compress-with-gzip',
+            i18nString(UIStrings.shouldCompress),
+            input.shouldCompress,
+            'timeline.export-trace-options.should-compress-checkbox')}
+        <div class='export-trace-options-row export-trace-options-row-last'>
+          <div class="export-trace-explanation">
+            <devtools-link
+              href="https://developer.chrome.com/docs/devtools/performance/save-trace"
+              class="devtools-link"
+              .jslogContext=${'save-trace-explanation'}>
+              ${i18nString(UIStrings.explanation)}
+            </devtools-link>
+          </div>
+          <devtools-button
+            class="setup-button"
+            data-export-button
+            @click=${input.onExportClick}
+            .data=${{
+              variant: Buttons.Button.Variant.PRIMARY,
+              title: i18nString(UIStrings.saveButtonTitle),
+            } as Buttons.Button.ButtonData}
+          >${i18nString(UIStrings.saveButtonTitle)}</devtools-button>
+        </div>
+        ${renderInfoTooltip('resource-content')}
+        ${renderInfoTooltip('script-source-maps')}
+      </div>
+    </devtools-button-dialog>
+  `, target);
+  // clang-format on
+};
 
 export class ExportTraceOptions extends HTMLElement {
   readonly #shadow = this.attachShadow({mode: 'open'});
+  readonly #view: View;
   onExport?: (config: ExportTraceConfig) => Promise<void>;
   #buttonEnabled = false;
   #annotationsExist = false;
@@ -120,6 +272,11 @@ export class ExportTraceOptions extends HTMLElement {
   #includeResourceContent = this.#includeResourceContentSetting.get();
   #includeSourceMaps = this.#includeSourceMapsSetting.get();
   #shouldCompress = this.#shouldCompressSetting.get();
+
+  constructor(view: View = DEFAULT_VIEW) {
+    super();
+    this.#view = view;
+  }
 
   connectedCallback(): void {
     this.#scheduleRender();
@@ -163,7 +320,7 @@ export class ExportTraceOptions extends HTMLElement {
     void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
 
-  #onOptionChange(option: CheckboxId, checked: boolean): void {
+  #onOptionChange = (option: CheckboxId, checked: boolean): void => {
     this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
 
     switch (option) {
@@ -198,144 +355,19 @@ export class ExportTraceOptions extends HTMLElement {
     }
 
     this.#scheduleRender();
-  }
+  };
 
-  #accessibleLabelForInfoCheckbox(checkboxId: CheckboxId): string {
-    if (checkboxId === 'script-source-maps') {
-      return i18nString(UIStrings.moreInfoWithDescription, {PH1: i18nString(UIStrings.sourceMapsContentPrivacyInfo)});
-    }
-
-    if (checkboxId === 'resource-content') {
-      return i18nString(UIStrings.moreInfoWithDescription, {PH1: i18nString(UIStrings.resourceContentPrivacyInfo)});
-    }
-
-    return '';
-  }
-
-  #renderCheckbox(checkboxId: CheckboxId, title: Common.UIString.LocalizedString, checked: boolean,
-                  jslogContext: string, disabled = false): Lit.TemplateResult {
-    // clang-format off
-      return html`
-        <div class='export-trace-options-row'>
-          <devtools-checkbox
-            title=${title}
-            aria-label=${title}
-            .checked=${checked}
-            ?disabled=${disabled}
-            .jslogContext=${jslogContext}
-            @change=${(event: Event) => {
-              const checkbox = event.currentTarget as UI.UIUtils.CheckboxLabel;
-              this.#onOptionChange(checkboxId, checkbox.checked);
-            }}>
-            ${title}
-          </devtools-checkbox>
-
-          ${checkboxesWithInfoDialog.has(checkboxId) ? html`
-            <devtools-button
-              aria-details=${`export-trace-tooltip-${checkboxId}`}
-              .accessibleLabel=${this.#accessibleLabelForInfoCheckbox(checkboxId)}
-              class="pen-icon"
-              .iconName=${'info'}
-              .variant=${Buttons.Button.Variant.ICON}
-              ></devtools-button>
-            ` : Lit.nothing}
-        </div>
-      `;
-    // clang-format on
-  }
-
-  #renderInfoTooltip(checkboxId: CheckboxId): Lit.LitTemplate {
-    if (!checkboxesWithInfoDialog.has(checkboxId)) {
-      return Lit.nothing;
-    }
-
-    return html`
-    <devtools-tooltip
-      variant="rich"
-      id=${`export-trace-tooltip-${checkboxId}`}
-    >
-      <div class="info-tooltip-container">
-      <p>
-        ${checkboxId === 'resource-content' ? i18nString(UIStrings.resourceContentPrivacyInfo) : Lit.nothing}
-        ${checkboxId === 'script-source-maps' ? i18nString(UIStrings.sourceMapsContentPrivacyInfo) : Lit.nothing}
-      </p>
-      </div>
-    </devtools-tooltip>`;
-  }
-
-  #render(): void {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('Export trace options dialog render was not scheduled');
-    }
-
-    // clang-format off
-    const output = html`
-      <style>${exportTraceOptionsStyles}</style>
-      <devtools-button-dialog class="export-trace-dialog"
-      @click=${this.#onButtonDialogClick.bind(this)}
-      .data=${{
-          openOnRender: false,
-          jslogContext: 'timeline.export-trace-options',
-          variant: Buttons.Button.Variant.TOOLBAR,
-          iconName: 'download',
-          disabled: !this.#buttonEnabled,
-          iconTitle: i18nString(UIStrings.showExportTraceOptionsDialogTitle),
-          horizontalAlignment: Dialogs.Dialog.DialogHorizontalAlignment.AUTO,
-          closeButton: false,
-          dialogTitle: i18nString(UIStrings.exportTraceOptionsDialogTitle),
-          state: this.#dialogState,
-          closeOnESC: true,
-        } as Dialogs.ButtonDialog.ButtonDialogData}>
-        <div class='export-trace-options-content'>
-
-          ${this.#annotationsExist ? this.#renderCheckbox('annotations', i18nString(UIStrings.includeAnnotations),
-            this.#includeAnnotations, 'timeline.export-trace-options.annotations-checkbox') : Lit.nothing}
-          ${this.#renderCheckbox('resource-content', i18nString(UIStrings.includeResourceContent),
-            this.#includeResourceContent, 'timeline.export-trace-options.resource-content-checkbox')}
-          ${this.#renderCheckbox('script-source-maps', i18nString(UIStrings.includeSourcemap),
-            this.#includeSourceMaps, 'timeline.export-trace-options.source-maps-checkbox',
-            !this.#includeResourceContent)}
-          ${this.#renderCheckbox('compress-with-gzip', i18nString(UIStrings.shouldCompress),
-            this.#shouldCompress, 'timeline.export-trace-options.should-compress-checkbox')}
-          <div class='export-trace-options-row export-trace-options-row-last'>
-            <div class="export-trace-explanation">
-              <devtools-link
-                href="https://developer.chrome.com/docs/devtools/performance/save-trace"
-                class=devtools-link
-                .jslogContext=${'save-trace-explanation'}>
-                  ${i18nString(UIStrings.explanation)}
-              </devtools-link>
-            </div>
-            <devtools-button
-                  class="setup-button"
-                  data-export-button
-                  @click=${this.#onExportClick.bind(this)}
-                  .data=${{
-                    variant: Buttons.Button.Variant.PRIMARY,
-                    title: i18nString(UIStrings.saveButtonTitle),
-                  } as Buttons.Button.ButtonData}
-                >${i18nString(UIStrings.saveButtonTitle)}</devtools-button>
-                </div>
-          ${this.#renderInfoTooltip('resource-content')}
-          ${this.#renderInfoTooltip('script-source-maps')}
-        </div>
-      </devtools-button-dialog>
-    `;
-    // clang-format on
-    Lit.render(output, this.#shadow, {host: this});
-  }
-
-  #onButtonDialogClick(): void {
+  #onButtonDialogClick = (): void => {
     if (this.#dialogState === Dialogs.Dialog.DialogState.EXPANDED) {
       return;
     }
     this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
     this.#scheduleRender();
-  }
+  };
 
-  #onExportClick(): void {
+  #onExportClick = (): void => {
     void this.#exportAndCollapse();
-  }
+  };
 
   async #exportAndCollapse(): Promise<void> {
     // Calls passed onExport function with current settings.
@@ -350,6 +382,29 @@ export class ExportTraceOptions extends HTMLElement {
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceExported);
     this.#dialogState = Dialogs.Dialog.DialogState.COLLAPSED;
     this.#scheduleRender();
+  }
+
+  #render(): void {
+    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
+      throw new Error('Export trace options dialog render was not scheduled');
+    }
+
+    this.#view(
+        {
+          buttonEnabled: this.#buttonEnabled,
+          dialogState: this.#dialogState,
+          includeAnnotations: this.#includeAnnotations,
+          includeResourceContent: this.#includeResourceContent,
+          includeSourceMaps: this.#includeSourceMaps,
+          shouldCompress: this.#shouldCompress,
+          annotationsExist: this.#annotationsExist,
+          onButtonDialogClick: this.#onButtonDialogClick,
+          onOptionChange: this.#onOptionChange,
+          onExportClick: this.#onExportClick,
+        },
+        undefined,
+        this.#shadow,
+    );
   }
 }
 

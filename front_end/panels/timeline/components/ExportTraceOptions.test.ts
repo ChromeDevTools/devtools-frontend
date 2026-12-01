@@ -4,14 +4,17 @@
 
 import {assert} from 'chai';
 import {afterEach, describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import * as Common from '../../../core/common/common.js';
+import * as Host from '../../../core/host/host.js';
 import {
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {waitFor} from '../../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../../testing/SettingsHelpers.js';
+import {createViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 
@@ -27,6 +30,105 @@ describe('ExportTraceOptions', () => {
     await RenderCoordinator.done();
   });
 
+  describe('presenter', () => {
+    async function createPresenter(onExport?: (config: TimelineComponents.ExportTraceOptions.ExportTraceConfig) =>
+                                       Promise<void>) {
+      const view = createViewFunctionStub(ExportTraceOptions);
+      const widget = new ExportTraceOptions(view);
+      if (onExport) {
+        widget.onExport = onExport;
+      }
+      renderElementIntoDOM(widget);
+      await view.nextInput;
+      return {view, widget};
+    }
+
+    it('renders initial state from settings', async () => {
+      const settings = Common.Settings.Settings.instance();
+      settings
+          .createSetting('export-performance-trace-include-annotations', true,
+                         Common.Settings.SettingStorageType.SESSION)
+          .set(false);
+      settings
+          .createSetting('export-performance-trace-include-resources', false,
+                         Common.Settings.SettingStorageType.SESSION)
+          .set(true);
+      settings
+          .createSetting('export-performance-trace-include-sourcemaps', false,
+                         Common.Settings.SettingStorageType.SESSION)
+          .set(true);
+      settings
+          .createSetting('export-performance-trace-should-compress', true, Common.Settings.SettingStorageType.SYNCED)
+          .set(false);
+
+      const {view} = await createPresenter();
+      assert.isFalse(view.input.buttonEnabled);
+      assert.isFalse(view.input.annotationsExist);
+      assert.strictEqual(view.input.dialogState, Dialogs.Dialog.DialogState.COLLAPSED);
+      assert.isFalse(view.input.includeAnnotations);
+      assert.isTrue(view.input.includeResourceContent);
+      assert.isTrue(view.input.includeSourceMaps);
+      assert.isFalse(view.input.shouldCompress);
+    });
+
+    it('cascades disabling resource content to source maps', async () => {
+      const {view, widget} = await createPresenter();
+      const settings = Common.Settings.Settings.instance();
+
+      view.input.onOptionChange('resource-content', true);
+      let nextInput = await view.nextInput;
+      assert.isTrue(nextInput.includeResourceContent);
+      assert.isTrue(settings.settingForTest('export-performance-trace-include-resources').get());
+
+      view.input.onOptionChange('script-source-maps', true);
+      nextInput = await view.nextInput;
+      assert.isTrue(nextInput.includeSourceMaps);
+      assert.isTrue(widget.state.includeSourceMaps);
+      assert.isTrue(settings.settingForTest('export-performance-trace-include-sourcemaps').get());
+
+      view.input.onOptionChange('resource-content', false);
+      nextInput = await view.nextInput;
+      assert.isFalse(nextInput.includeResourceContent);
+      assert.isFalse(nextInput.includeSourceMaps);
+      assert.isFalse(widget.state.includeSourceMaps);
+      assert.isFalse(settings.settingForTest('export-performance-trace-include-resources').get());
+      assert.isFalse(settings.settingForTest('export-performance-trace-include-sourcemaps').get());
+    });
+
+    it('expands dialog on button click and exports and collapses on save', async () => {
+      const onExport = sinon.stub().resolves();
+      const actionTakenSpy = sinon.spy(Host.userMetrics, 'actionTaken');
+      const {view} = await createPresenter(onExport);
+      const settings = Common.Settings.Settings.instance();
+
+      view.input.onButtonDialogClick();
+      let nextInput = await view.nextInput;
+      assert.strictEqual(nextInput.dialogState, Dialogs.Dialog.DialogState.EXPANDED);
+
+      view.input.onOptionChange('annotations', false);
+      nextInput = await view.nextInput;
+      assert.isFalse(nextInput.includeAnnotations);
+      assert.isFalse(settings.settingForTest('export-performance-trace-include-annotations').get());
+
+      view.input.onOptionChange('compress-with-gzip', false);
+      nextInput = await view.nextInput;
+      assert.isFalse(nextInput.shouldCompress);
+      assert.isFalse(settings.settingForTest('export-performance-trace-should-compress').get());
+
+      nextInput.onExportClick();
+      nextInput = await view.nextInput;
+      assert.strictEqual(nextInput.dialogState, Dialogs.Dialog.DialogState.COLLAPSED);
+
+      sinon.assert.calledOnceWithExactly(onExport, {
+        includeResourceContent: false,
+        includeSourceMaps: false,
+        addModifications: false,
+        shouldCompress: false,
+      });
+      sinon.assert.calledWithExactly(actionTakenSpy, Host.UserMetrics.Action.PerfPanelTraceExported);
+    });
+  });
+
   const initialCallback = (args: TimelineComponents.ExportTraceOptions.ExportTraceConfig) => {
     args.addModifications = true;
     return Promise.resolve();
@@ -40,7 +142,6 @@ describe('ExportTraceOptions', () => {
     exportTraceOptions.buttonEnabled = buttonEnabled;
     exportTraceOptions.annotationsExist = true;
 
-    // Render component and wait for completion
     renderElementIntoDOM(exportTraceOptions);
     await RenderCoordinator.done();
     return exportTraceOptions;
@@ -78,7 +179,7 @@ describe('ExportTraceOptions', () => {
     assert.isFalse(buttonDialog.disabled);
   });
 
-  it('should render all checkbox options when experiments are enabled', async () => {
+  it('should render all checkbox options', async () => {
     const component = await renderExportTraceOptionsDialog();
     const dialogContent = await openDialog(component);
     const regexRows = dialogContent.querySelectorAll('devtools-checkbox');
@@ -110,6 +211,7 @@ describe('ExportTraceOptions', () => {
     assert.isTrue(regexRows[2].disabled);
     regexRows[1].click();
     await waitFor('devtools-checkbox[title="Include resource content"][checked]', dialogContent);
+    await RenderCoordinator.done();
     regexRows = dialogContent.querySelectorAll('devtools-checkbox');
     assert.isTrue(regexRows[0].checked);
     assert.isTrue(regexRows[1].checked);
@@ -215,6 +317,7 @@ describe('ExportTraceOptions', () => {
     assert.isTrue(regexRows[2].disabled);
     regexRows[1].click();  // Enable resource content checkbox
     await waitFor('devtools-checkbox[title="Include resource content"][checked]', dialogContent);
+    await RenderCoordinator.done();
     regexRows = dialogContent.querySelectorAll('devtools-checkbox');
     assert.isTrue(regexRows[0].checked);
     assert.isTrue(regexRows[1].checked);

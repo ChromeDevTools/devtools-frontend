@@ -9,6 +9,8 @@ import sinon from 'sinon';
 import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
 import {
+  assertScreenshot,
+  doubleRaf,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {waitFor} from '../../../testing/EnvironmentHelpers.js';
@@ -17,6 +19,7 @@ import {setupSettingsHooks} from '../../../testing/SettingsHelpers.js';
 import {createViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
+import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as TimelineComponents from './components.js';
 
@@ -34,7 +37,7 @@ describe('ExportTraceOptions', () => {
     async function createPresenter(onExport?: (config: TimelineComponents.ExportTraceOptions.ExportTraceConfig) =>
                                        Promise<void>) {
       const view = createViewFunctionStub(ExportTraceOptions);
-      const widget = new ExportTraceOptions(view);
+      const widget = new ExportTraceOptions(undefined, view);
       if (onExport) {
         widget.onExport = onExport;
       }
@@ -143,31 +146,30 @@ describe('ExportTraceOptions', () => {
     exportTraceOptions.annotationsExist = true;
 
     renderElementIntoDOM(exportTraceOptions);
+    await exportTraceOptions.updateComplete;
     await RenderCoordinator.done();
     return exportTraceOptions;
   }
 
   async function openDialog(component: TimelineComponents.ExportTraceOptions.ExportTraceOptions): Promise<HTMLElement> {
-    assert.isNotNull(component.shadowRoot);
-    const buttonDialog = await waitFor('devtools-button-dialog', component.shadowRoot);
+    const buttonDialog = await waitFor('devtools-button-dialog', component.contentElement);
     assert.instanceOf(buttonDialog, Dialogs.ButtonDialog.ButtonDialog);
     buttonDialog.click();
     await RenderCoordinator.done();
     assert.isTrue(buttonDialog.open);
-    const dialogContent = await waitFor('.export-trace-options-content', component.shadowRoot);
+    const dialogContent = await waitFor('.export-trace-options-content', component.contentElement);
     assert.instanceOf(dialogContent, HTMLElement);
     return dialogContent;
   }
 
   it('should render dialog button', async () => {
     const component = await renderExportTraceOptionsDialog();
-    assert.isNotNull(component.shadowRoot);
+    assert.isNotNull(component.contentElement.querySelector('devtools-button-dialog'));
   });
 
   it('should disable dialog button when buttonEnabled is false', async () => {
     const component = await renderExportTraceOptionsDialog(initialCallback, false);
-    assert.isNotNull(component.shadowRoot);
-    const buttonDialog = await waitFor('devtools-button-dialog', component.shadowRoot);
+    const buttonDialog = await waitFor('devtools-button-dialog', component.contentElement);
     assert.instanceOf(buttonDialog, Dialogs.ButtonDialog.ButtonDialog);
     assert.isTrue(buttonDialog.disabled);
     buttonDialog.click();
@@ -175,6 +177,7 @@ describe('ExportTraceOptions', () => {
     assert.isFalse(buttonDialog.open);
 
     component.buttonEnabled = true;
+    await component.updateComplete;
     await RenderCoordinator.done();
     assert.isFalse(buttonDialog.disabled);
   });
@@ -192,7 +195,7 @@ describe('ExportTraceOptions', () => {
   it('should show include annotations checkbox only when annotations are present', async () => {
     const component = await renderExportTraceOptionsDialog();
     component.annotationsExist = false;
-    await RenderCoordinator.done();
+    await component.updateComplete;
 
     const dialogContent = await openDialog(component);
     assert.isNull(dialogContent.querySelector('devtools-checkbox[title="Include annotations"]'));
@@ -211,7 +214,7 @@ describe('ExportTraceOptions', () => {
     assert.isTrue(regexRows[2].disabled);
     regexRows[1].click();
     await waitFor('devtools-checkbox[title="Include resource content"][checked]', dialogContent);
-    await RenderCoordinator.done();
+    await component.updateComplete;
     regexRows = dialogContent.querySelectorAll('devtools-checkbox');
     assert.isTrue(regexRows[0].checked);
     assert.isTrue(regexRows[1].checked);
@@ -236,6 +239,7 @@ describe('ExportTraceOptions', () => {
     assert.isTrue(settings.settingForTest('export-performance-trace-include-sourcemaps').get());
 
     checkboxes[1].click();
+    await component.updateComplete;
     await RenderCoordinator.done();
     checkboxes = dialogContent.querySelectorAll('devtools-checkbox');
     assert.isFalse(checkboxes[1].checked);
@@ -317,7 +321,7 @@ describe('ExportTraceOptions', () => {
     assert.isTrue(regexRows[2].disabled);
     regexRows[1].click();  // Enable resource content checkbox
     await waitFor('devtools-checkbox[title="Include resource content"][checked]', dialogContent);
-    await RenderCoordinator.done();
+    await component.updateComplete;
     regexRows = dialogContent.querySelectorAll('devtools-checkbox');
     assert.isTrue(regexRows[0].checked);
     assert.isTrue(regexRows[1].checked);
@@ -333,5 +337,33 @@ describe('ExportTraceOptions', () => {
       includeSourceMaps: false,
       shouldCompress: true,
     });
+  });
+
+  it('renders button and expanded dialog', async () => {
+    const container = renderElementIntoDOM(new UI.Widget.Widget(), {includeCommonStyles: true});
+    container.element.style.cssText =
+        'width: 600px; height: 400px; display: flex; justify-content: center; align-items: flex-start;';
+
+    const component = new ExportTraceOptions();
+    component.buttonEnabled = true;
+    component.annotationsExist = true;
+    component.show(container.contentElement);
+    await component.updateComplete;
+    await RenderCoordinator.done();
+
+    const buttonDialog = await waitFor('devtools-button-dialog', component.contentElement);
+    assert.instanceOf(buttonDialog, Dialogs.ButtonDialog.ButtonDialog);
+    buttonDialog.setBoundingElementForTesting(container.element);
+
+    const animated = new Promise<void>(resolve => {
+      buttonDialog.addEventListener(Dialogs.Dialog.AnimationEndedEvent.eventName, () => resolve(), {once: true});
+    });
+    buttonDialog.click();
+    await animated;
+    await component.updateComplete;
+    await RenderCoordinator.done();
+    await doubleRaf();
+
+    await assertScreenshot('timeline/export_trace_options.png');
   });
 });

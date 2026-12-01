@@ -1468,7 +1468,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.#exportTraceOptions = new TimelineComponents.ExportTraceOptions.ExportTraceOptions();
     this.#exportTraceOptions.onExport = this.saveToFile.bind(this);
     this.#exportTraceOptions.buttonEnabled = this.state === State.IDLE && this.#hasActiveTrace();
-    this.saveButton = new UI.Toolbar.ToolbarItem(this.#exportTraceOptions);
+    this.saveButton = new UI.Toolbar.ToolbarItem(this.#exportTraceOptions.element);
 
     this.panelToolbar.appendSeparator();
     this.panelToolbar.appendToolbarItem(this.loadButton);

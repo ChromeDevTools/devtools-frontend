@@ -3,38 +3,44 @@
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
-.export-trace-options-content {
-  max-width: var(--sys-size-36);
-}
-
-.export-trace-options-row {
-  display: flex;
-
-  /* The tag name of CheckboxLabel element */
-  devtools-checkbox {
-    flex: auto;
+@scope to (devtools-widget > *) {
+  :scope {
+    flex: none;
   }
 
-  devtools-button {
-    height: var(--sys-size-11);
+  .export-trace-options-content {
+    max-width: var(--sys-size-36);
   }
 
-  .export-trace-explanation {
-    flex: 1;
-    min-width: var(--sys-size-25);
+  .export-trace-options-row {
+    display: flex;
+
+    /* The tag name of CheckboxLabel element */
+    devtools-checkbox {
+      flex: auto;
+    }
+
+    devtools-button {
+      height: var(--sys-size-11);
+    }
+
+    .export-trace-explanation {
+      flex: 1;
+      min-width: var(--sys-size-25);
+    }
   }
-}
 
-.export-trace-options-row-last {
-  align-items: center;
-}
+  .export-trace-options-row-last {
+    align-items: center;
+  }
 
-.info-tooltip-container {
-  max-width: var(--sys-size-28);
-  white-space: normal;
-}
+  .info-tooltip-container {
+    max-width: var(--sys-size-28);
+    white-space: normal;
+  }
 
-devtools-link {
-  color: var(--sys-color-primary);
-  text-decoration-line: underline;
+  .export-trace-explanation devtools-link.devtools-link {
+    color: var(--sys-color-primary);
+    text-decoration-line: underline;
+  }
 }

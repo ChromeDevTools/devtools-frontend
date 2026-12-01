@@ -5,7 +5,6 @@
 import '../../../ui/kit/kit.js';
 import '../../../ui/components/tooltips/tooltips.js';
 import '../../../ui/components/buttons/buttons.js';
-import '../../../ui/legacy/legacy.js';
 
 import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
@@ -13,8 +12,7 @@ import * as i18n from '../../../core/i18n/i18n.js';
 import * as Platform from '../../../core/platform/platform.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
-import type * as UI from '../../../ui/legacy/legacy.js';
+import * as UI from '../../../ui/legacy/legacy.js';
 import {html, type LitTemplate, nothing, render} from '../../../ui/lit/lit.js';
 
 import exportTraceOptionsStyles from './exportTraceOptions.css.js';
@@ -114,7 +112,7 @@ export interface ViewInput {
   onExportClick: () => void;
 }
 
-export type View = (input: ViewInput, output: undefined, target: HTMLElement|DocumentFragment) => void;
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 
 export const DEFAULT_VIEW: View = (input, _output, target) => {
   const renderCheckbox = (
@@ -243,8 +241,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
   // clang-format on
 };
 
-export class ExportTraceOptions extends HTMLElement {
-  readonly #shadow = this.attachShadow({mode: 'open'});
+export class ExportTraceOptions extends UI.Widget.Widget {
   readonly #view: View;
   onExport?: (config: ExportTraceConfig) => Promise<void>;
   #buttonEnabled = false;
@@ -273,13 +270,14 @@ export class ExportTraceOptions extends HTMLElement {
   #includeSourceMaps = this.#includeSourceMapsSetting.get();
   #shouldCompress = this.#shouldCompressSetting.get();
 
-  constructor(view: View = DEFAULT_VIEW) {
-    super();
+  constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
+    super(element);
     this.#view = view;
   }
 
-  connectedCallback(): void {
-    this.#scheduleRender();
+  override wasShown(): void {
+    super.wasShown();
+    this.requestUpdate();
   }
 
   get buttonEnabled(): boolean {
@@ -291,7 +289,7 @@ export class ExportTraceOptions extends HTMLElement {
       return;
     }
     this.#buttonEnabled = buttonEnabled;
-    this.#scheduleRender();
+    this.requestUpdate();
   }
 
   get annotationsExist(): boolean {
@@ -303,7 +301,7 @@ export class ExportTraceOptions extends HTMLElement {
       return;
     }
     this.#annotationsExist = annotationsExist;
-    this.#scheduleRender();
+    this.requestUpdate();
   }
 
   get state(): Readonly<ExportTraceOptionsState> {
@@ -314,10 +312,6 @@ export class ExportTraceOptions extends HTMLElement {
       includeSourceMaps: this.#includeSourceMaps,
       shouldCompress: this.#shouldCompress,
     };
-  }
-
-  #scheduleRender(): void {
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
 
   #onOptionChange = (option: CheckboxId, checked: boolean): void => {
@@ -354,7 +348,7 @@ export class ExportTraceOptions extends HTMLElement {
         Platform.assertNever(option, `Unhandled option: ${option}`);
     }
 
-    this.#scheduleRender();
+    this.requestUpdate();
   };
 
   #onButtonDialogClick = (): void => {
@@ -362,7 +356,7 @@ export class ExportTraceOptions extends HTMLElement {
       return;
     }
     this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
-    this.#scheduleRender();
+    this.requestUpdate();
   };
 
   #onExportClick = (): void => {
@@ -381,14 +375,10 @@ export class ExportTraceOptions extends HTMLElement {
 
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceExported);
     this.#dialogState = Dialogs.Dialog.DialogState.COLLAPSED;
-    this.#scheduleRender();
+    this.requestUpdate();
   }
 
-  #render(): void {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('Export trace options dialog render was not scheduled');
-    }
-
+  override performUpdate(): void {
     this.#view(
         {
           buttonEnabled: this.#buttonEnabled,
@@ -403,15 +393,7 @@ export class ExportTraceOptions extends HTMLElement {
           onExportClick: this.#onExportClick,
         },
         undefined,
-        this.#shadow,
+        this.contentElement,
     );
-  }
-}
-
-customElements.define('devtools-perf-export-trace-options', ExportTraceOptions);
-
-declare global {
-  interface HTMLElementTagNameMap {
-    'devtools-perf-export-trace-options': ExportTraceOptions;
   }
 }

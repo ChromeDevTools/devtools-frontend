@@ -108,6 +108,23 @@ describeWithEnvironment('ButtonDialog', () => {
     assert.isTrue(buttonDialog.open);
   });
 
+  it('forwards setBoundingElementForTesting to dialog', async () => {
+    const {buttonDialog, container} = prepareButtonDialogForScreenshot();
+    renderElementIntoDOM(container, {includeCommonStyles: true});
+    await RenderCoordinator.done();
+
+    const dialog = getDialogFromButtonDialog(buttonDialog);
+    let boundingElement: HTMLElement|null = null;
+    const originalSetBoundingElement = dialog.setBoundingElementForTesting.bind(dialog);
+    dialog.setBoundingElementForTesting = (element: HTMLElement) => {
+      boundingElement = element;
+      originalSetBoundingElement(element);
+    };
+
+    buttonDialog.setBoundingElementForTesting(container);
+    assert.strictEqual(boundingElement, container);
+  });
+
   function prepareButtonDialogForScreenshot(): {
     buttonDialog: Dialogs.ButtonDialog.ButtonDialog,
     container: HTMLDivElement,

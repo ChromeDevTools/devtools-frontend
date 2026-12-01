@@ -6,14 +6,16 @@
 import '../../../ui/kit/kit.js';
 import '../../../ui/components/tooltips/tooltips.js';
 import '../../../ui/components/buttons/buttons.js';
+import '../../../ui/legacy/legacy.js';
 
 import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
 import * as i18n from '../../../core/i18n/i18n.js';
+import * as Platform from '../../../core/platform/platform.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
 import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
-import * as UI from '../../../ui/legacy/legacy.js';
+import type * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
 
 import exportTraceOptionsStyles from './exportTraceOptions.css.js';
@@ -62,9 +64,11 @@ const UIStrings = {
    */
   sourceMapsContentPrivacyInfo: 'Includes available source maps, which may expose authored code',
   /**
-   * @description Accessible label prefix for the information button in the Performance panel.
+   * @description Accessible label for the information button next to a checkbox
+   * in the save trace dialog of the Performance panel.
+   * @example {Includes available source maps, which may expose authored code} PH1
    */
-  moreInfoLabel: 'More information:',
+  moreInfoWithDescription: 'More information: {PH1}',
 } as const;
 
 const str_ = i18n.i18n.registerUIStrings('panels/timeline/components/ExportTraceOptions.ts', UIStrings);
@@ -117,23 +121,6 @@ export class ExportTraceOptions extends HTMLElement {
   #includeSourceMaps = this.#includeSourceMapsSetting.get();
   #shouldCompress = this.#shouldCompressSetting.get();
 
-  #includeAnnotationsCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.includeAnnotations), /* checked*/ this.#includeAnnotations,
-      /* subtitle*/ undefined,
-      /* jslogContext*/ 'timeline.export-trace-options.annotations-checkbox');
-  #includeResourceContentCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.includeResourceContent), /* checked*/ this.#includeResourceContent,
-      /* subtitle*/ undefined,
-      /* jslogContext*/ 'timeline.export-trace-options.resource-content-checkbox');
-  #includeSourceMapsCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.includeSourcemap), /* checked*/ this.#includeSourceMaps,
-      /* subtitle*/ undefined,
-      /* jslogContext*/ 'timeline.export-trace-options.source-maps-checkbox');
-  #shouldCompressCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.shouldCompress), /* checked*/ this.#shouldCompress,
-      /* subtitle*/ undefined,
-      /* jslogContext*/ 'timeline.export-trace-options.should-compress-checkbox');
-
   connectedCallback(): void {
     this.#scheduleRender();
   }
@@ -176,16 +163,16 @@ export class ExportTraceOptions extends HTMLElement {
     void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
 
-  #checkboxOptionChanged(checkboxWithLabel: UI.UIUtils.CheckboxLabel, checked: boolean): void {
+  #onOptionChange(option: CheckboxId, checked: boolean): void {
     this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
 
-    switch (checkboxWithLabel) {
-      case this.#includeAnnotationsCheckbox: {
+    switch (option) {
+      case 'annotations': {
         this.#includeAnnotations = checked;
         this.#includeAnnotationsSetting.set(checked);
         break;
       }
-      case this.#includeResourceContentCheckbox: {
+      case 'resource-content': {
         this.#includeResourceContent = checked;
         this.#includeResourceContentSetting.set(checked);
 
@@ -194,19 +181,20 @@ export class ExportTraceOptions extends HTMLElement {
           this.#includeSourceMaps = false;
           this.#includeSourceMapsSetting.set(false);
         }
-
         break;
       }
-      case this.#includeSourceMapsCheckbox: {
+      case 'script-source-maps': {
         this.#includeSourceMaps = checked;
         this.#includeSourceMapsSetting.set(checked);
         break;
       }
-      case this.#shouldCompressCheckbox: {
+      case 'compress-with-gzip': {
         this.#shouldCompress = checked;
         this.#shouldCompressSetting.set(checked);
         break;
       }
+      default:
+        Platform.assertNever(option, `Unhandled option: ${option}`);
     }
 
     this.#scheduleRender();
@@ -214,31 +202,33 @@ export class ExportTraceOptions extends HTMLElement {
 
   #accessibleLabelForInfoCheckbox(checkboxId: CheckboxId): string {
     if (checkboxId === 'script-source-maps') {
-      return i18nString(UIStrings.moreInfoLabel) + ' ' + i18nString(UIStrings.sourceMapsContentPrivacyInfo);
+      return i18nString(UIStrings.moreInfoWithDescription, {PH1: i18nString(UIStrings.sourceMapsContentPrivacyInfo)});
     }
 
     if (checkboxId === 'resource-content') {
-      return i18nString(UIStrings.moreInfoLabel) + ' ' + i18nString(UIStrings.resourceContentPrivacyInfo);
+      return i18nString(UIStrings.moreInfoWithDescription, {PH1: i18nString(UIStrings.resourceContentPrivacyInfo)});
     }
 
     return '';
   }
-  #renderCheckbox(
-      checkboxId: CheckboxId, checkboxWithLabel: UI.UIUtils.CheckboxLabel, title: Common.UIString.LocalizedString,
-      checked: boolean): Lit.TemplateResult {
-    UI.Tooltip.Tooltip.install(checkboxWithLabel, title);
-    checkboxWithLabel.ariaLabel = title;
-    checkboxWithLabel.checked = checked;
-    checkboxWithLabel.addEventListener(
-        'change', this.#checkboxOptionChanged.bind(this, checkboxWithLabel, !checked), false);
 
-    // Disable the includeSourceMapsSetting when the includeScriptContentSetting is also disabled.
-    this.#includeSourceMapsCheckbox.disabled = !this.#includeResourceContent;
-
+  #renderCheckbox(checkboxId: CheckboxId, title: Common.UIString.LocalizedString, checked: boolean,
+                  jslogContext: string, disabled = false): Lit.TemplateResult {
     // clang-format off
       return html`
         <div class='export-trace-options-row'>
-          ${checkboxWithLabel}
+          <devtools-checkbox
+            title=${title}
+            aria-label=${title}
+            .checked=${checked}
+            ?disabled=${disabled}
+            .jslogContext=${jslogContext}
+            @change=${(event: Event) => {
+              const checkbox = event.currentTarget as UI.UIUtils.CheckboxLabel;
+              this.#onOptionChange(checkboxId, checkbox.checked);
+            }}>
+            ${title}
+          </devtools-checkbox>
 
           ${checkboxesWithInfoDialog.has(checkboxId) ? html`
             <devtools-button
@@ -298,15 +288,15 @@ export class ExportTraceOptions extends HTMLElement {
         } as Dialogs.ButtonDialog.ButtonDialogData}>
         <div class='export-trace-options-content'>
 
-          ${this.#annotationsExist ? this.#renderCheckbox('annotations', this.#includeAnnotationsCheckbox,
-            i18nString(UIStrings.includeAnnotations),
-            this.#includeAnnotations) : Lit.nothing}
-          ${this.#renderCheckbox('resource-content', this.#includeResourceContentCheckbox,
-            i18nString(UIStrings.includeResourceContent), this.#includeResourceContent)}
-          ${this.#renderCheckbox(
-            'script-source-maps',
-            this.#includeSourceMapsCheckbox, i18nString(UIStrings.includeSourcemap), this.#includeSourceMaps)}
-          ${this.#renderCheckbox('compress-with-gzip', this.#shouldCompressCheckbox, i18nString(UIStrings.shouldCompress), this.#shouldCompress)}
+          ${this.#annotationsExist ? this.#renderCheckbox('annotations', i18nString(UIStrings.includeAnnotations),
+            this.#includeAnnotations, 'timeline.export-trace-options.annotations-checkbox') : Lit.nothing}
+          ${this.#renderCheckbox('resource-content', i18nString(UIStrings.includeResourceContent),
+            this.#includeResourceContent, 'timeline.export-trace-options.resource-content-checkbox')}
+          ${this.#renderCheckbox('script-source-maps', i18nString(UIStrings.includeSourcemap),
+            this.#includeSourceMaps, 'timeline.export-trace-options.source-maps-checkbox',
+            !this.#includeResourceContent)}
+          ${this.#renderCheckbox('compress-with-gzip', i18nString(UIStrings.shouldCompress),
+            this.#shouldCompress, 'timeline.export-trace-options.should-compress-checkbox')}
           <div class='export-trace-options-row export-trace-options-row-last'>
             <div class="export-trace-explanation">
               <devtools-link

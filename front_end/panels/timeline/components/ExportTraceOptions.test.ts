@@ -145,6 +145,52 @@ describe('ExportTraceOptions', () => {
     assert.isFalse(settings.settingForTest('export-performance-trace-include-sourcemaps').get());
   });
 
+  it('should toggle annotations checkbox and update settings', async () => {
+    const component = await renderExportTraceOptionsDialog();
+    const dialogContent = await openDialog(component);
+    let checkboxes = dialogContent.querySelectorAll('devtools-checkbox');
+    assert.lengthOf(checkboxes, 4);
+    assert.isTrue(checkboxes[0].checked);
+
+    checkboxes[0].click();
+    await RenderCoordinator.done();
+    checkboxes = dialogContent.querySelectorAll('devtools-checkbox');
+    assert.isFalse(checkboxes[0].checked);
+    assert.isFalse(component.state.includeAnnotations);
+    assert.isFalse(
+        Common.Settings.Settings.instance().settingForTest('export-performance-trace-include-annotations').get());
+  });
+
+  it('should toggle compression checkbox and update settings', async () => {
+    const component = await renderExportTraceOptionsDialog();
+    const dialogContent = await openDialog(component);
+    let checkboxes = dialogContent.querySelectorAll('devtools-checkbox');
+    assert.lengthOf(checkboxes, 4);
+    assert.isTrue(checkboxes[3].checked);
+
+    checkboxes[3].click();
+    await RenderCoordinator.done();
+    checkboxes = dialogContent.querySelectorAll('devtools-checkbox');
+    assert.isFalse(checkboxes[3].checked);
+    assert.isFalse(component.state.shouldCompress);
+    assert.isFalse(
+        Common.Settings.Settings.instance().settingForTest('export-performance-trace-should-compress').get());
+  });
+
+  it('should set accessible labels on info buttons', async () => {
+    const component = await renderExportTraceOptionsDialog();
+    const dialogContent = await openDialog(component);
+    const resourceInfoButton =
+        dialogContent.querySelector('devtools-button[aria-details="export-trace-tooltip-resource-content"]');
+    const sourceMapsInfoButton =
+        dialogContent.querySelector('devtools-button[aria-details="export-trace-tooltip-script-source-maps"]');
+    assert.strictEqual(
+        resourceInfoButton?.getAttribute('accessibleLabel'),
+        'More information: Includes the full content of all loaded HTML, CSS, and scripts (except extensions)');
+    assert.strictEqual(sourceMapsInfoButton?.getAttribute('accessibleLabel'),
+                       'More information: Includes available source maps, which may expose authored code');
+  });
+
   it('should execute callback with correct parameters when save button is clicked', async () => {
     let callbackExecuted = false;
     let passedArgs: TimelineComponents.ExportTraceOptions.ExportTraceConfig|null = null;

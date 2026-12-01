@@ -28,6 +28,31 @@ Use it for self-review before upload and for reviewing other people's CLs.
 
 ## 2. Consult the specialized skills and rules
 
+### Read the module contracts first
+
+Before you review or write code in a directory, read its module contract:
+
+- **`README.md`**: For each directory the diff touches, read the
+  `README.md` in that directory. If there is none, read the nearest parent
+  `README.md` (for example `front_end/panels/sources/README.md` for
+  `front_end/panels/sources/components/Foo.ts`). Treat these sections as
+  binding:
+  - `## Public Interface & Entrypoints`: Flag new `visibility` holes, and
+    new exports in the barrel that don't fit the module's stated purpose.
+  - `## Local Invariants & Anti-Patterns`: Flag code that matches a ❌
+    example, and point to the ✅ pattern.
+  - `## Verification`: Check that the CL ran or added the listed tests.
+- **`SECURITY.md`**: Read the nearest `SECURITY.md` (the root
+  `SECURITY.md` if there is no closer one) when the diff touches host
+  bindings, CDP message handling, file system access, or rendering of
+  untrusted strings.
+- **Stale contracts**: If the diff changes a public entrypoint, a
+  `visibility` list, or a documented invariant, the same CL must update the
+  `README.md`. If a directory has no `README.md`, you may suggest one with
+  the `devtools-readme-bootstrap` skill. Do not block the CL on it.
+
+### Load the matching skills and rules
+
 Load the skill or `.agents/rules/` files that match what the diff touches, and apply their rules:
 
 | If the diff touches… | Load skill or rules |
@@ -49,6 +74,7 @@ Load the skill or `.agents/rules/` files that match what the diff touches, and a
 | `Settings` registrations and descriptors | `devtools-setting-migration` |
 | Stack traces, source maps, `DebuggerWorkspaceBinding` | `devtools-source-maps` |
 | Building, running tests, or lint | `devtools-verification` |
+| Adding or changing a directory `README.md` module contract | `devtools-readme-bootstrap` |
 
 ## 3. Boundaries vs. Interiors
 

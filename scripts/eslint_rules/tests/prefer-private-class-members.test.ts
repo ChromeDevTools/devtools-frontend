@@ -57,6 +57,30 @@ new RuleTester().run('prefer-private-class-members', rule, {
       `,
       filename: 'front_end/models/issues_manager/Foo.ts',
     },
+    {
+      name: 'allows private *ForTest methods used by layout test sniffers',
+      code: `class Foo {
+        private originalContentRequestedForTest(): void {}
+      }
+      `,
+      filename: 'front_end/panels/sources/Foo.ts',
+    },
+    {
+      name: 'allows private *ForTests methods used by layout test sniffers',
+      code: `class Foo {
+        private messageAppendedForTests(): void {}
+      }
+      `,
+      filename: 'front_end/panels/console/Foo.ts',
+    },
+    {
+      name: 'allows private *ForTest fields',
+      code: `class Foo {
+        private updatedForTest = false;
+      }
+      `,
+      filename: 'front_end/panels/sources/Foo.ts',
+    },
   ],
 
   invalid: [

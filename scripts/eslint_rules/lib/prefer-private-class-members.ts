@@ -188,6 +188,12 @@ export default createRule({
       if (node.type === AST_NODE_TYPES.MethodDefinition && node.kind === 'constructor') {
         return;
       }
+      // Legacy layout tests hook into `*ForTest` / `*ForTests` members via
+      // `TestRunner.addSniffer(Class.prototype, 'fooForTest')`, which requires
+      // the member to stay accessible by name on the prototype.
+      if (node.key.type === AST_NODE_TYPES.Identifier && /ForTests?$/.test(node.key.name)) {
+        return;
+      }
       if (node.accessibility === 'private') {
         context.report({
           node: node.key,

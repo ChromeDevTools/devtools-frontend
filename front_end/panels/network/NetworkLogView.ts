@@ -1735,7 +1735,6 @@ export class NetworkLogView extends NetworkLogViewBase implements
   }
 
   // Accessed in web_tests / legacy_test_runner.
-  // eslint-disable-next-line @devtools/prefer-private-class-members
   private didRefreshForTest(): void {
   }
 

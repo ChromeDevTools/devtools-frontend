@@ -252,6 +252,25 @@ describe('StateChangesStatusBarPills', () => {
     assert.isFalse((await view.nextInput).showMoreMenuOpen);
   });
 
+  it('sets openMenuPillId when a pill menu opens', async () => {
+    const {view} = await createWidget();
+    assert.isUndefined(view.input.openMenuPillId);
+
+    view.input.onPillMenuOpen?.('cache-disabled');
+
+    assert.strictEqual((await view.nextInput).openMenuPillId, 'cache-disabled');
+  });
+
+  it('clears openMenuPillId when a pill menu closes', async () => {
+    const {view} = await createWidget();
+    view.input.onPillMenuOpen?.('cache-disabled');
+    await view.nextInput;
+
+    view.input.onPillMenuClosed?.();
+
+    assert.isUndefined((await view.nextInput).openMenuPillId);
+  });
+
   describe('view', () => {
     function createPill(
         id: string,
@@ -266,6 +285,7 @@ describe('StateChangesStatusBarPills', () => {
         resetTitle: i18n.i18n.lockedString(resetTitle),
         onReveal,
         onReset,
+        menuItems: [],
       };
     }
 
@@ -509,6 +529,84 @@ describe('StateChangesStatusBarPills', () => {
       const moreButton = target.querySelector<Buttons.Button.Button>('devtools-button.more-pills:not(.collapsed)');
       assert.exists(moreButton);
       assert.isTrue(moreButton.accessibleExpanded);
+    });
+
+    it('opens a context menu with items when clicking a pill with menuItems', () => {
+      const onSelectFile = sinon.spy();
+      const onReveal = sinon.spy();
+      const onPillMenuOpen = sinon.spy();
+      const pill = createPill('cache-disabled', 'Overrides (2)', sinon.spy(), onReveal);
+      pill.menuItems = [
+        {title: 'devtools-overrides/www.google.com/index.html', onSelect: onSelectFile},
+        {title: 'devtools-overrides/www.google.com/.headers', onSelect: sinon.spy()},
+      ];
+      const target = renderElementIntoDOM(document.createElement('div'), {includeCommonStyles: true});
+      DEFAULT_VIEW({
+        pills: [pill],
+        visiblePillCount: 1,
+        showMoreMenuOpen: false,
+        onResetAll: sinon.spy(),
+        onShowMoreMenuOpen: sinon.spy(),
+        onShowMoreMenuClosed: sinon.spy(),
+        onPillMenuOpen,
+      },
+                   {}, target);
+
+      const labelButton = target.querySelector<HTMLButtonElement>('.pill-label');
+      assert.isOk(labelButton);
+      assert.strictEqual(labelButton.getAttribute('aria-haspopup'), 'menu');
+      assert.strictEqual(labelButton.getAttribute('aria-expanded'), 'false');
+
+      const menu = getMenu(() => labelButton.click());
+      sinon.assert.calledOnceWithExactly(onPillMenuOpen, 'cache-disabled');
+      assert.deepEqual(getMenuItemLabels(menu.defaultSection()), [
+        'devtools-overrides/www.google.com/index.html',
+        'devtools-overrides/www.google.com/.headers',
+      ]);
+      assert.isEmpty(getMenuItemLabels(menu.footerSection()));
+
+      const fileItem = findMenuItemWithLabel(menu.defaultSection(), 'devtools-overrides/www.google.com/index.html');
+      assert.isOk(fileItem);
+      menu.invokeHandler(fileItem.id());
+      sinon.assert.calledOnce(onSelectFile);
+      sinon.assert.notCalled(onReveal);
+    });
+
+    it('marks a pill label as expanded when openMenuPillId matches', () => {
+      const pill = createPill('cache-disabled', 'Overrides (1)');
+      pill.menuItems = [{title: 'devtools-overrides/www.google.com/index.html', onSelect: sinon.spy()}];
+      const target = renderElementIntoDOM(document.createElement('div'), {includeCommonStyles: true});
+      DEFAULT_VIEW({
+        pills: [pill],
+        visiblePillCount: 1,
+        showMoreMenuOpen: false,
+        openMenuPillId: 'cache-disabled',
+        onResetAll: sinon.spy(),
+        onShowMoreMenuOpen: sinon.spy(),
+        onShowMoreMenuClosed: sinon.spy(),
+      },
+                   {}, target);
+
+      assert.strictEqual(target.querySelector('.pill-label')?.getAttribute('aria-expanded'), 'true');
+    });
+
+    it('includes pill menuItems above Reset in the overflow submenu', () => {
+      const onSelectFile = sinon.spy();
+      const onReveal = sinon.spy();
+      const onReset = sinon.spy();
+      const menuPill = createPill('cache-disabled', 'Overrides (1)', onReset, onReveal);
+      menuPill.menuItems = [
+        {title: 'devtools-overrides/www.google.com/index.html', onSelect: onSelectFile},
+      ];
+      const target = renderView([createPill('cpu-throttling', 'CPU (4×)'), menuPill], sinon.spy(), 300, 1);
+
+      const moreButton = target.querySelector<Buttons.Button.Button>('devtools-button.more-pills:not(.collapsed)');
+      assert.isOk(moreButton);
+      const menu = getMenu(() => moreButton.click());
+      const subMenu = findMenuItemWithLabel(menu.defaultSection(), 'Overrides (1)');
+      assert.instanceOf(subMenu, UI.ContextMenu.SubMenu);
+      assert.deepEqual(getMenuItemLabels(subMenu.defaultSection()),
+                       ['devtools-overrides/www.google.com/index.html', 'Reset']);
     });
   });
 

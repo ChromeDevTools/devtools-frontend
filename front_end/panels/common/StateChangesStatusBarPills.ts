@@ -99,9 +99,14 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/common/StateChangesStatusBarPills.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
-const {classMap, ref, repeat} = Directives;
+const {classMap, ifDefined, ref, repeat} = Directives;
 
 const cpuThrottlingRateFormatter = i18n.NumberFormatter.defineFormatter({maximumFractionDigits: 1});
+
+export interface PillMenuItem {
+  title: string;
+  onSelect: () => void;
+}
 
 export interface Pill {
   /** Identifies the pill in the list of pills and in visual logging. */
@@ -110,15 +115,20 @@ export interface Pill {
   resetTitle: Platform.UIString.LocalizedString;
   onReveal: () => void;
   onReset: () => void;
+  menuItems: PillMenuItem[];
 }
 
 export interface ViewInput {
   pills: Pill[];
   visiblePillCount: number;
   showMoreMenuOpen: boolean;
+  /** ID of the pill whose context menu is currently open, if any. */
+  openMenuPillId?: string;
   onResetAll: () => void;
   onShowMoreMenuOpen: () => void;
   onShowMoreMenuClosed: () => void;
+  onPillMenuOpen?: (pillId: string) => void;
+  onPillMenuClosed?: () => void;
 }
 
 export interface ViewOutput {
@@ -132,6 +142,23 @@ export interface ViewOutput {
 
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 
+function openPillMenu(event: Event, pill: Pill, onOpen?: (pillId: string) => void, onClosed?: () => void): void {
+  const button = event.currentTarget as HTMLElement;
+  const rect = button.getBoundingClientRect();
+  const menu = new UI.ContextMenu.ContextMenu(event, {
+    x: rect.left,
+    y: rect.bottom,
+    onSoftMenuClosed: onClosed,
+  });
+  for (const item of pill.menuItems) {
+    menu.defaultSection().appendItem(item.title, item.onSelect, {
+      jslogContext: 'devtools-override',
+    });
+  }
+  onOpen?.(pill.id);
+  void menu.show();
+}
+
 function openShowMoreMenu(event: Event, overflowPills: Pill[], onOpen: () => void, onClosed: () => void): void {
   const button = event.currentTarget as HTMLElement;
   const rect = button.getBoundingClientRect();
@@ -142,9 +169,17 @@ function openShowMoreMenu(event: Event, overflowPills: Pill[], onOpen: () => voi
   });
   for (const pill of overflowPills) {
     const subMenu = menu.defaultSection().appendSubMenuItem(pill.title, false, pill.id);
-    subMenu.defaultSection().appendItem(i18nString(UIStrings.inspectMenuItem), pill.onReveal, {
-      jslogContext: 'inspect',
-    });
+    if (pill.menuItems.length > 0) {
+      for (const item of pill.menuItems) {
+        subMenu.defaultSection().appendItem(item.title, item.onSelect, {
+          jslogContext: 'devtools-override',
+        });
+      }
+    } else {
+      subMenu.defaultSection().appendItem(i18nString(UIStrings.inspectMenuItem), pill.onReveal, {
+        jslogContext: 'inspect',
+      });
+    }
     subMenu.defaultSection().appendItem(i18nString(UIStrings.resetMenuItem), pill.onReset, {
       jslogContext: 'reset',
     });
@@ -156,6 +191,13 @@ function openShowMoreMenu(event: Event, overflowPills: Pill[], onOpen: () => voi
 export const DEFAULT_VIEW: View = (input, output, target) => {
   const overflowPills = input.pills.slice(input.visiblePillCount);
   const focusableElements: Array<Element|undefined> = [];
+  const handlePillClick = (event: Event, pill: Pill): void => {
+    if (pill.menuItems.length > 0) {
+      openPillMenu(event, pill, input.onPillMenuOpen, input.onPillMenuClosed);
+    } else {
+      pill.onReveal();
+    }
+  };
   const handlePillReset = (pill: Pill, index: number): void => {
     const nextElement = focusableElements[index + 1];
     if (target.hasFocus() && nextElement instanceof HTMLElement) {
@@ -173,7 +215,10 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
     ${input.pills.length === 0 ? nothing : html`
       <div class="pills" ${ref(element => {
         output.pillsColumnGap = element ? () => parseFloat(getComputedStyle(element).columnGap) || 0 : undefined;
-      })}>${repeat(input.pills, pill => pill.id, (pill, index) => html`
+      })}>${repeat(input.pills, pill => pill.id, (pill, index) => {
+        const hasMenu = pill.menuItems.length > 0;
+        const isExpanded = input.openMenuPillId === pill.id ? 'true' : 'false';
+        return html`
         <span
           ${ref(element => {
             if (element instanceof HTMLElement && output.pillWidths) {
@@ -185,13 +230,15 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           <button
             class="pill-label"
             type="button"
+            aria-haspopup=${ifDefined(hasMenu ? 'menu' : undefined)}
+            aria-expanded=${ifDefined(hasMenu ? isExpanded : undefined)}
             jslog=${VisualLogging.action('reveal').track({click: true})}
             ${ref(element => {
               if (index < input.visiblePillCount) {
                 focusableElements[index] = element;
               }
             })}
-            @click=${pill.onReveal}>${pill.title}</button>
+            @click=${(event: Event) => handlePillClick(event, pill)}>${pill.title}</button>
           <devtools-button
             .iconName=${'cross'}
             .variant=${Buttons.Button.Variant.ICON}
@@ -200,7 +247,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
             .accessibleLabel=${pill.resetTitle}
             .jslogContext=${'reset'}
             @click=${() => handlePillReset(pill, index)}></devtools-button>
-        </span>`)}</div>
+        </span>`;
+      })}</div>
       <devtools-button
         ${ref(element => {
           output.moreButtonWidth = element instanceof HTMLElement ? () => element.offsetWidth : undefined;
@@ -294,6 +342,7 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
   });
   #visiblePillCount = Infinity;
   #showMoreMenuOpen = false;
+  #openMenuPillId?: string;
 
   #onShowMoreMenuOpen = (): void => {
     if (!this.#showMoreMenuOpen) {
@@ -305,6 +354,20 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
   #onShowMoreMenuClosed = (): void => {
     if (this.#showMoreMenuOpen) {
       this.#showMoreMenuOpen = false;
+      this.requestUpdate();
+    }
+  };
+
+  #onPillMenuOpen = (pillId: string): void => {
+    if (this.#openMenuPillId !== pillId) {
+      this.#openMenuPillId = pillId;
+      this.requestUpdate();
+    }
+  };
+
+  #onPillMenuClosed = (): void => {
+    if (this.#openMenuPillId !== undefined) {
+      this.#openMenuPillId = undefined;
       this.requestUpdate();
     }
   };
@@ -340,6 +403,7 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
                                                     resetTitle: pillResetTitle(state),
                                                     onReveal: () => void this.#stateManager.reveal(state.kind),
                                                     onReset: () => this.#stateManager.reset(state.kind),
+                                                    menuItems: [],
                                                   }));
     const onResetAll = (): void => {
       for (const pill of pills) {
@@ -352,9 +416,12 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
         pills,
         visiblePillCount,
         showMoreMenuOpen: this.#showMoreMenuOpen,
+        openMenuPillId: this.#openMenuPillId,
         onResetAll,
         onShowMoreMenuOpen: this.#onShowMoreMenuOpen,
         onShowMoreMenuClosed: this.#onShowMoreMenuClosed,
+        onPillMenuOpen: this.#onPillMenuOpen,
+        onPillMenuClosed: this.#onPillMenuClosed,
       },
                  this.#viewOutput, this.contentElement);
     };

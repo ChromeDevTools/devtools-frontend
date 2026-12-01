@@ -13,7 +13,7 @@ import * as DevToolsState from './devtools_state.js';
 class FakeProvider extends Common.ObjectWrapper.ObjectWrapper<DevToolsState.State.EventTypes> implements
     DevToolsState.State.StateProvider {
   currentStates: DevToolsState.State.State[] = [];
-  revealCalls: DevToolsState.State.StateKind[] = [];
+  revealCalls: Array<{kind: DevToolsState.State.StateKind, item?: string}> = [];
   resetCalls: DevToolsState.State.StateKind[] = [];
   disposeCalls = 0;
 
@@ -21,8 +21,8 @@ class FakeProvider extends Common.ObjectWrapper.ObjectWrapper<DevToolsState.Stat
     return this.currentStates;
   }
 
-  async reveal(kind: DevToolsState.State.StateKind): Promise<void> {
-    this.revealCalls.push(kind);
+  async reveal(kind: DevToolsState.State.StateKind, item?: string): Promise<void> {
+    this.revealCalls.push({kind, item});
   }
 
   reset(kind: DevToolsState.State.StateKind): void {
@@ -140,8 +140,12 @@ describe('StateManager', () => {
     const manager = new DevToolsState.StateManager.StateManager([first, second]);
 
     await manager.reveal(DevToolsState.State.StateKind.CACHE_DISABLED);
+    await manager.reveal(DevToolsState.State.StateKind.CACHE_DISABLED, 'devtools-overrides/index.html');
 
-    assert.deepEqual(first.revealCalls, [DevToolsState.State.StateKind.CACHE_DISABLED]);
-    assert.deepEqual(second.revealCalls, [DevToolsState.State.StateKind.CACHE_DISABLED]);
+    assert.deepEqual(first.revealCalls, [
+      {kind: DevToolsState.State.StateKind.CACHE_DISABLED, item: undefined},
+      {kind: DevToolsState.State.StateKind.CACHE_DISABLED, item: 'devtools-overrides/index.html'},
+    ]);
+    assert.deepEqual(second.revealCalls, first.revealCalls);
   });
 });

@@ -40,9 +40,9 @@ export class StateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes>
     return this.allStates().filter(state => !state.isDefault);
   }
 
-  async reveal(kind: StateKind): Promise<void> {
+  async reveal(kind: StateKind, item?: string): Promise<void> {
     for (const provider of this.#providers) {
-      await provider.reveal(kind);
+      await provider.reveal(kind, item);
     }
   }
 

@@ -37,8 +37,11 @@ export interface EventTypes {
 export interface StateProvider extends Common.EventTarget.EventTarget<EventTypes> {
   /** Returns all states owned by this provider, including states with default values. */
   allStates(): State[];
-  /** Reveals where `kind` is configured. Does nothing if this provider does not own `kind`. */
-  reveal(kind: StateKind): Promise<void>;
+  /**
+   * Reveals where `kind` (or a specific `item` within it e.g. local network override file)
+   * is configured. Does nothing if not owned.
+   */
+  reveal(kind: StateKind, item?: string): Promise<void>;
   /** Resets `kind` back to its default value. Does nothing if this provider does not own `kind`. */
   reset(kind: StateKind): void;
   /** Removes event listeners added by this provider. */

@@ -7,7 +7,7 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as AIAssistance from '../../models/ai_assistance/ai_assistance.js';
-import type * as CommentManager from '../../models/comment_manager/comment_manager.js';
+import * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import * as CrUXManager from '../../models/crux-manager/crux-manager.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
@@ -220,6 +220,9 @@ const TimelineFlameChartViewBase: Common.ObjectWrapper.EventMixin<EventTypes, ty
 
 export class TimelineFlameChartView extends TimelineFlameChartViewBase implements PerfUI.FlameChart.FlameChartDelegate,
                                                                                   UI.SearchableView.Searchable {
+  static override readonly INJECT: readonly[typeof CommentManager.CommentManager.CommentManager] =
+      [CommentManager.CommentManager.CommentManager] as const;
+
   #delegate?: TimelineModeViewDelegate;
   /**
    * Tracks the indexes of matched entries when the user searches the panel.
@@ -363,12 +366,13 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.#updateFlameChartDimmerWithEvents(this.#treeRowClickDimmer, data.events ?? data.node?.events ?? null);
   };
 
-  constructor(delegate: TimelineModeViewDelegate, commentManager: CommentManager.CommentManager.CommentManager,
-              view: View = DEFAULT_VIEW) {
-    super();
+  constructor(
+      element: HTMLElement|undefined,
+      [commentManager]: UI.Widget.WidgetDependencies<typeof TimelineFlameChartView>,
+      view: View = DEFAULT_VIEW,
+  ) {
+    super(element);
     this.#view = view;
-
-    this.#delegate = delegate;
     this.#parsedTrace = null;
 
     this.#mainPersistedGroupConfigSetting =

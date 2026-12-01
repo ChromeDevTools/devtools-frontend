@@ -15,7 +15,14 @@ import * as CommentManager from '../../models/comment_manager/comment_manager.js
 import * as Trace from '../../models/trace/trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
-import {assertScreenshot, dispatchClickEvent, doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  dispatchClickEvent,
+  doubleRaf,
+  raf,
+  renderElementIntoDOM,
+  setTestUniverseForWidgets,
+} from '../../testing/DOMHelpers.js';
 import {registerTestTeardown, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -34,6 +41,7 @@ import {TraceLoader} from '../../testing/TraceLoader.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import {html, render} from '../../ui/lit/lit.js';
 
 import * as Overlays from './overlays/overlays.js';
 import * as Timeline from './timeline.js';
@@ -121,6 +129,17 @@ describe('TimelineFlameChartView', function() {
     clearPersistTrackConfigSettings();
   });
 
+  function createFlameChartView(options?: {
+    delegate?: Timeline.TimelinePanel.TimelineModeViewDelegate,
+    commentManager?: CommentManager.CommentManager.CommentManager,
+    view?: Timeline.TimelineFlameChartView.View,
+  }): Timeline.TimelineFlameChartView.TimelineFlameChartView {
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        undefined, [options?.commentManager ?? new CommentManager.CommentManager.CommentManager()], options?.view);
+    flameChartView.delegate = options?.delegate ?? new MockViewDelegate();
+    return flameChartView;
+  }
+
   describe('rendering', () => {
     beforeEach(() => {
       document.body.style.overflow = 'hidden';
@@ -149,8 +168,7 @@ describe('TimelineFlameChartView', function() {
           await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
 
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView({delegate: mockViewDelegate});
       activeWidgets.push(flameChartView);
       flameChartView.updateCountersGraphToggle(false);  // don't care about the memory view in this test
       renderWidgetInVbox(flameChartView, {width: 1500, height: 2000});
@@ -190,8 +208,7 @@ describe('TimelineFlameChartView', function() {
       const parsedTrace =
           await TraceLoader.traceEngine(this, 'slow-interaction-keydown.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView({delegate: mockViewDelegate});
       activeWidgets.push(flameChartView);
       renderWidgetInVbox(flameChartView, {width: 1500, height: 2000});
       flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
@@ -212,8 +229,7 @@ describe('TimelineFlameChartView', function() {
           await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
 
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView({delegate: mockViewDelegate});
       const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
       activeWidgets.push(searchableView);
       searchableView.setMinimumSize(0, 100);
@@ -258,8 +274,7 @@ describe('TimelineFlameChartView', function() {
           await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
 
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView({delegate: mockViewDelegate});
       const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
       activeWidgets.push(searchableView);
       searchableView.setMinimumSize(0, 100);
@@ -306,8 +321,7 @@ describe('TimelineFlameChartView', function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     await flameChartView.updateComplete;
     flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
@@ -329,8 +343,7 @@ describe('TimelineFlameChartView', function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
     const commentManager = new CommentManager.CommentManager.CommentManager();
-    const flameChartView =
-        new Timeline.TimelineFlameChartView.TimelineFlameChartView(new MockViewDelegate(), commentManager);
+    const flameChartView = createFlameChartView({commentManager});
     renderElementIntoDOM(flameChartView);
     flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
 
@@ -400,8 +413,7 @@ describe('TimelineFlameChartView', function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     await flameChartView.updateComplete;
     flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
@@ -478,8 +490,7 @@ describe('TimelineFlameChartView', function() {
       },
     };
     const mockViewDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     flameChartView.setModel({parsedTrace: {...parsedTrace, metadata}, eventToRelatedInsightsMap: new Map()});
 
@@ -492,8 +503,7 @@ describe('TimelineFlameChartView', function() {
         await TraceLoader.traceEngine(this, 'web-dev-modifications.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
 
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
     activeWidgets.push(searchableView);
     searchableView.setMinimumSize(0, 100);
@@ -546,8 +556,7 @@ describe('TimelineFlameChartView', function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     activeWidgets.push(flameChartView);
     flameChartView.updateCountersGraphToggle(false);
     renderWidgetInVbox(flameChartView, {width: 1500, height: 2000});
@@ -600,8 +609,7 @@ describe('TimelineFlameChartView', function() {
   });
 
   it('forwards main entry hover events', () => {
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
 
@@ -614,8 +622,7 @@ describe('TimelineFlameChartView', function() {
   });
 
   it('forwards time range overlay hover events', () => {
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
 
@@ -639,8 +646,7 @@ describe('TimelineFlameChartView', function() {
   });
 
   it('delegates main entry hit-testing', () => {
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
 
@@ -652,8 +658,7 @@ describe('TimelineFlameChartView', function() {
   });
 
   it('removes overlays by type', () => {
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
 
@@ -664,8 +669,7 @@ describe('TimelineFlameChartView', function() {
 
   it('renders through the injected view function on show', async () => {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     const input = await view.nextInput;
@@ -682,8 +686,7 @@ describe('TimelineFlameChartView', function() {
 
   it('updates showMemoryGraph in the view input when toggled', async () => {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     assert.isTrue((await view.nextInput).showMemoryGraph);
@@ -703,8 +706,7 @@ describe('TimelineFlameChartView', function() {
   it('updates delegate in the view input when changed', async () => {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
     const initialDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        initialDelegate, new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({delegate: initialDelegate, view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     assert.strictEqual((await view.nextInput).delegate, initialDelegate);
@@ -725,8 +727,7 @@ describe('TimelineFlameChartView', function() {
 
   it('propagates delegate updates to CountersGraph and TimelineDetailsPane', async () => {
     const initialDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        initialDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: initialDelegate});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await flameChartView.updateComplete;
@@ -746,6 +747,29 @@ describe('TimelineFlameChartView', function() {
     await flameChartView.updateComplete;
     assert.strictEqual(countersGraph.delegate, updatedDelegate);
     assert.strictEqual(detailsPane.delegate, updatedDelegate);
+  });
+
+  it('can be composed declaratively via UI.Widget.widget with injected CommentManager', async () => {
+    setTestUniverseForWidgets(universe);
+    const addListenerSpy = sinon.spy(universe.commentManager, 'addEventListener');
+    const container = new UI.Widget.Widget();
+    activeWidgets.push(container);
+    renderElementIntoDOM(container);
+    const delegate = new MockViewDelegate();
+
+    render(html`${UI.Widget.widget(Timeline.TimelineFlameChartView.TimelineFlameChartView, {delegate})}`,
+           container.contentElement);
+
+    const host = container.contentElement
+                     .querySelector<UI.Widget.WidgetElement<Timeline.TimelineFlameChartView.TimelineFlameChartView>>(
+                         'devtools-widget');
+    const flameChartView = host?.getWidget();
+    assert.instanceOf(flameChartView, Timeline.TimelineFlameChartView.TimelineFlameChartView);
+    assert.strictEqual(flameChartView.element, host);
+    assert.strictEqual(flameChartView.delegate, delegate);
+    await flameChartView.updateComplete;
+    assert.strictEqual(flameChartView.detailsView?.delegate, delegate);
+    sinon.assert.called(addListenerSpy);
   });
 
   function createDefaultViewInput(overrides: Partial<Timeline.TimelineFlameChartView.ViewInput> = {}):
@@ -869,8 +893,7 @@ describe('TimelineFlameChartView', function() {
   });
 
   it('mounts overlays added before the initial update completes', async () => {
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderWidgetInVbox(flameChartView, {width: 800, height: 600});
 
@@ -893,8 +916,7 @@ describe('TimelineFlameChartView', function() {
 
   it('renders flame chart search popover into the declarative tooltip element', async function() {
     const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderWidgetInVbox(flameChartView, {width: 800, height: 600});
     TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(parsedTrace.data.Meta.traceBounds);
@@ -1004,8 +1026,7 @@ describe('TimelineFlameChartView', function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView, {
       setNetworkSidebarSize,
     });
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     assert.isFalse((await view.nextInput).isNetworkExpanded);
@@ -1028,8 +1049,7 @@ describe('TimelineFlameChartView', function() {
 
   it('sizes the network sidebar with the updated resizer height when resizeToPreferredHeights is called twice synchronously',
      async () => {
-       const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-           new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+       const flameChartView = createFlameChartView();
        activeWidgets.push(flameChartView);
        renderElementIntoDOM(flameChartView);
        await flameChartView.updateComplete;
@@ -1066,8 +1086,7 @@ describe('TimelineFlameChartView', function() {
      });
 
   it('exposes detailsView synchronously before the initial update completes', () => {
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
 
@@ -1076,8 +1095,7 @@ describe('TimelineFlameChartView', function() {
 
   it('updates detailsModel and countersModel for traces without a default selected group', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1108,8 +1126,7 @@ describe('TimelineFlameChartView', function() {
   it('preserves details selection when selecting an event in the same frame as a track switch', async function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await flameChartView.updateComplete;
@@ -1142,8 +1159,7 @@ describe('TimelineFlameChartView', function() {
   it('preserves details selection when selecting an event in the same frame as setModel', async function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await flameChartView.updateComplete;
@@ -1163,8 +1179,7 @@ describe('TimelineFlameChartView', function() {
   it('clears network chart dimensions when switching to a trace without network events', async function() {
     const traceWithNetwork = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
     const traceWithoutNetwork = await TraceLoader.traceEngine(this, 'slow-interaction-keydown.json.gz');
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderWidgetInVbox(flameChartView, {width: 800, height: 600});
 
@@ -1185,8 +1200,7 @@ describe('TimelineFlameChartView', function() {
 
   it('clears network chart dimensions when resetting the model', async function() {
     const traceWithNetwork = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderWidgetInVbox(flameChartView, {width: 800, height: 600});
 
@@ -1206,8 +1220,7 @@ describe('TimelineFlameChartView', function() {
 
   it('updates showNetworkChart in the view input when the model changes', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     assert.isTrue((await view.nextInput).showNetworkChart);
@@ -1225,8 +1238,7 @@ describe('TimelineFlameChartView', function() {
 
   it('updates countersModel in the view input when the trace model changes', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     assert.deepEqual((await view.nextInput).countersModel, {parsedTrace: null, events: null});
@@ -1243,8 +1255,7 @@ describe('TimelineFlameChartView', function() {
 
   it('updates detailsModel in the view input when the trace model changes', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     assert.deepEqual((await view.nextInput).detailsModel, {
@@ -1273,8 +1284,7 @@ describe('TimelineFlameChartView', function() {
 
   it('cancels entry link annotation creation on Escape keydown', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1292,8 +1302,7 @@ describe('TimelineFlameChartView', function() {
 
   it('cancels entry link annotation creation on secondary pointerdown', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1312,8 +1321,7 @@ describe('TimelineFlameChartView', function() {
 
   it('focuses the view when entry link creation starts', async () => {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1325,8 +1333,7 @@ describe('TimelineFlameChartView', function() {
 
   it('selects and reveals the event on event reference click', async function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1346,8 +1353,7 @@ describe('TimelineFlameChartView', function() {
   it('routes openSelectionDetailsView through ViewOutput', async () => {
     const setDetailsSelection = sinon.stub().resolves();
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView, {setDetailsSelection});
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1361,8 +1367,7 @@ describe('TimelineFlameChartView', function() {
   it('routes selectDetailsViewTab through ViewOutput', async () => {
     const selectDetailsTab = sinon.stub();
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView, {selectDetailsTab});
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1375,8 +1380,7 @@ describe('TimelineFlameChartView', function() {
     const revealEventInTreeView = sinon.stub();
     const view =
         createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView, {revealEventInTreeView});
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1392,8 +1396,7 @@ describe('TimelineFlameChartView', function() {
     const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView, {
       setNetworkSidebarSize,
     });
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager(), view);
+    const flameChartView = createFlameChartView({view});
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     await view.nextInput;
@@ -1409,8 +1412,7 @@ describe('TimelineFlameChartView', function() {
 
   it('coalesces overlay updates when main and network flame charts redraw in the same turn', async () => {
     const mockViewDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     const updateSpy = sinon.spy(flameChartView.overlays(), 'update');
     const updateDimensionsSpy = sinon.spy(flameChartView.overlays(), 'updateChartDimensions');
@@ -1496,8 +1498,7 @@ describe('TimelineFlameChartView', function() {
     // of this delegate every time an event has matched on a search.
     const mockViewDelegate = new MockViewDelegate();
 
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
     flameChartView.setSearchableView(searchableView);
@@ -1538,8 +1539,7 @@ describe('TimelineFlameChartView', function() {
     // of this delegate every time an event has matched on a search.
     const mockViewDelegate = new MockViewDelegate();
 
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
     flameChartView.setSearchableView(searchableView);
@@ -1562,8 +1562,7 @@ describe('TimelineFlameChartView', function() {
         await TraceLoader.traceEngine(this, 'extension-tracks-and-marks.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
 
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
     flameChartView.setSearchableView(searchableView);
@@ -1590,8 +1589,7 @@ describe('TimelineFlameChartView', function() {
     const parsedTrace = await TraceLoader.traceEngine(this, 'load-simple.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
 
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     await flameChartView.updateComplete;
     flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
@@ -1634,8 +1632,7 @@ describe('TimelineFlameChartView', function() {
        const parsedTrace = await TraceLoader.traceEngine(this, 'load-simple.json.gz', {withModificationsManager: true});
        const mockViewDelegate = new MockViewDelegate();
 
-       const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-           mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+       const flameChartView = createFlameChartView({delegate: mockViewDelegate});
        renderElementIntoDOM(flameChartView);
        flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
 
@@ -1680,8 +1677,7 @@ describe('TimelineFlameChartView', function() {
        const parsedTrace = await TraceLoader.traceEngine(this, 'load-simple.json.gz', {withModificationsManager: true});
        const mockViewDelegate = new MockViewDelegate();
 
-       const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-           mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+       const flameChartView = createFlameChartView({delegate: mockViewDelegate});
        renderElementIntoDOM(flameChartView);
        flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
        Timeline.ModificationsManager.ModificationsManager.activeManager();
@@ -1737,8 +1733,7 @@ describe('TimelineFlameChartView', function() {
     const parsedTrace = await TraceLoader.traceEngine(this, 'crux.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
 
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     await flameChartView.updateComplete;
     flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
@@ -1772,8 +1767,7 @@ describe('TimelineFlameChartView', function() {
           await TraceLoader.traceEngine(this, 'recursive-blocking-js.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
 
-      flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      flameChartView = createFlameChartView({delegate: mockViewDelegate});
       activeWidgets.push(flameChartView);
       // If we run these tests with animations disabled, they hide some flakes
       // where the animations are not correctly cancelled when the component is
@@ -2255,8 +2249,7 @@ describe('TimelineFlameChartView', function() {
       const parsedTrace =
           await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView({delegate: mockViewDelegate});
       renderElementIntoDOM(flameChartView);
       flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
       // Find some task in the main thread that we can build an AI Call Tree from
@@ -2284,8 +2277,7 @@ describe('TimelineFlameChartView', function() {
           await TraceLoader.traceEngine(this, 'recursive-blocking-js.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
 
-      flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      flameChartView = createFlameChartView({delegate: mockViewDelegate});
       renderElementIntoDOM(flameChartView);
       flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
       Timeline.ModificationsManager.ModificationsManager.activeManager();
@@ -2372,8 +2364,7 @@ describe('TimelineFlameChartView', function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
     const mockViewDelegate = new MockViewDelegate();
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
     renderElementIntoDOM(flameChartView);
     const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
     flameChartView.setSearchableView(searchableView);
@@ -2402,8 +2393,7 @@ describe('TimelineFlameChartView', function() {
   it('creates a new time range annotation after labeling the previous one without keydown', async function() {
     const parsedTrace =
         await TraceLoader.traceEngine(this, 'recursive-blocking-js.json.gz', {withModificationsManager: true});
-    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-        new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+    const flameChartView = createFlameChartView();
     activeWidgets.push(flameChartView);
     renderElementIntoDOM(flameChartView);
     flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
@@ -2467,8 +2457,7 @@ describe('TimelineFlameChartView', function() {
     it('clears in-progress annotations when the model is cleared', async function() {
       const firstTrace =
           await TraceLoader.traceEngine(this, 'recursive-blocking-js.json.gz', {withModificationsManager: true});
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView();
       activeWidgets.push(flameChartView);
       renderElementIntoDOM(flameChartView);
       flameChartView.setModel({parsedTrace: firstTrace, eventToRelatedInsightsMap: new Map()});
@@ -2506,8 +2495,7 @@ describe('TimelineFlameChartView', function() {
     it('clears in-progress annotations when switching directly to a new trace', async function() {
       const firstTrace =
           await TraceLoader.traceEngine(this, 'recursive-blocking-js.json.gz', {withModificationsManager: true});
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView();
       activeWidgets.push(flameChartView);
       renderElementIntoDOM(flameChartView);
       flameChartView.setModel({parsedTrace: firstTrace, eventToRelatedInsightsMap: new Map()});
@@ -2543,8 +2531,7 @@ describe('TimelineFlameChartView', function() {
           await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
       const mockViewDelegate = new MockViewDelegate();
       const set3PCheckboxDisabledSpy = sinon.spy(mockViewDelegate, 'set3PCheckboxDisabled');
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          mockViewDelegate, new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView({delegate: mockViewDelegate});
       activeWidgets.push(flameChartView);
       renderElementIntoDOM(flameChartView);
       const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
@@ -2564,8 +2551,7 @@ describe('TimelineFlameChartView', function() {
     it('clears the search result popover when switching directly to a new trace', async function() {
       const firstTrace =
           await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView();
       activeWidgets.push(flameChartView);
       renderElementIntoDOM(flameChartView);
       const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
@@ -2592,8 +2578,7 @@ describe('TimelineFlameChartView', function() {
        async function() {
          const firstTrace =
              await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
-         const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-             new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+         const flameChartView = createFlameChartView();
          const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
          activeWidgets.push(flameChartView, searchableView);
          renderElementIntoDOM(searchableView);
@@ -2621,8 +2606,7 @@ describe('TimelineFlameChartView', function() {
     it('resets searchable view match state when the model is cleared', async function() {
       const parsedTrace =
           await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
-      const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
-          new MockViewDelegate(), new CommentManager.CommentManager.CommentManager());
+      const flameChartView = createFlameChartView();
       const searchableView = new UI.SearchableView.SearchableView(flameChartView, null);
       activeWidgets.push(flameChartView, searchableView);
       renderElementIntoDOM(searchableView);

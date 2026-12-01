@@ -827,7 +827,8 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
     this.statusPaneContainer = this.timelinePane.element.createChild('div', 'status-pane-container fill');
 
-    this.flameChart = new TimelineFlameChartView(this, commentManager);
+    this.flameChart = new TimelineFlameChartView(undefined, [commentManager]);
+    this.flameChart.delegate = this;
     this.element.addEventListener(
         'toggle-popover', event => this.flameChart.togglePopover((event as CustomEvent).detail));
 

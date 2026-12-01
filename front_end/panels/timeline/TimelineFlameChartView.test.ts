@@ -700,6 +700,54 @@ describe('TimelineFlameChartView', function() {
     sinon.assert.callCount(view, callCount);
   });
 
+  it('updates delegate in the view input when changed', async () => {
+    const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
+    const initialDelegate = new MockViewDelegate();
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        initialDelegate, new CommentManager.CommentManager.CommentManager(), view);
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    assert.strictEqual((await view.nextInput).delegate, initialDelegate);
+
+    const updatedDelegate = new MockViewDelegate();
+    flameChartView.delegate = updatedDelegate;
+    assert.strictEqual(flameChartView.delegate, updatedDelegate);
+    assert.strictEqual((await view.nextInput).delegate, updatedDelegate);
+
+    const callCount = view.callCount;
+    flameChartView.delegate = updatedDelegate;
+    await flameChartView.updateComplete;
+    sinon.assert.callCount(view, callCount);
+
+    flameChartView.delegate = undefined;
+    assert.isUndefined((await view.nextInput).delegate);
+  });
+
+  it('propagates delegate updates to CountersGraph and TimelineDetailsPane', async () => {
+    const initialDelegate = new MockViewDelegate();
+    const flameChartView = new Timeline.TimelineFlameChartView.TimelineFlameChartView(
+        initialDelegate, new CommentManager.CommentManager.CommentManager());
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    await flameChartView.updateComplete;
+
+    const countersGraph = flameChartView.contentElement
+                              .querySelector<UI.Widget.WidgetElement<Timeline.CountersGraph.CountersGraph>>(
+                                  'devtools-split-view[name="timeline-counters-split-view-state"] > devtools-widget')
+                              ?.getWidget();
+    const detailsPane = flameChartView.detailsView;
+    assert.exists(countersGraph);
+    assert.exists(detailsPane);
+    assert.strictEqual(countersGraph.delegate, initialDelegate);
+    assert.strictEqual(detailsPane.delegate, initialDelegate);
+
+    const updatedDelegate = new MockViewDelegate();
+    flameChartView.delegate = updatedDelegate;
+    await flameChartView.updateComplete;
+    assert.strictEqual(countersGraph.delegate, updatedDelegate);
+    assert.strictEqual(detailsPane.delegate, updatedDelegate);
+  });
+
   function createDefaultViewInput(overrides: Partial<Timeline.TimelineFlameChartView.ViewInput> = {}):
       Timeline.TimelineFlameChartView.ViewInput {
     return {

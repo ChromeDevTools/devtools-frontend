@@ -97,7 +97,6 @@ const {widget, widgetRef} = UI.Widget;
 export interface ViewInput {
   mainFlameChart: PerfUI.FlameChart.FlameChart;
   networkFlameChart: PerfUI.FlameChart.FlameChart;
-  delegate: TimelineModeViewDelegate;
   countersModel: CountersModel;
   detailsModel: TimelineDetailsModel;
   showMemoryGraph: boolean;
@@ -110,6 +109,7 @@ export interface ViewInput {
   onEventReferenceClick: (event: Trace.Types.Events.Event) => void;
   onTreeRowHovered: (data: TreeRowEvent) => void;
   onTreeRowClicked: (data: TreeRowEvent) => void;
+  delegate?: TimelineModeViewDelegate;
 }
 export interface ViewOutput {
   setDetailsSelection?: (selection: TimelineSelection|null) => Promise<void>;
@@ -220,7 +220,7 @@ const TimelineFlameChartViewBase: Common.ObjectWrapper.EventMixin<EventTypes, ty
 
 export class TimelineFlameChartView extends TimelineFlameChartViewBase implements PerfUI.FlameChart.FlameChartDelegate,
                                                                                   UI.SearchableView.Searchable {
-  readonly #delegate: TimelineModeViewDelegate;
+  #delegate?: TimelineModeViewDelegate;
   /**
    * Tracks the indexes of matched entries when the user searches the panel.
    * Defaults to undefined which indicates the user has not searched.
@@ -579,6 +579,17 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.requestUpdate();
   }
 
+  get delegate(): TimelineModeViewDelegate|undefined {
+    return this.#delegate;
+  }
+
+  set delegate(delegate: TimelineModeViewDelegate|undefined) {
+    if (this.#delegate !== delegate) {
+      this.#delegate = delegate;
+      this.requestUpdate();
+    }
+  }
+
   #attachListeners(): void {
     if (this.#listenersAttached) {
       return;
@@ -661,7 +672,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     const dimmer = this.#flameChartDimmers.find(dimmer => dimmer.active);
 
     // This checkbox should only be enabled if its dimmer is being used.
-    this.#delegate.set3PCheckboxDisabled(Boolean(dimmer && dimmer !== this.#thirdPartyCheckboxDimmer));
+    this.#delegate?.set3PCheckboxDisabled(Boolean(dimmer && dimmer !== this.#thirdPartyCheckboxDimmer));
 
     if (!dimmer) {
       this.mainFlameChart.disableDimming();
@@ -1266,7 +1277,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
    * TODO(crbug.com/346312365): update the type definitions in ChartViewport.ts
    */
   updateRangeSelection(startTime: number, endTime: number): void {
-    this.#delegate.select(
+    this.#delegate?.select(
         selectionFromRangeMilliSeconds(Trace.Types.Timing.Milli(startTime), Trace.Types.Timing.Milli(endTime)));
 
     // We need to check if the user is updating the range because they are
@@ -1361,7 +1372,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       dimmer.mainChartIndices = [];
       dimmer.networkChartIndices = [];
     }
-    this.#delegate.set3PCheckboxDisabled(false);
+    this.#delegate?.set3PCheckboxDisabled(false);
     // Clear stale result indices and cancel pending searches, but keep `#searchRegex`
     // so `rebuildDataForTrace()` re-applies an open search bar query to the new trace.
     this.#debouncedUpdateSearchResults.cancel();
@@ -1526,7 +1537,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
         // This is the first time this group has been created, so register its loggable.
         this.#loggableForGroupByLogContext.set(group.jslogContext, loggable);
         VisualLogging.registerLoggable(loggable, `${VisualLogging.section().context(`timeline.${group.jslogContext}`)}`,
-                                       this.#delegate.element, new DOMRect(0, 0, 200, 100));
+                                       this.#delegate?.element ?? null, new DOMRect(0, 0, 200, 100));
       }
     }
   }
@@ -1962,7 +1973,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       }
     }
 
-    this.#delegate.select(dataProvider.createSelection(entryIndex));
+    this.#delegate?.select(dataProvider.createSelection(entryIndex));
 
     // If the selected entry has a label, bring it forward.
     const traceEventForSelection = dataProvider.eventByIndex(entryIndex);
@@ -2074,12 +2085,12 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
 
     switch (matchedResult.provider) {
       case 'main': {
-        this.#delegate.select(this.mainDataProvider.createSelection(matchedResult.index));
+        this.#delegate?.select(this.mainDataProvider.createSelection(matchedResult.index));
         this.mainFlameChart.showPopoverForSearchResult(matchedResult.index);
         break;
       }
       case 'network': {
-        this.#delegate.select(this.#networkDataProvider.createSelection(matchedResult.index));
+        this.#delegate?.select(this.#networkDataProvider.createSelection(matchedResult.index));
         this.networkFlameChart.showPopoverForSearchResult(matchedResult.index);
         break;
       }
@@ -2164,7 +2175,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
 
   onSearchCanceled(): void {
     if (typeof this.#selectedSearchResult !== 'undefined') {
-      this.#delegate.select(null);
+      this.#delegate?.select(null);
     }
     this.#searchResults = undefined;
     this.#selectedSearchResult = undefined;

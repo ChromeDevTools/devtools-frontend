@@ -53,6 +53,14 @@ export class ButtonDialog extends HTMLElement {
     return Boolean(this.#dialog?.hasAttribute('open'));
   }
 
+  get disabled(): boolean {
+    return Boolean(this.#showButton?.disabled);
+  }
+
+  override click(): void {
+    this.#showButton?.click();
+  }
+
   set data(data: ButtonDialogData) {
     this.#data = data;
     void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);

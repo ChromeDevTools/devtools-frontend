@@ -670,7 +670,8 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   private cpuProfiler!: SDK.CPUProfilerModel.CPUProfilerModel|null;
   private clearButton!: UI.Toolbar.ToolbarButton;
   private loadButton!: UI.Toolbar.ToolbarButton;
-  private saveButton!: UI.Toolbar.ToolbarButton|UI.Toolbar.ToolbarMenuButton|UI.Toolbar.ToolbarItem;
+  private saveButton!: UI.Toolbar.ToolbarItem;
+  #exportTraceOptions!: TimelineComponents.ExportTraceOptions.ExportTraceOptions;
   private homeButton?: UI.Toolbar.ToolbarButton;
   private askAiButton?: UI.Toolbar.ToolbarButton;
   private statusDialog: StatusDialog|null = null;
@@ -1464,12 +1465,10 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       this.selectFileToLoad();
     });
 
-    const exportTraceOptions = new TimelineComponents.ExportTraceOptions.ExportTraceOptions();
-    exportTraceOptions.data = {
-      onExport: this.saveToFile.bind(this),
-      buttonEnabled: this.state === State.IDLE && this.#hasActiveTrace(),
-    };
-    this.saveButton = new UI.Toolbar.ToolbarItem(exportTraceOptions);
+    this.#exportTraceOptions = new TimelineComponents.ExportTraceOptions.ExportTraceOptions();
+    this.#exportTraceOptions.onExport = this.saveToFile.bind(this);
+    this.#exportTraceOptions.buttonEnabled = this.state === State.IDLE && this.#hasActiveTrace();
+    this.saveButton = new UI.Toolbar.ToolbarItem(this.#exportTraceOptions);
 
     this.panelToolbar.appendSeparator();
     this.panelToolbar.appendToolbarItem(this.loadButton);
@@ -1906,9 +1905,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   async handleSaveToFileAction(): Promise<void> {
-    const exportTraceOptionsElement =
-        this.saveButton.element as TimelineComponents.ExportTraceOptions.ExportTraceOptions;
-    const state = exportTraceOptionsElement.state;
+    const state = this.#exportTraceOptions.state;
     await this.saveToFile({
       includeResourceContent: state.includeResourceContent,
       includeSourceMaps: state.includeSourceMaps,
@@ -2359,12 +2356,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       this.#addSidebarIconToToolbar();
     }
 
-    const exportTraceOptionsElement =
-        this.saveButton.element as TimelineComponents.ExportTraceOptions.ExportTraceOptions;
-    exportTraceOptionsElement.data = {
-      onExport: this.saveToFile.bind(this),
-      buttonEnabled: this.state === State.IDLE && this.#hasActiveTrace(),
-    };
+    this.#exportTraceOptions.buttonEnabled = this.state === State.IDLE && this.#hasActiveTrace();
 
     this.#historyManager.setEnabled(this.state === State.IDLE);
     this.clearButton.setEnabled(this.state === State.IDLE);
@@ -2492,9 +2484,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
     const exclusiveFilter = this.#exclusiveFilterPerTrace.get(traceIndex) ?? null;
     this.#applyActiveFilters(parsedTrace.data.Meta.traceIsGeneric, exclusiveFilter);
-    (this.saveButton.element as TimelineComponents.ExportTraceOptions.ExportTraceOptions).updateContentVisibility({
-      annotationsExist: Boolean(currentManager && currentManager.getAnnotations().length > 0),
-    });
+    this.#exportTraceOptions.annotationsExist = Boolean(currentManager && currentManager.getAnnotations().length > 0);
 
     // Add ModificationsManager listeners for annotations change to update the
     // Annotation Overlays.
@@ -2633,9 +2623,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     const annotations = currentManager?.getAnnotations() ?? [];
     const annotationEntryToColorMap = this.buildColorsAnnotationsMap(annotations);
     this.#sideBar.setAnnotations(annotations, annotationEntryToColorMap);
-    (this.saveButton.element as TimelineComponents.ExportTraceOptions.ExportTraceOptions).updateContentVisibility({
-      annotationsExist: Boolean(currentManager && currentManager.getAnnotations().length > 0),
-    });
+    this.#exportTraceOptions.annotationsExist = Boolean(currentManager && currentManager.getAnnotations().length > 0);
   }
 
   /**

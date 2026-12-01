@@ -70,27 +70,19 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/timeline/components/ExportTraceOptions.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
-export interface ExportTraceOptionsData {
-  onExport: (config: {
-    includeResourceContent: boolean,
-    includeSourceMaps: boolean,
-    addModifications: boolean,
-    shouldCompress: boolean,
-  }) => Promise<void>;
-  buttonEnabled: boolean;
+export interface ExportTraceConfig {
+  includeResourceContent: boolean;
+  includeSourceMaps: boolean;
+  addModifications: boolean;
+  shouldCompress: boolean;
 }
 
-export type ExportTraceDialogState = Dialogs.Dialog.DialogState;
-
 export interface ExportTraceOptionsState {
-  dialogState: ExportTraceDialogState;
+  dialogState: Dialogs.Dialog.DialogState;
   includeAnnotations: boolean;
   includeResourceContent: boolean;
   includeSourceMaps: boolean;
   shouldCompress: boolean;
-  displayAnnotationsCheckbox?: boolean;
-  displayResourceContentCheckbox?: boolean;
-  displaySourceMapsCheckbox?: boolean;
 }
 
 type CheckboxId = 'annotations'|'resource-content'|'script-source-maps'|'compress-with-gzip';
@@ -98,72 +90,85 @@ const checkboxesWithInfoDialog = new Set<CheckboxId>(['resource-content', 'scrip
 
 export class ExportTraceOptions extends HTMLElement {
   readonly #shadow = this.attachShadow({mode: 'open'});
-  #data: ExportTraceOptionsData|null = null;
+  onExport?: (config: ExportTraceConfig) => Promise<void>;
+  #buttonEnabled = false;
+  #annotationsExist = false;
 
   static readonly #includeAnnotationsSettingString: string = 'export-performance-trace-include-annotations';
   static readonly #includeResourceContentSettingString: string = 'export-performance-trace-include-resources';
   static readonly #includeSourceMapsSettingString: string = 'export-performance-trace-include-sourcemaps';
   static readonly #shouldCompressSettingString: string = 'export-performance-trace-should-compress';
 
-  #includeAnnotationsSetting: Common.Settings.Setting<boolean> = Common.Settings.Settings.instance().createSetting(
-      ExportTraceOptions.#includeAnnotationsSettingString, true, Common.Settings.SettingStorageType.SESSION);
-  #includeResourceContentSetting: Common.Settings.Setting<boolean> = Common.Settings.Settings.instance().createSetting(
-      ExportTraceOptions.#includeResourceContentSettingString, false, Common.Settings.SettingStorageType.SESSION);
-  #includeSourceMapsSetting: Common.Settings.Setting<boolean> = Common.Settings.Settings.instance().createSetting(
-      ExportTraceOptions.#includeSourceMapsSettingString, false, Common.Settings.SettingStorageType.SESSION);
-  #shouldCompressSetting: Common.Settings.Setting<boolean> = Common.Settings.Settings.instance().createSetting(
+  readonly #includeAnnotationsSetting: Common.Settings.Setting<boolean> =
+      Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeAnnotationsSettingString, true,
+                                                        Common.Settings.SettingStorageType.SESSION);
+  readonly #includeResourceContentSetting: Common.Settings.Setting<boolean> =
+      Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeResourceContentSettingString, false,
+                                                        Common.Settings.SettingStorageType.SESSION);
+  readonly #includeSourceMapsSetting: Common.Settings.Setting<boolean> =
+      Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeSourceMapsSettingString, false,
+                                                        Common.Settings.SettingStorageType.SESSION);
+  readonly #shouldCompressSetting: Common.Settings.Setting<boolean> = Common.Settings.Settings.instance().createSetting(
       ExportTraceOptions.#shouldCompressSettingString, true, Common.Settings.SettingStorageType.SYNCED);
 
-  #state: ExportTraceOptionsState = {
-    dialogState: Dialogs.Dialog.DialogState.COLLAPSED,
-    includeAnnotations: this.#includeAnnotationsSetting.get(),
-    includeResourceContent: this.#includeResourceContentSetting.get(),
-    includeSourceMaps: this.#includeSourceMapsSetting.get(),
-    shouldCompress: this.#shouldCompressSetting.get(),
-  };
+  #dialogState: Dialogs.Dialog.DialogState = Dialogs.Dialog.DialogState.COLLAPSED;
+  #includeAnnotations = this.#includeAnnotationsSetting.get();
+  #includeResourceContent = this.#includeResourceContentSetting.get();
+  #includeSourceMaps = this.#includeSourceMapsSetting.get();
+  #shouldCompress = this.#shouldCompressSetting.get();
 
   #includeAnnotationsCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.includeAnnotations), /* checked*/ this.#state.includeAnnotations,
+      /* title*/ i18nString(UIStrings.includeAnnotations), /* checked*/ this.#includeAnnotations,
       /* subtitle*/ undefined,
       /* jslogContext*/ 'timeline.export-trace-options.annotations-checkbox');
   #includeResourceContentCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.includeResourceContent), /* checked*/ this.#state.includeResourceContent,
+      /* title*/ i18nString(UIStrings.includeResourceContent), /* checked*/ this.#includeResourceContent,
       /* subtitle*/ undefined,
       /* jslogContext*/ 'timeline.export-trace-options.resource-content-checkbox');
   #includeSourceMapsCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.includeSourcemap), /* checked*/ this.#state.includeSourceMaps,
+      /* title*/ i18nString(UIStrings.includeSourcemap), /* checked*/ this.#includeSourceMaps,
       /* subtitle*/ undefined,
       /* jslogContext*/ 'timeline.export-trace-options.source-maps-checkbox');
   #shouldCompressCheckbox = UI.UIUtils.CheckboxLabel.create(
-      /* title*/ i18nString(UIStrings.shouldCompress), /* checked*/ this.#state.shouldCompress,
+      /* title*/ i18nString(UIStrings.shouldCompress), /* checked*/ this.#shouldCompress,
       /* subtitle*/ undefined,
       /* jslogContext*/ 'timeline.export-trace-options.should-compress-checkbox');
 
-  set data(data: ExportTraceOptionsData) {
-    this.#data = data;
+  connectedCallback(): void {
     this.#scheduleRender();
   }
 
-  set state(state: ExportTraceOptionsState) {
-    this.#state = state;
-    this.#includeAnnotationsSetting.set(state.includeAnnotations);
-    this.#includeResourceContentSetting.set(state.includeResourceContent);
-    this.#includeSourceMapsSetting.set(state.includeSourceMaps);
-    this.#shouldCompressSetting.set(state.shouldCompress);
+  get buttonEnabled(): boolean {
+    return this.#buttonEnabled;
+  }
 
+  set buttonEnabled(buttonEnabled: boolean) {
+    if (this.#buttonEnabled === buttonEnabled) {
+      return;
+    }
+    this.#buttonEnabled = buttonEnabled;
+    this.#scheduleRender();
+  }
+
+  get annotationsExist(): boolean {
+    return this.#annotationsExist;
+  }
+
+  set annotationsExist(annotationsExist: boolean) {
+    if (this.#annotationsExist === annotationsExist) {
+      return;
+    }
+    this.#annotationsExist = annotationsExist;
     this.#scheduleRender();
   }
 
   get state(): Readonly<ExportTraceOptionsState> {
-    return this.#state;
-  }
-
-  updateContentVisibility(options: {annotationsExist: boolean}): void {
-    this.state = {
-      ...this.#state,
-      displayAnnotationsCheckbox: options.annotationsExist,
-      displayResourceContentCheckbox: true,
-      displaySourceMapsCheckbox: true,
+    return {
+      dialogState: this.#dialogState,
+      includeAnnotations: this.#includeAnnotations,
+      includeResourceContent: this.#includeResourceContent,
+      includeSourceMaps: this.#includeSourceMaps,
+      shouldCompress: this.#shouldCompress,
     };
   }
 
@@ -172,34 +177,39 @@ export class ExportTraceOptions extends HTMLElement {
   }
 
   #checkboxOptionChanged(checkboxWithLabel: UI.UIUtils.CheckboxLabel, checked: boolean): void {
-    const newState = Object.assign({}, this.#state, {dialogState: Dialogs.Dialog.DialogState.EXPANDED});
+    this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
 
     switch (checkboxWithLabel) {
       case this.#includeAnnotationsCheckbox: {
-        newState.includeAnnotations = checked;
+        this.#includeAnnotations = checked;
+        this.#includeAnnotationsSetting.set(checked);
         break;
       }
       case this.#includeResourceContentCheckbox: {
-        newState.includeResourceContent = checked;
+        this.#includeResourceContent = checked;
+        this.#includeResourceContentSetting.set(checked);
 
-        // if the `Include Script` is checked off, cascade the change to `Include Script Source`
-        if (!newState.includeResourceContent) {
-          newState.includeSourceMaps = false;
+        // If `Include resource content` is checked off, cascade the change to `Include script source maps`.
+        if (!checked) {
+          this.#includeSourceMaps = false;
+          this.#includeSourceMapsSetting.set(false);
         }
 
         break;
       }
       case this.#includeSourceMapsCheckbox: {
-        newState.includeSourceMaps = checked;
+        this.#includeSourceMaps = checked;
+        this.#includeSourceMapsSetting.set(checked);
         break;
       }
       case this.#shouldCompressCheckbox: {
-        newState.shouldCompress = checked;
+        this.#shouldCompress = checked;
+        this.#shouldCompressSetting.set(checked);
         break;
       }
     }
 
-    this.state = newState;
+    this.#scheduleRender();
   }
 
   #accessibleLabelForInfoCheckbox(checkboxId: CheckboxId): string {
@@ -223,7 +233,7 @@ export class ExportTraceOptions extends HTMLElement {
         'change', this.#checkboxOptionChanged.bind(this, checkboxWithLabel, !checked), false);
 
     // Disable the includeSourceMapsSetting when the includeScriptContentSetting is also disabled.
-    this.#includeSourceMapsCheckbox.disabled = !this.#state.includeResourceContent;
+    this.#includeSourceMapsCheckbox.disabled = !this.#includeResourceContent;
 
     // clang-format off
       return html`
@@ -278,25 +288,25 @@ export class ExportTraceOptions extends HTMLElement {
           jslogContext: 'timeline.export-trace-options',
           variant: Buttons.Button.Variant.TOOLBAR,
           iconName: 'download',
-          disabled: !this.#data?.buttonEnabled,
+          disabled: !this.#buttonEnabled,
           iconTitle: i18nString(UIStrings.showExportTraceOptionsDialogTitle),
           horizontalAlignment: Dialogs.Dialog.DialogHorizontalAlignment.AUTO,
           closeButton: false,
           dialogTitle: i18nString(UIStrings.exportTraceOptionsDialogTitle),
-          state: this.#state.dialogState,
+          state: this.#dialogState,
           closeOnESC: true,
         } as Dialogs.ButtonDialog.ButtonDialogData}>
         <div class='export-trace-options-content'>
 
-          ${this.#state.displayAnnotationsCheckbox ? this.#renderCheckbox('annotations', this.#includeAnnotationsCheckbox,
+          ${this.#annotationsExist ? this.#renderCheckbox('annotations', this.#includeAnnotationsCheckbox,
             i18nString(UIStrings.includeAnnotations),
-            this.#state.includeAnnotations): ''}
-          ${this.#state.displayResourceContentCheckbox ? this.#renderCheckbox('resource-content', this.#includeResourceContentCheckbox,
-            i18nString(UIStrings.includeResourceContent), this.#state.includeResourceContent): ''}
-          ${this.#state.displayResourceContentCheckbox && this.#state.displaySourceMapsCheckbox ? this.#renderCheckbox(
+            this.#includeAnnotations) : Lit.nothing}
+          ${this.#renderCheckbox('resource-content', this.#includeResourceContentCheckbox,
+            i18nString(UIStrings.includeResourceContent), this.#includeResourceContent)}
+          ${this.#renderCheckbox(
             'script-source-maps',
-            this.#includeSourceMapsCheckbox, i18nString(UIStrings.includeSourcemap), this.#state.includeSourceMaps): ''}
-          ${this.#renderCheckbox('compress-with-gzip', this.#shouldCompressCheckbox, i18nString(UIStrings.shouldCompress), this.#state.shouldCompress)}
+            this.#includeSourceMapsCheckbox, i18nString(UIStrings.includeSourcemap), this.#includeSourceMaps)}
+          ${this.#renderCheckbox('compress-with-gzip', this.#shouldCompressCheckbox, i18nString(UIStrings.shouldCompress), this.#shouldCompress)}
           <div class='export-trace-options-row export-trace-options-row-last'>
             <div class="export-trace-explanation">
               <devtools-link
@@ -316,8 +326,8 @@ export class ExportTraceOptions extends HTMLElement {
                   } as Buttons.Button.ButtonData}
                 >${i18nString(UIStrings.saveButtonTitle)}</devtools-button>
                 </div>
-          ${this.#state.displayResourceContentCheckbox ? this.#renderInfoTooltip('resource-content') : Lit.nothing}
-          ${this.#state.displayResourceContentCheckbox && this.#state.displaySourceMapsCheckbox ? this.#renderInfoTooltip('script-source-maps') : Lit.nothing}
+          ${this.#renderInfoTooltip('resource-content')}
+          ${this.#renderInfoTooltip('script-source-maps')}
         </div>
       </devtools-button-dialog>
     `;
@@ -325,28 +335,31 @@ export class ExportTraceOptions extends HTMLElement {
     Lit.render(output, this.#shadow, {host: this});
   }
 
-  async #onButtonDialogClick(): Promise<void> {
-    this.state = Object.assign({}, this.#state, {dialogState: Dialogs.Dialog.DialogState.EXPANDED});
+  #onButtonDialogClick(): void {
+    if (this.#dialogState === Dialogs.Dialog.DialogState.EXPANDED) {
+      return;
+    }
+    this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
+    this.#scheduleRender();
   }
 
-  async #onExportCallback(): Promise<void> {
+  #onExportClick(): void {
+    void this.#exportAndCollapse();
+  }
+
+  async #exportAndCollapse(): Promise<void> {
     // Calls passed onExport function with current settings.
-    await this.#data?.onExport({
-      includeResourceContent: this.#state.includeResourceContent,
-      includeSourceMaps: this.#state.includeSourceMaps,
+    await this.onExport?.({
+      includeResourceContent: this.#includeResourceContent,
+      includeSourceMaps: this.#includeSourceMaps,
       // Note: this also includes track configuration ...
-      addModifications: this.#state.includeAnnotations,
-      shouldCompress: this.#state.shouldCompress,
+      addModifications: this.#includeAnnotations,
+      shouldCompress: this.#shouldCompress,
     });
 
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceExported);
-  }
-
-  async #onExportClick(): Promise<void> {
-    // Handles save button click that lived inside the dialog.
-    // Exports trace and collapses dialog.
-    await this.#onExportCallback();
-    this.state = Object.assign({}, this.#state, {dialogState: Dialogs.Dialog.DialogState.COLLAPSED});
+    this.#dialogState = Dialogs.Dialog.DialogState.COLLAPSED;
+    this.#scheduleRender();
   }
 }
 

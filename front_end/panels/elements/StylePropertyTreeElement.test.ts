@@ -4866,10 +4866,13 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       return treeElement;
     }
 
-    async function waitFor(predicate: () => boolean): Promise<void> {
-      while (!predicate()) {
-        await new Promise(resolve => setTimeout(resolve, 0));
-      }
+    // Resolves once the next call to the given StylePropertyTreeElement method has completed. Call it before the action
+    // that triggers the method. Key-driven commits go through `editingCommitted`, which also moves the editor on.
+    async function nextCallCompleted(method: 'applyStyleText'|'editingCommitted'|'toggleDisabled'): Promise<void> {
+      const prototype = Elements.StylePropertyTreeElement.StylePropertyTreeElement.prototype as unknown as
+          Record<typeof method, () => Promise<void>>;
+      const {result} = await spyCall(prototype, method);
+      await result;
     }
 
     function isEditingName(treeElement: Elements.StylePropertyTreeElement.StylePropertyTreeElement): boolean {
@@ -4923,9 +4926,10 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
       color.startEditingName();
       setTextWithCaretAtEnd(color.nameElement, 'background-color');
+      const committed = nextCallCompleted('editingCommitted');
       typeCharacter(color.nameElement, ':');
 
-      await waitFor(() => isEditingValue(treeElementAt(section, 0)));
+      await committed;
       sinon.assert.calledOnce(setStyleTextsStub);
       assert.deepEqual(declarations(), ['background-color: red', 'margin: 1px']);
       assert.isFalse(isEditingName(treeElementAt(section, 0)));
@@ -4946,9 +4950,10 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
       const applySpy = sinon.spy(color, 'applyStyleText');
       setTextWithCaretAtEnd(color.valueElement, 'blue');
+      const committed = nextCallCompleted('editingCommitted');
       typeCharacter(color.valueElement, ';');
 
-      await waitFor(() => isEditingName(treeElementAt(section, 1)));
+      await committed;
       sinon.assert.calledWith(applySpy, 'color: blue', true);
       sinon.assert.calledOnce(setStyleTextsStub);
       assert.deepEqual(declarations(), ['color: blue', 'margin: 1px']);
@@ -5010,16 +5015,18 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       color.valueElement.textContent = 'rgb(/*';
       await color.kickFreeFlowStyleEditForTest();
       selectAllText(color.valueElement, 'green');
+      const committed = nextCallCompleted('editingCommitted');
       pressKey(color.valueElement, {key: 'Enter'});
 
-      await waitFor(() => section.propertiesTreeOutline.rootElement().childCount() === 2);
+      await committed;
       const blank = treeElementAt(section, 1);
       assert.strictEqual(blank.property.name, '');
       assert.isTrue(isEditingName(blank));
       assert.deepEqual(declarations(), ['color: green']);
 
+      const blankCommitted = nextCallCompleted('editingCommitted');
       pressKey(blank.nameElement, {key: 'Enter'});
-      await waitFor(() => isEditingName(treeElementAt(section, 0)));
+      await blankCommitted;
       assert.strictEqual(section.propertiesTreeOutline.rootElement().childCount(), 1);
       assert.strictEqual(treeElementAt(section, 0).name, 'color');
       assert.deepEqual(declarations(), ['color: green']);
@@ -5038,16 +5045,19 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
       // ArrowUp increments the value of the new property and previews it.
       selectAllText(first.valueElement, '1px');
+      const applied = nextCallCompleted('applyStyleText');
       pressKey(first.valueElement, {key: 'ArrowUp'});
-      await waitFor(() => setStyleTextsStub.callCount === 1);
+      await applied;
       assert.strictEqual(first.valueElement?.textContent, '2px');
       assert.deepEqual(declarations(), ['margin-left: 2px', 'font-size: 12px']);
+      const appliedAgain = nextCallCompleted('applyStyleText');
       pressKey(first.valueElement, {key: 'ArrowUp'});
-      await waitFor(() => setStyleTextsStub.callCount === 2);
+      await appliedAgain;
       assert.deepEqual(declarations(), ['margin-left: 3px', 'font-size: 12px']);
 
+      const committed = nextCallCompleted('editingCommitted');
       pressKey(first.valueElement, {key: 'Enter'});
-      await waitFor(() => isEditingName(treeElementAt(section, 1)));
+      await committed;
       assert.deepEqual(declarations(), ['margin-left: 3px', 'font-size: 12px']);
       pressKey(treeElementAt(section, 1).nameElement, {key: 'Escape'});
 
@@ -5057,8 +5067,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       middle.nameElement.textContent = 'color';
       pressKey(middle.nameElement, {key: 'Enter'});
       selectAllText(middle.valueElement, 'green');
+      const middleCommitted = nextCallCompleted('editingCommitted');
       pressKey(middle.valueElement, {key: 'Enter'});
-      await waitFor(() => isEditingName(treeElementAt(section, 2)));
+      await middleCommitted;
       assert.deepEqual(declarations(), ['margin-left: 3px', 'color: green', 'font-size: 12px']);
       assert.deepEqual(section.propertiesTreeOutline.rootElement().children().map(
                            child => (child as Elements.StylePropertyTreeElement.StylePropertyTreeElement).name),
@@ -5081,8 +5092,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       assert.instanceOf(checkbox, HTMLInputElement);
       assert.isTrue(checkbox.checked);
 
+      const toggled = nextCallCompleted('toggleDisabled');
       checkbox.click();
-      await waitFor(() => treeElementAt(section, 0).listItemElement.classList.contains('disabled'));
+      await toggled;
 
       assert.deepEqual(declarations(), ['/* font-weight: bold; */']);
       assert.isTrue(treeElementAt(section, 0).property.disabled);
@@ -5108,8 +5120,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       added.nameElement.textContent = 'color';
       pressKey(added.nameElement, {key: 'Enter'});
       selectAllText(added.valueElement, 'blue');
+      const committed = nextCallCompleted('editingCommitted');
       pressKey(added.valueElement, {key: 'Enter'});
-      await waitFor(() => section.propertiesTreeOutline.rootElement().childCount() === 2);
+      await committed;
       assert.deepEqual(declarations(), ['color: blue']);
       pressKey(treeElementAt(section, 1).nameElement, {key: 'Escape'});
       assert.strictEqual(section.propertiesTreeOutline.rootElement().childCount(), 1);
@@ -5122,8 +5135,10 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       await color.kickFreeFlowStyleEditForTest();
       assert.deepEqual(declarations(), ['color: red']);
 
+      const applied = nextCallCompleted('applyStyleText');
       pressKey(color.valueElement, {key: 'Escape'});
-      await waitFor(() => declarations()[0] === 'color: blue');
+      await applied;
+      assert.deepEqual(declarations(), ['color: blue']);
 
       sinon.assert.calledOnce(markUndoableStateStub);
       await SDK.DOMModel.DOMModelUndoStack.instance().undo();
@@ -5144,17 +5159,20 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         pressKey(first.nameElement, {key: 'Enter'});
 
         selectAllText(first.valueElement, '1px');
+        const applied = nextCallCompleted('applyStyleText');
         pressKey(first.valueElement, {key: 'ArrowUp'});
-        await waitFor(() => setStyleTextsStub.callCount === 1);
+        await applied;
+        const appliedAgain = nextCallCompleted('applyStyleText');
         pressKey(first.valueElement, {key: 'ArrowUp'});
-        await waitFor(() => setStyleTextsStub.callCount === 2);
+        await appliedAgain;
 
         // Live previews should not be recorded in ChangeTracker.
         sinon.assert.notCalled(changeTracker.trackChange);
 
         // Commit the edit.
+        const committed = nextCallCompleted('editingCommitted');
         pressKey(first.valueElement, {key: 'Enter'});
-        await waitFor(() => isEditingName(treeElementAt(section, 1)));
+        await committed;
 
         sinon.assert.calledOnceWithExactly(
             changeTracker.trackChange,
@@ -5174,9 +5192,10 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         sinon.assert.notCalled(changeTracker.trackChange);
 
         selectAllText(color.valueElement, 'blue');
+        const committed = nextCallCompleted('editingCommitted');
         pressKey(color.valueElement, {key: 'Enter'});
         // Pressing enter will commit the edit and create a new blank property.
-        await waitFor(() => section.propertiesTreeOutline.rootElement().childCount() === 2);
+        await committed;
 
         sinon.assert.calledOnceWithExactly(
             changeTracker.trackChange,
@@ -5191,9 +5210,10 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
         color.startEditingName();
         setTextWithCaretAtEnd(color.nameElement, 'background-color');
+        const committed = nextCallCompleted('editingCommitted');
         typeCharacter(color.nameElement, ':');
 
-        await waitFor(() => isEditingValue(treeElementAt(section, 0)));
+        await committed;
 
         sinon.assert.calledOnceWithExactly(
             changeTracker.trackChange,
@@ -5209,9 +5229,10 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         color.startEditingValue();
         assert.exists(color.valueElement);
         color.valueElement.textContent = '';
+        const committed = nextCallCompleted('editingCommitted');
         pressKey(color.valueElement, {key: 'Enter'});
 
-        await waitFor(() => section.propertiesTreeOutline.rootElement().childCount() === 1);
+        await committed;
 
         sinon.assert.calledOnceWithExactly(
             changeTracker.trackChange,
@@ -5230,8 +5251,10 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         await color.kickFreeFlowStyleEditForTest();
         assert.deepEqual(declarations(), ['color: red']);
 
+        const applied = nextCallCompleted('applyStyleText');
         pressKey(color.valueElement, {key: 'Escape'});
-        await waitFor(() => declarations()[0] === 'color: blue');
+        await applied;
+        assert.deepEqual(declarations(), ['color: blue']);
 
         sinon.assert.notCalled(changeTracker.trackChange);
       });
@@ -5241,8 +5264,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const checkbox = treeElementAt(section, 0).listItemElement.querySelector('.enabled-button');
         assert.instanceOf(checkbox, HTMLInputElement);
 
+        const toggled = nextCallCompleted('toggleDisabled');
         checkbox.click();
-        await waitFor(() => treeElementAt(section, 0).listItemElement.classList.contains('disabled'));
+        await toggled;
 
         sinon.assert.calledOnceWithExactly(
             changeTracker.trackChange,
@@ -5254,8 +5278,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const disabledCheckbox = treeElementAt(section, 0).listItemElement.querySelector('.enabled-button');
         assert.instanceOf(disabledCheckbox, HTMLInputElement);
 
+        const toggledBack = nextCallCompleted('toggleDisabled');
         disabledCheckbox.click();
-        await waitFor(() => !treeElementAt(section, 0).listItemElement.classList.contains('disabled'));
+        await toggledBack;
 
         sinon.assert.calledOnceWithExactly(
             changeTracker.trackChange,
@@ -5269,8 +5294,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const triggerButton =
             treeElementAt(section, 0).listItemElement.querySelector<HTMLElement>('.styles-pane-button');
         assert.exists(triggerButton);
+        const shown = spyCall(stylesSidebarPane.swatchPopoverHelper(), 'show');
         triggerButton.click();
-        await waitFor(() => stylesSidebarPane.swatchPopoverHelper().isShowing());
+        await shown;
 
         const widget = Elements.StyleEditorWidget.StyleEditorWidget.instance();
         await widget.onPropertySelected(
@@ -5316,16 +5342,17 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const selectArea = async(area: string): Promise<void> => {
           const parsed = InlineEditor.PositionAreaEditor.parsePositionArea(area);
           assert.exists(parsed);
+          const applied = nextCallCompleted('applyStyleText');
           editor.dispatchEventToListeners(InlineEditor.PositionAreaEditor.Events.POSITION_AREA_CHANGED, parsed);
-          await waitFor(() => declarations().includes(`position-area: ${area}`));
+          await applied;
           // The value renders again asynchronously. The editor sends the next change to the new renderer only after that.
           await LegacyUI.Widget.Widget.allUpdatesComplete;
         };
         const setAlignment = async(propertyName: string, value?: string): Promise<void> => {
+          const applied = nextCallCompleted('applyStyleText');
           editor.dispatchEventToListeners(InlineEditor.PositionAreaEditor.Events.PROPERTY_CHANGED,
                                           {propertyName, value});
-          await waitFor(() => value ? declarations().includes(`${propertyName}: ${value}`) :
-                                      !declarations().some(decl => decl.startsWith(`${propertyName}:`)));
+          await applied;
           await LegacyUI.Widget.Widget.allUpdatesComplete;
         };
 
@@ -5372,11 +5399,13 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const editor = showSpy.firstCall.args[0];
         assert.instanceOf(editor, InlineEditor.PositionAreaEditor.PositionAreaEditor);
 
+        const applied = nextCallCompleted('applyStyleText');
         editor.dispatchEventToListeners(InlineEditor.PositionAreaEditor.Events.PROPERTY_CHANGED,
                                         {propertyName: 'justify-self', value: 'center'});
-        await waitFor(() => declarations(matchedSheetText).includes('justify-self: center'));
+        await applied;
 
         // The sibling property is edited in the section that declares it, not in the active section.
+        assert.include(declarations(matchedSheetText), 'justify-self: center');
         assert.deepEqual(declarations(), ['position-area: top left']);
         assert.strictEqual(treeElementAt(matchedSection, 0).property.value, 'center');
         sinon.assert.notCalled(changeTracker.trackChange);
@@ -5446,8 +5475,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
         const openButton1 = getTriggerButton();
         assert.exists(openButton1);
+        const shown = spyCall(stylesSidebarPane.swatchPopoverHelper(), 'show');
         openButton1.click();
-        await waitFor(() => stylesSidebarPane.swatchPopoverHelper().isShowing());
+        await shown;
         await LegacyUI.Widget.Widget.allUpdatesComplete;
         assertPopoverLayout('initial open');
 
@@ -5455,10 +5485,11 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const spaceBetweenButton =
             widget.contentElement.querySelector<HTMLButtonElement>('[title="Add justify-content: space-between"]');
         assert.exists(spaceBetweenButton);
+        const updateRequested = spyCall(widget, 'requestUpdate');
         spaceBetweenButton.click();
-        await waitFor(
-            () => Boolean(widget.contentElement.querySelector('[title="Remove justify-content: space-between"]')));
+        await updateRequested;
         await LegacyUI.Widget.Widget.allUpdatesComplete;
+        assert.exists(widget.contentElement.querySelector('[title="Remove justify-content: space-between"]'));
         assertPopoverLayout('after justify-content: space-between');
 
         // Also verify with a proportional font (rather than integer-width Ahem) to catch subpixel width truncation.
@@ -5472,10 +5503,11 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const columnReverseButton =
             widget.contentElement.querySelector<HTMLButtonElement>('[title="Add flex-direction: column-reverse"]');
         assert.exists(columnReverseButton);
+        const updateRequestedAgain = spyCall(widget, 'requestUpdate');
         columnReverseButton.click();
-        await waitFor(
-            () => Boolean(widget.contentElement.querySelector('[title="Remove flex-direction: column-reverse"]')));
+        await updateRequestedAgain;
         await LegacyUI.Widget.Widget.allUpdatesComplete;
+        assert.exists(widget.contentElement.querySelector('[title="Remove flex-direction: column-reverse"]'));
         assertPopoverLayout('after flex-direction: column-reverse');
 
         // Close #1 and reopen #2 + close #2 to verify GlassPane detaches cleanly without hideOnDetach poisoning.
@@ -5484,8 +5516,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
         const openButton2 = getTriggerButton();
         assert.exists(openButton2);
+        const reopened = spyCall(stylesSidebarPane.swatchPopoverHelper(), 'show');
         openButton2.click();
-        await waitFor(() => stylesSidebarPane.swatchPopoverHelper().isShowing());
+        await reopened;
         await LegacyUI.Widget.Widget.allUpdatesComplete;
         assertPopoverLayout('reopen #2');
 
@@ -5500,8 +5533,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const triggerButton =
             treeElementAt(section, 0).listItemElement.querySelector<HTMLElement>('.styles-pane-button');
         assert.exists(triggerButton);
+        const shown = spyCall(stylesSidebarPane.swatchPopoverHelper(), 'show');
         triggerButton.click();
-        await waitFor(() => stylesSidebarPane.swatchPopoverHelper().isShowing());
+        await shown;
         await LegacyUI.Widget.Widget.allUpdatesComplete;
 
         assert.isTrue(stylesSidebarPane.isEditingStyle);
@@ -5510,9 +5544,11 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const columnButton =
             widget.contentElement.querySelector<HTMLButtonElement>('[title="Add flex-direction: column"]');
         assert.exists(columnButton);
+        const updateRequested = spyCall(widget, 'requestUpdate');
         columnButton.click();
-        await waitFor(() => Boolean(widget.contentElement.querySelector('[title="Remove flex-direction: column"]')));
+        await updateRequested;
         await LegacyUI.Widget.Widget.allUpdatesComplete;
+        assert.exists(widget.contentElement.querySelector('[title="Remove flex-direction: column"]'));
 
         assert.strictEqual(section.propertiesTreeOutline.rootElement().childCount(), 2);
         assert.strictEqual(treeElementAt(section, 1).property.name, 'flex-direction');
@@ -5533,8 +5569,9 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         const triggerButton =
             treeElementAt(section, 0).listItemElement.querySelector<HTMLElement>('.styles-pane-button');
         assert.exists(triggerButton);
+        const shown = spyCall(stylesSidebarPane.swatchPopoverHelper(), 'show');
         triggerButton.click();
-        await waitFor(() => stylesSidebarPane.swatchPopoverHelper().isShowing());
+        await shown;
         await LegacyUI.Widget.Widget.allUpdatesComplete;
 
         const widget = Elements.StyleEditorWidget.StyleEditorWidget.instance();

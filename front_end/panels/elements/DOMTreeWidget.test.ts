@@ -511,12 +511,10 @@ describeWithEnvironment('DOMTreeWidget', () => {
 
   // Updating DOMTreeWidget renders the outer devtools-tree element.
   // When devtools-tree connects the child devtools-widget elements, their internal
-  // ElementsTreeWidgets schedule their render updates in a subsequent microtask/tick.
-  // We wait for DOMTreeWidget, yield a tick to allow child widgets to mount, and then
-  // await all child widget updates.
+  // ElementsTreeWidgets schedule their render updates in a subsequent microtask.
+  // We wait for DOMTreeWidget, and then await all child widget updates.
   async function waitForTreeUpdates(): Promise<void> {
     await UI.Widget.Widget.allUpdatesComplete;
-    await new Promise(resolve => setTimeout(resolve, 0));
     await UI.Widget.Widget.allUpdatesComplete;
   }
 
@@ -3147,6 +3145,7 @@ describeWithEnvironment('DOMTreeWidget', () => {
     });
 
     it('renders gutter marker decorations', async () => {
+      runThrottledProcessesImmediately();
       const domModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
       sinon.stub(domModel, 'requestDocument').resolves(null);
       const {domTree} = setupDOMTreeWidget(target);
@@ -3184,10 +3183,6 @@ describeWithEnvironment('DOMTreeWidget', () => {
         const divWidget = UI.Widget.Widget.get(divWidgetElement!) as Elements.DOMTreeElementWidget.DOMTreeElementWidget;
         assert.exists(divWidget);
 
-        // Wait for the 100ms #decorationsThrottler delay to settle before waiting for tree updates.
-        await new Promise(resolve => setTimeout(resolve, 150));
-        await waitForTreeUpdates();
-
         const gutter = divWidget.contentElement.querySelector('.gutter-container.has-decorations');
         assert.exists(gutter);
         const decoration = gutter.querySelector('.elements-gutter-decoration');
@@ -3201,6 +3196,7 @@ describeWithEnvironment('DOMTreeWidget', () => {
     });
 
     it('renders descendant gutter marker decorations for collapsed nodes', async () => {
+      runThrottledProcessesImmediately();
       const domModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
       sinon.stub(domModel, 'requestDocument').resolves(null);
       const {domTree} = setupDOMTreeWidget(target);
@@ -3246,10 +3242,6 @@ describeWithEnvironment('DOMTreeWidget', () => {
         const divWidgetElement = divTreeElement.listItemElement.querySelector('devtools-widget');
         const divWidget = UI.Widget.Widget.get(divWidgetElement!) as Elements.DOMTreeElementWidget.DOMTreeElementWidget;
         assert.exists(divWidget);
-
-        // Wait for the 100ms #decorationsThrottler delay to settle before waiting for tree updates.
-        await new Promise(resolve => setTimeout(resolve, 150));
-        await waitForTreeUpdates();
 
         const gutter = divWidget.contentElement.querySelector('.gutter-container.has-decorations');
         assert.exists(gutter);
@@ -4981,26 +4973,29 @@ describeWithEnvironment('DOMTreeWidget', () => {
         nodeValue: '',
         childNodeCount: 0,
       });
-      sinon.stub(childNode1, 'duplicate').resolves({error: null, node: duplicatedNode});
+      const duplicate = sinon.stub(childNode1, 'duplicate').resolves({error: null, node: duplicatedNode});
       domTree.duplicateNode(childNode1);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      // `duplicateNode` handles the result in a `then` callback of the promise returned by `duplicate`.
+      await duplicate.firstCall.returnValue;
 
       assert.strictEqual(lastChange(), 'Duplicated node <p>');
       assert.strictEqual(lastChangeBackendNodeId(), 4);
     });
 
     it('does not record a change when duplicateNode fails with an error', async () => {
-      sinon.stub(childNode1, 'duplicate').resolves({error: 'Error duplicating node', node: null});
+      const duplicate = sinon.stub(childNode1, 'duplicate').resolves({error: 'Error duplicating node', node: null});
       domTree.duplicateNode(childNode1);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      // `duplicateNode` handles the result in a `then` callback of the promise returned by `duplicate`.
+      await duplicate.firstCall.returnValue;
 
       assert.isUndefined(lastChange());
     });
 
     it('does not record a change when duplicateNode resolves with a null node', async () => {
-      sinon.stub(childNode1, 'duplicate').resolves({error: null, node: null});
+      const duplicate = sinon.stub(childNode1, 'duplicate').resolves({error: null, node: null});
       domTree.duplicateNode(childNode1);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      // `duplicateNode` handles the result in a `then` callback of the promise returned by `duplicate`.
+      await duplicate.firstCall.returnValue;
 
       assert.isUndefined(lastChange());
     });

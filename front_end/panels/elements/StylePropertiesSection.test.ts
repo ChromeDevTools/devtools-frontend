@@ -16,6 +16,7 @@ import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {getMatchedStylesWithBlankRule, getMatchedStylesWithStylesheet} from '../../testing/StyleHelpers.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -54,6 +55,12 @@ describeWithEnvironment('StylesPropertySection', () => {
     node.id = 1 as Protocol.DOM.NodeId;
     node.domModel.returns(cssModel.domModel());
     return {changeTracker, node};
+  }
+
+  // Stubs the hook that the section calls once a selector edit has been fully committed.
+  function stubSelectorCommitted(section: Elements.StylePropertiesSection.StylePropertiesSection) {
+    return sinon.stub(section as unknown as {editingSelectorCommittedForTest(): void},
+                      'editingSelectorCommittedForTest');
   }
 
   it('contains specificity information', async () => {
@@ -563,19 +570,23 @@ describeWithEnvironment('StylesPropertySection', () => {
             return {cancel: () => {}, commit: () => {}};
           });
 
+      const selectorCommittedStub = stubSelectorCommitted(section);
+
       section.startEditingSelector();
       sinon.assert.calledOnce(startEditingStub);
 
+      let selectorCommitted = expectCall(selectorCommittedStub);
       commitHandler!(selectorElement, 'hr, #inspected', '#inspected', undefined, 'forward');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await selectorCommitted;
       sinon.assert.calledOnce(setSelectorSpy);
       assert.strictEqual(setSelectorSpy.firstCall.args[2], 'hr, #inspected');
 
       section.startEditingSelector();
+      selectorCommitted = expectCall(selectorCommittedStub, {callCount: 2});
       commitHandler!(selectorElement, '#inspectedChanged', 'hr, #inspected', undefined, 'forward');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await selectorCommitted;
       sinon.assert.calledTwice(setSelectorSpy);
       assert.strictEqual(setSelectorSpy.secondCall.args[2], '#inspectedChanged');
     });
@@ -665,13 +676,12 @@ describeWithEnvironment('StylesPropertySection', () => {
         return {cancel: () => {}, commit: () => {}};
       });
 
-      const setSelectorSpy = sinon.spy(cssModel, 'setSelectorText');
+      const selectorCommitted = expectCall(stubSelectorCommitted(section));
 
       section.startEditingSelector();
       commitHandler!(selectorElement, '#inspected, a, hr', 'foo, #inspected, .bar, #inspected', undefined, 'forward');
 
-      await setSelectorSpy.returnValues[0];
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await selectorCommitted;
 
       simpleSelectors = selectorElement.querySelectorAll('.simple-selector');
       assert.lengthOf(simpleSelectors, 3);
@@ -1303,8 +1313,9 @@ describeWithEnvironment('StylesPropertySection', () => {
     const blankSection = new Elements.StylePropertiesSection.BlankStylePropertiesSection(
         stylesSidebarPane, matchedStyles, 'div', header, declRange, matchedStyles.nodeStyles()[0], 1);
     assert.isTrue(blankSection.isBlank);
+    const selectorCommitted = expectCall(stubSelectorCommitted(blankSection));
     blankSection.editingSelectorCommitted(blankSection.element, '.added-rule', 'div', undefined, '');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await selectorCommitted;
     assert.isFalse(blankSection.isBlank);
     assert.strictEqual(blankSection.headerText(), '.added-rule');
     sinon.assert.calledOnceWithExactly(
@@ -1353,8 +1364,9 @@ describeWithEnvironment('StylesPropertySection', () => {
     const container = document.createElement('div');
     container.appendChild(blankSection.element);
     const moveSpy = sinon.spy(blankSection, 'moveEditorFromSelector');
+    const selectorCommitted = expectCall(stubSelectorCommitted(blankSection));
     blankSection.editingSelectorCommitted(blankSection.element, '.colon-rule', 'div', undefined, 'forward');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await selectorCommitted;
     sinon.assert.calledOnceWithExactly(moveSpy, 'forward');
     assert.strictEqual(blankSection.propertiesTreeOutline.rootElement().childCount(), 1);
   });
@@ -1833,8 +1845,9 @@ describeWithEnvironment('StylesPropertySection', () => {
     const blankSection = new Elements.StylePropertiesSection.BlankStylePropertiesSection(
         stylesSidebarPane, matchedStyles, 'div', header, insertRange, matchedStyles.nodeStyles()[0], 1);
     stylesSidebarPane.sectionBlocks[0].sections.push(blankSection);
+    const selectorCommitted = expectCall(stubSelectorCommitted(blankSection));
     blankSection.editingSelectorCommitted(blankSection.element, '.undo-rule', 'div', undefined, '');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await selectorCommitted;
     assert.lengthOf(stylesSidebarPane.allSections(), 2);
 
     await SDK.DOMModel.DOMModelUndoStack.instance().undo();
@@ -1909,8 +1922,9 @@ describeWithEnvironment('StylesPropertySection', () => {
     const insertRange = new TextUtils.TextRange.TextRange(1, 0, 1, 0);
     const blankSection = new Elements.StylePropertiesSection.BlankStylePropertiesSection(
         stylesSidebarPane, matchedStyles, 'div', header, insertRange, matchedStyles.nodeStyles()[0], 1);
+    const selectorCommitted = expectCall(stubSelectorCommitted(blankSection));
     blankSection.editingSelectorCommitted(blankSection.element, '.no-crash', 'div', undefined, '');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await selectorCommitted;
 
     sinon.stub(stylesSidebarPane, 'node').returns(null);
     await SDK.DOMModel.DOMModelUndoStack.instance().undo();
@@ -2046,6 +2060,7 @@ describeWithEnvironment('StylesPropertySection', () => {
       });
       const selectorElement = section.element.querySelector('.keyframe-key');
       assert.instanceOf(selectorElement, HTMLElement);
+      const selectorCommittedStub = stubSelectorCommitted(section);
 
       // Starts editing the key in the section header and commits `newText` like the in-place editor does on Enter.
       async function editKey(newText: string): Promise<void> {
@@ -2054,13 +2069,9 @@ describeWithEnvironment('StylesPropertySection', () => {
         assert.exists(commitHandler);
         const oldText = selectorElement.textContent ?? '';
         selectorElement.textContent = newText;
-        const callCount = setKeyframeKeyStub.callCount;
+        const selectorCommitted = expectCall(selectorCommittedStub, {callCount: selectorCommittedStub.callCount + 1});
         commitHandler(selectorElement, newText, oldText, undefined, '');
-        while (setKeyframeKeyStub.callCount === callCount) {
-          await new Promise(resolve => setTimeout(resolve, 0));
-        }
-        // Let the commit callbacks settle.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await selectorCommitted;
       }
 
       return {
@@ -2377,7 +2388,6 @@ describeWithEnvironment('StylesPropertySection', () => {
       declaration.startEditingName();
       assert.isTrue(UI.UIUtils.isBeingEdited(declaration.nameElement));
       declaration.nameElement?.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey: true, bubbles: true}));
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       // The header is not editable, so the editor moves on to the previous section.
       sinon.assert.notCalled(startEditingStub);

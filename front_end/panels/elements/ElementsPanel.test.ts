@@ -246,14 +246,16 @@ describeWithEnvironment('ElementsPanel', () => {
     const hideStub = sinon.stub(SDK.OverlayModel.OverlayModel, 'hideDOMNodeHighlight');
     const panel = Elements.ElementsPanel.ElementsPanel.instance({forceNew: true});
 
+    const node1Scrolled = expectCall(node1.scrollIntoView);
     panel.performSearch({query: 'div'} as UI.SearchableView.SearchConfig, true);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await node1Scrolled;
     sinon.assert.calledOnce(node1.scrollIntoView);
 
     hideStub.resetHistory();
+    const node2Scrolled = expectCall(node2.scrollIntoView);
     panel.jumpToNextSearchResult();
     sinon.assert.calledWith(hideStub, SDK.TargetManager.TargetManager.instance());
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await node2Scrolled;
     sinon.assert.calledOnce(node2.scrollIntoView);
 
     hideStub.resetHistory();

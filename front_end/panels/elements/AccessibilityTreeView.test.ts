@@ -11,6 +11,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import * as TreeOutline from '../../ui/components/tree_outline/tree_outline.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -132,13 +133,14 @@ describeWithEnvironment('AccessibilityTreeView', () => {
       }));
 
       const copyStub = sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'copyText');
+      const copyCalled = expectCall(copyStub);
 
       const event = new Event('copy', {bubbles: true});
       const container = view.contentElement.querySelector('.accessibility-tree-view-container');
       assert.exists(container);
       container.dispatchEvent(event);
 
-      await new Promise<void>(resolve => setTimeout(resolve, 50));
+      await copyCalled;
       sinon.assert.calledWith(copyStub, 'heading "Title"\n');
 
       copyStub.restore();

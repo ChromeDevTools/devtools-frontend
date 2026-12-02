@@ -20,7 +20,7 @@ import {
   describeWithEnvironment,
   updateHostConfig,
 } from '../../testing/EnvironmentHelpers.js';
-import {expectCall} from '../../testing/ExpectStubCall.js';
+import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createStubbedDomNodeWithModels, getMatchedStyles, ruleMatch} from '../../testing/StyleHelpers.js';
@@ -1928,11 +1928,12 @@ describe('StylesSidebarPane', () => {
         assert.isTrue(blankSection.isBlank);
 
         // Commit with an invalid selector.
+        const sectionRemoved = spyCall(stylesSidebarPane, 'removeSection');
         blankSection.editingSelectorCommitted(blankSection.element, '@keyframes shake', '@keyframes shake', undefined,
                                               'forward');
 
-        // Wait for the async addRule to complete and microtasks to process.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        // Wait for the async addRule to complete and the blank section to be removed.
+        await sectionRemoved;
 
         // The addRule should have been called.
         sinon.assert.calledOnce(addRuleStub);
@@ -2621,8 +2622,6 @@ describe('StylesSidebarPane', () => {
         }
       }
 
-      const timeout = (time: number) => new Promise<void>(resolve => setTimeout(resolve, time));
-
       const elements: number[] = [];
 
       const callbacks = new QuickIdleCallbackManager();
@@ -2630,12 +2629,11 @@ describe('StylesSidebarPane', () => {
       callbacks.schedule(() => elements.push(1));
       callbacks.schedule(() => elements.push(2));
       callbacks.schedule(() => elements.push(3));
-      await timeout(10);
+      await callbacks.awaitDone();
       callbacks.schedule(() => elements.push(4));
       callbacks.schedule(() => elements.push(5));
       callbacks.schedule(() => elements.push(6));
       callbacks.schedule(() => elements.push(7));
-      await timeout(10);
 
       await callbacks.awaitDone();
 

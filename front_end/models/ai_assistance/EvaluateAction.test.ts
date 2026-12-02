@@ -781,7 +781,7 @@ Cannot read properties of undefined (reading 'bar')`);
         if (!(caughtError instanceof Error)) {
           assert.fail('Expected Error to be thrown');
         }
-        assert.include(caughtError.message, 'Could not stringify the object');
+        assert.strictEqual(caughtError.message, 'Could not stringify the object: Object');
         assert.sameMembers(
             releaseObjectStub.args.map(([arg]) => arg.objectId),
             [
@@ -805,7 +805,7 @@ Cannot read properties of undefined (reading 'bar')`);
         if (!(caughtError instanceof Error)) {
           assert.fail('Expected Error to be thrown');
         }
-        assert.include(caughtError.message, 'Could not stringify the object');
+        assert.strictEqual(caughtError.message, 'Could not stringify the object: Object');
         assert.sameMembers(
             releaseObjectStub.args.map(([arg]) => arg.objectId),
             [
@@ -814,6 +814,119 @@ Cannot read properties of undefined (reading 'bar')`);
               'result-proto' as Protocol.Runtime.RemoteObjectId,
             ],
         );
+      });
+
+      it('falls back to the object type when the description is missing', async () => {
+        const {object, callFunctionOnStub} = createStubbedObjectSetup();
+        const targetObject = object.runtimeModel().createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          objectId: 'no-description' as Protocol.Runtime.RemoteObjectId,
+        });
+        callFunctionOnStub.onFirstCall().resolves({
+          result: {type: Protocol.Runtime.RemoteObjectType.Undefined},
+          getError: () => 'Cannot find context with specified id',
+        });
+
+        let caughtError: unknown;
+        try {
+          await AiAssistance.EvaluateAction.stringifyRemoteObject(targetObject, exampleCode);
+        } catch (err) {
+          caughtError = err;
+        }
+        if (!(caughtError instanceof Error)) {
+          assert.fail('Expected Error to be thrown');
+        }
+        assert.strictEqual(caughtError.message, 'Could not stringify the object: object');
+      });
+
+      it('returns the first line of the error description when the error message cannot be read', async () => {
+        const {object, callFunctionOnStub} = createStubbedObjectSetup();
+        const errorObject = object.runtimeModel().createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+          objectId: 'err-object' as Protocol.Runtime.RemoteObjectId,
+          description: 'TypeError: boom\n    at <anonymous>:3:42',
+        });
+        callFunctionOnStub.onFirstCall().resolves({
+          result: {type: Protocol.Runtime.RemoteObjectType.Undefined},
+          getError: () => 'Cannot find context with specified id',
+        });
+
+        assert.strictEqual(await AiAssistance.EvaluateAction.stringifyRemoteObject(errorObject, exampleCode),
+                           'Error: TypeError: boom');
+      });
+
+      it('caps long object descriptions in the error message', async () => {
+        const {object, callFunctionOnStub} = createStubbedObjectSetup();
+        const targetObject = object.runtimeModel().createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          objectId: 'long-description' as Protocol.Runtime.RemoteObjectId,
+          description: 'x'.repeat(600),
+        });
+        callFunctionOnStub.onFirstCall().resolves({
+          result: {type: Protocol.Runtime.RemoteObjectType.Undefined},
+          getError: () => 'Cannot find context with specified id',
+        });
+
+        let caughtError: unknown;
+        try {
+          await AiAssistance.EvaluateAction.stringifyRemoteObject(targetObject, exampleCode);
+        } catch (err) {
+          caughtError = err;
+        }
+        if (!(caughtError instanceof Error)) {
+          assert.fail('Expected Error to be thrown');
+        }
+        assert.strictEqual(caughtError.message, `Could not stringify the object: ${'x'.repeat(499)}…`);
+      });
+
+      it('caps descriptions by code units when one grapheme exceeds the limit', async () => {
+        const {object, callFunctionOnStub} = createStubbedObjectSetup();
+        const targetObject = object.runtimeModel().createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          objectId: 'combining-marks' as Protocol.Runtime.RemoteObjectId,
+          description: 'a' +
+              '\u0301'.repeat(10_000),
+        });
+        callFunctionOnStub.onFirstCall().resolves({
+          result: {type: Protocol.Runtime.RemoteObjectType.Undefined},
+          getError: () => 'Cannot find context with specified id',
+        });
+
+        let caughtError: unknown;
+        try {
+          await AiAssistance.EvaluateAction.stringifyRemoteObject(targetObject, exampleCode);
+        } catch (err) {
+          caughtError = err;
+        }
+        if (!(caughtError instanceof Error)) {
+          assert.fail('Expected Error to be thrown');
+        }
+        assert.strictEqual(caughtError.message, 'Could not stringify the object: …');
+      });
+
+      it('falls back to the object type when the first description line is empty', async () => {
+        const {object, callFunctionOnStub} = createStubbedObjectSetup();
+        const targetObject = object.runtimeModel().createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          objectId: 'empty-first-line' as Protocol.Runtime.RemoteObjectId,
+          description: '\n    at <anonymous>:1:1',
+        });
+        callFunctionOnStub.onFirstCall().resolves({
+          result: {type: Protocol.Runtime.RemoteObjectType.Undefined},
+          getError: () => 'Cannot find context with specified id',
+        });
+
+        let caughtError: unknown;
+        try {
+          await AiAssistance.EvaluateAction.stringifyRemoteObject(targetObject, exampleCode);
+        } catch (err) {
+          caughtError = err;
+        }
+        if (!(caughtError instanceof Error)) {
+          assert.fail('Expected Error to be thrown');
+        }
+        assert.strictEqual(caughtError.message, 'Could not stringify the object: object');
       });
     });
   });

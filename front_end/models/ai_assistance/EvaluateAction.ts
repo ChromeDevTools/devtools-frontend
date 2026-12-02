@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as ProtocolProxyApi from '../../generated/protocol-proxy-api.js';
 import * as Protocol from '../../generated/protocol.js';
@@ -89,6 +90,35 @@ async function resolveElementBackendNodeIds(
 }
 
 /**
+ * Caps how many UTF-16 code units of a `RemoteObject` description an error
+ * message includes.
+ */
+const MAX_ERROR_LABEL_LENGTH = 500;
+
+/**
+ * Returns a single-line label for `object` to use in error messages.
+ *
+ * Coercing a `RemoteObject` directly into a string yields `[object Object]`,
+ * so this uses the CDP `description` and falls back to `type` when the first
+ * line of the description is missing or empty. V8 sets an `Error` description
+ * to its full stack, so only the first line (`<Name>: <message>`) is kept. The
+ * message itself can be any length, so the label is capped at
+ * `MAX_ERROR_LABEL_LENGTH` code units rather than graphemes, because a single
+ * page-controlled grapheme can contain any number of combining marks.
+ */
+function formatObjectLabel(object: SDK.RemoteObject.RemoteObject): string {
+  const firstLine = object.description?.split('\n', 1)[0].trim() || object.type;
+  if (firstLine.length <= MAX_ERROR_LABEL_LENGTH) {
+    return firstLine;
+  }
+  return `${Platform.StringUtilities.truncateToCodeUnitLength(firstLine, MAX_ERROR_LABEL_LENGTH - 1)}…`;
+}
+
+function createStringifyError(object: SDK.RemoteObject.RemoteObject): Error {
+  return new Error(`Could not stringify the object: ${formatObjectLabel(object)}`);
+}
+
+/**
  * Executes a page helper on `object` under `throwOnSideEffect: true` and
  * returns its `RemoteObject` result.
  *
@@ -102,12 +132,14 @@ async function callPageFunction<TArgs extends unknown[]>(
     ): Promise<SDK.RemoteObject.RemoteObject> {
   const res = await object.callFunction(fn, args, {throwOnSideEffect: true});
   if (res.wasThrown) {
-    const description = res.object?.description ?? object;
+    // Prefer the thrown exception's description (such as a side-effect
+    // `EvalError`) because it names the failure cause.
+    const error = createStringifyError(res.object ?? object);
     res.object?.release();
-    throw new Error(`Could not stringify the object: ${description}`);
+    throw error;
   }
   if (!res.object) {
-    throw new Error('Could not stringify the object' + object);
+    throw createStringifyError(object);
   }
   return res.object;
 }
@@ -139,7 +171,7 @@ async function stringifyRemoteObjectOnThePage(object: SDK.RemoteObject.RemoteObj
   );
   try {
     if (resultObject.type !== Protocol.Runtime.RemoteObjectType.Object) {
-      throw new Error('Could not stringify the object' + object);
+      throw createStringifyError(object);
     }
     const {properties, internalProperties} = await resultObject.getOwnProperties(false);
     try {
@@ -147,10 +179,10 @@ async function stringifyRemoteObjectOnThePage(object: SDK.RemoteObject.RemoteObj
       const elementsProp = properties?.find(property => property.name === 'elements')?.value;
       if (!jsonProp || jsonProp.type !== Protocol.Runtime.RemoteObjectType.String ||
           typeof jsonProp.value !== 'string') {
-        throw new Error('Could not stringify the object' + object);
+        throw createStringifyError(object);
       }
       if (!elementsProp || elementsProp.subtype !== Protocol.Runtime.RemoteObjectSubtype.Array) {
-        throw new Error('Could not stringify the object' + object);
+        throw createStringifyError(object);
       }
       let json = jsonProp.value;
       const elementCount = elementsProp.arrayLength();
@@ -202,7 +234,9 @@ export async function stringifyRemoteObject(
         const res = await object.callFunctionJSON(getErrorStackOnThePage, [], {throwOnSideEffect: true});
 
         if (!res) {
-          throw new Error('Could not stringify the object' + object);
+          // The snippet produced this error; report it like the success path
+          // does instead of as a serialization failure.
+          return formatError(formatObjectLabel(object));
         }
 
         return EvaluateAction.stringifyError(res, functionDeclaration);

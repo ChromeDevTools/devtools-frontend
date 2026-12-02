@@ -1,7 +1,6 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api, @devtools/no-lit-render-outside-of-view */
 
 /*
  * Copyright (C) 2008 Apple Inc. All Rights Reserved.
@@ -35,6 +34,7 @@ import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
+import * as Geometry from '../../ui/geometry/geometry.js';
 import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
@@ -102,6 +102,18 @@ const {classMap, ifDefined, repeat} = Directives;
 const {bindToAction} = UI.UIUtils;
 const {widget} = UI.Widget;
 
+const SIDEBAR_MINIMUM_SIZE = new Geometry.Size(100, 25);
+
+export interface RecordButtonState {
+  jslogContext: string;
+  iconName: string;
+  toggledIconName: string;
+  toggleType: Buttons.Button.ToggleType;
+  title: string;
+  enabled: boolean;
+  toggled: boolean;
+}
+
 export interface SidebarProfileGroup {
   title: string;
   elements: readonly ProfileSidebarTreeElement[];
@@ -114,6 +126,126 @@ export interface SidebarSection {
   title: string;
   entries: readonly SidebarSectionEntry[];
 }
+
+export interface ViewInput {
+  panelName: string;
+  recordButton: RecordButtonState;
+  onToggleRecord: () => void;
+  launcherSelected: boolean;
+  onSelectLauncher: () => void;
+  sidebarSections: readonly SidebarSection[];
+  selectedSidebarElement: ProfileSidebarTreeElement|null;
+  profileViewToolbarItems: LitTemplate;
+  profileViewToolbarHidden: boolean;
+  visibleView: UI.Widget.Widget|null;
+}
+
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
+
+export const DEFAULT_VIEW: View = (input, _output, target) => {
+  const recordButtonData: Buttons.Button.ButtonData = {
+    variant: Buttons.Button.Variant.ICON_TOGGLE,
+    iconName: input.recordButton.iconName,
+    toggledIconName: input.recordButton.toggledIconName,
+    toggleType: input.recordButton.toggleType,
+    toggled: input.recordButton.toggled,
+    toggleOnClick: false,
+    disabled: !input.recordButton.enabled,
+  };
+  // clang-format off
+  render(html`
+    <style>${objectValueStyles}</style>
+    <style>${profilesPanelStyles}</style>
+    <style>${heapProfilerStyles}</style>
+    <devtools-split-view direction="column" name=${`${input.panelName}-panel-split-view-state`}
+                         sidebar-initial-size="200">
+      <devtools-widget slot="sidebar" class="panel-sidebar profiles-tree-sidebar"
+                       jslog=${VisualLogging.pane('sidebar').track({resize: true})}
+                       ${widget(UI.Widget.VBox, {minimumSize: SIDEBAR_MINIMUM_SIZE})}>
+        <div class="profiles-toolbar" jslog=${VisualLogging.toolbar('profiles-sidebar')}>
+          <devtools-toolbar wrappable>
+            <devtools-button .title=${input.recordButton.title}
+                             .accessibleLabel=${input.recordButton.title}
+                             .data=${recordButtonData}
+                             jslog=${
+                                 VisualLogging.toggle().track({click: true}).context(input.recordButton.jslogContext)}
+                             @click=${input.onToggleRecord}></devtools-button>
+            <devtools-button ${bindToAction('profiler.clear-all')}></devtools-button>
+            <div class="toolbar-divider"></div>
+            <devtools-button ${bindToAction('profiler.load-from-file')}></devtools-button>
+            <devtools-button ${bindToAction('profiler.save-to-file')}></devtools-button>
+            <div class="toolbar-divider"></div>
+            <devtools-button ${bindToAction('components.collect-garbage')}></devtools-button>
+          </devtools-toolbar>
+        </div>
+        <devtools-tree class="profiles-sidebar-tree-box" autofocus
+                       .template=${html`
+                         <style>${profilesSidebarTreeStyles}</style>
+                         <ul role="tree">
+                           <li role="treeitem"
+                               class="profile-launcher-view-tree-item"
+                               ?selected=${input.launcherSelected}
+                               @select=${(event: UI.TreeOutline.TreeViewElement.SelectEvent) => {
+                                 if (event.detail.selectedByUser) {
+                                   input.onSelectLauncher();
+                                 }
+                               }}>
+                             <div class="leading-icons icons-container">
+                               <devtools-icon name="tune"></devtools-icon>
+                             </div>
+                             <div class="titles no-subtitle">
+                               <span class="title-container">
+                                 <span class="title">${i18nString(UIStrings.profiles)}</span>
+                               </span>
+                             </div>
+                           </li>
+                           ${repeat(input.sidebarSections.filter(section => section.entries.length > 0),
+                                    section => section.typeId, section => html`
+                             <li role="treeitem"
+                                 class="profiles-tree-section"
+                                 selectable="false"
+                                 collapsible="false"
+                                 open>
+                               ${section.title}
+                               <ul role="group">
+                                 ${repeat(section.entries, entry => entry, entry =>
+                                     entry instanceof ProfileSidebarTreeElement ?
+                                         renderProfileTreeItem(entry, entry === input.selectedSidebarElement) : html`
+                                       <li role="treeitem"
+                                           class="profile-group-sidebar-tree-item"
+                                           selectable="false"
+                                           toggle-on-click
+                                           open>
+                                         <div class="icon"></div>
+                                         <div class="titles no-subtitle">
+                                           <span class="title-container">
+                                             <span class="title">${entry.title}</span>
+                                           </span>
+                                         </div>
+                                         <ul role="group">
+                                           ${repeat(entry.elements, el => el, el =>
+                                               renderProfileTreeItem(el, el === input.selectedSidebarElement))}
+                                         </ul>
+                                       </li>`)}
+                               </ul>
+                             </li>`)}
+                         </ul>`}>
+        </devtools-tree>
+      </devtools-widget>
+      <devtools-widget slot="main" ${widget(UI.Widget.VBox)}>
+        <div class="profiles-toolbar" ?hidden=${input.profileViewToolbarHidden}>
+          <devtools-toolbar wrappable jslog=${VisualLogging.toolbar('profile-view')}>
+            ${input.profileViewToolbarItems}
+          </devtools-toolbar>
+        </div>
+        <div id="profile-views" class="vbox">
+          ${widget(UI.Widget.WrapperWidget, {widget: input.visibleView})}
+        </div>
+      </devtools-widget>
+    </devtools-split-view>`,
+    target);
+  // clang-format on
+};
 
 interface ProfileSidebarItemViewInput {
   title: string;
@@ -335,20 +467,9 @@ interface MaybeSearchableView {
   searchableView?(): UI.SearchableView.SearchableView|null;
 }
 
-export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisplayDelegate {
-  readonly #sidebarTreeContainer = document.createElement('div');
-  #sidebarSections: ProfileTypeSidebarSection[] = [];
-  #selectedSidebarElement: ProfileSidebarTreeElement|null = null;
-  profileViews: HTMLDivElement;
-  readonly toolbarElement: HTMLDivElement;
+export class ProfilesPanel extends UI.Panel.Panel implements DataDisplayDelegate {
   toggleRecordAction: UI.ActionRegistration.Action;
-  readonly #sidebarToolbarContainer = document.createElement('div');
-  #recordButtonTitle: string;
-  #recordButtonEnabled: boolean;
-  #recordButtonToggled: boolean;
-  #fileSelectorElement?: HTMLInputElement;
   readonly #saveToFileAction: UI.ActionRegistration.Action;
-  readonly profileViewToolbar: UI.Toolbar.Toolbar;
   profileGroups: Record<string, ProfileGroup>;
   launcherView: ProfileLauncherView;
   visibleView!: UI.Widget.Widget|undefined;
@@ -358,6 +479,14 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
   }>;
   typeIdToSidebarSection: Record<string, ProfileTypeSidebarSection>;
   selectedProfileType?: ProfileType;
+  readonly #view: View;
+  #sidebarSections: ProfileTypeSidebarSection[] = [];
+  #selectedSidebarElement: ProfileSidebarTreeElement|null = null;
+  #recordButtonTitle: string;
+  #recordButtonEnabled: boolean;
+  #recordButtonToggled: boolean;
+  #profileViewToolbarItems: LitTemplate = nothing;
+  #fileSelectorElement?: HTMLInputElement;
   static #registry: ProfileTypeRegistry|null = null;
   static get registry(): ProfileTypeRegistry {
     if (!ProfilesPanel.#registry) {
@@ -378,36 +507,17 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
   constructor(
       name: string,
       recordingActionId: string,
+      view: View = DEFAULT_VIEW,
   ) {
     super(name);
-    this.registerRequiredCSS(objectValueStyles, profilesPanelStyles, heapProfilerStyles);
+    this.#view = view;
 
-    const mainContainer = new UI.Widget.VBox();
-    this.splitWidget().setMainWidget(mainContainer);
-
-    this.panelSidebarElement().appendChild(this.#sidebarTreeContainer);
-
-    this.profileViews = document.createElement('div');
-    this.profileViews.id = 'profile-views';
-    this.profileViews.classList.add('vbox');
-    mainContainer.element.appendChild(this.profileViews);
-
-    this.toolbarElement = document.createElement('div');
-    this.toolbarElement.classList.add('profiles-toolbar');
-    mainContainer.element.insertBefore(this.toolbarElement, mainContainer.element.firstChild);
-
-    this.panelSidebarElement().classList.add('profiles-tree-sidebar');
-    this.panelSidebarElement().insertBefore(this.#sidebarToolbarContainer, this.panelSidebarElement().firstChild);
     this.toggleRecordAction = UI.ActionRegistry.ActionRegistry.instance().getAction(recordingActionId);
     this.#recordButtonTitle = this.toggleRecordAction.title();
     this.#recordButtonEnabled = this.toggleRecordAction.enabled();
     this.#recordButtonToggled = this.toggleRecordAction.toggled();
     this.#saveToFileAction = UI.ActionRegistry.ActionRegistry.instance().getAction('profiler.save-to-file');
     this.#saveToFileAction.setEnabled(false);
-
-    this.profileViewToolbar = this.toolbarElement.createChild('devtools-toolbar');
-    this.profileViewToolbar.wrappable = true;
-    this.profileViewToolbar.setAttribute('jslog', `${VisualLogging.toolbar('profile-view')}`);
 
     this.profileGroups = {};
     this.launcherView = new ProfileLauncherView(this);
@@ -421,9 +531,9 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
     for (let i = 0; i < types.length; i++) {
       this.registerProfileType(types[i]);
     }
+
     this.launcherView.restoreSelectedProfileType();
     this.showLauncherView();
-    this.requestUpdate();
 
     SDK.TargetManager.TargetManager.instance().addEventListener(
         SDK.TargetManager.Events.SUSPEND_STATE_CHANGED, this.onSuspendStateChanged, this);
@@ -435,93 +545,28 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
 
   override performUpdate(): void {
     const iconName = this.toggleRecordAction.icon() ?? '';
-    const recordButtonData: Buttons.Button.ButtonData = {
-      variant: Buttons.Button.Variant.ICON_TOGGLE,
-      iconName,
-      toggledIconName: this.toggleRecordAction.toggledIcon() ?? iconName,
-      toggleType: this.toggleRecordAction.toggleWithRedColor() ? Buttons.Button.ToggleType.RED :
-                                                                 Buttons.Button.ToggleType.PRIMARY,
-      toggled: this.#recordButtonToggled,
-      toggleOnClick: false,
-      disabled: !this.#recordButtonEnabled,
-    };
-    // clang-format off
-    render(html`
-          <devtools-toolbar wrappable>
-            <devtools-button .title=${this.#recordButtonTitle}
-                             .accessibleLabel=${this.#recordButtonTitle}
-                             .data=${recordButtonData}
-                             jslog=${
-                                 VisualLogging.toggle().track({click: true}).context(this.toggleRecordAction.id())}
-                             @click=${this.#onToggleRecord}></devtools-button>
-            <devtools-button ${bindToAction('profiler.clear-all')}></devtools-button>
-            <div class="toolbar-divider"></div>
-            <devtools-button ${bindToAction('profiler.load-from-file')}></devtools-button>
-            <devtools-button ${bindToAction('profiler.save-to-file')}></devtools-button>
-            <div class="toolbar-divider"></div>
-            <devtools-button ${bindToAction('components.collect-garbage')}></devtools-button>
-          </devtools-toolbar>`, this.#sidebarToolbarContainer, {
-      container: {
-        classes: ['profiles-toolbar'],
-        attributes: {jslog: `${VisualLogging.toolbar('profiles-sidebar')}`},
+    const input: ViewInput = {
+      panelName: this.panelName,
+      recordButton: {
+        jslogContext: this.toggleRecordAction.id(),
+        iconName,
+        toggledIconName: this.toggleRecordAction.toggledIcon() ?? iconName,
+        toggleType: this.toggleRecordAction.toggleWithRedColor() ? Buttons.Button.ToggleType.RED :
+                                                                   Buttons.Button.ToggleType.PRIMARY,
+        title: this.#recordButtonTitle,
+        enabled: this.#recordButtonEnabled,
+        toggled: this.#recordButtonToggled,
       },
-    });
-    render(html`<devtools-tree class="profiles-sidebar-tree-box" autofocus
-                       .template=${html`
-                         <style>${profilesSidebarTreeStyles}</style>
-                         <ul role="tree">
-                           <li role="treeitem"
-                               class="profile-launcher-view-tree-item"
-                               ?selected=${(this.visibleView === this.launcherView)}
-                               @select=${(event: UI.TreeOutline.TreeViewElement.SelectEvent) => {
-                                 if (event.detail.selectedByUser) {
-                                   this.#onSelectLauncher();
-                                 }
-                               }}>
-                             <div class="leading-icons icons-container">
-                               <devtools-icon name="tune"></devtools-icon>
-                             </div>
-                             <div class="titles no-subtitle">
-                               <span class="title-container">
-                                 <span class="title">${i18nString(UIStrings.profiles)}</span>
-                               </span>
-                             </div>
-                           </li>
-                           ${repeat(
-                               this.#sidebarSections.map(s => s.toSidebarSection()).filter(section => section.entries.length > 0),
-                               section => section.typeId,
-                               section => html`
-                             <li role="treeitem"
-                                 class="profiles-tree-section"
-                                 selectable="false"
-                                 collapsible="false"
-                                 open>
-                               ${section.title}
-                               <ul role="group">
-                                 ${repeat(section.entries, entry => entry, entry =>
-                                     entry instanceof ProfileSidebarTreeElement ?
-                                         renderProfileTreeItem(entry, entry === this.#selectedSidebarElement) : html`
-                                       <li role="treeitem"
-                                           class="profile-group-sidebar-tree-item"
-                                           selectable="false"
-                                           toggle-on-click
-                                           open>
-                                         <div class="icon"></div>
-                                         <div class="titles no-subtitle">
-                                           <span class="title-container">
-                                             <span class="title">${entry.title}</span>
-                                           </span>
-                                         </div>
-                                         <ul role="group">
-                                           ${repeat(entry.elements, el => el, el =>
-                                               renderProfileTreeItem(el, el === this.#selectedSidebarElement))}
-                                         </ul>
-                                       </li>`)}
-                               </ul>
-                             </li>`)}
-                         </ul>`}>
-        </devtools-tree>`, this.#sidebarTreeContainer, {container: {classes: ['vbox', 'flex-auto']}});
-    // clang-format on
+      onToggleRecord: this.#onToggleRecord,
+      launcherSelected: this.visibleView === this.launcherView,
+      onSelectLauncher: this.#onSelectLauncher,
+      sidebarSections: this.#sidebarSections.map(section => section.toSidebarSection()),
+      selectedSidebarElement: this.#selectedSidebarElement,
+      profileViewToolbarItems: this.#profileViewToolbarItems,
+      profileViewToolbarHidden: !this.visibleView || this.visibleView === this.launcherView,
+      visibleView: this.visibleView ?? null,
+    };
+    this.#view(input, undefined, this.contentElement);
   }
 
   readonly #onToggleRecord = (): void => {
@@ -643,19 +688,17 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
     this.updateToggleRecordAction(false);
     this.launcherView.profileFinished();
 
-    this.profileViewToolbar.removeToolbarItems();
+    this.#profileViewToolbarItems = nothing;
+
     this.showLauncherView();
   }
 
   showLauncherView(): void {
     this.closeVisibleView();
     this.#selectedSidebarElement = null;
-    this.profileViewToolbar.removeToolbarItems();
-    this.launcherView.show(this.profileViews);
-    this.visibleView = this.launcherView;
-    this.toolbarElement.classList.add('hidden');
+    this.#profileViewToolbarItems = nothing;
+    this.#setVisibleView(this.launcherView);
     this.#saveToFileAction.setEnabled(false);
-    this.requestUpdate();
   }
 
   registerProfileType(profileType: ProfileType): void {
@@ -750,15 +793,17 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
 
     this.closeVisibleView();
     UI.Context.Context.instance().setFlavor(ProfileHeader, profile);
-    view.show(this.profileViews);
-    this.toolbarElement.classList.remove('hidden');
-    this.visibleView = view;
-    this.requestUpdate();
 
-    this.profileViewToolbar.removeToolbarItems();
+    this.#setVisibleView(view);
+
+    this.#profileViewToolbarItems = nothing;
 
     void (view as unknown as UI.View.View).toolbarItems().then(items => {
-      render(items, this.profileViewToolbar);
+      if (this.visibleView !== view) {
+        return;
+      }
+      this.#profileViewToolbarItems = items;
+      this.requestUpdate();
     });
 
     return view;
@@ -789,14 +834,17 @@ export class ProfilesPanel extends UI.Panel.PanelWithSidebar implements DataDisp
   closeVisibleView(): void {
     UI.Context.Context.instance().setFlavor(ProfileHeader, null);
     this.#saveToFileAction.setEnabled(false);
-    if (this.visibleView) {
-      this.visibleView.detach();
-    }
     delete this.visibleView;
+    this.requestUpdate();
   }
 
   #selectSidebarElement(sidebarElement: ProfileSidebarTreeElement|null): void {
     this.#selectedSidebarElement = sidebarElement;
+    this.requestUpdate();
+  }
+
+  #setVisibleView(view: UI.Widget.Widget): void {
+    this.visibleView = view;
     this.requestUpdate();
   }
 

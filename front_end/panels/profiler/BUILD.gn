@@ -55,6 +55,7 @@ devtools_ui_module("profiler") {
     "../../panels/elements:bundle",
     "../../ui/components/buttons:bundle",
     "../../ui/components/icon_button:bundle",
+    "../../ui/geometry:bundle",
     "../../ui/kit:bundle",
     "../../ui/legacy:bundle",
     "../../ui/legacy/components/data_grid:bundle",

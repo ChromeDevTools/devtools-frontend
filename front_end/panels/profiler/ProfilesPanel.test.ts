@@ -138,10 +138,18 @@ describe('ProfilesPanel', () => {
 
   it('renders and selects the launcher item in the sidebar tree by default', async () => {
     const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
-    await panel.updateComplete;
-    const tree = panel.element.querySelector('devtools-tree')!;
-    tree.flushPendingUpdatesForTesting();
-    assert.isTrue(tree.getInternalTreeOutlineForTest().firstChild()?.selected);
+    renderElementIntoDOM(panel);
+    try {
+      await panel.updateComplete;
+      assert.exists(panel.contentElement.querySelector('devtools-split-view'));
+      assert.isTrue(panel.contentElement.querySelector('#profile-views')?.contains(panel.launcherView.element));
+      const tree = panel.contentElement.querySelector('devtools-tree')!;
+      assert.isTrue(tree.hasAttribute('autofocus'));
+      tree.flushPendingUpdatesForTesting();
+      assert.isTrue(tree.getInternalTreeOutlineForTest().firstChild()?.selected);
+    } finally {
+      panel.detach();
+    }
   });
 
   it('selects newly added profiles in the sidebar tree', async () => {
@@ -150,17 +158,21 @@ describe('ProfilesPanel', () => {
         null, ProfilesPanel.registry.heapSnapshotProfileType, 'Snapshot 1');
     panel.addProfileHeader(profile);
     renderElementIntoDOM(panel);
-    await panel.updateComplete;
-    assert.strictEqual(panel.visibleView, panel.viewForProfile(profile));
-    const section = panel.typeIdToSidebarSection[profile.profileType().id].toSidebarSection();
-    assert.lengthOf(section.entries, 1);
-    const tree = panel.element.querySelector('devtools-tree')!;
-    tree.flushPendingUpdatesForTesting();
-    await UI.Widget.Widget.allUpdatesComplete;
-    assert.strictEqual(
-        tree.getInternalTreeOutlineForTest().selectedTreeElement?.listItemElement.querySelector('.title')?.textContent,
-        'Snapshot 1');
-    panel.detach();
+    try {
+      await panel.updateComplete;
+      assert.strictEqual(panel.visibleView, panel.viewForProfile(profile));
+      const section = panel.typeIdToSidebarSection[profile.profileType().id].toSidebarSection();
+      assert.lengthOf(section.entries, 1);
+      const tree = panel.element.querySelector('devtools-tree')!;
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(tree.getInternalTreeOutlineForTest()
+                             .selectedTreeElement?.listItemElement.querySelector('.title')
+                             ?.textContent,
+                         'Snapshot 1');
+    } finally {
+      panel.detach();
+    }
   });
 
   it('opens the profile options menu when clicking the rendered menu button', async () => {

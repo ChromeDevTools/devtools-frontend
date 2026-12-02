@@ -735,8 +735,8 @@ export default defineConfig([
       'front_end/core/sdk/PageFunctions.ts',
       'front_end/models/extensions/ExtensionAPI.ts',
       'front_end/models/live-metrics/web-vitals-injected/**',
-      // Burndown list of legacy files that still access browser globals directly.
-      // Do NOT add files to this list; use Platform.HostRuntime or globalThis instead.
+      // Browser-only code that BUILD.gn isolates in its own DOM-typed ts_library
+      // (outside the foundation module and its Node.js type check).
       'front_end/core/sdk/RehydratingConnection.ts',
       'front_end/models/ai-utils/BuiltInAi.ts',
       'front_end/models/ai_assistance/DOMHelpers.ts',

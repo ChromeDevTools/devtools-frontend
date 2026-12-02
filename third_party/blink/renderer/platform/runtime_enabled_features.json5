@@ -1654,6 +1654,13 @@
       status: "stable",
     },
     {
+      // Kill-switch for stopping the Cookie Store API from appending a
+      // trailing '/' to cookie paths that do not end with '/'.
+      // https://crbug.com/458852787
+      name: "CookieStoreAPINoTrailingSlashInPath",
+      status: "stable",
+    },
+    {
       // Feature flag for stripping \t and space from Cookie names and values.
       // https://crbug.com/437345480
       name: "CookieStoreAPIWhitespaceStripping",
@@ -3640,7 +3647,7 @@
     {
       name: "FractionalScrollOffsets",
       implied_by: ["FractionalScrollOffsetsForWebAPI"],
-      status: "stable",
+      status: "experimental",
     },
     {
       // https://crbug.com/40384509.
@@ -3978,6 +3985,13 @@
       status: "stable",
     },
     {
+      // Kill switch for marking parser-open elements as parsing children before
+      // DOM insertion and updating that state across open-element stack pushes
+      // and replacements. https://crbug.com/403162503
+      name: "HTMLParserTrackOpenElements",
+      status: "stable",
+    },
+    {
       // Killswitch for crbug.com/40727112: emit a bogus comment for an
       // incomplete markup declaration at end of input instead of dropping the
       // rest of the document.
@@ -4135,6 +4149,12 @@
     },
     {
       name: "InlineCursorSkipNonIfc",
+      status: "stable",
+    },
+    {
+      // Keeps InlineNodeData intact when InlineNode::SetTextWithOffset() bails
+      // out on a variable-length text-transform. https://crbug.com/591244133
+      name: "InlineNodeSetTextKeepData",
       status: "stable",
     },
     {
@@ -7059,6 +7079,12 @@
       // https://crbug.com/491070386
       name: "SvgOverflowAutoClipsViewport",
       status: "stable",
+    },
+    {
+      // Interpolate SVG path arc flags per SVG 2: any interpolated value > 0 is
+      // true. https://crbug.com/514531762
+      name: "SvgPathArcFlagZeroThreshold",
+      status: "experimental",
     },
     {
       // Structured access to SVG path segments via getPathData/setPathData.

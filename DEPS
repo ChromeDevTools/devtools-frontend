@@ -12,7 +12,7 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': '508f56d292910ba15fc1fc6a5d1fb71057fcffda',
+  'build_revision': 'ee9cf394a3a670670589f5ccd7852e111600fb6f',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'buildtools_revision': '59705140aa084392e12bf889fd2be6773582cb8f',
@@ -21,7 +21,7 @@ vars = {
   'depot_tools_revision': '82cb3177e00595767b494da5a1674e01c7e36594',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
-  'inspector_protocol_revision': '6e17055d6c068be39130e3cf7e25c142835adf9d',
+  'inspector_protocol_revision': '6fc5ab2adb44e3c093aafa77ad4cb42291ffe7ea',
 
   # Keeping track of the last time we rolled the browser protocol files.
   'chromium_browser_protocol_revision' : '94a14563e62852609a2d09e2b000dd859ae39996',

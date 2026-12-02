@@ -1778,7 +1778,9 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
           void action.execute();
         }
       },
-      editorState: this.#editorState,
+      // Pass the editor's live state when mounted so re-renders (e.g. from hover
+      // or resize) do not reset CodeMirror back to the initial HTML.
+      editorState: this.#editorState ? (this.#editorRef?.state ?? this.#editorState) : null,
       editorWidth: this.#editorWidth,
       issues: this.issues,
     },
@@ -2375,6 +2377,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
       }
       this.editing = null;
       this.#editorState = null;
+      this.#editorRef = undefined;
       this.requestUpdate();
 
       if (this.setMultilineEditing) {

@@ -2001,6 +2001,9 @@ export class TreeViewElement extends HTMLElementWithLightDOMTemplate {
     while (current?.parentNode && !(current instanceof HTMLElement)) {
       current = current.parentNode;
     }
+    if (current instanceof HTMLUListElement && current.role === 'group') {
+      return;
+    }
     const treeNode = current instanceof HTMLElement ? current.closest('li[role="treeitem"]') : null;
     if (!treeNode) {
       return;

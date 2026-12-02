@@ -1196,6 +1196,39 @@ describe('TreeViewElement', () => {
     assert.isTrue(item.isExpandable());
     assert.strictEqual(item.listItemElement.querySelector('.title-span'), initialTitleSpan);
   });
+
+  it('does not re-clone parent title elements when children are added or removed inside a child group list', () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+
+    const renderTree = (children: string[]) => {
+      render(html`<devtools-tree .template=${
+                 html`
+            <ul role="tree">
+              <li role="treeitem" open><span class="title-span">Parent</span><ul role="group">${
+                     children.map(child => html`<li role="treeitem">${child}</li>`)}</ul></li>
+            </ul>`}></devtools-tree>`,
+             container);
+    };
+
+    renderTree(['Child 1']);
+    const component = container.querySelector('devtools-tree')!;
+    component.flushPendingUpdatesForTesting();
+    const [item] = component.getInternalTreeOutlineForTest().rootElement().children();
+    const initialTitleSpan = item.listItemElement.querySelector('.title-span');
+    assert.exists(initialTitleSpan);
+    assert.lengthOf(item.children(), 1);
+
+    renderTree(['Child 1', 'Child 2']);
+    component.flushPendingUpdatesForTesting();
+    assert.lengthOf(item.children(), 2);
+    assert.strictEqual(item.listItemElement.querySelector('.title-span'), initialTitleSpan);
+
+    renderTree(['Child 2']);
+    component.flushPendingUpdatesForTesting();
+    assert.lengthOf(item.children(), 1);
+    assert.strictEqual(item.listItemElement.querySelector('.title-span'), initialTitleSpan);
+  });
 });
 
 type NodeSpec = {

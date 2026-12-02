@@ -7293,4 +7293,228 @@ describeWithEnvironment('DOMTreeWidget', () => {
       domTree.detach();
     }
   });
+
+  describe('Edit as HTML preservation across tree updates', () => {
+    async function setupEditAsHTML() {
+      const {domTree, domModel} = setupDOMTreeWidget(target);
+      const rootNode = createTestDOMTree(domModel, {
+        nodeId: 1,
+        nodeName: 'DIV',
+        attributes: ['id', 'root'],
+        children: [
+          {nodeId: 2, nodeName: 'P', attributes: ['class', 'a'], children: [{nodeId: 4, nodeName: 'B'}]},
+          {nodeId: 3, nodeName: 'SPAN', attributes: ['class', 'b']},
+        ],
+      });
+      const [pNode, spanNode] = rootNode.children()!;
+      const getOuterHTMLStub = sinon.stub(pNode, 'getOuterHTML').resolves('<p class="a"><b></b></p>');
+      const setOuterHTMLSpy = sinon.stub(pNode, 'setOuterHTML');
+
+      domTree.rootDOMNode = rootNode;
+      domTree.selectEnabled = true;
+      domTree.setNodeExpanded(rootNode, true);
+      domTree.selectDOMNode(pNode);
+      domTree.performUpdate();
+      await waitForTreeUpdates();
+
+      const pWidget = findElementsTreeWidget(domTree, pNode);
+      assert.exists(pWidget);
+
+      domTree.toggleEditAsHTML(pNode);
+      await waitForTreeUpdates();
+
+      const editorEl = pWidget.contentElement.querySelector('devtools-text-editor');
+      assert.exists(editorEl);
+      editorEl.dispatch({changes: {from: 0, to: editorEl.state.doc.length, insert: '<p class="edited"></p>'}});
+      assert.strictEqual(editorEl.state.doc.toString(), '<p class="edited"></p>');
+
+      return {domTree, pNode, spanNode, pWidget, editorEl, getOuterHTMLStub, setOuterHTMLSpy};
+    }
+
+    it('preserves edits when hovering nodes or leaving the tree', async () => {
+      const {domTree, pNode, spanNode, pWidget, editorEl} = await setupEditAsHTML();
+      try {
+        domTree.setHoveredNode(spanNode);
+        await waitForTreeUpdates();
+        assert.strictEqual(findElementsTreeWidget(domTree, pNode), pWidget);
+        assert.isTrue(pWidget.isEditing);
+        assert.strictEqual(editorEl.state.doc.toString(), '<p class="edited"></p>');
+
+        domTree.setHoveredNode(pNode);
+        await waitForTreeUpdates();
+        assert.strictEqual(editorEl.state.doc.toString(), '<p class="edited"></p>');
+
+        domTree.setHoveredNode(null);
+        await waitForTreeUpdates();
+        assert.strictEqual(editorEl.state.doc.toString(), '<p class="edited"></p>');
+      } finally {
+        domTree.multilineEditing()?.cancel();
+        domTree.detach();
+      }
+    });
+
+    it('preserves edits when resizing the tree', async () => {
+      const {domTree, pWidget, editorEl} = await setupEditAsHTML();
+      try {
+        domTree.visibleWidth = 500;
+        domTree.onResize();
+        await waitForTreeUpdates();
+        assert.isTrue(pWidget.isEditing);
+        assert.strictEqual(editorEl.state.doc.toString(), '<p class="edited"></p>');
+      } finally {
+        domTree.multilineEditing()?.cancel();
+        domTree.detach();
+      }
+    });
+
+    it('preserves edits when re-selecting the edited node', async () => {
+      const {domTree, pNode, pWidget, editorEl} = await setupEditAsHTML();
+      try {
+        domTree.selectDOMNode(pNode);
+        await waitForTreeUpdates();
+        assert.strictEqual(findElementsTreeWidget(domTree, pNode), pWidget);
+        assert.isTrue(pWidget.isEditing);
+        assert.strictEqual(editorEl.state.doc.toString(), '<p class="edited"></p>');
+      } finally {
+        domTree.multilineEditing()?.cancel();
+        domTree.detach();
+      }
+    });
+
+    it('commits edited markup when clicking another row', async () => {
+      const {domTree, spanNode, pWidget, setOuterHTMLSpy} = await setupEditAsHTML();
+      try {
+        const spanTreeEl = requireTreeElement(domTree, spanNode);
+        spanTreeEl.listItemElement.dispatchEvent(
+            new MouseEvent('mousedown', {bubbles: true, composed: true, cancelable: true}));
+        await waitForTreeUpdates();
+        assert.isFalse(pWidget.isEditing);
+        sinon.assert.calledOnceWithMatch(setOuterHTMLSpy, '<p class="edited"></p>');
+      } finally {
+        domTree.multilineEditing()?.cancel();
+        domTree.detach();
+      }
+    });
+
+    it('commits edited markup when another node is selected programmatically', async () => {
+      const {domTree, spanNode, pWidget, setOuterHTMLSpy} = await setupEditAsHTML();
+      try {
+        domTree.selectDOMNode(spanNode);
+        await waitForTreeUpdates();
+        assert.isFalse(pWidget.isEditing);
+        sinon.assert.calledOnceWithMatch(setOuterHTMLSpy, '<p class="edited"></p>');
+      } finally {
+        domTree.multilineEditing()?.cancel();
+        domTree.detach();
+      }
+    });
+
+    it('loads fresh outerHTML when reopening Edit as HTML', async () => {
+      const {domTree, pNode, pWidget, getOuterHTMLStub} = await setupEditAsHTML();
+      try {
+        domTree.multilineEditing()?.cancel();
+        await waitForTreeUpdates();
+
+        getOuterHTMLStub.resolves('<p class="fresh"></p>');
+        domTree.toggleEditAsHTML(pNode);
+        await waitForTreeUpdates();
+        const reopenedEditorEl = pWidget.contentElement.querySelector('devtools-text-editor');
+        assert.exists(reopenedEditorEl);
+        assert.strictEqual(reopenedEditorEl.state.doc.toString(), '<p class="fresh"></p>');
+      } finally {
+        domTree.multilineEditing()?.cancel();
+        domTree.detach();
+      }
+    });
+  });
+
+  describe('inline attribute editing preservation across tree updates', () => {
+    async function setupInlineAttributeEditing() {
+      const {domTree, domModel} = setupDOMTreeWidget(target);
+      const rootNode = createTestDOMTree(domModel, {
+        nodeId: 1,
+        nodeName: 'DIV',
+        attributes: ['id', 'root'],
+        children: [
+          {nodeId: 2, nodeName: 'P', attributes: ['class', 'a'], children: [{nodeId: 4, nodeName: 'B'}]},
+          {nodeId: 3, nodeName: 'SPAN', attributes: ['class', 'b']},
+        ],
+      });
+      const [pNode, spanNode] = rootNode.children()!;
+      const setAttributeSpy = sinon.stub(pNode, 'setAttribute');
+
+      domTree.rootDOMNode = rootNode;
+      domTree.selectEnabled = true;
+      domTree.setNodeExpanded(rootNode, true);
+      domTree.setNodeExpanded(pNode, true);
+      domTree.selectDOMNode(pNode);
+      domTree.performUpdate();
+      await waitForTreeUpdates();
+
+      const pWidget = findElementsTreeWidget(domTree, pNode);
+      assert.exists(pWidget);
+
+      domTree.startEditing(pNode, 'class');
+      await waitForTreeUpdates();
+      assert.isTrue(pWidget.isEditing);
+      const editingEl = pWidget.contentElement.querySelector<HTMLElement>('.being-edited');
+      assert.exists(editingEl);
+      editingEl.textContent = 'class="edited"';
+
+      return {domTree, domModel, pNode, spanNode, pWidget, editingEl, setAttributeSpy};
+    }
+
+    it('preserves inline edits when hovering another row', async () => {
+      const {domTree, pNode, spanNode, pWidget, editingEl} = await setupInlineAttributeEditing();
+      try {
+        const spanTreeEl = requireTreeElement(domTree, spanNode);
+        spanTreeEl.listItemElement.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, composed: true}));
+        await waitForTreeUpdates();
+        assert.strictEqual(findElementsTreeWidget(domTree, pNode), pWidget);
+        assert.isTrue(pWidget.isEditing);
+        assert.strictEqual(editingEl.textContent, 'class="edited"');
+      } finally {
+        pWidget.editing?.cancel();
+        domTree.detach();
+      }
+    });
+
+    it('preserves inline edits when a child node is inserted into the edited element', async () => {
+      const {domTree, domModel, pNode, pWidget, editingEl} = await setupInlineAttributeEditing();
+      try {
+        domModel.childNodeInserted(pNode.id, 4 as Protocol.DOM.NodeId, {
+          nodeId: 5 as Protocol.DOM.NodeId,
+          backendNodeId: 5 as Protocol.DOM.BackendNodeId,
+          nodeType: Node.ELEMENT_NODE,
+          nodeName: 'I',
+          localName: 'i',
+          nodeValue: '',
+          childNodeCount: 0,
+        });
+        domTree.updateModifiedNodes();
+        await waitForTreeUpdates();
+        assert.strictEqual(findElementsTreeWidget(domTree, pNode), pWidget);
+        assert.isTrue(pWidget.isEditing);
+        assert.strictEqual(editingEl.textContent, 'class="edited"');
+      } finally {
+        pWidget.editing?.cancel();
+        domTree.detach();
+      }
+    });
+
+    it('commits the edited attribute when clicking another row', async () => {
+      const {domTree, spanNode, pWidget, setAttributeSpy} = await setupInlineAttributeEditing();
+      try {
+        const spanTreeEl = requireTreeElement(domTree, spanNode);
+        spanTreeEl.listItemElement.dispatchEvent(
+            new MouseEvent('mousedown', {bubbles: true, composed: true, cancelable: true}));
+        await waitForTreeUpdates();
+        assert.isFalse(pWidget.isEditing);
+        sinon.assert.calledOnceWithMatch(setAttributeSpy, 'class', 'class="edited"');
+      } finally {
+        pWidget.editing?.cancel();
+        domTree.detach();
+      }
+    });
+  });
 });

@@ -477,7 +477,7 @@ describeWithEnvironment('ConsoleView', () => {
     const messagesElement = consoleView.element.querySelector('#console-messages');
     assert.exists(messagesElement);
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await consoleView.getScheduledRefreshPromiseForTest();
     return [...messagesElement.querySelectorAll('.console-message-text')].map(e => (e as HTMLElement).innerText);
   }
 

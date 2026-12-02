@@ -1294,7 +1294,6 @@ export default defineConfig([
       'front_end/panels/console/ConsolePinPane.test.ts',
       'front_end/panels/console/ConsolePrompt.test.ts',
       'front_end/panels/console/ConsoleSidebar.test.ts',
-      'front_end/panels/console/ConsoleView.test.ts',
       'front_end/panels/elements/AccessibilityTreeView.test.ts',
       'front_end/panels/elements/AdoptedStyleSheetTreeElement.test.ts',
       'front_end/panels/elements/DOMTreeElementWidget.test.ts',

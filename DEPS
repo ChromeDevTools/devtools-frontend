@@ -12,13 +12,13 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': 'b650c29a49986bea693957701ddc632d489b12e7',
+  'build_revision': '508f56d292910ba15fc1fc6a5d1fb71057fcffda',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
-  'buildtools_revision': 'f7fe94ed85446940652032d736a4d0673f545c71',
+  'buildtools_revision': '59705140aa084392e12bf889fd2be6773582cb8f',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
-  'depot_tools_revision': 'af771c7c1bf7ad25850d41a535bf476415101f4a',
+  'depot_tools_revision': '82cb3177e00595767b494da5a1674e01c7e36594',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
   'inspector_protocol_revision': 'dd65144b6a6ebe1bf9903d13ba4ea9de6a67f865',

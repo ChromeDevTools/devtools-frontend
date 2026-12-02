@@ -744,10 +744,12 @@ describe('InspectorView', () => {
 
       doResizeStub.resetHistory();
       const hideResize = expectCall(doResizeStub);
+      // `WidgetElement` detaches its widget in a `setTimeout` after it gets disconnected.
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       inspectorView.renderStatusBar(false);
       await hideResize;
       await LegacyUI.Widget.Widget.allUpdatesComplete;
-      await new Promise(resolve => setTimeout(resolve, 0));
+      clock.tick(0);
       assert.isNull(inspectorView.contentElement.querySelector('devtools-widget.flex-none'));
       assert.isFalse(statusBarWidget.isShowing());
     });

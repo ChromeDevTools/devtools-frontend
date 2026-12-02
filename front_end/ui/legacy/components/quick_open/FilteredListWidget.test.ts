@@ -30,6 +30,7 @@ function createCommandMenuProvider(inputs: string[]) {
 }
 
 async function testMatch(inputs: string[], query: string, expectedSelection: number, expectedMatches: number[]) {
+  const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   const provider = createCommandMenuProvider(inputs);
   const selectItem = sinon.spy(provider, 'selectItem');
   const listModelReplaceAll = sinon.spy(UI.ListModel.ListModel.prototype, 'replaceAll');
@@ -37,7 +38,7 @@ async function testMatch(inputs: string[], query: string, expectedSelection: num
   const filteredListWidget = new QuickOpen.FilteredListWidget.FilteredListWidget(provider, history, () => undefined);
   await filteredListWidget.setQuery(query);
   // FilteredListWidget.scheduleFilter uses setTimeout.
-  await new Promise(resolve => window.setTimeout(resolve, 0));
+  await clock.tickAsync(0);
   const keyboardEvent = new KeyboardEvent('keydown', {key: 'Enter'});
   filteredListWidget.contentElement.dispatchEvent(keyboardEvent);
   assert.deepEqual([query], history);
@@ -57,6 +58,7 @@ describe('FilteredListWidget', () => {
 
     for (const theme of ['light', 'dark'] as const) {
       it(`has at least 3:1 contrast in the ${theme} theme`, async () => {
+        const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
         setColorScheme(theme);
         const provider = createCommandMenuProvider(['first setting', 'second setting']);
         sinon.stub(provider, 'attach');
@@ -65,7 +67,7 @@ describe('FilteredListWidget', () => {
         // Match the surface of the dialog that contains Quick Open.
         widget.contentElement.style.backgroundColor = 'var(--sys-color-cdt-base-container)';
         await widget.setQuery('');
-        await new Promise(resolve => window.setTimeout(resolve, 0));
+        await clock.tickAsync(0);
 
         const outsideInput = document.createElement('input');
         renderElementIntoDOM(outsideInput, {allowMultipleChildren: true});
@@ -116,12 +118,13 @@ describe('FilteredListWidget', () => {
     ]);
     const selectItem = sinon.spy(provider, 'selectItem');
     let callCount = 0;
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
 
     async function testSetting(query: string, expectation: number) {
       const filteredListWidget = new QuickOpen.FilteredListWidget.FilteredListWidget(provider, [], () => undefined);
       await filteredListWidget.setQuery(query);
       // FilteredListWidget.scheduleFilter uses setTimeout.
-      await new Promise(resolve => window.setTimeout(resolve, 0));
+      await clock.tickAsync(0);
       const keyboardEvent = new KeyboardEvent('keydown', {key: 'Enter'});
       filteredListWidget.contentElement.dispatchEvent(keyboardEvent);
       assert.strictEqual(++callCount, selectItem.callCount);

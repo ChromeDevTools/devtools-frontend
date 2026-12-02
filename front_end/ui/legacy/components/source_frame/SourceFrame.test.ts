@@ -18,7 +18,7 @@ import {
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
 import {describeWithEnvironment, expectConsoleLogs, updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
-import {expectCall} from '../../../../testing/ExpectStubCall.js';
+import {expectCall, spyCall} from '../../../../testing/ExpectStubCall.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 import * as Buttons from '../../../components/buttons/buttons.js';
 import * as TextEditor from '../../../components/text_editor/text_editor.js';
@@ -56,7 +56,6 @@ describeWithEnvironment('SourceFrame', () => {
     const dataTransfer = new DataTransfer();
     dataTransfer.setData('text/plain', 'foo');
     dispatchPasteEvent(codeMirror, {clipboardData: dataTransfer, bubbles: true});
-    await new Promise(resolve => setTimeout(resolve, 0));
     return {codeMirror, dataTransfer};
   }
 
@@ -125,13 +124,13 @@ describeWithEnvironment('SourceFrame', () => {
     const allowButton = dialogShadowRoot.querySelector('.button')?.children[0];
     assert.deepEqual(allowButton?.textContent, 'Allow');
     assert.instanceOf(allowButton, Buttons.Button.Button);
+    const settingChanged = new Promise(resolve => setting.addChangeListener(resolve));
     allowButton.click();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await settingChanged;
 
     assert.isTrue(setting.get());
 
     dispatchPasteEvent(codeMirror, {clipboardData: dataTransfer, bubbles: true});
-    await new Promise(resolve => setTimeout(resolve, 0));
     const dialogContainer = document.body.querySelector<HTMLDivElement>('[data-devtools-glass-pane]');
     assert.isNull(dialogContainer);
   });
@@ -221,7 +220,6 @@ describeWithEnvironment('SourceFrame', () => {
       assert.isFalse(prettyButton.toggled);
 
       prettyButton.click();
-      await new Promise(resolve => setTimeout(resolve, 0));
       assert.isTrue(sourceFrame.pretty);
       assert.isTrue(prettyButton.toggled);
 
@@ -266,8 +264,9 @@ describeWithEnvironment('SourceFrame', () => {
       assert.exists(progress);
       assert.strictEqual(progress.title, 'Loading\u2026');
 
+      const contentSet = spyCall(sourceFrame, 'setContent');
       resolveContent(new TextUtils.ContentData.ContentData('loaded', false, 'text/plain'));
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await contentSet;
 
       assert.isNull(toolbar.querySelector('devtools-progress'));
 

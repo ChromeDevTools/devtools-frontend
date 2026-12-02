@@ -406,6 +406,7 @@ describeWithEnvironment('Widget', () => {
       let secondUpdateResolve = () => {};
       let firstSignal: AbortSignal|undefined;
       let secondSignal: AbortSignal|undefined;
+      const secondUpdateStarted = Promise.withResolvers<void>();
 
       const widget = new (class extends Widget {
         override async performUpdate(signal?: AbortSignal): Promise<void> {
@@ -417,6 +418,7 @@ describeWithEnvironment('Widget', () => {
             });
           } else if (callCount === 2) {
             secondSignal = signal;
+            secondUpdateStarted.resolve();
             await new Promise<void>(resolve => {
               secondUpdateResolve = resolve;
             });
@@ -439,11 +441,7 @@ describeWithEnvironment('Widget', () => {
       firstUpdateResolve?.();
 
       // Wait for the second update to start
-      await new Promise(resolve => {
-        // We use setTimeout here because the update scheduler uses a queueMicrotask
-        // and requestAnimationFrame. setTimeout ensures we yield to both.
-        setTimeout(() => requestAnimationFrame(resolve), 0);
-      });
+      await secondUpdateStarted.promise;
       assert.strictEqual(callCount, 2);
       assert.isFalse(secondSignal?.aborted);
 
@@ -1007,7 +1005,6 @@ describeWithEnvironment('Widget', () => {
       renderElementIntoDOM(container);
 
       Lit.render(html`${UI.Widget.widget(TestWidget)}`, container);
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       assert.strictEqual(attachedCount, 1);
       const widget = UI.Widget.Widget.get(container.firstElementChild!);
@@ -1019,7 +1016,6 @@ describeWithEnvironment('Widget', () => {
       renderElementIntoDOM(container);
 
       Lit.render(html`<devtools-widget ${UI.Widget.widget(TestWidget)}></devtools-widget>`, container);
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       assert.strictEqual(attachedCount, 1);
       const devtoolsWidget = container.querySelector('devtools-widget');
@@ -1034,7 +1030,6 @@ describeWithEnvironment('Widget', () => {
 
       Lit.render(
           html`<devtools-widget ${UI.Widget.widget(TestWidget, {params: {foo: 'bar'}})}></devtools-widget>`, container);
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       const devtoolsWidget = container.querySelector('devtools-widget');
       assert.exists(devtoolsWidget);
@@ -1043,7 +1038,6 @@ describeWithEnvironment('Widget', () => {
 
       Lit.render(
           html`<devtools-widget ${UI.Widget.widget(TestWidget, {params: {foo: 'baz'}})}></devtools-widget>`, container);
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       const devtoolsWidget2 = container.querySelector('devtools-widget');
       const widget2 = UI.Widget.Widget.get(devtoolsWidget2!) as TestWidget;
@@ -1055,13 +1049,14 @@ describeWithEnvironment('Widget', () => {
       renderElementIntoDOM(container);
 
       Lit.render(html`<devtools-widget ${UI.Widget.widget(TestWidget)}></devtools-widget>`, container);
-      await new Promise(resolve => setTimeout(resolve, 0));
       assert.strictEqual(attachedCount, 1);
       assert.strictEqual(detachedCount, 0);
       assert.strictEqual(onDetachCount, 0);
 
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       Lit.render(html`<div></div>`, container);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      clock.tick(0);
+      clock.restore();
       assert.strictEqual(detachedCount, 1);
       assert.strictEqual(onDetachCount, 1, 'expected onDetach() to be called when Lit removes the widget element');
     });
@@ -1075,13 +1070,11 @@ describeWithEnvironment('Widget', () => {
       };
 
       renderWidget('1', '1');
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       assert.strictEqual(fooSetterCount, 1, 'fooSetterCount 1st');
       assert.strictEqual(barSetterCount, 1, 'barSetterCount 1st');
 
       renderWidget('2', '1');
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       assert.strictEqual(fooSetterCount, 2, 'fooSetterCount 2nd');
     });
@@ -1260,12 +1253,10 @@ describeWithEnvironment('Widget', () => {
       renderElementIntoDOM(container);
 
       Lit.render(template(), container);
-      await new Promise(resolve => setTimeout(resolve, 0));
       assert.strictEqual(attachedCount, 1);
       assert.strictEqual(detachedCount, 0);
 
       Lit.render(template(), container);
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       assert.strictEqual(detachedCount, 0);
       assert.strictEqual(attachedCount, 1);
@@ -1289,8 +1280,10 @@ describeWithEnvironment('Widget', () => {
       assert.strictEqual(detachedCount, 0);
       assert.strictEqual(onDetachCount, 0);
 
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       Lit.render(html`<div></div>`, container);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      clock.tick(0);
+      clock.restore();
       assert.strictEqual(detachedCount, 1);
       assert.strictEqual(onDetachCount, 1, 'expected onDetach() to be called when Lit removes the widget element');
     });
@@ -1380,11 +1373,13 @@ describeWithEnvironment('Widget', () => {
       assert.strictEqual(attachedCount, 1);
       assert.strictEqual(detachedCount, 0);
 
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       // The owner element is removed, which removes the shadow root containing the lit template
       ownerElement.remove();
 
       // The tracker should trigger disconnectedCallback and a setTimeout
-      await new Promise(resolve => setTimeout(resolve, 0));
+      clock.tick(0);
+      clock.restore();
 
       assert.strictEqual(detachedCount, 1);
 
@@ -1485,9 +1480,6 @@ describeWithEnvironment('Widget', () => {
       const shadowRoot = parentWidget.contentElement;
 
       Lit.render(html`<devtools-widget ${UI.Widget.widget(ChildWidget)}></devtools-widget>`, shadowRoot);
-
-      // Give some time for connectedCallback and potential microtasks
-      await new Promise(resolve => setTimeout(resolve, 0));
 
       const childElement = shadowRoot.querySelector('devtools-widget');
       assert.exists(childElement, 'Child widget element should exist in the Shadow Root');

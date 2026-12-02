@@ -33,7 +33,6 @@ describe('LoggingEvents', () => {
   });
 
   async function assertThrottled(stub: sinon.SinonStub) {
-    await new Promise(resolve => setTimeout(resolve, 0));
     sinon.assert.notCalled(stub);
     await throttler.process?.();
     sinon.assert.calledOnce(stub);
@@ -189,9 +188,10 @@ describe('LoggingEvents', () => {
     );
     const event = new KeyboardEvent('keydown', {code: 'Enter'});
     sinon.stub(event, 'currentTarget').value(element);
+    const firstKeyDownRecorded = expectCalled(recordKeyDown);
     void VisualLogging.LoggingEvents.logKeyDown(throttler)(element, event, '1');
     void VisualLogging.LoggingEvents.logKeyDown(throttler)(element, event, '2');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await firstKeyDownRecorded;
     sinon.assert.calledOnce(recordKeyDown);
     await throttler.process?.();
     sinon.assert.calledTwice(recordKeyDown);

@@ -35,7 +35,6 @@ class PaneC extends UI.View.SimpleView {
 }
 
 async function waitForSections(): Promise<void> {
-  await new Promise(resolve => setTimeout(resolve, 0));
   await UI.Widget.Widget.allUpdatesComplete;
 }
 
@@ -262,8 +261,10 @@ describeWithEnvironment('StackPane', () => {
     assert.exists(locationWidget);
     assert.isTrue(locationWidget.isShowing());
 
+    // `WidgetElement` detaches its widget in a `setTimeout` after it gets disconnected.
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     devtoolsWidget.remove();
-    await waitForSections();
+    clock.tick(0);
 
     assert.isFalse(locationWidget.isShowing());
   });

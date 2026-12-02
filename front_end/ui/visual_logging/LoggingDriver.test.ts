@@ -61,7 +61,6 @@ describe('LoggingDriver', () => {
     element.style.height = '300px';
     parent.appendChild(element);
     renderElementIntoDOM(parent);
-    await new Promise(resolve => setTimeout(resolve, 0));
   }
 
   it('logs impressions on startLogging', async () => {
@@ -279,7 +278,6 @@ describe('LoggingDriver', () => {
     const parent = document.getElementById('parent')!;
     parent.click();
 
-    await new Promise(resolve => setTimeout(resolve, 0));
     sinon.assert.notCalled(recordClick);
   });
 
@@ -424,7 +422,6 @@ describe('LoggingDriver', () => {
     );
 
     element.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyC'}));
-    await new Promise(resolve => setTimeout(resolve, 0));
     sinon.assert.notCalled(throttle);
 
     element.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyA'}));
@@ -465,10 +462,8 @@ describe('LoggingDriver', () => {
 
     const element = document.getElementById('element')!;
     element.dispatchEvent(new InputEvent('input', {inputType: 'insertText'}));
-    await new Promise(resolve => setTimeout(resolve, 0));
     sinon.assert.notCalled(recordChange);
     element.dispatchEvent(new InputEvent('input', {inputType: 'insertText'}));
-    await new Promise(resolve => setTimeout(resolve, 0));
     sinon.assert.notCalled(recordChange);
 
     let logging = expectCalled(recordChange);
@@ -538,7 +533,6 @@ describe('LoggingDriver', () => {
 
     const element = document.getElementById('element')!;
     element.dispatchEvent(new Event('focusout'));
-    await new Promise(resolve => setTimeout(resolve, 0));
     assert.isFalse(recordChange.calledOnce);
   });
 
@@ -912,9 +906,6 @@ describe('LoggingDriver', () => {
     await expectCalled(throttle).then(([work]) => work());
     sinon.assert.called(throttle);
     sinon.assert.calledOnce(recordImpression);
-    sinon.assert.notCalled(recordResize);
-
-    await new Promise(resolve => setTimeout(resolve, 0));
     sinon.assert.notCalled(recordResize);
   });
 

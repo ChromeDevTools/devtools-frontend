@@ -261,8 +261,8 @@ describe('TreeViewElement', () => {
     const component = container.querySelector('devtools-tree');
     assert.isNotNull(component);
 
-    // Tick to let mutation observers fire
-    await new Promise(resolve => setTimeout(resolve, 0));
+    // Let the mutation observers process the rendered template.
+    component.flushPendingUpdatesForTesting();
     return component;
   }
 
@@ -405,7 +405,7 @@ describe('TreeViewElement', () => {
           </ul>
         </li>
       </ul>`;
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
 
     assert.isTrue(node.expanded, 'Node should remain expanded after re-render');
   });
@@ -435,7 +435,7 @@ describe('TreeViewElement', () => {
           </ul>
         </li>
       </ul>`;
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
 
     assert.isFalse(node.expanded, 'Node should remain collapsed after re-render');
   });
@@ -458,7 +458,7 @@ describe('TreeViewElement', () => {
     // Re-render without the 'open' attribute
     isOpen = false;
     component.template = makeTemplate();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
 
     const updatedNode = component.getInternalTreeOutlineForTest().rootElement().children()[0];
     assert.isFalse(updatedNode.expanded, 'Node should collapse when open attribute is removed');
@@ -886,7 +886,7 @@ describe('TreeViewElement', () => {
     const component =
         await makeTree(html`<devtools-tree .template=${makeTemplate(['first child', 'third child'])}></devtools-tree>`);
     component.template = makeTemplate(['first child', 'second child', 'third child']);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
     const treeOutline = component.getInternalTreeOutlineForTest();
     const children = treeOutline.rootElement().childAt(0)!.children();
     assert.lengthOf(children, 4);
@@ -912,7 +912,7 @@ describe('TreeViewElement', () => {
     const component = await makeTree(
         html`<devtools-tree .template=${makeTemplate(['first child', 'fourth child'])}></devtools-tree>`);
     component.template = makeTemplate(['first child', 'second child', 'third child', 'fourth child']);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
     const treeOutline = component.getInternalTreeOutlineForTest();
     const children = treeOutline.rootElement().childAt(0)!.children();
     assert.lengthOf(children, 5);
@@ -1040,18 +1040,18 @@ describe('TreeViewElement', () => {
 
     // Dynamically add children while open attribute remains set
     component.template = makeTemplate(true);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
     assert.isTrue(parent.isExpandable());
     assert.isTrue(parent.expanded);
 
     // Dynamically remove children and re-add them
     component.template = makeTemplate(false);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
     assert.isFalse(parent.isExpandable());
     assert.isFalse(parent.expanded);
 
     component.template = makeTemplate(true);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
     assert.isTrue(parent.isExpandable());
     assert.isTrue(parent.expanded);
   });
@@ -1077,7 +1077,7 @@ describe('TreeViewElement', () => {
 
     // Updating the template without setting `open` attribute should not collapse the imperatively expanded node.
     component.template = makeTemplate('updated');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
     assert.isTrue(parent.expanded);
   });
 
@@ -1111,8 +1111,8 @@ describe('TreeViewElement', () => {
     };
 
     renderTree(true);
-    await new Promise(resolve => setTimeout(resolve, 0));
     const component = container.querySelector('devtools-tree')!;
+    component.flushPendingUpdatesForTesting();
     const treeOutline = component.getInternalTreeOutlineForTest();
     const children = treeOutline.rootElement().children();
     assert.lengthOf(children, 1);
@@ -1123,7 +1123,7 @@ describe('TreeViewElement', () => {
     assert.strictEqual(treeOutline.selectedTreeElement, children[0]);
 
     renderTree(false);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    component.flushPendingUpdatesForTesting();
 
     assert.isFalse(children[0].selectable);
     assert.isFalse(children[0].selected);

@@ -142,7 +142,6 @@ describeWithEnvironment('ContextMenu', () => {
     contextMenu.defaultSection().appendItem('item 1', () => {}, {jslogContext: '42'});
     contextMenu.defaultSection().appendItem('item 2', () => {}, {jslogContext: '44'});
     await contextMenu.show();
-    await new Promise(resolve => setTimeout(resolve, 0));
     assert.exists(throttler.process);
     await throttler.process?.();
     sinon.assert.calledOnce(recordImpression);

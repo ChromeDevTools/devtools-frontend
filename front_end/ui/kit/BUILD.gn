@@ -10,6 +10,7 @@ import("../../../scripts/build/ninja/generate_css.gni")
 generate_css("css_files") {
   sources = [
     "cards/card.css",
+    "expandable_section/expandableSection.css",
     "icons/icon.css",
     "link/link.css",
   ]
@@ -18,6 +19,7 @@ generate_css("css_files") {
 devtools_ui_module("kit") {
   sources = [
     "cards/Card.ts",
+    "expandable_section/ExpandableSection.ts",
     "icons/Icon.ts",
     "link/Link.ts",
   ]
@@ -55,6 +57,7 @@ devtools_ui_module("unittests") {
 
   sources = [
     "cards/Card.test.ts",
+    "expandable_section/ExpandableSection.test.ts",
     "icons/Icon.test.ts",
     "link/Link.test.ts",
   ]
@@ -70,6 +73,7 @@ devtools_ui_module("unittests") {
 component_doc("docs") {
   sources = [
     "cards/Card.docs.ts",
+    "expandable_section/ExpandableSection.docs.ts",
     "icons/Icon.docs.ts",
     "link/Link.docs.ts",
   ]

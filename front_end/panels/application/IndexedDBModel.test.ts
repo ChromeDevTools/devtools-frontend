@@ -10,6 +10,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as ProtocolProxyApi from '../../generated/protocol-proxy-api.js';
 import * as Protocol from '../../generated/protocol.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 
 import * as Resources from './application.js';
@@ -431,8 +432,9 @@ describeWithEnvironment('IndexedDBModel', () => {
     manager?.storageBucketCreatedOrUpdated({bucketInfo: testStorageBucketInfo});
     await indexedDBModel.refreshDatabaseNames();
 
+    const errorLogged = expectCall(consoleErrorStub);
     indexedDBModel.loadObjectStoreData(testDBId, 'test-store', null, 0, 2, callbackSpy);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await errorLogged;
 
     sinon.assert.calledWith(consoleErrorStub, 'IndexedDBAgent error: Aborted upgrade.');
     sinon.assert.notCalled(callbackSpy);

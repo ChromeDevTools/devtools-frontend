@@ -1129,14 +1129,16 @@ describeWithEnvironment('AI Assistance Panel', () => {
 
       const addEventListenerSpy = sinon.spy(AbortSignal.prototype, 'addEventListener');
       const removeEventListenerSpy = sinon.spy(AbortSignal.prototype, 'removeEventListener');
+      const inspectModeStarted = expectCall(sinon.stub(
+          UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search'), 'execute'));
 
       view.input.props.onTextSubmit('inspect element');
 
       const sideEffectDialog = await waitForSideEffectDialog(view);
       approveSideEffect(sideEffectDialog, AiAssistanceModel.Tool.PermissionDecision.ALLOW_ONCE);
 
-      // Allow microtasks to run so handleInspectElement registers its listeners.
-      await new Promise(resolve => setTimeout(resolve, 10));
+      // Wait until handleInspectElement has registered its listeners and started inspect mode.
+      await inspectModeStarted;
 
       sinon.assert.calledWith(addEventListenerSpy, 'abort');
       const abortListener = addEventListenerSpy.getCalls().find(call => call.args[0] === 'abort')?.args[1];
@@ -1617,14 +1619,16 @@ describeWithEnvironment('AI Assistance Panel', () => {
       assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
       view.input.props.onContextRemoved?.();
       recordFunctionCallStub.resetHistory();
+      const inspectModeStarted = expectCall(sinon.stub(
+          UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search'), 'execute'));
 
       view.input.props.onTextSubmit('inspect element');
 
       const sideEffectDialog = await waitForSideEffectDialog(view);
       approveSideEffect(sideEffectDialog, AiAssistanceModel.Tool.PermissionDecision.ALLOW_ONCE);
 
-      // Allow microtasks to run so handleInspectElement registers its listeners.
-      await new Promise(resolve => setTimeout(resolve, 10));
+      // Wait until handleInspectElement has registered its listeners and started inspect mode.
+      await inspectModeStarted;
 
       const node = sinon.createStubInstance(SDK.DOMModel.DOMNode, {
         nodeType: Node.ELEMENT_NODE,

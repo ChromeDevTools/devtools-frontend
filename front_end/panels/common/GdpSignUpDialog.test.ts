@@ -13,6 +13,7 @@ import {
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {expectCalled} from '../../testing/ExpectStubCall.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -93,8 +94,8 @@ describeWithEnvironment('GdpSignUpDialog', () => {
 
       resolveCreateProfile({name: 'test/name'});
       await createProfilePromise;
-      // Wait for `Badges.UserBadges.instance().initialize` to resolve.
-      await new Promise(resolve => setTimeout(resolve, 0));
+      // Wait for the sign-up flow to finish after `Badges.UserBadges.instance().initialize` resolves.
+      await expectCalled(userBadgesRecordActionStub);
 
       assert.isTrue(Common.Settings.Settings.instance().resolve(Badges.receiveGdpBadgesSettingDescriptor).get());
       sinon.assert.calledOnceWithExactly(
@@ -118,8 +119,8 @@ describeWithEnvironment('GdpSignUpDialog', () => {
 
       resolveCreateProfile({name: 'user/name'});
       await createProfilePromise;
-      // Wait for `Badges.UserBadges.instance().initialize` to resolve.
-      await new Promise(resolve => setTimeout(resolve, 0));
+      // Wait for the sign-up flow to finish after `Badges.UserBadges.instance().initialize` resolves.
+      await expectCalled(userBadgesRecordActionStub);
 
       assert.isTrue(Common.Settings.Settings.instance().resolve(Badges.receiveGdpBadgesSettingDescriptor).get());
       sinon.assert.calledOnceWithExactly(
@@ -140,8 +141,7 @@ describeWithEnvironment('GdpSignUpDialog', () => {
 
       resolveCreateProfile(null);
       await createProfilePromise;
-      // Wait for `Badges.UserBadges.instance().initialize` to resolve.
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await expectCalled(snackbarShowStub);
 
       assert.isFalse(Common.Settings.Settings.instance().resolve(Badges.receiveGdpBadgesSettingDescriptor).get());
       sinon.assert.calledOnce(createProfileStub);
@@ -166,8 +166,8 @@ describeWithEnvironment('GdpSignUpDialog', () => {
 
       resolveCreateProfile({name: 'test/name'});
       await createProfilePromise;
-      // Wait for `Badges.UserBadges.instance().initialize` to resolve.
-      await new Promise(resolve => setTimeout(resolve, 0));
+      // Wait for the sign-up flow to finish after `Badges.UserBadges.instance().initialize` resolves.
+      await expectCalled(userBadgesRecordActionStub);
 
       sinon.assert.calledOnce(createProfileStub);
       sinon.assert.calledOnce(onSuccessSpy);

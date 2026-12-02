@@ -21,7 +21,7 @@ import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment, expectConsoleLogs} from '../../testing/EnvironmentHelpers.js';
-import {spyCall} from '../../testing/ExpectStubCall.js';
+import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
 import {
   type ExtensionContext,
   getExtensionOrigin,
@@ -1007,9 +1007,6 @@ describe('Runtime hosts policy', () => {
 
     const parentFrameUrl = allowedUrl;
     const parentFrame = await setUpFrame('parent', parentFrameUrl, undefined, parentFrameUrl);
-
-    // Yield to the microtask queue to allow the extension to be initialized.
-    await new Promise(r => setTimeout(r, 0));
 
     // Create a non-default context with a different extension origin.
     const otherExtensionOrigin = urlString`chrome-extension://other-extension`;
@@ -2105,9 +2102,7 @@ describe('Runtime hosts policy', () => {
     createRequest(networkManager, frameId, 'clean-entry' as Protocol.Network.RequestId, allowedUrl,
                   [{name: 'Location', value: `${allowedRedirectUrl}`}], allowedInitiator);
 
-    await waitForFunction(() => requests.length >= 1);
-    // Give a tick for any additional events to arrive.
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForFunction(() => requests.length >= 3);
 
     // Expect all 3 requests to be present, with the first two sanitized and the last intact.
     assert.lengthOf(requests, 3);
@@ -4027,6 +4022,7 @@ describe('Extension Panels', () => {
                                   }, 1, fakeWindow);
 
         assert.exists(sendRequestStub);
+        const eventForwarded = expectCall(sendRequestStub);
 
         let keyReadCount = 0;
         let ctrlKeyReadCount = 0;
@@ -4067,7 +4063,7 @@ describe('Extension Panels', () => {
         assert.strictEqual(keyCodeReadCount, 1);
 
         // Wait for forwardTimer debounce.
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await eventForwarded;
 
         sinon.assert.calledWith(
             sendRequestStub,
@@ -4134,11 +4130,13 @@ describe('Extension Panels', () => {
           cancelable: true,
         });
         const preventDefaultSpy = sinon.spy(keydownEvent, 'preventDefault');
+        // Forwarded events are batched with a 0ms `setTimeout`.
+        const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
 
         fakeDocument.dispatchEvent(keydownEvent);
         sinon.assert.notCalled(preventDefaultSpy);
 
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await clock.tickAsync(0);
         sinon.assert.notCalled(sendRequestStub);
       } finally {
         windowWithChrome.chrome = originalChrome;

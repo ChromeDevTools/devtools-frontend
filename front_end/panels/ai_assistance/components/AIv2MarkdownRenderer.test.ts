@@ -16,6 +16,8 @@ import type * as Trace from '../../../models/trace/trace.js';
 import * as Workspace from '../../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../../testing/ExpectStubCall.js';
+import {someMutations} from '../../../testing/MutationHelpers.js';
 import {createNetworkRequest} from '../../../testing/NetworkRequestHelpers.js';
 import * as Marked from '../../../third_party/marked/marked.js';
 import * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
@@ -197,8 +199,8 @@ js
 
         const el = renderToElem('[text](#node-23)', {mainDocumentURL: urlString`https://example.com`});
 
-        // Wait for async rendering.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        // Wait for the `until` directive to render the linkified node.
+        await someMutations(el);
 
         sinon.assert.calledOnce(mockDomModel.pushNodesByBackendIdsToFrontend);
         sinon.assert.calledOnce(linkifyStub);
@@ -207,7 +209,9 @@ js
 
       it('does not linkify nodes if the node belongs to a different origin', async () => {
         const mockNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
-        mockNode.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://cross-origin.com'));
+        const originChecked =
+            expectCall(mockNode.securityOrigin,
+                       {fakeFn: () => SDK.SecurityOrigin.SecurityOrigin.create('https://cross-origin.com')});
 
         mockDomModel.pushNodesByBackendIdsToFrontend.resolves(new Map([
           [23 as Protocol.DOM.BackendNodeId, mockNode],
@@ -218,7 +222,7 @@ js
 
         const el = renderToElem('[text](#node-23)', {mainDocumentURL: urlString`https://example.com`});
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await originChecked;
 
         sinon.assert.calledOnce(mockDomModel.pushNodesByBackendIdsToFrontend);
         sinon.assert.notCalled(linkifyStub);
@@ -229,7 +233,7 @@ js
       it('restricts linkification by frameId if mainFrameId is provided', async () => {
         const mockNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
         mockNode.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'));
-        mockNode.frameId.returns('frame-123' as Protocol.Page.FrameId);
+        const frameChecked = expectCall(mockNode.frameId, {fakeFn: () => 'frame-123' as Protocol.Page.FrameId});
 
         mockDomModel.pushNodesByBackendIdsToFrontend.resolves(new Map([
           [23 as Protocol.DOM.BackendNodeId, mockNode],
@@ -240,7 +244,7 @@ js
 
         const el = renderToElem('[text](#node-23)', {mainFrameId: 'frame-different'});
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await frameChecked;
 
         sinon.assert.calledOnce(mockDomModel.pushNodesByBackendIdsToFrontend);
         sinon.assert.notCalled(linkifyStub);
@@ -259,7 +263,7 @@ js
 
         const el = renderToElem('[text](#path-1,HTML,1,BODY)', {mainDocumentURL: urlString`https://example.com`});
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await someMutations(el);
 
         sinon.assert.calledOnce(mockDomModel.pushNodeByPathToFrontend);
         sinon.assert.calledOnce(linkifyStub);
@@ -278,7 +282,7 @@ js
 
         const el = renderToElem('[text](#1,HTML,1,BODY)', {mainDocumentURL: urlString`https://example.com`});
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await someMutations(el);
 
         sinon.assert.calledOnce(mockDomModel.pushNodeByPathToFrontend);
         sinon.assert.calledWith(mockDomModel.pushNodeByPathToFrontend, '1,HTML,1,BODY');
@@ -299,7 +303,7 @@ js
 
         const el = renderToElem('`[text](#node-23)`', {mainDocumentURL: urlString`https://example.com`});
 
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await someMutations(el);
 
         sinon.assert.calledOnce(mockDomModel.pushNodesByBackendIdsToFrontend);
         sinon.assert.calledOnce(linkifyStub);

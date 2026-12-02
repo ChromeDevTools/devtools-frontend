@@ -16,6 +16,7 @@ import {
   getElementWithinComponent,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
+import {expectCalled} from '../../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as ReportView from '../../../ui/components/report_view/report_view.js';
 import * as UI from '../../../ui/legacy/legacy.js';
@@ -261,7 +262,7 @@ describe('StorageMetadataView', () => {
 
   it('renders bucket controls', async () => {
     const storageBucketsModel = {
-      deleteBucket: sinon.spy(),
+      deleteBucket: sinon.stub(),
       target: () => ({
         model: () => ({
           getBucketByName: () => null,
@@ -297,7 +298,7 @@ describe('StorageMetadataView', () => {
     deleteButton.click();
     sinon.assert.calledOnce(showDialog);
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await expectCalled(storageBucketsModel.deleteBucket);
     sinon.assert.calledOnceWithExactly(storageBucketsModel.deleteBucket, storageBucket);
   });
 

@@ -21,7 +21,7 @@ import {
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
-import {expectCall} from '../../testing/ExpectStubCall.js';
+import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as ReportView from '../../ui/components/report_view/report_view.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -223,7 +223,7 @@ describeWithEnvironment('IDBDatabaseView', () => {
     const showDialog = sinon.stub(UI.UIUtils.ConfirmDialog, 'show').resolves(true);
     buttons[0].click();
     sinon.assert.calledOnce(showDialog);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await expectCalled(model.deleteDatabase);
     sinon.assert.calledOnceWithExactly(model.deleteDatabase, databaseId);
 
     assert.instanceOf(buttons[1], HTMLElement);

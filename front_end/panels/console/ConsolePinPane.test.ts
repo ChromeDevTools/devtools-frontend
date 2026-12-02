@@ -69,7 +69,6 @@ describeWithEnvironment('ConsolePinPane', () => {
       const dataTransfer = new DataTransfer();
       dataTransfer.setData('text/plain', 'foo');
       dispatchPasteEvent(codeMirror, {clipboardData: dataTransfer, bubbles: true});
-      await new Promise(resolve => setTimeout(resolve, 0));
       return {codeMirror, dataTransfer};
     }
 
@@ -100,13 +99,13 @@ describeWithEnvironment('ConsolePinPane', () => {
       const allowButton = dialogShadowRoot.querySelector('.button')?.children[0];
       assert.deepEqual(allowButton?.textContent, 'Allow');
       assert.instanceOf(allowButton, Buttons.Button.Button);
+      const settingChanged = new Promise(resolve => setting.addChangeListener(resolve));
       allowButton.click();
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await settingChanged;
 
       assert.isTrue(setting.get());
 
       dispatchPasteEvent(codeMirror, {clipboardData: dataTransfer, bubbles: true});
-      await new Promise(resolve => setTimeout(resolve, 0));
       const dialogContainer = document.body.querySelector<HTMLDivElement>('[data-devtools-glass-pane]');
       assert.isNull(dialogContainer);
     });

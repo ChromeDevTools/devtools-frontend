@@ -25,6 +25,7 @@ import {
   updateHostConfig,
   waitFor,
 } from '../../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../../testing/ExpectStubCall.js';
 import {createNetworkRequest} from '../../../testing/NetworkRequestHelpers.js';
 import {
   getBaseTraceHandlerData,
@@ -1990,11 +1991,11 @@ describeWithEnvironment('ChatMessage', () => {
       );
       sinon.stub(Common.Revealer.RevealerRegistry.instance(), 'reveal').rejects(revealError);
       const snackbarShowStub = sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
+      const snackbarShown = expectCall(snackbarShowStub);
 
       revealBtn.click();
 
-      // Since it's async, we need to wait for the promise microtask queue to drain
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await snackbarShown;
 
       sinon.assert.calledOnceWithExactly(snackbarShowStub, {
         message: 'Node can’t be found in the current page',

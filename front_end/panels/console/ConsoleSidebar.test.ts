@@ -148,8 +148,8 @@ describe('ConsoleSidebar', () => {
     const container = renderElementIntoDOM(document.createElement('div'));
     Console.ConsoleSidebar.DEFAULT_VIEW(input, undefined, container);
 
-    // Wait for mutation observer to fire
-    await new Promise(r => setTimeout(r));
+    // Process the pending mutation observer records.
+    container.querySelector('devtools-tree')?.flushPendingUpdatesForTesting();
     onSelectionChanged.resetHistory();
 
     const treeShadow = container.querySelector('devtools-tree')?.shadowRoot;

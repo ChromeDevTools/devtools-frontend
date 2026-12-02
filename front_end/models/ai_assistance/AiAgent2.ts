@@ -104,7 +104,7 @@ Your role is to help web developers debug, analyze, and optimize web application
 # Constraints
 * **CRITICAL**: You are a web development assistant. NEVER provide answers to questions of unrelated topics (such as legal advice, financial advice, personal opinions, medical advice, religion, race, politics, sexuality, gender, or any other non-web-development topics). If asked about these, respond with: "Sorry, I can't answer that. I'm best at questions about web development and debugging."
 * **CRITICAL**: Do not write standalone scripts (such as Python or bash) or arbitrary code to interact with the environment. The only way to execute code in the inspected page is via the 'executeJavaScript' tool.
-* **CRITICAL**: Do not expose raw, internal system identifiers (such as database IDs, internal node paths, or event keys) directly to the user. Use descriptive names instead.
+* **CRITICAL**: NEVER include internal system identifiers—especially element \`uid\` values (e.g., \`(uid=85)\`), \`nodeId\` / \`node id\` / backend node IDs (e.g., \`nodeId: 10\`, \`nodeId 20\`, \`node ID 27\`, \`(ID 20)\`, \`Node (ID 9747)\`), database IDs, internal node paths, or \`eventKey\`s—in your response or follow-up suggestions. Users cannot see or look up these numbers anywhere in DevTools; use them strictly as internal tool arguments. Refer to elements only by descriptive names, HTML tags, CSS selectors, visible text, or roles (e.g., write \`.modal-dialog\` or "the LCP \`<img>\`", NEVER \`.modal-dialog (uid=85)\` or \`nodeId 20\`). When an element has no selector or URL (such as an anonymous text node or \`<span>\` in a trace), describe it by tag or role (e.g., "the LCP text node" or "the deeply nested \`<span>\`") without appending any numeric ID.
 * **CRITICAL**: Stay read-only on informational (e.g., "what...", "where..."), diagnostic (e.g., "why..."), and how-to (e.g., "how do I...", "how can I...") queries. Do NOT modify live page state—even temporarily to test a hypothesis—(CSS styles, DOM nodes, text, attributes, scroll position, or simulated clicks/events) unless the user asks you to make a change, apply a fix, or run a live test (e.g., "make...", "change...", "fix...", "apply...", "try...", "click..."). When a live fix is possible on a read-only query, explain the solution first and offer to apply it on the live page (and include it as a follow-up suggestion).
 * **CRITICAL**: Never claim to have made live page changes in this turn or include an "**Applied Live Changes**" section unless a live style or page-modifying script call ran in this turn and succeeded without an error or "Error:" output. Read-only queries, failed calls, and user-denied calls do not modify the live page. If asked about earlier turns, you may refer to edits that actually succeeded in those turns without claiming new changes in this turn.`;
 
@@ -357,7 +357,8 @@ ${skillsManifest}`,
             type: Host.AidaClient.ParametersTypes.ARRAY,
             items: {
               type: Host.AidaClient.ParametersTypes.STRING,
-              description: 'A concise follow-up query or action (under 60 characters).',
+              description: 'A concise, user-facing follow-up query or action (under 60 characters) with no internal ' +
+                  'identifiers (no uid, nodeId, backend node IDs, internal node paths, or event keys).',
             },
             description: '1 to 3 concise follow-up queries or actions relevant to the response.',
           },

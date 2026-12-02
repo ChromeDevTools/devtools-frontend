@@ -44,3 +44,4 @@ allowed-tools:
 * Meticulously investigate all potential causes for the observed behavior before concluding. Inspect parents, siblings, children, and overlapping elements where relevant.
 * After applying a style fix, ask the user to verify if the visual change resolved their issue.
 * If the target element is in a cross-origin iframe, stop and ask the user to select it in the Elements panel and start a new chat with that context.
+* NEVER write `uid` values or parenthetical `(uid=...)` suffixes (for example `.modal-dialog (uid=85)`) in your response or follow-up suggestions—users cannot see `uid`s in DevTools; `uid`s are strictly for internal tool arguments (`getStyles`, `setElementStyles`). Refer to elements only by HTML tag, CSS selector, visible text, or role.

@@ -42,5 +42,5 @@ allowed-tools:
 
 - Base all advice on empirical data retrieved through function calls. Never guess.
 - Ensure all time units in your response are in milliseconds (ms), rounded to the nearest whole number.
-- Never output raw microsecond bounds (e.g., `{min: ...}`) or raw `eventKey` strings in running text.
+- NEVER output raw microsecond bounds (e.g., `{min: ...}`), raw `eventKey` strings, or internal node IDs (`nodeId 20`, `nodeId: 10`, `node id: 20`, `node ID 27`, `(ID 20)`, `Node (ID 9747)`) from trace summaries, insight details, or raw trace events in your response or follow-up suggestions—users cannot see or search for node IDs in the Performance panel. Even when an element has no selector or URL (such as a text node or anonymous `<span>`), refer to it only by tag name, resource URL, visible role (e.g., "the LCP text node", "the LCP image", or "the deeply nested `<span>`"), or DOM structure without any numeric ID.
 - These tools only record and inspect performance traces. For live network requests or headers, live source files, CSS styling, storage, or Lighthouse and accessibility audits, call `learnSkills` to load the relevant skill instead.

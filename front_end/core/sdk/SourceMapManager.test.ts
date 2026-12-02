@@ -874,6 +874,89 @@ describe('SourceMapManager', () => {
       assert.deepEqual(sourceMap2?.sourceURLs(), [urlString`http://localhost/eval2.ts`]);
       assert.strictEqual(callCount, 2, 'anonymous scripts must not share a cache entry');
     });
+
+    it('does NOT read from or write to SourceMapCache for USER or EXTENSION provenance', async () => {
+      const debugId = 'test-debug-id' as SDK.SourceMap.DebugId;
+      const originUrl = urlString`https://example.com`;
+      const origin = SecurityOrigin.create(originUrl);
+
+      const userMap: SDK.SourceMap.SourceMapV3 = {
+        version: 3,
+        sources: ['user-supplied.ts'],
+        mappings: '',
+        debugId,
+      };
+      const extensionMap: SDK.SourceMap.SourceMapV3 = {
+        version: 3,
+        sources: ['extension-supplied.ts'],
+        mappings: '',
+        debugId,
+      };
+      const cdpMap: SDK.SourceMap.SourceMapV3 = {
+        version: 3,
+        sources: ['cdp-genuine.ts'],
+        mappings: '',
+        debugId,
+      };
+
+      const responses = [userMap, extensionMap, cdpMap, userMap, extensionMap];
+      let callCount = 0;
+      const universe = new TestUniverse({
+        pageResourceLoaderOptions: {
+          loadOverride: async () => {
+            const payload = responses[callCount++];
+            return {
+              success: true,
+              content: JSON.stringify(payload),
+              errorDescription: {message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true},
+            };
+          },
+        },
+      });
+      const target = universe.createTarget({url: originUrl});
+      const mainFrame = getMainFrame(target, {
+        url: urlString`https://example.com/index.html`,
+        securityOrigin: originUrl,
+      });
+      const sourceMapManager = new SDK.SourceMapManager.SourceMapManager(target);
+
+      // USER provenance must not populate the cache.
+      const userClient = new MockClient(target, debugId, originUrl, mainFrame.id);
+      sourceMapManager.attachSourceMap(userClient, sourceURL, sourceMappingURL, SDK.SourceMap.SourceMapProvenance.USER);
+      const attachedUserMap = await sourceMapManager.sourceMapForClientPromise(userClient);
+      assert.deepEqual(attachedUserMap?.sourceURLs(), [urlString`http://localhost/user-supplied.ts`]);
+      assert.isNull(await sourceMapCache.get(debugId, origin, origin));
+
+      // EXTENSION provenance must not populate the cache.
+      const extClient = new MockClient(target, debugId, originUrl, mainFrame.id);
+      sourceMapManager.attachSourceMap(extClient, sourceURL, sourceMappingURL,
+                                       SDK.SourceMap.SourceMapProvenance.EXTENSION);
+      const attachedExtMap = await sourceMapManager.sourceMapForClientPromise(extClient);
+      assert.deepEqual(attachedExtMap?.sourceURLs(), [urlString`http://localhost/extension-supplied.ts`]);
+      assert.isNull(await sourceMapCache.get(debugId, origin, origin));
+
+      // Subsequent CDP attach must fetch the genuine map and populate the cache.
+      const cdpClient = new MockClient(target, debugId, originUrl, mainFrame.id);
+      sourceMapManager.attachSourceMap(cdpClient, sourceURL, sourceMappingURL, SDK.SourceMap.SourceMapProvenance.CDP);
+      const attachedCdpMap = await sourceMapManager.sourceMapForClientPromise(cdpClient);
+      assert.deepEqual(attachedCdpMap?.sourceURLs(), [urlString`http://localhost/cdp-genuine.ts`]);
+      assert.deepEqual(await sourceMapCache.get(debugId, origin, origin), cdpMap);
+
+      // With a CDP entry cached, USER and EXTENSION attaches must still bypass the cache.
+      const userOverrideClient = new MockClient(target, debugId, originUrl, mainFrame.id);
+      sourceMapManager.attachSourceMap(userOverrideClient, sourceURL, sourceMappingURL,
+                                       SDK.SourceMap.SourceMapProvenance.USER);
+      const overriddenUserMap = await sourceMapManager.sourceMapForClientPromise(userOverrideClient);
+      assert.deepEqual(overriddenUserMap?.sourceURLs(), [urlString`http://localhost/user-supplied.ts`]);
+
+      const extOverrideClient = new MockClient(target, debugId, originUrl, mainFrame.id);
+      sourceMapManager.attachSourceMap(extOverrideClient, sourceURL, sourceMappingURL,
+                                       SDK.SourceMap.SourceMapProvenance.EXTENSION);
+      const overriddenExtMap = await sourceMapManager.sourceMapForClientPromise(extOverrideClient);
+      assert.deepEqual(overriddenExtMap?.sourceURLs(), [urlString`http://localhost/extension-supplied.ts`]);
+
+      assert.strictEqual(callCount, 5);
+    });
   });
 
   describe('lazy loading source maps', () => {

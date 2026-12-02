@@ -9,7 +9,7 @@ import type {FrameAssociated} from './FrameAssociated.js';
 import {PageResourceLoader, type PageResourceLoadInitiator, type ResourceLoader} from './PageResourceLoader.js';
 import {ResourceTreeModel} from './ResourceTreeModel.js';
 import {SecurityOrigin} from './SecurityOrigin.js';
-import {type DebugId, parseSourceMap, SourceMap, type SourceMapProvenance, type SourceMapV3} from './SourceMap.js';
+import {type DebugId, parseSourceMap, SourceMap, SourceMapProvenance, type SourceMapV3} from './SourceMap.js';
 import {SourceMapCache} from './SourceMapCache.js';
 import {type Target, Type} from './Target.js';
 
@@ -142,7 +142,8 @@ export class SourceMapManager<T extends FrameAssociated> extends Common.ObjectWr
               //     SourceMapManager in their respective constructors.
               const resourceLoader = this.#target.targetManager().context.get(PageResourceLoader);
               sourceMapPromise =
-                  loadSourceMap(resourceLoader, this.#sourceMapCache, sourceMapURL, client.debugId(), initiator)
+                  loadSourceMap(resourceLoader, this.#sourceMapCache, sourceMapURL, client.debugId(), initiator,
+                                provenance)
                       .then(
                           payload => {
                             const sourceMap = this.#factory(sourceURL, sourceMapURL, payload, client, provenance);
@@ -247,11 +248,16 @@ function getLoaderOrigin(initiator: PageResourceLoadInitiator): SecurityOrigin|n
 
 async function loadSourceMap(resourceLoader: ResourceLoader, sourceMapCache: SourceMapCache,
                              url: Platform.DevToolsPath.UrlString, debugId: DebugId|null,
-                             initiator: PageResourceLoadInitiator): Promise<SourceMapV3> {
+                             initiator: PageResourceLoadInitiator,
+                             provenance: SourceMapProvenance): Promise<SourceMapV3> {
   try {
-    const scriptOrigin = debugId ? getScriptOrigin(initiator) : null;
-    const loaderOrigin = debugId ? getLoaderOrigin(initiator) : null;
-    if (debugId && scriptOrigin && loaderOrigin) {
+    // Only consult and populate SourceMapCache for CDP-sourced maps so that
+    // USER/EXTENSION-attached maps cannot poison the cache (which would upgrade
+    // their provenance to CDP on reload) or be shadowed by stale cached entries.
+    const canUseCache = provenance === SourceMapProvenance.CDP;
+    const scriptOrigin = canUseCache && debugId ? getScriptOrigin(initiator) : null;
+    const loaderOrigin = canUseCache && debugId ? getLoaderOrigin(initiator) : null;
+    if (canUseCache && debugId && scriptOrigin && loaderOrigin) {
       const cachedSourceMap = await sourceMapCache.get(debugId, scriptOrigin, loaderOrigin);
       if (cachedSourceMap) {
         return cachedSourceMap;
@@ -260,7 +266,8 @@ async function loadSourceMap(resourceLoader: ResourceLoader, sourceMapCache: Sou
 
     const {content} = await resourceLoader.loadResource(url, initiator);
     const sourceMap = parseSourceMap(content);
-    if (debugId && scriptOrigin && loaderOrigin && 'debugId' in sourceMap && sourceMap.debugId === debugId) {
+    if (canUseCache && debugId && scriptOrigin && loaderOrigin && 'debugId' in sourceMap &&
+        sourceMap.debugId === debugId) {
       // In case something goes wrong with updating the cache, we still want to use the source map.
       await sourceMapCache.set(sourceMap.debugId as DebugId, scriptOrigin, loaderOrigin, sourceMap).catch(() => {});
     }
@@ -274,7 +281,7 @@ export async function tryLoadSourceMap(
     resourceLoader: ResourceLoader, url: Platform.DevToolsPath.UrlString,
     initiator: PageResourceLoadInitiator): Promise<SourceMapV3|null> {
   try {
-    return await loadSourceMap(resourceLoader, SourceMapCache.create(), url, null, initiator);
+    return await loadSourceMap(resourceLoader, SourceMapCache.create(), url, null, initiator, SourceMapProvenance.CDP);
   } catch (cause) {
     console.error(cause);
     return null;

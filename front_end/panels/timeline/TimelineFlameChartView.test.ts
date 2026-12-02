@@ -984,6 +984,26 @@ describe('TimelineFlameChartView', function() {
     assert.isFalse(resizer.hidden);
   });
 
+  it('installs the network resizer declaratively without the default splitter in DEFAULT_VIEW', () => {
+    const container = new UI.Widget.Widget();
+    activeWidgets.push(container);
+    renderElementIntoDOM(container);
+
+    Timeline.TimelineFlameChartView.DEFAULT_VIEW(createDefaultViewInput({isNetworkExpanded: true}), {},
+                                                 container.contentElement);
+    const networkSplit = container.contentElement
+                             .querySelector<UI.Widget.WidgetElement<UI.SplitWidget.SplitWidget>>(
+                                 'devtools-split-view[name="timeline-flamechart-main-view"]')
+                             ?.getWidget();
+    const resizer = container.contentElement.querySelector<HTMLElement>('.timeline-flamechart-resizer');
+    assert.exists(networkSplit);
+    assert.exists(resizer);
+    const defaultResizer = networkSplit.resizerElement() as HTMLElement;
+    assert.isTrue(defaultResizer.classList.contains('hidden'));
+    assert.strictEqual(defaultResizer.style.getPropertyValue('cursor'), '');
+    assert.strictEqual(resizer.style.getPropertyValue('cursor'), 'ns-resize');
+  });
+
   it('sets minimum size on the network sidebar widget in DEFAULT_VIEW', () => {
     const container = new UI.Widget.Widget();
     activeWidgets.push(container);

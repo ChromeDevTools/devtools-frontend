@@ -120,18 +120,6 @@ export interface ViewOutput {
 }
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 
-function configureNetworkSplit(split: UI.SplitWidget.SplitWidget, resizer: HTMLElement, output: ViewOutput): void {
-  split.hideDefaultResizer(true);
-  split.installResizer(resizer);
-  output.setNetworkSidebarSize = size => {
-    if (!split.isShowing() || !split.sidebarIsShowing()) {
-      return false;
-    }
-    split.setSidebarSize(size + resizer.clientHeight);
-    return true;
-  };
-}
-
 export const DEFAULT_VIEW: View = (input, output, target): void => {
   let detailsSplit: UI.SplitWidget.SplitWidget|undefined;
   let networkSplit: UI.SplitWidget.SplitWidget|undefined;
@@ -171,17 +159,24 @@ export const DEFAULT_VIEW: View = (input, output, target): void => {
         <div slot="main" class="flame-charts-container vbox flex-auto">
           <devtools-split-view direction="row" sidebar-position="first"
               name="timeline-flamechart-main-view" sidebar-initial-size="150"
+              resizer="timeline-flamechart-resizer" no-splitter
               show=${input.showNetworkChart ? 'both' : 'main'}
               ${widgetRef(UI.SplitWidget.SplitWidget, split => { networkSplit = split; })}>
             <div slot="main" ${widget(UI.Widget.WrapperWidget, {widget: input.mainFlameChart})}></div>
             <div slot="sidebar" class="vbox flex-auto"
                 ${widgetRef(UI.Widget.Widget, sidebar => sidebar.setMinimumSize(23, 23))}>
               <div ${widget(UI.Widget.WrapperWidget, {widget: input.networkFlameChart})}></div>
-              <div class="timeline-flamechart-resizer" ?hidden=${!input.isNetworkExpanded}
+              <div id="timeline-flamechart-resizer" class="timeline-flamechart-resizer"
+                  ?hidden=${!input.isNetworkExpanded}
                   ${Directives.ref(el => {
-                    if (networkSplit && el instanceof HTMLElement) {
-                      configureNetworkSplit(networkSplit, el, output);
-                    }
+                    const split = networkSplit;
+                    output.setNetworkSidebarSize = split && el instanceof HTMLElement ? size => {
+                      if (!split.isShowing() || !split.sidebarIsShowing()) {
+                        return false;
+                      }
+                      split.setSidebarSize(size + el.clientHeight);
+                      return true;
+                    } : undefined;
                   })}></div>
             </div>
           </devtools-split-view>

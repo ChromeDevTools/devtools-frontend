@@ -1336,6 +1336,24 @@ export default defineConfig([
     },
   },
   {
+    name: 'Imperative data grids',
+    files: ['front_end/**/*.ts'],
+    ignores: [
+      'front_end/ui/legacy/components/data_grid/**',
+      // Burndown list of files that still construct or subclass the imperative
+      // DataGridImpl / SortableDataGrid / ViewportDataGrid. Do NOT add files to
+      // this list; render <devtools-data-grid> instead (see docs/ui_engineering.md).
+      'front_end/panels/network/NetworkDataGridNode.test.ts',
+      'front_end/panels/network/NetworkLogViewColumns.ts',
+      'front_end/panels/network/NetworkWaterfallColumn.test.ts',
+      'front_end/panels/profiler/HeapSnapshotDataGrids.ts',
+      'front_end/panels/timeline/TimelineTreeView.ts',
+    ],
+    rules: {
+      '@devtools/no-imperative-data-grid': 'error',
+    },
+  },
+  {
     name: 'Use private class members rule',
     files: [
       'front_end/**/*.ts',

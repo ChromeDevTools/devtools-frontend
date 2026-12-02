@@ -287,6 +287,32 @@ describe('Button', () => {
     assert.strictEqual(innerButton.getAttribute('aria-label'), 'test-label');
   });
 
+  describe('cursor', () => {
+    it('does not inherit resize cursor from an ancestor container', () => {
+      const container = document.createElement('div');
+      container.style.cursor = 'ns-resize';
+      const button = new Buttons.Button.Button();
+      button.data = {variant: Buttons.Button.Variant.TOOLBAR, iconName};
+      container.appendChild(button);
+      renderElementIntoDOM(container);
+
+      const innerButton = button.shadowRoot?.querySelector('button');
+      assert.instanceOf(innerButton, HTMLButtonElement);
+      assert.strictEqual(getComputedStyle(button).cursor, 'default');
+      assert.strictEqual(getComputedStyle(innerButton).cursor, 'default');
+    });
+
+    it('respects an explicit cursor set on the host element', () => {
+      const button = renderButton({variant: Buttons.Button.Variant.ICON, iconName}, '');
+      button.style.cursor = 'pointer';
+
+      const innerButton = button.shadowRoot?.querySelector('button');
+      assert.instanceOf(innerButton, HTMLButtonElement);
+      assert.strictEqual(getComputedStyle(button).cursor, 'pointer');
+      assert.strictEqual(getComputedStyle(innerButton).cursor, 'pointer');
+    });
+  });
+
   describe('jslogContext', () => {
     function getInnerButton(button: Buttons.Button.Button): HTMLButtonElement {
       const innerButton = button.shadowRoot?.querySelector('button');

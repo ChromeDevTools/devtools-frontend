@@ -259,4 +259,27 @@ describeWithEnvironment('ConsoleContextSelector', () => {
 
     assert.strictEqual(consolePrompt.text(), 'inspect(document.body)');
   });
+
+  it('disposes previous AiCodeCompletionProvider when aiCodeCompletionConfig changes', () => {
+    const firstProvider = sinon.createStubInstance(TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider);
+    firstProvider.extension.returns([]);
+    const secondProvider = sinon.createStubInstance(TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider);
+    secondProvider.extension.returns([]);
+    const createInstanceStub =
+        sinon.stub(TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider, 'createInstance');
+    createInstanceStub.onFirstCall().returns(firstProvider);
+    createInstanceStub.onSecondCall().returns(secondProvider);
+
+    const configA = {} as TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
+    const configB = {} as TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
+    consolePrompt.aiCodeCompletionConfig = configA;
+    sinon.assert.notCalled(firstProvider.dispose);
+
+    consolePrompt.aiCodeCompletionConfig = configB;
+    sinon.assert.calledOnce(firstProvider.dispose);
+    sinon.assert.notCalled(secondProvider.dispose);
+
+    consolePrompt.aiCodeCompletionConfig = undefined;
+    sinon.assert.calledOnce(secondProvider.dispose);
+  });
 });

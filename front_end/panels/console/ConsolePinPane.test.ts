@@ -21,7 +21,7 @@ import * as Console from './console.js';
 
 describeWithEnvironment('ConsolePinPane', () => {
   it('correctly deletes the second pin when three pins exist', async () => {
-    const consolePinPane = new Console.ConsolePinPane.ConsolePinPane(() => {});
+    const consolePinPane = new Console.ConsolePinPane.ConsolePinPane();
     renderElementIntoDOM(consolePinPane);
     consolePinPane.wasShown();
 
@@ -73,7 +73,7 @@ describeWithEnvironment('ConsolePinPane', () => {
     }
 
     it('shows self-XSS warning which the user can disable', async () => {
-      const consolePinPane = new Console.ConsolePinPane.ConsolePinPane(() => {});
+      const consolePinPane = new Console.ConsolePinPane.ConsolePinPane();
       renderElementIntoDOM(consolePinPane);
       consolePinPane.wasShown();
 
@@ -114,7 +114,7 @@ describeWithEnvironment('ConsolePinPane', () => {
       const stub = sinon.stub(Root.Runtime.Runtime, 'queryParam');
       stub.withArgs('disableSelfXssWarnings').returns('true');
 
-      const consolePinPane = new Console.ConsolePinPane.ConsolePinPane(() => {});
+      const consolePinPane = new Console.ConsolePinPane.ConsolePinPane();
       renderElementIntoDOM(consolePinPane);
       consolePinPane.wasShown();
 

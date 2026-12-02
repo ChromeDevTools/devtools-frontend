@@ -44,7 +44,7 @@ describeWithEnvironment('ConsoleView', () => {
   let consoleView: Console.ConsoleView.ConsoleView;
   let universe: TestUniverse;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     universe = new TestUniverse();
     sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
         .returns(universe.debuggerWorkspaceBinding);
@@ -57,9 +57,11 @@ describeWithEnvironment('ConsoleView', () => {
 
     registerNoopActions(['console.clear', 'console.clear.history', 'console.create-pin']);
     consoleView = Console.ConsoleView.ConsoleView.instance({forceNew: true, viewportThrottlerTimeout: 0});
+    await consoleView.updateComplete;
   });
 
   afterEach(async () => {
+    await consoleView.updateComplete;
     await UI.Widget.Widget.allUpdatesComplete;
     await doubleRaf();
     consoleView.dispose();
@@ -162,7 +164,6 @@ describeWithEnvironment('ConsoleView', () => {
   });
 
   it('adds a title to every checkbox label in the settings view', async () => {
-    await consoleView.updateComplete;
     const consoleSettingsCheckboxes =
         consoleView.element.querySelector('.console-settings-pane')!.querySelectorAll('devtools-checkbox');
     assert.lengthOf(consoleSettingsCheckboxes, 9);
@@ -201,6 +202,98 @@ describeWithEnvironment('ConsoleView', () => {
     indicator.dispatchEvent(new Event('canceled'));
 
     sinon.assert.calledOnce(onCancel);
+  });
+
+  it('inserts text into the declarative prompt footer', async () => {
+    renderElementIntoDOM(consoleView);
+    await UI.Widget.Widget.allUpdatesComplete;
+    consoleView.insertIntoPrompt('2 + 2');
+    assert.strictEqual(consoleView.prompt.text(), '2 + 2');
+  });
+
+  it('lazily mounts ConsolePrompt before initial performUpdate and preserves it after mounting', async () => {
+    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    try {
+      assert.isNull(unrenderedView.element.querySelector('#console-prompt > devtools-widget'));
+      const promptBeforeMount = unrenderedView.prompt;
+      promptBeforeMount.insertText('1 + 2');
+      renderElementIntoDOM(unrenderedView);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(unrenderedView.prompt, promptBeforeMount);
+      assert.strictEqual(unrenderedView.prompt.text(), '1 + 2');
+    } finally {
+      unrenderedView.dispose();
+    }
+  });
+
+  it('adds pins via ConsolePinPane', async () => {
+    const pinsSetting = Common.Settings.Settings.instance().createLocalSetting<string[]>('console-pins', []);
+    renderElementIntoDOM(consoleView);
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.deepEqual(pinsSetting.get(), []);
+    consoleView.addPin('1 + 1');
+    await UI.Widget.Widget.allUpdatesComplete;
+    const pinPaneEl = consoleView.element.querySelector<UI.Widget.WidgetElement<Console.ConsolePinPane.ConsolePinPane>>(
+        '.console-view-pinpane');
+    assert.exists(pinPaneEl?.getWidget());
+    assert.deepEqual(pinsSetting.get(), ['1 + 1']);
+  });
+
+  it('queues addPin called before initial render', async () => {
+    const pinsSetting = Common.Settings.Settings.instance().createLocalSetting<string[]>('console-pins', []);
+    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    try {
+      unrenderedView.addPin('2 + 3');
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.deepEqual(pinsSetting.get(), ['2 + 3']);
+    } finally {
+      unrenderedView.dispose();
+    }
+  });
+
+  it('invokes onPromptTextChanged when ConsolePrompt dispatches text-changed', () => {
+    const target = renderElementIntoDOM(document.createElement('div'));
+    const onPromptTextChanged = sinon.spy();
+    Console.ConsoleView.VIEWPORT_FOOTER_VIEW({
+      addCompletionsFromHistory: true,
+      onPromptPageUp: () => {},
+      onPromptShortcut: () => false,
+      onPromptFocusIn: () => {},
+      onPromptTextChanged,
+    },
+                                             {}, target);
+    const promptEl = target.querySelector<UI.Widget.WidgetElement<Console.ConsolePrompt.ConsolePrompt>>(
+        '#console-prompt > devtools-widget');
+    const prompt = promptEl?.getWidget();
+    assert.exists(prompt);
+    prompt.dispatchEventToListeners(Console.ConsolePrompt.Events.TEXT_CHANGED);
+    sinon.assert.calledOnce(onPromptTextChanged);
+  });
+
+  it('queues clearHistory called before initial render', async () => {
+    const historySetting = Common.Settings.Settings.instance().createLocalSetting<string[]>('console-history', []);
+    historySetting.set(['previous-command']);
+    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    try {
+      unrenderedView.clearHistory();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(unrenderedView.prompt.history().length(), 0);
+      assert.deepEqual(historySetting.get(), []);
+    } finally {
+      unrenderedView.dispose();
+    }
+  });
+
+  it('queues insertIntoPrompt called before initial render', async () => {
+    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    try {
+      unrenderedView.insertIntoPrompt('fetch("https://example.com")');
+      renderElementIntoDOM(unrenderedView);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(unrenderedView.prompt.text(), 'fetch("https://example.com")');
+    } finally {
+      unrenderedView.dispose();
+    }
   });
 
   function createConsoleMessage(
@@ -570,6 +663,8 @@ describeWithEnvironment('ConsoleView', () => {
       } as unknown as Host.AidaClient.HostConfigTracker);
       Common.Settings.Settings.instance().createSetting('ai-code-completion-enabled', true);
       consoleView = Console.ConsoleView.ConsoleView.instance({forceNew: true, viewportThrottlerTimeout: 0});
+      renderElementIntoDOM(consoleView);
+      await consoleView.updateComplete;
     });
 
     it('initializes toolbar when the feature is enabled', async () => {
@@ -2195,30 +2290,25 @@ describeWithEnvironment('ConsoleView', () => {
     it('updates issue counter title and data and skips redundant updates when unchanged', async () => {
       renderElementIntoDOM(consoleView);
       await consoleView.getScheduledRefreshPromiseForTest();
-      await consoleView.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
 
       const issueCounter = consoleView.element.querySelector<HTMLElement>('#console-issues-counter');
       assert.exists(issueCounter);
       assert.include(issueCounter.title, 'Click to go to the Issues tab');
 
-      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
-      try {
-        const requestUpdateSpy = sinon.spy(consoleView, 'requestUpdate');
-        universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED);
-        await clock.tickAsync(100);
-        await consoleView.updateComplete;
-        sinon.assert.notCalled(requestUpdateSpy);
+      const requestUpdateSpy = sinon.spy(consoleView, 'requestUpdate');
+      universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED);
+      await consoleView.getScheduledIssueToolbarUpdatePromiseForTest();
+      await consoleView.updateComplete;
+      sinon.assert.notCalled(requestUpdateSpy);
 
-        sinon.stub(universe.issuesManager, 'numberOfIssues').returns(2);
-        universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED);
-        await clock.tickAsync(100);
-        await consoleView.updateComplete;
+      sinon.stub(universe.issuesManager, 'numberOfIssues').returns(2);
+      universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED);
+      await consoleView.getScheduledIssueToolbarUpdatePromiseForTest();
+      await consoleView.updateComplete;
 
-        sinon.assert.calledOnce(requestUpdateSpy);
-        assert.include(issueCounter.title, 'Click to view');
-      } finally {
-        clock.restore();
-      }
+      sinon.assert.calledOnce(requestUpdateSpy);
+      assert.include(issueCounter.title, 'Click to view');
     });
   });
 });

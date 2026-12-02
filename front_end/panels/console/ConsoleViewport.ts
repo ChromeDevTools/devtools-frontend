@@ -126,7 +126,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       ${repeat(input.items, item => item, item => item.element())}
     </div>
     <div style=${styleMap({height: `${input.bottomGapHeight}px`, color: 'transparent'})} aria-hidden="true"
-         ${ref(e => setGap('bottom', e))}>&#xFEFF;</div>`,
+         ${ref(e => setGap('bottom', e))}>&#xFEFF;</div>
+    <div style="display: contents"></div>`,
     target, {
       container: {
         attributes: {style: 'overflow: auto'},
@@ -401,6 +402,11 @@ export class ConsoleViewport {
   contentElement(): Element {
     assertNotNullOrUndefined(this.element.children[1]);
     return this.element.children[1];
+  }
+
+  footerElement(): HTMLElement {
+    assertNotNullOrUndefined(this.element.children[3]);
+    return this.element.children[3] as HTMLElement;
   }
 
   invalidate(): void {

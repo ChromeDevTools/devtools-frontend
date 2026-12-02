@@ -13,6 +13,53 @@ const UIStringsNotTranslate = {
     listingNetworkRequests: 'Listing network requests',
 };
 const lockedString = i18n.i18n.lockedString;
+// Exclude synthetic source-map types (`sm-script`, `sm-stylesheet`) used by
+// the Sources panel; recorded network requests never carry these types.
+const VALID_RESOURCE_TYPES = new Set(Object.values(Common.ResourceType.resourceTypes).filter(type => !type.isFromSourceMap()).map(type => type.name()));
+// Matches ASCII control characters 0-31 (NUL through Unit Separator) and 127 (DEL)
+// so untrusted arguments cannot inject newlines or invisible characters into errors or UI labels.
+// Uses `/g` for replacement; check matches with `String#search` to avoid `lastIndex` state.
+const ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
+/**
+ * Validates and normalizes untrusted runtime `resourceTypes` arguments from model
+ * tool calls into a lowercase lookup set.
+ * Returns `null` when omitted or empty so callers return all recorded requests.
+ */
+function parseResourceTypes(rawTypes) {
+    if (rawTypes === undefined || rawTypes === null) {
+        return { types: null };
+    }
+    if (!Array.isArray(rawTypes)) {
+        return {
+            error: `Invalid resourceTypes: expected an array of strings. Valid values: ${Array.from(VALID_RESOURCE_TYPES).join(', ')}.`,
+        };
+    }
+    if (rawTypes.length === 0) {
+        return { types: null };
+    }
+    const types = new Set();
+    const invalid = new Set();
+    for (const raw of rawTypes) {
+        if (typeof raw !== 'string') {
+            invalid.add(JSON.stringify(raw) ?? String(raw));
+            continue;
+        }
+        const normalized = raw.trim().toLowerCase();
+        if (VALID_RESOURCE_TYPES.has(normalized)) {
+            types.add(normalized);
+        }
+        else {
+            const displayToken = normalized === '' || raw.search(ASCII_CONTROL_CHARS_REGEX) !== -1 ? JSON.stringify(raw) : raw;
+            invalid.add(displayToken);
+        }
+    }
+    if (invalid.size > 0) {
+        return {
+            error: `Invalid resourceTypes: ${Array.from(invalid).join(', ')}. Valid values: ${Array.from(VALID_RESOURCE_TYPES).join(', ')}.`,
+        };
+    }
+    return { types };
+}
 /**
  * Imported HAR sessions lock to a synthetic imported-har:// origin, so the real
  * web origin must be extracted from the first request's documentURL.
@@ -107,13 +154,43 @@ function formatRequestDuration(request) {
     }
 }
 /**
- * A tool that lists all network requests recorded by DevTools.
- * Returns a compact semicolon-delimited table of requests initiated by the conversation's established origin.
+ * Normalizes untrusted runtime `resourceTypes` arguments into unique, non-empty lowercase strings for display.
+ */
+function normalizeDisplayResourceTypes(rawResourceTypes) {
+    if (!Array.isArray(rawResourceTypes)) {
+        return [];
+    }
+    const rawTypes = rawResourceTypes;
+    const typesSet = new Set();
+    for (const rawType of rawTypes) {
+        if (typeof rawType !== 'string') {
+            continue;
+        }
+        const normalized = rawType.replace(ASCII_CONTROL_CHARS_REGEX, '').trim().toLowerCase();
+        if (normalized !== '') {
+            typesSet.add(normalized);
+        }
+    }
+    return Array.from(typesSet);
+}
+/**
+ * Formats recorded resource type counts ordered by descending count, then code-unit name.
+ */
+function formatUnmatchedTypeCounts(counts) {
+    return Array.from(counts.entries())
+        .sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform.StringUtilities.compare(nameA, nameB))
+        .map(([name, count]) => `${name} (${count})`)
+        .join(', ');
+}
+/**
+ * A tool that lists network requests recorded by DevTools.
+ * Returns a compact semicolon-delimited table (including resource type) of requests initiated by the
+ * conversation's established origin, optionally filtered by `resourceTypes`.
  */
 export class ListNetworkRequestsTool {
     name = "listNetworkRequests" /* ToolName.LIST_NETWORK_REQUESTS */;
     permissionPrompt = "never" /* PermissionPrompt.NEVER */;
-    description = 'Returns a compact semicolon-delimited table of requests initiated by the conversation\'s established origin, including request ID, URL, HTTP status code, duration, and transfer size.';
+    description = 'Returns a compact semicolon-delimited table of requests initiated by the conversation\'s established origin, including request ID, resource type, URL, HTTP status code, duration, and transfer size. Optionally filters the returned requests by resourceTypes.';
     #networkLog;
     constructor(networkLog) {
         this.#networkLog = networkLog;
@@ -121,21 +198,39 @@ export class ListNetworkRequestsTool {
     parameters = {
         type: 6 /* Host.AidaClient.ParametersTypes.OBJECT */,
         description: '',
-        nullable: true,
+        nullable: false,
         required: [],
-        properties: {},
+        properties: {
+            resourceTypes: {
+                type: 5 /* Host.AidaClient.ParametersTypes.ARRAY */,
+                description: `Optional list of resource types to include (for example, ["fetch", "xhr"]). Omit or pass an empty array to return all requests. Valid values: ${Array.from(VALID_RESOURCE_TYPES).join(', ')}.`,
+                items: {
+                    type: 1 /* Host.AidaClient.ParametersTypes.STRING */,
+                    description: 'A network resource type name.',
+                },
+                nullable: true,
+            },
+        },
     };
-    displayInfoFromArgs() {
+    displayInfoFromArgs(args) {
+        const types = normalizeDisplayResourceTypes(args?.resourceTypes);
+        if (types.length === 0) {
+            return {
+                title: lockedString(UIStringsNotTranslate.listingNetworkRequests),
+                action: 'listNetworkRequests()',
+            };
+        }
         return {
-            title: lockedString(UIStringsNotTranslate.listingNetworkRequests),
-            action: 'listNetworkRequests()',
+            title: lockedString(`${UIStringsNotTranslate.listingNetworkRequests} (${types.join(', ')})`),
+            action: `listNetworkRequests({resourceTypes: ${JSON.stringify(types)}})`,
         };
     }
     /**
      * Handles the request to list network requests.
-     * Returns a compact semicolon-delimited table of requests initiated by the conversation's established origin.
+     * Returns a compact semicolon-delimited table (including resource type) of requests initiated by
+     * the conversation's established origin, optionally filtered by `resourceTypes`.
      */
-    async handler(_params, context) {
+    async handler(params, context) {
         // A conversation is locked to an origin once the first query is made.
         // We only allow inspecting requests matching the conversation's established origin.
         const originLock = context.getOriginLock();
@@ -144,19 +239,36 @@ export class ListNetworkRequestsTool {
             return originResult;
         }
         const establishedOrigin = originResult.origin;
+        const parsedTypes = parseResourceTypes(params?.resourceTypes);
+        if ('error' in parsedTypes) {
+            return parsedTypes;
+        }
+        const typeFilter = parsedTypes.types;
         // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
         const networkLog = this.#networkLog ?? Logs.NetworkLog.NetworkLog.instance();
         let hasCrossOriginRequest = false;
         const requestsToShow = [];
+        const unmatchedTypeCounts = new Map();
         for (const request of networkLog.requests()) {
             // If the request's initiator origin does not match the locked origin, skip it.
             if (!isOriginAllowedByLock(originLock, request.initiatorSecurityOrigin())) {
                 hasCrossOriginRequest = true;
                 continue;
             }
-            requestsToShow.push(request);
+            const typeName = request.resourceType().name();
+            if (!typeFilter || typeFilter.has(typeName)) {
+                requestsToShow.push(request);
+            }
+            else {
+                unmatchedTypeCounts.set(typeName, (unmatchedTypeCounts.get(typeName) ?? 0) + 1);
+            }
         }
         if (requestsToShow.length === 0) {
+            if (typeFilter && unmatchedTypeCounts.size > 0) {
+                return {
+                    result: `No network requests matched resourceTypes [${Array.from(typeFilter).join(', ')}]. Recorded types for this origin: ${formatUnmatchedTypeCounts(unmatchedTypeCounts)}. Omit resourceTypes or filter by one of the recorded types to inspect them.`,
+                };
+            }
             if (hasCrossOriginRequest) {
                 return {
                     error: `No requests showing with origin ${establishedOrigin.siteId()}. This conversation is locked to ${establishedOrigin
@@ -168,13 +280,14 @@ export class ListNetworkRequestsTool {
             };
         }
         const baseOrigin = resolveBaseOrigin(establishedOrigin, requestsToShow);
-        const HEADER = 'id;url;status;duration;size';
+        const HEADER = 'id;type;url;status;duration;size';
         const lines = baseOrigin ? [`origin: ${baseOrigin} (omitted from same-origin /... URLs)`, HEADER] : [HEADER];
         for (const request of requestsToShow) {
             const id = request.requestId().replace(/[\r\n]+/g, '');
+            const type = request.resourceType().name();
             const url = formatRequestUrl(request.url(), baseOrigin);
             const duration = formatRequestDuration(request);
-            lines.push(`${id};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
+            lines.push(`${id};${type};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
         }
         return {
             result: lines.join('\n'),

@@ -9804,7 +9804,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
   #conversationSummary;
   #viewOutput = {};
   #aiAssistanceEnabledSetting;
-  #changeManager = new AiAssistanceModel8.ChangeManager.ChangeManager();
+  #changeManager = new AiAssistanceModel8.ChangeManager.ChangeManager(SDK6.TargetManager.TargetManager.instance());
   #alwaysAllowedTools = new AiAssistanceModel8.AlwaysAllowedTools.AlwaysAllowedTools(Common6.Settings.Settings.instance());
   #mutex = new Common6.Mutex.Mutex();
   #conversation;

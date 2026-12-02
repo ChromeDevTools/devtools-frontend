@@ -553,7 +553,6 @@ export const DEFAULT_VIEW = (input, _output, target) => {
             return;
         }
         render(html `
-      <style>${UI.inspectorCommonStyles}</style>
       <style>${deviceBoundSessionsViewStyles}</style>
       ${toolbarHtml}
       <devtools-widget ${widget(UI.EmptyWidget.EmptyWidget, { header: defaultTitle, text: defaultDescription })} jslog=${VisualLogging.pane('device-bound-sessions-empty')}></devtools-widget>
@@ -763,7 +762,6 @@ export const DEFAULT_VIEW = (input, _output, target) => {
       ${eventDetailsContentHtml}
   `;
     render(html `
-        <style>${UI.inspectorCommonStyles}</style>
         <style>${deviceBoundSessionsViewStyles}</style>
         ${toolbarHtml}
         <devtools-split-view sidebar-position="second">

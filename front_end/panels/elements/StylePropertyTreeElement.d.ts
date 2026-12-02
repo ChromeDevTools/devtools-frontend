@@ -19,6 +19,7 @@ interface StylePropertyTreeElementParams {
     inherited: boolean;
     overloaded: boolean;
     newProperty: boolean;
+    styleTooltipIdFactory?: Tooltips.Tooltip.IdFactory;
 }
 export interface StylePropertyData {
     property: SDK.CSSProperty.CSSProperty;
@@ -257,7 +258,7 @@ export declare class StylePropertyTreeElement extends UI.TreeOutline.TreeElement
     private computedStyleExtraFields;
     private contextForTest;
     readonly tooltipIdFactory: Tooltips.Tooltip.IdFactory;
-    constructor({ stylesContainer, section, matchedStyles, property, isShorthand, inherited, overloaded, newProperty }: StylePropertyTreeElementParams);
+    constructor({ stylesContainer, section, matchedStyles, property, isShorthand, inherited, overloaded, newProperty, styleTooltipIdFactory, }: StylePropertyTreeElementParams);
     onunbind(): void;
     get lastCommittedProperty(): {
         readonly name: string;

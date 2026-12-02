@@ -1,5 +1,5 @@
 import * as FormatterActions from '../../entrypoints/formatter_actions/formatter_actions.js';
-export { DefinitionKind, ScopeKind, type ScopeTreeNode, type ScopeVariableMapping, } from '../../entrypoints/formatter_actions/formatter_actions.js';
+export { type CSSAtRule, type CSSProperty, type CSSRule, type CSSStyleRule, DefinitionKind, ScopeKind, type ScopeTreeNode, type ScopeVariableMapping, type TextRange, } from '../../entrypoints/formatter_actions/formatter_actions.js';
 export declare class FormatterWorkerPool {
     private taskQueue;
     private workerTasks;
@@ -20,15 +20,7 @@ export declare class FormatterWorkerPool {
     format(mimeType: string, content: string, indentString: string): Promise<FormatterActions.FormatResult>;
     javaScriptSubstitute(expression: string, mapping: FormatterActions.ScopeVariableMapping[]): Promise<string>;
     javaScriptScopeTree(expression: string, sourceType?: 'module' | 'script'): Promise<FormatterActions.ScopeTreeNode | null>;
-    parseCSS(content: string, callback: (arg0: boolean, arg1: CSSRule[]) => void): void;
-}
-interface CSSProperty {
-    name: string;
-    nameRange: TextRange;
-    value: string;
-    valueRange: TextRange;
-    range: TextRange;
-    disabled?: boolean;
+    parseCSS(content: string, callback: (arg0: boolean, arg1: FormatterActions.CSSRule[]) => void): void;
 }
 export declare function formatterWorkerPool(): FormatterWorkerPool;
 export interface OutlineItem {
@@ -36,23 +28,4 @@ export interface OutlineItem {
     column: number;
     title: string;
     subtitle?: string;
-}
-export interface CSSStyleRule {
-    selectorText: string;
-    styleRange: TextRange;
-    lineNumber: number;
-    columnNumber: number;
-    properties: CSSProperty[];
-}
-export interface CSSAtRule {
-    atRule: string;
-    lineNumber: number;
-    columnNumber: number;
-}
-export type CSSRule = CSSStyleRule | CSSAtRule;
-export interface TextRange {
-    startLine: number;
-    startColumn: number;
-    endLine: number;
-    endColumn: number;
 }

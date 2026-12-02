@@ -10,6 +10,7 @@ export class LighthouseContext extends ConversationContext {
     // keeps its original value so that logged metrics stay comparable.
     jslogContext = 'ai-context-accessibility';
     #lh;
+    #origin;
     #cachedPayload = null;
     constructor(report) {
         super();
@@ -21,12 +22,23 @@ export class LighthouseContext extends ConversationContext {
     /**
      * Returns the security origin of the audited page from the Lighthouse report.
      *
-     * Derives the origin from the report URL (`finalUrl` or `finalDisplayedUrl`).
-     * If the report does not contain a valid URL, returns a unique opaque origin.
+     * - Imported reports (`isImported: true`) isolate to `imported-lighthouse://${authority}`
+     *   (or a unique opaque origin when the URL is missing, invalid, or hostless).
+     * - Live reports derive the origin from the report URL (`finalUrl` or `finalDisplayedUrl`).
+     *   If the report does not contain a valid URL, returns a cached unique opaque origin.
      *
      * @returns The security origin of the audited page.
      */
     getOrigin() {
+        if (!this.#origin) {
+            this.#origin = this.#computeOrigin();
+        }
+        return this.#origin;
+    }
+    #computeOrigin() {
+        if (this.#lh.isImported) {
+            return SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(this.#url());
+        }
         return SDK.SecurityOrigin.SecurityOrigin.create(this.#url());
     }
     getItem() {

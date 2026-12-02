@@ -1,5 +1,5 @@
 import type * as Platform from '../platform/platform.js';
-export interface EventDescriptor<Events = any, T extends keyof Events = any> {
+export interface EventDescriptor<Events = any, T extends keyof Events = any> extends Disposable {
     eventTarget: EventTarget<Events>;
     eventType: T;
     thisObject?: Object;

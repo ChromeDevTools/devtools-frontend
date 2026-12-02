@@ -5279,10 +5279,20 @@ function defaultObjectPresentation(objectOrTree, linkifier, skipProto, readOnly,
   )}></devtools-widget>`;
 }
 var InitialVisibleChildrenLimit = 200;
+var completionsIds = /* @__PURE__ */ new WeakMap();
+var nextCompletionsId = 0;
+function getCompletionsId(target) {
+  let id = completionsIds.get(target);
+  if (!id) {
+    id = `completions-${++nextCompletionsId}`;
+    completionsIds.set(target, id);
+  }
+  return id;
+}
 var OBJECT_PROPERTY_DEFAULT_VIEW = (input, _output, target) => {
   const { property } = input.node;
   const isInternalEntries = property.synthetic && input.node.name === "[[Entries]]";
-  const completionsId = `completions-${input.node.parent?.object?.objectId?.replaceAll(".", "-")}-${input.node.name}`;
+  const completionsId = input.editing ? getCompletionsId(target) : void 0;
   const onAutoComplete = async (e) => {
     if (!(e.target instanceof UI2.TextPrompt.TextPromptElement)) {
       return;
@@ -5357,7 +5367,7 @@ var OBJECT_PROPERTY_DEFAULT_VIEW = (input, _output, target) => {
                 @beforeautocomplete=${onAutoComplete}
                 @dblclick=${onActivate}
                 @keydown=${onActivate}
-                completions=${completionsId}
+                completions=${ifDefined2(completionsId)}
                 placeholder=${i18nString2(UIStrings2.stringIsTooLargeToEdit)}
                 ?editing=${input.editing}>
                   <devtools-highlight ranges=${valueRanges} current-range=${valueCurrent}>${input.expanded && isExpandable && property.value ? html2`<span
@@ -5366,7 +5376,7 @@ var OBJECT_PROPERTY_DEFAULT_VIEW = (input, _output, target) => {
       property.value.description ?? "",
       maxRenderableStringLength
     )}${property.synthetic ? nothing2 : getMemoryIcon(property.value)}</span>` : value()}</devtools-highlight>
-                  <datalist id=${completionsId}>${repeat2(input.completions, (c) => html2`<option>${c}</option>`)}</datalist>
+                  ${completionsId ? html2`<datalist id=${completionsId}>${repeat2(input.completions, (c) => html2`<option>${c}</option>`)}</datalist>` : nothing2}
                 </devtools-prompt></span>`}</span>`,
     target
   );

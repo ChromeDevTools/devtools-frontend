@@ -1,5 +1,6 @@
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as EmulationModel from '../../models/emulation/emulation.js';
 export type StandardMetricNames = 'cumulative_layout_shift' | 'first_contentful_paint' | 'first_input_delay' | 'interaction_to_next_paint' | 'largest_contentful_paint' | 'experimental_time_to_first_byte' | 'round_trip_time' | 'largest_contentful_paint_image_time_to_first_byte' | 'largest_contentful_paint_image_resource_load_delay' | 'largest_contentful_paint_image_resource_load_duration' | 'largest_contentful_paint_image_element_render_delay';
 export type MetricNames = StandardMetricNames | 'form_factors';
 export type FormFactor = 'DESKTOP' | 'PHONE' | 'TABLET';
@@ -77,7 +78,7 @@ export declare class CrUXManager extends Common.ObjectWrapper.ObjectWrapper<Even
     #private;
     fieldDeviceOption: DeviceOption;
     fieldPageScope: PageScope;
-    constructor(targetManager: SDK.TargetManager.TargetManager, settings: Common.Settings.Settings);
+    constructor(targetManager: SDK.TargetManager.TargetManager, settings: Common.Settings.Settings, deviceModeModel: EmulationModel.DeviceModeModel.DeviceModeModel | null);
     static instance(opts?: {
         forceNew: boolean | null;
     }): CrUXManager;

@@ -934,16 +934,31 @@ var DEFAULT_VIEW5 = (input, _output, target) => {
 var CSSPropertyDocsView = class extends UI5.Widget.Widget {
   #cssProperty;
   #view;
-  constructor(cssProperty, element, view = DEFAULT_VIEW5) {
+  constructor(element, view = DEFAULT_VIEW5) {
     super(element);
-    this.#cssProperty = cssProperty;
     this.#view = view;
-    this.performUpdate();
+  }
+  get cssProperty() {
+    return this.#cssProperty;
+  }
+  set cssProperty(cssProperty) {
+    if (this.#cssProperty === cssProperty) {
+      return;
+    }
+    this.#cssProperty = cssProperty;
+    this.requestUpdate();
   }
   #dontShowChanged = (showDocumentation) => {
     Common.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).set(showDocumentation);
   };
+  wasShown() {
+    super.wasShown();
+    this.performUpdate();
+  }
   performUpdate() {
+    if (!this.#cssProperty) {
+      return;
+    }
     this.#view(
       {
         cssProperty: this.#cssProperty,

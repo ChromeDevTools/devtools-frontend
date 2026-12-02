@@ -1,8 +1,8 @@
 /**
- * Scheme prefixes for imported artifact data (such as HAR archives and performance traces).
+ * Scheme prefixes for imported artifact data (such as HAR archives, Lighthouse reports, and performance traces).
  * DevTools isolates imported artifacts into scheme-scoped and host-scoped origins
- * (`imported-har://${host}`, `imported-trace://${host}`). These origins never match live
- * web origins (`https://${host}`) or other artifact schemes.
+ * (`imported-har://${host}`, `imported-lighthouse://${host}`, `imported-trace://${host}`).
+ * These origins never match live web origins (`https://${host}`) or other artifact schemes.
  */
 export declare const IMPORTED_ORIGIN_PREFIXES: ReadonlySet<string>;
 /**
@@ -27,10 +27,11 @@ export declare const IMPORTED_ORIGIN_PREFIXES: ReadonlySet<string>;
  *    `isOpaque()` returns `false` for `file://` URLs, and two `file://` URLs are considered same-origin
  *    only if their full file path and host match exactly.
  *
- * 3. **Imported Artifact Origins (`imported-har:`, `imported-trace:`)**: Custom schemes for imported
- *    recordings (such as HAR archives and performance traces) resolve to `<scheme>//<host>`.
- *    DevTools isolates imported artifact origins from live web pages (`imported-trace://example.com` != `https://example.com`)
- *    and isolates different artifact schemes from each other (`imported-trace://example.com` != `imported-har://example.com`).
+ * 3. **Imported Artifact Origins (`imported-har:`, `imported-lighthouse:`, `imported-trace:`)**: Custom schemes for
+ *    imported recordings (such as HAR archives, Lighthouse reports, and performance traces) resolve to
+ *    `<scheme>//<host>`. DevTools isolates imported artifact origins from live web pages
+ *    (`imported-trace://example.com` != `https://example.com`) and isolates different artifact schemes from each other
+ *    (`imported-trace://example.com` != `imported-har://example.com`).
  *
  * 4. **Opaque Origins**: Opaque contexts (`data:`, `about:blank`, invalid URLs, or synthetic
  *    opaque origins) are backed by unique UUIDs. An opaque origin never matches any other origin,
@@ -44,7 +45,7 @@ export declare class SecurityOrigin {
      *
      * - If the URL is determined to be opaque (e.g. `data:`, `about:blank`, empty, `null`),
      *   a new unique opaque origin is returned.
-     * - If the URL is an imported artifact scheme (e.g. `imported-har:`, `imported-trace:`),
+     * - If the URL is an imported artifact scheme (e.g. `imported-har:`, `imported-lighthouse:`, `imported-trace:`),
      *   a scheme-and-host origin (`<scheme>//<host>`) is returned.
      * - If the URL is a `file://` URL, a path-scoped origin (`file://<authority><path>`) is returned.
      * - Otherwise, the standard origin (`<scheme>://<host>[:<port>]`) is extracted and returned.
@@ -71,6 +72,17 @@ export declare class SecurityOrigin {
      */
     static createForImportedTrace(mainFrameURL: string | null | undefined): SecurityOrigin;
     /**
+     * Creates an isolated security origin for an imported Lighthouse report.
+     *
+     * Imported Lighthouse reports isolate to `imported-lighthouse://${authority}` based on
+     * the recorded report URL. If the URL is missing, invalid, or has no host, this returns
+     * a unique opaque origin so that unhosted reports do not share access with each other
+     * or live web origins.
+     *
+     * @param reportURL The URL string recorded in the imported Lighthouse report.
+     */
+    static createForImportedLighthouse(reportURL: string | null | undefined): SecurityOrigin;
+    /**
      * Checks whether this security origin is equivalent to another security origin.
      *
      * - Standard origins return `true` if their scheme, host, and port match.
@@ -92,6 +104,11 @@ export declare class SecurityOrigin {
      * Returns whether this origin represents a local file origin (`file://`).
      */
     isFile(): boolean;
+    /**
+     * Returns whether this origin represents an imported artifact origin
+     * (`imported-har:`, `imported-lighthouse:`, or `imported-trace:`).
+     */
+    isImported(): boolean;
     /**
      * Returns a stable string identifier for display, logging, or storage keys.
      *

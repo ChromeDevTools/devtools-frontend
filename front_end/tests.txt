@@ -230,6 +230,7 @@ models/cpu_profile/CPUProfileDataModel.test.js
 models/crux-manager/CrUXManager.test.js
 models/devtools_state/StateManager.test.js
 models/devtools_state/providers/CPUThrottlingStateProvider.test.js
+models/devtools_state/providers/LocalOverridesStateProvider.test.js
 models/devtools_state/providers/NetworkStateProvider.test.js
 models/devtools_state/providers/SettingsStateProvider.test.js
 models/elements/DOMChanges.test.js
@@ -579,6 +580,7 @@ panels/lighthouse/LighthouseController.test.js
 panels/lighthouse/LighthousePanel.test.js
 panels/lighthouse/LighthouseProtocolService.test.js
 panels/lighthouse/LighthouseReportRenderer.test.js
+panels/lighthouse/LighthouseReportSelector.test.js
 panels/lighthouse/LighthouseStartView.test.js
 panels/lighthouse/LighthouseStatusView.test.js
 panels/lighthouse/LighthouseTimespanView.test.js

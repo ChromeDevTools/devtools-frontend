@@ -6,6 +6,7 @@ import * as i18n from '../../../core/i18n/i18n.js';
 import * as Platform from '../../../core/platform/platform.js';
 import * as Root from '../../../core/root/root.js';
 import { JavascriptExecutor, MAX_OBSERVATION_BYTE_LENGTH } from '../agents/ExecuteJavascript.js';
+import { CSS_STYLE_DECLARATION_PLACEHOLDER } from '../DOMHelpers.js';
 import { MAX_SERIALIZED_ELEMENT_UIDS } from '../EvaluateAction.js';
 import { isOriginAllowedByLock, resolveOriginFromLock, } from './Tool.js';
 const lockedString = i18n.i18n.lockedString;
@@ -33,6 +34,11 @@ const BLOCKED_NETWORK_HINT = 'Network access (e.g., fetch, XMLHttpRequest) is bl
  * part of the hint.
  */
 const NETWORK_TOOLS_HINT = 'To inspect the page\'s network requests, load the `network` skill with `learnSkills` if it is not loaded yet, then use `listNetworkRequests` and `getNetworkRequestDetails`.';
+/**
+ * Only the V2 agent can load the `styling` skill and call `getStyles`, so V1
+ * agents do not get this hint.
+ */
+const CSS_STYLE_DECLARATION_V2_HINT = 'To inspect CSS styles for an element, load the `styling` skill with `learnSkills` if it is not loaded yet, then use `getStyles` with specific property names.';
 /**
  * Matches `DataHandlerResult.result` observations for `ReferenceError`s thrown
  * when snippets read page-script globals in the `FREESTYLER_WORLD_NAME` isolated world.
@@ -274,7 +280,7 @@ export class ExecuteJavaScriptTool {
 
 # Instructions
 
-* To return data, define a top-level \`data\` variable and populate it with data you want to get. JSON-serializable objects and DOM \`Element\` objects (directly or inside objects/arrays) can be assigned to \`data\`. Serialized DOM \`Element\` objects are prefixed with \`(uid=<backendNodeId>)\` (for example \`(uid=15) <div id="card">...</div>\`, up to ${MAX_SERIALIZED_ELEMENT_UIDS} elements per call), whose numeric \`uid\` can be passed to tools accepting numeric element \`uid\`s. Serialized output must not exceed ${MAX_OBSERVATION_BYTE_LENGTH} bytes (return targeted properties or slices rather than full DOM subtrees).
+* To return data, define a top-level \`data\` variable and populate it with data you want to get. JSON-serializable objects and DOM \`Element\` objects (directly or inside objects/arrays) can be assigned to \`data\`. Serialized DOM \`Element\` objects are prefixed with \`(uid=<backendNodeId>)\` (for example \`(uid=15) <div id="card">...</div>\`, up to ${MAX_SERIALIZED_ELEMENT_UIDS} elements per call), whose numeric \`uid\` can be passed to tools accepting numeric element \`uid\`s. Serialized output must not exceed ${MAX_OBSERVATION_BYTE_LENGTH} bytes (return targeted properties or slices rather than full DOM subtrees, raw \`getComputedStyle()\`/\`el.style\` objects, or loops copying all CSS properties).
 * $0 refers to the currently selected DOM node (or document body if none selected). When inspecting a selected element or its parent, siblings, or descendants, traverse from \`$0\` (\`$0\`, \`$0.parentElement\`, \`$0.children\`, \`$0.closest(...)\`, \`$0.querySelector(...)\`) whenever \`$0?.isConnected\` is \`true\` (this also works inside Shadow DOM). Fall back to \`document.querySelector()\` with verified specific attributes or ancestors only when no element is selected, \`$0\` is \`undefined\` or detached (\`!$0.isConnected\`), or you need an unrelated element elsewhere on the page.
 * **CRITICAL** Top-level \`await\` works directly; never wrap code in an IIFE (such as \`(async () => { ... })()\`), rely on inner \`return\` statements, end with a bare expression, or declare \`data\` only inside an \`if\` block or function.
 * **CRITICAL** Do not call \`console\` methods (e.g., \`console.log\`, \`console.warn\`, \`console.error\`) by default when returning data via \`data\`.
@@ -353,6 +359,14 @@ const data = {
             }
             if (result.result === UNRESOLVED_REMOTE_OBJECT_ERROR) {
                 return { ...result, result: `${result.result}\n${UNRESOLVED_REMOTE_OBJECT_HINT}` };
+            }
+            // `result.result` is a raw JSON-encoded string (for example
+            // `'{"styles":"CSSStyleDeclaration (...)"}'`). Matching with `.includes()`
+            // catches both top-level and nested placeholders without parsing JSON,
+            // and relies on `CSS_STYLE_DECLARATION_PLACEHOLDER` having no
+            // JSON-escaped characters.
+            if (isV2Architecture && result.result.includes(CSS_STYLE_DECLARATION_PLACEHOLDER)) {
+                return { ...result, result: `${result.result}\n${CSS_STYLE_DECLARATION_V2_HINT}` };
             }
         }
         return result;

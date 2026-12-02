@@ -30,6 +30,7 @@ export interface ViewInput {
     nodes: readonly NavigatorTreeNode[];
     expandedNodes: WeakSet<NavigatorTreeNode>;
     selectedNode: NavigatorTreeNode | null;
+    getBadge: (uiSourceCode: Workspace.UISourceCode.UISourceCode) => 'purple' | 'green' | 'none';
     onExpand: (node: NavigatorTreeNode, expanded: boolean) => void;
     onSelect: (node: NavigatorTreeNode, selectedByUser?: boolean) => void;
     onDoubleClick: (node: NavigatorTreeNode, middleClick: boolean) => void;

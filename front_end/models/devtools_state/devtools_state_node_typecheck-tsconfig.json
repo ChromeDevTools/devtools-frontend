@@ -50,6 +50,7 @@
     "../../../../../../front_end/models/devtools_state/State.ts",
     "../../../../../../front_end/models/devtools_state/StateManager.ts",
     "../../../../../../front_end/models/devtools_state/providers/CPUThrottlingStateProvider.ts",
+    "../../../../../../front_end/models/devtools_state/providers/LocalOverridesStateProvider.ts",
     "../../../../../../front_end/models/devtools_state/providers/NetworkStateProvider.ts",
     "../../../../../../front_end/models/devtools_state/providers/SettingsStateProvider.ts"
   ],
@@ -59,6 +60,12 @@
     },
     {
       "path": "../../core/sdk/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../persistence/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../workspace/bundle-tsconfig.ref.json"
     }
   ]
 }

@@ -5,7 +5,7 @@ import * as Platform from '../core/platform/platform.js';
 import type * as AiAssistance from '../models/ai_assistance/ai_assistance.js';
 import * as Persistence from '../models/persistence/persistence.js';
 import type * as Trace from '../models/trace/trace.js';
-import * as Workspace from '../models/workspace/workspace.js';
+import type * as Workspace from '../models/workspace/workspace.js';
 import type * as AiAssistancePanel from '../panels/ai_assistance/ai_assistance.js';
 export declare const MockAidaAbortError: {
     readonly abortError: true;
@@ -40,7 +40,6 @@ export declare function createUISourceCode(options?: {
 export declare const setupAutomaticFileSystem: (options?: {
     hasFileSystem: boolean;
 }) => void;
-export declare function initializePersistenceImplForTests(): void;
 /**
  * Removes the 'id' field from a message.
  * Note: the return type is a distributive conditional type. This is required

@@ -7,7 +7,8 @@ var __export = (target, all) => {
 // ../../front_end/ui/legacy/components/perf_ui/ChartViewport.ts
 var ChartViewport_exports = {};
 __export(ChartViewport_exports, {
-  ChartViewport: () => ChartViewport
+  ChartViewport: () => ChartViewport,
+  DEFAULT_VIEW: () => DEFAULT_VIEW
 });
 import * as Common2 from "../../../../core/common/common.js";
 import * as Platform3 from "../../../../core/platform/platform.js";
@@ -4048,6 +4049,48 @@ function calculatePopoverOffset(options) {
 
 // ../../front_end/ui/legacy/components/perf_ui/ChartViewport.ts
 var { classMap, ref, styleMap } = Directives;
+var DEFAULT_VIEW = (input, output, target) => {
+  const onMouseMove = (event) => {
+    input.onMouseMove({ offsetX: event.offsetX, shiftKey: event.shiftKey, metaKey: event.metaKey });
+  };
+  const onScroll = (event) => {
+    if (event.currentTarget instanceof HTMLElement) {
+      input.onScroll(event.currentTarget.scrollTop);
+    }
+  };
+  render2(html2`
+    <style>${chartViewport_css_default}</style>
+    <div
+      class="fill"
+      @mousemove=${onMouseMove}
+      @mouseout=${input.onMouseOut}
+      ${ref((element) => {
+    output.viewportElement = element instanceof HTMLElement ? element : void 0;
+  })}></div>
+    <div
+      class=${classMap({
+    "chart-viewport-v-scroll": true,
+    "always-show-scrollbar": input.alwaysShowVerticalScroll
+  })}
+      ?hidden=${!input.verticalScrollVisible}
+      @scroll=${onScroll}
+      ${ref((element) => {
+    const scrollElement = element instanceof HTMLElement ? element : void 0;
+    output.getScrollTop = scrollElement && (() => scrollElement.scrollTop);
+    output.setScrollTop = scrollElement && ((scrollTop) => {
+      scrollElement.scrollTop = scrollTop;
+    });
+    output.verticalScrollLeft = scrollElement && (() => scrollElement.offsetLeft);
+    output.scrollPositionElements = scrollElement && (() => [scrollElement]);
+  })}>
+      <div style=${styleMap({ height: `${input.contentHeight}px` })}></div>
+    </div>
+    <div
+      class="chart-cursor-element"
+      ?hidden=${!input.cursorVisible}
+      style=${styleMap({ left: input.cursorPosition === null ? void 0 : `${input.cursorPosition}px` })}></div>
+  `, target);
+};
 var ChartViewport = class extends UI3.Widget.VBox {
   delegate;
   #alwaysShowVerticalScroll;
@@ -4082,16 +4125,20 @@ var ChartViewport = class extends UI3.Widget.VBox {
    */
   #animState = null;
   #config;
-  #viewportElement;
-  #vScrollElement;
-  constructor(delegate, config) {
-    super();
+  #view;
+  #output = {};
+  constructor(elementOrDelegate, delegateOrConfig, configOrView, view = DEFAULT_VIEW) {
+    const isElement = elementOrDelegate instanceof HTMLElement || elementOrDelegate === void 0;
+    super(isElement ? elementOrDelegate : void 0);
+    const delegate = isElement ? delegateOrConfig : elementOrDelegate;
+    const config = isElement ? configOrView : delegateOrConfig;
     this.#config = config;
+    this.#view = (isElement ? view : configOrView) ?? DEFAULT_VIEW;
     this.delegate = delegate;
     this.#alwaysShowVerticalScroll = false;
     this.rangeSelectionEnabled = true;
     this.#renderNow();
-    const viewportElement = this.#viewportElement;
+    const viewportElement = this.#output.viewportElement;
     if (viewportElement) {
       viewportElement.addEventListener("wheel", this.onMouseWheel.bind(this), false);
       viewportElement.addEventListener("keydown", this.onChartKeyDown.bind(this), false);
@@ -4122,40 +4169,24 @@ var ChartViewport = class extends UI3.Widget.VBox {
    * FlameChart canvas) to it.
    */
   get viewportElement() {
-    const viewportElement = this.#viewportElement;
+    const viewportElement = this.#output.viewportElement;
     if (!viewportElement) {
       throw new Error("The ChartViewport view did not provide a viewport element");
     }
     return viewportElement;
   }
   performUpdate() {
-    render2(html2`
-      <style>${chartViewport_css_default}</style>
-      <div
-        class="fill"
-        @mousemove=${(e) => this.#onMouseMove(e)}
-        @mouseout=${() => this.#onMouseOut()}
-        ${ref((el) => {
-      this.#viewportElement = el instanceof HTMLElement ? el : void 0;
-    })}></div>
-      <div
-        class=${classMap({ "chart-viewport-v-scroll": true, "always-show-scrollbar": this.#alwaysShowVerticalScroll })}
-        ?hidden=${!this.#verticalScrollVisible}
-        @scroll=${(e) => {
-      if (e.currentTarget instanceof HTMLElement) {
-        this.#onScroll(e.currentTarget.scrollTop);
-      }
-    }}
-        ${ref((el) => {
-      this.#vScrollElement = el instanceof HTMLElement ? el : void 0;
-    })}>
-        <div style=${styleMap({ height: `${this.totalHeight}px` })}></div>
-      </div>
-      <div
-        class="chart-cursor-element"
-        ?hidden=${!this.#cursorVisible}
-        style=${styleMap({ left: this.#cursorPosition === null ? void 0 : `${this.#cursorPosition}px` })}></div>
-    `, this.contentElement);
+    const input = {
+      alwaysShowVerticalScroll: this.#alwaysShowVerticalScroll,
+      verticalScrollVisible: this.#verticalScrollVisible,
+      contentHeight: this.totalHeight,
+      cursorVisible: this.#cursorVisible,
+      cursorPosition: this.#cursorPosition,
+      onMouseMove: this.#onMouseMove.bind(this),
+      onMouseOut: this.#onMouseOut.bind(this),
+      onScroll: this.#onScroll.bind(this)
+    };
+    this.#view(input, this.#output, this.contentElement);
   }
   /**
    * Renders synchronously. This is used instead of `requestUpdate()` when the
@@ -4166,12 +4197,10 @@ var ChartViewport = class extends UI3.Widget.VBox {
     this.performUpdate();
   }
   #getScrollTop() {
-    return this.#vScrollElement?.scrollTop ?? 0;
+    return this.#output.getScrollTop?.() ?? 0;
   }
   #setScrollTop(scrollTop) {
-    if (this.#vScrollElement) {
-      this.#vScrollElement.scrollTop = scrollTop;
-    }
+    this.#output.setScrollTop?.(scrollTop);
   }
   alwaysShowVerticalScroll() {
     if (this.#alwaysShowVerticalScroll) {
@@ -4190,7 +4219,7 @@ var ChartViewport = class extends UI3.Widget.VBox {
     return this.#isDragging;
   }
   elementsToRestoreScrollPositionsFor() {
-    return this.#vScrollElement ? [this.#vScrollElement] : [];
+    return this.#output.scrollPositionElements?.() ?? [];
   }
   verticalScrollBarVisible() {
     return this.#verticalScrollVisible;
@@ -4229,7 +4258,7 @@ var ChartViewport = class extends UI3.Widget.VBox {
     this.updateContentElementSize();
   }
   updateContentElementSize() {
-    let offsetWidth = this.#vScrollElement?.offsetLeft ?? 0;
+    let offsetWidth = this.#output.verticalScrollLeft?.() ?? 0;
     if (!offsetWidth) {
       offsetWidth = this.contentElement.offsetWidth;
     }
@@ -9301,7 +9330,7 @@ var TimelineOverviewCalculator = class {
 // ../../front_end/ui/legacy/components/perf_ui/TimelineOverviewPane.ts
 var TimelineOverviewPane_exports = {};
 __export(TimelineOverviewPane_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW,
+  DEFAULT_VIEW: () => DEFAULT_VIEW2,
   Events: () => Events4,
   OverviewInfo: () => OverviewInfo,
   TimelineOverviewBase: () => TimelineOverviewBase,
@@ -9400,7 +9429,7 @@ var renderOverviewGridView = (input, output, target) => {
     }
   });
 };
-var DEFAULT_VIEW = (input, output, target) => {
+var DEFAULT_VIEW2 = (input, output, target) => {
   const { highlight } = input;
   const overviewGridElement = input.overviewGrid.element;
   render4(html4`
@@ -9458,7 +9487,7 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
   #onPointerUpBound = this.#onPointerUp.bind(this);
   #onCursorMoveBound = this.#onCursorMove.bind(this);
   #onCursorLeaveBound = this.hideCursor.bind(this);
-  constructor(prefixOrElement = "timeline", view = DEFAULT_VIEW) {
+  constructor(prefixOrElement = "timeline", view = DEFAULT_VIEW2) {
     super(prefixOrElement instanceof HTMLElement ? prefixOrElement : void 0);
     this.#prefix = typeof prefixOrElement === "string" ? prefixOrElement : "timeline";
     this.#view = view;

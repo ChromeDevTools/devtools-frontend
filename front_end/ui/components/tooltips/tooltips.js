@@ -511,11 +511,12 @@ var Tooltip = class _Tooltip extends HTMLElement {
         throw new Error("<devtools-tooltip> must have an id.");
       }
       const root = this.getRootNode();
-      if (root.querySelectorAll(`#${id}`)?.length > 1) {
+      const escapedId = CSS.escape(id);
+      if (root.querySelectorAll(`#${escapedId}`)?.length > 1) {
         throw new Error("Duplicate <devtools-tooltip> ids found.");
       }
-      const describedbyAnchor = root.querySelector(`[aria-describedby="${id}"]`);
-      const detailsAnchor = root.querySelector(`[aria-details="${id}"]`);
+      const describedbyAnchor = root.querySelector(`[aria-describedby="${escapedId}"]`);
+      const detailsAnchor = root.querySelector(`[aria-details="${escapedId}"]`);
       const anchor = describedbyAnchor ?? detailsAnchor;
       if (!anchor) {
         throw new Error(`No anchor for tooltip with id ${id} found.`);
@@ -557,8 +558,11 @@ var IdFactory = class _IdFactory {
   static #nextId = 0;
   #keys = /* @__PURE__ */ new Map();
   #id;
+  static #encode(segment) {
+    return String(segment).replace(/[^a-zA-Z0-9-]/gu, (c) => `_${c.codePointAt(0)?.toString(16)}_`);
+  }
   constructor(id) {
-    this.#id = id ?? `id${_IdFactory.#nextId++}`;
+    this.#id = id !== void 0 ? _IdFactory.#encode(id) : `id${_IdFactory.#nextId++}`;
   }
   keyed(key, ...additionalSuffixes) {
     const keyedId = Platform.MapUtilities.getWithDefault(this.#keys, key, () => 0);
@@ -566,13 +570,15 @@ var IdFactory = class _IdFactory {
     return this.get(key, ...additionalSuffixes, keyedId);
   }
   get(suffix, ...additionalSuffixes) {
-    return `${this.#id}-${[suffix, ...additionalSuffixes].join("-")}`;
+    return `${this.#id}-${[suffix, ...additionalSuffixes].map(_IdFactory.#encode).join("-")}`;
   }
   clearKeys() {
     this.#keys.clear();
   }
   subfactory(name, suffix) {
-    return new _IdFactory(`${name}-${this.#id}-${suffix}`);
+    const sub = new _IdFactory("");
+    sub.#id = `${_IdFactory.#encode(name)}-${this.#id}-${_IdFactory.#encode(suffix)}`;
+    return sub;
   }
 };
 var IfExpandedDirective = class extends AsyncDirective.AsyncDirective {

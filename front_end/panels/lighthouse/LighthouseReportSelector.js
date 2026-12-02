@@ -1,10 +1,12 @@
 // Copyright 2018 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import { Directives, html, render } from '../../ui/lit/lit.js';
+import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
+const { repeat } = Directives;
 const UIStrings = {
     /**
      * @description Title of combo box in the Lighthouse report selector.
@@ -17,102 +19,119 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/lighthouse/LighthouseReportSelector.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+/**
+ * The `<option>` value of the "(new report)" item.
+ */
+const NEW_REPORT_VALUE = '';
+/**
+ * Renders the report `<select>` of the Lighthouse panel toolbar. The reports
+ * come first, followed by the "(new report)" item.
+ */
+export function renderReportSelector(input) {
+    const onChange = (event) => {
+        const { value } = event.target;
+        input.onSelect(value === NEW_REPORT_VALUE ? null : Number(value));
+    };
+    // clang-format off
+    return html `
+    <select
+      class="lighthouse-report"
+      title=${i18nString(UIStrings.reports)}
+      aria-label=${i18nString(UIStrings.reports)}
+      ?disabled=${input.items.length === 0}
+      jslog=${VisualLogging.dropDown('reports').track({ change: true })}
+      @change=${onChange}
+    >
+      ${repeat(input.items, item => item.id, item => html `
+        <option value=${item.id} .selected=${item.id === input.selectedId}>${item.label}</option>`)}
+      <option value=${NEW_REPORT_VALUE} .selected=${input.selectedId === null}>
+        ${i18nString(UIStrings.newReport)}
+      </option>
+    </select>`;
+    // clang-format on
+}
+export const REPORT_SELECTOR_TOOLBAR_VIEW = (input, _output, target) => {
+    render(renderReportSelector(input), target, { container: { classes: ['toolbar-item'] } });
+};
 export class ReportSelector {
-    renderNewLighthouseView;
-    newLighthouseItem;
-    #comboBox;
-    itemByOptionElement;
-    constructor(renderNewLighthouseView) {
-        this.renderNewLighthouseView = renderNewLighthouseView;
-        this.newLighthouseItem = document.createElement('option');
-        this.#comboBox = new UI.Toolbar.ToolbarComboBox(this.handleChange.bind(this), i18nString(UIStrings.reports), 'lighthouse-report');
-        this.itemByOptionElement = new Map();
-        this.setEmptyState();
+    #renderNewLighthouseView;
+    #view;
+    #toolbarItem = new UI.Toolbar.ToolbarItem(document.createElement('div'));
+    #items = [];
+    #selectedItem = null;
+    constructor(renderNewLighthouseView, view = REPORT_SELECTOR_TOOLBAR_VIEW) {
+        this.#renderNewLighthouseView = renderNewLighthouseView;
+        this.#view = view;
+        this.#render();
     }
-    setEmptyState() {
-        this.#comboBox.removeOptions();
-        this.#comboBox.setEnabled(false);
-        this.newLighthouseItem = document.createElement('option');
-        this.newLighthouseItem.textContent = i18nString(UIStrings.newReport);
-        this.#comboBox.addOption(this.newLighthouseItem);
-        this.#comboBox.select(this.newLighthouseItem);
-    }
-    handleChange(_event) {
-        const item = this.selectedItem();
-        if (item) {
-            item.select();
-        }
-        else {
-            this.renderNewLighthouseView();
-        }
-    }
-    selectedItem() {
-        const option = this.#comboBox.selectedOption();
-        return this.itemByOptionElement.get(option);
+    #render() {
+        this.#view({
+            items: this.#items.map(item => ({ id: item.id, label: item.label })),
+            selectedId: this.#selectedItem ? this.#selectedItem.id : null,
+            onSelect: id => {
+                const item = this.#items.find(candidate => candidate.id === id) ?? null;
+                this.#selectedItem = item;
+                if (item) {
+                    item.select();
+                }
+                else {
+                    this.#renderNewLighthouseView();
+                }
+                this.#render();
+            },
+        }, undefined, this.#toolbarItem.element);
     }
     hasItems() {
-        return this.itemByOptionElement.size > 0;
+        return this.#items.length > 0;
     }
     comboBox() {
-        return this.#comboBox;
+        return this.#toolbarItem;
     }
     prepend(item) {
-        const optionEl = item.optionElement();
-        const selectEl = this.#comboBox.element;
-        this.itemByOptionElement.set(optionEl, item);
-        selectEl.insertBefore(optionEl, selectEl.firstElementChild);
-        this.#comboBox.setEnabled(true);
-        this.#comboBox.select(optionEl);
+        this.#items = [item, ...this.#items];
+        this.#selectedItem = item;
+        this.#render();
         item.select();
     }
     clearAll() {
-        for (const elem of this.#comboBox.options()) {
-            if (elem === this.newLighthouseItem) {
-                continue;
-            }
-            this.itemByOptionElement.get(elem)?.delete();
-            this.itemByOptionElement.delete(elem);
-        }
-        this.setEmptyState();
+        this.#items = [];
+        this.#selectedItem = null;
+        this.#render();
     }
     selectNewReport() {
-        this.#comboBox.select(this.newLighthouseItem);
+        this.#selectedItem = null;
+        this.#render();
     }
     selectReport(report) {
-        for (const [optionElement, item] of this.itemByOptionElement) {
-            if (item.report === report) {
-                this.#comboBox.select(optionElement);
-                item.select();
-                return;
-            }
+        const item = this.#items.find(candidate => candidate.report === report);
+        if (item) {
+            this.#selectedItem = item;
+            this.#render();
+            item.select();
         }
     }
 }
+let nextItemId = 0;
 export class Item {
-    renderReport;
-    showLandingCallback;
-    element;
+    #renderReport;
+    #showLandingCallback;
+    id;
+    label;
     report;
     constructor(lighthouseResult, renderReport, showLandingCallback) {
+        this.id = nextItemId++;
         this.report = lighthouseResult;
-        this.renderReport = renderReport;
-        this.showLandingCallback = showLandingCallback;
+        this.#renderReport = renderReport;
+        this.#showLandingCallback = showLandingCallback;
         const url = new Common.ParsedURL.ParsedURL(lighthouseResult.finalDisplayedUrl);
         const timestamp = lighthouseResult.fetchTime;
-        this.element = document.createElement('option');
-        this.element.textContent = `${new Date(timestamp).toLocaleTimeString()} - ${url.domain()}`;
+        this.label = `${new Date(timestamp).toLocaleTimeString()} - ${url.domain()}`;
     }
     select() {
-        this.renderReport();
-    }
-    optionElement() {
-        return this.element;
+        this.#renderReport();
     }
     delete() {
-        if (this.element) {
-            this.element.remove();
-        }
-        this.showLandingCallback();
+        this.#showLandingCallback();
     }
 }
 //# sourceMappingURL=LighthouseReportSelector.js.map

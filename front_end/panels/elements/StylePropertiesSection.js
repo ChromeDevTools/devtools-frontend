@@ -161,6 +161,8 @@ export class StylePropertiesSection {
     #customHeaderText;
     #specificityTooltips;
     sectionTooltipIdFactory = new Tooltips.Tooltip.IdFactory();
+    #nextStyleTooltipIdIdx = 0;
+    #nextBlankPropertyTooltipIdIdx = 0;
     ghostStyleTreeElements = [];
     #activeAiSuggestion;
     #isInactive = false;
@@ -1172,10 +1174,12 @@ export class StylePropertiesSection {
     onpopulate() {
         this.stylesContainer.setActiveProperty(null);
         this.nextEditorTriggerButtonIdx = 1;
+        this.#nextStyleTooltipIdIdx = 0;
         this.propertiesTreeOutline.removeChildren();
         this.customPopulateCallback();
     }
     populateStyle(style, parent) {
+        const styleTooltipIdFactory = this.sectionTooltipIdFactory.subfactory('style', this.#nextStyleTooltipIdIdx++);
         let count = 0;
         const properties = style.leadingProperties();
         const maxProperties = DEFAULT_MAX_PROPERTIES + properties.length - this.originalPropertiesCount;
@@ -1199,6 +1203,7 @@ export class StylePropertiesSection {
                 inherited,
                 overloaded,
                 newProperty: false,
+                styleTooltipIdFactory,
             });
             item.setComputedStyles(this.computedStyles);
             item.setParentsComputedStyles(this.parentsComputedStyles);
@@ -1393,6 +1398,7 @@ export class StylePropertiesSection {
             inherited: false,
             overloaded: false,
             newProperty: true,
+            styleTooltipIdFactory: this.sectionTooltipIdFactory.subfactory('blank', this.#nextBlankPropertyTooltipIdIdx++),
         });
         this.propertiesTreeOutline.insertChild(item, property.index);
         return item;

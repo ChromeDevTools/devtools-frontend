@@ -15,6 +15,30 @@ export interface Config {
      */
     enableCursorElement: boolean;
 }
+export interface MouseMoveInput {
+    offsetX: number;
+    shiftKey: boolean;
+    metaKey: boolean;
+}
+export interface ViewInput {
+    alwaysShowVerticalScroll: boolean;
+    verticalScrollVisible: boolean;
+    contentHeight: number;
+    cursorVisible: boolean;
+    cursorPosition: number | null;
+    onMouseMove: (move: MouseMoveInput) => void;
+    onMouseOut: () => void;
+    onScroll: (scrollTop: number) => void;
+}
+export interface ViewOutput {
+    viewportElement?: HTMLElement;
+    getScrollTop?: () => number;
+    setScrollTop?: (scrollTop: number) => void;
+    verticalScrollLeft?: () => number;
+    scrollPositionElements?: () => Element[];
+}
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export declare class ChartViewport extends UI.Widget.VBox {
     #private;
     readonly delegate: ChartViewportDelegate;
@@ -38,7 +62,8 @@ export declare class ChartViewport extends UI.Widget.VBox {
     private minimumBoundary;
     private totalTime;
     private isUpdateScheduled?;
-    constructor(delegate: ChartViewportDelegate, config: Config);
+    constructor(element: HTMLElement | undefined, delegate: ChartViewportDelegate, config: Config, view?: View);
+    constructor(delegate: ChartViewportDelegate, config: Config, view?: View);
     /**
      * The canvas host of the chart. Callers add their own content (such as the
      * FlameChart canvas) to it.

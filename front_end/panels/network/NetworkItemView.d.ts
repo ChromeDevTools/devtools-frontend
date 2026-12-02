@@ -9,6 +9,7 @@ export interface ViewInput {
     request: SDK.NetworkRequest.NetworkRequest;
     calculator: NetworkTimeCalculator.NetworkTimeCalculator;
     selectedTab: NetworkForward.UIRequestLocation.UIRequestTabs;
+    visitedTabs?: ReadonlySet<NetworkForward.UIRequestLocation.UIRequestTabs>;
     isDirectSocket: boolean;
     isWebSocket: boolean;
     isEventStream: boolean;

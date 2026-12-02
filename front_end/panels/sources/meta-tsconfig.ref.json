@@ -45,6 +45,9 @@
       "path": "../../models/breakpoints/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../models/persistence/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../models/stack_trace/bundle-tsconfig.ref.json"
     },
     {

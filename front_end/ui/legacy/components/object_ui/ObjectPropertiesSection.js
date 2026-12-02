@@ -1788,10 +1788,20 @@ export function defaultObjectPresentation(objectOrTree, linkifier, skipProto, re
  * Remaining children are shown as soon as requested via a show more properties button.
  **/
 const InitialVisibleChildrenLimit = 200;
+const completionsIds = new WeakMap();
+let nextCompletionsId = 0;
+function getCompletionsId(target) {
+    let id = completionsIds.get(target);
+    if (!id) {
+        id = `completions-${++nextCompletionsId}`;
+        completionsIds.set(target, id);
+    }
+    return id;
+}
 export const OBJECT_PROPERTY_DEFAULT_VIEW = (input, _output, target) => {
     const { property } = input.node;
     const isInternalEntries = property.synthetic && input.node.name === '[[Entries]]';
-    const completionsId = `completions-${input.node.parent?.object?.objectId?.replaceAll('.', '-')}-${input.node.name}`;
+    const completionsId = input.editing ? getCompletionsId(target) : undefined;
     const onAutoComplete = async (e) => {
         if (!(e.target instanceof UI.TextPrompt.TextPromptElement)) {
             return;
@@ -1861,7 +1871,7 @@ export const OBJECT_PROPERTY_DEFAULT_VIEW = (input, _output, target) => {
                 @beforeautocomplete=${onAutoComplete}
                 @dblclick=${onActivate}
                 @keydown=${onActivate}
-                completions=${completionsId}
+                completions=${ifDefined(completionsId)}
                 placeholder=${i18nString(UIStrings.stringIsTooLargeToEdit)}
                 ?editing=${input.editing}>
                   <devtools-highlight ranges=${valueRanges} current-range=${valueCurrent}>${input.expanded && isExpandable && property.value ?
@@ -1871,7 +1881,9 @@ export const OBJECT_PROPERTY_DEFAULT_VIEW = (input, _output, target) => {
                 Platform.StringUtilities.trimMiddle(property.value.description ?? '', maxRenderableStringLength)}${property.synthetic ? nothing :
                 getMemoryIcon(property.value)}</span>` :
             value()}</devtools-highlight>
-                  <datalist id=${completionsId}>${repeat(input.completions, c => html `<option>${c}</option>`)}</datalist>
+                  ${completionsId ?
+            html `<datalist id=${completionsId}>${repeat(input.completions, c => html `<option>${c}</option>`)}</datalist>` :
+            nothing}
                 </devtools-prompt></span>`}</span>`, target);
     // clang-format on
 };

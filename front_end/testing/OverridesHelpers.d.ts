@@ -7,6 +7,7 @@ export declare function setUpEnvironment(): {
     workspace: Workspace.Workspace.WorkspaceImpl;
     debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding;
 };
+export declare function tearDownEnvironment(): void;
 export declare function createWorkspaceProject(baseUrl: Platform.DevToolsPath.UrlString, files: Array<{
     path: string;
     content: string;

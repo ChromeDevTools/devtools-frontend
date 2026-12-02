@@ -1,8 +1,10 @@
 // Copyright 2018 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+import * as Platform from '../../core/platform/platform.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, render } from '../../ui/lit/lit.js';
+import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 const { ifDefined } = Directives;
 export const DEFAULT_VIEW = (input, _output, target) => {
     // clang-format off
@@ -16,6 +18,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
               value=${option.value}
               name=${input.name}
               .checked=${option.value === input.value}
+              jslog=${VisualLogging.item(Platform.StringUtilities.toKebabCase(option.value)).track({ click: true })}
               @change=${(event) => {
             if (event.target.checked) {
                 input.onChange(option.value);

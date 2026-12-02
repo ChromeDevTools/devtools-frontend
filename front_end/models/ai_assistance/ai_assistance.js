@@ -32,8 +32,7 @@ var ChangeManager = class {
   #stylesheetMutex = new Common.Mutex.Mutex();
   #cssModelToStylesheetId = /* @__PURE__ */ new Map();
   #stylesheetChanges = /* @__PURE__ */ new Map();
-  // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-  constructor(targetManager = SDK.TargetManager.TargetManager.instance()) {
+  constructor(targetManager) {
     this.#targetManager = targetManager;
     this.#targetManager.addModelListener(
       SDK.ResourceTreeModel.ResourceTreeModel,
@@ -2027,29 +2026,29 @@ var Memory;
 })(Memory || (Memory = {}));
 var Network;
 ((Network2) => {
-  let ResourceType;
-  ((ResourceType2) => {
-    ResourceType2["Document"] = "Document";
-    ResourceType2["Stylesheet"] = "Stylesheet";
-    ResourceType2["Image"] = "Image";
-    ResourceType2["Media"] = "Media";
-    ResourceType2["Font"] = "Font";
-    ResourceType2["Script"] = "Script";
-    ResourceType2["TextTrack"] = "TextTrack";
-    ResourceType2["XHR"] = "XHR";
-    ResourceType2["Fetch"] = "Fetch";
-    ResourceType2["Prefetch"] = "Prefetch";
-    ResourceType2["EventSource"] = "EventSource";
-    ResourceType2["WebSocket"] = "WebSocket";
-    ResourceType2["Manifest"] = "Manifest";
-    ResourceType2["SignedExchange"] = "SignedExchange";
-    ResourceType2["Ping"] = "Ping";
-    ResourceType2["CSPViolationReport"] = "CSPViolationReport";
-    ResourceType2["Preflight"] = "Preflight";
-    ResourceType2["FedCM"] = "FedCM";
-    ResourceType2["EmailVerification"] = "EmailVerification";
-    ResourceType2["Other"] = "Other";
-  })(ResourceType = Network2.ResourceType || (Network2.ResourceType = {}));
+  let ResourceType2;
+  ((ResourceType3) => {
+    ResourceType3["Document"] = "Document";
+    ResourceType3["Stylesheet"] = "Stylesheet";
+    ResourceType3["Image"] = "Image";
+    ResourceType3["Media"] = "Media";
+    ResourceType3["Font"] = "Font";
+    ResourceType3["Script"] = "Script";
+    ResourceType3["TextTrack"] = "TextTrack";
+    ResourceType3["XHR"] = "XHR";
+    ResourceType3["Fetch"] = "Fetch";
+    ResourceType3["Prefetch"] = "Prefetch";
+    ResourceType3["EventSource"] = "EventSource";
+    ResourceType3["WebSocket"] = "WebSocket";
+    ResourceType3["Manifest"] = "Manifest";
+    ResourceType3["SignedExchange"] = "SignedExchange";
+    ResourceType3["Ping"] = "Ping";
+    ResourceType3["CSPViolationReport"] = "CSPViolationReport";
+    ResourceType3["Preflight"] = "Preflight";
+    ResourceType3["FedCM"] = "FedCM";
+    ResourceType3["EmailVerification"] = "EmailVerification";
+    ResourceType3["Other"] = "Other";
+  })(ResourceType2 = Network2.ResourceType || (Network2.ResourceType = {}));
   let ErrorReason;
   ((ErrorReason2) => {
     ErrorReason2["Failed"] = "Failed";
@@ -3721,6 +3720,7 @@ import * as SDK2 from "../../core/sdk/sdk.js";
 // ../../front_end/models/ai_assistance/DOMHelpers.ts
 var DOMHelpers_exports = {};
 __export(DOMHelpers_exports, {
+  CSS_STYLE_DECLARATION_PLACEHOLDER: () => CSS_STYLE_DECLARATION_PLACEHOLDER,
   adoptStyleSheetInShadowRoot: () => adoptStyleSheetInShadowRoot,
   dispatchAiAssistanceDoneEvent: () => dispatchAiAssistanceDoneEvent,
   getErrorStackOnThePage: () => getErrorStackOnThePage,
@@ -3732,10 +3732,11 @@ import * as Platform2 from "../../core/platform/platform.js";
 function getErrorStackOnThePage() {
   return { stack: "", message: this.message };
 }
+var CSS_STYLE_DECLARATION_PLACEHOLDER = "CSSStyleDeclaration (not serialized; read specific properties such as style.display or style.getPropertyValue(...) instead)";
 function stringifyObjectOnThePage(options) {
   const seenBefore = /* @__PURE__ */ new Map();
   const elements = [];
-  const json = JSON.stringify(this, function replacer(key, value) {
+  const json = JSON.stringify(this, function replacer(_key, value) {
     if (typeof value === "object" && value !== null) {
       if (seenBefore.has(value)) {
         return "(cycle)";
@@ -3754,10 +3755,8 @@ function stringifyObjectOnThePage(options) {
       const tag = value.nodeName.toLowerCase();
       return `${uidPrefix}<${tag}${idAttribute}${classAttribute}>${value.hasChildNodes() ? "..." : ""}</${tag}>`;
     }
-    if (this instanceof CSSStyleDeclaration) {
-      if (!isNaN(Number(key))) {
-        return void 0;
-      }
+    if (value instanceof CSSStyleDeclaration) {
+      return "CSSStyleDeclaration (not serialized; read specific properties such as style.display or style.getPropertyValue(...) instead)";
     }
     return value;
   });
@@ -4089,6 +4088,9 @@ async function stringifyRemoteObject(object, functionDeclaration) {
     case Runtime.RemoteObjectType.Function:
       return `${object.description}`;
     case Runtime.RemoteObjectType.Object: {
+      if (object.subtype === Runtime.RemoteObjectSubtype.Null) {
+        return "null";
+      }
       if (object.subtype === "error") {
         const res = await object.callFunctionJSON(getErrorStackOnThePage, [], { throwOnSideEffect: true });
         if (!res) {
@@ -4717,6 +4719,7 @@ var LONG_LINE_PREVIEW_LENGTH = 60;
 var BLOCKED_NETWORK_ERROR_PATTERN = /^Error: (?:Failed to fetch$|Failed to execute 'send' on 'XMLHttpRequest': Failed to load )/;
 var BLOCKED_NETWORK_HINT = "Network access (e.g., fetch, XMLHttpRequest) is blocked for JavaScript run by this tool, so this error does not mean the page's own network requests are failing. Do not retry network requests with this tool.";
 var NETWORK_TOOLS_HINT = "To inspect the page's network requests, load the `network` skill with `learnSkills` if it is not loaded yet, then use `listNetworkRequests` and `getNetworkRequestDetails`.";
+var CSS_STYLE_DECLARATION_V2_HINT = "To inspect CSS styles for an element, load the `styling` skill with `learnSkills` if it is not loaded yet, then use `getStyles` with specific property names.";
 var ISOLATED_WORLD_REFERENCE_ERROR_PATTERN = /^Error: (?:executing the line .* failed with the following error:\n)?[\w$]+ is not defined$/;
 var ISOLATED_WORLD_HINT = "JavaScript run by this tool executes in an isolated world: it shares the page DOM, while globals, framework instances, and customElements defined by page scripts cannot be read. If this identifier is defined by page scripts, do not assume it is missing; inspect DOM attributes, <script> tags, or loaded sources instead.";
 var MISSING_TOP_LEVEL_DATA_HINT = "No top-level `data` variable was assigned. Assign a top-level `data` variable directly (use top-level `await` instead of `.then()` or an IIFE; do not rely on inner `return` statements, bare expressions, or `data` declared inside a block).";
@@ -4841,7 +4844,7 @@ var ExecuteJavaScriptTool = class _ExecuteJavaScriptTool {
 
 # Instructions
 
-* To return data, define a top-level \`data\` variable and populate it with data you want to get. JSON-serializable objects and DOM \`Element\` objects (directly or inside objects/arrays) can be assigned to \`data\`. Serialized DOM \`Element\` objects are prefixed with \`(uid=<backendNodeId>)\` (for example \`(uid=15) <div id="card">...</div>\`, up to ${MAX_SERIALIZED_ELEMENT_UIDS} elements per call), whose numeric \`uid\` can be passed to tools accepting numeric element \`uid\`s. Serialized output must not exceed ${MAX_OBSERVATION_BYTE_LENGTH} bytes (return targeted properties or slices rather than full DOM subtrees).
+* To return data, define a top-level \`data\` variable and populate it with data you want to get. JSON-serializable objects and DOM \`Element\` objects (directly or inside objects/arrays) can be assigned to \`data\`. Serialized DOM \`Element\` objects are prefixed with \`(uid=<backendNodeId>)\` (for example \`(uid=15) <div id="card">...</div>\`, up to ${MAX_SERIALIZED_ELEMENT_UIDS} elements per call), whose numeric \`uid\` can be passed to tools accepting numeric element \`uid\`s. Serialized output must not exceed ${MAX_OBSERVATION_BYTE_LENGTH} bytes (return targeted properties or slices rather than full DOM subtrees, raw \`getComputedStyle()\`/\`el.style\` objects, or loops copying all CSS properties).
 * $0 refers to the currently selected DOM node (or document body if none selected). When inspecting a selected element or its parent, siblings, or descendants, traverse from \`$0\` (\`$0\`, \`$0.parentElement\`, \`$0.children\`, \`$0.closest(...)\`, \`$0.querySelector(...)\`) whenever \`$0?.isConnected\` is \`true\` (this also works inside Shadow DOM). Fall back to \`document.querySelector()\` with verified specific attributes or ancestors only when no element is selected, \`$0\` is \`undefined\` or detached (\`!$0.isConnected\`), or you need an unrelated element elsewhere on the page.
 * **CRITICAL** Top-level \`await\` works directly; never wrap code in an IIFE (such as \`(async () => { ... })()\`), rely on inner \`return\` statements, end with a bare expression, or declare \`data\` only inside an \`if\` block or function.
 * **CRITICAL** Do not call \`console\` methods (e.g., \`console.log\`, \`console.warn\`, \`console.error\`) by default when returning data via \`data\`.
@@ -4926,6 +4929,10 @@ ${MISSING_TOP_LEVEL_DATA_HINT}` };
       if (result.result === UNRESOLVED_REMOTE_OBJECT_ERROR) {
         return { ...result, result: `${result.result}
 ${UNRESOLVED_REMOTE_OBJECT_HINT}` };
+      }
+      if (isV2Architecture && result.result.includes(CSS_STYLE_DECLARATION_PLACEHOLDER)) {
+        return { ...result, result: `${result.result}
+${CSS_STYLE_DECLARATION_V2_HINT}` };
       }
     }
     return result;
@@ -9682,6 +9689,44 @@ var UIStringsNotTranslate10 = {
   listingNetworkRequests: "Listing network requests"
 };
 var lockedString17 = i18n35.i18n.lockedString;
+var VALID_RESOURCE_TYPES = new Set(
+  Object.values(Common4.ResourceType.resourceTypes).filter((type) => !type.isFromSourceMap()).map((type) => type.name())
+);
+var ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
+function parseResourceTypes(rawTypes) {
+  if (rawTypes === void 0 || rawTypes === null) {
+    return { types: null };
+  }
+  if (!Array.isArray(rawTypes)) {
+    return {
+      error: `Invalid resourceTypes: expected an array of strings. Valid values: ${Array.from(VALID_RESOURCE_TYPES).join(", ")}.`
+    };
+  }
+  if (rawTypes.length === 0) {
+    return { types: null };
+  }
+  const types = /* @__PURE__ */ new Set();
+  const invalid = /* @__PURE__ */ new Set();
+  for (const raw of rawTypes) {
+    if (typeof raw !== "string") {
+      invalid.add(JSON.stringify(raw) ?? String(raw));
+      continue;
+    }
+    const normalized = raw.trim().toLowerCase();
+    if (VALID_RESOURCE_TYPES.has(normalized)) {
+      types.add(normalized);
+    } else {
+      const displayToken = normalized === "" || raw.search(ASCII_CONTROL_CHARS_REGEX) !== -1 ? JSON.stringify(raw) : raw;
+      invalid.add(displayToken);
+    }
+  }
+  if (invalid.size > 0) {
+    return {
+      error: `Invalid resourceTypes: ${Array.from(invalid).join(", ")}. Valid values: ${Array.from(VALID_RESOURCE_TYPES).join(", ")}.`
+    };
+  }
+  return { types };
+}
 function resolveBaseOrigin(establishedOrigin, requestsToShow) {
   if (establishedOrigin.isFile()) {
     return "";
@@ -9748,10 +9793,30 @@ function formatRequestDuration(request) {
       Platform7.assertNever(state, "Unknown RequestDurationState type");
   }
 }
+function normalizeDisplayResourceTypes(rawResourceTypes) {
+  if (!Array.isArray(rawResourceTypes)) {
+    return [];
+  }
+  const rawTypes = rawResourceTypes;
+  const typesSet = /* @__PURE__ */ new Set();
+  for (const rawType of rawTypes) {
+    if (typeof rawType !== "string") {
+      continue;
+    }
+    const normalized = rawType.replace(ASCII_CONTROL_CHARS_REGEX, "").trim().toLowerCase();
+    if (normalized !== "") {
+      typesSet.add(normalized);
+    }
+  }
+  return Array.from(typesSet);
+}
+function formatUnmatchedTypeCounts(counts) {
+  return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform7.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
+}
 var ListNetworkRequestsTool = class {
   name = "listNetworkRequests" /* LIST_NETWORK_REQUESTS */;
   permissionPrompt = "never" /* NEVER */;
-  description = "Returns a compact semicolon-delimited table of requests initiated by the conversation's established origin, including request ID, URL, HTTP status code, duration, and transfer size.";
+  description = "Returns a compact semicolon-delimited table of requests initiated by the conversation's established origin, including request ID, resource type, URL, HTTP status code, duration, and transfer size. Optionally filters the returned requests by resourceTypes.";
   #networkLog;
   constructor(networkLog) {
     this.#networkLog = networkLog;
@@ -9759,38 +9824,74 @@ var ListNetworkRequestsTool = class {
   parameters = {
     type: Host20.AidaClient.ParametersTypes.OBJECT,
     description: "",
-    nullable: true,
+    nullable: false,
     required: [],
-    properties: {}
+    properties: {
+      resourceTypes: {
+        type: Host20.AidaClient.ParametersTypes.ARRAY,
+        description: `Optional list of resource types to include (for example, ["fetch", "xhr"]). Omit or pass an empty array to return all requests. Valid values: ${Array.from(VALID_RESOURCE_TYPES).join(", ")}.`,
+        items: {
+          type: Host20.AidaClient.ParametersTypes.STRING,
+          description: "A network resource type name."
+        },
+        nullable: true
+      }
+    }
   };
-  displayInfoFromArgs() {
+  displayInfoFromArgs(args) {
+    const types = normalizeDisplayResourceTypes(args?.resourceTypes);
+    if (types.length === 0) {
+      return {
+        title: lockedString17(UIStringsNotTranslate10.listingNetworkRequests),
+        action: "listNetworkRequests()"
+      };
+    }
     return {
-      title: lockedString17(UIStringsNotTranslate10.listingNetworkRequests),
-      action: "listNetworkRequests()"
+      title: lockedString17(`${UIStringsNotTranslate10.listingNetworkRequests} (${types.join(", ")})`),
+      action: `listNetworkRequests({resourceTypes: ${JSON.stringify(types)}})`
     };
   }
   /**
    * Handles the request to list network requests.
-   * Returns a compact semicolon-delimited table of requests initiated by the conversation's established origin.
+   * Returns a compact semicolon-delimited table (including resource type) of requests initiated by
+   * the conversation's established origin, optionally filtered by `resourceTypes`.
    */
-  async handler(_params, context) {
+  async handler(params, context) {
     const originLock = context.getOriginLock();
     const originResult = resolveOriginFromLock(originLock);
     if ("error" in originResult) {
       return originResult;
     }
     const establishedOrigin = originResult.origin;
+    const parsedTypes = parseResourceTypes(params?.resourceTypes);
+    if ("error" in parsedTypes) {
+      return parsedTypes;
+    }
+    const typeFilter = parsedTypes.types;
     const networkLog = this.#networkLog ?? Logs4.NetworkLog.NetworkLog.instance();
     let hasCrossOriginRequest = false;
     const requestsToShow = [];
+    const unmatchedTypeCounts = /* @__PURE__ */ new Map();
     for (const request of networkLog.requests()) {
       if (!isOriginAllowedByLock(originLock, request.initiatorSecurityOrigin())) {
         hasCrossOriginRequest = true;
         continue;
       }
-      requestsToShow.push(request);
+      const typeName = request.resourceType().name();
+      if (!typeFilter || typeFilter.has(typeName)) {
+        requestsToShow.push(request);
+      } else {
+        unmatchedTypeCounts.set(typeName, (unmatchedTypeCounts.get(typeName) ?? 0) + 1);
+      }
     }
     if (requestsToShow.length === 0) {
+      if (typeFilter && unmatchedTypeCounts.size > 0) {
+        return {
+          result: `No network requests matched resourceTypes [${Array.from(typeFilter).join(", ")}]. Recorded types for this origin: ${formatUnmatchedTypeCounts(
+            unmatchedTypeCounts
+          )}. Omit resourceTypes or filter by one of the recorded types to inspect them.`
+        };
+      }
       if (hasCrossOriginRequest) {
         return {
           error: `No requests showing with origin ${establishedOrigin.siteId()}. This conversation is locked to ${establishedOrigin.siteId()} (for example from a selected cross-origin file in Sources or an earlier page). Ask the user to start a new chat and remove the cross-origin file from context (or select a resource from the current page first).`
@@ -9801,13 +9902,14 @@ var ListNetworkRequestsTool = class {
       };
     }
     const baseOrigin = resolveBaseOrigin(establishedOrigin, requestsToShow);
-    const HEADER = "id;url;status;duration;size";
+    const HEADER = "id;type;url;status;duration;size";
     const lines = baseOrigin ? [`origin: ${baseOrigin} (omitted from same-origin /... URLs)`, HEADER] : [HEADER];
     for (const request of requestsToShow) {
       const id = request.requestId().replace(/[\r\n]+/g, "");
+      const type = request.resourceType().name();
       const url = formatRequestUrl(request.url(), baseOrigin);
       const duration = formatRequestDuration(request);
-      lines.push(`${id};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
+      lines.push(`${id};${type};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
     }
     return {
       result: lines.join("\n"),
@@ -11708,6 +11810,7 @@ var LighthouseContext = class extends ConversationContext {
   // keeps its original value so that logged metrics stay comparable.
   jslogContext = "ai-context-accessibility";
   #lh;
+  #origin;
   #cachedPayload = null;
   constructor(report) {
     super();
@@ -11719,12 +11822,23 @@ var LighthouseContext = class extends ConversationContext {
   /**
    * Returns the security origin of the audited page from the Lighthouse report.
    *
-   * Derives the origin from the report URL (`finalUrl` or `finalDisplayedUrl`).
-   * If the report does not contain a valid URL, returns a unique opaque origin.
+   * - Imported reports (`isImported: true`) isolate to `imported-lighthouse://${authority}`
+   *   (or a unique opaque origin when the URL is missing, invalid, or hostless).
+   * - Live reports derive the origin from the report URL (`finalUrl` or `finalDisplayedUrl`).
+   *   If the report does not contain a valid URL, returns a cached unique opaque origin.
    *
    * @returns The security origin of the audited page.
    */
   getOrigin() {
+    if (!this.#origin) {
+      this.#origin = this.#computeOrigin();
+    }
+    return this.#origin;
+  }
+  #computeOrigin() {
+    if (this.#lh.isImported) {
+      return SDK23.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(this.#url());
+    }
     return SDK23.SecurityOrigin.SecurityOrigin.create(this.#url());
   }
   getItem() {
@@ -12532,7 +12646,7 @@ var AccessibilityAgent = class extends AiAgent {
   constructor(opts) {
     super(opts);
     this.#lighthouseRecording = opts.lighthouseRecording;
-    this.#changes = opts.changeManager || new ChangeManager(opts.targetManager);
+    this.#changes = opts.changeManager || new ChangeManager(this.targetManager);
     this.#execJs = opts.execJs ?? executeJsCode;
     this.#createExtensionScope = opts.createExtensionScope ?? ((changes) => {
       return new ExtensionScope(changes, this.sessionId, this.#getDocumentBodyNode());
@@ -15796,7 +15910,7 @@ var StylingAgent = class extends AiAgent {
   #createExtensionScope;
   constructor(opts) {
     super(opts);
-    this.#changes = opts.changeManager || new ChangeManager(opts.targetManager);
+    this.#changes = opts.changeManager || new ChangeManager(this.targetManager);
     this.#execJs = opts.execJs ?? executeJsCode;
     this.#createExtensionScope = opts.createExtensionScope ?? ((changes) => {
       return new ExtensionScope(changes, this.sessionId, this.context?.getItem() ?? null);
@@ -15912,7 +16026,7 @@ var skill2 = {
     "listNetworkRequests",
     "getNetworkRequestDetails"
   ],
-  "instructions": "# Tools & Workflow\n\n1. **Discover Requests (`listNetworkRequests`)**:\n   - Call `listNetworkRequests` to list recorded requests initiated by the active origin as `id;url;status;duration;size` rows, where same-origin URLs omit the `origin` prefix and long query or `data:` URLs end with `...<truncated>`.\n   - Inspect the returned list for URLs, status codes, durations, transfer sizes, and unique request `id` values.\n\n2. **Inspect Request Details (`getNetworkRequestDetails`)**:\n   - Call `getNetworkRequestDetails` with the specific request `id` to obtain the full untruncated URL, full headers, timing phases (queueing, connection stalled, proxy negotiation, DNS lookup, initial connection including SSL, request sent, waiting for server response, content download, and total duration), status text, response body, and request initiator chain.\n   - If `# Selected network request` was provided in this conversation, it already contains this full output for its `Request ID`; do not call `getNetworkRequestDetails` for that same `id` unless its status was `pending`.\n\n# Considerations\n\n* **Privacy**: If the request or response payload contains sensitive personal data, authorization tokens, or API secrets, redact or generalize it in your response.\n* **Internal IDs**: `Request ID` and `id` values are internal DevTools lookup keys (distinct from HTTP `X-Request-Id` headers); refer to requests by URL in your response and never output raw `Request ID` values as text.\n* **Origin Lock**: Only requests initiated by the conversation's established origin can be inspected. Selecting a cross-origin file locks the conversation to that file's origin rather than the page origin.\n* **Recording**: DevTools only records requests made while DevTools is open and network recording is enabled (and the log has not been cleared). If `listNetworkRequests` reports that no requests have been recorded, ask the user to ensure network recording is enabled, reload the page or repeat the action that triggers the request, and try again."
+  "instructions": '# Tools & Workflow\n\n1. **Discover Requests (`listNetworkRequests`)**:\n   - Call `listNetworkRequests` to list recorded requests initiated by the active origin as `id;type;url;status;duration;size` rows, where same-origin URLs omit the `origin` prefix and long query or `data:` URLs end with `...<truncated>`.\n   - Pass `resourceTypes` when the user targets a clear request kind (for example, `["fetch", "xhr"]` for API calls, `["websocket", "eventsource", "fetch", "xhr"]` for live updates, `["texttrack", "fetch", "xhr"]` for captions, or `["script"]`, `["stylesheet"]`, `["font"]`, `["document"]`) or when narrowing a noisy log. Omit `resourceTypes` for open-ended discovery (such as general failures or assets that may appear under unexpected types like `image` beacons), and widen to an unfiltered call or use the returned `Recorded types` counts if a filtered call misses what you need.\n   - Inspect the returned list for resource `type`, URLs, status codes, durations, transfer sizes, and unique request `id` values.\n\n2. **Inspect Request Details (`getNetworkRequestDetails`)**:\n   - Call `getNetworkRequestDetails` with the specific request `id` to obtain the full untruncated URL, full headers, timing phases (queueing, connection stalled, proxy negotiation, DNS lookup, initial connection including SSL, request sent, waiting for server response, content download, and total duration), status text, response body, and request initiator chain.\n   - If `# Selected network request` was provided in this conversation, it already contains this full output for its `Request ID`; do not call `getNetworkRequestDetails` for that same `id` unless its status was `pending`.\n\n# Considerations\n\n* **Privacy**: If the request or response payload contains sensitive personal data, authorization tokens, or API secrets, redact or generalize it in your response.\n* **Internal IDs**: `Request ID` and `id` values are internal DevTools lookup keys (distinct from HTTP `X-Request-Id` headers); refer to requests by URL in your response and never output raw `Request ID` values as text.\n* **Origin Lock**: Only requests initiated by the conversation\'s established origin can be inspected. Selecting a cross-origin file locks the conversation to that file\'s origin rather than the page origin.\n* **Recording**: DevTools only records requests made while DevTools is open and network recording is enabled (and the log has not been cleared). If `listNetworkRequests` reports that no requests have been recorded, ask the user to ensure network recording is enabled, reload the page or repeat the action that triggers the request, and try again.'
 };
 
 // gen/front_end/models/ai_assistance/skills/performance.skill.js
@@ -15969,7 +16083,7 @@ var skill6 = {
     "getStyles",
     "setElementStyles"
   ],
-  "instructions": '# Tools & Workflow\n\n1. **Inspect CSS Properties (`getStyles`)**:\n   - Use `getStyles` to query computed and authored CSS properties for one or more element backend node IDs.\n   - You MUST provide a specific list of CSS property names (e.g. `[\'display\', \'position\', \'flex-direction\', \'z-index\']`). Do not use generic values like "all" or "*".\n   - Always consider the CSS cascade, inheritance, and stacking contexts.\n\n2. **Modify Element Styles (`setElementStyles`)**:\n   - Only call `setElementStyles` when the user asks to change, fix, or preview styles on the live page. On diagnostic ("why...") or how-to ("how do I..." / "how can I...") queries, stay read-only, explain the CSS fix, and offer to apply it.\n   - ALWAYS use the `setElementStyles` tool (and NEVER `executeJavaScript`) when modifying or fixing CSS styles on elements.\n   - `setElementStyles` takes `elements` (an array of numeric element `uid`s / backend node IDs, such as the selected element\'s `uid` or `uid`s discovered earlier) and `styleProperties` (an array of `{name, value}` CSS declaration objects in kebab-case, e.g. `[{name: \'display\', value: \'flex\'}, {name: \'justify-content\', value: \'center\'}]`).\n   - `setElementStyles` is an internal tool name; do not mention `setElementStyles` directly to the user.\n\n3. **Inspect Geometry or Traverse DOM (`executeJavaScript`)**:\n   - Use `executeJavaScript` ONLY when inspecting computed geometry (`getBoundingClientRect()`), traversing related DOM nodes (`$0.parentElement`, `$0.children`) to inspect their structure/attributes, or reading DOM/layout state that getStyles cannot provide.\n   - When an inspected element is selected, traverse from `$0` (`$0`, `$0.parentElement`, `$0.children`, `$0.closest(...)`, `$0.querySelector(...)`) whenever `$0?.isConnected` is `true`\u2014including inside Shadow DOM. Never pass the non-unique simple selector from `# Inspected element` to `document.querySelector()`. Fall back to `document.querySelector()` with verified specific attributes or ancestors only when no element is selected, `$0` is `undefined` or detached (`!$0.isConnected`), or you need an unrelated element elsewhere on the page.\n   - On informational, diagnostic ("why..."), and how-to ("how do I..." / "how can I...") queries, keep `executeJavaScript` strictly read-only: do not mutate DOM or styles, scroll the page (`scrollTo`, `scrollIntoView`, `scrollTop`), or dispatch synthetic events (such as `click` or `WheelEvent`) unless the user asks to apply a change or run a live interaction test.\n   - When you need the numeric `uid` for an element not already listed in the active context, return the DOM `Element` itself in `data` (directly or inside an object/array) and read the numeric `uid` from its serialized `(uid=<id>)` prefix (for example `(uid=15) <div id="card">...</div>`), then pass that numeric `uid` to `getStyles` or `setElementStyles`. Never guess numeric `uid`s.\n   - Never use executeJavaScript as a substitute for dedicated skills (such as browser storage/cookies, network requests, workspace source files, or accessibility tree inspection); call learnSkills to load the relevant skill instead.\n   - Geometry & layout inspection example:\n     ```javascript\n     const rect = $0.getBoundingClientRect();\n     const style = window.getComputedStyle($0);\n     const parentStyle = $0.parentElement ? window.getComputedStyle($0.parentElement) : null;\n     const data = {\n       rect: {width: rect.width, height: rect.height, top: rect.top, left: rect.left},\n       computedDisplay: style.display,\n       parentDisplay: parentStyle?.display ?? null,\n     };\n     ```\n\n# Considerations\n\n* Meticulously investigate all potential causes for the observed behavior before concluding. Inspect parents, siblings, children, and overlapping elements where relevant.\n* After applying a style fix, ask the user to verify if the visual change resolved their issue.\n* If the target element is in a cross-origin iframe, stop and ask the user to select it in the Elements panel and start a new chat with that context.'
+  "instructions": '# Tools & Workflow\n\n1. **Inspect CSS Properties (`getStyles`)**:\n   - Use `getStyles` to query computed and authored CSS properties for one or more element backend node IDs.\n   - You MUST provide a specific list of CSS property names (e.g. `[\'display\', \'position\', \'flex-direction\', \'z-index\']`). Do not use generic values like "all" or "*".\n   - Always consider the CSS cascade, inheritance, and stacking contexts.\n\n2. **Modify Element Styles (`setElementStyles`)**:\n   - Only call `setElementStyles` when the user asks to change, fix, or preview styles on the live page. On diagnostic ("why...") or how-to ("how do I..." / "how can I...") queries, stay read-only, explain the CSS fix, and offer to apply it.\n   - ALWAYS use the `setElementStyles` tool (and NEVER `executeJavaScript`) when modifying or fixing CSS styles on elements.\n   - `setElementStyles` takes `elements` (an array of numeric element `uid`s / backend node IDs, such as the selected element\'s `uid` or `uid`s discovered earlier) and `styleProperties` (an array of `{name, value}` CSS declaration objects in kebab-case, e.g. `[{name: \'display\', value: \'flex\'}, {name: \'justify-content\', value: \'center\'}]`).\n   - `setElementStyles` is an internal tool name; do not mention `setElementStyles` directly to the user.\n\n3. **Inspect Geometry or Traverse DOM (`executeJavaScript`)**:\n   - Use `executeJavaScript` ONLY when inspecting computed geometry (`getBoundingClientRect()`), traversing related DOM nodes (`$0.parentElement`, `$0.children`) to inspect their structure/attributes, or reading DOM/layout state that getStyles cannot provide.\n   - When an inspected element is selected, traverse from `$0` (`$0`, `$0.parentElement`, `$0.children`, `$0.closest(...)`, `$0.querySelector(...)`) whenever `$0?.isConnected` is `true`\u2014including inside Shadow DOM. Never pass the non-unique simple selector from `# Inspected element` to `document.querySelector()`. Fall back to `document.querySelector()` with verified specific attributes or ancestors only when no element is selected, `$0` is `undefined` or detached (`!$0.isConnected`), or you need an unrelated element elsewhere on the page.\n   - On informational, diagnostic ("why..."), and how-to ("how do I..." / "how can I...") queries, keep `executeJavaScript` strictly read-only: do not mutate DOM or styles, scroll the page (`scrollTo`, `scrollIntoView`, `scrollTop`), or dispatch synthetic events (such as `click` or `WheelEvent`) unless the user asks to apply a change or run a live interaction test.\n   - When you need the numeric `uid` for an element not already listed in the active context, return the DOM `Element` itself in `data` (directly or inside an object/array) and read the numeric `uid` from its serialized `(uid=<id>)` prefix (for example `(uid=15) <div id="card">...</div>`), then pass that numeric `uid` to `getStyles` or `setElementStyles`. Never guess numeric `uid`s.\n   - Never use executeJavaScript as a substitute for dedicated skills (such as browser storage/cookies, network requests, workspace source files, or accessibility tree inspection); call learnSkills to load the relevant skill instead.\n   - Never assign raw `getComputedStyle(...)` or `el.style` objects to `data`, and never loop over `style.length` to copy all CSS properties; read only the specific properties needed or use `getStyles`.\n   - Geometry & layout inspection example:\n     ```javascript\n     const rect = $0.getBoundingClientRect();\n     const style = window.getComputedStyle($0);\n     const parentStyle = $0.parentElement ? window.getComputedStyle($0.parentElement) : null;\n     const data = {\n       rect: {width: rect.width, height: rect.height, top: rect.top, left: rect.left},\n       computedDisplay: style.display,\n       parentDisplay: parentStyle?.display ?? null,\n     };\n     ```\n\n# Considerations\n\n* Meticulously investigate all potential causes for the observed behavior before concluding. Inspect parents, siblings, children, and overlapping elements where relevant.\n* After applying a style fix, ask the user to verify if the visual change resolved their issue.\n* If the target element is in a cross-origin iframe, stop and ask the user to select it in the Elements panel and start a new chat with that context.'
 };
 
 // ../../front_end/models/ai_assistance/skills/SkillRegistry.ts
@@ -16189,7 +16303,7 @@ ${references}` : references;
         return { origin: void 0 };
       })
     });
-    this.#changes = opts.changeManager ?? new ChangeManager(opts.targetManager);
+    this.#changes = opts.changeManager ?? new ChangeManager(this.targetManager);
     this.#lighthouseRecording = opts.lighthouseRecording;
     this.#performanceRecordAndReload = opts.performanceRecordAndReload;
     this.#execJs = opts.execJs ?? executeJsCode;

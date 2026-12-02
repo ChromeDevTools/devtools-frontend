@@ -10,14 +10,8 @@ export declare class BreakpointManager extends Common.ObjectWrapper.ObjectWrappe
     readonly targetManager: SDK.TargetManager.TargetManager;
     readonly debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding;
     constructor(targetManager: SDK.TargetManager.TargetManager, workspace: Workspace.Workspace.WorkspaceImpl, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, settings: Common.Settings.Settings, restoreInitialBreakpointCount?: number);
-    static instance(opts?: {
-        forceNew: boolean | null;
-        targetManager: SDK.TargetManager.TargetManager | null;
-        workspace: Workspace.Workspace.WorkspaceImpl | null;
-        debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding | null;
-        settings: Common.Settings.Settings | null;
-        restoreInitialBreakpointCount?: number;
-    }): BreakpointManager;
+    static instance(): BreakpointManager;
+    static removeInstance(): void;
     modelAdded(debuggerModel: SDK.DebuggerModel.DebuggerModel): void;
     modelRemoved(debuggerModel: SDK.DebuggerModel.DebuggerModel): void;
     addUpdateBindingsCallback(callback: ((uiSourceCode: Workspace.UISourceCode.UISourceCode) => Promise<void>)): void;

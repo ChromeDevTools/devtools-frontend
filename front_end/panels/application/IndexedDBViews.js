@@ -6,13 +6,13 @@ import '../../ui/legacy/legacy.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
-import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, nothing, render } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as ApplicationComponents from './components/components.js';
 import indexedDBViewsStyles from './indexedDBViews.css.js';
+import indexedDBViewsGridStyles from './indexedDBViewsGrid.css.js';
 const UIStrings = {
     /**
      * @description Label for database version in the IndexedDB view of the Application panel.
@@ -255,7 +255,7 @@ const renderDataGrid = (input) => {
     const keyPath = input.isIndex && input.index ? input.index.keyPath : input.objectStore.keyPath;
     // clang-format off
     return html `<devtools-data-grid row-height="auto" striped deletable style="flex: auto;" name=${i18nString(UIStrings.indexedDb)} .template=${html `
-    <style>${indexedDBViewsStyles}</style>
+    <style>${indexedDBViewsGridStyles}</style>
     <table>
       <tr>
         <th id="number" fixed width="50px">#</th>
@@ -372,7 +372,6 @@ const renderSummaryBar = (input) => {
 export const IDB_DATA_VIEW_DEFAULT_VIEW = (input, _output, target) => {
     render(html `
     <style>${indexedDBViewsStyles}</style>
-    <style>${DataGrid.dataGridStyles}</style>
     ${renderToolbar(input)}
     <div class="data-grid-container">
       ${renderDataGrid(input)}

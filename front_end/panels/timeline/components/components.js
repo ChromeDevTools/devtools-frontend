@@ -4021,6 +4021,7 @@ function generateInvalidationsList(invalidations) {
 // ../../front_end/panels/timeline/components/ExportTraceOptions.ts
 var ExportTraceOptions_exports = {};
 __export(ExportTraceOptions_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW2,
   ExportTraceOptions: () => ExportTraceOptions
 });
 import "../../../ui/kit/kit.js";
@@ -4029,11 +4030,11 @@ import "../../../ui/components/buttons/buttons.js";
 import * as Common from "../../../core/common/common.js";
 import * as Host from "../../../core/host/host.js";
 import * as i18n9 from "../../../core/i18n/i18n.js";
+import * as Platform4 from "../../../core/platform/platform.js";
 import * as Buttons2 from "../../../ui/components/buttons/buttons.js";
 import * as Dialogs from "../../../ui/components/dialogs/dialogs.js";
-import * as ComponentHelpers from "../../../ui/components/helpers/helpers.js";
 import * as UI3 from "../../../ui/legacy/legacy.js";
-import * as Lit3 from "../../../ui/lit/lit.js";
+import { html as html4, nothing as nothing4, render as render4 } from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/exportTraceOptions.css.js
 var exportTraceOptions_css_default = `/*
@@ -4041,46 +4042,51 @@ var exportTraceOptions_css_default = `/*
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
-.export-trace-options-content {
-  max-width: var(--sys-size-36);
-}
-
-.export-trace-options-row {
-  display: flex;
-
-  /* The tag name of CheckboxLabel element */
-  devtools-checkbox {
-    flex: auto;
+@scope to (devtools-widget > *) {
+  :scope {
+    flex: none;
   }
 
-  devtools-button {
-    height: var(--sys-size-11);
+  .export-trace-options-content {
+    max-width: var(--sys-size-36);
   }
 
-  .export-trace-explanation {
-    flex: 1;
-    min-width: var(--sys-size-25);
+  .export-trace-options-row {
+    display: flex;
+
+    /* The tag name of CheckboxLabel element */
+    devtools-checkbox {
+      flex: auto;
+    }
+
+    devtools-button {
+      height: var(--sys-size-11);
+    }
+
+    .export-trace-explanation {
+      flex: 1;
+      min-width: var(--sys-size-25);
+    }
   }
-}
 
-.export-trace-options-row-last {
-  align-items: center;
-}
+  .export-trace-options-row-last {
+    align-items: center;
+  }
 
-.info-tooltip-container {
-  max-width: var(--sys-size-28);
-  white-space: normal;
-}
+  .info-tooltip-container {
+    max-width: var(--sys-size-28);
+    white-space: normal;
+  }
 
-devtools-link {
-  color: var(--sys-color-primary);
-  text-decoration-line: underline;
+  .export-trace-explanation devtools-link.devtools-link {
+    color: var(--sys-color-primary);
+    text-decoration-line: underline;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./exportTraceOptions.css")} */`;
 
 // ../../front_end/panels/timeline/components/ExportTraceOptions.ts
-var { html: html4 } = Lit3;
 var UIStrings5 = {
   /**
    * @description Dialog title for saving a performance trace in the Performance panel.
@@ -4123,16 +4129,142 @@ var UIStrings5 = {
    */
   sourceMapsContentPrivacyInfo: "Includes available source maps, which may expose authored code",
   /**
-   * @description Accessible label prefix for the information button in the Performance panel.
+   * @description Accessible label for the information button next to a checkbox
+   * in the save trace dialog of the Performance panel.
+   * @example {Includes available source maps, which may expose authored code} PH1
    */
-  moreInfoLabel: "More information:"
+  moreInfoWithDescription: "More information: {PH1}"
 };
 var str_5 = i18n9.i18n.registerUIStrings("panels/timeline/components/ExportTraceOptions.ts", UIStrings5);
 var i18nString5 = i18n9.i18n.getLocalizedString.bind(void 0, str_5);
 var checkboxesWithInfoDialog = /* @__PURE__ */ new Set(["resource-content", "script-source-maps"]);
-var ExportTraceOptions = class _ExportTraceOptions extends HTMLElement {
-  #shadow = this.attachShadow({ mode: "open" });
-  #data = null;
+function accessibleLabelForInfoCheckbox(checkboxId) {
+  if (checkboxId === "script-source-maps") {
+    return i18nString5(UIStrings5.moreInfoWithDescription, { PH1: i18nString5(UIStrings5.sourceMapsContentPrivacyInfo) });
+  }
+  if (checkboxId === "resource-content") {
+    return i18nString5(UIStrings5.moreInfoWithDescription, { PH1: i18nString5(UIStrings5.resourceContentPrivacyInfo) });
+  }
+  return "";
+}
+var DEFAULT_VIEW2 = (input, _output, target) => {
+  const renderCheckbox = (checkboxId, title, checked, jslogContext, disabled = false) => {
+    return html4`
+      <div class='export-trace-options-row'>
+        <devtools-checkbox
+          title=${title}
+          aria-label=${title}
+          .checked=${checked}
+          ?disabled=${disabled}
+          .jslogContext=${jslogContext}
+          @change=${(event) => {
+      const checkbox = event.currentTarget;
+      input.onOptionChange(checkboxId, checkbox.checked);
+    }}>
+          ${title}
+        </devtools-checkbox>
+        ${checkboxesWithInfoDialog.has(checkboxId) ? html4`
+          <devtools-button
+            aria-details=${`export-trace-tooltip-${checkboxId}`}
+            .accessibleLabel=${accessibleLabelForInfoCheckbox(checkboxId)}
+            class="pen-icon"
+            .iconName=${"info"}
+            .variant=${Buttons2.Button.Variant.ICON}
+          ></devtools-button>
+        ` : nothing4}
+      </div>
+    `;
+  };
+  const renderInfoTooltip = (checkboxId) => {
+    if (!checkboxesWithInfoDialog.has(checkboxId)) {
+      return nothing4;
+    }
+    const privacyInfo = checkboxId === "resource-content" ? i18nString5(UIStrings5.resourceContentPrivacyInfo) : i18nString5(UIStrings5.sourceMapsContentPrivacyInfo);
+    return html4`
+      <devtools-tooltip
+        variant="rich"
+        id=${`export-trace-tooltip-${checkboxId}`}
+      >
+        <div class="info-tooltip-container">
+          <p>${privacyInfo}</p>
+        </div>
+      </devtools-tooltip>
+    `;
+  };
+  render4(html4`
+    <style>${exportTraceOptions_css_default}</style>
+    <devtools-button-dialog
+      class="export-trace-dialog"
+      @click=${input.onButtonDialogClick}
+      .data=${{
+    openOnRender: false,
+    jslogContext: "timeline.export-trace-options",
+    variant: Buttons2.Button.Variant.TOOLBAR,
+    iconName: "download",
+    disabled: !input.buttonEnabled,
+    iconTitle: i18nString5(UIStrings5.showExportTraceOptionsDialogTitle),
+    horizontalAlignment: Dialogs.Dialog.DialogHorizontalAlignment.AUTO,
+    closeButton: false,
+    dialogTitle: i18nString5(UIStrings5.exportTraceOptionsDialogTitle),
+    state: input.dialogState,
+    closeOnESC: true
+  }}>
+      <div class='export-trace-options-content'>
+        ${input.annotationsExist ? renderCheckbox(
+    "annotations",
+    i18nString5(UIStrings5.includeAnnotations),
+    input.includeAnnotations,
+    "timeline.export-trace-options.annotations-checkbox"
+  ) : nothing4}
+        ${renderCheckbox(
+    "resource-content",
+    i18nString5(UIStrings5.includeResourceContent),
+    input.includeResourceContent,
+    "timeline.export-trace-options.resource-content-checkbox"
+  )}
+        ${renderCheckbox(
+    "script-source-maps",
+    i18nString5(UIStrings5.includeSourcemap),
+    input.includeSourceMaps,
+    "timeline.export-trace-options.source-maps-checkbox",
+    !input.includeResourceContent
+  )}
+        ${renderCheckbox(
+    "compress-with-gzip",
+    i18nString5(UIStrings5.shouldCompress),
+    input.shouldCompress,
+    "timeline.export-trace-options.should-compress-checkbox"
+  )}
+        <div class='export-trace-options-row export-trace-options-row-last'>
+          <div class="export-trace-explanation">
+            <devtools-link
+              href="https://developer.chrome.com/docs/devtools/performance/save-trace"
+              class="devtools-link"
+              .jslogContext=${"save-trace-explanation"}>
+              ${i18nString5(UIStrings5.explanation)}
+            </devtools-link>
+          </div>
+          <devtools-button
+            class="setup-button"
+            data-export-button
+            @click=${input.onExportClick}
+            .data=${{
+    variant: Buttons2.Button.Variant.PRIMARY,
+    title: i18nString5(UIStrings5.saveButtonTitle)
+  }}
+          >${i18nString5(UIStrings5.saveButtonTitle)}</devtools-button>
+        </div>
+        ${renderInfoTooltip("resource-content")}
+        ${renderInfoTooltip("script-source-maps")}
+      </div>
+    </devtools-button-dialog>
+  `, target);
+};
+var ExportTraceOptions = class _ExportTraceOptions extends UI3.Widget.Widget {
+  #view;
+  onExport;
+  #buttonEnabled = false;
+  #annotationsExist = false;
   static #includeAnnotationsSettingString = "export-performance-trace-include-annotations";
   static #includeResourceContentSettingString = "export-performance-trace-include-resources";
   static #includeSourceMapsSettingString = "export-performance-trace-include-sourcemaps";
@@ -4157,243 +4289,121 @@ var ExportTraceOptions = class _ExportTraceOptions extends HTMLElement {
     true,
     Common.Settings.SettingStorageType.SYNCED
   );
-  #state = {
-    dialogState: Dialogs.Dialog.DialogState.COLLAPSED,
-    includeAnnotations: this.#includeAnnotationsSetting.get(),
-    includeResourceContent: this.#includeResourceContentSetting.get(),
-    includeSourceMaps: this.#includeSourceMapsSetting.get(),
-    shouldCompress: this.#shouldCompressSetting.get()
-  };
-  #includeAnnotationsCheckbox = UI3.UIUtils.CheckboxLabel.create(
-    /* title*/
-    i18nString5(UIStrings5.includeAnnotations),
-    /* checked*/
-    this.#state.includeAnnotations,
-    /* subtitle*/
-    void 0,
-    /* jslogContext*/
-    "timeline.export-trace-options.annotations-checkbox"
-  );
-  #includeResourceContentCheckbox = UI3.UIUtils.CheckboxLabel.create(
-    /* title*/
-    i18nString5(UIStrings5.includeResourceContent),
-    /* checked*/
-    this.#state.includeResourceContent,
-    /* subtitle*/
-    void 0,
-    /* jslogContext*/
-    "timeline.export-trace-options.resource-content-checkbox"
-  );
-  #includeSourceMapsCheckbox = UI3.UIUtils.CheckboxLabel.create(
-    /* title*/
-    i18nString5(UIStrings5.includeSourcemap),
-    /* checked*/
-    this.#state.includeSourceMaps,
-    /* subtitle*/
-    void 0,
-    /* jslogContext*/
-    "timeline.export-trace-options.source-maps-checkbox"
-  );
-  #shouldCompressCheckbox = UI3.UIUtils.CheckboxLabel.create(
-    /* title*/
-    i18nString5(UIStrings5.shouldCompress),
-    /* checked*/
-    this.#state.shouldCompress,
-    /* subtitle*/
-    void 0,
-    /* jslogContext*/
-    "timeline.export-trace-options.should-compress-checkbox"
-  );
-  set data(data) {
-    this.#data = data;
-    this.#scheduleRender();
+  #dialogState = Dialogs.Dialog.DialogState.COLLAPSED;
+  #includeAnnotations = this.#includeAnnotationsSetting.get();
+  #includeResourceContent = this.#includeResourceContentSetting.get();
+  #includeSourceMaps = this.#includeSourceMapsSetting.get();
+  #shouldCompress = this.#shouldCompressSetting.get();
+  constructor(element, view = DEFAULT_VIEW2) {
+    super(element);
+    this.#view = view;
   }
-  set state(state) {
-    this.#state = state;
-    this.#includeAnnotationsSetting.set(state.includeAnnotations);
-    this.#includeResourceContentSetting.set(state.includeResourceContent);
-    this.#includeSourceMapsSetting.set(state.includeSourceMaps);
-    this.#shouldCompressSetting.set(state.shouldCompress);
-    this.#scheduleRender();
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  get buttonEnabled() {
+    return this.#buttonEnabled;
+  }
+  set buttonEnabled(buttonEnabled) {
+    if (this.#buttonEnabled === buttonEnabled) {
+      return;
+    }
+    this.#buttonEnabled = buttonEnabled;
+    this.requestUpdate();
+  }
+  get annotationsExist() {
+    return this.#annotationsExist;
+  }
+  set annotationsExist(annotationsExist) {
+    if (this.#annotationsExist === annotationsExist) {
+      return;
+    }
+    this.#annotationsExist = annotationsExist;
+    this.requestUpdate();
   }
   get state() {
-    return this.#state;
-  }
-  updateContentVisibility(options) {
-    this.state = {
-      ...this.#state,
-      displayAnnotationsCheckbox: options.annotationsExist,
-      displayResourceContentCheckbox: true,
-      displaySourceMapsCheckbox: true
+    return {
+      dialogState: this.#dialogState,
+      includeAnnotations: this.#includeAnnotations,
+      includeResourceContent: this.#includeResourceContent,
+      includeSourceMaps: this.#includeSourceMaps,
+      shouldCompress: this.#shouldCompress
     };
   }
-  #scheduleRender() {
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
-  }
-  #checkboxOptionChanged(checkboxWithLabel, checked) {
-    const newState = Object.assign({}, this.#state, { dialogState: Dialogs.Dialog.DialogState.EXPANDED });
-    switch (checkboxWithLabel) {
-      case this.#includeAnnotationsCheckbox: {
-        newState.includeAnnotations = checked;
+  #onOptionChange = (option, checked) => {
+    this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
+    switch (option) {
+      case "annotations": {
+        this.#includeAnnotations = checked;
+        this.#includeAnnotationsSetting.set(checked);
         break;
       }
-      case this.#includeResourceContentCheckbox: {
-        newState.includeResourceContent = checked;
-        if (!newState.includeResourceContent) {
-          newState.includeSourceMaps = false;
+      case "resource-content": {
+        this.#includeResourceContent = checked;
+        this.#includeResourceContentSetting.set(checked);
+        if (!checked) {
+          this.#includeSourceMaps = false;
+          this.#includeSourceMapsSetting.set(false);
         }
         break;
       }
-      case this.#includeSourceMapsCheckbox: {
-        newState.includeSourceMaps = checked;
+      case "script-source-maps": {
+        this.#includeSourceMaps = checked;
+        this.#includeSourceMapsSetting.set(checked);
         break;
       }
-      case this.#shouldCompressCheckbox: {
-        newState.shouldCompress = checked;
+      case "compress-with-gzip": {
+        this.#shouldCompress = checked;
+        this.#shouldCompressSetting.set(checked);
         break;
       }
+      default:
+        Platform4.assertNever(option, `Unhandled option: ${option}`);
     }
-    this.state = newState;
-  }
-  #accessibleLabelForInfoCheckbox(checkboxId) {
-    if (checkboxId === "script-source-maps") {
-      return i18nString5(UIStrings5.moreInfoLabel) + " " + i18nString5(UIStrings5.sourceMapsContentPrivacyInfo);
+    this.requestUpdate();
+  };
+  #onButtonDialogClick = () => {
+    if (this.#dialogState === Dialogs.Dialog.DialogState.EXPANDED) {
+      return;
     }
-    if (checkboxId === "resource-content") {
-      return i18nString5(UIStrings5.moreInfoLabel) + " " + i18nString5(UIStrings5.resourceContentPrivacyInfo);
-    }
-    return "";
-  }
-  #renderCheckbox(checkboxId, checkboxWithLabel, title, checked) {
-    UI3.Tooltip.Tooltip.install(checkboxWithLabel, title);
-    checkboxWithLabel.ariaLabel = title;
-    checkboxWithLabel.checked = checked;
-    checkboxWithLabel.addEventListener(
-      "change",
-      this.#checkboxOptionChanged.bind(this, checkboxWithLabel, !checked),
-      false
-    );
-    this.#includeSourceMapsCheckbox.disabled = !this.#state.includeResourceContent;
-    return html4`
-        <div class='export-trace-options-row'>
-          ${checkboxWithLabel}
-
-          ${checkboxesWithInfoDialog.has(checkboxId) ? html4`
-            <devtools-button
-              aria-details=${`export-trace-tooltip-${checkboxId}`}
-              .accessibleLabel=${this.#accessibleLabelForInfoCheckbox(checkboxId)}
-              class="pen-icon"
-              .iconName=${"info"}
-              .variant=${Buttons2.Button.Variant.ICON}
-              ></devtools-button>
-            ` : Lit3.nothing}
-        </div>
-      `;
-  }
-  #renderInfoTooltip(checkboxId) {
-    if (!checkboxesWithInfoDialog.has(checkboxId)) {
-      return Lit3.nothing;
-    }
-    return html4`
-    <devtools-tooltip
-      variant="rich"
-      id=${`export-trace-tooltip-${checkboxId}`}
-    >
-      <div class="info-tooltip-container">
-      <p>
-        ${checkboxId === "resource-content" ? i18nString5(UIStrings5.resourceContentPrivacyInfo) : Lit3.nothing}
-        ${checkboxId === "script-source-maps" ? i18nString5(UIStrings5.sourceMapsContentPrivacyInfo) : Lit3.nothing}
-      </p>
-      </div>
-    </devtools-tooltip>`;
-  }
-  #render() {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error("Export trace options dialog render was not scheduled");
-    }
-    const output = html4`
-      <style>${exportTraceOptions_css_default}</style>
-      <devtools-button-dialog class="export-trace-dialog"
-      @click=${this.#onButtonDialogClick.bind(this)}
-      .data=${{
-      openOnRender: false,
-      jslogContext: "timeline.export-trace-options",
-      variant: Buttons2.Button.Variant.TOOLBAR,
-      iconName: "download",
-      disabled: !this.#data?.buttonEnabled,
-      iconTitle: i18nString5(UIStrings5.showExportTraceOptionsDialogTitle),
-      horizontalAlignment: Dialogs.Dialog.DialogHorizontalAlignment.AUTO,
-      closeButton: false,
-      dialogTitle: i18nString5(UIStrings5.exportTraceOptionsDialogTitle),
-      state: this.#state.dialogState,
-      closeOnESC: true
-    }}>
-        <div class='export-trace-options-content'>
-
-          ${this.#state.displayAnnotationsCheckbox ? this.#renderCheckbox(
-      "annotations",
-      this.#includeAnnotationsCheckbox,
-      i18nString5(UIStrings5.includeAnnotations),
-      this.#state.includeAnnotations
-    ) : ""}
-          ${this.#state.displayResourceContentCheckbox ? this.#renderCheckbox(
-      "resource-content",
-      this.#includeResourceContentCheckbox,
-      i18nString5(UIStrings5.includeResourceContent),
-      this.#state.includeResourceContent
-    ) : ""}
-          ${this.#state.displayResourceContentCheckbox && this.#state.displaySourceMapsCheckbox ? this.#renderCheckbox(
-      "script-source-maps",
-      this.#includeSourceMapsCheckbox,
-      i18nString5(UIStrings5.includeSourcemap),
-      this.#state.includeSourceMaps
-    ) : ""}
-          ${this.#renderCheckbox("compress-with-gzip", this.#shouldCompressCheckbox, i18nString5(UIStrings5.shouldCompress), this.#state.shouldCompress)}
-          <div class='export-trace-options-row export-trace-options-row-last'>
-            <div class="export-trace-explanation">
-              <devtools-link
-                href="https://developer.chrome.com/docs/devtools/performance/save-trace"
-                class=devtools-link
-                .jslogContext=${"save-trace-explanation"}>
-                  ${i18nString5(UIStrings5.explanation)}
-              </devtools-link>
-            </div>
-            <devtools-button
-                  class="setup-button"
-                  data-export-button
-                  @click=${this.#onExportClick.bind(this)}
-                  .data=${{
-      variant: Buttons2.Button.Variant.PRIMARY,
-      title: i18nString5(UIStrings5.saveButtonTitle)
-    }}
-                >${i18nString5(UIStrings5.saveButtonTitle)}</devtools-button>
-                </div>
-          ${this.#state.displayResourceContentCheckbox ? this.#renderInfoTooltip("resource-content") : Lit3.nothing}
-          ${this.#state.displayResourceContentCheckbox && this.#state.displaySourceMapsCheckbox ? this.#renderInfoTooltip("script-source-maps") : Lit3.nothing}
-        </div>
-      </devtools-button-dialog>
-    `;
-    Lit3.render(output, this.#shadow, { host: this });
-  }
-  async #onButtonDialogClick() {
-    this.state = Object.assign({}, this.#state, { dialogState: Dialogs.Dialog.DialogState.EXPANDED });
-  }
-  async #onExportCallback() {
-    await this.#data?.onExport({
-      includeResourceContent: this.#state.includeResourceContent,
-      includeSourceMaps: this.#state.includeSourceMaps,
+    this.#dialogState = Dialogs.Dialog.DialogState.EXPANDED;
+    this.requestUpdate();
+  };
+  #onExportClick = () => {
+    void this.#exportAndCollapse();
+  };
+  async #exportAndCollapse() {
+    await this.onExport?.({
+      includeResourceContent: this.#includeResourceContent,
+      includeSourceMaps: this.#includeSourceMaps,
       // Note: this also includes track configuration ...
-      addModifications: this.#state.includeAnnotations,
-      shouldCompress: this.#state.shouldCompress
+      addModifications: this.#includeAnnotations,
+      shouldCompress: this.#shouldCompress
     });
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceExported);
+    this.#dialogState = Dialogs.Dialog.DialogState.COLLAPSED;
+    this.requestUpdate();
   }
-  async #onExportClick() {
-    await this.#onExportCallback();
-    this.state = Object.assign({}, this.#state, { dialogState: Dialogs.Dialog.DialogState.COLLAPSED });
+  performUpdate() {
+    this.#view(
+      {
+        buttonEnabled: this.#buttonEnabled,
+        dialogState: this.#dialogState,
+        includeAnnotations: this.#includeAnnotations,
+        includeResourceContent: this.#includeResourceContent,
+        includeSourceMaps: this.#includeSourceMaps,
+        shouldCompress: this.#shouldCompress,
+        annotationsExist: this.#annotationsExist,
+        onButtonDialogClick: this.#onButtonDialogClick,
+        onOptionChange: this.#onOptionChange,
+        onExportClick: this.#onExportClick
+      },
+      void 0,
+      this.contentElement
+    );
   }
 };
-customElements.define("devtools-perf-export-trace-options", ExportTraceOptions);
 
 // ../../front_end/panels/timeline/components/FieldSettingsDialog.ts
 var FieldSettingsDialog_exports = {};
@@ -4406,11 +4416,11 @@ import * as i18n13 from "../../../core/i18n/i18n.js";
 import * as CrUXManager5 from "../../../models/crux-manager/crux-manager.js";
 import * as Buttons3 from "../../../ui/components/buttons/buttons.js";
 import * as Dialogs2 from "../../../ui/components/dialogs/dialogs.js";
-import * as ComponentHelpers2 from "../../../ui/components/helpers/helpers.js";
+import * as ComponentHelpers from "../../../ui/components/helpers/helpers.js";
 import * as Input2 from "../../../ui/components/input/input.js";
 import * as uiI18n from "../../../ui/i18n/i18n.js";
 import * as UI5 from "../../../ui/legacy/legacy.js";
-import * as Lit5 from "../../../ui/lit/lit.js";
+import * as Lit4 from "../../../ui/lit/lit.js";
 import * as VisualLogging4 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/timeline/components/fieldSettingsDialog.css.js
@@ -4523,7 +4533,7 @@ devtools-link {
 // ../../front_end/panels/timeline/components/OriginMap.ts
 var OriginMap_exports = {};
 __export(OriginMap_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW2,
+  DEFAULT_VIEW: () => DEFAULT_VIEW3,
   OriginMap: () => OriginMap
 });
 import "../../../ui/kit/kit.js";
@@ -4533,7 +4543,7 @@ import * as SDK from "../../../core/sdk/sdk.js";
 import * as CrUXManager3 from "../../../models/crux-manager/crux-manager.js";
 import * as RenderCoordinator from "../../../ui/components/render_coordinator/render_coordinator.js";
 import * as UI4 from "../../../ui/legacy/legacy.js";
-import * as Lit4 from "../../../ui/lit/lit.js";
+import * as Lit3 from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/originMap.css.js
 var originMap_css_default = `/*
@@ -4564,7 +4574,7 @@ var originMap_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./originMap.css")} */`;
 
 // ../../front_end/panels/timeline/components/OriginMap.ts
-var { html: html5 } = Lit4;
+var { html: html5 } = Lit3;
 var UIStrings6 = {
   /**
    * @description Column header for development origin in the origin mapping table of the Performance panel.
@@ -4596,7 +4606,7 @@ var PROD_ORIGIN_CONTROL = "productionOrigin";
 function renderOriginWarning(input, url) {
   return RenderCoordinator.write(async () => {
     if (!input.isCrUXEnabled) {
-      return Lit4.nothing;
+      return Lit3.nothing;
     }
     const result = await input.getFieldDataForPage(url);
     const hasFieldData = Object.entries(result).some(([key, value2]) => {
@@ -4606,7 +4616,7 @@ function renderOriginWarning(input, url) {
       return Boolean(value2);
     });
     if (hasFieldData) {
-      return Lit4.nothing;
+      return Lit3.nothing;
     }
     return html5`
       <devtools-icon
@@ -4618,7 +4628,7 @@ function renderOriginWarning(input, url) {
   });
 }
 function renderItem(input, originMapping, index) {
-  const warningIcon = Lit4.Directives.until(renderOriginWarning(input, originMapping.productionOrigin));
+  const warningIcon = Lit3.Directives.until(renderOriginWarning(input, originMapping.productionOrigin));
   return html5`
     <tr data-index=${index} @edit=${input.onCommitEdit} @delete=${input.onRemoveItemRequested}>
       <td data-value=${originMapping.developmentOrigin}>
@@ -4631,12 +4641,12 @@ function renderItem(input, originMapping, index) {
     </tr>
   `;
 }
-var DEFAULT_VIEW2 = (input, _output, target) => {
+var DEFAULT_VIEW3 = (input, _output, target) => {
   if (!input.prefillDevelopmentOrigin && input.mappings.length === 0) {
-    Lit4.render(Lit4.nothing, target);
+    Lit3.render(Lit3.nothing, target);
     return;
   }
-  Lit4.render(html5`
+  Lit3.render(html5`
     <style>${originMap_css_default}</style>
     <devtools-data-grid striped inline deletable
         @click=${(e) => {
@@ -4653,17 +4663,17 @@ var DEFAULT_VIEW2 = (input, _output, target) => {
           <tr placeholder>
             <td>${input.prefillDevelopmentOrigin}</td>
             <td></td>
-          </tr>` : Lit4.nothing}
+          </tr>` : Lit3.nothing}
       </table>
     </devtools-data-grid>
-    ${input.errorMessage ? html5`<div class="error-message">${input.errorMessage}</div>` : Lit4.nothing}
+    ${input.errorMessage ? html5`<div class="error-message">${input.errorMessage}</div>` : Lit3.nothing}
   `, target);
 };
 var OriginMap = class extends UI4.Widget.VBox {
   #view;
   #errorMessage = "";
   #prefillDevelopmentOrigin = "";
-  constructor(element, view = DEFAULT_VIEW2) {
+  constructor(element, view = DEFAULT_VIEW3) {
     super(element, { useShadowDom: true });
     this.#view = view;
     CrUXManager3.CrUXManager.instance().getConfigSetting().addChangeListener(this.requestUpdate, this);
@@ -4864,7 +4874,7 @@ var UIStrings7 = {
 };
 var str_7 = i18n13.i18n.registerUIStrings("panels/timeline/components/FieldSettingsDialog.ts", UIStrings7);
 var i18nString7 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
-var { html: html6, nothing: nothing6, Directives: { ifDefined } } = Lit5;
+var { html: html6, nothing: nothing6, Directives: { ifDefined } } = Lit4;
 var { widget, widgetRef } = UI5.Widget;
 var ShowDialog = class _ShowDialog extends Event {
   static eventName = "showdialog";
@@ -4903,7 +4913,7 @@ var FieldSettingsDialog = class extends HTMLElement {
     });
   }
   #onSettingsChanged() {
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
   async #urlHasFieldData(url) {
     const cruxManager = CrUXManager5.CrUXManager.instance();
@@ -4920,13 +4930,13 @@ var FieldSettingsDialog = class extends HTMLElement {
       const origin = this.#getOrigin(this.#urlOverride);
       if (!origin) {
         this.#urlOverrideWarning = i18nString7(UIStrings7.invalidOrigin, { PH1: this.#urlOverride });
-        void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
         return;
       }
       const hasFieldData = await this.#urlHasFieldData(this.#urlOverride);
       if (!hasFieldData) {
         this.#urlOverrideWarning = i18nString7(UIStrings7.doesNotHaveSufficientData);
-        void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
         return;
       }
     }
@@ -4939,7 +4949,7 @@ var FieldSettingsDialog = class extends HTMLElement {
     }
     this.#resetToSettingState();
     void this.#dialog.setDialogVisible(true);
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
     this.dispatchEvent(new ShowDialog());
   }
   #closeDialog(evt) {
@@ -4950,11 +4960,11 @@ var FieldSettingsDialog = class extends HTMLElement {
     if (evt) {
       evt.stopImmediatePropagation();
     }
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
   connectedCallback() {
     this.#configSetting.addChangeListener(this.#onSettingsChanged, this);
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
   disconnectedCallback() {
     this.#configSetting.removeChangeListener(this.#onSettingsChanged, this);
@@ -5023,14 +5033,14 @@ var FieldSettingsDialog = class extends HTMLElement {
     const input = event.target;
     this.#urlOverride = input.value;
     this.#urlOverrideWarning = "";
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
   #onUrlOverrideEnabledChange(event) {
     event.stopPropagation();
     const input = event.target;
     this.#urlOverrideEnabled = input.checked;
     this.#urlOverrideWarning = "";
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
   #getOrigin(url) {
     try {
@@ -5071,7 +5081,7 @@ var FieldSettingsDialog = class extends HTMLElement {
         .jslogContext=${"timeline.field-data.settings"}
         .expectedMutationsSelector=${".timeline-settings-pane option"}
         .dialogTitle=${i18nString7(UIStrings7.configureFieldData)}
-        ${Lit5.Directives.ref((el) => {
+        ${Lit4.Directives.ref((el) => {
       if (el instanceof HTMLElement) {
         this.#dialog = el;
       }
@@ -5125,7 +5135,7 @@ var FieldSettingsDialog = class extends HTMLElement {
         </div>
       </devtools-dialog>
     `;
-    Lit5.render(output, this.#shadow, { host: this });
+    Lit4.render(output, this.#shadow, { host: this });
   };
 };
 customElements.define("devtools-field-settings-dialog", FieldSettingsDialog);
@@ -5133,18 +5143,18 @@ customElements.define("devtools-field-settings-dialog", FieldSettingsDialog);
 // ../../front_end/panels/timeline/components/IgnoreListSetting.ts
 var IgnoreListSetting_exports = {};
 __export(IgnoreListSetting_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW3,
+  DEFAULT_VIEW: () => DEFAULT_VIEW4,
   IgnoreListSetting: () => IgnoreListSetting,
   regexInputIsValid: () => regexInputIsValid
 });
 import * as Common2 from "../../../core/common/common.js";
 import * as i18n15 from "../../../core/i18n/i18n.js";
-import * as Platform4 from "../../../core/platform/platform.js";
+import * as Platform5 from "../../../core/platform/platform.js";
 import * as Workspace from "../../../models/workspace/workspace.js";
 import * as Buttons4 from "../../../ui/components/buttons/buttons.js";
 import * as Dialogs3 from "../../../ui/components/dialogs/dialogs.js";
 import * as UI6 from "../../../ui/legacy/legacy.js";
-import * as Lit6 from "../../../ui/lit/lit.js";
+import * as Lit5 from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/ignoreListSetting.css.js
 var ignoreListSetting_css_default = `/*
@@ -5209,7 +5219,7 @@ var ignoreListSetting_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./ignoreListSetting.css")} */`;
 
 // ../../front_end/panels/timeline/components/IgnoreListSetting.ts
-var { html: html7, Directives: Directives5 } = Lit6;
+var { html: html7, Directives: Directives5 } = Lit5;
 var { live } = Directives5;
 var UIStrings8 = {
   /**
@@ -5245,7 +5255,7 @@ var UIStrings8 = {
 };
 var str_8 = i18n15.i18n.registerUIStrings("panels/timeline/components/IgnoreListSetting.ts", UIStrings8);
 var i18nString8 = i18n15.i18n.getLocalizedString.bind(void 0, str_8);
-var DEFAULT_VIEW3 = (input, output, target) => {
+var DEFAULT_VIEW4 = (input, output, target) => {
   const {
     ignoreListEnabled,
     regexes,
@@ -5278,7 +5288,7 @@ var DEFAULT_VIEW3 = (input, output, target) => {
       </div>
     `;
   }
-  Lit6.render(html7`
+  Lit5.render(html7`
     <style>${ignoreListSetting_css_default}</style>
     <devtools-button-dialog
       @contextmenu=${(e) => e.stopPropagation()}
@@ -5310,9 +5320,9 @@ var DEFAULT_VIEW3 = (input, output, target) => {
             @focus=${(event) => onNewRegexInputFocus(event.currentTarget.value)}
             @keydown=${(event) => {
     const el = event.currentTarget;
-    if (event.key === Platform4.KeyboardUtilities.ENTER_KEY) {
+    if (event.key === Platform5.KeyboardUtilities.ENTER_KEY) {
       onNewRegexAdd(el.value);
-    } else if (event.key === Platform4.KeyboardUtilities.ESCAPE_KEY) {
+    } else if (event.key === Platform5.KeyboardUtilities.ESCAPE_KEY) {
       onNewRegexCancel();
       el.blur();
       event.stopImmediatePropagation();
@@ -5340,7 +5350,7 @@ var IgnoreListSetting = class _IgnoreListSetting extends UI6.Widget.Widget {
   #newRegexValue = "";
   #newRegexChecked = false;
   #editingRegexSetting = null;
-  constructor(element, view = DEFAULT_VIEW3) {
+  constructor(element, view = DEFAULT_VIEW4) {
     super(element, { useShadowDom: true });
     this.#view = view;
     this.element.classList.remove("vbox", "flex-auto");
@@ -5459,12 +5469,12 @@ function regexInputIsValid(inputValue) {
 // ../../front_end/panels/timeline/components/InteractionBreakdown.ts
 var InteractionBreakdown_exports = {};
 __export(InteractionBreakdown_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW4,
+  DEFAULT_VIEW: () => DEFAULT_VIEW5,
   InteractionBreakdown: () => InteractionBreakdown
 });
 import * as i18n17 from "../../../core/i18n/i18n.js";
 import * as UI7 from "../../../ui/legacy/legacy.js";
-import * as Lit7 from "../../../ui/lit/lit.js";
+import * as Lit6 from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/interactionBreakdown.css.js
 var interactionBreakdown_css_default = `/*
@@ -5495,7 +5505,7 @@ var interactionBreakdown_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./interactionBreakdown.css")} */`;
 
 // ../../front_end/panels/timeline/components/InteractionBreakdown.ts
-var { html: html8 } = Lit7;
+var { html: html8 } = Lit6;
 var UIStrings9 = {
   /**
    * @description Label for the input delay phase of an interaction event in the event details view of the Performance panel.
@@ -5512,12 +5522,12 @@ var UIStrings9 = {
 };
 var str_9 = i18n17.i18n.registerUIStrings("panels/timeline/components/InteractionBreakdown.ts", UIStrings9);
 var i18nString9 = i18n17.i18n.getLocalizedString.bind(void 0, str_9);
-var DEFAULT_VIEW4 = (input, output, target) => {
+var DEFAULT_VIEW5 = (input, output, target) => {
   const { entry } = input;
   const inputDelay = i18n17.TimeUtilities.formatMicroSecondsAsMillisFixed(entry.inputDelay);
   const mainThreadTime = i18n17.TimeUtilities.formatMicroSecondsAsMillisFixed(entry.mainThreadHandling);
   const presentationDelay = i18n17.TimeUtilities.formatMicroSecondsAsMillisFixed(entry.presentationDelay);
-  Lit7.render(
+  Lit6.render(
     html8`<style>${interactionBreakdown_css_default}</style>
       <ul class="breakdown">
         <li data-entry="input-delay">${i18nString9(UIStrings9.inputDelay)}<span class="value">${inputDelay}</span></li>
@@ -5537,7 +5547,7 @@ var InteractionBreakdown = class _InteractionBreakdown extends UI7.Widget.Widget
   }
   #view;
   #entry = null;
-  constructor(element, view = DEFAULT_VIEW4) {
+  constructor(element, view = DEFAULT_VIEW5) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
@@ -5562,7 +5572,7 @@ var InteractionBreakdown = class _InteractionBreakdown extends UI7.Widget.Widget
 // ../../front_end/panels/timeline/components/LayoutShiftDetails.ts
 var LayoutShiftDetails_exports = {};
 __export(LayoutShiftDetails_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW5,
+  DEFAULT_VIEW: () => DEFAULT_VIEW6,
   LayoutShiftDetails: () => LayoutShiftDetails
 });
 import * as i18n19 from "../../../core/i18n/i18n.js";
@@ -5571,7 +5581,7 @@ import * as Helpers5 from "../../../models/trace/helpers/helpers.js";
 import * as Trace5 from "../../../models/trace/trace.js";
 import * as LegacyComponents from "../../../ui/legacy/components/utils/utils.js";
 import * as UI8 from "../../../ui/legacy/legacy.js";
-import * as Lit8 from "../../../ui/lit/lit.js";
+import * as Lit7 from "../../../ui/lit/lit.js";
 import * as VisualLogging5 from "../../../ui/visual_logging/visual_logging.js";
 import * as Insights3 from "./insights/insights.js";
 
@@ -5695,7 +5705,7 @@ var layoutShiftDetails_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./layoutShiftDetails.css")} */`;
 
 // ../../front_end/panels/timeline/components/LayoutShiftDetails.ts
-var { html: html9, render: render9 } = Lit8;
+var { html: html9, render: render9 } = Lit7;
 var MAX_URL_LENGTH = 20;
 var UIStrings10 = {
   /**
@@ -5760,7 +5770,7 @@ var LayoutShiftDetails = class extends UI8.Widget.Widget {
   #event = null;
   #parsedTrace = null;
   #isFreshRecording = false;
-  constructor(element, view = DEFAULT_VIEW5) {
+  constructor(element, view = DEFAULT_VIEW6) {
     super(element);
     this.#view = view;
   }
@@ -5813,9 +5823,9 @@ var LayoutShiftDetails = class extends UI8.Widget.Widget {
     );
   }
 };
-var DEFAULT_VIEW5 = (input, _output, target) => {
+var DEFAULT_VIEW6 = (input, _output, target) => {
   if (!input.event || !input.parsedTrace) {
-    render9(Lit8.nothing, target);
+    render9(Lit7.nothing, target);
     return;
   }
   const title = Trace5.Name.forEntry(input.event);
@@ -5853,11 +5863,11 @@ function findInsightSet(insightSets, navigationId) {
 }
 function renderLayoutShiftDetails(layoutShift, insightSets, parsedTrace, isFreshRecording, onEventClick) {
   if (!insightSets) {
-    return Lit8.nothing;
+    return Lit7.nothing;
   }
   const clsInsight = findInsightSet(insightSets, layoutShift.args.data?.navigationId)?.model.CLSCulprits;
   if (!clsInsight) {
-    return Lit8.nothing;
+    return Lit7.nothing;
   }
   const rootCauses = clsInsight.shifts.get(layoutShift);
   let elementsShifted = layoutShift.args.data?.impacted_nodes ?? [];
@@ -5876,9 +5886,9 @@ function renderLayoutShiftDetails(layoutShift, insightSets, parsedTrace, isFresh
             <th>${i18nString10(UIStrings10.startTime)}</th>
             <th>${i18nString10(UIStrings10.shiftScore)}</th>
             ${hasShiftedElements ? html9`
-              <th>${i18nString10(UIStrings10.elementsShifted)}</th>` : Lit8.nothing}
+              <th>${i18nString10(UIStrings10.elementsShifted)}</th>` : Lit7.nothing}
             ${hasCulprits ? html9`
-              <th>${i18nString10(UIStrings10.culprit)}</th> ` : Lit8.nothing}
+              <th>${i18nString10(UIStrings10.culprit)}</th> ` : Lit7.nothing}
           </tr>
         </thead>
         <tbody>
@@ -5890,11 +5900,11 @@ function renderLayoutShiftDetails(layoutShift, insightSets, parsedTrace, isFresh
 }
 function renderLayoutShiftClusterDetails(cluster, insightSets, parsedTrace, onEventClick) {
   if (!insightSets) {
-    return Lit8.nothing;
+    return Lit7.nothing;
   }
   const clsInsight = findInsightSet(insightSets, cluster.navigationId)?.model.CLSCulprits;
   if (!clsInsight) {
-    return Lit8.nothing;
+    return Lit7.nothing;
   }
   const clusterCulprits = Array.from(clsInsight.shifts.entries()).filter(([key]) => cluster.events.includes(key)).map(([, value2]) => value2).flatMap((x) => Object.values(x)).flat();
   const hasCulprits = Boolean(clusterCulprits.length);
@@ -5906,7 +5916,7 @@ function renderLayoutShiftClusterDetails(cluster, insightSets, parsedTrace, onEv
           <th>${i18nString10(UIStrings10.shiftScore)}</th>
           <th>${i18nString10(UIStrings10.elementsShifted)}</th>
           ${hasCulprits ? html9`
-            <th>${i18nString10(UIStrings10.culprit)}</th> ` : Lit8.nothing}
+            <th>${i18nString10(UIStrings10.culprit)}</th> ` : Lit7.nothing}
         </tr>
       </thead>
       <tbody>
@@ -5927,7 +5937,7 @@ function renderLayoutShiftClusterDetails(cluster, insightSets, parsedTrace, onEv
 function renderShiftRow(currentShift, userHasSingleShiftSelected, parsedTrace, elementsShifted, onEventClick, rootCauses) {
   const score = currentShift.args.data?.weighted_score_delta;
   if (!score) {
-    return Lit8.nothing;
+    return Lit7.nothing;
   }
   const hasCulprits = Boolean(
     rootCauses && (rootCauses.webFonts.length || rootCauses.iframes.length || rootCauses.nonCompositedAnimations.length || rootCauses.unsizedImages.length)
@@ -5941,14 +5951,14 @@ function renderShiftRow(currentShift, userHasSingleShiftSelected, parsedTrace, e
             <div class="elements-shifted">
               ${renderShiftedElements(currentShift, elementsShifted)}
             </div>
-          </td>` : Lit8.nothing}
+          </td>` : Lit7.nothing}
         ${hasCulprits ? html9`
           <td class="culprits">
             ${rootCauses?.webFonts.map((fontReq) => renderFontRequest(fontReq))}
             ${rootCauses?.iframes.map((iframe) => renderIframe(iframe))}
             ${rootCauses?.nonCompositedAnimations.map((failure) => renderAnimation(failure, onEventClick))}
             ${rootCauses?.unsizedImages.map((unsizedImage) => renderUnsizedImage(currentShift.args.frame, unsizedImage))}
-          </td>` : Lit8.nothing}
+          </td>` : Lit7.nothing}
       </tr>`;
 }
 function renderStartTime(shift, userHasSingleShiftSelected, parsedTrace, onEventClick) {
@@ -5962,7 +5972,7 @@ function renderStartTime(shift, userHasSingleShiftSelected, parsedTrace, onEvent
 }
 function renderParentCluster(cluster, onEventClick, parsedTrace) {
   if (!cluster) {
-    return Lit8.nothing;
+    return Lit7.nothing;
   }
   const ts = Trace5.Types.Timing.Micro(cluster.ts - (parsedTrace.data.Meta.traceBounds.min ?? 0));
   const clusterTs = i18n19.TimeUtilities.formatMicroSecondsTime(ts);
@@ -5980,13 +5990,13 @@ function renderShiftedElements(shift, elementsShifted) {
         fallbackHtmlSnippet: el.debug_name
       });
     }
-    return Lit8.nothing;
+    return Lit7.nothing;
   })}`;
 }
 function renderAnimation(failure, onEventClick) {
   const event = failure.animation;
   if (!event) {
-    return Lit8.nothing;
+    return Lit7.nothing;
   }
   return html9`
         <span class="culprit">
@@ -6040,14 +6050,14 @@ function renderIframe(iframeRootCause) {
 // ../../front_end/panels/timeline/components/LiveMetricsView.ts
 var LiveMetricsView_exports = {};
 __export(LiveMetricsView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW7,
+  DEFAULT_VIEW: () => DEFAULT_VIEW8,
   LiveMetricsView: () => LiveMetricsView
 });
 import "../../../ui/components/settings/settings.js";
 import "../../../ui/kit/kit.js";
 import * as Common3 from "../../../core/common/common.js";
 import * as i18n25 from "../../../core/i18n/i18n.js";
-import * as Platform6 from "../../../core/platform/platform.js";
+import * as Platform7 from "../../../core/platform/platform.js";
 import * as Root from "../../../core/root/root.js";
 import * as SDK3 from "../../../core/sdk/sdk.js";
 import * as CrUXManager9 from "../../../models/crux-manager/crux-manager.js";
@@ -6057,7 +6067,7 @@ import * as Trace6 from "../../../models/trace/trace.js";
 import * as Buttons6 from "../../../ui/components/buttons/buttons.js";
 import * as uiI18n3 from "../../../ui/i18n/i18n.js";
 import * as UI10 from "../../../ui/legacy/legacy.js";
-import * as Lit9 from "../../../ui/lit/lit.js";
+import * as Lit8 from "../../../ui/lit/lit.js";
 import * as VisualLogging7 from "../../../ui/visual_logging/visual_logging.js";
 import * as PanelsCommon from "../../common/common.js";
 import * as MobileThrottling from "../../mobile_throttling/mobile_throttling.js";
@@ -6473,12 +6483,12 @@ devtools-link {
 // ../../front_end/panels/timeline/components/MetricCard.ts
 var MetricCard_exports = {};
 __export(MetricCard_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW6,
+  DEFAULT_VIEW: () => DEFAULT_VIEW7,
   MetricCard: () => MetricCard
 });
 import "../../../ui/components/tooltips/tooltips.js";
 import * as i18n23 from "../../../core/i18n/i18n.js";
-import * as Platform5 from "../../../core/platform/platform.js";
+import * as Platform6 from "../../../core/platform/platform.js";
 import * as CrUXManager7 from "../../../models/crux-manager/crux-manager.js";
 import * as Buttons5 from "../../../ui/components/buttons/buttons.js";
 import * as UIHelpers from "../../../ui/helpers/helpers.js";
@@ -7106,7 +7116,7 @@ function getPercentLabelForRating(histogram, rating) {
   const percent = Math.round(density * 100);
   return i18nString11(UIStrings12.percentage, { PH1: percent });
 }
-var DEFAULT_VIEW6 = (input, output, target) => {
+var DEFAULT_VIEW7 = (input, output, target) => {
   const { metric, localValue, fieldValue } = input;
   function getCompareRating() {
     if (localValue === void 0 || fieldValue === void 0) {
@@ -7300,7 +7310,7 @@ var DEFAULT_VIEW6 = (input, output, target) => {
   render10(html10`
       <style>${metricCard_css_default}</style>
       <style>${metricValueStyles_css_default}</style>
-      <div class="metric-card" jslog=${VisualLogging6.section(Platform5.StringUtilities.toKebabCase(metric))}>
+      <div class="metric-card" jslog=${VisualLogging6.section(Platform6.StringUtilities.toKebabCase(metric))}>
         <h3 class="title">
           ${getTitle(metric)}
           <devtools-button
@@ -7354,7 +7364,7 @@ var MetricCard = class extends UI9.Widget.VBox {
   #histogram;
   #subparts;
   #warnings;
-  constructor(target, view = DEFAULT_VIEW6) {
+  constructor(target, view = DEFAULT_VIEW7) {
     super(target, { useShadowDom: true });
     this.#view = view;
   }
@@ -7445,7 +7455,7 @@ var MetricCard = class extends UI9.Widget.VBox {
 };
 
 // ../../front_end/panels/timeline/components/LiveMetricsView.ts
-var { html: html11, nothing: nothing10, Directives: { live: live2 } } = Lit9;
+var { html: html11, nothing: nothing10, Directives: { live: live2 } } = Lit8;
 var { widget: widget2 } = UI10.Widget;
 var DEVICE_OPTION_LIST = ["AUTO", ...CrUXManager9.DEVICE_SCOPE_LIST];
 var RTT_MINIMUM = 60;
@@ -7971,7 +7981,7 @@ function renderRecordingSettings(input) {
 }
 function renderPageScopeSetting(input) {
   if (!input.cruxManager.getConfigSetting().get().enabled) {
-    return Lit9.nothing;
+    return Lit8.nothing;
   }
   const urlLabel = getPageScopeLabel(input.cruxManager, "url");
   const originLabel = getPageScopeLabel(input.cruxManager, "origin");
@@ -8012,7 +8022,7 @@ function renderPageScopeSetting(input) {
 }
 function renderDeviceScopeSetting(input) {
   if (!input.cruxManager.getConfigSetting().get().enabled) {
-    return Lit9.nothing;
+    return Lit8.nothing;
   }
   const shouldDisable = !input.cruxManager.getFieldResponse(input.cruxManager.fieldPageScope, "ALL");
   const currentDeviceLabel = getLabelForDeviceOption(input.cruxManager, input.cruxManager.fieldDeviceOption);
@@ -8034,7 +8044,7 @@ function renderDeviceScopeSetting(input) {
             <option
               value=${deviceOption}
               .selected=${input.cruxManager.fieldDeviceOption === deviceOption}
-              jslog=${VisualLogging7.item(Platform6.StringUtilities.toKebabCase(deviceOption)).track({ click: true })}
+              jslog=${VisualLogging7.item(Platform7.StringUtilities.toKebabCase(deviceOption)).track({ click: true })}
             >
               ${getLabelForDeviceOption(input.cruxManager, deviceOption)}
             </option>
@@ -8046,11 +8056,11 @@ function renderDeviceScopeSetting(input) {
 }
 function renderFieldDataHistoryLink(cruxManager) {
   if (!cruxManager.getConfigSetting().get().enabled) {
-    return Lit9.nothing;
+    return Lit8.nothing;
   }
   const normalizedUrl = cruxManager.pageResult?.normalizedUrl;
   if (!normalizedUrl) {
-    return Lit9.nothing;
+    return Lit8.nothing;
   }
   const tmp = new URL("https://cruxvis.withgoogle.com/");
   tmp.searchParams.set("view", "cwvsummary");
@@ -8070,7 +8080,7 @@ function renderFieldDataHistoryLink(cruxManager) {
 function renderCollectionPeriod(cruxManager) {
   const range = getCollectionPeriodRange(cruxManager);
   const dateText = range || i18nString12(UIStrings13.notEnoughData);
-  const fieldDataHistoryLink = range ? renderFieldDataHistoryLink(cruxManager) : Lit9.nothing;
+  const fieldDataHistoryLink = range ? renderFieldDataHistoryLink(cruxManager) : Lit8.nothing;
   const warnings = cruxManager.pageResult?.warnings || [];
   return html11`
     <div class="field-data-message">
@@ -8116,12 +8126,12 @@ function keepScrolledToBottom(listEl) {
 }
 function renderInteractionsLog(input, output) {
   if (!input.interactions.size) {
-    return Lit9.nothing;
+    return Lit8.nothing;
   }
   return html11`
     <ol class="log"
       slot="interactions-log-content"
-      ${Lit9.Directives.ref((el) => {
+      ${Lit8.Directives.ref((el) => {
     if (el instanceof HTMLElement) {
       output.shouldKeepInteractionsScrolledToBottom = () => {
         return shouldKeepScrolledToBottom(el);
@@ -8194,12 +8204,12 @@ function renderInteractionsLog(input, output) {
 }
 function renderLayoutShiftsLog(input, output) {
   if (!input.layoutShifts.length) {
-    return Lit9.nothing;
+    return Lit8.nothing;
   }
   return html11`
     <ol class="log"
       slot="layout-shifts-log-content"
-      ${Lit9.Directives.ref((el) => {
+      ${Lit8.Directives.ref((el) => {
     if (el instanceof HTMLElement) {
       output.shouldKeepLayoutShiftsScrolledToBottom = () => {
         return shouldKeepScrolledToBottom(el);
@@ -8264,9 +8274,9 @@ function renderNodeView(input) {
     </div>
   `;
 }
-var DEFAULT_VIEW7 = (input, output, target) => {
+var DEFAULT_VIEW8 = (input, output, target) => {
   if (input.isNode) {
-    Lit9.render(renderNodeView(input), target);
+    Lit8.render(renderNodeView(input), target);
     return;
   }
   const fieldEnabled = input.cruxManager.getConfigSetting().get().enabled;
@@ -8324,7 +8334,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
       </div>
     </div>
   `;
-  Lit9.render(outputTemplate, target);
+  Lit8.render(outputTemplate, target);
   if (input.highlightedInteractionId) {
     const interactionEl = target.querySelector("#" + CSS.escape(input.highlightedInteractionId));
     if (interactionEl) {
@@ -8374,7 +8384,7 @@ var LiveMetricsView = class extends UI10.Widget.Widget {
   #view;
   #viewOutput = {};
   #deviceModeModel = EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance();
-  constructor(element, view = DEFAULT_VIEW7) {
+  constructor(element, view = DEFAULT_VIEW8) {
     super(element, { useShadowDom: true });
     this.#view = view;
     this.#toggleRecordAction = UI10.ActionRegistry.ActionRegistry.instance().getAction("timeline.toggle-recording");
@@ -8499,7 +8509,7 @@ var LiveMetricsView = class extends UI10.Widget.Widget {
   }
 };
 var LIVE_METRICS_LOGS_VIEW = (input, output, target) => {
-  Lit9.render(html11`
+  Lit8.render(html11`
     <style>
       /* Any children of the root element will be matched to the slots defined within the container
          widget's shadow DOM. */
@@ -8567,7 +8577,7 @@ var LiveMetricsLogs = class extends UI10.Widget.Widget {
 // ../../front_end/panels/timeline/components/NetworkRequestDetails.ts
 var NetworkRequestDetails_exports = {};
 __export(NetworkRequestDetails_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW9,
+  DEFAULT_VIEW: () => DEFAULT_VIEW10,
   NetworkRequestDetails: () => NetworkRequestDetails
 });
 import "../../../ui/components/request_link_icon/request_link_icon.js";
@@ -8578,7 +8588,7 @@ import * as Helpers9 from "../../../models/trace/helpers/helpers.js";
 import * as Trace8 from "../../../models/trace/trace.js";
 import * as LegacyComponents2 from "../../../ui/legacy/components/utils/utils.js";
 import * as UI12 from "../../../ui/legacy/legacy.js";
-import * as Lit11 from "../../../ui/lit/lit.js";
+import * as Lit10 from "../../../ui/lit/lit.js";
 import * as VisualLogging8 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/timeline/components/networkRequestDetails.css.js
@@ -8869,19 +8879,19 @@ var networkRequestTooltip_css_default = `/*
 // ../../front_end/panels/timeline/components/NetworkRequestTooltip.ts
 var NetworkRequestTooltip_exports = {};
 __export(NetworkRequestTooltip_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW8,
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
   NetworkRequestTooltip: () => NetworkRequestTooltip
 });
 import "../../../ui/kit/kit.js";
 import * as i18n27 from "../../../core/i18n/i18n.js";
-import * as Platform7 from "../../../core/platform/platform.js";
+import * as Platform8 from "../../../core/platform/platform.js";
 import * as SDK4 from "../../../core/sdk/sdk.js";
 import * as Trace7 from "../../../models/trace/trace.js";
 import * as PerfUI from "../../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as UI11 from "../../../ui/legacy/legacy.js";
-import * as Lit10 from "../../../ui/lit/lit.js";
+import * as Lit9 from "../../../ui/lit/lit.js";
 import * as TimelineUtils from "../utils/utils.js";
-var { html: html12, nothing: nothing12, Directives: { classMap, ifDefined: ifDefined2 } } = Lit10;
+var { html: html12, nothing: nothing12, Directives: { classMap, ifDefined: ifDefined2 } } = Lit9;
 var { widget: widget3 } = UI11.Widget;
 var MAX_URL_LENGTH2 = 60;
 var UIStrings14 = {
@@ -8925,7 +8935,7 @@ var UIStrings14 = {
 };
 var str_14 = i18n27.i18n.registerUIStrings("panels/timeline/components/NetworkRequestTooltip.ts", UIStrings14);
 var i18nString13 = i18n27.i18n.getLocalizedString.bind(void 0, str_14);
-var DEFAULT_VIEW8 = (input, output, target) => {
+var DEFAULT_VIEW9 = (input, output, target) => {
   const {
     networkRequest,
     entityMapper,
@@ -8938,15 +8948,15 @@ var DEFAULT_VIEW8 = (input, output, target) => {
   const entity = entityMapper ? entityMapper.entityForEvent(networkRequest) : null;
   const originWithEntity = TimelineUtils.Helpers.formatOriginWithEntity(url, entity, true);
   const redirectsHtml = NetworkRequestTooltip.renderRedirects(networkRequest);
-  Lit10.render(html12`
+  Lit9.render(html12`
     <style>${networkRequestTooltip_css_default}</style>
     <div class="performance-card">
-      <div class="url">${Platform7.StringUtilities.trimMiddle(url.href.replace(url.origin, ""), MAX_URL_LENGTH2)}</div>
+      <div class="url">${Platform8.StringUtilities.trimMiddle(url.href.replace(url.origin, ""), MAX_URL_LENGTH2)}</div>
       <div class="url url--host">${originWithEntity}</div>
 
       <div class="divider"></div>
       <div class="network-category">
-        <span class="network-category-chip" style=${Lit10.Directives.styleMap(chipStyle)}>
+        <span class="network-category-chip" style=${Lit9.Directives.styleMap(chipStyle)}>
         </span>${networkResourceCategory(networkRequest)}
       </div>
       <div class="priority-row">${i18nString13(UIStrings14.priority)}: ${NetworkRequestTooltip.renderPriorityValue(networkRequest)}</div>
@@ -8954,7 +8964,7 @@ var DEFAULT_VIEW8 = (input, output, target) => {
         <div class="throttled-row">
           ${i18nString13(UIStrings14.wasThrottled, { PH1: throttlingTitle })}
         </div>` : nothing12}
-      ${Trace7.Helpers.Network.isSyntheticNetworkRequestEventRenderBlocking(networkRequest) ? html12`<div class="render-blocking"> ${i18nString13(UIStrings14.renderBlocking)} </div>` : Lit10.nothing}
+      ${Trace7.Helpers.Network.isSyntheticNetworkRequestEventRenderBlocking(networkRequest) ? html12`<div class="render-blocking"> ${i18nString13(UIStrings14.renderBlocking)} </div>` : Lit9.nothing}
       <div class="divider"></div>
 
       ${NetworkRequestTooltip.renderTimings(networkRequest)}
@@ -8962,7 +8972,7 @@ var DEFAULT_VIEW8 = (input, output, target) => {
       ${redirectsHtml ? html12`
         <div class="divider"></div>
         ${redirectsHtml}
-      ` : Lit10.nothing}
+      ` : Lit9.nothing}
     </div>
   `, target);
 };
@@ -8973,7 +8983,7 @@ var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Wid
   #view;
   #networkRequest;
   #entityMapper;
-  constructor(element, view = DEFAULT_VIEW8) {
+  constructor(element, view = DEFAULT_VIEW9) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
@@ -9036,12 +9046,12 @@ var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Wid
         <span class="time"> ${i18n27.TimeUtilities.formatMicroSecondsTime(queueing)} </span>
       </div>
       <div class="timings-row">
-        <span class="indicator" style=${Lit10.Directives.styleMap(styleForWaiting)}></span>
+        <span class="indicator" style=${Lit9.Directives.styleMap(styleForWaiting)}></span>
         ${i18nString13(UIStrings14.requestSentAndWaiting)}
         <span class="time"> ${i18n27.TimeUtilities.formatMicroSecondsTime(requestPlusWaiting)} </span>
       </div>
       <div class="timings-row">
-        <span class="indicator" style=${Lit10.Directives.styleMap(styleForDownloading)}></span>
+        <span class="indicator" style=${Lit9.Directives.styleMap(styleForDownloading)}></span>
         ${i18nString13(UIStrings14.contentDownloading)}
         <span class="time"> ${i18n27.TimeUtilities.formatMicroSecondsTime(download)} </span>
       </div>
@@ -9092,7 +9102,7 @@ var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Wid
 };
 
 // ../../front_end/panels/timeline/components/NetworkRequestDetails.ts
-var { html: html13, render: render13 } = Lit11;
+var { html: html13, render: render13 } = Lit10;
 var MAX_URL_LENGTH3 = 100;
 var UIStrings15 = {
   /**
@@ -9195,7 +9205,7 @@ var NetworkRequestDetails = class extends UI12.Widget.Widget {
   #linkifier = null;
   #serverTimings = null;
   #parsedTrace = null;
-  constructor(element, view = DEFAULT_VIEW9) {
+  constructor(element, view = DEFAULT_VIEW10) {
     super(element);
     this.#view = view;
     this.requestUpdate();
@@ -9244,9 +9254,9 @@ var NetworkRequestDetails = class extends UI12.Widget.Widget {
     );
   }
 };
-var DEFAULT_VIEW9 = (input, _output, target) => {
+var DEFAULT_VIEW10 = (input, _output, target) => {
   if (!input.request) {
-    render13(Lit11.nothing, target);
+    render13(Lit10.nothing, target);
     return;
   }
   const { request } = input;
@@ -9262,7 +9272,7 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
           ${renderTitle(input.request)}
           ${renderURL(input.request)}
           <div class="network-request-details-cols">
-            ${Lit11.Directives.until(renderPreviewElement(
+            ${Lit10.Directives.until(renderPreviewElement(
     input.request,
     input.target,
     input.previewElementsCache
@@ -9290,7 +9300,7 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
               <div class="network-request-details-col redirect-details">
                 ${redirectsHtml}
               </div>
-            ` : Lit11.nothing}
+            ` : Lit10.nothing}
             </div>
             ${renderInitiatedBy(request, input.parsedTrace, input.target, input.linkifier)}
           </div>
@@ -9303,7 +9313,7 @@ function renderTitle(request) {
   };
   return html13`
     <div class="network-request-details-title">
-      <div style=${Lit11.Directives.styleMap(style)}></div>
+      <div style=${Lit10.Directives.styleMap(style)}></div>
       ${i18nString14(UIStrings15.networkRequest)}
     </div>
   `;
@@ -9336,7 +9346,7 @@ function renderURL(request) {
 }
 async function renderPreviewElement(request, target, previewElementsCache) {
   if (!request.args.data.url || !target) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   const url = request.args.data.url;
   if (!previewElementsCache.get(request)) {
@@ -9360,11 +9370,11 @@ async function renderPreviewElement(request, target, previewElementsCache) {
       <div class="network-request-details-col">${requestPreviewElement}</div>
       <div class="column-divider"></div>`;
   }
-  return Lit11.nothing;
+  return Lit10.nothing;
 }
 function renderRow(title, value2) {
   if (!value2) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   return html13`
       <div class="network-request-details-row" jslog=${VisualLogging8.item("detail-row")}>
@@ -9391,7 +9401,7 @@ function renderEncodedDataLength(request) {
 }
 function renderBlockingRow(request) {
   if (!Helpers9.Network.isSyntheticNetworkRequestEventRenderBlocking(request)) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   let renderBlockingText;
   switch (request.args.data.renderBlocking) {
@@ -9402,7 +9412,7 @@ function renderBlockingRow(request) {
       renderBlockingText = UIStrings15.inBodyParserBlocking;
       break;
     default:
-      return Lit11.nothing;
+      return Lit10.nothing;
   }
   return renderRow(i18nString14(UIStrings15.blocking), renderBlockingText);
 }
@@ -9412,17 +9422,17 @@ function renderFromCache(request) {
 }
 function renderThirdPartyEntity(request, entityMapper) {
   if (!entityMapper) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   const entity = entityMapper.entityForEvent(request);
   if (!entity) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   return renderRow(i18nString14(UIStrings15.entity), entity.name);
 }
 function renderServerTimings(timings) {
   if (!timings || timings.length === 0) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   return html13`
     <div class="column-divider"></div>
@@ -9442,7 +9452,7 @@ function renderServerTimings(timings) {
 }
 function renderInitiatedBy(request, parsedTrace, target, linkifier) {
   if (!linkifier) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   const hasStackTrace = Trace8.Helpers.Trace.stackTraceInEvent(request) !== null;
   let link = null;
@@ -9469,7 +9479,7 @@ function renderInitiatedBy(request, parsedTrace, target, linkifier) {
     );
   }
   if (!link) {
-    return Lit11.nothing;
+    return Lit10.nothing;
   }
   return html13`
       <div class="network-request-details-item">
@@ -9481,13 +9491,13 @@ function renderInitiatedBy(request, parsedTrace, target, linkifier) {
 // ../../front_end/panels/timeline/components/NetworkTrackWidget.ts
 var NetworkTrackWidget_exports = {};
 __export(NetworkTrackWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW10,
+  DEFAULT_VIEW: () => DEFAULT_VIEW11,
   NetworkTrackWidget: () => NetworkTrackWidget
 });
 import * as Trace9 from "../../../models/trace/trace.js";
 import * as PerfUI2 from "../../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as UI13 from "../../../ui/legacy/legacy.js";
-import * as Lit12 from "../../../ui/lit/lit.js";
+import * as Lit11 from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/networkTrackWidget.css.js
 var networkTrackWidget_css_default = `/* Copyright 2026 The Chromium Authors
@@ -9527,9 +9537,9 @@ var networkTrackWidget_css_default = `/* Copyright 2026 The Chromium Authors
 /*# sourceURL=${import.meta.resolve("./networkTrackWidget.css")} */`;
 
 // ../../front_end/panels/timeline/components/NetworkTrackWidget.ts
-var { html: html14, render: render14 } = Lit12;
+var { html: html14, render: render14 } = Lit11;
 var { widget: widget4 } = UI13.Widget;
-var DEFAULT_VIEW10 = (input, _output, target) => {
+var DEFAULT_VIEW11 = (input, _output, target) => {
   render14(
     html14`
       <style>${networkTrackWidget_css_default}</style>
@@ -9553,7 +9563,7 @@ var NetworkTrackWidget = class extends UI13.Widget.Widget {
   #parsedTrace = null;
   #bounds = null;
   #view;
-  constructor(element, view = DEFAULT_VIEW10) {
+  constructor(element, view = DEFAULT_VIEW11) {
     super(element);
     this.#view = view;
   }
@@ -9607,12 +9617,12 @@ var NetworkTrackWidget = class extends UI13.Widget.Widget {
 // ../../front_end/panels/timeline/components/RelatedInsightChips.ts
 var RelatedInsightChips_exports = {};
 __export(RelatedInsightChips_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW11,
+  DEFAULT_VIEW: () => DEFAULT_VIEW12,
   RelatedInsightChips: () => RelatedInsightChips
 });
 import * as i18n31 from "../../../core/i18n/i18n.js";
 import * as UI14 from "../../../ui/legacy/legacy.js";
-import * as Lit13 from "../../../ui/lit/lit.js";
+import * as Lit12 from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/relatedInsightChips.css.js
 var relatedInsightChips_css_default = `/*
@@ -9697,7 +9707,7 @@ var relatedInsightChips_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./relatedInsightChips.css")} */`;
 
 // ../../front_end/panels/timeline/components/RelatedInsightChips.ts
-var { html: html15, render: render15 } = Lit13;
+var { html: html15, render: render15 } = Lit12;
 var UIStrings16 = {
   /**
    * @description Prefix shown next to related insight chips in the Performance panel.
@@ -9715,7 +9725,7 @@ var RelatedInsightChips = class extends UI14.Widget.Widget {
   #view;
   #activeEvent = null;
   #eventToInsightsMap = /* @__PURE__ */ new Map();
-  constructor(element, view = DEFAULT_VIEW11) {
+  constructor(element, view = DEFAULT_VIEW12) {
     super(element);
     this.#view = view;
   }
@@ -9741,11 +9751,11 @@ var RelatedInsightChips = class extends UI14.Widget.Widget {
     this.#view(input, void 0, this.contentElement);
   }
 };
-var DEFAULT_VIEW11 = (input, _output, target) => {
+var DEFAULT_VIEW12 = (input, _output, target) => {
   const { activeEvent, eventToInsightsMap } = input;
   const relatedInsights = activeEvent ? eventToInsightsMap.get(activeEvent) ?? [] : [];
   if (!activeEvent || eventToInsightsMap.size === 0 || relatedInsights.length === 0) {
-    render15(Lit13.nothing, target);
+    render15(Lit12.nothing, target);
     return;
   }
   const insightMessages = relatedInsights.flatMap((insight) => {
@@ -9790,7 +9800,7 @@ __export(Sidebar_exports, {
   AnnotationHoverOut: () => AnnotationHoverOut,
   DEFAULT_SIDEBAR_TAB: () => DEFAULT_SIDEBAR_TAB,
   DEFAULT_SIDEBAR_WIDTH_PX: () => DEFAULT_SIDEBAR_WIDTH_PX,
-  DEFAULT_VIEW: () => DEFAULT_VIEW15,
+  DEFAULT_VIEW: () => DEFAULT_VIEW16,
   HoverAnnotation: () => HoverAnnotation,
   RemoveAnnotation: () => RemoveAnnotation,
   RevealAnnotation: () => RevealAnnotation,
@@ -9806,18 +9816,18 @@ import * as Insights9 from "./insights/insights.js";
 // ../../front_end/panels/timeline/components/SidebarAnnotationsTab.ts
 var SidebarAnnotationsTab_exports = {};
 __export(SidebarAnnotationsTab_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW12,
+  DEFAULT_VIEW: () => DEFAULT_VIEW13,
   SidebarAnnotationsTab: () => SidebarAnnotationsTab
 });
 import "../../../ui/components/settings/settings.js";
 import * as Common5 from "../../../core/common/common.js";
 import * as i18n33 from "../../../core/i18n/i18n.js";
-import * as Platform8 from "../../../core/platform/platform.js";
+import * as Platform9 from "../../../core/platform/platform.js";
 import * as Trace10 from "../../../models/trace/trace.js";
 import * as TraceBounds3 from "../../../services/trace_bounds/trace_bounds.js";
 import * as UI15 from "../../../ui/legacy/legacy.js";
 import * as ThemeSupport3 from "../../../ui/legacy/theme_support/theme_support.js";
-import * as Lit14 from "../../../ui/lit/lit.js";
+import * as Lit13 from "../../../ui/lit/lit.js";
 import * as SettingsUI from "../../../ui/settings/settings.js";
 import * as VisualLogging9 from "../../../ui/visual_logging/visual_logging.js";
 
@@ -9933,7 +9943,7 @@ var sidebarAnnotationsTab_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./sidebarAnnotationsTab.css")} */`;
 
 // ../../front_end/panels/timeline/components/SidebarAnnotationsTab.ts
-var { html: html16, render: render16 } = Lit14;
+var { html: html16, render: render16 } = Lit13;
 var diagramImageUrl = new URL("../../../Images/performance-panel-diagram.svg", import.meta.url).toString();
 var entryLabelImageUrl = new URL("../../../Images/performance-panel-entry-label.svg", import.meta.url).toString();
 var timeRangeImageUrl = new URL("../../../Images/performance-panel-time-range.svg", import.meta.url).toString();
@@ -10009,7 +10019,7 @@ var SidebarAnnotationsTab = class _SidebarAnnotationsTab extends UI15.Widget.Wid
   #annotationEntryToColorMap = /* @__PURE__ */ new Map();
   #annotationsHiddenSetting;
   #view;
-  constructor(element, view = DEFAULT_VIEW12) {
+  constructor(element, view = DEFAULT_VIEW13) {
     super(element instanceof HTMLElement ? element : void 0);
     this.#view = typeof element === "function" ? element : view;
     this.#annotationsHiddenSetting = Common5.Settings.Settings.instance().resolve(SettingsUI.TimelineSettings.annotationsHiddenSettingDescriptor);
@@ -10070,7 +10080,7 @@ var SidebarAnnotationsTab = class _SidebarAnnotationsTab extends UI15.Widget.Wid
         return annotation.bounds.min;
       }
       default: {
-        Platform8.assertNever(annotation, `Invalid annotation type ${annotation}`);
+        Platform9.assertNever(annotation, `Invalid annotation type ${annotation}`);
       }
     }
   }
@@ -10137,7 +10147,7 @@ function detailedAriaDescriptionForAnnotation(annotation) {
       });
     }
     default:
-      Platform8.assertNever(annotation, "Unsupported annotation");
+      Platform9.assertNever(annotation, "Unsupported annotation");
   }
 }
 function findTextColorForContrast(bgColorText) {
@@ -10161,7 +10171,7 @@ function renderAnnotationIdentifier(annotation, annotationEntryToColorMap) {
         color
       };
       return html16`
-            <span class="annotation-identifier" style=${Lit14.Directives.styleMap(styleForAnnotationIdentifier)}>
+            <span class="annotation-identifier" style=${Lit13.Directives.styleMap(styleForAnnotationIdentifier)}>
               ${entryName}
             </span>
       `;
@@ -10186,7 +10196,7 @@ function renderAnnotationIdentifier(annotation, annotationEntryToColorMap) {
       };
       return html16`
         <div class="entries-link">
-          <span class="annotation-identifier" style=${Lit14.Directives.styleMap(styleForFromAnnotationIdentifier)}>
+          <span class="annotation-identifier" style=${Lit13.Directives.styleMap(styleForFromAnnotationIdentifier)}>
             ${entryFromName}
           </span>
           <devtools-icon name="arrow-forward" class="inline-icon large">
@@ -10196,7 +10206,7 @@ function renderAnnotationIdentifier(annotation, annotationEntryToColorMap) {
     `;
     }
     default:
-      Platform8.assertNever(annotation, "Unsupported annotation type");
+      Platform9.assertNever(annotation, "Unsupported annotation type");
   }
 }
 function renderEntryToIdentifier(annotation, annotationEntryToColorMap) {
@@ -10209,11 +10219,11 @@ function renderEntryToIdentifier(annotation, annotationEntryToColorMap) {
       color: toTextColor
     };
     return html16`
-      <span class="annotation-identifier" style=${Lit14.Directives.styleMap(styleForToAnnotationIdentifier)}>
+      <span class="annotation-identifier" style=${Lit13.Directives.styleMap(styleForToAnnotationIdentifier)}>
         ${entryToName}
       </span>`;
   }
-  return Lit14.nothing;
+  return Lit13.nothing;
 }
 function jslogForAnnotation(annotation) {
   switch (annotation.type) {
@@ -10224,7 +10234,7 @@ function jslogForAnnotation(annotation) {
     case "ENTRIES_LINK":
       return "entries-link";
     default:
-      Platform8.assertNever(annotation, "unknown annotation type");
+      Platform9.assertNever(annotation, "unknown annotation type");
   }
 }
 function renderTutorial() {
@@ -10252,7 +10262,7 @@ function renderTutorial() {
       </div>
     </div>`;
 }
-var DEFAULT_VIEW12 = (input, _output, target) => {
+var DEFAULT_VIEW13 = (input, _output, target) => {
   render16(
     html16`
       <style>${sidebarAnnotationsTab_css_default}</style>
@@ -10296,13 +10306,13 @@ var DEFAULT_VIEW12 = (input, _output, target) => {
 // ../../front_end/panels/timeline/components/SidebarInsightsTab.ts
 var SidebarInsightsTab_exports = {};
 __export(SidebarInsightsTab_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW14,
+  DEFAULT_VIEW: () => DEFAULT_VIEW15,
   SidebarInsightsTab: () => SidebarInsightsTab
 });
 import * as Trace12 from "../../../models/trace/trace.js";
 import * as Buttons7 from "../../../ui/components/buttons/buttons.js";
 import * as UI17 from "../../../ui/legacy/legacy.js";
-import * as Lit16 from "../../../ui/lit/lit.js";
+import * as Lit15 from "../../../ui/lit/lit.js";
 import * as Utils from "../utils/utils.js";
 import * as Insights8 from "./insights/insights.js";
 
@@ -10394,7 +10404,7 @@ import * as i18n35 from "../../../core/i18n/i18n.js";
 import * as AIAssistance from "../../../models/ai_assistance/ai_assistance.js";
 import * as Trace11 from "../../../models/trace/trace.js";
 import * as UI16 from "../../../ui/legacy/legacy.js";
-import * as Lit15 from "../../../ui/lit/lit.js";
+import * as Lit14 from "../../../ui/lit/lit.js";
 import * as Insights6 from "./insights/insights.js";
 
 // gen/front_end/panels/timeline/components/sidebarSingleInsightSet.css.js
@@ -10420,7 +10430,7 @@ var sidebarSingleInsightSet_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./sidebarSingleInsightSet.css")} */`;
 
 // ../../front_end/panels/timeline/components/SidebarSingleInsightSet.ts
-var { html: html17 } = Lit15.StaticHtml;
+var { html: html17 } = Lit14.StaticHtml;
 var INSIGHT_NAME_TO_COMPONENT = {
   Cache: Insights6.Cache.Cache,
   CharacterSet: Insights6.CharacterSet.CharacterSet,
@@ -10452,7 +10462,7 @@ var UIStrings18 = {
 var str_18 = i18n35.i18n.registerUIStrings("panels/timeline/components/SidebarSingleInsightSet.ts", UIStrings18);
 var i18nString17 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
 var { widget: widget5 } = UI16.Widget;
-var DEFAULT_VIEW13 = (input, output, target) => {
+var DEFAULT_VIEW14 = (input, output, target) => {
   const {
     shownInsights,
     passedInsights,
@@ -10462,7 +10472,7 @@ var DEFAULT_VIEW13 = (input, output, target) => {
   } = input;
   function renderMetrics() {
     if (!insightSetKey || !parsedTrace) {
-      return Lit15.nothing;
+      return Lit14.nothing;
     }
     return html17`${widget5(CWVMetrics, { data: { insightSetKey, parsedTrace } })}`;
   }
@@ -10478,10 +10488,10 @@ var DEFAULT_VIEW13 = (input, output, target) => {
     })}</summary>
           ${passedInsightsTemplates}
         </details>
-      ` : Lit15.nothing}
+      ` : Lit14.nothing}
     `;
   }
-  Lit15.render(html17`
+  Lit14.render(html17`
     <style>${sidebarSingleInsightSet_css_default}</style>
     <div class="navigation">
       ${renderMetrics()}
@@ -10499,7 +10509,7 @@ var SidebarSingleInsightSet = class _SidebarSingleInsightSet extends UI16.Widget
     activeInsight: null,
     parsedTrace: null
   };
-  constructor(element, view = DEFAULT_VIEW13) {
+  constructor(element, view = DEFAULT_VIEW14) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
@@ -10547,7 +10557,7 @@ var SidebarSingleInsightSet = class _SidebarSingleInsightSet extends UI16.Widget
   }
   #renderInsightComponent(insightSet, insightData, fieldMetrics) {
     if (!this.#data.parsedTrace) {
-      return Lit15.nothing;
+      return Lit14.nothing;
     }
     const { insightName, model } = insightData;
     const activeInsight = this.#data.activeInsight;
@@ -10568,7 +10578,7 @@ var SidebarSingleInsightSet = class _SidebarSingleInsightSet extends UI16.Widget
       fieldMetrics
     };
     const items = [{ componentClass, widgetConfig }];
-    const output = Lit15.Directives.repeat(items, (data) => data.widgetConfig.model, (data) => {
+    const output = Lit14.Directives.repeat(items, (data) => data.widgetConfig.model, (data) => {
       return html17`<devtools-widget class="insight-component-widget" ?highlight-insight=${isActiveInsight && this.#isActiveInsightHighlighted}
         ${widget5(data.componentClass, data.widgetConfig)}
       ></devtools-widget>`;
@@ -10605,9 +10615,9 @@ var SidebarSingleInsightSet = class _SidebarSingleInsightSet extends UI16.Widget
 };
 
 // ../../front_end/panels/timeline/components/SidebarInsightsTab.ts
-var { html: html18 } = Lit16;
+var { html: html18 } = Lit15;
 var { widget: widget6 } = UI17.Widget;
-var DEFAULT_VIEW14 = (input, output, target) => {
+var DEFAULT_VIEW15 = (input, output, target) => {
   const {
     parsedTrace,
     labels,
@@ -10624,7 +10634,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
     return;
   }
   const hasMultipleInsightSets = insights.size > 1;
-  Lit16.render(html18`
+  Lit15.render(html18`
     <style>${sidebarInsightsTab_css_default}</style>
     <div class="insight-sets-wrapper">
       ${[...insights.values()].map((insightSet, index) => {
@@ -10669,7 +10679,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
   `, target);
 };
 function renderZoomButton(insightSetToggled) {
-  const classes = Lit16.Directives.classMap({
+  const classes = Lit15.Directives.classMap({
     "zoom-icon": true,
     active: insightSetToggled
   });
@@ -10683,7 +10693,7 @@ function renderZoomButton(insightSetToggled) {
     ></devtools-button></div>`;
 }
 function renderDropdownIcon(insightSetToggled) {
-  const containerClasses = Lit16.Directives.classMap({
+  const containerClasses = Lit15.Directives.classMap({
     "dropdown-icon": true,
     active: insightSetToggled
   });
@@ -10714,7 +10724,7 @@ var SidebarInsightsTab = class _SidebarInsightsTab extends UI17.Widget.Widget {
    * You can only have one of these open at any time.
    */
   #selectedInsightSet = null;
-  constructor(element, view = DEFAULT_VIEW14) {
+  constructor(element, view = DEFAULT_VIEW15) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
@@ -10853,7 +10863,7 @@ var SidebarTabs = /* @__PURE__ */ ((SidebarTabs2) => {
 var DEFAULT_SIDEBAR_TAB = "insights" /* INSIGHTS */;
 var DEFAULT_SIDEBAR_WIDTH_PX = 240;
 var MIN_SIDEBAR_WIDTH_PX = 170;
-var DEFAULT_VIEW15 = (input, output, target) => {
+var DEFAULT_VIEW16 = (input, output, target) => {
   render19(html19`
     <devtools-tabbed-pane
       @select=${(event) => {
@@ -10928,7 +10938,7 @@ var SidebarWidget = class extends UI18.Widget.VBox {
    * closed).
    */
   #hasOpenedOnce = Common6.Settings.Settings.instance().createSetting("timeline-sidebar-opened-at-least-once", false);
-  constructor(view = DEFAULT_VIEW15) {
+  constructor(view = DEFAULT_VIEW16) {
     super();
     this.#view = view;
     this.setMinimumSize(MIN_SIDEBAR_WIDTH_PX, 0);
@@ -11038,10 +11048,10 @@ __export(TimelineRangeSummaryView_exports, {
   TimelineRangeSummaryView: () => TimelineRangeSummaryView,
   statsForTimeRange: () => statsForTimeRange
 });
-import * as Platform10 from "../../../core/platform/platform.js";
+import * as Platform11 from "../../../core/platform/platform.js";
 import * as Trace13 from "../../../models/trace/trace.js";
 import * as UI20 from "../../../ui/legacy/legacy.js";
-import * as Lit18 from "../../../ui/lit/lit.js";
+import * as Lit17 from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/timelineRangeSummaryView.css.js
 var timelineRangeSummaryView_css_default = `/*
@@ -11096,10 +11106,10 @@ __export(TimelineSummary_exports, {
   CategorySummary: () => CategorySummary
 });
 import * as i18n39 from "../../../core/i18n/i18n.js";
-import * as Platform9 from "../../../core/platform/platform.js";
+import * as Platform10 from "../../../core/platform/platform.js";
 import * as Buttons8 from "../../../ui/components/buttons/buttons.js";
 import * as UI19 from "../../../ui/legacy/legacy.js";
-import * as Lit17 from "../../../ui/lit/lit.js";
+import * as Lit16 from "../../../ui/lit/lit.js";
 import * as VisualLogging10 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/timeline/components/timelineSummary.css.js
@@ -11183,7 +11193,7 @@ var timelineSummary_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./timelineSummary.css")} */`;
 
 // ../../front_end/panels/timeline/components/TimelineSummary.ts
-var { render: render20, html: html20 } = Lit17;
+var { render: render20, html: html20 } = Lit16;
 var UIStrings20 = {
   /**
    * @description Label for total duration in the summary view of the Performance panel.
@@ -11199,7 +11209,7 @@ var UIStrings20 = {
 var str_20 = i18n39.i18n.registerUIStrings("panels/timeline/components/TimelineSummary.ts", UIStrings20);
 var i18nString19 = i18n39.i18n.getLocalizedString.bind(void 0, str_20);
 var CATEGORY_SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
-  const summaryClasses = Lit17.Directives.classMap({
+  const summaryClasses = Lit16.Directives.classMap({
     "timeline-summary": true,
     "is-in-ai-widget": Boolean(input.isInAIWidget)
   });
@@ -11212,7 +11222,7 @@ var CATEGORY_SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
             <div class="category-summary">
                 ${input.categories.map((category) => {
     return html20`
-                        <div class="category-row" jslog=${VisualLogging10.item(category.name || Platform9.StringUtilities.toKebabCase(category.title))}>
+                        <div class="category-row" jslog=${VisualLogging10.item(category.name || Platform10.StringUtilities.toKebabCase(category.title))}>
                         <div class="category-swatch" style="background-color: ${category.color};"></div>
                         <div class="category-name">${category.title}</div>
                         <div class="category-value" jslog=${VisualLogging10.value()}>
@@ -11272,7 +11282,7 @@ var CategorySummary = class extends UI19.Widget.Widget {
 };
 
 // ../../front_end/panels/timeline/components/TimelineRangeSummaryView.ts
-var { render: render21, html: html21 } = Lit18;
+var { render: render21, html: html21 } = Lit17;
 var { widget: widget8 } = UI20.Widget;
 var categoryBreakdownCache = /* @__PURE__ */ new WeakMap();
 var TIMELINE_RANGE_SUMMARY_VIEW_DEFAULT_VIEW = (input, _output, target) => {
@@ -11316,7 +11326,7 @@ var TIMELINE_RANGE_SUMMARY_VIEW_DEFAULT_VIEW = (input, _output, target) => {
     }
   })}
       ></devtools-widget>
-      ${input.thirdPartyTreeTemplate ?? Lit18.nothing}
+      ${input.thirdPartyTreeTemplate ?? Lit17.nothing}
     </div>
   `, target);
 };
@@ -11353,7 +11363,7 @@ function statsForTimeRange(events, startTime, endTime) {
     const cache = categoryBreakdownCache.get(events) ?? {};
     for (const category in cache) {
       const categoryCache = cache[category];
-      const index = Platform10.ArrayUtilities.upperBound(categoryCache.time, time, Platform10.ArrayUtilities.DEFAULT_COMPARATOR);
+      const index = Platform11.ArrayUtilities.upperBound(categoryCache.time, time, Platform11.ArrayUtilities.DEFAULT_COMPARATOR);
       let value2;
       if (index === 0) {
         value2 = 0;

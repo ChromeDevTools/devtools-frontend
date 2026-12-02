@@ -49,7 +49,10 @@ export type View = (input: ViewInput, output: undefined, target: HTMLElement) =>
 export declare const DEFAULT_VIEW: View;
 export declare class CSSPropertyDocsView extends UI.Widget.Widget {
     #private;
-    constructor(cssProperty: CSSProperty, element?: HTMLElement, view?: View);
+    constructor(element?: HTMLElement, view?: View);
+    get cssProperty(): CSSProperty | undefined;
+    set cssProperty(cssProperty: CSSProperty | undefined);
+    wasShown(): void;
     performUpdate(): void;
 }
 export {};

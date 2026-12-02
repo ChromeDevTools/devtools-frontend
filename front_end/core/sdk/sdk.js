@@ -15839,10 +15839,12 @@ var OPAQUE_PREFIXES = [
   "blob:file",
   "blob:null"
 ];
-var IMPORTED_ORIGIN_PREFIXES = /* @__PURE__ */ new Set([
+var IMPORTED_ORIGIN_PREFIX_LIST = [
   "imported-har:",
+  "imported-lighthouse:",
   "imported-trace:"
-]);
+];
+var IMPORTED_ORIGIN_PREFIXES = new Set(IMPORTED_ORIGIN_PREFIX_LIST);
 function isOpaqueUrlString(url) {
   const lower = url.trim().toLowerCase();
   if (OPAQUE_EXACT_MATCHES.has(lower)) {
@@ -15860,7 +15862,7 @@ var SecurityOrigin = class _SecurityOrigin {
    *
    * - If the URL is determined to be opaque (e.g. `data:`, `about:blank`, empty, `null`),
    *   a new unique opaque origin is returned.
-   * - If the URL is an imported artifact scheme (e.g. `imported-har:`, `imported-trace:`),
+   * - If the URL is an imported artifact scheme (e.g. `imported-har:`, `imported-lighthouse:`, `imported-trace:`),
    *   a scheme-and-host origin (`<scheme>//<host>`) is returned.
    * - If the URL is a `file://` URL, a path-scoped origin (`file://<authority><path>`) is returned.
    * - Otherwise, the standard origin (`<scheme>://<host>[:<port>]`) is extracted and returned.
@@ -15890,7 +15892,8 @@ var SecurityOrigin = class _SecurityOrigin {
     return new _SecurityOrigin({ type: "origin", value: origin.toLowerCase() });
   }
   /**
-   * Attempts to parse a URL as an imported artifact scheme (such as `imported-har:` or `imported-trace:`).
+   * Attempts to parse a URL as an imported artifact scheme (such as `imported-har:`, `imported-lighthouse:`, or
+   * `imported-trace:`).
    *
    * Standard web origins do not match imported artifact origins. If the URL starts with an imported
    * prefix, this helper isolates the origin to `<scheme>//<host>`. If the authority or host is missing,
@@ -15925,6 +15928,17 @@ var SecurityOrigin = class _SecurityOrigin {
   static createUniqueOpaque() {
     return new _SecurityOrigin({ type: "opaque", uuid: crypto.randomUUID() });
   }
+  static #createForImportedArtifact(prefix, url) {
+    if (typeof url !== "string" || !url) {
+      return _SecurityOrigin.createUniqueOpaque();
+    }
+    const parsed = Common3.ParsedURL.ParsedURL.fromString(url);
+    if (!parsed?.host) {
+      return _SecurityOrigin.createUniqueOpaque();
+    }
+    const authority = parsed.host + (parsed.port ? `:${parsed.port}` : "");
+    return _SecurityOrigin.create(`${prefix}//${authority}`);
+  }
   /**
    * Creates an isolated security origin for an imported performance trace.
    *
@@ -15936,15 +15950,20 @@ var SecurityOrigin = class _SecurityOrigin {
    * @param mainFrameURL The URL string of the main frame recorded in the trace.
    */
   static createForImportedTrace(mainFrameURL) {
-    if (!mainFrameURL) {
-      return _SecurityOrigin.createUniqueOpaque();
-    }
-    const parsed = Common3.ParsedURL.ParsedURL.fromString(mainFrameURL);
-    if (!parsed?.host) {
-      return _SecurityOrigin.createUniqueOpaque();
-    }
-    const authority = parsed.host + (parsed.port ? `:${parsed.port}` : "");
-    return _SecurityOrigin.create(`imported-trace://${authority}`);
+    return _SecurityOrigin.#createForImportedArtifact("imported-trace:", mainFrameURL);
+  }
+  /**
+   * Creates an isolated security origin for an imported Lighthouse report.
+   *
+   * Imported Lighthouse reports isolate to `imported-lighthouse://${authority}` based on
+   * the recorded report URL. If the URL is missing, invalid, or has no host, this returns
+   * a unique opaque origin so that unhosted reports do not share access with each other
+   * or live web origins.
+   *
+   * @param reportURL The URL string recorded in the imported Lighthouse report.
+   */
+  static createForImportedLighthouse(reportURL) {
+    return _SecurityOrigin.#createForImportedArtifact("imported-lighthouse:", reportURL);
   }
   /**
    * Checks whether this security origin is equivalent to another security origin.
@@ -15979,6 +15998,21 @@ var SecurityOrigin = class _SecurityOrigin {
    */
   isFile() {
     return this.#origin.type === "file";
+  }
+  /**
+   * Returns whether this origin represents an imported artifact origin
+   * (`imported-har:`, `imported-lighthouse:`, or `imported-trace:`).
+   */
+  isImported() {
+    if (this.#origin.type !== "origin") {
+      return false;
+    }
+    for (const prefix of IMPORTED_ORIGIN_PREFIXES) {
+      if (this.#origin.value.startsWith(prefix)) {
+        return true;
+      }
+    }
+    return false;
   }
   /**
    * Returns a stable string identifier for display, logging, or storage keys.

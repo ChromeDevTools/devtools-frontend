@@ -23,9 +23,9 @@ export class StateManager extends Common.ObjectWrapper.ObjectWrapper {
     nonDefaultStates() {
         return this.allStates().filter(state => !state.isDefault);
     }
-    async reveal(kind) {
+    async reveal(kind, item) {
         for (const provider of this.#providers) {
-            await provider.reveal(kind);
+            await provider.reveal(kind, item);
         }
     }
     reset(kind) {

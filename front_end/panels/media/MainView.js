@@ -98,7 +98,12 @@ class PlayerDataCollection {
         this.events.push(event);
     }
     export() {
-        return { properties: this.properties, messages: this.messages, events: this.events, errors: this.errors };
+        return {
+            properties: Object.fromEntries(this.properties),
+            messages: this.messages,
+            events: this.events,
+            errors: this.errors,
+        };
     }
 }
 export class PlayerDataDownloadManager {

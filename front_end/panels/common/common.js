@@ -5783,6 +5783,19 @@ var UIStrings9 = {
   stopCpuThrottling: "Stop CPU throttling",
   /**
    * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
+   * that the network of the inspected page is throttled or offline. The placeholder is the name of
+   * the network throttling preset.
+   * @example {3G} PH1
+   */
+  networkThrottling: "Network ({PH1})",
+  /**
+   * @description Tooltip and accessible name of the button in the network throttling pill in the
+   * status bar at the bottom of DevTools. Clicking the button turns off network throttling and
+   * offline mode on the inspected page.
+   */
+  resetNetworkThrottling: "Reset network throttling",
+  /**
+   * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
    * that the browser user agent string is overridden. The placeholder is the user agent preset name
    * or "Custom".
    * @example {Googlebot} PH1
@@ -5798,6 +5811,18 @@ var UIStrings9 = {
    * at the bottom of DevTools. Clicking the button restores the default browser user agent.
    */
   resetUserAgent: "Reset user agent",
+  /**
+   * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
+   * that local network overrides are active for the current domain. The placeholder is the number
+   * of override files for the current domain.
+   * @example {3} PH1
+   */
+  localOverrides: "Overrides ({PH1})",
+  /**
+   * @description Tooltip and accessible name of the button in the local overrides pill in the status
+   * bar at the bottom of DevTools. Clicking the button disables local network overrides.
+   */
+  disableLocalOverrides: "Disable local overrides",
   /**
    * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
    * that the browser cache is disabled while DevTools is open.
@@ -5841,8 +5866,24 @@ var UIStrings9 = {
 };
 var str_9 = i18n21.i18n.registerUIStrings("panels/common/StateChangesStatusBarPills.ts", UIStrings9);
 var i18nString9 = i18n21.i18n.getLocalizedString.bind(void 0, str_9);
-var { classMap: classMap4, ref: ref3, repeat: repeat4 } = Directives6;
+var { classMap: classMap4, ifDefined: ifDefined3, ref: ref3, repeat: repeat4 } = Directives6;
 var cpuThrottlingRateFormatter = i18n21.NumberFormatter.defineFormatter({ maximumFractionDigits: 1 });
+function openPillMenu(event, pill, onOpen, onClosed) {
+  const button = event.currentTarget;
+  const rect = button.getBoundingClientRect();
+  const menu = new UI11.ContextMenu.ContextMenu(event, {
+    x: rect.left,
+    y: rect.bottom,
+    onSoftMenuClosed: onClosed
+  });
+  for (const item3 of pill.menuItems) {
+    menu.defaultSection().appendItem(item3.title, item3.onSelect, {
+      jslogContext: "devtools-override"
+    });
+  }
+  onOpen?.(pill.id);
+  void menu.show();
+}
 function openShowMoreMenu(event, overflowPills, onOpen, onClosed) {
   const button = event.currentTarget;
   const rect = button.getBoundingClientRect();
@@ -5853,9 +5894,17 @@ function openShowMoreMenu(event, overflowPills, onOpen, onClosed) {
   });
   for (const pill of overflowPills) {
     const subMenu = menu.defaultSection().appendSubMenuItem(pill.title, false, pill.id);
-    subMenu.defaultSection().appendItem(i18nString9(UIStrings9.inspectMenuItem), pill.onReveal, {
-      jslogContext: "inspect"
-    });
+    if (pill.menuItems.length > 0) {
+      for (const item3 of pill.menuItems) {
+        subMenu.defaultSection().appendItem(item3.title, item3.onSelect, {
+          jslogContext: "devtools-override"
+        });
+      }
+    } else {
+      subMenu.defaultSection().appendItem(i18nString9(UIStrings9.inspectMenuItem), pill.onReveal, {
+        jslogContext: "inspect"
+      });
+    }
     subMenu.defaultSection().appendItem(i18nString9(UIStrings9.resetMenuItem), pill.onReset, {
       jslogContext: "reset"
     });
@@ -5866,6 +5915,13 @@ function openShowMoreMenu(event, overflowPills, onOpen, onClosed) {
 var DEFAULT_VIEW10 = (input, output, target) => {
   const overflowPills = input.pills.slice(input.visiblePillCount);
   const focusableElements = [];
+  const handlePillClick = (event, pill) => {
+    if (pill.menuItems.length > 0) {
+      openPillMenu(event, pill, input.onPillMenuOpen, input.onPillMenuClosed);
+    } else {
+      pill.onReveal();
+    }
+  };
   const handlePillReset = (pill, index) => {
     const nextElement = focusableElements[index + 1];
     if (target.hasFocus() && nextElement instanceof HTMLElement) {
@@ -5881,25 +5937,30 @@ var DEFAULT_VIEW10 = (input, output, target) => {
     ${input.pills.length === 0 ? nothing8 : html12`
       <div class="pills" ${ref3((element) => {
     output.pillsColumnGap = element ? () => parseFloat(getComputedStyle(element).columnGap) || 0 : void 0;
-  })}>${repeat4(input.pills, (pill) => pill.id, (pill, index) => html12`
+  })}>${repeat4(input.pills, (pill) => pill.id, (pill, index) => {
+    const hasMenu = pill.menuItems.length > 0;
+    const isExpanded = input.openMenuPillId === pill.id ? "true" : "false";
+    return html12`
         <span
           ${ref3((element) => {
-    if (element instanceof HTMLElement && output.pillWidths) {
-      output.pillWidths[index] = () => element.offsetWidth;
-    }
-  })}
+      if (element instanceof HTMLElement && output.pillWidths) {
+        output.pillWidths[index] = () => element.offsetWidth;
+      }
+    })}
           class=${classMap4({ "devtools-pill": true, pill: true, collapsed: index >= input.visiblePillCount })}
           jslog=${VisualLogging5.item(pill.id)}>
           <button
             class="pill-label"
             type="button"
+            aria-haspopup=${ifDefined3(hasMenu ? "menu" : void 0)}
+            aria-expanded=${ifDefined3(hasMenu ? isExpanded : void 0)}
             jslog=${VisualLogging5.action("reveal").track({ click: true })}
             ${ref3((element) => {
-    if (index < input.visiblePillCount) {
-      focusableElements[index] = element;
-    }
-  })}
-            @click=${pill.onReveal}>${pill.title}</button>
+      if (index < input.visiblePillCount) {
+        focusableElements[index] = element;
+      }
+    })}
+            @click=${(event) => handlePillClick(event, pill)}>${pill.title}</button>
           <devtools-button
             .iconName=${"cross"}
             .variant=${Buttons5.Button.Variant.ICON}
@@ -5908,7 +5969,8 @@ var DEFAULT_VIEW10 = (input, output, target) => {
             .accessibleLabel=${pill.resetTitle}
             .jslogContext=${"reset"}
             @click=${() => handlePillReset(pill, index)}></devtools-button>
-        </span>`)}</div>
+        </span>`;
+  })}</div>
       <devtools-button
         ${ref3((element) => {
     output.moreButtonWidth = element instanceof HTMLElement ? () => element.offsetWidth : void 0;
@@ -5942,10 +6004,14 @@ function pillTitle(state) {
   switch (state.kind) {
     case DevToolsState.State.StateKind.CPU_THROTTLING:
       return i18nString9(UIStrings9.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(state.value)) });
+    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
+      return i18nString9(UIStrings9.networkThrottling, { PH1: String(state.value) });
     case DevToolsState.State.StateKind.USER_AGENT: {
       const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(state.value));
       return i18nString9(UIStrings9.userAgent, { PH1: preset?.title ?? i18nString9(UIStrings9.customUserAgent) });
     }
+    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
+      return i18nString9(UIStrings9.localOverrides, { PH1: state.value.length });
     case DevToolsState.State.StateKind.CACHE_DISABLED:
       return i18nString9(UIStrings9.cacheDisabled);
     case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
@@ -5958,8 +6024,12 @@ function pillResetTitle(state) {
   switch (state.kind) {
     case DevToolsState.State.StateKind.CPU_THROTTLING:
       return i18nString9(UIStrings9.stopCpuThrottling);
+    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
+      return i18nString9(UIStrings9.resetNetworkThrottling);
     case DevToolsState.State.StateKind.USER_AGENT:
       return i18nString9(UIStrings9.resetUserAgent);
+    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
+      return i18nString9(UIStrings9.disableLocalOverrides);
     case DevToolsState.State.StateKind.CACHE_DISABLED:
       return i18nString9(UIStrings9.enableCache);
     case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
@@ -5967,6 +6037,23 @@ function pillResetTitle(state) {
     default:
       Platform5.assertNever(state.kind, "Unknown state");
   }
+}
+function toPill(state, stateManager) {
+  let menuItems = [];
+  if (state.kind === DevToolsState.State.StateKind.LOCAL_OVERRIDES) {
+    menuItems = state.value.map((file) => ({
+      title: file,
+      onSelect: () => void stateManager.reveal(state.kind, file)
+    }));
+  }
+  return {
+    id: state.kind,
+    title: pillTitle(state),
+    resetTitle: pillResetTitle(state),
+    onReveal: () => void stateManager.reveal(state.kind),
+    onReset: () => stateManager.reset(state.kind),
+    menuItems
+  };
 }
 function countFittingPills(pillWidths, maxWidth, gap) {
   let usedWidth = 0;
@@ -5990,6 +6077,7 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
   });
   #visiblePillCount = Infinity;
   #showMoreMenuOpen = false;
+  #openMenuPillId;
   #onShowMoreMenuOpen = () => {
     if (!this.#showMoreMenuOpen) {
       this.#showMoreMenuOpen = true;
@@ -5999,6 +6087,18 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
   #onShowMoreMenuClosed = () => {
     if (this.#showMoreMenuOpen) {
       this.#showMoreMenuOpen = false;
+      this.requestUpdate();
+    }
+  };
+  #onPillMenuOpen = (pillId) => {
+    if (this.#openMenuPillId !== pillId) {
+      this.#openMenuPillId = pillId;
+      this.requestUpdate();
+    }
+  };
+  #onPillMenuClosed = () => {
+    if (this.#openMenuPillId !== void 0) {
+      this.#openMenuPillId = void 0;
       this.requestUpdate();
     }
   };
@@ -6019,13 +6119,7 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
     super.willHide();
   }
   performUpdate() {
-    const pills = this.#stateManager.nonDefaultStates().map((state) => ({
-      id: state.kind,
-      title: pillTitle(state),
-      resetTitle: pillResetTitle(state),
-      onReveal: () => void this.#stateManager.reveal(state.kind),
-      onReset: () => this.#stateManager.reset(state.kind)
-    }));
+    const pills = this.#stateManager.nonDefaultStates().map((state) => toPill(state, this.#stateManager));
     const onResetAll = () => {
       for (const pill of pills) {
         pill.onReset();
@@ -6038,9 +6132,12 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
           pills,
           visiblePillCount,
           showMoreMenuOpen: this.#showMoreMenuOpen,
+          openMenuPillId: this.#openMenuPillId,
           onResetAll,
           onShowMoreMenuOpen: this.#onShowMoreMenuOpen,
-          onShowMoreMenuClosed: this.#onShowMoreMenuClosed
+          onShowMoreMenuClosed: this.#onShowMoreMenuClosed,
+          onPillMenuOpen: this.#onPillMenuOpen,
+          onPillMenuClosed: this.#onPillMenuClosed
         },
         this.#viewOutput,
         this.contentElement

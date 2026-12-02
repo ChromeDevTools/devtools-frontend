@@ -1,7 +1,7 @@
-import { type FormatResult } from '../formatter_actions/formatter_actions.js';
+import { type CSSRule, type FormatResult } from '../formatter_actions/formatter_actions.js';
 import { substituteExpression } from './Substitute.js';
 export interface Chunk {
-    chunk: unknown[];
+    chunk: CSSRule[];
     isLastChunk: boolean;
 }
 export type ChunkCallback = (arg0: Chunk) => void;

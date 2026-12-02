@@ -98,6 +98,9 @@
       "path": "../../../../testing/testing-tsconfig.ref.json"
     },
     {
+      "path": "../../../components/render_coordinator/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../../visual_logging/bundle-tsconfig.ref.json"
     },
     {

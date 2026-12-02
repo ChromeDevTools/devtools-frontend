@@ -200,18 +200,33 @@ export const DEFAULT_VIEW = (input, _output, target) => {
 export class CSSPropertyDocsView extends UI.Widget.Widget {
     #cssProperty;
     #view;
-    constructor(cssProperty, element, view = DEFAULT_VIEW) {
+    constructor(element, view = DEFAULT_VIEW) {
         super(element);
-        this.#cssProperty = cssProperty;
         this.#view = view;
-        this.performUpdate();
+    }
+    get cssProperty() {
+        return this.#cssProperty;
+    }
+    set cssProperty(cssProperty) {
+        if (this.#cssProperty === cssProperty) {
+            return;
+        }
+        this.#cssProperty = cssProperty;
+        this.requestUpdate();
     }
     #dontShowChanged = (showDocumentation) => {
         Common.Settings.Settings.instance()
             .resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor)
             .set(showDocumentation);
     };
+    wasShown() {
+        super.wasShown();
+        this.performUpdate();
+    }
     performUpdate() {
+        if (!this.#cssProperty) {
+            return;
+        }
         this.#view({
             cssProperty: this.#cssProperty,
             onDontShowChanged: this.#dontShowChanged,

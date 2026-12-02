@@ -538,4 +538,9 @@ export class ActionDelegate {
         return false;
     }
 }
+export class OverridesRevealer {
+    async reveal() {
+        await UI.ViewManager.ViewManager.instance().showView('navigator-overrides');
+    }
+}
 //# sourceMappingURL=SourcesNavigator.js.map

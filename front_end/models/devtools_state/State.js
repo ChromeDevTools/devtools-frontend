@@ -5,7 +5,9 @@
 export var StateKind;
 (function (StateKind) {
     StateKind["CPU_THROTTLING"] = "cpu-throttling";
+    StateKind["NETWORK_THROTTLING"] = "network-throttling";
     StateKind["USER_AGENT"] = "user-agent";
+    StateKind["LOCAL_OVERRIDES"] = "local-overrides";
     StateKind["CACHE_DISABLED"] = "cache-disabled";
     StateKind["JAVASCRIPT_DISABLED"] = "java-script-disabled";
 })(StateKind || (StateKind = {}));

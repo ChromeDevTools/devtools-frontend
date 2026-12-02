@@ -16,7 +16,8 @@ export function parseCSS(text, chunkCallback) {
     let rules = [];
     let processedChunkCharacters = 0;
     let state = CSSParserStates.Initial;
-    let rule;
+    let styleRule;
+    let atRule;
     let property;
     const UndefTokenType = new Set();
     let disabledRules = [];
@@ -33,16 +34,17 @@ export function parseCSS(text, chunkCallback) {
         switch (state) {
             case CSSParserStates.Initial:
                 if (tokenType.has('qualifier') || tokenType.has('builtin') || tokenType.has('tag')) {
-                    rule = {
+                    styleRule = {
                         selectorText: tokenValue,
                         lineNumber,
                         columnNumber: column,
                         properties: [],
+                        styleRange: createRange(lineNumber, column),
                     };
                     state = CSSParserStates.Selector;
                 }
                 else if (tokenType.has('def')) {
-                    rule = {
+                    atRule = {
                         atRule: tokenValue,
                         lineNumber,
                         columnNumber: column,
@@ -52,22 +54,22 @@ export function parseCSS(text, chunkCallback) {
                 break;
             case CSSParserStates.Selector:
                 if (tokenValue === '{' && tokenType === UndefTokenType) {
-                    rule.selectorText = cssTrim(rule.selectorText);
-                    rule.styleRange = createRange(lineNumber, newColumn);
+                    styleRule.selectorText = cssTrim(styleRule.selectorText);
+                    styleRule.styleRange = createRange(lineNumber, newColumn);
                     state = CSSParserStates.Style;
                 }
                 else {
-                    rule.selectorText += tokenValue;
+                    styleRule.selectorText += tokenValue;
                 }
                 break;
             case CSSParserStates.AtRule:
                 if ((tokenValue === ';' || tokenValue === '{') && tokenType === UndefTokenType) {
-                    rule.atRule = cssTrim(rule.atRule);
-                    rules.push(rule);
+                    atRule.atRule = cssTrim(atRule.atRule);
+                    rules.push(atRule);
                     state = CSSParserStates.Initial;
                 }
                 else {
-                    rule.atRule += tokenValue;
+                    atRule.atRule += tokenValue;
                 }
                 break;
             case CSSParserStates.Style:
@@ -77,13 +79,14 @@ export function parseCSS(text, chunkCallback) {
                         value: '',
                         range: createRange(lineNumber, column),
                         nameRange: createRange(lineNumber, column),
+                        valueRange: createRange(lineNumber, column),
                     };
                     state = CSSParserStates.PropertyName;
                 }
                 else if (tokenValue === '}' && tokenType === UndefTokenType) {
-                    rule.styleRange.endLine = lineNumber;
-                    rule.styleRange.endColumn = column;
-                    rules.push(rule);
+                    styleRule.styleRange.endLine = lineNumber;
+                    styleRule.styleRange.endColumn = column;
+                    rules.push(styleRule);
                     state = CSSParserStates.Initial;
                 }
                 else if (tokenType.has('comment')) {
@@ -96,7 +99,8 @@ export function parseCSS(text, chunkCallback) {
                     const fakeRule = 'a{\n' + uncommentedText + '}';
                     disabledRules = [];
                     parseCSS(fakeRule, disabledRulesCallback);
-                    if (disabledRules.length === 1 && disabledRules[0].properties.length === 1) {
+                    if (disabledRules.length === 1 && 'properties' in disabledRules[0] &&
+                        disabledRules[0].properties.length === 1) {
                         const disabledProperty = disabledRules[0].properties[0];
                         disabledProperty.disabled = true;
                         disabledProperty.range = createRange(lineNumber, column);
@@ -111,7 +115,7 @@ export function parseCSS(text, chunkCallback) {
                         disabledProperty.valueRange.startColumn += columnOffset;
                         disabledProperty.valueRange.endLine += lineOffset;
                         disabledProperty.valueRange.endColumn += columnOffset;
-                        rule.properties.push(disabledProperty);
+                        styleRule.properties.push(disabledProperty);
                     }
                 }
                 break;
@@ -130,19 +134,15 @@ export function parseCSS(text, chunkCallback) {
             case CSSParserStates.PropertyValue:
                 if ((tokenValue === ';' || tokenValue === '}') && tokenType === UndefTokenType) {
                     property.value = property.value;
-                    // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-                    // @ts-expect-error
                     property.valueRange.endLine = lineNumber;
-                    // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-                    // @ts-expect-error
                     property.valueRange.endColumn = column;
                     property.range.endLine = lineNumber;
                     property.range.endColumn = tokenValue === ';' ? newColumn : column;
-                    rule.properties.push(property);
+                    styleRule.properties.push(property);
                     if (tokenValue === '}') {
-                        rule.styleRange.endLine = lineNumber;
-                        rule.styleRange.endColumn = column;
-                        rules.push(rule);
+                        styleRule.styleRange.endLine = lineNumber;
+                        styleRule.styleRange.endColumn = column;
+                        rules.push(styleRule);
                         state = CSSParserStates.Initial;
                     }
                     else {

@@ -7184,6 +7184,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
   computedStyleExtraFields = null;
   contextForTest;
   #gridNames = void 0;
+  #styleTooltipIdFactory;
   tooltipIdFactory;
   // The changes that renderers made to the text of the value since it was rendered. Only available if the value was
   // parsed.
@@ -7192,7 +7193,17 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
   // in-place mutations of `this.property` don't overwrite the baseline for change tracking.
   #lastCommittedProperty;
   #lazyRender;
-  constructor({ stylesContainer, section: section5, matchedStyles, property, isShorthand, inherited, overloaded, newProperty }) {
+  constructor({
+    stylesContainer,
+    section: section5,
+    matchedStyles,
+    property,
+    isShorthand,
+    inherited,
+    overloaded,
+    newProperty,
+    styleTooltipIdFactory
+  }) {
     const jslogContext = property.name.startsWith("--") ? "custom-property" : property.name;
     super("", isShorthand, jslogContext);
     this.style = property.ownerStyle;
@@ -7203,7 +7214,8 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     this.selectable = false;
     this.#stylesContainer = stylesContainer;
     this.#parentSection = section5;
-    this.tooltipIdFactory = section5.sectionTooltipIdFactory.subfactory("swatch-tooltip", this.name);
+    this.#styleTooltipIdFactory = styleTooltipIdFactory ?? section5.sectionTooltipIdFactory;
+    this.tooltipIdFactory = this.#styleTooltipIdFactory.subfactory("swatch-tooltip", this.name);
     this.isShorthand = isShorthand;
     this.newProperty = newProperty;
     this.#lastCommittedProperty = {
@@ -7463,6 +7475,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     if (this.childCount()) {
       return;
     }
+    const longhandTooltipIdFactory = this.#styleTooltipIdFactory.subfactory("longhand", this.style.allProperties().indexOf(this.property));
     for (const property of longhandProperties) {
       const name = property.name;
       let inherited = false;
@@ -7481,7 +7494,8 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
         isShorthand: false,
         inherited,
         overloaded,
-        newProperty: false
+        newProperty: false,
+        styleTooltipIdFactory: longhandTooltipIdFactory
       });
       item2.setComputedStyles(this.computedStyles);
       item2.setParentsComputedStyles(this.parentsComputedStyles);
@@ -7586,13 +7600,6 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       this.getComputedStyles() ?? /* @__PURE__ */ new Map(),
       this.getComputedStyleExtraFields()
     ) : [];
-    const existingDocWidget = this.listItemElement.querySelector('devtools-tooltip[jslogcontext="elements.css-property-doc"]')?.firstElementChild;
-    if (existingDocWidget) {
-      UI7.Widget.Widget.get(existingDocWidget)?.detach(
-        /* overrideHideOnDetach= */
-        true
-      );
-    }
     this.listItemElement.removeChildren();
     const existingValueWidget = this.valueElement?.firstElementChild;
     if (existingValueWidget) {
@@ -7615,63 +7622,45 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     );
     this.listItemElement.appendChild(this.nameElement);
     if (this.property.name.startsWith("--") && !(this.property.ownerStyle.parentRule instanceof SDK4.CSSRule.CSSFunctionRule)) {
-      const contents = new ElementsComponents2.CSSVariableValueView.CSSVariableValueView();
-      contents.variableName = this.property.name;
-      contents.value = this.#matchedStyles.computeCSSVariable(this.style, this.property.name)?.value;
-      contents.details = this.#stylesContainer.getRegisteredPropertyDetails(this.matchedStyles(), this.property.name);
       const tooltipId = getTooltipId(this.tooltipIdFactory, "custom-property-decl", this.property, this.getLonghand()?.name);
       this.nameElement.setAttribute("aria-details", tooltipId);
-      const tooltip = new Tooltips.Tooltip.Tooltip(
-        { anchor: this.nameElement, variant: "rich", id: tooltipId, jslogContext: "elements.css-var" }
-      );
-      contents.show(
-        tooltip,
-        void 0,
-        /* suppressOrphanWidgetError= */
-        true
-      );
-      tooltip.onbeforetoggle = (e) => {
-        if (e.newState === "open") {
-          contents.value = this.#matchedStyles.computeCSSVariable(this.style, this.property.name)?.value;
+      const fragment = document.createDocumentFragment();
+      render4(html7`<devtools-tooltip
+          id=${tooltipId}
+          variant="rich"
+          jslogContext="elements.css-var">${ifExpanded(() => html7`${widget2(
+        ElementsComponents2.CSSVariableValueView.CSSVariableValueView,
+        {
+          variableName: this.property.name,
+          value: this.#matchedStyles.computeCSSVariable(this.style, this.property.name)?.value,
+          details: this.#stylesContainer.getRegisteredPropertyDetails(this.matchedStyles(), this.property.name)
         }
-      };
-      this.listItemElement.appendChild(tooltip);
-    } else if (!this.property.name.startsWith("--") && Common.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
+      )}`)}</devtools-tooltip>`, fragment);
+      this.listItemElement.append(fragment);
+    } else if (this.property.name && !this.property.name.startsWith("--") && Common.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
       const tooltipId = getTooltipId(this.tooltipIdFactory, "property-doc", this.property, this.getLonghand()?.name);
       this.nameElement.setAttribute("aria-details", tooltipId);
-      const tooltip = new Tooltips.Tooltip.Tooltip({
-        anchor: this.nameElement,
-        variant: "rich",
-        padding: "large",
-        id: tooltipId,
-        jslogContext: "elements.css-property-doc"
-      });
-      tooltip.onbeforetoggle = (event) => {
-        if (event.newState !== "open") {
-          return;
-        }
+      const getCssProperty = () => {
         if (!Common.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
-          event.consume(true);
-          return;
+          return void 0;
         }
-        const cssProperty = this.#stylesContainer.webCustomData?.findCssProperty(this.name);
-        if (!cssProperty) {
-          event.consume(true);
-          return;
-        }
-        if (tooltip.firstElementChild) {
-          return;
-        }
-        const docsView = new ElementsComponents2.CSSPropertyDocsView.CSSPropertyDocsView(cssProperty);
-        docsView.markAsExternallyManaged();
-        docsView.show(
-          tooltip,
-          void 0,
-          /* suppressOrphanWidgetError= */
-          true
-        );
+        return this.#stylesContainer.webCustomData?.findCssProperty(this.name);
       };
-      this.listItemElement.appendChild(tooltip);
+      const fragment = document.createDocumentFragment();
+      render4(html7`<devtools-tooltip
+          id=${tooltipId}
+          variant="rich"
+          padding="large"
+          jslogContext="elements.css-property-doc"
+          @beforetoggle=${(event) => {
+        if (event.newState === "open" && !getCssProperty()) {
+          event.consume(true);
+        }
+      }}>${ifExpanded(() => {
+        const cssProperty = getCssProperty();
+        return cssProperty ? html7`${widget2(ElementsComponents2.CSSPropertyDocsView.CSSPropertyDocsView, { cssProperty })}` : nothing2;
+      })}</devtools-tooltip>`, fragment);
+      this.listItemElement.append(fragment);
     }
     if (this.valueElement) {
       const rootMatch = matchedResult?.getMatch(matchedResult.ast.tree);
@@ -9017,6 +9006,8 @@ var StylePropertiesSection = class _StylePropertiesSection {
   #customHeaderText;
   #specificityTooltips;
   sectionTooltipIdFactory = new Tooltips2.Tooltip.IdFactory();
+  #nextStyleTooltipIdIdx = 0;
+  #nextBlankPropertyTooltipIdIdx = 0;
   ghostStyleTreeElements = [];
   #activeAiSuggestion;
   #isInactive = false;
@@ -10044,10 +10035,12 @@ var StylePropertiesSection = class _StylePropertiesSection {
   onpopulate() {
     this.stylesContainer.setActiveProperty(null);
     this.nextEditorTriggerButtonIdx = 1;
+    this.#nextStyleTooltipIdIdx = 0;
     this.propertiesTreeOutline.removeChildren();
     this.customPopulateCallback();
   }
   populateStyle(style, parent) {
+    const styleTooltipIdFactory = this.sectionTooltipIdFactory.subfactory("style", this.#nextStyleTooltipIdIdx++);
     let count = 0;
     const properties = style.leadingProperties();
     const maxProperties = DEFAULT_MAX_PROPERTIES + properties.length - this.originalPropertiesCount;
@@ -10070,7 +10063,8 @@ var StylePropertiesSection = class _StylePropertiesSection {
         isShorthand,
         inherited,
         overloaded,
-        newProperty: false
+        newProperty: false,
+        styleTooltipIdFactory
       });
       item2.setComputedStyles(this.computedStyles);
       item2.setParentsComputedStyles(this.parentsComputedStyles);
@@ -10259,7 +10253,8 @@ var StylePropertiesSection = class _StylePropertiesSection {
       isShorthand: false,
       inherited: false,
       overloaded: false,
-      newProperty: true
+      newProperty: true,
+      styleTooltipIdFactory: this.sectionTooltipIdFactory.subfactory("blank", this.#nextBlankPropertyTooltipIdIdx++)
     });
     this.propertiesTreeOutline.insertChild(item2, property.index);
     return item2;

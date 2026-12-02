@@ -6,14 +6,14 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import { html, nothing, render } from '../../ui/lit/lit.js';
+import { Directives, html, nothing, render } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { Category, IsLong } from './TimelineFilters.js';
 import { selectionIsEvent } from './TimelineSelection.js';
 import { TimelineTreeView } from './TimelineTreeView.js';
 import { TimelineUIUtils } from './TimelineUIUtils.js';
-function renderNodeDetails(input, _output, target) {
-    render(html `${input}`, target);
+function renderNodeDetails(details) {
+    return html `${Directives.until(details, nothing)}`;
 }
 function renderFilterToolbar(input, _output, target) {
     // clang-format off
@@ -137,21 +137,16 @@ export class EventsTimelineTreeView extends TimelineTreeView {
         super.populateToolbar(toolbar);
         this.filtersControl.populateToolbar(toolbar);
     }
-    showDetailsForNode(node) {
+    detailsForNode(node) {
         const parsedTrace = this.parsedTrace;
         if (!parsedTrace) {
-            return false;
+            return null;
         }
         const traceEvent = node.event;
         if (!traceEvent) {
-            return false;
+            return null;
         }
-        void TimelineUIUtils.buildTraceEventDetails(parsedTrace, traceEvent, this.linkifier, false, null).then(fragment => {
-            if (this.lastSelectedNode() === node) {
-                renderNodeDetails(fragment, undefined, this.detailsView.element);
-            }
-        });
-        return true;
+        return renderNodeDetails(TimelineUIUtils.buildTraceEventDetails(parsedTrace, traceEvent, this.linkifier, false, null));
     }
     onHover(node) {
         this.delegate.highlightEvent(node?.event ?? null);

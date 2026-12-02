@@ -20,7 +20,9 @@ __export(State_exports, {
 });
 var StateKind = /* @__PURE__ */ ((StateKind2) => {
   StateKind2["CPU_THROTTLING"] = "cpu-throttling";
+  StateKind2["NETWORK_THROTTLING"] = "network-throttling";
   StateKind2["USER_AGENT"] = "user-agent";
+  StateKind2["LOCAL_OVERRIDES"] = "local-overrides";
   StateKind2["CACHE_DISABLED"] = "cache-disabled";
   StateKind2["JAVASCRIPT_DISABLED"] = "java-script-disabled";
   return StateKind2;
@@ -76,58 +78,212 @@ var CPUThrottlingStateProvider = class extends Common.ObjectWrapper.ObjectWrappe
   }
 };
 
+// ../../front_end/models/devtools_state/providers/LocalOverridesStateProvider.ts
+var LocalOverridesStateProvider_exports = {};
+__export(LocalOverridesStateProvider_exports, {
+  LocalOverridesStateProvider: () => LocalOverridesStateProvider
+});
+import * as Common2 from "../../core/common/common.js";
+import * as SDK2 from "../../core/sdk/sdk.js";
+import * as Persistence from "../persistence/persistence.js";
+import * as Workspace from "../workspace/workspace.js";
+var LocalOverridesStateProvider = class extends Common2.ObjectWrapper.ObjectWrapper {
+  #networkPersistenceManager;
+  #targetManager;
+  #overridesEnabledSetting;
+  #eventListeners;
+  constructor(networkPersistenceManager, workspace, targetManager, settings) {
+    super();
+    this.#networkPersistenceManager = networkPersistenceManager;
+    this.#targetManager = targetManager;
+    this.#overridesEnabledSetting = settings.resolve(Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor);
+    this.#targetManager.observeTargets(this);
+    this.#eventListeners = [
+      this.#networkPersistenceManager.addEventListener(
+        Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED,
+        this.#dispatchChanged,
+        this
+      ),
+      this.#networkPersistenceManager.addEventListener(
+        Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED,
+        this.#dispatchChanged,
+        this
+      ),
+      this.#targetManager.addEventListener(
+        SDK2.TargetManager.Events.INSPECTED_URL_CHANGED,
+        (event) => {
+          if (event.data === this.#targetManager.primaryPageTarget()) {
+            this.#dispatchChanged();
+          }
+        }
+      ),
+      workspace.addEventListener(
+        Workspace.Workspace.Events.UISourceCodeAdded,
+        (event) => this.#onProjectFileChanged(event.data)
+      ),
+      workspace.addEventListener(
+        Workspace.Workspace.Events.UISourceCodeRemoved,
+        (event) => this.#onProjectFileChanged(event.data)
+      ),
+      workspace.addEventListener(
+        Workspace.Workspace.Events.UISourceCodeRenamed,
+        (event) => this.#onProjectFileChanged(event.data.uiSourceCode)
+      )
+    ];
+  }
+  targetAdded(target) {
+    if (target === this.#targetManager.primaryPageTarget()) {
+      this.#dispatchChanged();
+    }
+  }
+  targetRemoved() {
+    this.#dispatchChanged();
+  }
+  #onProjectFileChanged(uiSourceCode) {
+    if (uiSourceCode.project() === this.#networkPersistenceManager.project()) {
+      this.#dispatchChanged();
+    }
+  }
+  #dispatchChanged() {
+    this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, this.#toState());
+  }
+  allStates() {
+    return [this.#toState()];
+  }
+  async reveal(kind, item) {
+    if (kind !== "local-overrides" /* LOCAL_OVERRIDES */) {
+      return;
+    }
+    if (item === void 0) {
+      return await Common2.Revealer.reveal(this.#networkPersistenceManager);
+    }
+    for (const uiSourceCode of this.#networkPersistenceManager.project()?.uiSourceCodes() ?? []) {
+      if (uiSourceCode.fullDisplayName() === item) {
+        return await Common2.Revealer.reveal(uiSourceCode);
+      }
+    }
+  }
+  reset(kind) {
+    if (kind === "local-overrides" /* LOCAL_OVERRIDES */ && this.#overridesEnabledSetting.get()) {
+      this.#overridesEnabledSetting.set(false);
+    }
+  }
+  #toState() {
+    const result = {
+      kind: "local-overrides" /* LOCAL_OVERRIDES */,
+      value: [],
+      isDefault: true
+    };
+    if (!this.#networkPersistenceManager.active()) {
+      return result;
+    }
+    const inspectedURL = this.#targetManager.primaryPageTarget()?.inspectedURL();
+    if (!inspectedURL || Persistence.NetworkPersistenceManager.NetworkPersistenceManager.isForbiddenNetworkUrl(inspectedURL)) {
+      return result;
+    }
+    const currentDomain = Common2.ParsedURL.ParsedURL.fromString(inspectedURL)?.domain();
+    if (!currentDomain) {
+      return result;
+    }
+    for (const uiSourceCode of this.#networkPersistenceManager.project()?.uiSourceCodes() ?? []) {
+      const sameDomain = this.#networkPersistenceManager.hostForOverrideFile(uiSourceCode) === currentDomain;
+      const relativePath = Persistence.FileSystemWorkspaceBinding.FileSystemWorkspaceBinding.relativePath(uiSourceCode);
+      const globalHeaders = relativePath.length === 1 && relativePath[0] === Persistence.NetworkPersistenceManager.HEADERS_FILENAME;
+      if (sameDomain || globalHeaders) {
+        result.value.push(uiSourceCode.fullDisplayName());
+      }
+    }
+    return { ...result, isDefault: result.value.length === 0 };
+  }
+  dispose() {
+    this.#targetManager.unobserveTargets(this);
+    Common2.EventTarget.removeEventListeners(this.#eventListeners);
+  }
+};
+
 // ../../front_end/models/devtools_state/providers/NetworkStateProvider.ts
 var NetworkStateProvider_exports = {};
 __export(NetworkStateProvider_exports, {
   NetworkStateProvider: () => NetworkStateProvider
 });
-import * as Common2 from "../../core/common/common.js";
-import * as SDK2 from "../../core/sdk/sdk.js";
-var NetworkStateProvider = class extends Common2.ObjectWrapper.ObjectWrapper {
+import * as Common3 from "../../core/common/common.js";
+import * as SDK3 from "../../core/sdk/sdk.js";
+function networkThrottlingState(networkManager) {
+  const isDefault = !networkManager.isThrottling();
+  const { title } = networkManager.networkConditions();
+  return {
+    kind: "network-throttling" /* NETWORK_THROTTLING */,
+    value: isDefault ? "" : typeof title === "function" ? title() : title,
+    isDefault
+  };
+}
+function resetNetworkThrottling(networkManager) {
+  if (networkManager.networkConditions() !== SDK3.NetworkManager.NoThrottlingConditions) {
+    networkManager.setNetworkConditions(SDK3.NetworkManager.NoThrottlingConditions);
+  }
+}
+function userAgentState(networkManager) {
+  const userAgent = networkManager.customUserAgent();
+  return {
+    kind: "user-agent" /* USER_AGENT */,
+    value: userAgent,
+    isDefault: userAgent === ""
+  };
+}
+function resetUserAgent(networkManager) {
+  if (networkManager.customUserAgentEnabled()) {
+    networkManager.setCustomUserAgentEnabled(false);
+  }
+}
+var NETWORK_STATES = /* @__PURE__ */ new Map([
+  [
+    "network-throttling" /* NETWORK_THROTTLING */,
+    {
+      event: SDK3.NetworkManager.MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
+      state: networkThrottlingState,
+      reveal: () => Common3.Revealer.reveal(new SDK3.NetworkManager.RevealableNetworkThrottling()),
+      reset: resetNetworkThrottling
+    }
+  ],
+  [
+    "user-agent" /* USER_AGENT */,
+    {
+      event: SDK3.NetworkManager.MultitargetNetworkManager.Events.CUSTOM_USER_AGENT_CHANGED,
+      state: userAgentState,
+      reveal: () => Common3.Revealer.reveal(new SDK3.NetworkManager.RevealableCustomUserAgent()),
+      reset: resetUserAgent
+    }
+  ]
+]);
+var NetworkStateProvider = class extends Common3.ObjectWrapper.ObjectWrapper {
   #networkManager;
   #eventListeners;
-  #lastUserAgent;
   constructor(networkManager) {
     super();
     this.#networkManager = networkManager;
-    this.#lastUserAgent = networkManager.customUserAgent();
-    this.#eventListeners = [
-      this.#networkManager.addEventListener(
-        SDK2.NetworkManager.MultitargetNetworkManager.Events.CUSTOM_USER_AGENT_CHANGED,
-        () => {
-          const state = this.#userAgentState();
-          if (state.value === this.#lastUserAgent) {
-            return;
-          }
-          this.#lastUserAgent = state.value;
-          this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, state);
+    this.#eventListeners = [...NETWORK_STATES.values()].map((entry) => {
+      let lastState = entry.state(this.#networkManager);
+      return this.#networkManager.addEventListener(entry.event, () => {
+        const state = entry.state(this.#networkManager);
+        if (state.value === lastState.value && state.isDefault === lastState.isDefault) {
+          return;
         }
-      )
-    ];
+        lastState = state;
+        this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, state);
+      });
+    });
   }
   allStates() {
-    return [this.#userAgentState()];
+    return [...NETWORK_STATES.values()].map((entry) => entry.state(this.#networkManager));
   }
   async reveal(kind) {
-    if (kind === "user-agent" /* USER_AGENT */) {
-      await Common2.Revealer.reveal(new SDK2.NetworkManager.RevealableCustomUserAgent());
-    }
+    await NETWORK_STATES.get(kind)?.reveal();
   }
   reset(kind) {
-    if (kind === "user-agent" /* USER_AGENT */ && this.#networkManager.customUserAgentEnabled()) {
-      this.#networkManager.setCustomUserAgentEnabled(false);
-    }
-  }
-  #userAgentState() {
-    const userAgent = this.#networkManager.customUserAgent();
-    return {
-      kind: "user-agent" /* USER_AGENT */,
-      value: userAgent,
-      isDefault: userAgent === ""
-    };
+    NETWORK_STATES.get(kind)?.reset(this.#networkManager);
   }
   dispose() {
-    Common2.EventTarget.removeEventListeners(this.#eventListeners);
+    Common3.EventTarget.removeEventListeners(this.#eventListeners);
   }
 };
 
@@ -136,14 +292,14 @@ var SettingsStateProvider_exports = {};
 __export(SettingsStateProvider_exports, {
   SettingsStateProvider: () => SettingsStateProvider
 });
-import * as Common3 from "../../core/common/common.js";
-import * as SDK3 from "../../core/sdk/sdk.js";
+import * as Common4 from "../../core/common/common.js";
+import * as SDK4 from "../../core/sdk/sdk.js";
 var TRACKED_SETTINGS = [
-  { kind: "cache-disabled" /* CACHE_DISABLED */, descriptor: SDK3.SDKSettings.cacheDisabledSettingDescriptor },
-  { kind: "java-script-disabled" /* JAVASCRIPT_DISABLED */, descriptor: SDK3.SDKSettings.javaScriptDisabledSettingDescriptor }
+  { kind: "cache-disabled" /* CACHE_DISABLED */, descriptor: SDK4.SDKSettings.cacheDisabledSettingDescriptor },
+  { kind: "java-script-disabled" /* JAVASCRIPT_DISABLED */, descriptor: SDK4.SDKSettings.javaScriptDisabledSettingDescriptor }
 ];
 var TRACKED_SETTINGS_BY_NAME = new Map(TRACKED_SETTINGS.map((entry) => [entry.descriptor.name, entry]));
-var SettingsStateProvider = class extends Common3.ObjectWrapper.ObjectWrapper {
+var SettingsStateProvider = class extends Common4.ObjectWrapper.ObjectWrapper {
   #settings;
   #eventListeners;
   constructor(settings) {
@@ -165,7 +321,7 @@ var SettingsStateProvider = class extends Common3.ObjectWrapper.ObjectWrapper {
   async reveal(kind) {
     for (const entry of TRACKED_SETTINGS) {
       if (entry.kind === kind) {
-        await Common3.Revealer.reveal(this.#settings.resolve(entry.descriptor));
+        await Common4.Revealer.reveal(this.#settings.resolve(entry.descriptor));
       }
     }
   }
@@ -190,7 +346,7 @@ var SettingsStateProvider = class extends Common3.ObjectWrapper.ObjectWrapper {
     };
   }
   dispose() {
-    Common3.EventTarget.removeEventListeners(this.#eventListeners);
+    Common4.EventTarget.removeEventListeners(this.#eventListeners);
   }
 };
 
@@ -199,8 +355,8 @@ var StateManager_exports = {};
 __export(StateManager_exports, {
   StateManager: () => StateManager
 });
-import * as Common4 from "../../core/common/common.js";
-var StateManager = class extends Common4.ObjectWrapper.ObjectWrapper {
+import * as Common5 from "../../core/common/common.js";
+var StateManager = class extends Common5.ObjectWrapper.ObjectWrapper {
   #providers;
   #eventListeners;
   constructor(providers) {
@@ -222,9 +378,9 @@ var StateManager = class extends Common4.ObjectWrapper.ObjectWrapper {
   nonDefaultStates() {
     return this.allStates().filter((state) => !state.isDefault);
   }
-  async reveal(kind) {
+  async reveal(kind, item) {
     for (const provider of this.#providers) {
-      await provider.reveal(kind);
+      await provider.reveal(kind, item);
     }
   }
   reset(kind) {
@@ -233,7 +389,7 @@ var StateManager = class extends Common4.ObjectWrapper.ObjectWrapper {
     }
   }
   dispose() {
-    Common4.EventTarget.removeEventListeners(this.#eventListeners);
+    Common5.EventTarget.removeEventListeners(this.#eventListeners);
     for (const provider of this.#providers) {
       provider.dispose();
     }
@@ -241,6 +397,7 @@ var StateManager = class extends Common4.ObjectWrapper.ObjectWrapper {
 };
 export {
   CPUThrottlingStateProvider_exports as CPUThrottlingStateProvider,
+  LocalOverridesStateProvider_exports as LocalOverridesStateProvider,
   NetworkStateProvider_exports as NetworkStateProvider,
   SettingsStateProvider_exports as SettingsStateProvider,
   State_exports as State,

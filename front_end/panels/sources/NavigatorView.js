@@ -279,15 +279,10 @@ function nodeAriaLabel(node) {
     }
     return `${node.mergedTitle()}, ${node.type}`;
 }
-function renderLeadingIcon(node) {
+function renderLeadingIcon(node, input) {
     if (node instanceof NavigatorUISourceCodeTreeNode) {
         const icon = PanelUtils.getIconForSourceFile(node.uiSourceCode());
-        const binding = Persistence.Persistence.PersistenceImpl.instance().binding(node.uiSourceCode());
-        const networkPersistenceManager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
-        const isHeaderOverride = networkPersistenceManager.isActiveHeaderOverrides(node.uiSourceCode());
-        const hasDotBadge = Boolean(binding || isHeaderOverride);
-        const isDotPurple = Boolean(binding ? networkPersistenceManager.project() === binding.fileSystem.project() : isHeaderOverride);
-        const badge = hasDotBadge ? (isDotPurple ? 'purple' : 'green') : 'none';
+        const badge = input.getBadge(node.uiSourceCode());
         return html `<span class="leading-icons icons-container" data-badge=${badge}>${icon}</span>`;
     }
     const icon = renderFolderLeadingIcon(node.type);
@@ -446,7 +441,7 @@ function renderNode(node, input) {
         @mousemove=${on(() => input.onHover(node, true))}
         @mouseleave=${on(() => input.onHover(node, false))}
     >
-      ${renderLeadingIcon(node)}
+      ${renderLeadingIcon(node, input)}
       ${renderTitle(node, input)}
       ${renderTrailingIcons(node, input)}
       ${isExpandable ? html `
@@ -777,12 +772,21 @@ export class NavigatorView extends NavigatorViewBase {
         const searchSources = new SearchSources(path && `file:${path}`);
         contextMenu.viewSection().appendItem(searchLabel, () => Common.Revealer.reveal(searchSources), { jslogContext: path ? 'search-in-folder' : 'search-in-all-files' });
     }
+    #getBadge(uiSourceCode) {
+        const binding = this.#persistence.binding(uiSourceCode);
+        const isHeaderOverride = this.#networkPersistenceManager.isActiveHeaderOverrides(uiSourceCode);
+        const hasDotBadge = Boolean(binding || isHeaderOverride);
+        const isDotPurple = Boolean(binding ? this.#networkPersistenceManager.project() === binding.fileSystem.project() :
+            isHeaderOverride);
+        return hasDotBadge ? (isDotPurple ? 'purple' : 'green') : 'none';
+    }
     performUpdate() {
         const nodes = this.rootNode.effectiveChildren();
         this.#view({
             nodes,
             expandedNodes: this.#expandedNodes,
             selectedNode: this.#selectedNode,
+            getBadge: this.#getBadge.bind(this),
             onExpand: this.#onExpand.bind(this),
             onSelect: this.#onSelect.bind(this),
             onDoubleClick: this.#onDoubleClick.bind(this),

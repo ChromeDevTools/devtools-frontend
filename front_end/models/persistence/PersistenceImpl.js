@@ -24,15 +24,18 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper {
         this.#breakpointManager.addUpdateBindingsCallback(this.#setupBindings.bind(this));
         this.#mapping = new Automapping(this.#workspace, this.onStatusAdded.bind(this), this.onStatusRemoved.bind(this));
     }
-    static instance(opts = { forceNew: null, workspace: null, breakpointManager: null }) {
-        const { forceNew, workspace, breakpointManager } = opts;
-        if (!Root.DevToolsContext.globalInstance().has(PersistenceImpl) || forceNew) {
-            if (!workspace || !breakpointManager) {
-                throw new Error('Missing arguments for workspace');
-            }
-            Root.DevToolsContext.globalInstance().set(PersistenceImpl, new PersistenceImpl(workspace, breakpointManager));
+    static instance() {
+        if (!Root.DevToolsContext.globalInstance().has(PersistenceImpl)) {
+            Root.DevToolsContext.globalInstance().set(PersistenceImpl, new PersistenceImpl(
+            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+            Workspace.Workspace.WorkspaceImpl.instance(), 
+            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+            BreakpointManager.BreakpointManager.BreakpointManager.instance()));
         }
         return Root.DevToolsContext.globalInstance().get(PersistenceImpl);
+    }
+    static removeInstance() {
+        Root.DevToolsContext.globalInstance().delete(PersistenceImpl);
     }
     addNetworkInterceptor(interceptor) {
         this.#mapping.addNetworkInterceptor(interceptor);

@@ -51,6 +51,7 @@
     "../../../../../../front_end/panels/lighthouse/LighthousePanel.test.ts",
     "../../../../../../front_end/panels/lighthouse/LighthouseProtocolService.test.ts",
     "../../../../../../front_end/panels/lighthouse/LighthouseReportRenderer.test.ts",
+    "../../../../../../front_end/panels/lighthouse/LighthouseReportSelector.test.ts",
     "../../../../../../front_end/panels/lighthouse/LighthouseStartView.test.ts",
     "../../../../../../front_end/panels/lighthouse/LighthouseStatusView.test.ts",
     "../../../../../../front_end/panels/lighthouse/LighthouseTimespanView.test.ts",
@@ -90,6 +91,9 @@
     },
     {
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/lit/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../ui/settings/bundle-tsconfig.ref.json"

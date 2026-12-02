@@ -5,11 +5,8 @@ import * as Workspace from '../workspace/workspace.js';
 export declare class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
     constructor(workspace: Workspace.Workspace.WorkspaceImpl, breakpointManager: BreakpointManager.BreakpointManager.BreakpointManager);
-    static instance(opts?: {
-        forceNew: boolean | null;
-        workspace: Workspace.Workspace.WorkspaceImpl | null;
-        breakpointManager: BreakpointManager.BreakpointManager.BreakpointManager | null;
-    }): PersistenceImpl;
+    static instance(): PersistenceImpl;
+    static removeInstance(): void;
     addNetworkInterceptor(interceptor: (arg0: Workspace.UISourceCode.UISourceCode) => boolean): void;
     refreshAutomapping(): void;
     addBinding(binding: PersistenceBinding): Promise<void>;

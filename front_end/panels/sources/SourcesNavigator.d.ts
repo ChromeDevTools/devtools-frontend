@@ -1,5 +1,7 @@
 import '../../ui/kit/kit.js';
 import '../../ui/legacy/legacy.js';
+import * as Common from '../../core/common/common.js';
+import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { NavigatorView } from './NavigatorView.js';
@@ -97,4 +99,7 @@ export declare class SnippetsNavigatorView extends SourcesNavigatorView {
 }
 export declare class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
     handleAction(_context: UI.Context.Context, actionId: string): boolean;
+}
+export declare class OverridesRevealer implements Common.Revealer.Revealer<Persistence.NetworkPersistenceManager.NetworkPersistenceManager> {
+    reveal(): Promise<void>;
 }

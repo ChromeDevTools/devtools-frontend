@@ -7879,7 +7879,6 @@ import "../../ui/legacy/legacy.js";
 import * as i18n15 from "../../core/i18n/i18n.js";
 import * as SDK9 from "../../core/sdk/sdk.js";
 import * as Buttons4 from "../../ui/components/buttons/buttons.js";
-import * as DataGrid from "../../ui/legacy/components/data_grid/data_grid.js";
 import * as ObjectUI from "../../ui/legacy/components/object_ui/object_ui.js";
 import * as UI9 from "../../ui/legacy/legacy.js";
 import { Directives as Directives3, html as html6, nothing as nothing4, render as render6 } from "../../ui/lit/lit.js";
@@ -7893,16 +7892,64 @@ var indexedDBViews_css_default = `/*
  * found in the LICENSE file.
  */
 
-.indexed-db-data-view .data-view-toolbar {
-  position: relative;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+@scope to (devtools-widget > *) {
+  :scope.indexed-db-data-view .data-view-toolbar {
+    position: relative;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  :scope.indexed-db-data-view devtools-data-grid {
+    border: 0;
+    flex: auto;
+  }
+
+  .object-store-summary-bar {
+    flex: 0 0 var(--sys-size-11);
+    line-height: var(--sys-size-11);
+    padding-left: var(--sys-size-3);
+    background-color: var(--sys-color-cdt-base-container);
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+
+  .object-store-summary-bar .separator {
+    padding: 0 0.5em;
+  }
+
+  .key-filter-input {
+    flex-grow: 0.5;
+  }
+
+  .stale-data-warning {
+    display: flex;
+    align-items: center;
+    gap: var(--sys-size-3);
+    padding: 0 var(--sys-size-3);
+  }
+
+  .stale-data-warning .warning-icon {
+    width: var(--sys-size-9);
+    height: var(--sys-size-9);
+  }
+
+  .data-grid-container {
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+  }
 }
 
-.indexed-db-data-view devtools-data-grid {
-  border: 0;
-  flex: auto;
-}
+/*# sourceURL=${import.meta.resolve("./indexedDBViews.css")} */`;
+
+// gen/front_end/panels/application/indexedDBViewsGrid.css.js
+var indexedDBViewsGrid_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
 
 :host-context(.indexed-db-data-view) .data-grid .data-container tr:nth-last-child(1) {
   background-color: var(--sys-color-cdt-base-container);
@@ -7931,44 +7978,7 @@ var indexedDBViews_css_default = `/*
   font-size: unset !important; /* stylelint-disable-line declaration-no-important */
 }
 
-.object-store-summary-bar {
-  flex: 0 0 var(--sys-size-11);
-  line-height: var(--sys-size-11);
-  padding-left: var(--sys-size-3);
-  background-color: var(--sys-color-cdt-base-container);
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.object-store-summary-bar .separator {
-  padding: 0 0.5em;
-}
-
-.key-filter-input {
-  flex-grow: 0.5;
-}
-
-.stale-data-warning {
-  display: flex;
-  align-items: center;
-  gap: var(--sys-size-3);
-  padding: 0 var(--sys-size-3);
-}
-
-.stale-data-warning .warning-icon {
-  width: var(--sys-size-9);
-  height: var(--sys-size-9);
-}
-
-.data-grid-container {
-  flex: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-/*# sourceURL=${import.meta.resolve("./indexedDBViews.css")} */`;
+/*# sourceURL=${import.meta.resolve("./indexedDBViewsGrid.css")} */`;
 
 // ../../front_end/panels/application/IndexedDBViews.ts
 var UIStrings8 = {
@@ -8219,7 +8229,7 @@ var populateContextMenu = (e) => {
 var renderDataGrid = (input) => {
   const keyPath = input.isIndex && input.index ? input.index.keyPath : input.objectStore.keyPath;
   return html6`<devtools-data-grid row-height="auto" striped deletable style="flex: auto;" name=${i18nString8(UIStrings8.indexedDb)} .template=${html6`
-    <style>${indexedDBViews_css_default}</style>
+    <style>${indexedDBViewsGrid_css_default}</style>
     <table>
       <tr>
         <th id="number" fixed width="50px">#</th>
@@ -8329,7 +8339,6 @@ var renderSummaryBar = (input) => {
 var IDB_DATA_VIEW_DEFAULT_VIEW = (input, _output, target) => {
   render6(html6`
     <style>${indexedDBViews_css_default}</style>
-    <style>${DataGrid.dataGridStyles}</style>
     ${renderToolbar(input)}
     <div class="data-grid-container">
       ${renderDataGrid(input)}
@@ -10458,6 +10467,50 @@ import * as UI13 from "../../ui/legacy/legacy.js";
 import { html as html10, render as render10 } from "../../ui/lit/lit.js";
 import * as VisualLogging7 from "../../ui/visual_logging/visual_logging.js";
 import * as ApplicationComponents6 from "./components/components.js";
+
+// gen/front_end/panels/application/crashReportContextView.css.js
+var crashReportContextView_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .crash-report-context-view {
+    padding-top: 5px;
+    overflow: auto;
+  }
+
+  .frame-section {
+    margin-top: var(--sys-size-8);
+  }
+
+  .frame-section:first-child {
+    margin-top: 0;
+  }
+
+  .frame-header {
+    display: flex;
+    align-items: center;
+    padding: var(--sys-size-4) var(--sys-size-6);
+    gap: var(--sys-size-6);
+    background-color: var(--sys-color-surface2);
+    border-bottom: 1px solid var(--sys-color-divider);
+  }
+
+  .frame-url {
+    font-weight: var(--ref-typeface-weight-bold);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--default-font-family);
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./crashReportContextView.css")} */`;
+
+// ../../front_end/panels/application/CrashReportContextView.ts
 var UIStrings13 = {
   /**
    * @description Header text in an empty state view when no context entries are detected in the crash report context view of the Application panel.
@@ -10482,45 +10535,7 @@ var DEFAULT_VIEW6 = (input, _output, target) => {
   const { widget: widget13 } = UI13.Widget;
   render10(
     html10`
-    <style>${UI13.inspectorCommonStyles}</style>
-    <style>
-      .crash-report-context-view {
-        padding-top: 5px;
-        overflow: auto;
-      }
-
-      .frame-section {
-        margin-top: var(--sys-size-8);
-      }
-
-      .frame-section:first-child {
-        margin-top: 0;
-      }
-
-      .frame-header {
-        display: flex;
-        align-items: center;
-        padding: var(--sys-size-4) var(--sys-size-6);
-        gap: var(--sys-size-6);
-        background-color: var(--sys-color-surface2);
-        border-bottom: 1px solid var(--sys-color-divider);
-      }
-
-      .frame-url {
-        font-weight: var(--ref-typeface-weight-bold);
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-family: var(--default-font-family);
-      }
-
-
-      .toolbar-container {
-        border-bottom: 1px solid var(--sys-color-divider);
-        background-color: var(--sys-color-cdt-base-container);
-      }
-    </style>
+    <style>${crashReportContextView_css_default}</style>
     <div class="vbox flex-auto" jslog=${VisualLogging7.pane("crash-report-context")}>
       <devtools-toolbar class="crash-report-context-toolbar" role="toolbar" jslog=${VisualLogging7.toolbar()}>
         <devtools-button title=${i18nString13(UIStrings13.refresh)}
@@ -13940,27 +13955,31 @@ var deviceBoundSessionsView_css_default = `/*
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
-.device-bound-session-grid-wrapper {
-  margin: 0 var(--sys-size-9) var(--sys-size-3);
-}
+@scope to (devtools-widget > *) {
+  .device-bound-session-grid-wrapper {
+    margin: 0 var(--sys-size-9) var(--sys-size-3);
+  }
 
-.device-bound-session-grid-wrapper devtools-data-grid {
-  display: block;
-}
+  .device-bound-session-grid-wrapper devtools-data-grid {
+    display: block;
+  }
 
-.device-bound-session-view-wrapper, .device-bound-session-sidebar {
-  overflow-y: auto;
-  scroll-behavior: smooth;
-  padding-bottom: var(--sys-size-9);
-}
+  .device-bound-session-view-wrapper,
+  .device-bound-session-sidebar {
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    padding-bottom: var(--sys-size-9);
+  }
 
-.device-bound-session-no-events-wrapper, .device-bound-session-no-event-details {
-  padding: 0 var(--sys-size-9);
-}
+  .device-bound-session-no-events-wrapper,
+  .device-bound-session-no-event-details {
+    padding: 0 var(--sys-size-9);
+  }
 
-.device-bound-sessions-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  .device-bound-sessions-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./deviceBoundSessionsView.css")} */`;
@@ -14509,7 +14528,6 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
     }
     render17(
       html17`
-      <style>${UI22.inspectorCommonStyles}</style>
       <style>${deviceBoundSessionsView_css_default}</style>
       ${toolbarHtml}
       <devtools-widget ${widget10(UI22.EmptyWidget.EmptyWidget, { header: defaultTitle, text: defaultDescription })} jslog=${VisualLogging14.pane("device-bound-sessions-empty")}></devtools-widget>
@@ -14710,7 +14728,6 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
   `;
   render17(
     html17`
-        <style>${UI22.inspectorCommonStyles}</style>
         <style>${deviceBoundSessionsView_css_default}</style>
         ${toolbarHtml}
         <devtools-split-view sidebar-position="second">
@@ -15164,7 +15181,9 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
                   @deselect=${() => input.onSelect(null)}
                 >
                   <table>
-                    ${input.showAiButton ? html18`<style>${dataGridAiButton_css_default}</style>` : nothing10}
+                    ${input.showAiButton ? html18`
+                      <style>@scope to (devtools-widget > *) { ${dataGridAiButton_css_default} }</style>
+                    ` : nothing10}
                     <tr>
                       <th id="key" sortable ?editable=${input.editable}>
                         ${i18nString24(UIStrings24.key)}

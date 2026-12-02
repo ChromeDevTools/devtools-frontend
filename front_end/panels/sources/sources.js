@@ -5742,6 +5742,7 @@ __export(SourcesNavigator_exports, {
   NetworkNavigatorView: () => NetworkNavigatorView,
   OVERRIDES_NAVIGATOR_DEFAULT_VIEW: () => OVERRIDES_NAVIGATOR_DEFAULT_VIEW,
   OverridesNavigatorView: () => OverridesNavigatorView,
+  OverridesRevealer: () => OverridesRevealer,
   SNIPPETS_NAVIGATOR_DEFAULT_VIEW: () => SNIPPETS_NAVIGATOR_DEFAULT_VIEW,
   SnippetsNavigatorView: () => SnippetsNavigatorView,
   SourcesNavigatorView: () => SourcesNavigatorView
@@ -6566,15 +6567,10 @@ function nodeAriaLabel(node) {
   }
   return `${node.mergedTitle()}, ${node.type}`;
 }
-function renderLeadingIcon(node) {
+function renderLeadingIcon(node, input) {
   if (node instanceof NavigatorUISourceCodeTreeNode) {
     const icon2 = PanelUtils.getIconForSourceFile(node.uiSourceCode());
-    const binding = Persistence3.Persistence.PersistenceImpl.instance().binding(node.uiSourceCode());
-    const networkPersistenceManager = Persistence3.NetworkPersistenceManager.NetworkPersistenceManager.instance();
-    const isHeaderOverride = networkPersistenceManager.isActiveHeaderOverrides(node.uiSourceCode());
-    const hasDotBadge = Boolean(binding || isHeaderOverride);
-    const isDotPurple = Boolean(binding ? networkPersistenceManager.project() === binding.fileSystem.project() : isHeaderOverride);
-    const badge = hasDotBadge ? isDotPurple ? "purple" : "green" : "none";
+    const badge = input.getBadge(node.uiSourceCode());
     return html6`<span class="leading-icons icons-container" data-badge=${badge}>${icon2}</span>`;
   }
   const icon = renderFolderLeadingIcon(node.type);
@@ -6724,7 +6720,7 @@ function renderNode(node, input) {
         @mousemove=${on(() => input.onHover(node, true))}
         @mouseleave=${on(() => input.onHover(node, false))}
     >
-      ${renderLeadingIcon(node)}
+      ${renderLeadingIcon(node, input)}
       ${renderTitle(node, input)}
       ${renderTrailingIcons(node, input)}
       ${isExpandable ? html6`
@@ -7087,6 +7083,13 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
       { jslogContext: path ? "search-in-folder" : "search-in-all-files" }
     );
   }
+  #getBadge(uiSourceCode) {
+    const binding = this.#persistence.binding(uiSourceCode);
+    const isHeaderOverride = this.#networkPersistenceManager.isActiveHeaderOverrides(uiSourceCode);
+    const hasDotBadge = Boolean(binding || isHeaderOverride);
+    const isDotPurple = Boolean(binding ? this.#networkPersistenceManager.project() === binding.fileSystem.project() : isHeaderOverride);
+    return hasDotBadge ? isDotPurple ? "purple" : "green" : "none";
+  }
   performUpdate() {
     const nodes = this.rootNode.effectiveChildren();
     this.#view(
@@ -7094,6 +7097,7 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
         nodes,
         expandedNodes: this.#expandedNodes,
         selectedNode: this.#selectedNode,
+        getBadge: this.#getBadge.bind(this),
         onExpand: this.#onExpand.bind(this),
         onSelect: this.#onSelect.bind(this),
         onDoubleClick: this.#onDoubleClick.bind(this),
@@ -9117,6 +9121,11 @@ var ActionDelegate2 = class {
         return true;
     }
     return false;
+  }
+};
+var OverridesRevealer = class {
+  async reveal() {
+    await UI8.ViewManager.ViewManager.instance().showView("navigator-overrides");
   }
 };
 

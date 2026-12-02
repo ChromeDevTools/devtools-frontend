@@ -6911,6 +6911,9 @@
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Custom"
   },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Disable local overrides"
+  },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Enable cache"
   },
@@ -6923,14 +6926,23 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript disabled"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Overrides ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Show more"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Network ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Reset all"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Reset"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Reset network throttling"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Reset user agent"
@@ -15947,8 +15959,8 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Include script source maps"
   },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "More information:"
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "More information: {PH1}"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Includes the full content of all loaded HTML, CSS, and scripts (except extensions)"

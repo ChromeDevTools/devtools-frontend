@@ -2872,7 +2872,15 @@ var ObjectWrapper = class {
       this.listeners.set(eventType, listenersForEventType);
     }
     listenersForEventType.add({ thisObject, listener });
-    return { eventTarget: this, eventType, thisObject, listener };
+    return {
+      eventTarget: this,
+      eventType,
+      thisObject,
+      listener,
+      [Symbol.dispose]: () => {
+        this.removeEventListener(eventType, listener, thisObject);
+      }
+    };
   }
   once(eventType) {
     return new Promise((resolve) => {

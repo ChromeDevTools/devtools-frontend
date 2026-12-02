@@ -44,6 +44,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../models/badges/badges.js';
+import * as Bindings from '../../models/bindings/bindings.js';
 import * as LiveMetrics from '../../models/live-metrics/live-metrics.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as SourceMapsResolver from '../../models/trace_source_maps_resolver/trace_source_maps_resolver.js';
@@ -547,6 +548,7 @@ export class TimelinePanel extends TimelinePanelBase {
     clearButton;
     loadButton;
     saveButton;
+    #exportTraceOptions;
     homeButton;
     askAiButton;
     statusDialog = null;
@@ -658,7 +660,8 @@ export class TimelinePanel extends TimelinePanelBase {
             await this.flameChart.removeTimestampMarkerOverlay();
         });
         this.statusPaneContainer = this.timelinePane.element.createChild('div', 'status-pane-container fill');
-        this.flameChart = new TimelineFlameChartView(this, commentManager);
+        this.flameChart = new TimelineFlameChartView(undefined, [commentManager]);
+        this.flameChart.delegate = this;
         this.element.addEventListener('toggle-popover', event => this.flameChart.togglePopover(event.detail));
         this.#onMainEntryHovered = this.#onEntryHovered.bind(this, this.flameChart.getMainDataProvider());
         this.flameChart.addEventListener("MainEntryHovered" /* TimelineFlameChartViewEvents.MAIN_ENTRY_HOVERED */, this.#onMainEntryHovered);
@@ -1185,12 +1188,10 @@ export class TimelinePanel extends TimelinePanelBase {
             Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceImported);
             this.selectFileToLoad();
         });
-        const exportTraceOptions = new TimelineComponents.ExportTraceOptions.ExportTraceOptions();
-        exportTraceOptions.data = {
-            onExport: this.saveToFile.bind(this),
-            buttonEnabled: this.state === "Idle" /* State.IDLE */ && this.#hasActiveTrace(),
-        };
-        this.saveButton = new UI.Toolbar.ToolbarItem(exportTraceOptions);
+        this.#exportTraceOptions = new TimelineComponents.ExportTraceOptions.ExportTraceOptions();
+        this.#exportTraceOptions.onExport = this.saveToFile.bind(this);
+        this.#exportTraceOptions.buttonEnabled = this.state === "Idle" /* State.IDLE */ && this.#hasActiveTrace();
+        this.saveButton = new UI.Toolbar.ToolbarItem(this.#exportTraceOptions.element);
         this.panelToolbar.appendSeparator();
         this.panelToolbar.appendToolbarItem(this.loadButton);
         this.panelToolbar.appendToolbarItem(this.saveButton);
@@ -1556,8 +1557,7 @@ export class TimelinePanel extends TimelinePanelBase {
         this.statusDialog = null;
     }
     async handleSaveToFileAction() {
-        const exportTraceOptionsElement = this.saveButton.element;
-        const state = exportTraceOptionsElement.state;
+        const state = this.#exportTraceOptions.state;
         await this.saveToFile({
             includeResourceContent: state.includeResourceContent,
             includeSourceMaps: state.includeSourceMaps,
@@ -1954,11 +1954,7 @@ export class TimelinePanel extends TimelinePanelBase {
         if (this.#viewMode.mode === 'VIEWING_TRACE') {
             this.#addSidebarIconToToolbar();
         }
-        const exportTraceOptionsElement = this.saveButton.element;
-        exportTraceOptionsElement.data = {
-            onExport: this.saveToFile.bind(this),
-            buttonEnabled: this.state === "Idle" /* State.IDLE */ && this.#hasActiveTrace(),
-        };
+        this.#exportTraceOptions.buttonEnabled = this.state === "Idle" /* State.IDLE */ && this.#hasActiveTrace();
         this.#historyManager.setEnabled(this.state === "Idle" /* State.IDLE */);
         this.clearButton.setEnabled(this.state === "Idle" /* State.IDLE */);
         this.dropTarget.setEnabled(this.state === "Idle" /* State.IDLE */);
@@ -2064,9 +2060,7 @@ export class TimelinePanel extends TimelinePanelBase {
         this.#searchableView.showWidget();
         const exclusiveFilter = this.#exclusiveFilterPerTrace.get(traceIndex) ?? null;
         this.#applyActiveFilters(parsedTrace.data.Meta.traceIsGeneric, exclusiveFilter);
-        this.saveButton.element.updateContentVisibility({
-            annotationsExist: Boolean(currentManager && currentManager.getAnnotations().length > 0),
-        });
+        this.#exportTraceOptions.annotationsExist = Boolean(currentManager && currentManager.getAnnotations().length > 0);
         // Add ModificationsManager listeners for annotations change to update the
         // Annotation Overlays.
         currentManager?.addEventListener(AnnotationModifiedEvent.eventName, this.#onAnnotationModifiedEventBound);
@@ -2103,7 +2097,7 @@ export class TimelinePanel extends TimelinePanelBase {
         // Set up SourceMapsResolver to ensure we resolve any function names in
         // profile calls.
         // Pass in the entity mapper.
-        this.#sourceMapsResolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace, this.#entityMapper);
+        this.#sourceMapsResolver = new SourceMapsResolver.SourceMapsResolver(parsedTrace, this.#entityMapper, Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(), this.#targetManager);
         this.#sourceMapsResolver.addEventListener(SourceMapsResolver.SourceMappingsUpdated.eventName, this.#onSourceMapsNodeNamesResolvedBound);
         void this.#sourceMapsResolver.install();
         this.statusDialog?.updateProgressBar(i18nString(UIStrings.processed), 80);
@@ -2188,9 +2182,7 @@ export class TimelinePanel extends TimelinePanelBase {
         const annotations = currentManager?.getAnnotations() ?? [];
         const annotationEntryToColorMap = this.buildColorsAnnotationsMap(annotations);
         this.#sideBar.setAnnotations(annotations, annotationEntryToColorMap);
-        this.saveButton.element.updateContentVisibility({
-            annotationsExist: Boolean(currentManager && currentManager.getAnnotations().length > 0),
-        });
+        this.#exportTraceOptions.annotationsExist = Boolean(currentManager && currentManager.getAnnotations().length > 0);
     }
     /**
      * After the user imports / records a trace, we auto-show the sidebar if:

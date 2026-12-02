@@ -52,21 +52,22 @@ export class BreakpointManager extends Common.ObjectWrapper.ObjectWrapper {
             this.#breakpointByStorageId.set(storageId, breakpoint);
         }
     }
-    static instance(opts = {
-        forceNew: null,
-        targetManager: null,
-        workspace: null,
-        debuggerWorkspaceBinding: null,
-        settings: null,
-    }) {
-        const { forceNew, targetManager, workspace, debuggerWorkspaceBinding, settings, restoreInitialBreakpointCount } = opts;
-        if (!Root.DevToolsContext.globalInstance().has(_a) || forceNew) {
-            if (!targetManager || !workspace || !debuggerWorkspaceBinding || !settings) {
-                throw new Error(`Unable to create settings: targetManager, workspace, debuggerWorkspaceBinding, and settings must be provided: ${new Error().stack}`);
-            }
-            Root.DevToolsContext.globalInstance().set(_a, new _a(targetManager, workspace, debuggerWorkspaceBinding, settings, restoreInitialBreakpointCount));
+    static instance() {
+        if (!Root.DevToolsContext.globalInstance().has(_a)) {
+            Root.DevToolsContext.globalInstance().set(_a, new _a(
+            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+            SDK.TargetManager.TargetManager.instance(), 
+            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+            Workspace.Workspace.WorkspaceImpl.instance(), 
+            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+            Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(), 
+            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+            Common.Settings.Settings.instance()));
         }
         return Root.DevToolsContext.globalInstance().get(_a);
+    }
+    static removeInstance() {
+        Root.DevToolsContext.globalInstance().delete(_a);
     }
     modelAdded(debuggerModel) {
         if (Root.Runtime.experiments.isEnabled(Root.ExperimentNames.ExperimentName.INSTRUMENTATION_BREAKPOINTS)) {

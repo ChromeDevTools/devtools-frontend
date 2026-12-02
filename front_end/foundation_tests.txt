@@ -230,6 +230,7 @@ models/cpu_profile/CPUProfileDataModel.test.js
 models/crux-manager/CrUXManager.test.js
 models/devtools_state/StateManager.test.js
 models/devtools_state/providers/CPUThrottlingStateProvider.test.js
+models/devtools_state/providers/LocalOverridesStateProvider.test.js
 models/devtools_state/providers/NetworkStateProvider.test.js
 models/devtools_state/providers/SettingsStateProvider.test.js
 models/elements/DOMChanges.test.js

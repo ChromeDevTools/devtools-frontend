@@ -19,6 +19,9 @@ export interface ButtonDialogData {
 export declare class ButtonDialog extends HTMLElement {
     #private;
     get open(): boolean;
+    get disabled(): boolean;
+    click(): void;
+    setBoundingElementForTesting(element: HTMLElement): void;
     set data(data: ButtonDialogData);
     set state(state: ButtonDialogState);
 }

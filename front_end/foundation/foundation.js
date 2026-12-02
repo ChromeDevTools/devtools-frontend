@@ -94,7 +94,7 @@ var Universe = class {
     context.set(SDK.CPUThrottlingManager.CPUThrottlingManager, cpuThrottlingManager);
     const domDebuggerManager = new SDK.DOMDebuggerModel.DOMDebuggerManager(targetManager);
     context.set(SDK.DOMDebuggerModel.DOMDebuggerManager, domDebuggerManager);
-    const cruxManager = new CrUXManager.CrUXManager(targetManager, settings);
+    const cruxManager = new CrUXManager.CrUXManager(targetManager, settings, deviceModeModel);
     context.set(CrUXManager.CrUXManager, cruxManager);
     const isolateManager = new SDK.IsolateManager.IsolateManager(targetManager);
     context.set(SDK.IsolateManager.IsolateManager, isolateManager);
@@ -208,6 +208,12 @@ var Universe = class {
     const stateManager = new DevToolsState.StateManager.StateManager([
       new DevToolsState.CPUThrottlingStateProvider.CPUThrottlingStateProvider(cpuThrottlingManager),
       new DevToolsState.NetworkStateProvider.NetworkStateProvider(multitargetNetworkManager),
+      new DevToolsState.LocalOverridesStateProvider.LocalOverridesStateProvider(
+        networkPersistenceManager,
+        workspace,
+        targetManager,
+        settings
+      ),
       new DevToolsState.SettingsStateProvider.SettingsStateProvider(settings)
     ]);
     context.set(DevToolsState.StateManager.StateManager, stateManager);

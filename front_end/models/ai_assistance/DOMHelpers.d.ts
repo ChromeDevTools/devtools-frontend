@@ -29,6 +29,17 @@ export interface StringifiedPageObject {
     elements: unknown[];
 }
 /**
+ * Placeholder emitted instead of serializing `CSSStyleDeclaration` instances
+ * (such as `getComputedStyle()` or `el.style`), whose hundreds of CSS
+ * properties otherwise exceed the observation byte budget.
+ *
+ * Must not contain characters that `JSON.stringify()` escapes (such as `"`,
+ * `\`, or newlines) so substring checks against raw JSON-encoded output
+ * (for example `'{"styles":"CSSStyleDeclaration (...)"}'`) match verbatim.
+ * Keep identical to the inline string literal in `stringifyObjectOnThePage()`.
+ */
+export declare const CSS_STYLE_DECLARATION_PLACEHOLDER: string;
+/**
  * Serializes `this` to JSON inside the inspected page through
  * `RemoteObject#callFunction` with `throwOnSideEffect: true`.
  *
@@ -38,9 +49,9 @@ export interface StringifiedPageObject {
  *
  * When `options` is provided, collects up to `options.maxElements` DOM
  * `Element` handles in `JSON.stringify` traversal order (replacing repeated
- * object references with `"(cycle)"` and skipping numeric `CSSStyleDeclaration`
- * keys) and prefixes each collected element tag with
- * `${options.uidPlaceholderPrefix}${index}__`.
+ * object references with `"(cycle)"` and replacing `CSSStyleDeclaration`
+ * instances with `CSS_STYLE_DECLARATION_PLACEHOLDER`) and prefixes each
+ * collected element tag with `${options.uidPlaceholderPrefix}${index}__`.
  */
 export declare function stringifyObjectOnThePage(this: unknown, options?: StringifyObjectOptions): StringifiedPageObject;
 /**

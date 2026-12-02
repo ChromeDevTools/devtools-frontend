@@ -1,7 +1,7 @@
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import * as Bindings from '../bindings/bindings.js';
+import type * as Bindings from '../bindings/bindings.js';
 import * as Trace from '../trace/trace.js';
 import type * as Workspace from '../workspace/workspace.js';
 interface ResolvedCodeLocationData {
@@ -18,7 +18,7 @@ export declare const resolvedCodeLocationDataNames: Map<string, ResolvedCodeLoca
 export declare class SourceMapsResolver extends EventTarget {
     #private;
     private executionContextNamesByOrigin;
-    constructor(parsedTrace: Trace.TraceModel.ParsedTrace, entityMapper?: Trace.EntityMapper.EntityMapper, debuggerWorkspaceBinding?: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, targetManager?: SDK.TargetManager.TargetManager);
+    constructor(parsedTrace: Trace.TraceModel.ParsedTrace, entityMapper: Trace.EntityMapper.EntityMapper | undefined, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, targetManager: SDK.TargetManager.TargetManager);
     static clearResolvedNodeNames(): void;
     static keyForCodeLocation(callFrame: Protocol.Runtime.CallFrame): string;
     /**

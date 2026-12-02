@@ -8,6 +8,9 @@ export interface PlayerData {
     events: PlayerEvent[];
     errors: Protocol.Media.PlayerError[];
 }
+type ExportedPlayerData = Omit<PlayerData, 'properties'> & {
+    properties: Record<string, string>;
+};
 export interface ViewInput {
     players: Map<string, PlayerData>;
     activePlayerId: string | null;
@@ -38,7 +41,7 @@ export declare class PlayerDataDownloadManager implements TriggerDispatcher {
     onError(playerID: string, error: Protocol.Media.PlayerError): void;
     onMessage(playerID: string, message: Protocol.Media.PlayerMessage): void;
     onEvent(playerID: string, event: PlayerEvent): void;
-    exportPlayerData(playerID: string): PlayerData;
+    exportPlayerData(playerID: string): ExportedPlayerData;
     deletePlayer(playerID: string): void;
 }
 export declare class MainView extends UI.Panel.Panel implements SDK.TargetManager.SDKModelObserver<MediaModel> {
@@ -70,3 +73,4 @@ export declare class MainView extends UI.Panel.Panel implements SDK.TargetManage
     markOtherPlayersForDeletion(playerID: string): void;
     exportPlayerData(playerID: string): void;
 }
+export {};

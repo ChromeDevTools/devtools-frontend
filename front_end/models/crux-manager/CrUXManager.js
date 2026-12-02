@@ -41,11 +41,13 @@ export class CrUXManager extends Common.ObjectWrapper.ObjectWrapper {
     #endpoint = DEFAULT_ENDPOINT;
     #pageResult;
     #targetManager;
+    #deviceModeModel;
     fieldDeviceOption = 'AUTO';
     fieldPageScope = 'url';
-    constructor(targetManager, settings) {
+    constructor(targetManager, settings, deviceModeModel) {
         super();
         this.#targetManager = targetManager;
+        this.#deviceModeModel = deviceModeModel;
         /**
          * In an incognito or guest window - which is called an "OffTheRecord"
          * profile in Chromium -, we do not want to persist the user consent and
@@ -68,9 +70,9 @@ export class CrUXManager extends Common.ObjectWrapper.ObjectWrapper {
     static instance(opts = { forceNew: null }) {
         const { forceNew } = opts;
         if (!Root.DevToolsContext.globalInstance().has(CrUXManager) || forceNew) {
-            Root.DevToolsContext.globalInstance().set(CrUXManager, 
-            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-            new CrUXManager(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance()));
+            /* eslint-disable @devtools/no-instance-of-migrated-singletons */
+            Root.DevToolsContext.globalInstance().set(CrUXManager, new CrUXManager(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance(), EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance()));
+            /* eslint-enable @devtools/no-instance-of-migrated-singletons */
         }
         return Root.DevToolsContext.globalInstance().get(CrUXManager);
     }
@@ -256,11 +258,10 @@ export class CrUXManager extends Common.ObjectWrapper.ObjectWrapper {
         return responseData;
     }
     #getAutoDeviceScope() {
-        const emulationModel = EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance();
-        if (emulationModel === null) {
+        if (this.#deviceModeModel === null) {
             return 'ALL';
         }
-        if (emulationModel.isMobile()) {
+        if (this.#deviceModeModel.isMobile()) {
             if (this.#pageResult?.[`${this.fieldPageScope}-PHONE`]) {
                 return 'PHONE';
             }

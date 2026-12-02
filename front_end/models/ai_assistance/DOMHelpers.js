@@ -13,6 +13,17 @@ export function getErrorStackOnThePage() {
     return { stack: '', message: this.message };
 }
 /**
+ * Placeholder emitted instead of serializing `CSSStyleDeclaration` instances
+ * (such as `getComputedStyle()` or `el.style`), whose hundreds of CSS
+ * properties otherwise exceed the observation byte budget.
+ *
+ * Must not contain characters that `JSON.stringify()` escapes (such as `"`,
+ * `\`, or newlines) so substring checks against raw JSON-encoded output
+ * (for example `'{"styles":"CSSStyleDeclaration (...)"}'`) match verbatim.
+ * Keep identical to the inline string literal in `stringifyObjectOnThePage()`.
+ */
+export const CSS_STYLE_DECLARATION_PLACEHOLDER = 'CSSStyleDeclaration (not serialized; read specific properties such as style.display or style.getPropertyValue(...) instead)';
+/**
  * Serializes `this` to JSON inside the inspected page through
  * `RemoteObject#callFunction` with `throwOnSideEffect: true`.
  *
@@ -22,15 +33,15 @@ export function getErrorStackOnThePage() {
  *
  * When `options` is provided, collects up to `options.maxElements` DOM
  * `Element` handles in `JSON.stringify` traversal order (replacing repeated
- * object references with `"(cycle)"` and skipping numeric `CSSStyleDeclaration`
- * keys) and prefixes each collected element tag with
- * `${options.uidPlaceholderPrefix}${index}__`.
+ * object references with `"(cycle)"` and replacing `CSSStyleDeclaration`
+ * instances with `CSS_STYLE_DECLARATION_PLACEHOLDER`) and prefixes each
+ * collected element tag with `${options.uidPlaceholderPrefix}${index}__`.
  */
 /* istanbul ignore next */
 export function stringifyObjectOnThePage(options) {
     const seenBefore = new Map();
     const elements = [];
-    const json = JSON.stringify(this, function replacer(key, value) {
+    const json = JSON.stringify(this, function replacer(_key, value) {
         if (typeof value === 'object' && value !== null) {
             if (seenBefore.has(value)) {
                 return '(cycle)';
@@ -52,11 +63,10 @@ export function stringifyObjectOnThePage(options) {
             const tag = value.nodeName.toLowerCase();
             return `${uidPrefix}<${tag}${idAttribute}${classAttribute}>${value.hasChildNodes() ? '...' : ''}</${tag}>`;
         }
-        if (this instanceof CSSStyleDeclaration) {
-            // Do not add number keys to the output.
-            if (!isNaN(Number(key))) {
-                return undefined;
-            }
+        if (value instanceof CSSStyleDeclaration) {
+            // Keep inline and identical to `CSS_STYLE_DECLARATION_PLACEHOLDER`:
+            // `stringifyObjectOnThePage.toString()` runs in the inspected page without module scope.
+            return 'CSSStyleDeclaration (not serialized; read specific properties such as style.display or style.getPropertyValue(...) instead)';
         }
         return value;
     });

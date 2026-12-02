@@ -114,7 +114,9 @@ export class KeyValueStorageItemsView extends UI.Widget.VBox {
                   @deselect=${() => input.onSelect(null)}
                 >
                   <table>
-                    ${input.showAiButton ? html `<style>${dataGridAiButtonStyles}</style>` : nothing}
+                    ${input.showAiButton ? html `
+                      <style>@scope to (devtools-widget > *) { ${dataGridAiButtonStyles} }</style>
+                    ` : nothing}
                     <tr>
                       <th id="key" sortable ?editable=${input.editable}>
                         ${i18nString(UIStrings.key)}

@@ -1,5 +1,5 @@
 import * as Common from '../../core/common/common.js';
-import type * as CommentManager from '../../models/comment_manager/comment_manager.js';
+import * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -24,7 +24,6 @@ type TreeRowEvent = TimelineTreeView.EventTypes[TimelineTreeView.Events.TREE_ROW
 export interface ViewInput {
     mainFlameChart: PerfUI.FlameChart.FlameChart;
     networkFlameChart: PerfUI.FlameChart.FlameChart;
-    delegate: TimelineModeViewDelegate;
     countersModel: CountersModel;
     detailsModel: TimelineDetailsModel;
     showMemoryGraph: boolean;
@@ -40,6 +39,7 @@ export interface ViewInput {
     onEventReferenceClick: (event: Trace.Types.Events.Event) => void;
     onTreeRowHovered: (data: TreeRowEvent) => void;
     onTreeRowClicked: (data: TreeRowEvent) => void;
+    delegate?: TimelineModeViewDelegate;
 }
 export interface ViewOutput {
     setDetailsSelection?: (selection: TimelineSelection | null) => Promise<void>;
@@ -53,6 +53,7 @@ export declare const DEFAULT_VIEW: View;
 declare const TimelineFlameChartViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.VBox>;
 export declare class TimelineFlameChartView extends TimelineFlameChartViewBase implements PerfUI.FlameChart.FlameChartDelegate, UI.SearchableView.Searchable {
     #private;
+    static readonly INJECT: readonly [typeof CommentManager.CommentManager.CommentManager];
     private mainDataProvider;
     private readonly mainFlameChart;
     private readonly networkFlameChart;
@@ -61,7 +62,9 @@ export declare class TimelineFlameChartView extends TimelineFlameChartViewBase i
      * @internal
      */
     get detailsView(): TimelineDetailsPane | undefined;
-    constructor(delegate: TimelineModeViewDelegate, commentManager: CommentManager.CommentManager.CommentManager, view?: View);
+    constructor(element: HTMLElement | undefined, [commentManager]: UI.Widget.WidgetDependencies<typeof TimelineFlameChartView>, view?: View);
+    get delegate(): TimelineModeViewDelegate | undefined;
+    set delegate(delegate: TimelineModeViewDelegate | undefined);
     containingElement(): HTMLElement;
     dimThirdPartiesIfRequired(): void;
     setMarkers(parsedTrace: Trace.TraceModel.ParsedTrace | null): void;

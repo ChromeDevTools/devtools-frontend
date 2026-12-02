@@ -3850,7 +3850,7 @@ import "../../ui/legacy/legacy.js";
 import * as Common6 from "../../core/common/common.js";
 import * as i18n12 from "../../core/i18n/i18n.js";
 import * as UI8 from "../../ui/legacy/legacy.js";
-import * as VisualLogging3 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/lighthouse/lighthousePanel.css.js
 var lighthousePanel_css_default = `/*
@@ -4626,11 +4626,16 @@ var LighthouseReportRenderer = class _LighthouseReportRenderer extends UI2.Widge
 var LighthouseReportSelector_exports = {};
 __export(LighthouseReportSelector_exports, {
   Item: () => Item,
-  ReportSelector: () => ReportSelector
+  REPORT_SELECTOR_TOOLBAR_VIEW: () => REPORT_SELECTOR_TOOLBAR_VIEW,
+  ReportSelector: () => ReportSelector,
+  renderReportSelector: () => renderReportSelector
 });
 import * as Common4 from "../../core/common/common.js";
 import * as i18n4 from "../../core/i18n/i18n.js";
 import * as UI3 from "../../ui/legacy/legacy.js";
+import { Directives, html as html2, render as render2 } from "../../ui/lit/lit.js";
+import * as VisualLogging2 from "../../ui/visual_logging/visual_logging.js";
+var { repeat } = Directives;
 var UIStrings2 = {
   /**
    * @description Title of combo box in the Lighthouse report selector.
@@ -4643,105 +4648,113 @@ var UIStrings2 = {
 };
 var str_2 = i18n4.i18n.registerUIStrings("panels/lighthouse/LighthouseReportSelector.ts", UIStrings2);
 var i18nString2 = i18n4.i18n.getLocalizedString.bind(void 0, str_2);
+var NEW_REPORT_VALUE = "";
+function renderReportSelector(input) {
+  const onChange = (event) => {
+    const { value } = event.target;
+    input.onSelect(value === NEW_REPORT_VALUE ? null : Number(value));
+  };
+  return html2`
+    <select
+      class="lighthouse-report"
+      title=${i18nString2(UIStrings2.reports)}
+      aria-label=${i18nString2(UIStrings2.reports)}
+      ?disabled=${input.items.length === 0}
+      jslog=${VisualLogging2.dropDown("reports").track({ change: true })}
+      @change=${onChange}
+    >
+      ${repeat(input.items, (item4) => item4.id, (item4) => html2`
+        <option value=${item4.id} .selected=${item4.id === input.selectedId}>${item4.label}</option>`)}
+      <option value=${NEW_REPORT_VALUE} .selected=${input.selectedId === null}>
+        ${i18nString2(UIStrings2.newReport)}
+      </option>
+    </select>`;
+}
+var REPORT_SELECTOR_TOOLBAR_VIEW = (input, _output, target) => {
+  render2(renderReportSelector(input), target, { container: { classes: ["toolbar-item"] } });
+};
 var ReportSelector = class {
-  renderNewLighthouseView;
-  newLighthouseItem;
-  #comboBox;
-  itemByOptionElement;
-  constructor(renderNewLighthouseView) {
-    this.renderNewLighthouseView = renderNewLighthouseView;
-    this.newLighthouseItem = document.createElement("option");
-    this.#comboBox = new UI3.Toolbar.ToolbarComboBox(
-      this.handleChange.bind(this),
-      i18nString2(UIStrings2.reports),
-      "lighthouse-report"
+  #renderNewLighthouseView;
+  #view;
+  #toolbarItem = new UI3.Toolbar.ToolbarItem(document.createElement("div"));
+  #items = [];
+  #selectedItem = null;
+  constructor(renderNewLighthouseView, view = REPORT_SELECTOR_TOOLBAR_VIEW) {
+    this.#renderNewLighthouseView = renderNewLighthouseView;
+    this.#view = view;
+    this.#render();
+  }
+  #render() {
+    this.#view(
+      {
+        items: this.#items.map((item4) => ({ id: item4.id, label: item4.label })),
+        selectedId: this.#selectedItem ? this.#selectedItem.id : null,
+        onSelect: (id) => {
+          const item4 = this.#items.find((candidate) => candidate.id === id) ?? null;
+          this.#selectedItem = item4;
+          if (item4) {
+            item4.select();
+          } else {
+            this.#renderNewLighthouseView();
+          }
+          this.#render();
+        }
+      },
+      void 0,
+      this.#toolbarItem.element
     );
-    this.itemByOptionElement = /* @__PURE__ */ new Map();
-    this.setEmptyState();
-  }
-  setEmptyState() {
-    this.#comboBox.removeOptions();
-    this.#comboBox.setEnabled(false);
-    this.newLighthouseItem = document.createElement("option");
-    this.newLighthouseItem.textContent = i18nString2(UIStrings2.newReport);
-    this.#comboBox.addOption(this.newLighthouseItem);
-    this.#comboBox.select(this.newLighthouseItem);
-  }
-  handleChange(_event) {
-    const item3 = this.selectedItem();
-    if (item3) {
-      item3.select();
-    } else {
-      this.renderNewLighthouseView();
-    }
-  }
-  selectedItem() {
-    const option = this.#comboBox.selectedOption();
-    return this.itemByOptionElement.get(option);
   }
   hasItems() {
-    return this.itemByOptionElement.size > 0;
+    return this.#items.length > 0;
   }
   comboBox() {
-    return this.#comboBox;
+    return this.#toolbarItem;
   }
-  prepend(item3) {
-    const optionEl = item3.optionElement();
-    const selectEl = this.#comboBox.element;
-    this.itemByOptionElement.set(optionEl, item3);
-    selectEl.insertBefore(optionEl, selectEl.firstElementChild);
-    this.#comboBox.setEnabled(true);
-    this.#comboBox.select(optionEl);
-    item3.select();
+  prepend(item4) {
+    this.#items = [item4, ...this.#items];
+    this.#selectedItem = item4;
+    this.#render();
+    item4.select();
   }
   clearAll() {
-    for (const elem of this.#comboBox.options()) {
-      if (elem === this.newLighthouseItem) {
-        continue;
-      }
-      this.itemByOptionElement.get(elem)?.delete();
-      this.itemByOptionElement.delete(elem);
-    }
-    this.setEmptyState();
+    this.#items = [];
+    this.#selectedItem = null;
+    this.#render();
   }
   selectNewReport() {
-    this.#comboBox.select(this.newLighthouseItem);
+    this.#selectedItem = null;
+    this.#render();
   }
   selectReport(report) {
-    for (const [optionElement, item3] of this.itemByOptionElement) {
-      if (item3.report === report) {
-        this.#comboBox.select(optionElement);
-        item3.select();
-        return;
-      }
+    const item4 = this.#items.find((candidate) => candidate.report === report);
+    if (item4) {
+      this.#selectedItem = item4;
+      this.#render();
+      item4.select();
     }
   }
 };
+var nextItemId = 0;
 var Item = class {
-  renderReport;
-  showLandingCallback;
-  element;
+  #renderReport;
+  #showLandingCallback;
+  id;
+  label;
   report;
   constructor(lighthouseResult, renderReport2, showLandingCallback) {
+    this.id = nextItemId++;
     this.report = lighthouseResult;
-    this.renderReport = renderReport2;
-    this.showLandingCallback = showLandingCallback;
+    this.#renderReport = renderReport2;
+    this.#showLandingCallback = showLandingCallback;
     const url = new Common4.ParsedURL.ParsedURL(lighthouseResult.finalDisplayedUrl);
     const timestamp = lighthouseResult.fetchTime;
-    this.element = document.createElement("option");
-    this.element.textContent = `${new Date(timestamp).toLocaleTimeString()} - ${url.domain()}`;
+    this.label = `${new Date(timestamp).toLocaleTimeString()} - ${url.domain()}`;
   }
   select() {
-    this.renderReport();
-  }
-  optionElement() {
-    return this.element;
+    this.#renderReport();
   }
   delete() {
-    if (this.element) {
-      this.element.remove();
-    }
-    this.showLandingCallback();
+    this.#showLandingCallback();
   }
 };
 
@@ -4761,11 +4774,11 @@ __export(LighthouseStartView_exports, {
 import "../../ui/kit/kit.js";
 import "../../ui/legacy/legacy.js";
 import * as i18n6 from "../../core/i18n/i18n.js";
-import * as Platform2 from "../../core/platform/platform.js";
+import * as Platform3 from "../../core/platform/platform.js";
 import * as Buttons from "../../ui/components/buttons/buttons.js";
 import * as UI5 from "../../ui/legacy/legacy.js";
-import { Directives as Directives2, html as html3, nothing as nothing2, render as render3 } from "../../ui/lit/lit.js";
-import * as VisualLogging2 from "../../ui/visual_logging/visual_logging.js";
+import { Directives as Directives3, html as html4, nothing as nothing2, render as render4 } from "../../ui/lit/lit.js";
+import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/lighthouse/lighthouseStartView.css.js
 var lighthouseStartView_css_default = `/*
@@ -4936,21 +4949,24 @@ __export(RadioSetting_exports, {
   DEFAULT_VIEW: () => DEFAULT_VIEW2,
   RadioSetting: () => RadioSetting
 });
+import * as Platform2 from "../../core/platform/platform.js";
 import * as UI4 from "../../ui/legacy/legacy.js";
-import { Directives, html as html2, render as render2 } from "../../ui/lit/lit.js";
-var { ifDefined } = Directives;
+import { Directives as Directives2, html as html3, render as render3 } from "../../ui/lit/lit.js";
+import * as VisualLogging3 from "../../ui/visual_logging/visual_logging.js";
+var { ifDefined } = Directives2;
 var DEFAULT_VIEW2 = (input, _output, target) => {
-  render2(
-    html2`
+  render3(
+    html3`
       ${input.options.map((option) => {
       const tooltip = option.tooltip?.() || input.description || void 0;
-      return html2`
+      return html3`
           <label class="lighthouse-radio">
             <input
               type="radio"
               value=${option.value}
               name=${input.name}
               .checked=${option.value === input.value}
+              jslog=${VisualLogging3.item(Platform2.StringUtilities.toKebabCase(option.value)).track({ click: true })}
               @change=${(event) => {
         if (event.target.checked) {
           input.onChange(option.value);
@@ -5047,7 +5063,7 @@ var RadioSetting = class extends UI4.Widget.Widget {
 };
 
 // ../../front_end/panels/lighthouse/LighthouseStartView.ts
-var { classMap, ifDefined: ifDefined2 } = Directives2;
+var { classMap, ifDefined: ifDefined2 } = Directives3;
 var { bindToSetting } = UI5.UIUtils;
 var { widget: widget2 } = UI5.Widget;
 var UIStrings3 = {
@@ -5093,7 +5109,7 @@ var Layout = /* @__PURE__ */ ((Layout2) => {
   return Layout2;
 })(Layout || {});
 function renderLearnMoreLink(url, style) {
-  return html3`
+  return html4`
     <devtools-link
       class="lighthouse-learn-more devtools-link"
       style=${ifDefined2(style)}
@@ -5102,7 +5118,7 @@ function renderLearnMoreLink(url, style) {
     >${i18nString3(UIStrings3.learnMore)}</devtools-link>`;
 }
 function renderRuntimeSettingAsRadio(input) {
-  return html3`
+  return html4`
     <div class="lighthouse-form-section-label">
       ${input.label}
       ${input.learnMore ? renderLearnMoreLink(input.learnMore) : nothing2}
@@ -5115,7 +5131,7 @@ function renderRuntimeSettingAsRadio(input) {
   })}`;
 }
 function renderCategories(categories) {
-  return html3`${categories.map((category) => html3`
+  return html4`${categories.map((category) => html4`
     <div class="vbox lighthouse-launcher-row">
       <devtools-checkbox title=${category.description} data-lh-category=${category.configID}
           ?disabled=${!category.supported} ?indeterminate=${!category.supported}
@@ -5124,8 +5140,8 @@ function renderCategories(categories) {
 }
 var DEFAULT_VIEW3 = (input, _output, target) => {
   const narrow = input.layout === "narrow" /* NARROW */;
-  render3(
-    html3`
+  render4(
+    html4`
       <style>${lighthouseStartView_css_default}</style>
       <form class="lighthouse-start-view">
         <header class=${classMap({ hbox: !narrow, vbox: narrow })}>
@@ -5183,7 +5199,7 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
   );
 };
 function getRuntimeSetting(settingName) {
-  const runtimeSetting = getRuntimeSettings().find((item3) => item3.setting.name === settingName);
+  const runtimeSetting = getRuntimeSettings().find((item4) => item4.setting.name === settingName);
   if (!runtimeSetting) {
     throw new Error(`${settingName} is not a runtime setting`);
   }
@@ -5329,32 +5345,32 @@ var StartView = class extends UI5.Widget.Widget {
   }
 };
 function renderToolbarCheckbox(input) {
-  return html3`
+  return html4`
     <devtools-checkbox title=${input.description} ${bindToSetting(input.setting)}>
       ${input.title}
     </devtools-checkbox>
     ${input.learnMore ? renderLearnMoreLink(input.learnMore, "margin: 5px") : nothing2}`;
 }
 function renderToolbarDropdown(input) {
-  return html3`
+  return html4`
     <select
       title=${input.description}
       aria-label=${input.title}
-      jslog=${VisualLogging2.dropDown().track({ change: true }).context(input.name)}
+      jslog=${VisualLogging4.dropDown().track({ change: true }).context(input.name)}
       @change=${(event) => input.onChange(event.target.value)}
     >
-      ${input.options.map((option) => html3`
+      ${input.options.map((option) => html4`
         <option
           value=${option.value}
           .selected=${option.value === input.value}
-          jslog=${VisualLogging2.item(Platform2.StringUtilities.toKebabCase(option.value)).track({ click: true })}
+          jslog=${VisualLogging4.item(Platform3.StringUtilities.toKebabCase(option.value)).track({ click: true })}
         >${option.label}</option>`)}
     </select>
     ${input.learnMore ? renderLearnMoreLink(input.learnMore, "margin-left: 5px; display: inline-flex; height: revert") : nothing2}`;
 }
 function renderSettingsToolbarInto(input, _output, target) {
-  render3(
-    html3`${input.checkboxes.map(renderToolbarCheckbox)}${input.dropdowns.map(renderToolbarDropdown)}`,
+  render4(
+    html4`${input.checkboxes.map(renderToolbarCheckbox)}${input.dropdowns.map(renderToolbarDropdown)}`,
     target,
     { container: { classes: ["lighthouse-settings-toolbar"] } }
   );
@@ -5534,7 +5550,7 @@ var lighthouseDialog_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./lighthouseDialog.css")} */`;
 
 // ../../front_end/panels/lighthouse/LighthouseStatusView.ts
-var { html: html4 } = Lit;
+var { html: html5 } = Lit;
 var UIStrings4 = {
   /**
    * @description Button text to cancel an operation.
@@ -5690,12 +5706,12 @@ Chrome Version: ${chromeVersion[1]}
 Stack Trace: ${err.stack}
 \`\`\`
 `;
-    return html4`
+    return html5`
       <p>${i18nString4(UIStrings4.ifThisIssueIsReproduciblePlease)}</p>
       <code class="monospace">${issueBody.trim()}</code>
     `;
   };
-  Lit.render(html4`
+  Lit.render(html5`
     <div class="lighthouse-view vbox">
       <span class="header">${statusHeader}</span>
       <div class="lighthouse-status vbox">
@@ -5710,9 +5726,9 @@ Stack Trace: ${err.stack}
           ></div>
         </div>
         <div class="lighthouse-status-text" role="status">
-          ${bugReport ? html4`
+          ${bugReport ? html5`
             <p>${i18nString4(UIStrings4.ahSorryWeRanIntoAnError)}</p>
-            ${bugReport.knownBugPattern ? html4`
+            ${bugReport.knownBugPattern ? html5`
               <p>${i18nString4(UIStrings4.tryToNavigateToTheUrlInAFresh)}</p>
             ` : renderBugReportBody(bugReport.error, bugReport.auditURL)}
           ` : statusText}
@@ -5860,12 +5876,12 @@ var StatusView = class {
     if (phase.message()) {
       return phase.message();
     }
-    const deviceTypeSetting = getRuntimeSettings().find((item3) => item3.setting.name === "lighthouse.device-type");
-    const throttleSetting = getRuntimeSettings().find((item3) => item3.setting.name === "lighthouse.throttling");
+    const deviceTypeSetting = getRuntimeSettings().find((item4) => item4.setting.name === "lighthouse.device-type");
+    const throttleSetting = getRuntimeSettings().find((item4) => item4.setting.name === "lighthouse.throttling");
     const deviceType = deviceTypeSetting ? deviceTypeSetting.setting.get() : "";
     const throttling = throttleSetting ? throttleSetting.setting.get() : "";
-    const match = LoadingMessages.find((item3) => {
-      return item3.deviceType === deviceType && item3.throttling === throttling;
+    const match = LoadingMessages.find((item4) => {
+      return item4.deviceType === deviceType && item4.throttling === throttling;
     });
     return match ? match.message() : i18nString4(UIStrings4.lighthouseIsLoadingYourPage);
   }
@@ -6006,7 +6022,7 @@ import * as i18n10 from "../../core/i18n/i18n.js";
 import * as Buttons3 from "../../ui/components/buttons/buttons.js";
 import * as Geometry2 from "../../ui/geometry/geometry.js";
 import * as UI7 from "../../ui/legacy/legacy.js";
-import { Directives as Directives4, html as html5, render as render5 } from "../../ui/lit/lit.js";
+import { Directives as Directives5, html as html6, render as render6 } from "../../ui/lit/lit.js";
 var UIStrings5 = {
   /**
    * @description Header indicating that a Lighthouse timespan is starting. "Timespan" is a Lighthouse mode that analyzes user interactions over a period of time.
@@ -6032,17 +6048,17 @@ var UIStrings5 = {
 var str_5 = i18n10.i18n.registerUIStrings("panels/lighthouse/LighthouseTimespanView.ts", UIStrings5);
 var i18nString5 = i18n10.i18n.getLocalizedString.bind(void 0, str_5);
 var renderTimespanView = (input, output, target) => {
-  render5(
-    html5`
+  render6(
+    html6`
       <div class="lighthouse-view vbox">
         <span
-          ${Directives4.ref((e) => {
+          ${Directives5.ref((e) => {
       output.statusHeader = e;
     })}
           class="header"
         ></span>
         <span
-          ${Directives4.ref((e) => {
+          ${Directives5.ref((e) => {
       output.contentContainer = e;
     })}
           class="lighthouse-dialog-text"
@@ -6294,7 +6310,7 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
   }
   renderToolbar() {
     const lighthouseToolbarContainer = this.element.createChild("div", "lighthouse-toolbar-container");
-    lighthouseToolbarContainer.setAttribute("jslog", `${VisualLogging3.toolbar()}`);
+    lighthouseToolbarContainer.setAttribute("jslog", `${VisualLogging5.toolbar()}`);
     lighthouseToolbarContainer.role = "toolbar";
     const toolbar2 = lighthouseToolbarContainer.createChild("devtools-toolbar");
     toolbar2.role = "presentation";
@@ -6415,8 +6431,8 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
     if (!items.length) {
       return;
     }
-    const item3 = items[0];
-    if (item3.kind === "file") {
+    const item4 = items[0];
+    if (item4.kind === "file") {
       const file = items[0].getAsFile();
       if (!file) {
         return;

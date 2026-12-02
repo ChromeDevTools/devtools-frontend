@@ -1,6 +1,5 @@
 // ../../front_end/models/trace_source_maps_resolver/SourceMapsResolver.ts
 import * as SDK from "../../core/sdk/sdk.js";
-import * as Bindings from "../bindings/bindings.js";
 import * as SourceMapScopes from "../source_map_scopes/source_map_scopes.js";
 import * as Trace from "../trace/trace.js";
 var SourceMappingsUpdated = class _SourceMappingsUpdated extends Event {
@@ -23,10 +22,7 @@ var SourceMapsResolver = class _SourceMapsResolver extends EventTarget {
   // workers, we would also need to gather up the DebuggerModel instances for
   // those workers too.
   #debuggerModelsToListen = /* @__PURE__ */ new Set();
-  constructor(parsedTrace, entityMapper, debuggerWorkspaceBinding = (
-    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
-  ), targetManager = SDK.TargetManager.TargetManager.instance()) {
+  constructor(parsedTrace, entityMapper, debuggerWorkspaceBinding, targetManager) {
     super();
     this.#parsedTrace = parsedTrace;
     this.#entityMapper = entityMapper ?? null;

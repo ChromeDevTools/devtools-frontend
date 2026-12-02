@@ -10,6 +10,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import { html, render } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as ApplicationComponents from './components/components.js';
+import crashReportContextViewStyles from './crashReportContextView.css.js';
 const UIStrings = {
     /**
      * @description Header text in an empty state view when no context entries are detected in the crash report context view of the Application panel.
@@ -34,45 +35,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     const { widget } = UI.Widget;
     // clang-format off
     render(html `
-    <style>${UI.inspectorCommonStyles}</style>
-    <style>
-      .crash-report-context-view {
-        padding-top: 5px;
-        overflow: auto;
-      }
-
-      .frame-section {
-        margin-top: var(--sys-size-8);
-      }
-
-      .frame-section:first-child {
-        margin-top: 0;
-      }
-
-      .frame-header {
-        display: flex;
-        align-items: center;
-        padding: var(--sys-size-4) var(--sys-size-6);
-        gap: var(--sys-size-6);
-        background-color: var(--sys-color-surface2);
-        border-bottom: 1px solid var(--sys-color-divider);
-      }
-
-      .frame-url {
-        font-weight: var(--ref-typeface-weight-bold);
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-family: var(--default-font-family);
-      }
-
-
-      .toolbar-container {
-        border-bottom: 1px solid var(--sys-color-divider);
-        background-color: var(--sys-color-cdt-base-container);
-      }
-    </style>
+    <style>${crashReportContextViewStyles}</style>
     <div class="vbox flex-auto" jslog=${VisualLogging.pane('crash-report-context')}>
       <devtools-toolbar class="crash-report-context-toolbar" role="toolbar" jslog=${VisualLogging.toolbar()}>
         <devtools-button title=${i18nString(UIStrings.refresh)}

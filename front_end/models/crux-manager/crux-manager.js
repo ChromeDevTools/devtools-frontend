@@ -36,11 +36,13 @@ var CrUXManager = class _CrUXManager extends Common.ObjectWrapper.ObjectWrapper 
   #endpoint = DEFAULT_ENDPOINT;
   #pageResult;
   #targetManager;
+  #deviceModeModel;
   fieldDeviceOption = "AUTO";
   fieldPageScope = "url";
-  constructor(targetManager, settings) {
+  constructor(targetManager, settings, deviceModeModel) {
     super();
     this.#targetManager = targetManager;
+    this.#deviceModeModel = deviceModeModel;
     const useSessionStorage = Root.Runtime.hostConfig.isOffTheRecord === true;
     const storageTypeForConsent = useSessionStorage ? Common.Settings.SettingStorageType.SESSION : Common.Settings.SettingStorageType.GLOBAL;
     this.#configSetting = settings.createSetting(
@@ -63,8 +65,11 @@ var CrUXManager = class _CrUXManager extends Common.ObjectWrapper.ObjectWrapper 
     if (!Root.DevToolsContext.globalInstance().has(_CrUXManager) || forceNew) {
       Root.DevToolsContext.globalInstance().set(
         _CrUXManager,
-        // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-        new _CrUXManager(SDK.TargetManager.TargetManager.instance(), Common.Settings.Settings.instance())
+        new _CrUXManager(
+          SDK.TargetManager.TargetManager.instance(),
+          Common.Settings.Settings.instance(),
+          EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance()
+        )
       );
     }
     return Root.DevToolsContext.globalInstance().get(_CrUXManager);
@@ -238,11 +243,10 @@ var CrUXManager = class _CrUXManager extends Common.ObjectWrapper.ObjectWrapper 
     return responseData;
   }
   #getAutoDeviceScope() {
-    const emulationModel = EmulationModel.DeviceModeModel.DeviceModeModel.tryInstance();
-    if (emulationModel === null) {
+    if (this.#deviceModeModel === null) {
       return "ALL";
     }
-    if (emulationModel.isMobile()) {
+    if (this.#deviceModeModel.isMobile()) {
       if (this.#pageResult?.[`${this.fieldPageScope}-PHONE`]) {
         return "PHONE";
       }

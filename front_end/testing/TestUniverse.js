@@ -117,13 +117,14 @@ export class TestUniverse {
         ],
         [
             CrUXManager.CrUXManager,
-            () => new CrUXManager.CrUXManager(this.targetManager, this.settings),
+            () => new CrUXManager.CrUXManager(this.targetManager, this.settings, this.deviceModeModel),
         ],
         [
             DevToolsState.StateManager.StateManager,
             () => new DevToolsState.StateManager.StateManager([
                 new DevToolsState.CPUThrottlingStateProvider.CPUThrottlingStateProvider(this.cpuThrottlingManager),
                 new DevToolsState.NetworkStateProvider.NetworkStateProvider(this.multitargetNetworkManager),
+                new DevToolsState.LocalOverridesStateProvider.LocalOverridesStateProvider(this.networkPersistenceManager, this.workspace, this.targetManager, this.settings),
                 new DevToolsState.SettingsStateProvider.SettingsStateProvider(this.settings),
             ]),
         ],

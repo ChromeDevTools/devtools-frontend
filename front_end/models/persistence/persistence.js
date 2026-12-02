@@ -1491,15 +1491,22 @@ var PersistenceImpl = class _PersistenceImpl extends Common5.ObjectWrapper.Objec
     this.#breakpointManager.addUpdateBindingsCallback(this.#setupBindings.bind(this));
     this.#mapping = new Automapping(this.#workspace, this.onStatusAdded.bind(this), this.onStatusRemoved.bind(this));
   }
-  static instance(opts = { forceNew: null, workspace: null, breakpointManager: null }) {
-    const { forceNew, workspace, breakpointManager } = opts;
-    if (!Root2.DevToolsContext.globalInstance().has(_PersistenceImpl) || forceNew) {
-      if (!workspace || !breakpointManager) {
-        throw new Error("Missing arguments for workspace");
-      }
-      Root2.DevToolsContext.globalInstance().set(_PersistenceImpl, new _PersistenceImpl(workspace, breakpointManager));
+  static instance() {
+    if (!Root2.DevToolsContext.globalInstance().has(_PersistenceImpl)) {
+      Root2.DevToolsContext.globalInstance().set(
+        _PersistenceImpl,
+        new _PersistenceImpl(
+          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+          Workspace3.Workspace.WorkspaceImpl.instance(),
+          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+          BreakpointManager.BreakpointManager.BreakpointManager.instance()
+        )
+      );
     }
     return Root2.DevToolsContext.globalInstance().get(_PersistenceImpl);
+  }
+  static removeInstance() {
+    Root2.DevToolsContext.globalInstance().delete(_PersistenceImpl);
   }
   addNetworkInterceptor(interceptor) {
     this.#mapping.addNetworkInterceptor(interceptor);

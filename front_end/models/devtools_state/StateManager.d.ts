@@ -10,7 +10,7 @@ export declare class StateManager extends Common.ObjectWrapper.ObjectWrapper<Eve
     state(kind: StateKind): State | null;
     allStates(): State[];
     nonDefaultStates(): State[];
-    reveal(kind: StateKind): Promise<void>;
+    reveal(kind: StateKind, item?: string): Promise<void>;
     reset(kind: StateKind): void;
     dispose(): void;
 }

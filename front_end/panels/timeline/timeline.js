@@ -2192,13 +2192,14 @@ import * as i18n50 from "../../core/i18n/i18n.js";
 import * as Platform16 from "../../core/platform/platform.js";
 import * as SDK14 from "../../core/sdk/sdk.js";
 import * as AIAssistance2 from "../../models/ai_assistance/ai_assistance.js";
+import * as CommentManager3 from "../../models/comment_manager/comment_manager.js";
 import * as CrUXManager3 from "../../models/crux-manager/crux-manager.js";
 import * as Trace34 from "../../models/trace/trace.js";
 import * as Workspace5 from "../../models/workspace/workspace.js";
 import * as TraceBounds15 from "../../services/trace_bounds/trace_bounds.js";
 import * as PerfUI15 from "../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as UI18 from "../../ui/legacy/legacy.js";
-import { Directives as Directives9, html as html15, render as render14 } from "../../ui/lit/lit.js";
+import { Directives as Directives10, html as html15, render as render14 } from "../../ui/lit/lit.js";
 import * as VisualLogging12 from "../../ui/visual_logging/visual_logging.js";
 import * as TimelineInsights2 from "./components/insights/insights.js";
 
@@ -3428,7 +3429,7 @@ import * as TraceBounds13 from "../../services/trace_bounds/trace_bounds.js";
 import * as Tracing6 from "../../services/tracing/tracing.js";
 import * as Components3 from "../../ui/legacy/components/utils/utils.js";
 import * as UI16 from "../../ui/legacy/legacy.js";
-import { Directive, Directives as Directives8, html as html13, noChange, nothing as nothing8, render as render13 } from "../../ui/lit/lit.js";
+import { Directive, Directives as Directives9, html as html13, noChange, nothing as nothing8, render as render13 } from "../../ui/lit/lit.js";
 import * as SettingsUI4 from "../../ui/settings/settings.js";
 import * as VisualLogging11 from "../../ui/visual_logging/visual_logging.js";
 import * as TimelineComponents5 from "./components/components.js";
@@ -3444,7 +3445,7 @@ import * as i18n39 from "../../core/i18n/i18n.js";
 import * as Trace27 from "../../models/trace/trace.js";
 import * as DataGrid3 from "../../ui/legacy/components/data_grid/data_grid.js";
 import * as UI12 from "../../ui/legacy/legacy.js";
-import { html as html9, nothing as nothing7, render as render9 } from "../../ui/lit/lit.js";
+import { Directives as Directives7, html as html9, nothing as nothing7, render as render9 } from "../../ui/lit/lit.js";
 import * as VisualLogging8 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/timeline/TimelineFilters.ts
@@ -3475,7 +3476,7 @@ import * as Platform12 from "../../core/platform/platform.js";
 import * as Root3 from "../../core/root/root.js";
 import * as SDK8 from "../../core/sdk/sdk.js";
 import * as TextUtils3 from "../../core/text_utils/text_utils.js";
-import * as Bindings2 from "../../models/bindings/bindings.js";
+import * as Bindings3 from "../../models/bindings/bindings.js";
 import * as Trace24 from "../../models/trace/trace.js";
 import * as SourceMapsResolver5 from "../../models/trace_source_maps_resolver/trace_source_maps_resolver.js";
 import * as Workspace3 from "../../models/workspace/workspace.js";
@@ -6464,6 +6465,7 @@ var Runtime;
 // ../../front_end/panels/timeline/TimelinePanel.ts
 import * as AiAssistanceModel from "../../models/ai_assistance/ai_assistance.js";
 import * as Badges from "../../models/badges/badges.js";
+import * as Bindings2 from "../../models/bindings/bindings.js";
 import * as LiveMetrics3 from "../../models/live-metrics/live-metrics.js";
 import * as Trace23 from "../../models/trace/trace.js";
 import * as SourceMapsResolver3 from "../../models/trace_source_maps_resolver/trace_source_maps_resolver.js";
@@ -10647,6 +10649,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
   clearButton;
   loadButton;
   saveButton;
+  #exportTraceOptions;
   homeButton;
   askAiButton;
   statusDialog = null;
@@ -10790,7 +10793,8 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
       await this.flameChart.removeTimestampMarkerOverlay();
     });
     this.statusPaneContainer = this.timelinePane.element.createChild("div", "status-pane-container fill");
-    this.flameChart = new TimelineFlameChartView(this, commentManager);
+    this.flameChart = new TimelineFlameChartView(void 0, [commentManager]);
+    this.flameChart.delegate = this;
     this.element.addEventListener(
       "toggle-popover",
       (event) => this.flameChart.togglePopover(event.detail)
@@ -11301,12 +11305,10 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
       Host2.userMetrics.actionTaken(Host2.UserMetrics.Action.PerfPanelTraceImported);
       this.selectFileToLoad();
     });
-    const exportTraceOptions = new TimelineComponents3.ExportTraceOptions.ExportTraceOptions();
-    exportTraceOptions.data = {
-      onExport: this.saveToFile.bind(this),
-      buttonEnabled: this.state === "Idle" /* IDLE */ && this.#hasActiveTrace()
-    };
-    this.saveButton = new UI9.Toolbar.ToolbarItem(exportTraceOptions);
+    this.#exportTraceOptions = new TimelineComponents3.ExportTraceOptions.ExportTraceOptions();
+    this.#exportTraceOptions.onExport = this.saveToFile.bind(this);
+    this.#exportTraceOptions.buttonEnabled = this.state === "Idle" /* IDLE */ && this.#hasActiveTrace();
+    this.saveButton = new UI9.Toolbar.ToolbarItem(this.#exportTraceOptions.element);
     this.panelToolbar.appendSeparator();
     this.panelToolbar.appendToolbarItem(this.loadButton);
     this.panelToolbar.appendToolbarItem(this.saveButton);
@@ -11660,8 +11662,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     this.statusDialog = null;
   }
   async handleSaveToFileAction() {
-    const exportTraceOptionsElement = this.saveButton.element;
-    const state = exportTraceOptionsElement.state;
+    const state = this.#exportTraceOptions.state;
     await this.saveToFile({
       includeResourceContent: state.includeResourceContent,
       includeSourceMaps: state.includeSourceMaps,
@@ -12042,11 +12043,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     if (this.#viewMode.mode === "VIEWING_TRACE") {
       this.#addSidebarIconToToolbar();
     }
-    const exportTraceOptionsElement = this.saveButton.element;
-    exportTraceOptionsElement.data = {
-      onExport: this.saveToFile.bind(this),
-      buttonEnabled: this.state === "Idle" /* IDLE */ && this.#hasActiveTrace()
-    };
+    this.#exportTraceOptions.buttonEnabled = this.state === "Idle" /* IDLE */ && this.#hasActiveTrace();
     this.#historyManager.setEnabled(this.state === "Idle" /* IDLE */);
     this.clearButton.setEnabled(this.state === "Idle" /* IDLE */);
     this.dropTarget.setEnabled(this.state === "Idle" /* IDLE */);
@@ -12141,9 +12138,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     this.#searchableView.showWidget();
     const exclusiveFilter = this.#exclusiveFilterPerTrace.get(traceIndex) ?? null;
     this.#applyActiveFilters(parsedTrace.data.Meta.traceIsGeneric, exclusiveFilter);
-    this.saveButton.element.updateContentVisibility({
-      annotationsExist: Boolean(currentManager && currentManager.getAnnotations().length > 0)
-    });
+    this.#exportTraceOptions.annotationsExist = Boolean(currentManager && currentManager.getAnnotations().length > 0);
     currentManager?.addEventListener(AnnotationModifiedEvent.eventName, this.#onAnnotationModifiedEventBound);
     const breadcrumbs = currentManager?.getTimelineBreadcrumbs();
     const hasActiveBreadcrumb = breadcrumbs ? breadcrumbs.activeBreadcrumb !== breadcrumbs.initialBreadcrumb : false;
@@ -12171,7 +12166,12 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     });
     PerfUI11.LineLevelProfile.Performance.instance().initialize(cpuProfiles, primaryPageTarget);
     this.#entityMapper = Trace23.EntityMapper.EntityMapper.getOrCreate(parsedTrace);
-    this.#sourceMapsResolver = new SourceMapsResolver3.SourceMapsResolver(parsedTrace, this.#entityMapper);
+    this.#sourceMapsResolver = new SourceMapsResolver3.SourceMapsResolver(
+      parsedTrace,
+      this.#entityMapper,
+      Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+      this.#targetManager
+    );
     this.#sourceMapsResolver.addEventListener(
       SourceMapsResolver3.SourceMappingsUpdated.eventName,
       this.#onSourceMapsNodeNamesResolvedBound
@@ -12255,9 +12255,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     const annotations = currentManager?.getAnnotations() ?? [];
     const annotationEntryToColorMap = this.buildColorsAnnotationsMap(annotations);
     this.#sideBar.setAnnotations(annotations, annotationEntryToColorMap);
-    this.saveButton.element.updateContentVisibility({
-      annotationsExist: Boolean(currentManager && currentManager.getAnnotations().length > 0)
-    });
+    this.#exportTraceOptions.annotationsExist = Boolean(currentManager && currentManager.getAnnotations().length > 0);
   }
   /**
    * After the user imports / records a trace, we auto-show the sidebar if:
@@ -15165,7 +15163,7 @@ var TimelineDetailsContentHelper = class {
       return null;
     }
     const stackTraceToUse = isFreshOrEnhanced ? runtimeStackTrace : stripScriptIds(runtimeStackTrace);
-    const stackTrace = await Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance().createStackTraceFromProtocolRuntime(
+    const stackTrace = await Bindings3.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance().createStackTraceFromProtocolRuntime(
       stackTraceToUse,
       target
     );
@@ -15264,7 +15262,6 @@ __export(TimelineTreeView_exports, {
   CellKind: () => CellKind,
   GRID_ROW_VIEW: () => GRID_ROW_VIEW,
   GridNode: () => GridNode,
-  TimelineStackView: () => TimelineStackView,
   TimelineTreeView: () => TimelineTreeView,
   TreeGridNode: () => TreeGridNode,
   nameCellViewInput: () => nameCellViewInput,
@@ -15725,11 +15722,11 @@ var i18nString19 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
 var TimelineTreeViewBase = Common12.ObjectWrapper.eventMixin(
   UI11.Widget.VBox
 );
-function renderDetailsPlaceholder(input, _output, target) {
-  render8(
-    input.showPlaceholder ? html8`<div class="empty-state">${i18nString19(UIStrings19.selectItemForDetails)}</div>` : nothing6,
-    target
-  );
+function renderDetailsPlaceholder() {
+  return html8`<div class="empty-state">${i18nString19(UIStrings19.selectItemForDetails)}</div>`;
+}
+function renderDetailsSidebar(input, _output, target) {
+  render8(input ?? renderDetailsPlaceholder(), target);
 }
 var { classMap: classMap3, ifDefined: ifDefined3, repeat: repeat2, styleMap: styleMap4 } = Directives6;
 var CellKind = /* @__PURE__ */ ((CellKind2) => {
@@ -16421,16 +16418,16 @@ var TimelineTreeView = class _TimelineTreeView extends TimelineTreeViewBase {
     if (this.splitWidget.showMode() === UI11.SplitWidget.ShowMode.ONLY_MAIN) {
       return;
     }
-    this.detailsView.detachChildWidgets();
     this.lastSelectedNodeInternal = selectedNode;
-    renderDetailsPlaceholder({ showPlaceholder: false }, void 0, this.detailsView.element);
-    if (selectedNode && this.showDetailsForNode(selectedNode)) {
-      return;
-    }
-    renderDetailsPlaceholder({ showPlaceholder: true }, void 0, this.detailsView.element);
+    const details = selectedNode ? this.detailsForNode(selectedNode) : null;
+    renderDetailsSidebar(details, void 0, this.detailsView.element);
   }
-  showDetailsForNode(_node) {
-    return false;
+  /**
+   * Returns the details of `node` to render in the details sidebar, or `null`
+   * to show a placeholder instead.
+   */
+  detailsForNode(_node) {
+    return null;
   }
   onMouseMove(event) {
     const gridNode = event.target && event.target instanceof Node ? this.dataGrid.dataGridNodeFromNode(event.target) : null;
@@ -16663,7 +16660,6 @@ var TreeGridNode = class _TreeGridNode extends GridNode {
 var treeNodeToGridNode = /* @__PURE__ */ new WeakMap();
 var AggregatedTimelineTreeView = class _AggregatedTimelineTreeView extends TimelineTreeView {
   groupBySetting;
-  stackView;
   #builtGroupBy;
   #onGroupByChanged = () => this.refreshTree();
   constructor(element) {
@@ -16673,12 +16669,6 @@ var AggregatedTimelineTreeView = class _AggregatedTimelineTreeView extends Timel
       _AggregatedTimelineTreeView.GroupBy.None
     );
     this.init();
-    this.stackView = new TimelineStackView(this);
-    this.stackView.addEventListener(TimelineStackView.Events.SELECTION_CHANGED, this.onStackViewSelectionChanged, this);
-    this.stackView.addEventListener(
-      TimelineStackView.Events.TREE_ROW_HOVERED,
-      ({ data: node }) => this.dispatchEventToListeners("TreeRowHovered" /* TREE_ROW_HOVERED */, { node })
-    );
   }
   refreshTree(forceRefresh = false) {
     if (this.isShowing() || forceRefresh) {
@@ -16819,17 +16809,31 @@ var AggregatedTimelineTreeView = class _AggregatedTimelineTreeView extends Timel
   exposePercentages() {
     return true;
   }
-  onStackViewSelectionChanged() {
-    const treeNode = this.stackView.selectedTreeNode();
+  onStackViewSelectionChanged(treeNode) {
     if (treeNode) {
       this.selectProfileNode(treeNode, true);
     }
   }
-  showDetailsForNode(node) {
+  detailsForNode(node) {
     const stack = this.buildHeaviestStack(node);
-    this.stackView.setStack(stack, node);
-    this.stackView.show(this.detailsView.element);
-    return true;
+    const totalTime = Math.max(...stack.map((stackNode) => stackNode.totalTime));
+    const scale = { grandTotalTime: totalTime, maxSelfTime: totalTime, maxTotalTime: totalTime };
+    const rows = stack.map((stackNode) => {
+      const totalCell = valueCellViewInput(this, stackNode, "total", scale, () => {
+      });
+      const activityCell = nameCellViewInput(this, stackNode, "activity");
+      return {
+        node: stackNode,
+        cells: [...totalCell ? [totalCell] : [], activityCell]
+      };
+    });
+    return renderHeaviestStack({
+      rows,
+      selectedNode: node,
+      onSelectionChanged: (treeNode) => this.onStackViewSelectionChanged(treeNode),
+      // Surface hovers in the heaviest stack sidebar as hovers of this tree view.
+      onRowHovered: (treeNode) => this.dispatchEventToListeners("TreeRowHovered" /* TREE_ROW_HOVERED */, { node: treeNode })
+    });
   }
   groupingFunction(groupBy) {
     const GroupBy = _AggregatedTimelineTreeView.GroupBy;
@@ -16997,84 +17001,32 @@ var BottomUpTimelineTreeView = class extends AggregatedTimelineTreeView {
     });
   }
 };
-var TimelineStackViewBase = Common12.ObjectWrapper.eventMixin(
-  UI11.Widget.VBox
-);
-var TimelineStackView = class _TimelineStackView extends TimelineStackViewBase {
-  treeView;
-  dataGrid;
-  constructor(treeView) {
-    super();
-    const header = this.element.createChild("div", "timeline-stack-view-header");
-    header.textContent = i18nString19(UIStrings19.heaviestStack);
-    this.treeView = treeView;
-    const columns = [
-      {
-        id: "total",
-        title: i18nString19(UIStrings19.totalTime),
-        fixedWidth: true,
-        width: "110px",
-        sortable: false
-      },
-      {
-        id: "activity",
-        title: i18nString19(UIStrings19.activity),
-        sortable: false
-      }
-    ];
-    this.dataGrid = new DataGrid.ViewportDataGrid.ViewportDataGrid({
-      displayName: i18nString19(UIStrings19.timelineStack),
-      columns
-    });
-    this.dataGrid.setResizeMethod(DataGrid.DataGrid.ResizeMethod.LAST);
-    this.dataGrid.addEventListener(DataGrid.DataGrid.Events.SELECTED_NODE, this.onSelectionChanged, this);
-    this.dataGrid.element.addEventListener("mouseenter", this.onMouseMove.bind(this), true);
-    this.dataGrid.element.addEventListener(
-      "mouseleave",
-      () => this.dispatchEventToListeners(_TimelineStackView.Events.TREE_ROW_HOVERED, null)
-    );
-    this.dataGrid.asWidget().show(this.element);
-  }
-  setStack(stack, selectedNode) {
-    const rootNode = this.dataGrid.rootNode();
-    rootNode.removeChildren();
-    let nodeToReveal = null;
-    const totalTime = Math.max.apply(Math, stack.map((node) => node.totalTime));
-    for (const node of stack) {
-      const gridNode = new GridNode(node, totalTime, totalTime, totalTime, this.treeView);
-      rootNode.appendChild(gridNode);
-      if (node === selectedNode) {
-        nodeToReveal = gridNode;
-      }
-    }
-    if (nodeToReveal) {
-      nodeToReveal.revealAndSelect();
-    }
-  }
-  onMouseMove(event) {
-    const gridNode = event.target && event.target instanceof Node ? this.dataGrid.dataGridNodeFromNode(event.target) : null;
-    const profileNode = gridNode?.profileNode;
-    this.dispatchEventToListeners(_TimelineStackView.Events.TREE_ROW_HOVERED, profileNode);
-  }
-  selectedTreeNode() {
-    const selectedNode = this.dataGrid.selectedNode;
-    return selectedNode && selectedNode.profileNode;
-  }
-  onSelectionChanged() {
-    this.dispatchEventToListeners(_TimelineStackView.Events.SELECTION_CHANGED);
-  }
-};
-((TimelineStackView2) => {
-  let Events6;
-  ((Events7) => {
-    Events7["SELECTION_CHANGED"] = "SelectionChanged";
-    Events7["TREE_ROW_HOVERED"] = "TreeRowHovered";
-  })(Events6 = TimelineStackView2.Events || (TimelineStackView2.Events = {}));
-})(TimelineStackView || (TimelineStackView = {}));
+function renderHeaviestStack(input) {
+  return html8`
+    <div class="timeline-stack-view-header">${i18nString19(UIStrings19.heaviestStack)}</div>
+    <devtools-data-grid
+        name=${i18nString19(UIStrings19.timelineStack)}
+        resize="last"
+        @mouseleave=${() => input.onRowHovered(null)}>
+      <table>
+        <style>${timelineTreeView_css_default}</style>
+        <tr>
+          <th id="total" width="110px" fixed>${i18nString19(UIStrings19.totalTime)}</th>
+          <th id="activity">${i18nString19(UIStrings19.activity)}</th>
+        </tr>
+        ${repeat2(input.rows, (row) => row.node, (row) => html8`
+          <tr ?selected=${row.node === input.selectedNode}
+              @select=${() => input.onSelectionChanged(row.node)}
+              @mouseenter=${() => input.onRowHovered(row.node)}>
+            ${repeat2(row.cells, (cell) => cell.columnId, (cell) => renderCell(cell))}
+          </tr>`)}
+      </table>
+    </devtools-data-grid>`;
+}
 
 // ../../front_end/panels/timeline/EventsTimelineTreeView.ts
-function renderNodeDetails(input, _output, target) {
-  render9(html9`${input}`, target);
+function renderNodeDetails(details) {
+  return html9`${Directives7.until(details, nothing7)}`;
 }
 function renderFilterToolbar(input, _output, target) {
   render9(html9`
@@ -17196,21 +17148,18 @@ var EventsTimelineTreeView = class extends TimelineTreeView {
     super.populateToolbar(toolbar4);
     this.filtersControl.populateToolbar(toolbar4);
   }
-  showDetailsForNode(node) {
+  detailsForNode(node) {
     const parsedTrace = this.parsedTrace;
     if (!parsedTrace) {
-      return false;
+      return null;
     }
     const traceEvent = node.event;
     if (!traceEvent) {
-      return false;
+      return null;
     }
-    void TimelineUIUtils.buildTraceEventDetails(parsedTrace, traceEvent, this.linkifier, false, null).then((fragment) => {
-      if (this.lastSelectedNode() === node) {
-        renderNodeDetails(fragment, void 0, this.detailsView.element);
-      }
-    });
-    return true;
+    return renderNodeDetails(
+      TimelineUIUtils.buildTraceEventDetails(parsedTrace, traceEvent, this.linkifier, false, null)
+    );
   }
   onHover(node) {
     this.delegate.highlightEvent(node?.event ?? null);
@@ -17772,7 +17721,7 @@ import * as SDK10 from "../../core/sdk/sdk.js";
 import * as Trace29 from "../../models/trace/trace.js";
 import * as Geometry2 from "../../ui/geometry/geometry.js";
 import * as UI14 from "../../ui/legacy/legacy.js";
-import { Directives as Directives7, html as html11, render as render11 } from "../../ui/lit/lit.js";
+import { Directives as Directives8, html as html11, render as render11 } from "../../ui/lit/lit.js";
 import * as LayerViewer2 from "../layer_viewer/layer_viewer.js";
 
 // gen/front_end/panels/timeline/timelinePaintProfiler.css.js
@@ -18166,7 +18115,7 @@ async function getPaintProfilerSnapshot(paintProfilerModel, paint) {
 }
 
 // ../../front_end/panels/timeline/TimelinePaintProfilerView.ts
-var { ifDefined: ifDefined4, styleMap: styleMap5 } = Directives7;
+var { ifDefined: ifDefined4, styleMap: styleMap5 } = Directives8;
 var { widget: widget5 } = UI14.Widget;
 var DEFAULT_VIEW7 = (input, _output, target) => {
   render11(
@@ -19123,7 +19072,7 @@ var SUMMARY_TAB_VIEW = (input, _output, target) => {
     };
     return html13`
           <style>${timelineDetailsView_css_default}</style>
-          ${Directives8.until(renderSelectedEventDetails(summaryInput))}
+          ${Directives9.until(renderSelectedEventDetails(summaryInput))}
           ${input.summary.selectedRange ? generateRangeSummaryDetails(summaryInput) : nothing8}
           <devtools-widget data-related-insight-chips ${widget6(
       TimelineComponents5.RelatedInsightChips.RelatedInsightChips,
@@ -20896,17 +20845,17 @@ var DEFAULT_VIEW9 = (input, output, target) => {
                 ${widgetRef4(UI18.Widget.Widget, (sidebar) => sidebar.setMinimumSize(23, 23))}>
               <div ${widget7(UI18.Widget.WrapperWidget, { widget: input.networkFlameChart })}></div>
               <div class="timeline-flamechart-resizer" ?hidden=${!input.isNetworkExpanded}
-                  ${Directives9.ref((el) => {
+                  ${Directives10.ref((el) => {
       if (networkSplit && el instanceof HTMLElement) {
         configureNetworkSplit(networkSplit, el, output);
       }
     })}></div>
             </div>
           </devtools-split-view>
-          <div class="timeline-overlays-container" ${Directives9.ref((el) => {
+          <div class="timeline-overlays-container" ${Directives10.ref((el) => {
       output.mountOverlays = el instanceof HTMLElement ? (overlays) => overlays.setContainer(el) : void 0;
     })}></div>
-          <div class="timeline-entry-tooltip-element" ${Directives9.ref((el) => {
+          <div class="timeline-entry-tooltip-element" ${Directives10.ref((el) => {
       if (el instanceof HTMLElement) {
         input.mainFlameChart.tooltipElement = el;
         input.networkFlameChart.tooltipElement = el;
@@ -20935,6 +20884,7 @@ var TimelineFlameChartViewBase = Common16.ObjectWrapper.eventMixin(
   UI18.Widget.VBox
 );
 var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
+  static INJECT = [CommentManager3.CommentManager.CommentManager];
   #delegate;
   /**
    * Tracks the indexes of matched entries when the user searches the panel.
@@ -21054,10 +21004,9 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   #onTreeRowClicked = (data) => {
     this.#updateFlameChartDimmerWithEvents(this.#treeRowClickDimmer, data.events ?? data.node?.events ?? null);
   };
-  constructor(delegate, commentManager, view = DEFAULT_VIEW9) {
-    super();
+  constructor(element, [commentManager], view = DEFAULT_VIEW9) {
+    super(element);
     this.#view = view;
-    this.#delegate = delegate;
     this.#parsedTrace = null;
     this.#mainPersistedGroupConfigSetting = Common16.Settings.Settings.instance().createSetting(
       "timeline-persisted-main-flamechart-track-config",
@@ -21242,6 +21191,15 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     );
     this.requestUpdate();
   }
+  get delegate() {
+    return this.#delegate;
+  }
+  set delegate(delegate) {
+    if (this.#delegate !== delegate) {
+      this.#delegate = delegate;
+      this.requestUpdate();
+    }
+  }
   #attachListeners() {
     if (this.#listenersAttached) {
       return;
@@ -21316,7 +21274,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   }
   #refreshDimming() {
     const dimmer = this.#flameChartDimmers.find((dimmer2) => dimmer2.active);
-    this.#delegate.set3PCheckboxDisabled(Boolean(dimmer && dimmer !== this.#thirdPartyCheckboxDimmer));
+    this.#delegate?.set3PCheckboxDisabled(Boolean(dimmer && dimmer !== this.#thirdPartyCheckboxDimmer));
     if (!dimmer) {
       this.mainFlameChart.disableDimming();
       this.networkFlameChart.disableDimming();
@@ -21794,7 +21752,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
    * TODO(crbug.com/346312365): update the type definitions in ChartViewport.ts
    */
   updateRangeSelection(startTime, endTime) {
-    this.#delegate.select(
+    this.#delegate?.select(
       selectionFromRangeMilliSeconds(Trace34.Types.Timing.Milli(startTime), Trace34.Types.Timing.Milli(endTime))
     );
     const bounds = Trace34.Helpers.Timing.traceWindowFromMilliSeconds(
@@ -21872,7 +21830,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
       dimmer.mainChartIndices = [];
       dimmer.networkChartIndices = [];
     }
-    this.#delegate.set3PCheckboxDisabled(false);
+    this.#delegate?.set3PCheckboxDisabled(false);
     this.#debouncedUpdateSearchResults.cancel();
     this.#searchResults = void 0;
     this.#selectedSearchResult = void 0;
@@ -22011,7 +21969,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
         VisualLogging12.registerLoggable(
           loggable,
           `${VisualLogging12.section().context(`timeline.${group.jslogContext}`)}`,
-          this.#delegate.element,
+          this.#delegate?.element ?? null,
           new DOMRect(0, 0, 200, 100)
         );
       }
@@ -22370,7 +22328,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
         VisualLogging12.logClick(loggable, new MouseEvent("click"));
       }
     }
-    this.#delegate.select(dataProvider.createSelection(entryIndex));
+    this.#delegate?.select(dataProvider.createSelection(entryIndex));
     const traceEventForSelection = dataProvider.eventByIndex(entryIndex);
     if (traceEventForSelection) {
       ModificationsManager.activeManager()?.bringEntryLabelForwardIfExists(traceEventForSelection);
@@ -22451,12 +22409,12 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
     }
     switch (matchedResult.provider) {
       case "main": {
-        this.#delegate.select(this.mainDataProvider.createSelection(matchedResult.index));
+        this.#delegate?.select(this.mainDataProvider.createSelection(matchedResult.index));
         this.mainFlameChart.showPopoverForSearchResult(matchedResult.index);
         break;
       }
       case "network": {
-        this.#delegate.select(this.#networkDataProvider.createSelection(matchedResult.index));
+        this.#delegate?.select(this.#networkDataProvider.createSelection(matchedResult.index));
         this.networkFlameChart.showPopoverForSearchResult(matchedResult.index);
         break;
       }
@@ -22519,7 +22477,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   }
   onSearchCanceled() {
     if (typeof this.#selectedSearchResult !== "undefined") {
-      this.#delegate.select(null);
+      this.#delegate?.select(null);
     }
     this.#searchResults = void 0;
     this.#selectedSearchResult = void 0;

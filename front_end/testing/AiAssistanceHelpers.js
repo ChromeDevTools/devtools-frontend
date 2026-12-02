@@ -6,13 +6,8 @@ import sinon from 'sinon';
 import * as Common from '../core/common/common.js';
 import * as Host from '../core/host/host.js';
 import * as Platform from '../core/platform/platform.js';
-import * as SDK from '../core/sdk/sdk.js';
-import * as Bindings from '../models/bindings/bindings.js';
-import * as Breakpoints from '../models/breakpoints/breakpoints.js';
 import * as Persistence from '../models/persistence/persistence.js';
 import * as ProjectSettings from '../models/project_settings/project_settings.js';
-import * as Workspace from '../models/workspace/workspace.js';
-import * as WorkspaceDiff from '../models/workspace_diff/workspace_diff.js';
 import { createTarget, } from './EnvironmentHelpers.js';
 import { createContentProviderUISourceCodes, createFileSystemUISourceCode } from './UISourceCodeHelpers.js';
 function createMockAidaClient(doConversation) {
@@ -122,26 +117,6 @@ export const setupAutomaticFileSystem = (options = {
     });
     sinon.stub(manager, 'connectAutomaticFileSystem').resolves(true);
 };
-export function initializePersistenceImplForTests() {
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance({ forceNew: true });
-    const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        targetManager: SDK.TargetManager.TargetManager.instance(),
-        resourceMapping: new Bindings.ResourceMapping.ResourceMapping(SDK.TargetManager.TargetManager.instance(), workspace),
-        workspace,
-        ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance({ forceNew: true }),
-    });
-    const breakpointManager = Breakpoints.BreakpointManager.BreakpointManager.instance({
-        forceNew: true,
-        targetManager: SDK.TargetManager.TargetManager.instance(),
-        workspace,
-        debuggerWorkspaceBinding,
-        settings: Common.Settings.Settings.instance(),
-    });
-    Persistence.Persistence.PersistenceImpl.instance({ forceNew: true, workspace, breakpointManager });
-    Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({ forceNew: true, workspace });
-    WorkspaceDiff.WorkspaceDiff.workspaceDiff({ forceNew: true });
-}
 /**
  * Removes the 'id' field from a message.
  * Note: the return type is a distributive conditional type. This is required

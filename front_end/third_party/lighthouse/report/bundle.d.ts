@@ -101,15 +101,15 @@ declare var ne: {
         _saveFile(e: any): void;
     };
 };
-declare namespace Ct {
-    export { St as registerLocaleData };
-    export { Lt as hasLocale };
+declare namespace Lt {
+    export { Et as registerLocaleData };
+    export { St as hasLocale };
 }
-declare function kt(o: any, e?: {}): HTMLElement;
-declare function Et(o: any, e: any): {
+declare function xt(o: any, e?: {}): HTMLElement;
+declare function kt(o: any, e: any): {
     lhr: any;
     missingIcuMessageIds: never[];
 };
-declare function St(o: any, e: any): void;
-declare function Lt(o: any): boolean;
-export { Q as DOM, te as ReportRenderer, ne as ReportUIFeatures, Ct as format, kt as renderReport, Et as swapLocale };
+declare function Et(o: any, e: any): void;
+declare function St(o: any): boolean;
+export { Q as DOM, te as ReportRenderer, ne as ReportUIFeatures, Lt as format, xt as renderReport, kt as swapLocale };

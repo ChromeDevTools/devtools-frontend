@@ -26,6 +26,7 @@ const SCRIPT_TEST_DIRECTORIES = [
   'scripts/ai_assistance',
   'test/ai_evals/report',
   'test/conductor',
+  'scripts/verify_cl/tests',
 ];
 
 export function loadScriptTests(): string[] {

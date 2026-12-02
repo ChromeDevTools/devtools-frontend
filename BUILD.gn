@@ -29,6 +29,7 @@ group("devtools_all_files") {
                 "scripts/build:tests",
                 "scripts/gn_deps_verifier",
                 "scripts/hosted_mode",
+                "scripts/verify_cl",
                 "test",
               ]
   deps = [ ":frontend_indexer_tsconfig" ]

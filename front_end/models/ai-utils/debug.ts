@@ -17,20 +17,16 @@ export const DEVTOOLS_AI_DEBUG_STORAGE_KEY = 'devToolsAiDebug';
 export interface DevToolsAIDebugConfig {
   /**
    * Enables console debug logging and structured log persistence for DevTools AI
-   * Assistance (`AiAgent`, `AiAgent2`, `AiUtils`, and `panels/ai_assistance/`).
+   * Assistance.
    */
   assistance?: boolean;
   /**
    * Enables console debug logging for the AIDA and GCA host client and
-   * request/response translation layer (`AidaClient`, `GcaClient`, and
-   * `AidaGcaTranslation`).
+   * request/response translation layer.
    */
   gca?: boolean;
   /**
-   * Enables console debug logging for AI Code Completion and AI Code Generation
-   * (`AiCodeCompletion` and `AiCodeGeneration`), replacing the separate
-   * `debug.ts` helpers in `models/ai_code_completion/` and
-   * `models/ai_code_generation/`.
+   * Enables console debug logging for AI Code Completion and AI Code Generation.
    */
   codeGenComplete?: boolean;
 }
@@ -107,52 +103,8 @@ export function debugCodeGenCompleteLog(...log: unknown[]): void {
   console.log(...log);
 }
 
-/**
- * @deprecated Use `setDevToolsAIDebug({assistance: enabled, gca: enabled})` instead.
- */
-export function setDebugAiAssistanceEnabled(enabled: boolean): void {
-  console.warn('setDebugAiAssistanceEnabled is deprecated and will be removed soon. ' +
-               `Use setDevToolsAIDebug({assistance: ${Boolean(enabled)}, gca: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({assistance: Boolean(enabled), gca: Boolean(enabled)});
-}
-
-/**
- * @deprecated Use `setDevToolsAIDebug({assistance: enabled})` instead.
- */
-export function setAiAssistanceStructuredLogEnabled(enabled: boolean): void {
-  console.warn('setAiAssistanceStructuredLogEnabled is deprecated and will be removed soon. ' +
-               `Use setDevToolsAIDebug({assistance: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({assistance: Boolean(enabled)});
-}
-
-/**
- * @deprecated Use `setDevToolsAIDebug({codeGenComplete: enabled})` instead.
- */
-export function setDebugAiCodeCompletionEnabled(enabled: boolean): void {
-  console.warn('setDebugAiCodeCompletionEnabled is deprecated and will be removed soon. ' +
-               `Use setDevToolsAIDebug({codeGenComplete: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({codeGenComplete: Boolean(enabled)});
-}
-
-/**
- * @deprecated Use `setDevToolsAIDebug({codeGenComplete: enabled})` instead.
- */
-export function setDebugAiCodeGenerationEnabled(enabled: boolean): void {
-  console.warn('setDebugAiCodeGenerationEnabled is deprecated and will be removed soon. ' +
-               `Use setDevToolsAIDebug({codeGenComplete: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({codeGenComplete: Boolean(enabled)});
-}
-
 declare global {
   var setDevToolsAIDebug: (config?: DevToolsAIDebugConfig) => Required<DevToolsAIDebugConfig>;
-  var setDebugAiAssistanceEnabled: (enabled: boolean) => void;
-  var setAiAssistanceStructuredLogEnabled: (enabled: boolean) => void;
-  var setDebugAiCodeCompletionEnabled: (enabled: boolean) => void;
-  var setDebugAiCodeGenerationEnabled: (enabled: boolean) => void;
 }
 
 globalThis.setDevToolsAIDebug = setDevToolsAIDebug;
-globalThis.setDebugAiAssistanceEnabled = setDebugAiAssistanceEnabled;
-globalThis.setAiAssistanceStructuredLogEnabled = setAiAssistanceStructuredLogEnabled;
-globalThis.setDebugAiCodeCompletionEnabled = setDebugAiCodeCompletionEnabled;
-globalThis.setDebugAiCodeGenerationEnabled = setDebugAiCodeGenerationEnabled;

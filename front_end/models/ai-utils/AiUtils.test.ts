@@ -192,43 +192,5 @@ describe('AiUtils', () => {
       });
       assert.isFalse(AiAssistance.Debug.isDebugMode());
     });
-
-    it('logs a deprecation warning and forwards legacy global debug setters to setDevToolsAIDebug', () => {
-      stubLocalStorage();
-      sinon.stub(console, 'log');
-      const consoleWarnStub = sinon.stub(console, 'warn');
-
-      globalThis.setDebugAiAssistanceEnabled(true);
-      sinon.assert.calledWith(consoleWarnStub,
-                              'setDebugAiAssistanceEnabled is deprecated and will be removed soon. ' +
-                                  'Use setDevToolsAIDebug({assistance: true, gca: true}) instead.');
-      assert.deepEqual(AiAssistance.Debug.getDevToolsAIDebugConfig(), {
-        assistance: true,
-        gca: true,
-        codeGenComplete: false,
-      });
-
-      globalThis.setAiAssistanceStructuredLogEnabled(false);
-      sinon.assert.calledWith(consoleWarnStub,
-                              'setAiAssistanceStructuredLogEnabled is deprecated and will be removed soon. ' +
-                                  'Use setDevToolsAIDebug({assistance: false}) instead.');
-      assert.deepEqual(AiAssistance.Debug.getDevToolsAIDebugConfig(), {
-        assistance: false,
-        gca: true,
-        codeGenComplete: false,
-      });
-
-      globalThis.setDebugAiCodeCompletionEnabled(true);
-      sinon.assert.calledWith(consoleWarnStub,
-                              'setDebugAiCodeCompletionEnabled is deprecated and will be removed soon. ' +
-                                  'Use setDevToolsAIDebug({codeGenComplete: true}) instead.');
-      assert.isTrue(AiAssistance.Debug.isCodeGenCompleteDebugMode());
-
-      globalThis.setDebugAiCodeGenerationEnabled(false);
-      sinon.assert.calledWith(consoleWarnStub,
-                              'setDebugAiCodeGenerationEnabled is deprecated and will be removed soon. ' +
-                                  'Use setDevToolsAIDebug({codeGenComplete: false}) instead.');
-      assert.isFalse(AiAssistance.Debug.isCodeGenCompleteDebugMode());
-    });
   });
 });

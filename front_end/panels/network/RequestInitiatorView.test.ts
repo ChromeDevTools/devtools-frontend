@@ -235,12 +235,10 @@ describe('RequestInitiatorView', () => {
     },
                                               /* output= */ undefined, component);
 
-    // devtools-tree uses a MutationObserver to asynchronously copy elements from the light DOM template to the shadow DOM.
-    // We yield back to the event loop so the mutation observer can run and populate the shadow root.
-    await new Promise(resolve => setTimeout(resolve, 0));
-
     const devtoolsTree = component.querySelector('devtools-tree');
     assert.isOk(devtoolsTree);
+    // devtools-tree uses a MutationObserver to asynchronously copy elements from the light DOM template to the shadow DOM.
+    devtoolsTree.flushPendingUpdatesForTesting();
     const shadowRoot = devtoolsTree.shadowRoot;
     assert.isOk(shadowRoot);
 

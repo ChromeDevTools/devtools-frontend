@@ -190,16 +190,22 @@ describeWithEnvironment('ThrottlingManager', () => {
 
     it('stops listening to setting changes when removed from DOM', async () => {
       const setting = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.dataSaverSettingDescriptor);
+      // Spy on the prototype before rendering: wasShown() registers `this.requestUpdate` as the listener.
+      const requestUpdateSpy = sinon.spy(SaveDataOverrideSelect.prototype, 'requestUpdate');
       const select = createSaveDataOverrideSelector();
       renderElementIntoDOM(select);
       await UI.Widget.Widget.allUpdatesComplete;
+      requestUpdateSpy.resetHistory();
 
-      const widget = UI.Widget.Widget.get(select);
-      assert.exists(widget);
-      const requestUpdateSpy = sinon.spy(widget as UI.Widget.Widget, 'requestUpdate');
+      // Sanity check: the widget reacts to the setting while it is attached.
+      setting.set(SDK.EmulationModel.DataSaverOverride.DISABLED);
+      sinon.assert.calledOnce(requestUpdateSpy);
+      requestUpdateSpy.resetHistory();
 
+      // WidgetElement.disconnectedCallback detaches the widget in setTimeout(0).
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       select.remove();
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await clock.tickAsync(0);
 
       setting.set(SDK.EmulationModel.DataSaverOverride.ENABLED);
       sinon.assert.notCalled(requestUpdateSpy);

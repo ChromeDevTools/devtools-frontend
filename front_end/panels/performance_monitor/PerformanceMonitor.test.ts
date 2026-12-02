@@ -42,6 +42,7 @@ describeWithEnvironment('PerformanceMonitor', () => {
   });
 
   it('starts polling when shown and stops when hidden', async () => {
+    const clock = sinon.useFakeTimers({toFake: ['setInterval', 'clearInterval']});
     const getMetrics = sinon.stub(target.performanceAgent(), 'invoke_getMetrics');
     const view = createViewFunctionStub(PerformanceMonitor.PerformanceMonitor.PerformanceMonitorImpl);
     performanceMonitor = new PerformanceMonitor.PerformanceMonitor.PerformanceMonitorImpl(10, view);
@@ -54,21 +55,26 @@ describeWithEnvironment('PerformanceMonitor', () => {
     renderElementIntoDOM(performanceMonitor);
 
     // Starts polling when shown.
-    await expectCall(getMetrics, {fakeFn: () => Promise.resolve({metrics: [], getError: () => undefined})});
+    const polled = expectCall(getMetrics, {fakeFn: () => Promise.resolve({metrics: [], getError: () => undefined})});
+    await clock.tickAsync(10);
+    await polled;
     sinon.assert.calledOnce(modelEnableSpy);
 
     performanceMonitor.detach();
 
     // Stops polling when hidden.
     getMetrics.resetHistory();
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await clock.tickAsync(20);
     sinon.assert.notCalled(getMetrics);
     sinon.assert.calledOnce(modelDisableSpy);
 
     renderElementIntoDOM(performanceMonitor);
 
     // Resumes polling when shown again.
-    await expectCall(getMetrics, {fakeFn: () => Promise.resolve({metrics: [], getError: () => undefined})});
+    const polledAgain =
+        expectCall(getMetrics, {fakeFn: () => Promise.resolve({metrics: [], getError: () => undefined})});
+    await clock.tickAsync(10);
+    await polledAgain;
     sinon.assert.calledTwice(modelEnableSpy);
   });
 

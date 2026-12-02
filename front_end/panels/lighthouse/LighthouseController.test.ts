@@ -187,11 +187,8 @@ describeWithEnvironment('LighthouseController', () => {
       const startError = await controller.startLighthouse({mode: 'snapshot'}).then(() => null, (err: unknown) => err);
       assert.instanceOf(startError, Error);
 
-      const cancelOutcome = await Promise.race([
-        controller.cancelLighthouse().then(() => 'resolved'),
-        new Promise(resolve => setTimeout(() => resolve('pending'), 0)),
-      ]);
-      assert.strictEqual(cancelOutcome, 'resolved');
+      // Resolves instead of hanging until the test times out.
+      await controller.cancelLighthouse();
     });
   });
 

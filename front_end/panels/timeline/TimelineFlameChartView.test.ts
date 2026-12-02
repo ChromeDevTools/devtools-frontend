@@ -39,6 +39,7 @@ import {
 } from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {html, render} from '../../ui/lit/lit.js';
@@ -82,18 +83,14 @@ async function waitForWidgetSizeToUpdate(flameChartView: Timeline.TimelineFlameC
   const mainChart = flameChartView.getMainFlameChart();
   const networkChart = flameChartView.getNetworkFlameChart();
 
-  while (true) {
-    const expectedMainWidth = Math.round(1500 * (window.devicePixelRatio || 1));
-    const isMainReady = mainChart.getCanvas().width === expectedMainWidth;
+  // The flame charts resize their canvases in a scheduled render coordinator write.
+  await UI.Widget.Widget.allUpdatesComplete;
+  await RenderCoordinator.done();
 
-    const expectedNetworkWidth = networkChart.offsetWidth > 0 ? expectedMainWidth : 0;
-    const isNetworkReady = networkChart.getCanvas().width === expectedNetworkWidth;
-
-    if (isMainReady && isNetworkReady) {
-      break;
-    }
-    await new Promise(r => setTimeout(r, 10));
-  }
+  const expectedMainWidth = Math.round(1500 * (window.devicePixelRatio || 1));
+  assert.strictEqual(mainChart.getCanvas().width, expectedMainWidth);
+  const expectedNetworkWidth = networkChart.offsetWidth > 0 ? expectedMainWidth : 0;
+  assert.strictEqual(networkChart.getCanvas().width, expectedNetworkWidth);
 }
 
 describe('TimelineFlameChartView', function() {

@@ -861,8 +861,12 @@ describe('TimelinePanel', function() {
         resolveFirstDialog = resolve;
       });
 
+      const {promise: firstDialogShown, resolve: resolveFirstDialogShown} = Promise.withResolvers<void>();
       const showDialogStub = sinon.stub(UI.UIUtils.ConfirmDialog, 'show');
-      showDialogStub.onFirstCall().returns(firstDialogPromise);
+      showDialogStub.onFirstCall().callsFake(() => {
+        resolveFirstDialogShown();
+        return firstDialogPromise;
+      });
       showDialogStub.onSecondCall().resolves(true);
 
       sinon.stub(timeline, 'loadFromCpuProfile' as keyof Timeline.TimelinePanel.TimelinePanel);
@@ -877,7 +881,7 @@ describe('TimelinePanel', function() {
       const p2 = revealer2.reveal({title: 'Profile 2', cpuProfile: fakeCpuProfile} as
                                   SDK.CPUProfilerModel.ProfileFinishedData);
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await firstDialogShown;
 
       sinon.assert.calledOnce(showDialogStub);
 

@@ -20,12 +20,14 @@ import {
   assertScreenshot,
   dispatchClickEvent,
   dispatchKeyDownEvent,
+  getEventPromise,
   renderElementIntoDOM,
   setColorScheme,
 } from '../../testing/DOMHelpers.js';
 import {
   describeWithEnvironment,
 } from '../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -1023,7 +1025,8 @@ describe('BreakpointsView', () => {
   it('collapses all groups via the group context menu', async () => {
     const {component, data} = await renderMultipleBreakpoints();
     // Let the `toggle` events of the initial render fire first.
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await Promise.all([...component.contentElement.querySelectorAll(EXPANDED_GROUPS_SELECTOR)].map(
+        details => getEventPromise(details, 'toggle')));
     const controller = Sources.BreakpointsView.BreakpointsSidebarController.instance();
     const expandedStateChanged = sinon.stub(controller, 'expandedStateChanged');
     const expandedGroups = data.groups.filter(group => group.expanded);
@@ -1215,9 +1218,11 @@ describe('BreakpointsView', () => {
 
     const controller = Sources.BreakpointsView.BreakpointsSidebarController.instance();
     const expandedStateChanged = sinon.stub(controller, 'expandedStateChanged');
+    // The `toggle` event of the details element is dispatched asynchronously.
+    const expandedStateChangedCalled = expectCall(expandedStateChanged);
     renderedGroupName.click();
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await expandedStateChangedCalled;
     const group = data.groups[0];
     assert.isTrue(expandedStateChanged.calledOnceWith(group.url, group.expanded));
     assert.notStrictEqual(group.expanded, expandedInitialValue);
@@ -1243,7 +1248,6 @@ describe('BreakpointsView', () => {
     const controller = Sources.BreakpointsView.BreakpointsSidebarController.instance();
     const breakpointsRemoved = sinon.stub(controller, 'breakpointsRemoved');
     removeFileBreakpointsButton.click();
-    // await new Promise(resolve => setTimeout(resolve, 0));
     assert.isTrue(breakpointsRemoved.calledOnceWith(data.groups[0].breakpointItems));
   });
 
@@ -1259,7 +1263,6 @@ describe('BreakpointsView', () => {
     const controller = Sources.BreakpointsView.BreakpointsSidebarController.instance();
     const breakpointsRemoved = sinon.stub(controller, 'breakpointsRemoved');
     removeFileBreakpointsButton.click();
-    // await new Promise(resolve => setTimeout(resolve, 0));
     sinon.assert.calledOnce(breakpointsRemoved);
     assert.deepEqual(breakpointsRemoved.firstCall.firstArg, [data.groups[0].breakpointItems[0]]);
   });
@@ -1276,7 +1279,6 @@ describe('BreakpointsView', () => {
     const controller = Sources.BreakpointsView.BreakpointsSidebarController.instance();
     const breakpointEdited = sinon.stub(controller, 'breakpointEdited');
     editBreakpointButton.click();
-    // await new Promise(resolve => setTimeout(resolve, 0));
     assert.isTrue(breakpointEdited.calledOnceWith(data.groups[0].breakpointItems[0], true));
   });
 

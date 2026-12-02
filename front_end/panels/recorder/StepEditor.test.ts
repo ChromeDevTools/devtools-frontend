@@ -23,13 +23,6 @@ function getStepEditedPromise(editor: StepEditor.StepEditor) {
   });
 }
 
-const triggerMicroTaskQueue = async (n = 1) => {
-  while (n > 0) {
-    --n;
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-};
-
 describe('StepEditor', () => {
   setupLocaleHooks();
   async function renderEditor(
@@ -38,7 +31,6 @@ describe('StepEditor', () => {
     const editor = new StepEditor.StepEditor();
     editor.step = structuredClone(step) as typeof editor.step;
     renderElementIntoDOM(editor, {});
-    await triggerMicroTaskQueue();
     await editor.updateComplete;
     return editor;
   }
@@ -77,8 +69,17 @@ describe('StepEditor', () => {
         `devtools-button.add-row[data-attribute="${attribute}"]`,
     );
     assert.instanceOf(button, HTMLElement);
+    // The new field's default value is computed asynchronously before the step is edited.
+    const previousOnStepEdited = editor.onStepEdited;
+    const stepEdited = new Promise<void>(resolve => {
+      editor.onStepEdited = step => {
+        previousOnStepEdited?.(step);
+        resolve();
+      };
+    });
     button.click();
-    await triggerMicroTaskQueue();
+    await stepEdited;
+    editor.onStepEdited = previousOnStepEdited;
     await editor.updateComplete;
   }
 
@@ -91,7 +92,6 @@ describe('StepEditor', () => {
     );
     assert.instanceOf(button, HTMLElement);
     button.click();
-    await triggerMicroTaskQueue();
     await editor.updateComplete;
   }
 

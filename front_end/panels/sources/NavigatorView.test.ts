@@ -992,11 +992,10 @@ describeWithEnvironment('NavigatorView', () => {
   });
 
   describe('authored and deployed grouping', () => {
-    afterEach(async () => {
+    afterEach(() => {
       Common.Settings.Settings.instance()
           .resolve(SettingsUI.SourcesSettings.navigatorGroupByAuthoredSettingDescriptor)
           .set(false);
-      await new Promise(resolve => setTimeout(resolve, 0));
     });
 
     it('groups source-mapped files under Authored and network files under Deployed', async () => {
@@ -2051,12 +2050,11 @@ describeWithEnvironment('NavigatorView', () => {
       return uiSourceCode;
     }
 
-    afterEach(async () => {
+    afterEach(() => {
       Common.Settings.Settings.instance()
           .resolve(SettingsUI.SourcesSettings.navigatorGroupByAuthoredSettingDescriptor)
           .set(false);
       Workspace.IgnoreListManager.IgnoreListManager.instance().enableIgnoreListing = false;
-      await new Promise(resolve => setTimeout(resolve, 0));
     });
 
     async function flushTreeUpdates(navigatorView: Sources.NavigatorView.NavigatorView): Promise<void> {

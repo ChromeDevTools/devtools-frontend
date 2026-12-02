@@ -71,8 +71,10 @@ describeWithEnvironment('NetworkPanel', () => {
       SDK.TargetManager.TargetManager.instance().setScopeTarget(inScope ? target : null);
 
       const tracingStop = sinon.spy(tracingManager, 'stop');
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load, {resourceTreeModel, loadTime: 42});
-      await new Promise(resolve => setTimeout(resolve, 0));
+      // Recording stops after `displayScreenshotDelay`, which is 0 in tests.
+      await clock.tickAsync(0);
       assert.strictEqual(tracingStop.called, inScope);
     });
   };

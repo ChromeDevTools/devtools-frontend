@@ -93,7 +93,6 @@ describe('XHRBreakpointsSidebarPane', () => {
     renderElementIntoDOM(pane, {includeCommonStyles: true, width: 300});
     const addButton = getAddButton(pane);
     addButton.click();
-    await new Promise(resolve => setTimeout(resolve, 0));
     await assertScreenshot('browser_debugger/xhr_breakpoints_sidebar_pane_adding.png');
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
@@ -171,7 +170,6 @@ describe('XHRBreakpointsSidebarPane', () => {
     const pane = BrowserDebugger.XHRBreakpointsSidebarPane.XHRBreakpointsSidebarPane.instance();
     const addButton = getAddButton(pane);
     addButton.click();
-    await new Promise(resolve => setTimeout(resolve, 0));
 
     const inputElement = pane.contentElement.querySelector('.breakpoint-condition-input') ||
         pane.contentElement.querySelector('devtools-prompt');
@@ -214,7 +212,6 @@ describe('XHRBreakpointsSidebarPane', () => {
     const pane = BrowserDebugger.XHRBreakpointsSidebarPane.XHRBreakpointsSidebarPane.instance();
     const addButton = getAddButton(pane);
     addButton.click();
-    await new Promise(resolve => setTimeout(resolve, 0));
 
     const inputElement = pane.contentElement.querySelector('.breakpoint-condition-input') ||
         pane.contentElement.querySelector('devtools-prompt');

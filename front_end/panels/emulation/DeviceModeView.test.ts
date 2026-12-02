@@ -17,6 +17,7 @@ import {
   createTarget,
   describeWithEnvironment,
 } from '../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -167,11 +168,12 @@ describeWithEnvironment('DeviceModeView', () => {
       context.setFlavor(SDK.DOMModel.DOMNode, node);
 
       const captureScreenshotStub = sinon.stub(Emulation.DeviceModeView.DeviceModeView, 'captureScreenshot');
+      const captureScreenshotCalled = expectCall(captureScreenshotStub);
 
       const actionDelegate = new Emulation.DeviceModeView.ActionDelegate();
       actionDelegate.handleAction(context, 'emulation.capture-node-screenshot');
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await captureScreenshotCalled;
 
       sinon.assert.calledOnce(captureScreenshotStub);
       const clip = captureScreenshotStub.firstCall.args[1];

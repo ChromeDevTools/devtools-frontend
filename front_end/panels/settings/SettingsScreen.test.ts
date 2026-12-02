@@ -187,14 +187,12 @@ describe('SettingsScreen', () => {
     keybindsHeader.dispatchEvent(new MouseEvent('mousedown', {button: 0, bubbles: true, composed: true}));
     await settingsScreen.updateComplete;
     await tabbedPane.updateComplete;
-    await new Promise(resolve => setTimeout(resolve, 0));
 
     assert.strictEqual(tabbedPaneElement.selectedTab, 'keybinds');
     assert.strictEqual(keybindsHeader.getAttribute('aria-selected'), 'true');
     const keybindsWidget = settingsScreen.contentElement.querySelector('#keybinds');
     assert.exists(keybindsWidget);
     assert.isFalse(keybindsWidget.classList.contains('hidden'));
-    await new Promise(resolve => setTimeout(resolve, 0));
     assert.isTrue(tabLinks.get('keybinds')?.isConnected);
   });
 

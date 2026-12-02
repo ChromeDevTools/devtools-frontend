@@ -111,17 +111,6 @@ const stubAnimationDOMNode = (): AnimationDOMNodeStubs => {
   };
 };
 
-const waitForAll = async(selector: string, root?: Element|ShadowRoot): Promise<NodeListOf<Element>|null> => {
-  let elements = root ? root.querySelectorAll(selector) : document.querySelectorAll(selector);
-  let tryCount = 0;
-  while (!elements || tryCount < 50) {
-    await new Promise(resolve => setTimeout(resolve, 10));
-    elements = root ? root.querySelectorAll(selector) : document.querySelectorAll(selector);
-    tryCount++;
-  }
-  return elements || null;
-};
-
 describeWithEnvironment('AnimationTimeline', () => {
   let target: SDK.Target.Target;
   let view: Animation.AnimationTimeline.AnimationTimeline;
@@ -186,8 +175,8 @@ describeWithEnvironment('AnimationTimeline', () => {
       await expectCall(sinon.stub(view, 'previewsCreatedForTest'));
       await view.updateComplete;
     }
-    const preview = await waitForAll('.animation-buffer-preview', previewContainer) as NodeListOf<HTMLElement>;
-    assert.strictEqual(preview.length || 0, inScope ? 1 : 0);
+    const preview = previewContainer.querySelectorAll('.animation-buffer-preview');
+    assert.lengthOf(preview, inScope ? 1 : 0);
   };
 
   it('updates UI on in scope animation group start', updatesUiOnEvent(true));
@@ -1032,13 +1021,11 @@ describeWithEnvironment('AnimationTimeline', () => {
           },
         });
         await waitForScheduleRedrawAfterAnimationGroupUpdated.wait();
+        await UI.Widget.Widget.allUpdatesComplete;
 
-        let currentPreviewLine = preview.querySelector('line');
-        while (initialLine === s.serializeToString(currentPreviewLine!)) {
-          await new Promise(resolve => setTimeout(resolve, 10));
-          currentPreviewLine = preview.querySelector('line');
-        }
+        const currentPreviewLine = preview.querySelector('line');
         assert.isNotNull(currentPreviewLine);
+        assert.notStrictEqual(s.serializeToString(currentPreviewLine), initialLine);
         const currentPreviewLineLength = Number.parseInt(currentPreviewLine.getAttribute('x2')!, 10) -
             Number.parseInt(currentPreviewLine.getAttribute('x1')!, 10);
         assert.isTrue(currentPreviewLineLength < initialPreviewLineLength);

@@ -86,11 +86,10 @@ describeWithEnvironment('ARIAAttributesView', () => {
     };
     Accessibility.ARIAAttributesView.DEFAULT_VIEW(input, undefined, container);
 
-    // Wait for devtools-tree to render its template.
-    await new Promise(resolve => setTimeout(resolve, 0));
-
     const tree = container.querySelector('devtools-tree');
     assert.exists(tree);
+    // Let devtools-tree render its template.
+    tree.flushPendingUpdatesForTesting();
     const treeOutline = tree.getInternalTreeOutlineForTest();
 
     // The second attribute is aria-checked

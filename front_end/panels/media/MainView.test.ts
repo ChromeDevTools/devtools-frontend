@@ -52,7 +52,6 @@ describeWithEnvironment('MediaMainView', () => {
     const data = {playerId: PLAYER_ID, properties: field, events: field, messages: field, errors: field};
     model.dispatchEventToListeners(
         event, ...[data] as unknown as Common.EventTarget.EventPayloadToRestParameters<Media.MediaModel.EventTypes, T>);
-    await new Promise(resolve => setTimeout(resolve, 0));
     assert.strictEqual(expectedCall.called, inScope);
     await RenderCoordinator.done();
     mainView.detach();

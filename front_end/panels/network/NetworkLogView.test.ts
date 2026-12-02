@@ -1910,9 +1910,10 @@ describeWithEnvironment('Edit and resend as fetch', () => {
 
     const item = findMenuItemWithLabel(contextMenu.debugSection(), 'Edit and resend as fetch');
     assert.exists(item);
+    const insertedIntoPrompt = expectCalled(fakeWidget.insertIntoPrompt);
     contextMenu.invokeHandler(item.id());
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await insertedIntoPrompt;
 
     sinon.assert.calledOnce(fakeWidget.insertIntoPrompt);
     const injected = fakeWidget.insertIntoPrompt.firstCall.args[0] as string;
@@ -1945,9 +1946,10 @@ describeWithEnvironment('Edit and resend as fetch', () => {
 
     const item = findMenuItemWithLabel(contextMenu.debugSection(), 'Edit and resend as fetch');
     assert.exists(item);
+    const insertedIntoPrompt = expectCalled(fakeWidget.insertIntoPrompt);
     contextMenu.invokeHandler(item.id());
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await insertedIntoPrompt;
 
     sinon.assert.calledOnce(addMessageSpy);
     const message = addMessageSpy.firstCall.args[0];
@@ -1980,9 +1982,10 @@ describeWithEnvironment('Edit and resend as fetch', () => {
 
     const item = findMenuItemWithLabel(contextMenu.debugSection(), 'Edit and resend as fetch');
     assert.exists(item);
+    const insertedIntoPrompt = expectCalled(fakeWidget.insertIntoPrompt);
     contextMenu.invokeHandler(item.id());
 
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await insertedIntoPrompt;
 
     sinon.assert.calledOnce(addMessageSpy);
     const message = addMessageSpy.firstCall.args[0];

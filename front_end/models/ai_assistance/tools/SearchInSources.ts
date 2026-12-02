@@ -9,7 +9,7 @@ import * as SDK from '../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../core/text_utils/text_utils.js';
 import * as Bindings from '../../bindings/bindings.js';
 import type * as Workspace from '../../workspace/workspace.js';
-import type {FunctionHandlerOptions} from '../agents/AiAgent.js';
+import type {AiWidget, FunctionHandlerOptions} from '../agents/AiAgent.js';
 
 import {formatSourceLoadError} from './GetSourceContent.js';
 import {formatSourceName, ListSourcesTool} from './ListSources.js';
@@ -221,7 +221,7 @@ export async function searchSingleSource(options: SearchSingleSourceOptions): Pr
   }
 
   if (fileResult.matches.length === 0) {
-    return formatSearchOutput([]);
+    return formatSearchOutput([], []);
   }
 
   const selectedMatches = fileResult.matches.slice(0, MAX_TOTAL_MATCHES);
@@ -234,6 +234,7 @@ export async function searchSingleSource(options: SearchSingleSourceOptions): Pr
       [];
   return formatSearchOutput(
       formatFileMatchLines(options.id, file, options.establishedOrigin, fileResult.workingCopy, selectedMatches),
+      [file],
       footerLines,
   );
 }
@@ -253,6 +254,7 @@ export async function searchWorkspaceSources(
   const {searchableFiles, skippedExternalSourceMapFiles} = partitionSearchableFiles(files);
 
   const matchLines: string[] = [];
+  const matchedFiles: Workspace.UISourceCode.UISourceCode[] = [];
   let totalMatches = 0;
   let omittedByPerFileCap = 0;
   let omittedByTotalCap = 0;
@@ -302,6 +304,7 @@ export async function searchWorkspaceSources(
       if (id === null) {
         continue;
       }
+      matchedFiles.push(file);
 
       const perFileSelected = Math.min(fileResult.matches.length, MAX_MATCHES_PER_FILE);
       const limit = Math.min(perFileSelected, MAX_TOTAL_MATCHES - totalMatches);
@@ -342,7 +345,7 @@ export async function searchWorkspaceSources(
         'pass their id from listSources to search a specific file.)');
   }
 
-  return formatSearchOutput(matchLines, footerLines);
+  return formatSearchOutput(matchLines, matchedFiles, footerLines);
 }
 
 /**
@@ -393,11 +396,26 @@ function checkSearchInterrupted(
   return 'error' in originResult ? originResult : null;
 }
 
-function formatSearchOutput(matchLines: string[], footerLines: string[] = []): DataHandlerResult<string> {
+/**
+ * Formats search match lines, matched files, and optional footers into a tool result.
+ * Omits `widgets` on zero matches so empty searches do not add reveal controls or mark the
+ * walkthrough step as widget-bearing, and uses `SOURCE_FILE` for a single matched file to
+ * avoid a one-row `SOURCE_FILES_LIST` card with a duplicate header reveal button.
+ */
+function formatSearchOutput(
+    matchLines: string[],
+    matchedFiles: Workspace.UISourceCode.UISourceCode[],
+    footerLines: string[] = [],
+    ): DataHandlerResult<string> {
   if (matchLines.length === 0) {
     return {result: ['No matches found.', ...footerLines].join('\n')};
   }
-  return {result: ['line;offset;preview', ...matchLines, ...footerLines].join('\n')};
+  const widget: AiWidget = matchedFiles.length === 1 ? {name: 'SOURCE_FILE', data: {uiSourceCode: matchedFiles[0]}} :
+                                                       {name: 'SOURCE_FILES_LIST', data: {uiSourceCodes: matchedFiles}};
+  return {
+    result: ['line;offset;preview', ...matchLines, ...footerLines].join('\n'),
+    widgets: [widget],
+  };
 }
 
 /**

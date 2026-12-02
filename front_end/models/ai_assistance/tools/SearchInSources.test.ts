@@ -73,6 +73,16 @@ describe('SearchInSources helpers', () => {
     return id;
   }
 
+  function assertSourceFileWidget(
+      widgets: AiAssistance.AiAgent.AiWidget[]|undefined,
+      expected: Workspace.UISourceCode.UISourceCode,
+      ): void {
+    assert.exists(widgets);
+    const widget = widgets.find(w => w.name === 'SOURCE_FILE');
+    assert.exists(widget, 'Expected a SOURCE_FILE widget');
+    assert.strictEqual(widget.data.uiSourceCode, expected);
+  }
+
   function runWorkspace(
       query: string,
       opts: Partial<AiAssistance.SearchInSources.SearchWorkspaceSourcesOptions> = {},
@@ -124,6 +134,7 @@ describe('SearchInSources helpers', () => {
     const response = await runWorkspace('foo');
     assertIsResult(response);
     assert.strictEqual(response.result, 'No source files found for the current origin.');
+    assert.isUndefined(response.widgets);
   });
 
   it('searches workspace files before listSources is called and registers IDs compatible with getSourceContent',
@@ -386,6 +397,68 @@ describe('SearchInSources helpers', () => {
     const singleResponse = await runSingle(id, 'absent');
     assertIsResult(singleResponse);
     assert.strictEqual(singleResponse.result, 'No matches found.');
+  });
+
+  it('emits SOURCE_FILE widget when single-file search matches', async () => {
+    const {uiSourceCodes} =
+        createWorkspaceSources([{url: urlString`https://example.com/a.js`, content: 'const target = 1;'}]);
+    const id = registerSourceOrFail(uiSourceCodes[0]);
+
+    const response = await runSingle(id, 'target');
+    assertIsResult(response);
+    assertSourceFileWidget(response.widgets, uiSourceCodes[0]);
+  });
+
+  it('omits widgets when single-file search finds no matches', async () => {
+    const {uiSourceCodes} =
+        createWorkspaceSources([{url: urlString`https://example.com/a.js`, content: 'const present = 1;'}]);
+    const id = registerSourceOrFail(uiSourceCodes[0]);
+
+    const response = await runSingle(id, 'absent');
+    assertIsResult(response);
+    assert.isUndefined(response.widgets);
+  });
+
+  it('emits SOURCE_FILE widget when workspace search matches a single file', async () => {
+    const {uiSourceCodes} = createWorkspaceSources([
+      {url: urlString`https://example.com/a.js`, content: 'const uniqueHit = 1;'},
+      {url: urlString`https://example.com/b.js`, content: 'const other = 2;'},
+    ]);
+
+    const response = await runWorkspace('uniqueHit');
+    assertIsResult(response);
+    assertSourceFileWidget(response.widgets, uiSourceCodes[0]);
+  });
+
+  it('emits SOURCE_FILES_LIST widget with matched files in search order when multiple files match', async () => {
+    const {project, uiSourceCodes} = createWorkspaceSources([
+      {url: urlString`https://example.com/bundle.js`, content: 'const shared = "bundle";'},
+      {url: urlString`https://example.com/other.js`, content: 'const untouched = 1;'},
+      {
+        url: urlString`webpack:///./src/index.ts`,
+        mimeType: 'text/typescript',
+        resourceType: Common.ResourceType.resourceTypes.SourceMapScript,
+        content: 'const shared = "authored";',
+      },
+    ]);
+    sinon.stub(project, 'securityOrigin').returns(exampleOrigin);
+
+    const response = await runWorkspace('shared');
+    assertIsResult(response);
+    assert.exists(response.widgets);
+    const widget = response.widgets.find(w => w.name === 'SOURCE_FILES_LIST');
+    assert.exists(widget, 'Expected a SOURCE_FILES_LIST widget');
+    assert.lengthOf(widget.data.uiSourceCodes, 2);
+    assert.strictEqual(widget.data.uiSourceCodes[0], uiSourceCodes[2]);
+    assert.strictEqual(widget.data.uiSourceCodes[1], uiSourceCodes[0]);
+  });
+
+  it('omits widgets when workspace search finds no matches', async () => {
+    createWorkspaceSources([{url: urlString`https://example.com/app.js`, content: 'const present = 1;'}]);
+
+    const response = await runWorkspace('absent');
+    assertIsResult(response);
+    assert.isUndefined(response.widgets);
   });
 
   it('caps matches at 5 per file in workspace mode and 50 in single-file mode', async () => {

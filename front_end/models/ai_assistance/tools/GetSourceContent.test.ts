@@ -27,8 +27,36 @@ describe('GetSourceContentTool', () => {
   setupSettingsHooks();
   setupRuntimeHooks();
 
+  const exampleOrigin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+  const exampleContext = {
+    getOriginLock: (): AiAssistance.Tool.OriginLockState => ({status: 'ESTABLISHED_ORIGIN', origin: exampleOrigin}),
+  };
+
   let tool: AiAssistance.GetSourceContent.GetSourceContentTool;
   let universe: TestUniverse;
+
+  function createSource(content: string): {
+    sourceId: number,
+    uiSourceCode: Workspace.UISourceCode.UISourceCode,
+  } {
+    const {uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/script.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+          content,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+    AiAssistance.ListSources.ListSourcesTool.getUISourceCodes({status: 'ESTABLISHED_ORIGIN', origin: exampleOrigin},
+                                                              universe.workspace);
+    const sourceId = AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.get(uiSourceCodes[0]);
+    assert.isDefined(sourceId);
+    return {sourceId, uiSourceCode: uiSourceCodes[0]};
+  }
 
   beforeEach(() => {
     tool = new AiAssistance.GetSourceContent.GetSourceContentTool();
@@ -78,6 +106,17 @@ describe('GetSourceContentTool', () => {
     const response = await tool.handler({id: sourceId}, context);
     assertIsResult(response);
     assert.include(response.result.content, 'console.log("hello");');
+  });
+
+  it('emits SOURCE_FILE widget with the resolved UISourceCode', async () => {
+    const {sourceId, uiSourceCode} = createSource('console.log("hello");');
+
+    const response = await tool.handler({id: sourceId}, exampleContext);
+    assertIsResult(response);
+    assert.exists(response.widgets);
+    const widget = response.widgets.find(w => w.name === 'SOURCE_FILE');
+    assert.exists(widget, 'Expected a SOURCE_FILE widget');
+    assert.strictEqual(widget.data.uiSourceCode, uiSourceCode);
   });
 
   it('returns error when file is not found', async () => {
@@ -255,35 +294,10 @@ describe('GetSourceContentTool', () => {
   });
 
   describe('long files', () => {
-    const exampleOrigin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
-    const context = {
-      getOriginLock: (): AiAssistance.Tool.OriginLockState => ({status: 'ESTABLISHED_ORIGIN', origin: exampleOrigin}),
-    };
-
-    function createSource(content: string): number {
-      const {uiSourceCodes} = createContentProviderUISourceCodes({
-        items: [
-          {
-            url: urlString`https://example.com/script.js`,
-            mimeType: 'application/javascript',
-            resourceType: Common.ResourceType.resourceTypes.Script,
-            content,
-          },
-        ],
-        projectType: Workspace.Workspace.projectTypes.Network,
-        universe,
-      });
-      AiAssistance.ListSources.ListSourcesTool.getUISourceCodes({status: 'ESTABLISHED_ORIGIN', origin: exampleOrigin},
-                                                                universe.workspace);
-      const sourceId = AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.get(uiSourceCodes[0]);
-      assert.isDefined(sourceId);
-      return sourceId;
-    }
-
     it('reads the part of a long file that starts at the given offset', async () => {
-      const sourceId = createSource('a'.repeat(5_000) + 'b'.repeat(20));
+      const {sourceId} = createSource('a'.repeat(5_000) + 'b'.repeat(20));
 
-      const response = await tool.handler({id: sourceId, offset: 5_000}, context);
+      const response = await tool.handler({id: sourceId, offset: 5_000}, exampleContext);
       assertIsResult(response);
       assert.include(response.result.content,
                      '```\n' +
@@ -293,25 +307,25 @@ describe('GetSourceContentTool', () => {
     });
 
     it('returns a truncation notice with the next offset for the first part of a long file', async () => {
-      const sourceId = createSource('a'.repeat(5_000) + 'b'.repeat(20));
+      const {sourceId} = createSource('a'.repeat(5_000) + 'b'.repeat(20));
 
-      const response = await tool.handler({id: sourceId}, context);
+      const response = await tool.handler({id: sourceId}, exampleContext);
       assertIsResult(response);
       assert.include(response.result.content,
                      'Content truncated: showing characters 0-5000 of 5020. The next part starts at offset 5000.');
     });
 
     it('returns error for an offset at or past the end of the file', async () => {
-      const sourceId = createSource('console.log("hello");');
+      const {sourceId} = createSource('console.log("hello");');
 
-      const response = await tool.handler({id: sourceId, offset: 21}, context);
+      const response = await tool.handler({id: sourceId, offset: 21}, exampleContext);
       assertIsError(response, 'Invalid offset 21. The file content has 21 characters.');
     });
 
     it('returns error for a negative offset', async () => {
-      const sourceId = createSource('console.log("hello");');
+      const {sourceId} = createSource('console.log("hello");');
 
-      const response = await tool.handler({id: sourceId, offset: -1}, context);
+      const response = await tool.handler({id: sourceId, offset: -1}, exampleContext);
       assertIsError(response, 'Invalid offset -1. The file content has 21 characters.');
     });
 
@@ -322,20 +336,20 @@ describe('GetSourceContentTool', () => {
       });
 
       it('names a listed file in the title', () => {
-        const sourceId = createSource('console.log("hello");');
+        const {sourceId} = createSource('console.log("hello");');
 
         assert.strictEqual(tool.displayInfoFromArgs({id: sourceId}).title, 'Reading script.js');
       });
 
       it('names a listed file and the offset in the title when an offset is set', () => {
-        const sourceId = createSource('console.log("hello");');
+        const {sourceId} = createSource('console.log("hello");');
 
         assert.strictEqual(tool.displayInfoFromArgs({id: sourceId, offset: 30_000}).title,
                            'Reading script.js (offset 30,000)');
       });
 
       it('omits the offset from the title when the offset is 0', () => {
-        const sourceId = createSource('console.log("hello");');
+        const {sourceId} = createSource('console.log("hello");');
 
         assert.strictEqual(tool.displayInfoFromArgs({id: sourceId, offset: 0}).title, 'Reading script.js');
       });
@@ -368,7 +382,7 @@ describe('GetSourceContentTool', () => {
       assert.include(promptDetails, '# Selected file\nFile ID: 1\n');
       assert.include(promptDetails, 'The next part starts at offset 5000.');
 
-      const response = await tool.handler({id: 1, offset: 5_000}, context);
+      const response = await tool.handler({id: 1, offset: 5_000}, exampleContext);
       assertIsResult(response);
       assert.include(response.result.content,
                      '```\n' +

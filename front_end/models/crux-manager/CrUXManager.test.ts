@@ -11,6 +11,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as EmulationModel from '../../models/emulation/emulation.js';
 import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {spyCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -56,8 +57,13 @@ export function mockResponse(
   };
 }
 
-async function triggerMicroTaskQueue(): Promise<void> {
-  await new Promise(resolve => setTimeout(resolve, 0));
+/**
+ * Returns a promise that resolves once the next `refresh()` call completes.
+ * Call it before the action that triggers the refresh.
+ */
+async function expectRefresh(cruxManager: CrUXManager.CrUXManager): Promise<void> {
+  const {result} = await spyCall(cruxManager, 'refresh');
+  await result;
 }
 
 describe('CrUXManager', () => {
@@ -461,8 +467,6 @@ describe('CrUXManager', () => {
 
       const finishPromise = cruxManager.getFieldDataForCurrentPageForTesting();
 
-      await triggerMicroTaskQueue();
-
       target.setInspectedURL(urlString`https://example.com/awaitInspected`);
 
       const result = await finishPromise;
@@ -567,16 +571,18 @@ describe('CrUXManager', () => {
     it('should update when enabled setting changes', async () => {
       const setting = cruxManager.getConfigSetting();
 
+      let refreshed = expectRefresh(cruxManager);
       setting.set({enabled: true});
-      await triggerMicroTaskQueue();
+      await refreshed;
 
       sinon.assert.callCount(getFieldDataMock, 1);
       assert.lengthOf(eventBodies, 2);
       assert.isUndefined(eventBodies[0]);
       assert.isObject(eventBodies[1]);
 
+      refreshed = expectRefresh(cruxManager);
       setting.set({enabled: false});
-      await triggerMicroTaskQueue();
+      await refreshed;
 
       sinon.assert.callCount(getFieldDataMock, 1);
       assert.lengthOf(eventBodies, 3);
@@ -587,18 +593,18 @@ describe('CrUXManager', () => {
 
     it('should trigger on frame navigation if enabled', async () => {
       const setting = cruxManager.getConfigSetting();
+      let refreshed = expectRefresh(cruxManager);
       setting.set({enabled: true});
+      await refreshed;
 
-      await triggerMicroTaskQueue();
-
+      refreshed = expectRefresh(cruxManager);
       resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.FrameNavigated, {
         url: 'https://example.com/main/',
         isMainFrame: () => true,
         isPrimaryFrame: () => true,
         isOutermostFrame: () => true,
       } as SDK.ResourceTreeModel.ResourceTreeFrame);
-
-      await triggerMicroTaskQueue();
+      await refreshed;
 
       sinon.assert.callCount(getFieldDataMock, 2);
       assert.lengthOf(eventBodies, 4);
@@ -610,13 +616,13 @@ describe('CrUXManager', () => {
 
     it('should trigger when URL override set', async () => {
       const setting = cruxManager.getConfigSetting();
+      let refreshed = expectRefresh(cruxManager);
       setting.set({enabled: true});
+      await refreshed;
 
-      await triggerMicroTaskQueue();
-
+      refreshed = expectRefresh(cruxManager);
       setting.set({enabled: true, override: 'https://example.com/override', overrideEnabled: true});
-
-      await triggerMicroTaskQueue();
+      await refreshed;
 
       sinon.assert.callCount(getFieldDataMock, 2);
       assert.lengthOf(eventBodies, 4);
@@ -630,14 +636,14 @@ describe('CrUXManager', () => {
       const setting = cruxManager.getConfigSetting();
       setting.set({enabled: false});
 
+      const refreshed = expectRefresh(cruxManager);
       resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.FrameNavigated, {
         url: 'https://example.com/main/',
         isMainFrame: () => true,
         isPrimaryFrame: () => true,
         isOutermostFrame: () => true,
       } as SDK.ResourceTreeModel.ResourceTreeFrame);
-
-      await triggerMicroTaskQueue();
+      await refreshed;
 
       sinon.assert.callCount(getFieldDataMock, 0);
       assert.lengthOf(eventBodies, 2);

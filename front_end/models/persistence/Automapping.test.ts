@@ -10,6 +10,7 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
+import {spyCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -531,6 +532,7 @@ describe('Automapping', () => {
     );
 
     // 1. Add a network resource.
+    const networkStatusComputed = spyCall(Persistence.Automapping.Automapping.prototype, 'computeNetworkStatus');
     const {project: networkProject, uiSourceCode: networkSourceCode} = createContentProviderUISourceCode({
       url,
       mimeType: 'text/javascript',
@@ -544,8 +546,8 @@ describe('Automapping', () => {
       universe: backend.universe,
     });
 
-    // Wait a bit to ensure no binding is created (since the file system is missing).
-    await new Promise(resolve => setTimeout(resolve, 50));
+    // Wait for the automapping to finish, and ensure no binding is created (since the file system is missing).
+    await (await networkStatusComputed).result;
     assert.lengthOf(bindings, 0);
 
     // 2. Add a file system resource.

@@ -231,14 +231,40 @@ describe('AidaClient', () => {
     });
   });
 
+  // The fake stream only keeps the latest chunk, so fake servers must write a chunk only once
+  // AidaClient waits for it. `getAllResults` resolves one of these each time it asks for a result.
+  let chunkRequests: Array<PromiseWithResolvers<void>> = [];
+  let chunkRequestsMade = 0;
+  let chunkRequestsAwaited = 0;
+  function chunkRequest(index: number): PromiseWithResolvers<void> {
+    chunkRequests[index] ??= Promise.withResolvers<void>();
+    return chunkRequests[index];
+  }
+
+  /** Resolves once AidaClient waits for the next chunk. Only works with `getAllResults`. */
+  function nextChunkRequested(): Promise<void> {
+    return chunkRequest(chunkRequestsAwaited++).promise;
+  }
+
   async function getAllResults(
       provider: Host.AidaClient.AidaClient,
       ): Promise<Host.AidaClient.DoConversationResponse[]> {
+    chunkRequests = [];
+    chunkRequestsMade = 0;
+    chunkRequestsAwaited = 0;
     const results = [];
-    for await (const result of provider.doConversation(
+    const conversation = provider.doConversation(
         Host.AidaClient.AidaClient.buildConsoleInsightsRequest('foo'),
-        )) {
-      results.push(result);
+    );
+    while (true) {
+      // Asking for the next result makes AidaClient wait for the next chunk.
+      const next = conversation.next();
+      chunkRequest(chunkRequestsMade++).resolve();
+      const result = await next;
+      if (result.done) {
+        break;
+      }
+      results.push(result.value);
     }
     return results;
   }
@@ -259,7 +285,7 @@ describe('AidaClient', () => {
           ]);
           let first = true;
           for (const chunk of response.split(',{')) {
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await nextChunkRequested();
             Host.ResourceLoader.streamWrite(
                 streamId,
                 first ? chunk : ',{' + chunk,
@@ -383,16 +409,16 @@ describe('AidaClient', () => {
             },
           ]);
           const chunks = response.split(',{');
-          await new Promise(resolve => setTimeout(resolve, 0));
+          await nextChunkRequested();
           Host.ResourceLoader.streamWrite(streamId, chunks[0] + ',{' + chunks[1]);
-          await new Promise(resolve => setTimeout(resolve, 0));
+          await nextChunkRequested();
           Host.ResourceLoader.streamWrite(
               streamId,
               ',{' + chunks[2] + ',{' + chunks[3] + ',{' + chunks[4],
           );
-          await new Promise(resolve => setTimeout(resolve, 0));
+          await nextChunkRequested();
           Host.ResourceLoader.streamWrite(streamId, ',{' + chunks[5]);
-          await new Promise(resolve => setTimeout(resolve, 0));
+          await nextChunkRequested();
           Host.ResourceLoader.streamWrite(
               streamId,
               ',{' + chunks[6] + ',{' + chunks[7],
@@ -489,9 +515,8 @@ describe('AidaClient', () => {
             },
           ]);
           const chunks = response.split(',{');
-          await new Promise(resolve => setTimeout(resolve, 0));
+          await nextChunkRequested();
           Host.ResourceLoader.streamWrite(streamId, chunks[0] + ',{' + chunks[1]);
-          await new Promise(resolve => setTimeout(resolve, 0));
           callback({statusCode: 200, response: ''});
         });
 
@@ -572,9 +597,8 @@ describe('AidaClient', () => {
             },
           ]);
           const chunks = response.split(',{');
-          await new Promise(resolve => setTimeout(resolve, 0));
+          await nextChunkRequested();
           Host.ResourceLoader.streamWrite(streamId, chunks[0] + ',{' + chunks[1]);
-          await new Promise(resolve => setTimeout(resolve, 0));
           callback({statusCode: 200, response: ''});
         });
 
@@ -602,7 +626,7 @@ describe('AidaClient', () => {
             {codeChunk: {code: 'new World()'}},
           ]);
           for (const chunk of response.split(',')) {
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await nextChunkRequested();
             Host.ResourceLoader.streamWrite(streamId, chunk);
           }
           callback({statusCode: 200, response: ''});
@@ -633,7 +657,7 @@ describe('AidaClient', () => {
             {codeChunk: {code: 'new World()'}},
           ];
           for (const chunk of response) {
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await nextChunkRequested();
             Host.ResourceLoader.streamWrite(streamId, JSON.stringify(chunk));
           }
           callback({statusCode: 200, response: ''});
@@ -1187,7 +1211,7 @@ describe('AidaClient', () => {
           .callsFake(async (request, callback) => {
             assert.isDefined(request.streamId);
             const streamId = request.streamId;
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await nextChunkRequested();
             Host.ResourceLoader.streamWrite(
                 streamId,
                 JSON.stringify([{
@@ -1215,7 +1239,7 @@ describe('AidaClient', () => {
              .callsFake(async (request, callback) => {
                assert.isDefined(request.streamId);
                const streamId = request.streamId;
-               await new Promise(resolve => setTimeout(resolve, 0));
+               await nextChunkRequested();
                Host.ResourceLoader.streamWrite(
                    streamId,
                    JSON.stringify([{
@@ -1234,7 +1258,7 @@ describe('AidaClient', () => {
                      }],
                    }]),
                );
-               await new Promise(resolve => setTimeout(resolve, 0));
+               await nextChunkRequested();
                Host.ResourceLoader.streamWrite(
                    streamId,
                    JSON.stringify([{

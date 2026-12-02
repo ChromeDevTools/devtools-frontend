@@ -77,19 +77,14 @@ describeWithEnvironment('InspectorMainImpl', () => {
     Root.Runtime.Runtime.setQueryParamForTesting('targetType', 'tab');
     const inspectorMain = new InspectorMain.InspectorMain.InspectorMainImpl();
     let finished = false;
-    inspectorMain.run()
-        .then(() => {
-          finished = true;
-        })
-        .catch(e => {
-          throw e;
-        });
-    await new Promise(resolve => setTimeout(resolve, 0));
+    const runPromise = inspectorMain.run().then(() => {
+      finished = true;
+    });
     assert.isFalse(finished);
     const rootTarget = SDK.TargetManager.TargetManager.instance().rootTarget();
     SDK.TargetManager.TargetManager.instance().createTarget('someTargetID' as Protocol.Target.TargetID, 'someName',
                                                             SDK.Target.Type.FRAME, rootTarget, 'session ID');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await runPromise;
     assert.isTrue(finished);
   });
 

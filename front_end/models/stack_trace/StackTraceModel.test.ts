@@ -10,6 +10,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -445,18 +446,19 @@ describe('StackTraceModel', () => {
         await translatePromise;
         return await identityTranslateFn(frames, target);
       };
-      const translateSpy = sinon.spy(delayedTranslateFn);
+      const translateSpy = sinon.stub<Parameters<StackTraceImpl.StackTraceModel.TranslateRawFrames>,
+                                      ReturnType<StackTraceImpl.StackTraceModel.TranslateRawFrames>>();
+      const firstCall = expectCall(translateSpy, {fakeFn: delayedTranslateFn});
       const stackTracePromise1 = model.createFromProtocolRuntime({callFrames: callFrames1}, translateSpy);
       const stackTracePromise2 = model.createFromProtocolRuntime({callFrames: callFrames2}, translateSpy);
 
-      await new Promise(r => setTimeout(r, 0));  // Run microtask queue as far as possible.
+      await firstCall;
       sinon.assert.calledOnceWithExactly(translateSpy, callFrames1.map(f => ({...f, isWasm: false})), model.target());
 
       resolveTranslate();
       await stackTracePromise1;
 
       // Now the second call should have happened.
-      await new Promise(r => setTimeout(r, 0));  // Run microtask queue as far as possible.
       sinon.assert.calledTwice(translateSpy);
       sinon.assert.calledWith(translateSpy, callFrames2.map(f => ({...f, isWasm: false})), model.target());
 
@@ -634,12 +636,14 @@ describe('StackTraceModel', () => {
         await translatePromise;
         return await identityTranslateFn(frames, target);
       };
-      const translateSpy = sinon.spy(delayedTranslateFn);
+      const translateSpy = sinon.stub<Parameters<StackTraceImpl.StackTraceModel.TranslateRawFrames>,
+                                      ReturnType<StackTraceImpl.StackTraceModel.TranslateRawFrames>>();
+      const firstCall = expectCall(translateSpy, {fakeFn: delayedTranslateFn});
       const script1 = {scriptId: 'id1', sourceURL: 'foo.js'} as SDK.Script.Script;
       const script2 = {scriptId: 'id2', sourceURL: 'bar.js'} as SDK.Script.Script;
 
       const promise1 = model.scriptInfoChanged(script1, translateSpy);
-      await new Promise(r => setTimeout(r, 0));  // Let the first update acquire the mutex.
+      await firstCall;  // The first update holds the mutex while it translates.
       const promise2 = model.scriptInfoChanged(script2, translateSpy);
       resolveTranslate();
       await Promise.all([promise1, promise2]);

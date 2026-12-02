@@ -8,15 +8,6 @@ import {describe, it} from 'mocha';
 import * as Common from './common.js';
 
 describe('Mutex', () => {
-  async function triggerMicroTaskQueue(): Promise<void> {
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-
-  async function notAcquired(): Promise<'not acquired'> {
-    await triggerMicroTaskQueue();
-    return 'not acquired';
-  }
-
   it('should acquire the lock immediately if no one is holding it', async () => {
     const mutex = new Common.Mutex.Mutex();
     const release = await mutex.acquire();
@@ -26,16 +17,18 @@ describe('Mutex', () => {
   it('should acquire the lock once another holder releases it', async () => {
     const mutex = new Common.Mutex.Mutex();
     const lock1 = mutex.acquire();
-    const lock2 = mutex.acquire();
+    let lock2Acquired = false;
+    const lock2 = mutex.acquire().then(release => {
+      lock2Acquired = true;
+      return release;
+    });
     const release = await lock1;
-    // lock2 should not be resolved set.
-    assert.strictEqual(
-        await Promise.race([lock2, notAcquired()]),
-        'not acquired',
-    );
+    // lock2 should not be resolved yet. Had `acquire` resolved it right away,
+    // its `then` callback would already have run before `await lock1` resumed.
+    assert.isFalse(lock2Acquired);
     release();
-    await triggerMicroTaskQueue();
     assert.instanceOf(await lock2, Function);
+    assert.isTrue(lock2Acquired);
   });
 
   it('should throw when release is called more than once', async () => {
@@ -47,18 +40,19 @@ describe('Mutex', () => {
 
   it('should work with run', async () => {
     const mutex = new Common.Mutex.Mutex();
-    const release = await mutex.acquire();
+    const lock1 = mutex.acquire();
+    let actionStarted = false;
     const action = mutex.run(async () => {
+      actionStarted = true;
       return true;
     });
-    // lock2 should not be resolved set.
-    assert.strictEqual(
-        await Promise.race([action, notAcquired()]),
-        'not acquired',
-    );
+    const release = await lock1;
+    // The action should not run yet. Had `run` acquired the lock right away,
+    // the action would already have started before `await lock1` resumed.
+    assert.isFalse(actionStarted);
     release();
-    await triggerMicroTaskQueue();
     assert.isTrue(await action);
+    assert.isTrue(actionStarted);
   });
 
   it('should work for two async functions accessing shared state', async () => {

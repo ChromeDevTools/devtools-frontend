@@ -69,9 +69,10 @@ describe('DOMIssuesManager', () => {
 
     assert.isEmpty(domIssuesManager.issuesForNode(node));
 
+    const added = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_ADDED);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_ADDED,
                                                     {issuesModel: mockModel, issue});
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await added;
 
     assert.deepEqual(domIssuesManager.issuesForNode(node), [issue]);
     assert.deepEqual(addedEvents, [{node, issue}]);
@@ -86,24 +87,27 @@ describe('DOMIssuesManager', () => {
     domIssuesManager.addEventListener(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_REMOVED,
                                       event => removedEvents.push(event.data));
 
+    const added = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_ADDED);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_ADDED,
                                                     {issuesModel: mockModel, issue});
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await added;
 
     assert.deepEqual(domIssuesManager.issuesForNode(node), [issue]);
 
     issue.setHidden(true);
+    const removed = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_REMOVED);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_HIDDEN_STATUS_UPDATED,
                                                     {issue});
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await removed;
 
     assert.isEmpty(domIssuesManager.issuesForNode(node));
     assert.deepEqual(removedEvents, [{node, issue}]);
 
     issue.setHidden(false);
+    const addedAgain = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_ADDED);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_HIDDEN_STATUS_UPDATED,
                                                     {issue});
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await addedAgain;
 
     assert.deepEqual(domIssuesManager.issuesForNode(node), [issue]);
   });
@@ -117,8 +121,9 @@ describe('DOMIssuesManager', () => {
 
     assert.isEmpty(domIssuesManager.issuesForNode(node));
 
+    const added = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_ADDED);
     domModel.dispatchEventToListeners(SDK.DOMModel.Events.DocumentUpdated, domModel);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await added;
 
     assert.deepEqual(domIssuesManager.issuesForNode(node), [issue]);
   });
@@ -130,15 +135,20 @@ describe('DOMIssuesManager', () => {
     const issue2 = createGenericIssue(2 as Protocol.DOM.BackendNodeId, mockModel);
 
     // Initially add issue1.
+    const added = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_ADDED);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_ADDED,
                                                     {issuesModel: mockModel, issue: issue1});
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await added;
     assert.deepEqual(domIssuesManager.issuesForNode(node), [issue1]);
 
     // When full update occurs with only issue2, issue1 should be removed and issue2 added.
     sinon.stub(universe.issuesManager, 'issues').returns([issue2]);
+    const updated = Promise.all([
+      domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_REMOVED),
+      domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_ADDED),
+    ]);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.FULL_UPDATE_REQUIRED);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await updated;
     assert.deepEqual(domIssuesManager.issuesForNode(node), [issue2]);
   });
 
@@ -154,17 +164,19 @@ describe('DOMIssuesManager', () => {
 
     domIssuesManager.subscribeByNodeId(node.id, callback);
 
+    const added = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_ADDED);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_ADDED,
                                                     {issuesModel: mockModel, issue});
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await added;
     assert.strictEqual(callbackCount, 1);
 
     domIssuesManager.unsubscribeByNodeId(node.id, callback);
 
     issue.setHidden(true);
+    const removed = domIssuesManager.once(IssuesManager.DOMIssuesManager.Events.DOM_ISSUE_REMOVED);
     universe.issuesManager.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_HIDDEN_STATUS_UPDATED,
                                                     {issue});
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await removed;
     assert.strictEqual(callbackCount, 1);
   });
 });

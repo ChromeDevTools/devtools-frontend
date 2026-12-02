@@ -7,6 +7,7 @@ import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Protocol from '../../generated/protocol.js';
+import {spyCall} from '../../testing/ExpectStubCall.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -288,8 +289,9 @@ describe('CPUThrottlingManager', () => {
     assert.strictEqual(manager.effectiveCPUPerformanceTier(), CPUPerformanceTier.Low);
 
     // Clear manual override -> should discover the Ultra host tier and calculate Mid (from 4x throttling).
+    const updateHostTierCall = spyCall(manager, 'updateHostDefaultCPUPerformanceTier');
     manager.setCPUPerformanceTier(undefined);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await (await updateHostTierCall).result;
     assert.strictEqual(manager.effectiveCPUPerformanceTier(), CPUPerformanceTier.Mid);
   });
 

@@ -41,7 +41,6 @@ describe('AutofillManager', () => {
           event => dispatchedAutofillEvents.push(event.data));
       model.dispatchEventToListeners(
           SDK.AutofillModel.Events.ADDRESS_FORM_FILLED, {autofillModel: model, event: inEvent});
-      await new Promise(resolve => setTimeout(resolve, 0));
       assert.deepEqual(dispatchedAutofillEvents, [outEvent]);
     };
 

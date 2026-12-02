@@ -12,16 +12,16 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': 'ff8cd290e945756e972cd9b7df0915f991942558',
+  'build_revision': 'b650c29a49986bea693957701ddc632d489b12e7',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'buildtools_revision': 'f7fe94ed85446940652032d736a4d0673f545c71',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
-  'depot_tools_revision': '82ce5edfbbb5fceb92ad43f5a5f1c91cd2cbb2a5',
+  'depot_tools_revision': 'af771c7c1bf7ad25850d41a535bf476415101f4a',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
-  'inspector_protocol_revision': '5c00d75b269cc4106b43cf25db7b611e080df013',
+  'inspector_protocol_revision': 'dd65144b6a6ebe1bf9903d13ba4ea9de6a67f865',
 
   # Keeping track of the last time we rolled the browser protocol files.
   'chromium_browser_protocol_revision' : '8ecea703db1428f6cb57ef5c134aa059c821cfd4',
@@ -30,7 +30,7 @@ vars = {
   'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
 
   # GN CIPD package version.
-  'gn_version': 'git_revision:5ba02dfeeb84ddd7550940cfccfcc9bfb2fd4565',
+  'gn_version': 'git_revision:f6065658b2e06b07853a90b9503013357eb2288e',
 
   'cmake_version': 'version:2@3.21.3',
 

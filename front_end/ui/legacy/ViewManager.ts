@@ -843,6 +843,12 @@ class TabbedLocation extends Location implements TabbedViewLocation {
   static orderStep = 10;  // Keep in sync with descriptors.
 }
 
+interface ExpandableContainerForBlinkTests {
+  element: HTMLElement;
+  contentElement: HTMLElement;
+  expand(): Promise<void>;
+}
+
 export class StackLocation extends Location implements ViewLocation {
   private readonly stackedPane: StackedPane;
   private readonly location: string;
@@ -871,9 +877,25 @@ export class StackLocation extends Location implements ViewLocation {
     }
   }
 
-  // Blink test(s) rely on this
-  get expandableContainers(): Map<string, AnyWidget> {
-    return this.stackedPane.expandableContainers;
+  /**
+   * Blink web tests read this map. It keeps the API of the former container
+   * widgets. Do not use it in DevTools code.
+   */
+  get expandableContainers(): Map<string, ExpandableContainerForBlinkTests> {
+    const containers = new Map<string, ExpandableContainerForBlinkTests>();
+    for (const [viewId, section] of this.stackedPane.expandableContainers) {
+      containers.set(viewId, {
+        element: section,
+        contentElement: section.shadowRoot?.getElementById('container') ?? section,
+        expand: async () => {
+          const view = this.manager.views.get(viewId);
+          if (view) {
+            await this.stackedPane.expandView(view);
+          }
+        },
+      });
+    }
+    return containers;
   }
 
   notifyVisibilityChanged(isVisible: boolean): void {
@@ -883,7 +905,7 @@ export class StackLocation extends Location implements ViewLocation {
     this.#isVisible = isVisible;
 
     for (const [viewId, container] of this.stackedPane.expandableContainers) {
-      if (container.isExpanded()) {
+      if (container.open) {
         this.manager.dispatchEventToListeners(Events.VIEW_VISIBILITY_CHANGED, {
           location: this.location,
           revealedViewId: isVisible ? viewId : undefined,

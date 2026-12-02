@@ -40,7 +40,6 @@ generate_css("css_files") {
     "textPrompt.css",
     "toolbar.css",
     "treeoutline.css",
-    "viewContainers.css",
   ]
 }
 

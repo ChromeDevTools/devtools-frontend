@@ -2863,7 +2863,6 @@ grd_files_unbundled_sources = [
   "front_end/ui/legacy/theme_support/ThemeSupport.js",
   "front_end/ui/legacy/toolbar.css.js",
   "front_end/ui/legacy/treeoutline.css.js",
-  "front_end/ui/legacy/viewContainers.css.js",
   "front_end/ui/lit/Directives.js",
   "front_end/ui/lit/i18n-template.js",
   "front_end/ui/lit/render.js",

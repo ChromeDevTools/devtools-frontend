@@ -50,6 +50,21 @@ describe('StackLocation', () => {
     assert.isTrue(stackedPane.contentElement.children[0].shadowRoot?.textContent?.includes('View A'));
   });
 
+  it('should expose containers with the API that Blink web tests use', async () => {
+    const viewA = createMockView('viewA', 'View A');
+    const stackLocation = manager.createStackLocation();
+    stackLocation.appendView(viewA);
+    const stackedPane = stackLocation.widget() as UI.StackedPane.StackedPane;
+
+    const container = stackLocation.expandableContainers.get('viewA');
+    assert.exists(container);
+    await container.expand();
+
+    assert.isTrue(stackedPane.isViewExpanded('viewA'));
+    assert.strictEqual(container.element, stackedPane.getContainerForView(viewA));
+    assert.strictEqual(container.contentElement.deepTextContent(), 'View A');
+  });
+
   it('should remove view from ViewManager and StackedPane when removeView is called', async () => {
     const viewA = createMockView('viewA', 'View A');
     const stackLocation = manager.createStackLocation();

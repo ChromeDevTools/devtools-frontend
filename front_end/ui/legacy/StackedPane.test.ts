@@ -47,8 +47,8 @@ describe('StackedPane', () => {
 
     const children = Array.from(stackedPane.contentElement.children);
     assert.lengthOf(children, 2);
-    assert.isTrue(children[0].shadowRoot?.textContent?.includes('View A'));
-    assert.isTrue(children[1].shadowRoot?.textContent?.includes('View B'));
+    assert.strictEqual(children[0].getAttribute('heading'), 'View A');
+    assert.strictEqual(children[1].getAttribute('heading'), 'View B');
   });
 
   it('should support targeted insertion using insertBefore', () => {
@@ -62,9 +62,9 @@ describe('StackedPane', () => {
 
     const children = Array.from(stackedPane.contentElement.children);
     assert.lengthOf(children, 3);
-    assert.isTrue(children[0].shadowRoot?.textContent?.includes('View A'));
-    assert.isTrue(children[1].shadowRoot?.textContent?.includes('View C'));
-    assert.isTrue(children[2].shadowRoot?.textContent?.includes('View B'));
+    assert.strictEqual(children[0].getAttribute('heading'), 'View A');
+    assert.strictEqual(children[1].getAttribute('heading'), 'View C');
+    assert.strictEqual(children[2].getAttribute('heading'), 'View B');
   });
 
   it('should remove views correctly', () => {
@@ -100,24 +100,43 @@ describe('StackedPane', () => {
     await pane.expandView(viewA);
     sinon.assert.calledWith(visibilitySpy, 'viewA', true);
 
-    const container = pane.getContainerForView(viewA);
-    const title = container!.element.shadowRoot!.querySelector('.expandable-view-title') as HTMLElement;
-    title.dispatchEvent(new Event('click', {bubbles: true}));
+    const section = pane.getContainerForView(viewA);
+    assert.exists(section);
+    // Simulate a collapse by the user.
+    section.open = false;
+    section.dispatchEvent(new Event('toggle'));
     await raf();
 
     sinon.assert.calledWith(visibilitySpy, 'viewA', false);
   });
 });
 
-describe('ExpandableContainerWidget', () => {
+describe('StackedPane section', () => {
   setupLocaleHooks();
   setupSettingsHooks();
   setupRuntimeHooks();
 
   let mockView: sinon.SinonStubbedInstance<UI.View.View>;
   let mockWidget: sinon.SinonStubbedInstance<UI.Widget.Widget>;
-  let container: UI.StackedPane.ExpandableContainerWidget;
+  let stackedPane: UI.StackedPane.StackedPane;
   let createToolbarStub: sinon.SinonStub;
+  let visibilitySpy: sinon.SinonSpy;
+
+  function getSection(): HTMLElement&{
+    open: boolean,
+  }
+  {
+    const section = stackedPane.getContainerForView(mockView);
+    assert.exists(section);
+    return section;
+  }
+
+  /** Simulates the user, who expands or collapses the section with the header. */
+  function setOpenByUser(open: boolean): void {
+    const section = getSection();
+    section.open = open;
+    section.dispatchEvent(new Event('toggle'));
+  }
 
   beforeEach(() => {
     mockWidget = sinon.createStubInstance(UI.Widget.Widget);
@@ -129,72 +148,69 @@ describe('ExpandableContainerWidget', () => {
     mockView.toolbarItems.resolves(Lit.nothing);
 
     createToolbarStub = sinon.stub().returns(document.createElement('div'));
+    visibilitySpy = sinon.spy();
 
-    container = new UI.StackedPane.ExpandableContainerWidget(mockView, createToolbarStub, () => {});
+    stackedPane = new UI.StackedPane.StackedPane(createToolbarStub, () => {}, visibilitySpy);
+    stackedPane.appendView(mockView);
   });
 
   it('should have correct initial state and lazy load views', () => {
-    assert.isFalse(container.isExpanded());
-
-    // Check ARIA expanded state
-    const title = container.element.shadowRoot!.querySelector('.expandable-view-title') as HTMLElement;
-    assert.strictEqual(title.getAttribute('aria-expanded'), 'false');
+    assert.isFalse(stackedPane.isViewExpanded('test-view'));
+    assert.isFalse(getSection().open);
 
     assert.isFalse(mockView.widget.called, 'widget() should not be called initially');
     assert.isFalse(mockView.toolbarItems.called, 'toolbarItems() should not be called initially');
   });
 
   it('should handle expansion lifecycle correctly', async () => {
-    await container.expand();
+    await stackedPane.expandView(mockView);
 
-    assert.isTrue(container.isExpanded());
+    assert.isTrue(stackedPane.isViewExpanded('test-view'));
+    assert.isTrue(getSection().open);
 
-    const title = container.element.shadowRoot!.querySelector('.expandable-view-title') as HTMLElement;
-    assert.strictEqual(title.getAttribute('aria-expanded'), 'true');
+    sinon.assert.calledOnce(mockView.widget);
+    sinon.assert.calledOnce(mockView.toolbarItems);
+    sinon.assert.calledOnceWithExactly(mockWidget.show, getSection());
+    sinon.assert.calledOnce(createToolbarStub);
+
+    const toolbar = getSection().querySelector(':scope > [slot="actions"]');
+    assert.strictEqual(toolbar, createToolbarStub.firstCall.returnValue);
+  });
+
+  it('should materialize a view only once', async () => {
+    await stackedPane.expandView(mockView);
+    await stackedPane.expandView(mockView);
 
     sinon.assert.calledOnce(mockView.widget);
     sinon.assert.calledOnce(mockView.toolbarItems);
     sinon.assert.calledOnce(mockWidget.show);
-    sinon.assert.calledOnce(createToolbarStub);
-
-    const toolbar = title.querySelector('div:not(.expandable-view-title)');
-    assert.exists(toolbar, 'toolbar element should be appended to title');
   });
 
   it('should handle collapse lifecycle correctly', async () => {
-    await container.expand();
+    await stackedPane.expandView(mockView);
 
-    // Since collapse is private, we trigger it via the title element's invoke handler
-    const title = container.element.shadowRoot!.querySelector('.expandable-view-title') as HTMLElement;
-
-    // Simulate a click/invoke event
-    const event = new Event('click', {bubbles: true});
-    title.dispatchEvent(event);
-
-    // Need to wait for the materialize promise in collapse() to resolve
+    setOpenByUser(false);
+    // Wait for the materialize promise to resolve.
     await raf();
 
-    assert.isFalse(container.isExpanded());
+    assert.isFalse(stackedPane.isViewExpanded('test-view'));
     sinon.assert.calledOnce(mockWidget.detach);
   });
 
-  it('should handle keyboard navigation', async () => {
-    const title = container.element.shadowRoot!.querySelector('.expandable-view-title') as HTMLElement;
-    title.focus();
-
-    // ArrowRight -> Expand
-    title.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+  it('should show the widget when the user expands the section', async () => {
+    setOpenByUser(true);
     await raf();
-    assert.isTrue(container.isExpanded());
 
-    // ArrowLeft -> Collapse
-    title.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft', bubbles: true}));
-    await raf();
-    assert.isFalse(container.isExpanded());
+    assert.isTrue(stackedPane.isViewExpanded('test-view'));
+    sinon.assert.calledOnceWithExactly(mockWidget.show, getSection());
+    sinon.assert.calledOnceWithExactly(visibilitySpy, 'test-view', true);
+  });
 
-    // ArrowRight while expanded -> Focus widget
-    await container.expand();
-    title.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+  it('should focus the widget when the section requests the content focus', async () => {
+    await stackedPane.expandView(mockView);
+
+    getSection().dispatchEvent(new Event('focuscontent'));
+
     sinon.assert.calledOnce(mockWidget.focus);
   });
 
@@ -204,33 +220,51 @@ describe('ExpandableContainerWidget', () => {
     mockView.widget.returns(widgetPromise);
 
     // Trigger expand
-    const expandPromise = container.expand();
+    const expandPromise = stackedPane.expandView(mockView);
 
-    // While expanding, trigger collapse via title click
-    const title = container.element.shadowRoot!.querySelector('.expandable-view-title') as HTMLElement;
-    title.dispatchEvent(new Event('click', {bubbles: true}));
+    // While expanding, the user collapses the section.
+    setOpenByUser(false);
 
     // Now resolve the widget promise
     resolveWidget(mockWidget);
     await expandPromise;
     await raf();
 
-    assert.isFalse(container.isExpanded());
+    assert.isFalse(stackedPane.isViewExpanded('test-view'));
     sinon.assert.notCalled(mockWidget.show);
   });
 
-  it('should notify via onVisibilityChanged callback', async () => {
-    const visibilitySpy = sinon.spy();
-    const callbackContainer =
-        new UI.StackedPane.ExpandableContainerWidget(mockView, createToolbarStub, () => {}, visibilitySpy);
+  it('should notify about a collapse by the user', async () => {
+    await stackedPane.expandView(mockView);
+    sinon.assert.calledOnceWithExactly(visibilitySpy, 'test-view', true);
+    visibilitySpy.resetHistory();
 
-    await callbackContainer.expand();
-    sinon.assert.calledWith(visibilitySpy, true);
-
-    const title = callbackContainer.element.shadowRoot!.querySelector('.expandable-view-title') as HTMLElement;
-    title.dispatchEvent(new Event('click', {bubbles: true}));
+    setOpenByUser(false);
     await raf();
 
-    sinon.assert.calledWith(visibilitySpy, false);
+    sinon.assert.calledOnceWithExactly(visibilitySpy, 'test-view', false);
+  });
+
+  it('should not show the widget when the view is removed while the widget loads', async () => {
+    const {promise: widgetPromise, resolve: resolveWidget} = Promise.withResolvers<UI.Widget.Widget>();
+    mockView.widget.returns(widgetPromise);
+    const expandPromise = stackedPane.expandView(mockView);
+
+    stackedPane.removeView(mockView);
+    resolveWidget(mockWidget);
+    await expandPromise;
+
+    sinon.assert.notCalled(mockWidget.show);
+  });
+
+  it('should detach the widget when the view is removed', async () => {
+    await stackedPane.expandView(mockView);
+    const section = getSection();
+
+    stackedPane.removeView(mockView);
+
+    sinon.assert.calledOnce(mockWidget.detach);
+    assert.isFalse(section.isConnected);
+    assert.isNull(section.parentElement);
   });
 });

@@ -2,192 +2,57 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-/* eslint-disable @devtools/no-imperative-dom-api */
-
 import type * as Lit from '../../ui/lit/lit.js';
-import {createIcon, type Icon} from '../kit/kit.js';
-import * as VisualLogging from '../visual_logging/visual_logging.js';
+import {ExpandableSection} from '../kit/kit.js';
 
 import * as ARIAUtils from './ARIAUtils.js';
-import {createTextChild} from './UIUtils.js';
 import type {View} from './View.js';
-import viewContainersStyles from './viewContainers.css.js';
 import {type AnyWidget, VBox} from './Widget.js';
 
 type CreateToolbarFn = (toolbarItems: Lit.LitTemplate) => Element|null;
 type SetWidgetForViewFn = (view: View, widget: AnyWidget) => void;
 
-export class ExpandableContainerWidget extends VBox {
-  private titleElement: HTMLDivElement;
-  private readonly titleExpandIcon: Icon;
-  private readonly view: View;
-  private widget?: AnyWidget;
-  private materializePromise?: Promise<void>;
-
-  constructor(
-      view: View,
-      private readonly createToolbar: CreateToolbarFn,
-      private readonly setWidgetForView: SetWidgetForViewFn,
-      private readonly onVisibilityChanged?: (isExpanded: boolean) => void,
-  ) {
-    super({useShadowDom: true});
-    this.element.classList.add('flex-none');
-    this.registerRequiredCSS(viewContainersStyles);
-
-    this.onVisibilityChanged = onVisibilityChanged;
-    this.createToolbar = createToolbar;
-
-    this.titleElement = document.createElement('div');
-    this.titleElement.classList.add('expandable-view-title');
-    this.titleElement.setAttribute('jslog', `${VisualLogging.sectionHeader().context(view.viewId()).track({
-                                     click: true,
-                                     keydown: 'Enter|Space|ArrowLeft|ArrowRight',
-                                   })}`);
-    ARIAUtils.markAsTreeitem(this.titleElement);
-    this.titleExpandIcon = createIcon('triangle-right', 'title-expand-icon');
-    this.titleElement.appendChild(this.titleExpandIcon);
-    const titleText = view.title();
-    createTextChild(this.titleElement, titleText);
-    ARIAUtils.setLabel(this.titleElement, titleText);
-    ARIAUtils.setExpanded(this.titleElement, false);
-    this.titleElement.tabIndex = 0;
-    self.onInvokeElement(this.titleElement, this.toggleExpanded.bind(this));
-    this.titleElement.addEventListener('keydown', this.onTitleKeyDown.bind(this), false);
-    this.contentElement.insertBefore(this.titleElement, this.contentElement.firstChild);
-
-    ARIAUtils.setControls(this.titleElement, this.contentElement.createChild('slot'));
-    this.view = view;
-    expandableContainerForView.set(view, this);
-  }
-
-  isExpanded(): boolean {
-    return this.titleElement.classList.contains('expanded');
-  }
-
-  override wasShown(): void {
-    super.wasShown();
-    if (this.widget && this.materializePromise) {
-      void this.materializePromise.then(() => {
-        if (this.isExpanded() && this.widget) {
-          this.widget.show(this.element);
-        }
-      });
-    }
-  }
-
-  private materialize(): Promise<void> {
-    if (this.materializePromise) {
-      return this.materializePromise;
-    }
-    // TODO(crbug.com/1006759): Transform to async-await
-    const promises = [];
-    promises.push(this.view.toolbarItems().then(toolbarItems => {
-      const toolbarElement = this.createToolbar(toolbarItems);
-      if (toolbarElement) {
-        this.titleElement.appendChild(toolbarElement);
-      }
-    }));
-    promises.push(this.view.widget().then(widget => {
-      this.widget = widget;
-      this.setWidgetForView(this.view, widget);
-    }));
-    this.materializePromise = Promise.all(promises).then(() => {});
-    return this.materializePromise;
-  }
-
-  expand(): Promise<void> {
-    if (this.isExpanded()) {
-      return this.materialize();
-    }
-    this.titleElement.classList.add('expanded');
-    ARIAUtils.setExpanded(this.titleElement, true);
-    this.titleExpandIcon.name = 'triangle-down';
-    this.onVisibilityChanged?.(true);
-    return this.materialize().then(() => {
-      if (this.isExpanded() && this.widget) {
-        this.widget.show(this.element);
-      }
-    });
-  }
-
-  private collapse(): void {
-    if (!this.isExpanded()) {
-      return;
-    }
-    this.titleElement.classList.remove('expanded');
-    ARIAUtils.setExpanded(this.titleElement, false);
-    this.titleExpandIcon.name = 'triangle-right';
-    this.onVisibilityChanged?.(false);
-    void this.materialize().then(() => {
-      if (this.widget) {
-        this.widget.detach();
-      }
-    });
-  }
-
-  private toggleExpanded(event: Event): void {
-    if (event.type === 'keydown' && event.target !== this.titleElement) {
-      return;
-    }
-    if (this.isExpanded()) {
-      this.collapse();
-    } else {
-      void this.expand();
-    }
-  }
-
-  private onTitleKeyDown(event: Event): void {
-    if (event.target !== this.titleElement) {
-      return;
-    }
-    const keyEvent = (event as KeyboardEvent);
-    if (keyEvent.key === 'ArrowLeft') {
-      this.collapse();
-    } else if (keyEvent.key === 'ArrowRight') {
-      if (!this.isExpanded()) {
-        void this.expand();
-      } else if (this.widget) {
-        this.widget.focus();
-      }
-    }
-  }
+/** The lazy state of one view in the stack. */
+interface ViewState {
+  view: View;
+  widget?: AnyWidget;
+  materializePromise?: Promise<void>;
 }
 
-const expandableContainerForView = new WeakMap<View, ExpandableContainerWidget>();
-
 export class StackedPane extends VBox {
-  readonly expandableContainers: Map<string, ExpandableContainerWidget> = new Map<string, ExpandableContainerWidget>();
+  // Blink test(s) rely on this
+  readonly expandableContainers: Map<string, ExpandableSection> = new Map<string, ExpandableSection>();
+  readonly #viewStates = new WeakMap<ExpandableSection, ViewState>();
+
   constructor(
       private readonly createToolbar: CreateToolbarFn,
       private readonly setWidgetForView: SetWidgetForViewFn,
       private readonly onViewVisibilityChanged?: (viewId: string, isExpanded: boolean) => void,
   ) {
     super();
-    this.createToolbar = createToolbar;
-    this.onViewVisibilityChanged = onViewVisibilityChanged;
     ARIAUtils.markAsTree(this.element);
   }
 
   appendView(view: View, insertBefore?: View|null): void {
-    let container = this.expandableContainers.get(view.viewId());
-    if (!container) {
-      container =
-          new ExpandableContainerWidget(view, this.createToolbar, this.setWidgetForView,
-                                        isExpanded => this.onViewVisibilityChanged?.(view.viewId(), isExpanded));
-      let beforeElement: Node|null = null;
-      if (insertBefore) {
-        const beforeContainer = expandableContainerForView.get(insertBefore);
-        beforeElement = beforeContainer ? beforeContainer.element : null;
-      }
-      container.show(this.contentElement, beforeElement);
-      this.expandableContainers.set(view.viewId(), container);
+    if (this.expandableContainers.has(view.viewId())) {
+      return;
     }
+    const section = new ExpandableSection();
+    section.heading = view.title();
+    section.jslogContext = view.viewId();
+    section.addEventListener('toggle', () => this.#onOpenChanged(section));
+    section.addEventListener('focuscontent', () => this.#viewStates.get(section)?.widget?.focus());
+    this.#viewStates.set(section, {view});
+
+    const beforeElement = insertBefore ? this.expandableContainers.get(insertBefore.viewId()) ?? null : null;
+    this.contentElement.insertBefore(section, beforeElement);
+    this.expandableContainers.set(view.viewId(), section);
   }
 
   override wasShown(): void {
     super.wasShown();
-    for (const [viewId, container] of this.expandableContainers) {
-      if (container.isExpanded()) {
+    for (const [viewId, section] of this.expandableContainers) {
+      if (section.open) {
         this.onViewVisibilityChanged?.(viewId, true);
       }
     }
@@ -195,34 +60,82 @@ export class StackedPane extends VBox {
 
   override willHide(): void {
     super.willHide();
-    for (const [viewId, container] of this.expandableContainers) {
-      if (container.isExpanded()) {
+    for (const [viewId, section] of this.expandableContainers) {
+      if (section.open) {
         this.onViewVisibilityChanged?.(viewId, false);
       }
     }
   }
 
   removeView(view: View): void {
-    const container = this.expandableContainers.get(view.viewId());
-    if (container) {
-      container.detach();
+    const section = this.expandableContainers.get(view.viewId());
+    if (section) {
+      this.#viewStates.get(section)?.widget?.detach();
+      section.remove();
       this.expandableContainers.delete(view.viewId());
     }
   }
 
   async expandView(view: View): Promise<void> {
-    const container = this.expandableContainers.get(view.viewId());
-    if (container) {
-      await container.expand();
+    const section = this.expandableContainers.get(view.viewId());
+    if (!section) {
+      return;
     }
+    if (section.open) {
+      await this.#materialize(section);
+      return;
+    }
+    section.open = true;
+    await this.#onOpenChanged(section);
   }
 
   isViewExpanded(viewId: string): boolean {
-    const container = this.expandableContainers.get(viewId);
-    return container ? container.isExpanded() : false;
+    return this.expandableContainers.get(viewId)?.open ?? false;
   }
 
-  getContainerForView(view: View): ExpandableContainerWidget|undefined {
+  getContainerForView(view: View): ExpandableSection|undefined {
     return this.expandableContainers.get(view.viewId());
+  }
+
+  #materialize(section: ExpandableSection): Promise<void> {
+    const state = this.#viewStates.get(section);
+    if (!state) {
+      return Promise.resolve();
+    }
+    if (!state.materializePromise) {
+      const toolbarPromise = state.view.toolbarItems().then(toolbarItems => {
+        const toolbarElement = this.createToolbar(toolbarItems);
+        if (toolbarElement) {
+          toolbarElement.slot = 'actions';
+          section.appendChild(toolbarElement);
+        }
+      });
+      const widgetPromise = state.view.widget().then(widget => {
+        state.widget = widget;
+        this.setWidgetForView(state.view, widget);
+      });
+      state.materializePromise = Promise.all([toolbarPromise, widgetPromise]).then(() => {});
+    }
+    return state.materializePromise;
+  }
+
+  /** Shows or detaches the widget of the view after `section.open` changed. */
+  async #onOpenChanged(section: ExpandableSection): Promise<void> {
+    const state = this.#viewStates.get(section);
+    if (!state) {
+      return;
+    }
+    const open = section.open;
+    this.onViewVisibilityChanged?.(state.view.viewId(), open);
+    await this.#materialize(section);
+    // The view can be removed while the widget loads.
+    if (!state.widget || this.expandableContainers.get(state.view.viewId()) !== section) {
+      return;
+    }
+    if (!open) {
+      state.widget.detach();
+    } else if (section.open) {
+      state.widget.show(section);
+    }
   }
 }

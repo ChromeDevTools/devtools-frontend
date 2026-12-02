@@ -255,50 +255,81 @@ describe('StylesSidebarPane', () => {
       });
     });
 
-    describe('header view', () => {
-      it('invokes onFilterChanged when filter input changes', () => {
-        const host = new UI.Widget.Widget();
+    describe('view', () => {
+      function createViewInput(overrides: Partial<Elements.StylesSidebarPane.ViewInput> = {}):
+          Elements.StylesSidebarPane.ViewInput {
+        const noop = (): void => {};
+        return {
+          isEditingStyle: false,
+          showNoMatches: false,
+          showSpinner: false,
+          sectionBlocks: [],
+          toolbarItems: [],
+          toolbarPane: null,
+          toolbarPaneAnimation: null,
+          onFilterChanged: noop,
+          onRegexToggled: noop,
+          onToolbarPaneAnimationEnd: noop,
+          onNavigateSection: () => false,
+          onSectionsFocusChanged: noop,
+          onCopy: noop,
+          onToggleSectionBlock: noop,
+          onRevealLayer: noop,
+          ...overrides,
+        };
+      }
+
+      let host: UI.Widget.Widget;
+
+      beforeEach(() => {
+        host = new UI.Widget.Widget();
         renderElementIntoDOM(host);
+      });
+
+      afterEach(() => {
+        host.detach();
+      });
+
+      it('renders editing state class in DEFAULT_VIEW', () => {
+        const target = host.contentElement;
+        Elements.StylesSidebarPane.DEFAULT_VIEW(createViewInput({isEditingStyle: true}), {}, target);
+        const pane = target.querySelector('.styles-pane');
+        assert.exists(pane);
+        assert.isTrue(pane.classList.contains('is-editing-style'));
+        assert.isTrue(target.classList.contains('flex-none'));
+      });
+
+      it('renders empty message when showNoMatches is true in DEFAULT_VIEW', () => {
+        const target = host.contentElement;
+        Elements.StylesSidebarPane.DEFAULT_VIEW(createViewInput({showNoMatches: true}), {}, target);
+        const noMatches = target.querySelector<HTMLElement>('.gray-info-message');
+        assert.exists(noMatches);
+        assert.isFalse(noMatches.hidden);
+      });
+
+      it('renders loading spinner when showSpinner is true in DEFAULT_VIEW', () => {
+        const target = host.contentElement;
+        Elements.StylesSidebarPane.DEFAULT_VIEW(createViewInput({showSpinner: true}), {}, target);
+        assert.exists(target.querySelector('.spinner'));
+      });
+
+      it('forwards filter input changes in DEFAULT_VIEW', () => {
+        const target = host.contentElement;
         const onFilterChanged = sinon.spy();
-        Elements.StylesSidebarPane.DEFAULT_HEADER_VIEW(
-            {
-              showNoMatches: false,
-              toolbarItems: [],
-              toolbarPane: null,
-              toolbarPaneAnimation: null,
-              onFilterChanged,
-              onRegexToggled: () => {},
-              onToolbarPaneAnimationEnd: () => {},
-            },
-            undefined,
-            host.contentElement,
-        );
-        const filterInput = host.contentElement.querySelector('devtools-toolbar-input[type="filter"]');
-        assert.exists(filterInput);
-        filterInput.dispatchEvent(new CustomEvent('change', {detail: 'color'}));
+        Elements.StylesSidebarPane.DEFAULT_VIEW(createViewInput({onFilterChanged}), {}, target);
+        target.querySelector('devtools-toolbar-input[type="filter"]')?.dispatchEvent(new CustomEvent('change', {
+          detail: 'color',
+        }));
         sinon.assert.calledOnceWithExactly(onFilterChanged, 'color');
       });
 
-      it('renders no-matches message when showNoMatches is true', () => {
-        const host = new UI.Widget.Widget();
-        renderElementIntoDOM(host);
-        Elements.StylesSidebarPane.DEFAULT_HEADER_VIEW(
-            {
-              showNoMatches: true,
-              toolbarItems: [],
-              toolbarPane: null,
-              toolbarPaneAnimation: null,
-              onFilterChanged: () => {},
-              onRegexToggled: () => {},
-              onToolbarPaneAnimationEnd: () => {},
-            },
-            undefined,
-            host.contentElement,
-        );
-        const noMatches = host.contentElement.querySelector<HTMLElement>('.gray-info-message');
-        assert.exists(noMatches);
-        assert.isFalse(noMatches.hidden);
-        assert.strictEqual(noMatches.textContent, 'No matching selector or style');
+      it('forwards list keyboard navigation in DEFAULT_VIEW', () => {
+        const target = host.contentElement;
+        const onNavigateSection = sinon.stub<[string], boolean>().returns(true);
+        Elements.StylesSidebarPane.DEFAULT_VIEW(createViewInput({onNavigateSection}), {}, target);
+        target.querySelector<HTMLElement>('[role="list"]')
+            ?.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}));
+        sinon.assert.calledOnceWithExactly(onNavigateSection, 'ArrowDown');
       });
     });
 
@@ -4690,6 +4721,7 @@ describeWithEnvironment('StylesSidebarPane updates, completions, and media/keyfr
 
   it('supports keyboard arrow navigation between sections in StylesSidebarPane', async () => {
     renderElementIntoDOM(stylesSidebarPane);
+    await stylesSidebarPane.updateComplete;
     const matchedStyles = await getMatchedStyles({
       connection,
       cssModel,
@@ -4724,6 +4756,7 @@ describeWithEnvironment('StylesSidebarPane updates, completions, and media/keyfr
       propertyUILocation: () => null,
     } as unknown as Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding);
     renderElementIntoDOM(stylesSidebarPane);
+    await stylesSidebarPane.updateComplete;
     const styleSheetId = 'nav-sheet' as Protocol.DOM.StyleSheetId;
     const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 11};
     cssModel.styleSheetAdded({

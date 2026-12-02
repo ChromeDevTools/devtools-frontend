@@ -386,7 +386,7 @@ describeWithEnvironment('ElementStatePaneWidget', () => {
   });
 
   describe('ButtonProvider', () => {
-    it('shows the pane in the DOM', () => {
+    it('shows the pane in the DOM', async () => {
       const universe = new TestUniverse();
       setTestUniverseForWidgets(universe);
       sinon.stub(IssuesManager.IssuesManager.IssuesManager, 'instance').returns(universe.issuesManager);
@@ -394,6 +394,7 @@ describeWithEnvironment('ElementStatePaneWidget', () => {
       const elementsPanel = Elements.ElementsPanel.ElementsPanel.instance({forceNew: true});
       elementsPanel.stylesWidget.detach();
       renderElementIntoDOM(elementsPanel.stylesWidget);
+      await elementsPanel.stylesWidget.updateComplete;
 
       const buttonProvider = Elements.ElementStatePaneWidget.ButtonProvider.instance({forceNew: true});
       assert.isFalse(buttonProvider.item().isToggled());
@@ -402,9 +403,10 @@ describeWithEnvironment('ElementStatePaneWidget', () => {
       assert.isFalse(view.isShowing());
 
       buttonProvider.showPane();
-
-      assert.isTrue(view.isShowing());
       assert.isTrue(buttonProvider.item().isToggled());
+
+      await elementsPanel.stylesWidget.updateComplete;
+      assert.isTrue(view.isShowing());
     });
   });
 });

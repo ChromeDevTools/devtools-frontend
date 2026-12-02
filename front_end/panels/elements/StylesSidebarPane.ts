@@ -1,8 +1,6 @@
 // Copyright 2021 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 /*
  * Copyright (C) 2007 Apple Inc.  All rights reserved.
@@ -55,7 +53,7 @@ import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
+import {AsyncDirective, Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as PanelsCommon from '../common/common.js';
@@ -217,10 +215,50 @@ const CITATIONS_TOOLTIP_ID = 'styles-ai-code-completion-citations-tooltip';
 const TOOLBAR_PANE_SLIDE_IN_ANIMATION = 'styles-element-state-pane-slidein';
 const TOOLBAR_PANE_SLIDE_OUT_ANIMATION = 'styles-element-state-pane-slideout';
 
-const {ref, styleMap} = Directives;
+const {classMap, ifDefined, ref, repeat, styleMap} = Directives;
 const {widget} = UI.Widget;
 
-function sectionBlockTitleClasses(block: SectionBlock): string[] {
+export interface SectionViewInput {
+  key: object;
+  mount: (renderElement: (element: HTMLElement) => void) => () => void;
+}
+
+export interface SectionBlockViewInput {
+  key: object;
+  title: SectionBlockTitle|null;
+  expandable: boolean;
+  expanded: boolean;
+  hidden: boolean;
+  sections: SectionViewInput[];
+}
+
+class StyleSectionDirective extends AsyncDirective.AsyncDirective {
+  #cleanup?: () => void;
+  #key?: object;
+
+  render(section: SectionViewInput): unknown {
+    let mountedElement: HTMLElement|typeof nothing = nothing;
+    const cleanup = section.mount(element => {
+      mountedElement = element;
+    });
+    if (this.#key !== section.key || !this.#cleanup) {
+      this.#cleanup?.();
+      this.#key = section.key;
+      this.#cleanup = cleanup;
+    }
+    return mountedElement;
+  }
+
+  protected override disconnected(): void {
+    this.#cleanup?.();
+    this.#cleanup = undefined;
+    this.#key = undefined;
+  }
+}
+
+const renderSection = AsyncDirective.directive(StyleSectionDirective);
+
+function sectionBlockTitleClasses(block: SectionBlockViewInput): string[] {
   const classes = ['sidebar-separator'];
   if (block.title?.layerName !== undefined) {
     classes.push('layer-separator');
@@ -232,7 +270,7 @@ function sectionBlockTitleClasses(block: SectionBlock): string[] {
 }
 
 function renderSectionBlockTitleContent(
-    block: SectionBlock,
+    block: SectionBlockViewInput,
     onRevealLayer: (layerName: string) => void,
     ): LitTemplate {
   const title = block.title;
@@ -280,8 +318,6 @@ export interface HeaderViewInput {
   onToolbarPaneAnimationEnd: (animationName: string) => void;
 }
 
-export type HeaderView = (input: HeaderViewInput, output: undefined, target: HTMLElement) => void;
-
 const initializedToolbarLocations = new WeakMap<UI.Toolbar.Toolbar, string>();
 
 function renderToolbarAndEmptyState(input: HeaderViewInput): LitTemplate {
@@ -324,13 +360,108 @@ function renderToolbarAndEmptyState(input: HeaderViewInput): LitTemplate {
   // clang-format on
 }
 
-export const DEFAULT_HEADER_VIEW: HeaderView = (input, _output, target) => {
-  render(renderToolbarAndEmptyState(input), target);
+function renderSectionBlockTitle(
+    block: SectionBlockViewInput,
+    onToggleSectionBlock: (blockKey: object) => void,
+    onRevealLayer: (layerName: string) => void,
+    onRef?: (el: Element|undefined) => void,
+    ): LitTemplate {
+  const title = block.title;
+  if (!title) {
+    return nothing;
+  }
+  // clang-format off
+  return html`
+    <div class=${sectionBlockTitleClasses(block).join(' ')} ?hidden=${block.hidden}
+        jslog=${title.jslogContext ? VisualLogging.sectionHeader(title.jslogContext) : nothing}
+        role=${ifDefined(block.expandable ? 'button' : undefined)}
+        tabindex=${ifDefined(block.expandable ? 0 : undefined)}
+        aria-expanded=${ifDefined(block.expandable ? (block.expanded ? 'true' : 'false') : undefined)}
+        @click=${block.expandable ? () => onToggleSectionBlock(block.key) : nothing}
+        @keydown=${block.expandable ? (event: KeyboardEvent) => {
+          if (!event.isComposing && Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+            event.consume(true);
+            onToggleSectionBlock(block.key);
+          }
+        } : nothing}
+        ${onRef ? ref(onRef) : nothing}>
+      ${renderSectionBlockTitleContent(block, onRevealLayer)}
+    </div>
+  `;
+  // clang-format on
+}
+
+export interface ViewInput extends HeaderViewInput {
+  isEditingStyle: boolean;
+  showSpinner: boolean;
+  sectionBlocks: SectionBlockViewInput[];
+  onNavigateSection: (key: string) => boolean;
+  onSectionsFocusChanged: () => void;
+  onCopy: () => void;
+  onToggleSectionBlock: (blockKey: object) => void;
+  onRevealLayer: (layerName: string) => void;
+}
+
+export interface ViewOutput {
+  sectionsHaveFocus?: () => boolean;
+  highlightSectionBlock?: (blockKey: object) => void;
+}
+
+const blockTitleElements = new WeakMap<object, HTMLElement>();
+
+export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLElement|DocumentFragment): void => {
+  output.highlightSectionBlock = blockKey => {
+    const el = blockTitleElements.get(blockKey);
+    if (el) {
+      PanelUtils.PanelUtils.highlightElement(el);
+    }
+  };
+  // clang-format off
+  render(html`
+    <style>${stylesSidebarPaneStyles}</style>
+    <div class=${classMap({'styles-pane': true, 'is-editing-style': input.isEditingStyle})} style="display: contents">
+      ${renderToolbarAndEmptyState(input)}
+      <div class="vbox" role="list"
+          @keydown=${(event: KeyboardEvent) => {
+            if (!event.isComposing && input.onNavigateSection(event.key)) {
+              event.consume(true);
+            }
+          }}
+          @focusin=${input.onSectionsFocusChanged}
+          @focusout=${input.onSectionsFocusChanged}
+          ${ref(element => {
+            if (element instanceof HTMLElement) {
+              output.sectionsHaveFocus = () => element.hasFocus();
+            } else {
+              output.sectionsHaveFocus = undefined;
+            }
+          })}>
+        ${repeat(input.sectionBlocks, block => block.key, block => html`
+          ${renderSectionBlockTitle(block, input.onToggleSectionBlock, input.onRevealLayer, el => {
+            if (el instanceof HTMLElement) {
+              blockTitleElements.set(block.key, el);
+            } else {
+              blockTitleElements.delete(block.key);
+            }
+          })}
+          ${repeat(block.sections, section => section.key, section => renderSection(section))}
+        `)}
+        ${input.showSpinner ? html`<span class="spinner"></span>` : nothing}
+      </div>
+    </div>`, target, {
+    container: {
+      classes: ['flex-none'],
+      listeners: {copy: input.onCopy},
+    },
+  });
+  // clang-format on
 };
 
-const StylesSidebarPaneBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof ElementsSidebarPane> =
+export type View = typeof DEFAULT_VIEW;
+
+const StylesSidebarPaneBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof ElementsSidebarPane<ShadowRoot>> =
     Common.ObjectWrapper.eventMixin(
-        ElementsSidebarPane,
+        ElementsSidebarPane<ShadowRoot>,
     );
 
 export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesContainer {
@@ -343,10 +474,15 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   private lastFilterChange: number|null = null;
   private visibleSections: number|null = null;
   #showNoMatches = false;
-  readonly #headerContainer = document.createElement('div');
+  #showSpinner = false;
+  readonly #view: View;
+  readonly #viewOutput: ViewOutput = {};
+  #requestedCascadeGeneration = 0;
+  #completedCascadeGeneration = 0;
+  #pendingViewUpdate = false;
+  #hasRenderedOnce = false;
   readonly #toolbarItems: UI.Toolbar.ToolbarItem[] = [];
-  readonly #blockTitleContainers = new WeakMap<SectionBlock, HTMLElement>();
-  private sectionsContainer: UI.Widget.Widget;
+  readonly #onSectionBlockExpandedChanged = (): void => this.#requestViewUpdate();
   sectionByElement: WeakMap<Node, StylePropertiesSection> = new WeakMap<Node, StylePropertiesSection>();
   readonly #swatchPopoverHelper = new InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper();
   readonly linkifier: Components.Linkifier.Linkifier =
@@ -395,15 +531,16 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   #elementsForSyncViewportCheck: Element[] = [];
   #updateId = 0;
   #changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker;
-  readonly #headerView: HeaderView;
 
-  constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel,
-              changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker, headerView: HeaderView = DEFAULT_HEADER_VIEW) {
-    super(computedStyleModel, {delegatesFocus: true, useShadowDom: true, classes: ['flex-none']});
+  constructor(
+      computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel,
+      changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker,
+      view: View = DEFAULT_VIEW,
+  ) {
+    super(computedStyleModel, {delegatesFocus: true, useShadowDom: 'pure'});
     this.#changeTracker = changeTracker;
-    this.#headerView = headerView;
+    this.#view = view;
     this.setMinimumSize(96, 26);
-    this.registerRequiredCSS(stylesSidebarPaneStyles);
     Common.Settings.Settings.instance()
         .resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor)
         .addChangeListener(this.requestUpdate, this);
@@ -413,34 +550,18 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     Common.Settings.Settings.instance()
         .resolve(SettingsUI.ElementsSettings.showInactiveCSSRulesSettingDescriptor)
         .addChangeListener(this.requestUpdate, this);
-    this.#headerContainer.style.display = 'contents';
-    this.contentElement.appendChild(this.#headerContainer);
-    this.sectionsContainer = new UI.Widget.VBox();
-    this.sectionsContainer.show(this.contentElement);
-    UI.ARIAUtils.markAsList(this.sectionsContainer.contentElement);
-    this.sectionsContainer.contentElement.addEventListener('keydown', event => {
-      if (!event.isComposing && this.#navigateSectionByKey(event.key)) {
-        event.consume(true);
-      }
-    }, false);
-    this.sectionsContainer.contentElement.addEventListener('focusin', this.sectionsContainerFocusChanged.bind(this),
-                                                           false);
-    this.sectionsContainer.contentElement.addEventListener('focusout', this.sectionsContainerFocusChanged.bind(this),
-                                                           false);
 
     this.#swatchPopoverHelper.addEventListener(InlineEditor.SwatchPopoverHelper.Events.WILL_SHOW_POPOVER,
                                                this.hideAllPopovers, this);
     this.linkifier.addEventListener(Components.Linkifier.Events.LIVE_LOCATION_UPDATED, this.#onLiveLocationUpdated,
                                     this);
     this.decorator = new StylePropertyHighlighter(this);
-    this.contentElement.classList.add('styles-pane');
 
     UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.forceUpdate, this);
-    this.contentElement.addEventListener('copy', this.clipboardCopy.bind(this));
 
     this.boundOnScroll = this.onScroll.bind(this);
     this.imagePreviewPopover =
-        new ImagePreviewPopover(this.contentElement,
+        new ImagePreviewPopover(this.element,
                                 event => {
                                   const link = event.composedPath()[0];
                                   if (link instanceof Element) {
@@ -480,24 +601,40 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
       this.aiCodeCompletionProvider =
           StylesAiCodeCompletionProvider.StylesAiCodeCompletionProvider.createInstance(this.aiCodeCompletionConfig);
     }
-    this.#renderHeader();
   }
 
-  #renderHeader(): void {
-    this.#headerView(
-        {
-          showNoMatches: this.#showNoMatches,
-          toolbarItems: this.#toolbarItems,
-          toolbarItemsLocation: 'styles-sidebarpane-toolbar',
-          toolbarPane: this.currentToolbarPane ?? this.animatedToolbarPane,
-          toolbarPaneAnimation: this.#toolbarPaneAnimation,
-          onFilterChanged: text => this.onFilterChanged({data: text}),
-          onRegexToggled: this.onRegexToggled.bind(this),
-          onToolbarPaneAnimationEnd: this.#onToolbarPaneAnimationEnd.bind(this),
-        },
-        undefined,
-        this.#headerContainer,
-    );
+  override requestUpdate(): void {
+    this.#requestedCascadeGeneration++;
+    super.requestUpdate();
+  }
+
+  #requestViewUpdate(): void {
+    this.#pendingViewUpdate = true;
+    super.requestUpdate();
+  }
+
+  #buildSectionBlockViewInputs(): SectionBlockViewInput[] {
+    return this.sectionBlocks.map(
+        block => ({
+          key: block,
+          title: block.title,
+          expandable: block.expandable,
+          expanded: block.expanded,
+          hidden: block.isHidden(),
+          sections: block.sections.map(section => ({
+                                         key: section,
+                                         mount: renderElement => {
+                                           renderElement(section.element);
+                                           return () => {
+                                             for (const child of this.children().slice()) {
+                                               if (section.element.isSelfOrAncestor(child.element)) {
+                                                 child.detach();
+                                               }
+                                             }
+                                           };
+                                         },
+                                       })),
+        }));
   }
 
   #onLiveLocationUpdated(): void {
@@ -532,7 +669,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     // the changeTracker can be empty, relying on the manual resolution.
     // Note that this only works once the widget is attached to the DOM.
     this.#changeTracker ??=
-        UI.Widget.lookupUniverseForElement(this.contentElement)?.get(ChangeTracker.ChangeTracker.ChangeTracker);
+        UI.Widget.lookupUniverseForElement(this.element)?.get(ChangeTracker.ChangeTracker.ChangeTracker);
     return this.#changeTracker;
   }
 
@@ -603,7 +740,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   }
 
   #navigateSectionByKey(key: string): boolean {
-    const activeElement = UI.DOMUtilities.deepActiveElement(this.contentElement.ownerDocument);
+    const activeElement = UI.DOMUtilities.deepActiveElement(this.element.ownerDocument);
     if (!activeElement) {
       return false;
     }
@@ -662,7 +799,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
       const firstVisibleSection =
           this.sectionBlocks[0].sections[0].findCurrentOrNextVisible(/* willIterateForward= */ true);
       if (firstVisibleSection) {
-        firstVisibleSection.element.tabIndex = this.sectionsContainer.hasFocus() ? -1 : 0;
+        firstVisibleSection.element.tabIndex = this.#viewOutput.sectionsHaveFocus?.() ? -1 : 0;
       }
     }
   }
@@ -789,22 +926,71 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   }
 
   override async performUpdate(signal?: AbortSignal): Promise<void> {
-    await this.#innerDoUpdate(signal);
+    const targetCascadeGeneration = this.#requestedCascadeGeneration;
+    const rebuildCascade = targetCascadeGeneration > this.#completedCascadeGeneration || !this.#pendingViewUpdate;
+    this.#pendingViewUpdate = false;
 
-    // Hide all popovers when scrolling.
-    // Styles and Computed panels both have popover (e.g. imagePreviewPopover),
-    // so we need to bind both scroll events.
-    const scrollerElementLists = this?.contentElement?.enclosingNodeOrSelfWithClass('style-panes-wrapper')
-                                     ?.parentElement?.querySelectorAll('.style-panes-wrapper');
-    if (scrollerElementLists && scrollerElementLists.length > 0) {
-      for (const element of scrollerElementLists) {
-        this.scrollerElement = element;
-        this.scrollerElement.addEventListener('scroll', this.boundOnScroll, false);
+    const renderCurrentView = (): void => {
+      for (const block of this.sectionBlocks) {
+        block.onExpandedChanged = this.#onSectionBlockExpandedChanged;
+      }
+      this.#view(
+          {
+            isEditingStyle: this.isEditingStyle,
+            showNoMatches: this.#showNoMatches,
+            showSpinner: this.#showSpinner,
+            sectionBlocks: this.#buildSectionBlockViewInputs(),
+            toolbarItems: [...this.#toolbarItems],
+            toolbarItemsLocation: 'styles-sidebarpane-toolbar',
+            toolbarPane: this.currentToolbarPane ?? this.animatedToolbarPane,
+            toolbarPaneAnimation: this.#toolbarPaneAnimation,
+            onFilterChanged: text => this.onFilterChanged({data: text}),
+            onRegexToggled: this.onRegexToggled.bind(this),
+            onToolbarPaneAnimationEnd: this.#onToolbarPaneAnimationEnd.bind(this),
+            onNavigateSection: this.#navigateSectionByKey.bind(this),
+            onSectionsFocusChanged: this.sectionsContainerFocusChanged.bind(this),
+            onCopy: this.clipboardCopy.bind(this),
+            onToggleSectionBlock: blockKey => {
+              const block = this.sectionBlocks.find(candidate => candidate === blockKey);
+              if (block) {
+                block.expand(!block.expanded);
+                this.#requestViewUpdate();
+              }
+            },
+            onRevealLayer: layerName => LayersWidget.LayersWidget.instance().revealLayer(layerName),
+          },
+          this.#viewOutput,
+          this.contentElement,
+      );
+      this.#hasRenderedOnce = true;
+    };
+
+    const postRebuild = rebuildCascade ? await this.#innerDoUpdate(signal, () => {
+      if (this.isShowing()) {
+        renderCurrentView();
+      }
+    }) : undefined;
+    if (rebuildCascade) {
+      this.#completedCascadeGeneration = Math.max(this.#completedCascadeGeneration, targetCascadeGeneration);
+    }
+    renderCurrentView();
+    postRebuild?.();
+    if (rebuildCascade) {
+      // Hide all popovers when scrolling.
+      // Styles and Computed panels both have popover (e.g. imagePreviewPopover),
+      // so we need to bind both scroll events.
+      const scrollerElementLists = this.element.enclosingNodeOrSelfWithClass('style-panes-wrapper')
+                                       ?.parentElement?.querySelectorAll('.style-panes-wrapper');
+      if (scrollerElementLists && scrollerElementLists.length > 0) {
+        for (const element of scrollerElementLists) {
+          this.scrollerElement = element;
+          this.scrollerElement.addEventListener('scroll', this.boundOnScroll, false);
+        }
       }
     }
   }
 
-  async #innerDoUpdate(signal?: AbortSignal): Promise<void> {
+  async #innerDoUpdate(signal?: AbortSignal, onShowSpinner?: () => void): Promise<() => void> {
     if (!this.initialUpdateCompleted) {
       window.setTimeout(() => {
         if (signal?.aborted) {
@@ -812,7 +998,8 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
         }
         if (!this.initialUpdateCompleted) {
           // the spinner will get automatically removed when innerRebuildUpdate is called
-          this.sectionsContainer.contentElement.createChild('span', 'spinner');
+          this.#showSpinner = true;
+          onShowSpinner?.();
         }
       }, 200 /* only spin for loading time > 200ms to avoid unpleasant render flashes */);
     }
@@ -833,26 +1020,33 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
 
     signal?.throwIfAborted();
 
-    await this.innerRebuildUpdate(signal, this.matchedStyles, computedStyles, parentsComputedStyles,
-                                  computedStyleExtraFields);
+    const postRebuildSections = await this.innerRebuildUpdate(signal, this.matchedStyles, computedStyles,
+                                                              parentsComputedStyles, computedStyleExtraFields);
 
     signal?.throwIfAborted();
 
-    if (!this.initialUpdateCompleted) {
+    const isInitialUpdate = !this.initialUpdateCompleted;
+    if (isInitialUpdate) {
       this.initialUpdateCompleted = true;
-      this.appendToolbarItem(this.createRenderingShortcuts());
-      this.dispatchEventToListeners(Events.INITIAL_UPDATE_COMPLETED);
+      this.#toolbarItems.push(this.createRenderingShortcuts());
     }
 
-    this.#updateId += 1;
-    const currentUpdateId = this.#updateId;
-
-    void UI.Widget.Widget.allUpdatesComplete.then(() => {
-      if (this.#updateId === currentUpdateId) {
-        this.nodeStylesUpdatedForTest((this.node() as SDK.DOMModel.DOMNode), true);
-        this.dispatchEventToListeners(Events.STYLES_UPDATE_COMPLETED, {hasMatchedStyles: this.hasMatchedStyles});
+    return () => {
+      postRebuildSections?.();
+      if (isInitialUpdate) {
+        this.dispatchEventToListeners(Events.INITIAL_UPDATE_COMPLETED);
       }
-    });
+
+      this.#updateId += 1;
+      const currentUpdateId = this.#updateId;
+
+      void UI.Widget.Widget.allUpdatesComplete.then(() => {
+        if (this.#updateId === currentUpdateId) {
+          this.nodeStylesUpdatedForTest((this.node() as SDK.DOMModel.DOMNode), true);
+          this.dispatchEventToListeners(Events.STYLES_UPDATE_COMPLETED, {hasMatchedStyles: this.hasMatchedStyles});
+        }
+      });
+    };
   }
 
   getRegisteredPropertyDetails(matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles, variableName: string):
@@ -889,7 +1083,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   }
 
   #resize(): Promise<void> {
-    const width = this.contentElement.getBoundingClientRect().width + 'px';
+    const width = this.element.getBoundingClientRect().width + 'px';
     this.allSections().forEach(section => {
       section.propertiesTreeOutline.element.style.width = width;
     });
@@ -927,8 +1121,8 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     if (this.isEditingStyle === editing) {
       return;
     }
-    this.contentElement.classList.toggle('is-editing-style', editing);
     this.isEditingStyle = editing;
+    this.#requestViewUpdate();
     if (!editing) {
       this.setActiveProperty(null);
     }
@@ -1207,7 +1401,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
                                    computedStyles: Map<string, string>|null,
                                    parentsComputedStyles: Map<string, string>|null,
                                    computedStyleExtraFields: Protocol.CSS.ComputedStyleExtraFields|
-                                   null): Promise<void> {
+                                   null): Promise<(() => void)|undefined> {
     // ElementsSidebarPane's throttler schedules this method. Usually,
     // rebuild is suppressed while editing (see onCSSModelChanged()), but we need a
     // 'force' flag since the currently running throttler process cannot be canceled.
@@ -1235,10 +1429,8 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     this.hasMatchedStyles = matchedStyles !== null && node !== null;
     if (!this.hasMatchedStyles) {
       this.sectionBlocks = [];
-      this.sectionsContainer.detachChildWidgets();
-      this.sectionsContainer.contentElement.removeChildren();
+      this.#showSpinner = false;
       this.#showNoMatches = true;
-      this.#renderHeader();
       return;
     }
 
@@ -1265,19 +1457,10 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
       }
     }
 
-    this.sectionsContainer.detachChildWidgets();
-    this.sectionsContainer.contentElement.removeChildren();
-    const fragment = document.createDocumentFragment();
-
     let index = 0;
     let elementToFocus: HTMLDivElement|null = null;
     for (const block of this.sectionBlocks) {
-      if (block.title) {
-        const container = this.#renderBlockTitleContainer(block);
-        fragment.appendChild(container);
-      }
       for (const section of block.sections) {
-        fragment.appendChild(section.element);
         if (index === focusedIndex) {
           elementToFocus = section.element;
         }
@@ -1285,36 +1468,38 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
       }
     }
 
-    this.sectionsContainer.contentElement.appendChild(fragment);
-    this.#performSyncViewportCheck();
-
-    if (elementToFocus) {
-      elementToFocus.focus();
-    }
-
-    if (focusedIndex >= index) {
-      this.sectionBlocks[0].sections[0].element.focus();
-    }
-
-    this.sectionsContainerFocusChanged();
-
+    this.#showSpinner = false;
     if (this.#filterRegex) {
-      this.updateFilter();
+      this.#applyFilter();
     } else {
       this.#showNoMatches = this.sectionBlocks.length === 0;
-      this.#renderHeader();
-    }
-    if (this.lastRevealedProperty) {
-      void this.decorator.highlightProperty(this.lastRevealedProperty);
-      this.lastRevealedProperty = null;
     }
 
-    this.swatchPopoverHelper().reposition();
+    return () => {
+      this.#performSyncViewportCheck();
 
-    // Record the elements tool load time after the sidepane has loaded.
-    UI.UIUserMetrics.UIUserMetrics.instance().panelLoaded('elements', 'DevTools.Launch.Elements');
+      if (elementToFocus) {
+        elementToFocus.focus();
+      }
 
-    this.dispatchEventToListeners(Events.STYLES_UPDATE_COMPLETED, {hasMatchedStyles: false});
+      if (focusedIndex >= index) {
+        this.sectionBlocks[0]?.sections[0]?.element.focus();
+      }
+
+      this.sectionsContainerFocusChanged();
+
+      if (this.lastRevealedProperty) {
+        void this.decorator.highlightProperty(this.lastRevealedProperty);
+        this.lastRevealedProperty = null;
+      }
+
+      this.swatchPopoverHelper().reposition();
+
+      // Record the elements tool load time after the sidepane has loaded.
+      UI.UIUserMetrics.UIUserMetrics.instance().panelLoaded('elements', 'DevTools.Launch.Elements');
+
+      this.dispatchEventToListeners(Events.STYLES_UPDATE_COMPLETED, {hasMatchedStyles: false});
+    };
   }
 
   private nodeStylesUpdatedForTest(_node: SDK.DOMModel.DOMNode, _rebuild: boolean): void {
@@ -1734,15 +1919,23 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
         new BlankStylePropertiesSection(this, insertAfterSection.matchedStyles, node ? node.simpleSelector() : '',
                                         styleSheetHeader, ruleLocation, insertAfterSection.style(), 0);
 
-    this.sectionsContainer.contentElement.insertBefore(blankSection.element, insertAfterSection.element.nextSibling);
-
+    let inserted = false;
     for (const block of this.sectionBlocks) {
       const index = block.sections.indexOf(insertAfterSection);
       if (index === -1) {
         continue;
       }
       block.sections.splice(index + 1, 0, blankSection);
+      inserted = true;
+    }
+    this.#requestViewUpdate();
+    if (inserted) {
       blankSection.startEditingSelector();
+      void this.updateComplete.then(() => {
+        if (blankSection.element.isConnected) {
+          blankSection.element.querySelector<HTMLElement>('[contenteditable]')?.focus();
+        }
+      });
     }
     let sectionIdx = 0;
     for (const block of this.sectionBlocks) {
@@ -1760,15 +1953,15 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
         continue;
       }
       block.sections.splice(index, 1);
-      section.element.remove();
     }
+    this.#requestViewUpdate();
   }
 
   filterRegex(): RegExp|null {
     return this.#filterRegex;
   }
 
-  private updateFilter(): void {
+  #applyFilter(): void {
     this.#filterUpdateScheduled = false;
     let hasAnyVisibleBlock = false;
     let visibleSections = 0;
@@ -1778,17 +1971,19 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     }
     this.#showNoMatches = !hasAnyVisibleBlock;
     this.visibleSections = visibleSections;
-    for (const block of this.sectionBlocks) {
-      if (block.title) {
-        this.#renderBlockTitleContainer(block);
-      }
-    }
-    this.#renderHeader();
+  }
+
+  private updateFilter(): void {
+    this.#applyFilter();
+    this.#requestViewUpdate();
   }
 
   override wasShown(): void {
     UI.Context.Context.instance().setFlavor(StylesSidebarPane, this);
     super.wasShown();
+    if (!this.#hasRenderedOnce) {
+      this.#requestViewUpdate();
+    }
     if (this.#aiCodeCompletionEnabled && !this.#aiCodeCompletionSummaryToolbar) {
       this.#createAiCodeCompletionSummaryToolbar();
     }
@@ -1814,45 +2009,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   }
 
   highlightSectionBlock(block: SectionBlock): void {
-    const el = this.#blockTitleContainers.get(block);
-    if (el) {
-      PanelUtils.PanelUtils.highlightElement(el);
-    }
-  }
-
-  #renderBlockTitleContainer(block: SectionBlock): HTMLElement {
-    let container = this.#blockTitleContainers.get(block);
-    if (!container) {
-      container = document.createElement('div');
-      this.#blockTitleContainers.set(block, container);
-      block.onExpandedChanged = () => this.#renderBlockTitleContainer(block);
-    }
-    const jslog = block.title?.jslogContext ? VisualLogging.sectionHeader(block.title.jslogContext) : undefined;
-    render(
-        renderSectionBlockTitleContent(block, name => LayersWidget.LayersWidget.instance().revealLayer(name)),
-        container, {
-          container: {
-            classes: sectionBlockTitleClasses(block),
-            attributes: {
-              hidden: block.isHidden(),
-              jslog,
-              role: block.expandable ? 'button' : undefined,
-              tabindex: block.expandable ? '0' : undefined,
-              'aria-expanded': block.expandable ? String(block.expanded) : undefined,
-            },
-            listeners: block.expandable ? {
-              click: () => block.expand(!block.expanded),
-              keydown: (e: Event) => {
-                if (e instanceof KeyboardEvent && !e.isComposing && Platform.KeyboardUtilities.isEnterOrSpaceKey(e)) {
-                  e.consume(true);
-                  block.expand(!block.expanded);
-                }
-              },
-            } :
-                                          undefined,
-          },
-        });
-    return container;
+    this.#viewOutput.highlightSectionBlock?.(block);
   }
 
   allSections(): StylePropertiesSection[] {
@@ -1863,7 +2020,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     return sections;
   }
 
-  private clipboardCopy(_event: Event): void {
+  private clipboardCopy(): void {
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.StyleRuleCopied);
   }
 
@@ -1886,7 +2043,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
 
   appendToolbarItem(item: UI.Toolbar.ToolbarItem): void {
     this.#toolbarItems.push(item);
-    this.#renderHeader();
+    this.#requestViewUpdate();
   }
 
   addStyleUpdateListener(listener: () => void): void {
@@ -1905,8 +2062,13 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     if (widget && this.currentToolbarPane) {
       this.currentToolbarPane = widget;
       this.#toolbarPaneAnimation = null;
-      this.#renderHeader();
-      this.currentToolbarPane.focus();
+      this.#requestViewUpdate();
+      const paneToFocus = widget;
+      void this.updateComplete.then(() => {
+        if (this.currentToolbarPane === paneToFocus) {
+          paneToFocus.focus();
+        }
+      });
       return;
     }
 
@@ -1917,7 +2079,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     } else if (widget) {
       this.#toolbarPaneAnimation = TOOLBAR_PANE_SLIDE_IN_ANIMATION;
     }
-    this.#renderHeader();
+    this.#requestViewUpdate();
   }
 
   #onToolbarPaneAnimationEnd(animationName: string): void {
@@ -1927,9 +2089,14 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     this.#toolbarPaneAnimation = null;
     this.currentToolbarPane = this.animatedToolbarPane;
     this.animatedToolbarPane = null;
-    this.#renderHeader();
+    this.#requestViewUpdate();
     if (this.currentToolbarPane) {
-      this.currentToolbarPane.focus();
+      const paneToFocus = this.currentToolbarPane;
+      void this.updateComplete.then(() => {
+        if (this.currentToolbarPane === paneToFocus) {
+          paneToFocus.focus();
+        }
+      });
     }
     if (this.pendingWidget) {
       const pendingWidget = this.pendingWidget;
@@ -1995,8 +2162,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     if (!this.#aiCodeCompletionEnabled || this.#aiCodeCompletionSummaryToolbar) {
       return;
     }
-    const containingPane =
-        this.contentElement.enclosingNodeOrSelfWithClass('style-panes-wrapper') as HTMLElement | null;
+    const containingPane = this.element.enclosingNodeOrSelfWithClass('style-panes-wrapper') as HTMLElement | null;
     if (!containingPane) {
       return;
     }

@@ -33,6 +33,57 @@ git new-branch <branch-name>
      git config --global cl.upload-conversation-id true
      ```
 
+### Writing CL Descriptions
+Write for a human who wants the what and why in under a minute.
+
+* **Subject:** Imperative verb (`Fix`, `Add`, `Remove`, `Use`), about 50
+  characters, `<= 72`. Say what changes for the user or developer.
+* **Body:** 1–2 short paragraphs, 3 at most. Skip the body when the subject
+  plus `Before:`/`After:` screenshots say it all.
+  1. Why: start with what was broken, missing, or confusing, as people
+     notice it.
+  2. What: the fix in 1–2 sentences. Say what stays the same (e.g. "The
+     file format does not change.").
+* **Plain language:** Use backticks only for the 2–4 identifiers central to
+  the change. Describe everything else in plain words. Give at most one
+  `(e.g. ...)`. Don't define values one by one or narrate code mechanics.
+* **ASD-STE100:** Write in Simplified Technical English. Use active voice,
+  simple tenses, and one meaning per word. Keep sentences to 20 words at
+  most, one idea each. Prefer prose over bullets unless you list 3+
+  separate changes.
+* **Name things directly:** No "both signals" or "these values" before
+  saying what they are. No buzzwords (robust, seamless, comprehensive,
+  leverage).
+* **Matches the diff:** After review, update names and claims that changed.
+* **Public repo:** No internal links (`go/`, `b/`, `cl/`, `screen/`).
+* **Trailer order:** `Before:`/`After:`, then `Drive-by: <side cleanup>`,
+  then `Bug:`/`Fixed:`, then `Ai-Assisted: true` for AI-assisted CLs.
+* **Longer context belongs in Buganizer:** If the change needs much more
+  context (design notes, investigation, alternatives), suggest to the user
+  that they add it as a comment on the linked issue.
+
+Example (one paragraph):
+
+    Add back bottom border in web socket messages tab
+
+    A previous CL removed the border by accident, which made the tab
+    flicker when resizing. This CL adds back the border.
+
+    Bug: <id>
+    Ai-Assisted: true
+
+Example (two paragraphs):
+
+    Fix keyboard shortcuts in layers panel
+
+    Keyboard shortcuts didn't work, because the drag handler in
+    `TransformController` blocked the default action on mouse down.
+
+    Allow default actions on mouse down when no drag starts.
+
+    Bug: <id>
+    Ai-Assisted: true
+
 ### Updating a CL (Amending)
 To update your CL after feedback or more work:
 1. Make more changes.

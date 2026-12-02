@@ -96,13 +96,51 @@ export function widgetConfig<F extends WidgetFactory<AnyWidget>, ParamKeys exten
   return new WidgetConfig(widgetClass, widgetParams);
 }
 
-let currentUpdateQueue: Map<AnyWidget, PromiseWithResolvers<void>>|null = null;
+interface ScheduledWidgetUpdate extends PromiseWithResolvers<void> {
+  frameWindow?: Window;
+}
+
+interface PendingAnimationFrame {
+  frameId: number;
+  cleanup: () => void;
+}
+
+let currentUpdateQueue: Map<AnyWidget, ScheduledWidgetUpdate>|null = null;
 const currentlyProcessed = new Set<AnyWidget>();
 const inFlightUpdates = new Set<Promise<void>>();
-let nextUpdateQueue = new Map<AnyWidget, PromiseWithResolvers<void>>();
-const pendingAnimationFrames = new WeakMap<Window, number>();
+let nextUpdateQueue = new Map<AnyWidget, ScheduledWidgetUpdate>();
+const pendingAnimationFrames = new WeakMap<Window, PendingAnimationFrame>();
 let pendingMainWindowFrame: {frameId: number, cancel: (handle: number) => void}|undefined;
 let overallUpdatePromise: PromiseWithResolvers<void>|null = null;
+
+function resolveAnimationFrameWindow(widget: AnyWidget): Window {
+  const widgetWindow = widget.contentElement.window();
+  // Fall back to the main window when a secondary window (such as the undocked
+  // device-mode emulation frame) is closed or hidden, because Chromium suspends
+  // requestAnimationFrame on hidden windows and would stall allUpdatesComplete.
+  if (!widgetWindow || widgetWindow === window || widgetWindow.closed ||
+      widgetWindow.document.visibilityState === 'hidden') {
+    return window;
+  }
+  return widgetWindow;
+}
+
+function fallbackToMainWindow(widgetWindow: Window): void {
+  if (!pendingAnimationFrames.has(widgetWindow)) {
+    return;
+  }
+  cancelAnimationFrameForWindow(widgetWindow);
+  let movedUpdate = false;
+  for (const update of nextUpdateQueue.values()) {
+    if (update.frameWindow === widgetWindow) {
+      update.frameWindow = window;
+      movedUpdate = true;
+    }
+  }
+  if (movedUpdate) {
+    scheduleAnimationFrame(window);
+  }
+}
 
 function scheduleAnimationFrame(widgetWindow: Window): void {
   if (widgetWindow === window) {
@@ -122,13 +160,28 @@ function scheduleAnimationFrame(widgetWindow: Window): void {
   }
   if (!pendingAnimationFrames.has(widgetWindow)) {
     let didRun = false;
+    const onVisibilityChange = (): void => {
+      if (widgetWindow.closed || widgetWindow.document.visibilityState === 'hidden') {
+        fallbackToMainWindow(widgetWindow);
+      }
+    };
+    const onPageHide = (): void => {
+      fallbackToMainWindow(widgetWindow);
+    };
+    const cleanup = (): void => {
+      widgetWindow.document?.removeEventListener('visibilitychange', onVisibilityChange);
+      widgetWindow.removeEventListener('pagehide', onPageHide);
+    };
     const frameId = widgetWindow.requestAnimationFrame(() => {
       didRun = true;
       pendingAnimationFrames.delete(widgetWindow);
+      cleanup();
       runNextUpdate();
     });
     if (!didRun) {
-      pendingAnimationFrames.set(widgetWindow, frameId);
+      widgetWindow.document.addEventListener('visibilitychange', onVisibilityChange);
+      widgetWindow.addEventListener('pagehide', onPageHide);
+      pendingAnimationFrames.set(widgetWindow, {frameId, cleanup});
     }
   }
 }
@@ -142,18 +195,37 @@ function cancelAnimationFrameForWindow(widgetWindow: Window): void {
     }
     return;
   }
-  const frameId = pendingAnimationFrames.get(widgetWindow);
-  if (frameId !== undefined) {
+  const pendingFrame = pendingAnimationFrames.get(widgetWindow);
+  if (pendingFrame !== undefined) {
     pendingAnimationFrames.delete(widgetWindow);
-    widgetWindow.cancelAnimationFrame(frameId);
+    pendingFrame.cleanup();
+    if (!widgetWindow.closed) {
+      widgetWindow.cancelAnimationFrame(pendingFrame.frameId);
+    }
   }
 }
 
+function cancelUnusedAnimationFrame(widgetWindow: Window): void {
+  if (![...nextUpdateQueue.values()].some(update => update.frameWindow === widgetWindow)) {
+    cancelAnimationFrameForWindow(widgetWindow);
+  }
+}
+
+function scheduleWidgetUpdate(widget: AnyWidget, update: ScheduledWidgetUpdate): void {
+  const frameWindow = resolveAnimationFrameWindow(widget);
+  const previousFrameWindow = update.frameWindow;
+  update.frameWindow = frameWindow;
+  if (previousFrameWindow && previousFrameWindow !== frameWindow) {
+    cancelUnusedAnimationFrame(previousFrameWindow);
+  }
+  scheduleAnimationFrame(frameWindow);
+}
+
 function enqueueIntoNextUpdateQueue(widget: AnyWidget): Promise<void> {
-  const scheduledUpdate = nextUpdateQueue.get(widget) ?? Promise.withResolvers<void>();
+  const scheduledUpdate: ScheduledWidgetUpdate = nextUpdateQueue.get(widget) ?? Promise.withResolvers<void>();
   nextUpdateQueue.delete(widget);
   nextUpdateQueue.set(widget, scheduledUpdate);
-  scheduleAnimationFrame(widget.contentElement.window() || window);
+  scheduleWidgetUpdate(widget, scheduledUpdate);
   return scheduledUpdate.promise;
 }
 
@@ -183,9 +255,8 @@ function cancelUpdate(widget: AnyWidget): void {
   if (scheduledUpdate) {
     scheduledUpdate.resolve();
     nextUpdateQueue.delete(widget);
-    const widgetWindow = widget.contentElement.window() || window;
-    if (![...nextUpdateQueue.keys()].some(w => (w.contentElement.window() || window) === widgetWindow)) {
-      cancelAnimationFrameForWindow(widgetWindow);
+    if (scheduledUpdate.frameWindow) {
+      cancelUnusedAnimationFrame(scheduledUpdate.frameWindow);
     }
   }
   resolveOverallUpdatePromise();
@@ -213,7 +284,7 @@ async function runWidgetUpdate(widget: AnyWidget, resolve: () => void): Promise<
     const nextUpdate = nextUpdateQueue.get(widget);
     if (nextUpdate) {
       void nextUpdate.promise.then(resolve);
-      scheduleAnimationFrame(widget.contentElement.window() || window);
+      scheduleWidgetUpdate(widget, nextUpdate);
     } else {
       resolve();
     }
@@ -225,11 +296,17 @@ function runNextUpdate(): void {
   if (!currentUpdateQueue) {
     currentUpdateQueue = nextUpdateQueue;
     nextUpdateQueue = new Map();
+    for (const update of currentUpdateQueue.values()) {
+      if (update.frameWindow) {
+        cancelAnimationFrameForWindow(update.frameWindow);
+      }
+    }
   }
   for (const [widget, update] of currentUpdateQueue) {
     if (currentlyProcessed.has(widget)) {
       const scheduledUpdate = nextUpdateQueue.get(widget);
       if (!scheduledUpdate) {
+        update.frameWindow = undefined;
         nextUpdateQueue.set(widget, update);
       } else {
         void scheduledUpdate.promise.then(update.resolve);
@@ -743,9 +820,6 @@ export class Widget<ContentTypeT extends HTMLElement|DocumentFragment = HTMLElem
         return;
       }
       if (nextUpdateQueue.size > 0 && !currentUpdateQueue) {
-        for (const widget of nextUpdateQueue.keys()) {
-          cancelAnimationFrameForWindow(widget.contentElement.window() || window);
-        }
         cancelAnimationFrameForWindow(window);
         runNextUpdate();
       }

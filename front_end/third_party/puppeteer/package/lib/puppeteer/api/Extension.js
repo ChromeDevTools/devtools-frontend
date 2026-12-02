@@ -31,8 +31,8 @@ export class Extension {
      * @internal
      */
     constructor(id, version, name, path, enabled) {
-        if (!id || !version) {
-            throw new Error('Extension ID and version are required');
+        if (!id) {
+            throw new Error('Extension ID is required');
         }
         this.#id = id;
         this.#version = version;

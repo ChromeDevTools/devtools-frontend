@@ -59,8 +59,8 @@ export declare class BidiBrowser extends Browser {
     browserContexts(): BidiBrowserContext[];
     defaultBrowserContext(): BidiBrowserContext;
     newPage(options?: CreatePageOptions): Promise<Page>;
-    installExtension(path: string): Promise<string>;
-    uninstallExtension(id: string): Promise<void>;
+    installExtension(path: string): Promise<Extension>;
+    uninstallExtension(extensionOrId: Extension | string): Promise<void>;
     installPWA(): Promise<string>;
     uninstallPWA(): Promise<void>;
     launchPWA(): Promise<Page>;

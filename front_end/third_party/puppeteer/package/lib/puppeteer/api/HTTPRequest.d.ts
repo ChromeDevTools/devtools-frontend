@@ -298,7 +298,9 @@ export declare abstract class HTTPRequest {
      *
      * @remarks
      *
-     * Headers are copied to the new Request instance. The request URL and
+     * Headers are copied to the new Request instance, except HTTP/2
+     * pseudo-headers such as `:authority`, which the Fetch API does not
+     * accept. The request URL and
      * method are preserved. The body is built from
      * {@link HTTPRequest.content} when the request has post data,
      * otherwise the Request is created without a body. For `GET` and

@@ -9,7 +9,6 @@ import { EventEmitter } from '../common/EventEmitter.js';
 import { fromEmitterEvent, timeout, withSourcePuppeteerURLIfNone, } from '../common/util.js';
 import { disposeSymbol } from '../util/disposable.js';
 import { CdpElementHandle } from './ElementHandle.js';
-import { MAIN_WORLD } from './IsolatedWorlds.js';
 import { CdpJSHandle } from './JSHandle.js';
 import { CdpWebWorker } from './WebWorker.js';
 /**
@@ -169,21 +168,17 @@ export class IsolatedWorld extends Realm {
     setWorldId(worldId) {
         this.#worldId = worldId;
     }
-    async extension() {
+    extension() {
         if (this.#frameOrWorker instanceof CdpWebWorker) {
             throw new Error('Unable to get extension from Realm');
         }
-        if (this.#worldId === MAIN_WORLD) {
+        if (typeof this.#worldId !== 'string') {
             return null;
         }
-        if (typeof this.#worldId === 'string') {
-            const extensions = await this.#frameOrWorker._frameManager
-                .page()
-                .browser()
-                .extensions();
-            return extensions.get(this.#worldId) ?? null;
-        }
-        return null;
+        const browser = this.#frameOrWorker._frameManager
+            .page()
+            .browser();
+        return browser._extension(this.#worldId) ?? null;
     }
 }
 //# sourceMappingURL=IsolatedWorld.js.map

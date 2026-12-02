@@ -106,7 +106,12 @@ export const isNumber = (obj) => {
  * @internal
  */
 export const isPlainObject = (obj) => {
-    return typeof obj === 'object' && obj?.constructor === Object;
+    if (typeof obj !== 'object' || obj === null) {
+        return false;
+    }
+    // Objects with a null prototype, such as the ones returned by
+    // `Object.groupBy()`, have no `constructor` but are still plain objects.
+    return obj.constructor === Object || Object.getPrototypeOf(obj) === null;
 };
 /**
  * @internal
@@ -307,17 +312,18 @@ export function parsePDFOptions(options = {}, lengthUnit = 'in') {
         bottom: convertPrintParameterToInches(options.margin?.bottom, lengthUnit) || 0,
         right: convertPrintParameterToInches(options.margin?.right, lengthUnit) || 0,
     };
-    // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
-    if (options.outline) {
-        options.tagged = true;
-    }
-    return {
+    const parsed = {
         ...defaults,
         ...options,
         width,
         height,
         margin,
     };
+    // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
+    if (options.outline) {
+        parsed.tagged = true;
+    }
+    return parsed;
 }
 /**
  * @internal

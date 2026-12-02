@@ -83,10 +83,21 @@ export class BrowserContext extends EventEmitter {
      *
      * ```ts
      * await page.evaluate(() => window.open('https://www.example.com/'));
-     * const newWindowTarget = await browserContext.waitForTarget(
-     *   target => target.url() === 'https://www.example.com/',
-     * );
+     * const newWindowTarget = await browserContext.waitForTarget(target => {
+     *   return (
+     *     target.type() === 'page' &&
+     *     !target.subtype() &&
+     *     target.url() === 'https://www.example.com/'
+     *   );
+     * });
      * ```
+     *
+     * @remarks
+     *
+     * With CDP, a tab has a `"tab"` target and a `"page"` target with the same
+     * URL, and a prerendered page has a `"page"` target with the `"prerender"`
+     * {@link Target.subtype | subtype}. Check the type and the subtype in the
+     * predicate, as the example shows.
      */
     async waitForTarget(predicate, options = {}) {
         const { timeout: ms = 30000, signal } = options;

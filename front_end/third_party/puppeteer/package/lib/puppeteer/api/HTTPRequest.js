@@ -207,7 +207,9 @@ export class HTTPRequest {
      *
      * @remarks
      *
-     * Headers are copied to the new Request instance. The request URL and
+     * Headers are copied to the new Request instance, except HTTP/2
+     * pseudo-headers such as `:authority`, which the Fetch API does not
+     * accept. The request URL and
      * method are preserved. The body is built from
      * {@link HTTPRequest.content} when the request has post data,
      * otherwise the Request is created without a body. For `GET` and
@@ -218,7 +220,12 @@ export class HTTPRequest {
      */
     async asFetchRequest() {
         const method = this.method();
-        const headers = new Headers(this.headers());
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(this.headers())) {
+            if (!name.startsWith(':')) {
+                headers.append(name, value);
+            }
+        }
         let body = null;
         if (method !== 'GET' && method !== 'HEAD' && this.hasPostData()) {
             body = (await this.content()) ?? null;

@@ -4182,7 +4182,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    */
   // If moved update release-please config
   // x-release-please-start-version
-  const packageVersion = '25.19.0';
+  const packageVersion = '26.0.0';
   // x-release-please-end
 
   /**
@@ -4413,7 +4413,12 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    * @internal
    */
   const isPlainObject = obj => {
-    return typeof obj === 'object' && obj?.constructor === Object;
+    if (typeof obj !== 'object' || obj === null) {
+      return false;
+    }
+    // Objects with a null prototype, such as the ones returned by
+    // `Object.groupBy()`, have no `constructor` but are still plain objects.
+    return obj.constructor === Object || Object.getPrototypeOf(obj) === null;
   };
   /**
    * @internal
@@ -4616,17 +4621,18 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       bottom: convertPrintParameterToInches(options.margin?.bottom, lengthUnit) || 0,
       right: convertPrintParameterToInches(options.margin?.right, lengthUnit) || 0
     };
-    // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
-    if (options.outline) {
-      options.tagged = true;
-    }
-    return {
+    const parsed = {
       ...defaults,
       ...options,
       width,
       height,
       margin
     };
+    // Quirk https://bugs.chromium.org/p/chromium/issues/detail?id=840455#c44
+    if (options.outline) {
+      parsed.tagged = true;
+    }
+    return parsed;
   }
   /**
    * @internal
@@ -5016,10 +5022,21 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      *
      * ```ts
      * await page.evaluate(() => window.open('https://www.example.com/'));
-     * const newWindowTarget = await browser.waitForTarget(
-     *   target => target.url() === 'https://www.example.com/',
-     * );
+     * const newWindowTarget = await browser.waitForTarget(target => {
+     *   return (
+     *     target.type() === 'page' &&
+     *     !target.subtype() &&
+     *     target.url() === 'https://www.example.com/'
+     *   );
+     * });
      * ```
+     *
+     * @remarks
+     *
+     * With CDP, a tab has a `"tab"` target and a `"page"` target with the same
+     * URL, and a prerendered page has a `"page"` target with the `"prerender"`
+     * {@link Target.subtype | subtype}. Check the type and the subtype in the
+     * predicate, as the example shows.
      */
     async waitForTarget(predicate, options = {}) {
       const {
@@ -5210,10 +5227,21 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      *
      * ```ts
      * await page.evaluate(() => window.open('https://www.example.com/'));
-     * const newWindowTarget = await browserContext.waitForTarget(
-     *   target => target.url() === 'https://www.example.com/',
-     * );
+     * const newWindowTarget = await browserContext.waitForTarget(target => {
+     *   return (
+     *     target.type() === 'page' &&
+     *     !target.subtype() &&
+     *     target.url() === 'https://www.example.com/'
+     *   );
+     * });
      * ```
+     *
+     * @remarks
+     *
+     * With CDP, a tab has a `"tab"` target and a `"page"` target with the same
+     * URL, and a prerendered page has a `"page"` target with the `"prerender"`
+     * {@link Target.subtype | subtype}. Check the type and the subtype in the
+     * predicate, as the example shows.
      */
     async waitForTarget(predicate, options = {}) {
       const {
@@ -8691,19 +8719,13 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
        * Returns the middle point within an element unless a specific offset is provided.
        */
       async clickablePoint(offset) {
-        const box = await _assertClassBrand(_ElementHandle_brand, this, _clickableBox).call(this);
-        if (!box) {
-          throw new Error('Node is either not clickable or not an Element');
-        }
-        if (offset !== undefined) {
-          return {
-            x: box.x + offset.x,
-            y: box.y + offset.y
-          };
-        }
+        const {
+          x,
+          y
+        } = await _assertClassBrand(_ElementHandle_brand, this, _clickablePoint).call(this, offset, false);
         return {
-          x: box.x + box.width / 2,
-          y: box.y + box.height / 2
+          x,
+          y
         };
       }
       /**
@@ -8723,13 +8745,41 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
        * This method scrolls element into view if needed, and then
        * uses {@link Page.mouse} to click in the center of the element.
        * If the element is detached from DOM, the method throws an error.
+       * If another element covers the click point, the element is scrolled to the
+       * center of the viewport, and the method throws an error if the click point
+       * is still covered. The covered check does not run for elements in child
+       * frames and can be turned off with
+       * {@link ClickOptions.checkCoverage | `options.checkCoverage`}.
        */
       async click(options = {}) {
+        const checkCovered = options.checkCoverage !== false;
         await this.scrollIntoViewIfNeeded();
-        const {
+        let {
           x,
-          y
-        } = await this.clickablePoint(options.offset);
+          y,
+          coveredBy
+        } = await _assertClassBrand(_ElementHandle_brand, this, _clickablePoint).call(this, options.offset, checkCovered);
+        if (coveredBy) {
+          // Scroll the element to the center of the viewport. scrollIntoView()
+          // cannot be used here: on CDP it calls DOM.scrollIntoViewIfNeeded,
+          // which does not scroll when the element is already in the viewport
+          // even if it is covered by another element.
+          await this.evaluate(element => {
+            element.scrollIntoView({
+              block: 'center',
+              inline: 'center',
+              behavior: 'instant'
+            });
+          });
+          ({
+            x,
+            y,
+            coveredBy
+          } = await _assertClassBrand(_ElementHandle_brand, this, _clickablePoint).call(this, options.offset, checkCovered));
+          if (coveredBy) {
+            throw new Error(`Node is covered by ${coveredBy} at the click point`);
+          }
+        }
         try {
           await this.frame.page().mouse.click(x, y, options);
         } finally {
@@ -9699,24 +9749,108 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         return context.puppeteerUtil;
       }), visibility);
     }
-    async function _clickableBox() {
-      const boxes = await this.evaluate(element => {
+    async function _clickablePoint(offset, checkCovered) {
+      const box = await _assertClassBrand(_ElementHandle_brand, this, _clickableBox).call(this, offset, checkCovered);
+      if (!box) {
+        throw new Error('Node is either not clickable or not an Element');
+      }
+      const {
+        coveredBy
+      } = box;
+      if (offset !== undefined) {
+        return {
+          x: box.x + offset.x,
+          y: box.y + offset.y,
+          coveredBy
+        };
+      }
+      return {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        coveredBy
+      };
+    }
+    async function _clickableBox(offset, checkCovered) {
+      // The covered check is only reliable when the click point is computed in
+      // the frame of the element itself. For elements in child frames the point
+      // is also clipped by the parent frames, which is not known here.
+      const shouldCheckCovered = checkCovered && !this.frame.parentFrame();
+      const boxes = await this.evaluate((element, offset, checkCovered) => {
         if (!(element instanceof Element)) {
           return null;
         }
-        return [...element.getClientRects()].map(rect => {
-          return {
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: rect.height
+        const root = element.getRootNode();
+        const viewportWidth = document.documentElement.clientWidth;
+        const viewportHeight = document.documentElement.clientHeight;
+        // Walks the flat tree, i.e. through slots and shadow hosts.
+        const isFlatTreeAncestor = (ancestor, node) => {
+          let current = node;
+          while (current) {
+            if (current === ancestor) {
+              return true;
+            }
+            current = current instanceof ShadowRoot ? current.host : (current instanceof Element ? current.assignedSlot : null) ?? current.parentNode;
+          }
+          // Element.assignedSlot returns null for slots in closed shadow
+          // roots, so the walk cannot see them. The slot assignment can
+          // still be checked from within the tree via assignedNodes.
+          if (ancestor instanceof Element) {
+            for (const slot of ancestor.querySelectorAll('slot')) {
+              if (slot.assignedNodes({
+                flatten: true
+              }).includes(node)) {
+                return true;
+              }
+            }
+          }
+          return false;
+        };
+        const boxes = [];
+        for (const rect of element.getClientRects()) {
+          // Clip the rect to the viewport of the frame of the element. The
+          // click point and the covered check are computed from this box.
+          const x = Math.max(rect.x, 0);
+          const y = Math.max(rect.y, 0);
+          const width = Math.max(Math.min(rect.x + rect.width, viewportWidth) - x, 0);
+          const height = Math.max(Math.min(rect.y + rect.height, viewportHeight) - y, 0);
+          const box = {
+            x,
+            y,
+            width,
+            height,
+            coveredBy: null
           };
-        });
-      });
+          boxes.push(box);
+          if (!checkCovered || width < 1 || height < 1) {
+            continue;
+          }
+          // elementFromPoint is only defined on Document and ShadowRoot. For
+          // other roots the covered check cannot run.
+          const topElement = root instanceof Document || root instanceof ShadowRoot ? root.elementFromPoint(offset ? x + offset.x : x + width / 2, offset ? y + offset.y : y + height / 2) : null;
+          if (!topElement || isFlatTreeAncestor(element, topElement) || isFlatTreeAncestor(topElement, element)) {
+            continue;
+          }
+          // A click on a label activates its control and the other way round.
+          if (element instanceof HTMLLabelElement && element.control === topElement) {
+            continue;
+          }
+          // A click inside a label activates the labeled control.
+          if (element.closest('label')?.control === topElement) {
+            continue;
+          }
+          if (element instanceof HTMLElement && 'labels' in element && element.labels instanceof NodeList && [...element.labels].some(label => {
+            return label.contains(topElement);
+          })) {
+            continue;
+          }
+          const id = topElement.id ? `#${topElement.id}` : '';
+          box.coveredBy = `<${topElement.localName}${id}>`;
+        }
+        return boxes;
+      }, offset, shouldCheckCovered);
       if (!boxes?.length) {
         return null;
       }
-      await _assertClassBrand(_ElementHandle_brand, this, _intersectBoundingBoxesWithFrame).call(this, boxes);
       let frame = this.frame;
       let parentFrame;
       while (parentFrame = frame?.parentFrame()) {
@@ -9768,7 +9902,8 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         x: box.x,
         y: box.y,
         height: box.height,
-        width: box.width
+        width: box.width,
+        coveredBy: box.coveredBy
       };
     }
     async function _intersectBoundingBoxesWithFrame(boxes) {
@@ -9901,8 +10036,8 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _name, void 0);
       _classPrivateFieldInitSpec(this, _path, void 0);
       _classPrivateFieldInitSpec(this, _enabled, void 0);
-      if (!id || !version) {
-        throw new Error('Extension ID and version are required');
+      if (!id) {
+        throw new Error('Extension ID is required');
       }
       _classPrivateFieldSet(_id2, this, id);
       _classPrivateFieldSet(_version, this, version);
@@ -11334,7 +11469,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      *
      * @remarks
      *
-     * Headers are copied to the new Request instance. The request URL and
+     * Headers are copied to the new Request instance, except HTTP/2
+     * pseudo-headers such as `:authority`, which the Fetch API does not
+     * accept. The request URL and
      * method are preserved. The body is built from
      * {@link HTTPRequest.content} when the request has post data,
      * otherwise the Request is created without a body. For `GET` and
@@ -11345,7 +11482,12 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      */
     async asFetchRequest() {
       const method = this.method();
-      const headers = new Headers(this.headers());
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(this.headers())) {
+        if (!name.startsWith(':')) {
+          headers.append(name, value);
+        }
+      }
       let body = null;
       if (method !== 'GET' && method !== 'HEAD' && this.hasPostData()) {
         body = (await this.content()) ?? null;
@@ -14059,7 +14201,8 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     TargetType["WEBVIEW"] = "webview";
     TargetType["OTHER"] = "other";
     /**
-     * @internal
+     * A browser tab. With CDP, a tab target is the parent of the page target
+     * that shows the tab content.
      */
     TargetType["TAB"] = "tab";
   })(exports.TargetType || (exports.TargetType = {}));
@@ -14068,6 +14211,25 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    * {@link https://chromedevtools.github.io/devtools-protocol/tot/Target/ | CDP target}.
    * In CDP a target is something that can be debugged, such as a frame, a page or a
    * worker.
+   *
+   * @remarks
+   *
+   * With CDP, Puppeteer reports all targets that it attaches to. This includes
+   * `"tab"` targets and targets with a {@link Target.subtype | subtype}, such as
+   * prerendered pages. Each tab has a `"tab"` target and a `"page"` target with
+   * the same URL. To find the target that shows the content of a tab, check the
+   * type and the subtype:
+   *
+   * ```ts
+   * const target = await browser.waitForTarget(target => {
+   *   return (
+   *     target.type() === 'page' &&
+   *     !target.subtype() &&
+   *     target.url() === 'https://www.example.com/'
+   *   );
+   * });
+   * ```
+   *
    * @public
    */
   class Target {
@@ -14085,11 +14247,72 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       return null;
     }
     /**
-     * If the target is not of type `"page"`, `"webview"` or `"background_page"`,
-     * returns `null`.
+     * Returns the {@link Page} of the target, or `null` if the target has no
+     * page.
+     *
+     * @remarks
+     *
+     * - A `"tab"` target and its primary `"page"` target return the same
+     *   {@link Page}.
+     * - A target with the `"prerender"` {@link Target.subtype | subtype} returns
+     *   `null`. After Chrome activates the prerendered page, the target returns
+     *   the {@link Page} of the tab.
+     * - Targets that are not of type `"page"`, `"tab"`, `"webview"` or
+     *   `"background_page"` return `null`.
      */
     async page() {
       return null;
+    }
+    /**
+     * Returns the subtype of the target, as CDP reports it. For example,
+     * a prerendered page has the subtype `"prerender"`. Returns `undefined` if
+     * the target has no subtype.
+     *
+     * @remarks
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * returns `undefined`.
+     */
+    subtype() {
+      return undefined;
+    }
+    /**
+     * Returns `true` if the target is a `"tab"` target and the tab has no
+     * loaded document, for example after a discard, after session restore
+     * without a load, or after a renderer crash.
+     *
+     * @remarks
+     *
+     * An unloaded tab without a page target (for example, a discarded tab or a
+     * tab that session restore did not load yet) returns `null` from
+     * {@link Target.page}, throws from {@link Target.asPage}, and is not
+     * included in {@link Browser.pages}. A crashed tab keeps its page target,
+     * so {@link Target.page} still returns its {@link Page}.
+     *
+     * A {@link Page} that is open when its tab is discarded closes. When the
+     * tab loads again, it gets a new page target and a new {@link Page}.
+     *
+     * Puppeteer emits `targetchanged` for the tab target when its unloaded
+     * state changes.
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * returns `false`.
+     */
+    isUnloaded() {
+      return false;
+    }
+    /**
+     * Returns the target that Puppeteer attached this target through. For
+     * example, the parent of a `"page"` target is the `"tab"` target of its tab.
+     * Returns `undefined` for top-level targets, such as `"tab"` targets.
+     *
+     * @remarks
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * returns `undefined`.
+     */
+    parent() {
+      return undefined;
     }
   }
 
@@ -14467,7 +14690,11 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       }
       const defaultRoot = AXNode.createTree(_classPrivateFieldGet(_realm, this), nodes);
       const populateIframes = async node => {
-        if (node.payload.role?.value === 'Iframe') {
+        // `role="presentation"` on an iframe removes the iframe's own semantics,
+        // not the embedded document, so Chromium reports it as
+        // `IframePresentational` and its content is still exposed.
+        const role = node.payload.role?.value;
+        if (role === 'Iframe' || role === 'IframePresentational') {
           if (!node.payload.backendDOMNodeId) {
             return;
           }
@@ -17913,26 +18140,6 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
 
   /**
    * @license
-   * Copyright 2022 Google Inc.
-   * SPDX-License-Identifier: Apache-2.0
-   */
-  /**
-   * A unique key for {@link IsolatedWorldChart} to denote the default world.
-   * Execution contexts are automatically created in the default world.
-   *
-   * @internal
-   */
-  const MAIN_WORLD = Symbol('mainWorld');
-  /**
-   * A unique key for {@link IsolatedWorldChart} to denote the puppeteer world.
-   * This world contains all puppeteer-internal bindings/code.
-   *
-   * @internal
-   */
-  const PUPPETEER_WORLD = Symbol('puppeteerWorld');
-
-  /**
-   * @license
    * Copyright 2017 Google Inc.
    * SPDX-License-Identifier: Apache-2.0
    */
@@ -18455,6 +18662,26 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
     throw error;
   };
+
+  /**
+   * @license
+   * Copyright 2022 Google Inc.
+   * SPDX-License-Identifier: Apache-2.0
+   */
+  /**
+   * A unique key for {@link IsolatedWorldChart} to denote the default world.
+   * Execution contexts are automatically created in the default world.
+   *
+   * @internal
+   */
+  const MAIN_WORLD = Symbol('mainWorld');
+  /**
+   * A unique key for {@link IsolatedWorldChart} to denote the puppeteer world.
+   * This world contains all puppeteer-internal bindings/code.
+   *
+   * @internal
+   */
+  const PUPPETEER_WORLD = Symbol('puppeteerWorld');
 
   /**
    * @internal
@@ -20420,18 +20647,15 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     setWorldId(worldId) {
       _classPrivateFieldSet(_worldId, this, worldId);
     }
-    async extension() {
+    extension() {
       if (_classPrivateFieldGet(_frameOrWorker, this) instanceof CdpWebWorker) {
         throw new Error('Unable to get extension from Realm');
       }
-      if (_classPrivateFieldGet(_worldId, this) === MAIN_WORLD) {
+      if (typeof _classPrivateFieldGet(_worldId, this) !== 'string') {
         return null;
       }
-      if (typeof _classPrivateFieldGet(_worldId, this) === 'string') {
-        const extensions = await _classPrivateFieldGet(_frameOrWorker, this)._frameManager.page().browser().extensions();
-        return extensions.get(_classPrivateFieldGet(_worldId, this)) ?? null;
-      }
-      return null;
+      const browser = _classPrivateFieldGet(_frameOrWorker, this)._frameManager.page().browser();
+      return browser._extension(_classPrivateFieldGet(_worldId, this)) ?? null;
     }
   }
 
@@ -22105,6 +22329,13 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     // we take everything until the first /
     return slashIndex === -1 ? pathPart : pathPart.substring(0, slashIndex);
   }
+  /**
+   * Populates the browser's extension cache so that `Realm.extension()` can
+   * resolve synchronously for extensions not installed via Puppeteer.
+   */
+  function _ensureExtensionCached(extId) {
+    _classPrivateFieldGet(_page, this).browser()._prefetchExtension(extId);
+  }
   function _onExecutionContextCreated(contextPayload, session) {
     const auxData = contextPayload.auxData;
     const origin = contextPayload.origin;
@@ -22137,6 +22368,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           frame.registerWorldListeners(world);
           world.origin = origin;
           world.setWorldId(extId);
+          _assertClassBrand(_FrameManager_brand, this, _ensureExtensionCached).call(this, extId);
         }
       }
     }
@@ -23742,6 +23974,10 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
     if (shift && definition.shiftKey) {
       description.key = definition.shiftKey;
+    } else if (shift && description.key.length === 1) {
+      // Single-character keys such as `a` have no `shiftKey`. Upper-case them
+      // like a real keyboard and WebDriver BiDi do.
+      description.key = description.key.toUpperCase();
     }
     if (definition.keyCode) {
       description.keyCode = definition.keyCode;
@@ -24904,6 +25140,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   var _serviceWorkerBypassed = /*#__PURE__*/new WeakMap();
   var _userDragInterceptionEnabled = /*#__PURE__*/new WeakMap();
   var _CdpPage_brand = /*#__PURE__*/new WeakSet();
+  var _onTargetChanged = /*#__PURE__*/new WeakMap();
   var _onDetachedFromTarget = /*#__PURE__*/new WeakMap();
   var _onAttachedToTarget = /*#__PURE__*/new WeakMap();
   class CdpPage extends Page {
@@ -24917,6 +25154,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           if (isErrorLike(err) && isTargetClosedError(err)) {
             page.logger?.(DEBUG_PREFIXES.error)?.(err);
           } else {
+            // The page cannot be used. Remove it so that the tab target does
+            // not give it to other targets.
+            _classPrivateFieldGet(_tabTarget, page)._removeTabPage(page);
             throw err;
           }
         }
@@ -24949,8 +25189,19 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _sessionCloseDeferred, Deferred.create());
       _classPrivateFieldInitSpec(this, _serviceWorkerBypassed, false);
       _classPrivateFieldInitSpec(this, _userDragInterceptionEnabled, false);
+      _classPrivateFieldInitSpec(this, _onTargetChanged, ({
+        target
+      }) => {
+        if (target === _classPrivateFieldGet(_tabTarget, this)) {
+          _assertClassBrand(_CdpPage_brand, this, _closeIfTabUnloadedWithoutPage).call(this);
+        }
+      });
       _classPrivateFieldInitSpec(this, _onDetachedFromTarget, target => {
         _classPrivateFieldGet(_frameManager3, this).onDetachedFromTarget(target);
+        if (target === _classPrivateFieldGet(_primaryTarget, this)) {
+          _assertClassBrand(_CdpPage_brand, this, _closeIfTabUnloadedWithoutPage).call(this);
+          return;
+        }
         const sessionId = target._session()?.id();
         const worker = _classPrivateFieldGet(_workers, this).get(sessionId);
         if (!worker) {
@@ -24996,6 +25247,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldSet(_tabTarget, this, _classPrivateFieldGet(_tabTargetClient, this).target());
       assert(_classPrivateFieldGet(_tabTarget, this), 'Tab target is not defined.');
       this._tabId = _classPrivateFieldGet(_tabTarget, this)._getTargetInfo().targetId;
+      _classPrivateFieldGet(_tabTarget, this)._addTabPage(this);
       _classPrivateFieldSet(_primaryTarget, this, _target4);
       _classPrivateFieldSet(_targetManager, this, _target4._targetManager());
       _classPrivateFieldSet(_keyboard4, this, new CdpKeyboard(client));
@@ -25061,15 +25313,15 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldGet(_tabTargetClient, this).on(exports.CDPSessionEvent.Swapped, _assertClassBrand(_CdpPage_brand, this, _onActivation).bind(this));
       _classPrivateFieldGet(_tabTargetClient, this).on(exports.CDPSessionEvent.Ready, _assertClassBrand(_CdpPage_brand, this, _onSecondaryTarget).bind(this));
       _classPrivateFieldGet(_targetManager, this).on("targetGone" /* TargetManagerEvent.TargetGone */, _classPrivateFieldGet(_onDetachedFromTarget, this));
+      _classPrivateFieldGet(_targetManager, this).on("targetChanged" /* TargetManagerEvent.TargetChanged */, _classPrivateFieldGet(_onTargetChanged, this));
       void _classPrivateFieldGet(_tabTarget, this)._isClosedDeferred.valueOrThrow().then(() => {
-        _classPrivateFieldGet(_targetManager, this).off("targetGone" /* TargetManagerEvent.TargetGone */, _classPrivateFieldGet(_onDetachedFromTarget, this));
-        this.emit("close" /* PageEvent.Close */, undefined);
-        _classPrivateFieldSet(_closed2, this, true);
+        _assertClassBrand(_CdpPage_brand, this, _markClosed).call(this);
       }).catch(error => {
         this.logger?.(DEBUG_PREFIXES.error)?.(error);
       });
       _assertClassBrand(_CdpPage_brand, this, _setupPrimaryTargetListeners).call(this);
       _assertClassBrand(_CdpPage_brand, this, _attachExistingTargets).call(this);
+      _assertClassBrand(_CdpPage_brand, this, _closeIfTabUnloadedWithoutPage).call(this);
     }
     async resize(params) {
       const windowId = await this.windowId();
@@ -25375,39 +25627,48 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       return _assertClassBrand(_CdpPage_brand, this, _buildMetricsObject).call(this, response.metrics);
     }
     async captureHeapSnapshot(options) {
-      const env_2 = {
-        stack: [],
-        error: void 0,
-        hasError: false
-      };
+      const stream = environment.value.createWriteStream(options.path);
+      // The stream can fail (for example, when the directory does not exist)
+      // before it is awaited below. A Deferred keeps that from becoming an
+      // unhandled rejection.
+      const streamFinished = Deferred.create();
+      stream.on('error', error => {
+        streamFinished.reject(error);
+      });
+      stream.on('finish', () => {
+        streamFinished.resolve();
+      });
+      const client = _classPrivateFieldGet(_primaryTargetClient, this);
       try {
-        const stream = environment.value.createWriteStream(options.path);
-        const streamPromise = new Promise((resolve, reject) => {
-          stream.on('error', reject);
-          stream.on('finish', resolve);
-        });
-        const client = _classPrivateFieldGet(_primaryTargetClient, this);
-        await client.send('HeapProfiler.enable');
-        await client.send('HeapProfiler.collectGarbage');
-        const clientEmitter = __addDisposableResource$1(env_2, new EventEmitter(client), false);
-        clientEmitter.on('HeapProfiler.addHeapSnapshotChunk', event => {
-          stream.write(event.chunk);
-        });
+        const env_2 = {
+          stack: [],
+          error: void 0,
+          hasError: false
+        };
         try {
-          await client.send('HeapProfiler.takeHeapSnapshot', {
-            reportProgress: false
+          await client.send('HeapProfiler.enable');
+          await client.send('HeapProfiler.collectGarbage');
+          const clientEmitter = __addDisposableResource$1(env_2, new EventEmitter(client), false);
+          clientEmitter.on('HeapProfiler.addHeapSnapshotChunk', event => {
+            stream.write(event.chunk);
           });
+          try {
+            await client.send('HeapProfiler.takeHeapSnapshot', {
+              reportProgress: false
+            });
+          } finally {
+            await client.send('HeapProfiler.disable');
+          }
+        } catch (e_2) {
+          env_2.error = e_2;
+          env_2.hasError = true;
         } finally {
-          await client.send('HeapProfiler.disable');
+          __disposeResources$1(env_2);
         }
-        stream.end();
-        await streamPromise;
-      } catch (e_2) {
-        env_2.error = e_2;
-        env_2.hasError = true;
       } finally {
-        __disposeResources$1(env_2);
+        stream.end();
       }
+      await streamFinished.valueOrThrow();
     }
     async reload(options) {
       options?.signal?.throwIfAborted();
@@ -25561,59 +25822,75 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       }
     }
     async createPDFStream(options = {}) {
-      const {
-        timeout: ms = this._timeoutSettings.timeout()
-      } = options;
-      const {
-        landscape,
-        displayHeaderFooter,
-        headerTemplate,
-        footerTemplate,
-        printBackground,
-        scale,
-        width: paperWidth,
-        height: paperHeight,
-        margin,
-        pageRanges,
-        preferCSSPageSize,
-        omitBackground,
-        tagged: generateTaggedPDF,
-        outline: generateDocumentOutline,
-        waitForFonts
-      } = parsePDFOptions(options);
-      if (omitBackground) {
-        await _classPrivateFieldGet(_emulationManager, this).setTransparentBackgroundColor();
+      const env_5 = {
+        stack: [],
+        error: void 0,
+        hasError: false
+      };
+      try {
+        const {
+          timeout: ms = this._timeoutSettings.timeout()
+        } = options;
+        const {
+          landscape,
+          displayHeaderFooter,
+          headerTemplate,
+          footerTemplate,
+          printBackground,
+          scale,
+          width: paperWidth,
+          height: paperHeight,
+          margin,
+          pageRanges,
+          preferCSSPageSize,
+          omitBackground,
+          tagged: generateTaggedPDF,
+          outline: generateDocumentOutline,
+          waitForFonts
+        } = parsePDFOptions(options);
+        const stack = __addDisposableResource$1(env_5, new AsyncDisposableStack(), true);
+        if (omitBackground) {
+          await _classPrivateFieldGet(_emulationManager, this).setTransparentBackgroundColor();
+          stack.defer(async () => {
+            await _classPrivateFieldGet(_emulationManager, this).resetDefaultBackgroundColor().catch(error => {
+              this.logger?.(DEBUG_PREFIXES.error)?.(error);
+            });
+          });
+        }
+        if (waitForFonts) {
+          await firstValueFrom(from(this.mainFrame().isolatedRealm().evaluate(() => {
+            return document.fonts.ready;
+          })).pipe(raceWith(timeout(ms))));
+        }
+        const printCommandPromise = _classPrivateFieldGet(_primaryTargetClient, this).send('Page.printToPDF', {
+          transferMode: 'ReturnAsStream',
+          landscape,
+          displayHeaderFooter,
+          headerTemplate,
+          footerTemplate,
+          printBackground,
+          scale,
+          paperWidth,
+          paperHeight,
+          marginTop: margin.top,
+          marginBottom: margin.bottom,
+          marginLeft: margin.left,
+          marginRight: margin.right,
+          pageRanges,
+          preferCSSPageSize,
+          generateTaggedPDF,
+          generateDocumentOutline
+        });
+        const result = await firstValueFrom(from(printCommandPromise).pipe(raceWith(timeout(ms))));
+        assert(result.stream, '`stream` is missing from `Page.printToPDF');
+        return await getReadableFromProtocolStream(_classPrivateFieldGet(_primaryTargetClient, this), result.stream);
+      } catch (e_5) {
+        env_5.error = e_5;
+        env_5.hasError = true;
+      } finally {
+        const result_2 = __disposeResources$1(env_5);
+        if (result_2) await result_2;
       }
-      if (waitForFonts) {
-        await firstValueFrom(from(this.mainFrame().isolatedRealm().evaluate(() => {
-          return document.fonts.ready;
-        })).pipe(raceWith(timeout(ms))));
-      }
-      const printCommandPromise = _classPrivateFieldGet(_primaryTargetClient, this).send('Page.printToPDF', {
-        transferMode: 'ReturnAsStream',
-        landscape,
-        displayHeaderFooter,
-        headerTemplate,
-        footerTemplate,
-        printBackground,
-        scale,
-        paperWidth,
-        paperHeight,
-        marginTop: margin.top,
-        marginBottom: margin.bottom,
-        marginLeft: margin.left,
-        marginRight: margin.right,
-        pageRanges,
-        preferCSSPageSize,
-        generateTaggedPDF,
-        generateDocumentOutline
-      });
-      const result = await firstValueFrom(from(printCommandPromise).pipe(raceWith(timeout(ms))));
-      if (omitBackground) {
-        await _classPrivateFieldGet(_emulationManager, this).resetDefaultBackgroundColor();
-      }
-      assert(result.stream, '`stream` is missing from `Page.printToPDF');
-      return await getReadableFromProtocolStream(_classPrivateFieldGet(_primaryTargetClient, this), result.stream);
     }
     async pdf(options = {}) {
       const {
@@ -25627,13 +25904,13 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     async close(options = {
       runBeforeUnload: undefined
     }) {
-      const env_5 = {
+      const env_6 = {
         stack: [],
         error: void 0,
         hasError: false
       };
       try {
-        const _guard = __addDisposableResource$1(env_5, await this.browserContext().waitForScreenshotOperations(), false);
+        const _guard = __addDisposableResource$1(env_6, await this.browserContext().waitForScreenshotOperations(), false);
         const connection = _classPrivateFieldGet(_primaryTargetClient, this).connection();
         assert(connection, 'Connection closed. Most likely the page has been closed.');
         const runBeforeUnload = !!options.runBeforeUnload;
@@ -25645,11 +25922,11 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           });
           await _classPrivateFieldGet(_tabTarget, this)._isClosedDeferred.valueOrThrow();
         }
-      } catch (e_5) {
-        env_5.error = e_5;
-        env_5.hasError = true;
+      } catch (e_6) {
+        env_6.error = e_6;
+        env_6.hasError = true;
       } finally {
-        __disposeResources$1(env_5);
+        __disposeResources$1(env_6);
       }
     }
     isClosed() {
@@ -25698,6 +25975,29 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
   }
   /** @see https://w3c.github.io/webdriver-bidi/#rectangle-intersection */
+  function _markClosed() {
+    if (_classPrivateFieldGet(_closed2, this)) {
+      return;
+    }
+    _classPrivateFieldGet(_targetManager, this).off("targetGone" /* TargetManagerEvent.TargetGone */, _classPrivateFieldGet(_onDetachedFromTarget, this));
+    _classPrivateFieldGet(_targetManager, this).off("targetChanged" /* TargetManagerEvent.TargetChanged */, _classPrivateFieldGet(_onTargetChanged, this));
+    _classPrivateFieldGet(_tabTarget, this)._removeTabPage(this);
+    _classPrivateFieldSet(_closed2, this, true);
+    this.emit("close" /* PageEvent.Close */, undefined);
+  }
+  /**
+   * Closes the page when its tab is unloaded and its primary page target is
+   * gone, as happens on an in-place discard. A detached primary target alone
+   * does not close the page, because the primary target can change (for
+   * example, on prerender activation). An unloaded tab alone does not close
+   * the page either, because a crashed tab is unloaded but keeps its page
+   * target so that callers can reload it.
+   */
+  function _closeIfTabUnloadedWithoutPage() {
+    if (_classPrivateFieldGet(_tabTarget, this).isUnloaded() && !_classPrivateFieldGet(_tabTarget, this)._childTargets().has(_classPrivateFieldGet(_primaryTarget, this))) {
+      _assertClassBrand(_CdpPage_brand, this, _markClosed).call(this);
+    }
+  }
   function _attachExistingTargets() {
     const queue = [];
     for (const childTarget of _classPrivateFieldGet(_targetManager, this).getChildTargets(_classPrivateFieldGet(_primaryTarget, this))) {
@@ -25774,6 +26074,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       if (isErrorLike(err) && isTargetClosedError(err)) {
         this.logger?.(DEBUG_PREFIXES.error)?.(err);
       } else {
+        // The page cannot be used. Remove it so that the tab target does not
+        // give it to other targets.
+        _classPrivateFieldGet(_tabTarget, this)._removeTabPage(this);
         throw err;
       }
     }
@@ -26133,7 +26436,16 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
     async pages(includeAll = false) {
       const pages = await Promise.all(this.targets().filter(target => {
-        return target.type() === 'page' || (target.type() === 'other' || includeAll) && _classPrivateFieldGet(_browser, this)._getIsPageTargetCallback()?.(target);
+        // Each tab has one page, which the tab target returns. Do not list
+        // the children of a tab separately.
+        if (target.parent()?.type() === exports.TargetType.TAB) {
+          return false;
+        }
+        const contentTarget = target.type() === exports.TargetType.TAB ? target._primaryChildTarget() : target;
+        if (!contentTarget) {
+          return false;
+        }
+        return contentTarget.type() === 'page' || (contentTarget.type() === 'other' || includeAll) && _classPrivateFieldGet(_browser, this)._getIsPageTargetCallback()?.(contentTarget);
       }).map(target => {
         return target.page();
       }));
@@ -26277,7 +26589,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       const targets = _classPrivateFieldGet(_browser2, this).targets();
       const extensionPages = targets.filter(target => {
         const targetUrl = target.url();
-        return (target.type() === 'page' || target.type() === 'background_page') && targetUrl.startsWith('chrome-extension://' + this.id);
+        return (target.type() === 'page' || target.type() === 'background_page') &&
+        // Prerendered pages are not visible and have no page.
+        !target.subtype() && targetUrl.startsWith('chrome-extension://' + this.id);
       });
       const pages = await Promise.all(extensionPages.map(async target => {
         try {
@@ -26327,8 +26641,10 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   var _targetManager2 = /*#__PURE__*/new WeakMap();
   var _sessionFactory = /*#__PURE__*/new WeakMap();
   var _logger25 = /*#__PURE__*/new WeakMap();
+  var _parentTarget = /*#__PURE__*/new WeakMap();
   var _childTargets = /*#__PURE__*/new WeakMap();
   var _closePromise = /*#__PURE__*/new WeakMap();
+  var _tabPages = /*#__PURE__*/new WeakMap();
   var _CdpTarget_brand = /*#__PURE__*/new WeakSet();
   class CdpTarget extends Target {
     /**
@@ -26336,7 +26652,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      *
      * @internal
      */
-    constructor(targetInfo, _session2, browserContext, targetManager, sessionFactory, logger) {
+    constructor(targetInfo, _session2, browserContext, targetManager, sessionFactory, logger, parentTarget) {
       super(logger);
       _classPrivateMethodInitSpec(this, _CdpTarget_brand);
       _classPrivateFieldInitSpec(this, _browserContext, void 0);
@@ -26345,8 +26661,15 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _targetManager2, void 0);
       _classPrivateFieldInitSpec(this, _sessionFactory, void 0);
       _classPrivateFieldInitSpec(this, _logger25, void 0);
+      _classPrivateFieldInitSpec(this, _parentTarget, void 0);
       _classPrivateFieldInitSpec(this, _childTargets, new Set());
       _classPrivateFieldInitSpec(this, _closePromise, void 0);
+      /**
+       * Pages for which this target is the tab target. A page keeps its tab target
+       * for its whole life, but its primary target can change, for example when a
+       * prerendered page activates.
+       */
+      _classPrivateFieldInitSpec(this, _tabPages, new Set());
       _defineProperty(this, "_initializedDeferred", Deferred.create());
       _defineProperty(this, "_isClosedDeferred", Deferred.create());
       _defineProperty(this, "_targetId", void 0);
@@ -26360,11 +26683,31 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       this._targetId = targetInfo.targetId;
       _classPrivateFieldSet(_sessionFactory, this, sessionFactory);
       _classPrivateFieldSet(_logger25, this, logger);
+      _classPrivateFieldSet(_parentTarget, this, parentTarget);
       if (_classPrivateFieldGet(_session, this)) {
         _classPrivateFieldGet(_session, this).setTarget(this);
       }
     }
+    async page() {
+      if (this.type() === exports.TargetType.TAB) {
+        return (await this._primaryChildTarget()?.page()) ?? null;
+      }
+      return null;
+    }
     async asPage() {
+      if (this.type() === exports.TargetType.TAB) {
+        // Force a page for the content of the tab, like asPage() does for
+        // other targets. The child can be a target that page() ignores.
+        const child = this._primaryChildTarget();
+        if (!child) {
+          throw new Error('The tab target has no page.');
+        }
+        return await child.asPage();
+      }
+      if (this._subtype() === 'prerender') {
+        throw new Error('Cannot create a page for a prerender target.');
+      }
+      this._adoptExistingPage();
       if (this.pagePromise) {
         const page = await this.pagePromise;
         if (page) {
@@ -26382,6 +26725,15 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     _subtype() {
       return _classPrivateFieldGet(_targetInfo, this).subtype;
     }
+    subtype() {
+      return _classPrivateFieldGet(_targetInfo, this).subtype;
+    }
+    isUnloaded() {
+      return this.type() === exports.TargetType.TAB && this._subtype() === 'unloaded';
+    }
+    parent() {
+      return _classPrivateFieldGet(_parentTarget, this);
+    }
     _session() {
       return _classPrivateFieldGet(_session, this);
     }
@@ -26390,10 +26742,48 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldGet(_session, this).setTarget(this);
     }
     _addChildTarget(target) {
+      _classPrivateFieldGet(_parentTarget, target) ?? _classPrivateFieldSet(_parentTarget, target, this);
       _classPrivateFieldGet(_childTargets, this).add(target);
     }
     _removeChildTarget(target) {
       _classPrivateFieldGet(_childTargets, this).delete(target);
+    }
+    _addTabPage(page) {
+      _classPrivateFieldGet(_tabPages, this).add(page);
+    }
+    _removeTabPage(page) {
+      _classPrivateFieldGet(_tabPages, this).delete(page);
+    }
+    /**
+     * For a tab target, returns the child target that shows the content of the
+     * tab: the child without a subtype. Prerendered children have the
+     * `"prerender"` subtype.
+     */
+    _primaryChildTarget() {
+      for (const child of _classPrivateFieldGet(_childTargets, this)) {
+        if (!child._subtype()) {
+          return child;
+        }
+      }
+      return undefined;
+    }
+    /**
+     * If an open page already uses this target as its primary target, sets
+     * `pagePromise` to that page. This happens when a prerendered target
+     * activates: the page stays the same, but its primary target changes to this
+     * target. Chrome detaches the old primary target before it activates the
+     * prerendered target, so the old target cannot give its page to this target.
+     */
+    _adoptExistingPage() {
+      if (this.pagePromise || !_classPrivateFieldGet(_parentTarget, this)) {
+        return;
+      }
+      for (const page of _classPrivateFieldGet(_tabPages, _classPrivateFieldGet(_parentTarget, this))) {
+        if (!page.isClosed() && page.target() === this) {
+          this.pagePromise = Promise.resolve(page);
+          return;
+        }
+      }
     }
     _childTargets() {
       return _classPrivateFieldGet(_childTargets, this);
@@ -26503,9 +26893,6 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     _initialize() {
       this._initializedDeferred.resolve(exports.InitializationStatus.SUCCESS);
     }
-    _isTargetExposed() {
-      return this.type() !== exports.TargetType.TAB && !this._subtype();
-    }
     _checkIfInitialized() {
       if (!this._initializedDeferred.resolved()) {
         this._initializedDeferred.resolve(exports.InitializationStatus.SUCCESS);
@@ -26549,8 +26936,8 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   }
   var _defaultViewport = /*#__PURE__*/new WeakMap();
   class PageTarget extends CdpTarget {
-    constructor(targetInfo, session, browserContext, targetManager, sessionFactory, defaultViewport, logger) {
-      super(targetInfo, session, browserContext, targetManager, sessionFactory, logger);
+    constructor(targetInfo, session, browserContext, targetManager, sessionFactory, defaultViewport, logger, parentTarget) {
+      super(targetInfo, session, browserContext, targetManager, sessionFactory, logger, parentTarget);
       _classPrivateFieldInitSpec(this, _defaultViewport, void 0);
       _classPrivateFieldSet(_defaultViewport, this, defaultViewport ?? undefined);
     }
@@ -26563,6 +26950,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         if (!(opener instanceof PageTarget)) {
           return;
         }
+        opener._adoptExistingPage();
         if (!opener || !opener.pagePromise || this.type() !== 'page') {
           return true;
         }
@@ -26571,7 +26959,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           return true;
         }
         const popupPage = await this.page();
-        openerPage.emit("popup" /* PageEvent.Popup */, popupPage);
+        if (popupPage) {
+          openerPage.emit("popup" /* PageEvent.Popup */, popupPage);
+        }
         return true;
       }).catch(error => {
         this.logger?.(DEBUG_PREFIXES.error)?.(error);
@@ -26579,6 +26969,10 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       this._checkIfInitialized();
     }
     async page() {
+      if (this._subtype() === 'prerender') {
+        return null;
+      }
+      this._adoptExistingPage();
       if (!this.pagePromise) {
         const session = this._session();
         this.pagePromise = (session ? Promise.resolve(session) : this._sessionFactory()(/* isAutoAttachEmulated=*/false)).then(client => {
@@ -26835,6 +27229,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           return;
         }
         const previousURL = target.url();
+        const previousSubtype = target._subtype();
         const wasInitialized = target._initializedDeferred.value() === exports.InitializationStatus.SUCCESS;
         if (isPageTargetBecomingPrimary(target, event.targetInfo)) {
           const session = target._session();
@@ -26842,7 +27237,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           session.parentSession()?.emit(exports.CDPSessionEvent.Swapped, session);
         }
         target._targetInfoChanged(event.targetInfo);
-        if (wasInitialized && previousURL !== target.url()) {
+        if (wasInitialized && (previousURL !== target.url() || previousSubtype !== target._subtype())) {
           this.emit("targetChanged" /* TargetManagerEvent.TargetChanged */, {
             target,
             wasInitialized,
@@ -26958,6 +27353,14 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           flatten: true,
           autoAttach: true,
           filter: _classPrivateFieldGet(_discoveryFilter, this)
+        }).finally(() => {
+          // The browser attaches the existing children of the target before
+          // it responds. A tab without a page, such as a discarded tab or a
+          // tab that session restore did not load yet, has no child to wait
+          // for.
+          if (targetInfo.type === 'tab') {
+            _assertClassBrand(_TargetManager_brand, this, _finishInitializationIfReady).call(this, targetInfo.targetId);
+          }
         }), _classPrivateFieldGet(_maybeSetupNetworkConditions, this).call(this, session, targetInfo), session.send('Runtime.runIfWaitingForDebugger')]).catch(error => {
           _classPrivateFieldGet(_logger26, this)?.call(this, DEBUG_PREFIXES.error)?.(error);
         });
@@ -27301,6 +27704,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   var _targetManager3 = /*#__PURE__*/new WeakMap();
   var _handleDevToolsAsPage = /*#__PURE__*/new WeakMap();
   var _extensions = /*#__PURE__*/new WeakMap();
+  var _extensionsGeneration = /*#__PURE__*/new WeakMap();
+  var _pendingExtensionsFetch = /*#__PURE__*/new WeakMap();
+  var _prefetchedExtensionIds = /*#__PURE__*/new WeakMap();
   var _version2 = /*#__PURE__*/new WeakMap();
   var _hasNetworkRestrictions = /*#__PURE__*/new WeakMap();
   var _subscriptions6 = /*#__PURE__*/new WeakMap();
@@ -27309,7 +27715,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   var _createTarget = /*#__PURE__*/new WeakMap();
   var _onAttachedToTarget3 = /*#__PURE__*/new WeakMap();
   var _onDetachedFromTarget3 = /*#__PURE__*/new WeakMap();
-  var _onTargetChanged = /*#__PURE__*/new WeakMap();
+  var _onTargetChanged2 = /*#__PURE__*/new WeakMap();
   var _onTargetDiscovered = /*#__PURE__*/new WeakMap();
   class CdpBrowser extends Browser {
     static async _create(connection, contextIds, acceptInsecureCerts, defaultViewport = undefined, downloadBehavior = undefined, process = undefined, closeCallback = undefined, targetFilterCallback = undefined, isPageTargetCallback = undefined, waitForInitiallyDiscoveredTargets = true, networkEnabled = true, issuesEnabled = true, handleDevToolsAsPage = false, blocklist = undefined, allowlist = undefined, logger) {
@@ -27339,13 +27745,18 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _targetManager3, void 0);
       _classPrivateFieldInitSpec(this, _handleDevToolsAsPage, false);
       _classPrivateFieldInitSpec(this, _extensions, new Map());
+      // Bumped on install/uninstall to discard stale `Extensions.getExtensions`
+      // responses.
+      _classPrivateFieldInitSpec(this, _extensionsGeneration, 0);
+      _classPrivateFieldInitSpec(this, _pendingExtensionsFetch, void 0);
+      _classPrivateFieldInitSpec(this, _prefetchedExtensionIds, new Set());
       _classPrivateFieldInitSpec(this, _version2, void 0);
       _classPrivateFieldInitSpec(this, _hasNetworkRestrictions, false);
       _classPrivateFieldInitSpec(this, _subscriptions6, new DisposableStack());
       _classPrivateFieldInitSpec(this, _emitDisconnected, () => {
         this.emit("disconnected" /* BrowserEvent.Disconnected */, undefined);
       });
-      _classPrivateFieldInitSpec(this, _createTarget, (targetInfo, session) => {
+      _classPrivateFieldInitSpec(this, _createTarget, (targetInfo, session, parentSession) => {
         const {
           browserContextId
         } = targetInfo;
@@ -27356,20 +27767,27 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         const createSession = isAutoAttachEmulated => {
           return _classPrivateFieldGet(_connection5, this)._createSession(targetInfo, isAutoAttachEmulated);
         };
-        const otherTarget = new OtherTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, this.logger);
+        const parentTarget = parentSession?.target();
+        const otherTarget = new OtherTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, this.logger, parentTarget);
+        // A tab target is never a page target, even if its URL is a DevTools URL
+        // or the isPageTarget callback accepts it. CdpTarget.page() returns the
+        // page of the tab.
+        if (targetInfo.type === 'tab') {
+          return otherTarget;
+        }
         if (targetInfo.url && isDevToolsPageTarget(targetInfo.url)) {
-          return new DevToolsTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, _classPrivateFieldGet(_defaultViewport2, this) ?? null, this.logger);
+          return new DevToolsTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, _classPrivateFieldGet(_defaultViewport2, this) ?? null, this.logger, parentTarget);
         }
         if (_classPrivateFieldGet(_isPageTargetCallback, this).call(this, otherTarget)) {
-          return new PageTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, _classPrivateFieldGet(_defaultViewport2, this) ?? null, this.logger);
+          return new PageTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, _classPrivateFieldGet(_defaultViewport2, this) ?? null, this.logger, parentTarget);
         }
         if (targetInfo.type === 'service_worker' || targetInfo.type === 'shared_worker') {
-          return new WorkerTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, this.logger);
+          return new WorkerTarget(targetInfo, session, context, _classPrivateFieldGet(_targetManager3, this), createSession, this.logger, parentTarget);
         }
         return otherTarget;
       });
       _classPrivateFieldInitSpec(this, _onAttachedToTarget3, async target => {
-        if (target._isTargetExposed() && (await target._initializedDeferred.valueOrThrow()) === exports.InitializationStatus.SUCCESS) {
+        if ((await target._initializedDeferred.valueOrThrow()) === exports.InitializationStatus.SUCCESS) {
           this.emit("targetcreated" /* BrowserEvent.TargetCreated */, target);
           target.browserContext().emit("targetcreated" /* BrowserContextEvent.TargetCreated */, target);
         }
@@ -27377,12 +27795,12 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _onDetachedFromTarget3, async target => {
         target._initializedDeferred.resolve(exports.InitializationStatus.ABORTED);
         target._isClosedDeferred.resolve();
-        if (target._isTargetExposed() && (await target._initializedDeferred.valueOrThrow()) === exports.InitializationStatus.SUCCESS) {
+        if ((await target._initializedDeferred.valueOrThrow()) === exports.InitializationStatus.SUCCESS) {
           this.emit("targetdestroyed" /* BrowserEvent.TargetDestroyed */, target);
           target.browserContext().emit("targetdestroyed" /* BrowserContextEvent.TargetDestroyed */, target);
         }
       });
-      _classPrivateFieldInitSpec(this, _onTargetChanged, ({
+      _classPrivateFieldInitSpec(this, _onTargetChanged2, ({
         target
       }) => {
         this.emit("targetchanged" /* BrowserEvent.TargetChanged */, target);
@@ -27419,7 +27837,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       const targetManagerEmitter = _classPrivateFieldGet(_subscriptions6, this).use(new EventEmitter(_classPrivateFieldGet(_targetManager3, this)));
       targetManagerEmitter.on("targetAvailable" /* TargetManagerEvent.TargetAvailable */, _classPrivateFieldGet(_onAttachedToTarget3, this));
       targetManagerEmitter.on("targetGone" /* TargetManagerEvent.TargetGone */, _classPrivateFieldGet(_onDetachedFromTarget3, this));
-      targetManagerEmitter.on("targetChanged" /* TargetManagerEvent.TargetChanged */, _classPrivateFieldGet(_onTargetChanged, this));
+      targetManagerEmitter.on("targetChanged" /* TargetManagerEvent.TargetChanged */, _classPrivateFieldGet(_onTargetChanged2, this));
       targetManagerEmitter.on("targetDiscovered" /* TargetManagerEvent.TargetDiscovered */, _classPrivateFieldGet(_onTargetDiscovered, this));
       await _classPrivateFieldGet(_targetManager3, this).initialize();
     }
@@ -27559,6 +27977,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       return response.targetId;
     }
     async installExtension(path, options) {
+      var _this$extensionsGener, _this$extensionsGener2;
       const existingTargetIds = new Set(this._targetManager().getDiscoveredTargetInfos().keys());
       const {
         id
@@ -27566,16 +27985,57 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         path,
         enableInIncognito: options?.enabledInIncognito ?? false
       });
-      await _assertClassBrand(_CdpBrowser_brand, this, _destroyExtensionServiceWorkerTargets).call(this, id, existingTargetIds);
+      // Invalidate fetches that started before the install completed and drop
+      // any stale instance (e.g. on re-install) so that the refresh below
+      // creates a fresh one with up-to-date metadata.
+      _classPrivateFieldSet(_extensionsGeneration, this, (_this$extensionsGener = _classPrivateFieldGet(_extensionsGeneration, this), _this$extensionsGener2 = _this$extensionsGener++, _this$extensionsGener)), _this$extensionsGener2;
       _classPrivateFieldGet(_extensions, this).delete(id);
-      return id;
+      await _assertClassBrand(_CdpBrowser_brand, this, _destroyExtensionServiceWorkerTargets).call(this, id, existingTargetIds);
+      const extension = (await _assertClassBrand(_CdpBrowser_brand, this, _refreshExtensions).call(this)).get(id);
+      if (!extension) {
+        throw new Error(`Extension ${id} not found after installation`);
+      }
+      return extension;
     }
-    async uninstallExtension(id) {
+    async uninstallExtension(extensionOrId) {
+      var _this$extensionsGener3, _this$extensionsGener4;
+      const id = typeof extensionOrId === 'string' ? extensionOrId : extensionOrId.id;
       await _classPrivateFieldGet(_connection5, this).send('Extensions.uninstall', {
         id
       });
-      await _assertClassBrand(_CdpBrowser_brand, this, _destroyExtensionServiceWorkerTargets).call(this, id);
+      // Invalidate fetches that started before the uninstall completed so they
+      // cannot re-insert the extension.
+      _classPrivateFieldSet(_extensionsGeneration, this, (_this$extensionsGener3 = _classPrivateFieldGet(_extensionsGeneration, this), _this$extensionsGener4 = _this$extensionsGener3++, _this$extensionsGener3)), _this$extensionsGener4;
       _classPrivateFieldGet(_extensions, this).delete(id);
+      // Allow prefetching again if the extension is re-installed outside
+      // Puppeteer.
+      _classPrivateFieldGet(_prefetchedExtensionIds, this).delete(id);
+      await _assertClassBrand(_CdpBrowser_brand, this, _destroyExtensionServiceWorkerTargets).call(this, id);
+    }
+    /**
+     * Returns the cached {@link Extension} for the given ID, if known.
+     *
+     * @internal
+     */
+    _extension(id) {
+      return _classPrivateFieldGet(_extensions, this).get(id);
+    }
+    /**
+     * Refreshes the extension cache in the background if the given extension
+     * is not cached yet. Each ID is attempted at most once, so extensions that
+     * `Extensions.getExtensions` does not list (or environments where it fails)
+     * do not trigger a request for every new frame.
+     *
+     * @internal
+     */
+    _prefetchExtension(id) {
+      if (_classPrivateFieldGet(_extensions, this).has(id) || _classPrivateFieldGet(_prefetchedExtensionIds, this).has(id)) {
+        return;
+      }
+      _classPrivateFieldGet(_prefetchedExtensionIds, this).add(id);
+      _assertClassBrand(_CdpBrowser_brand, this, _refreshExtensions).call(this).catch(error => {
+        this.logger?.(DEBUG_PREFIXES.error)?.(error);
+      });
     }
     async installPWA(options) {
       if (_classPrivateFieldGet(_hasNetworkRestrictions, this)) {
@@ -27606,9 +28066,8 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         throw new Error('PWA APIs are not supported when network restrictions are configured.');
       }
       // `PWA.launch` resolves with the id of the launched *tab* target (see the
-      // CDP `PWA.LaunchResponse` docs). Tab targets sit above page targets in the
-      // target hierarchy and are not exposed through `browser.targets()`, so the
-      // returned id can't be awaited directly.
+      // CDP `PWA.LaunchResponse` docs). The page target of the tab can attach
+      // after the tab target, so wait for the page target directly.
       const {
         targetId: tabTargetId
       } = await _classPrivateFieldGet(_connection5, this).send('PWA.launch', {
@@ -27683,7 +28142,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
     targets() {
       return Array.from(_classPrivateFieldGet(_targetManager3, this).getAvailableTargets().values()).filter(target => {
-        return target._isTargetExposed() && target._initializedDeferred.value() === exports.InitializationStatus.SUCCESS;
+        return target._initializedDeferred.value() === exports.InitializationStatus.SUCCESS;
       });
     }
     target() {
@@ -27737,19 +28196,15 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       return _classPrivateFieldGet(_networkEnabled2, this);
     }
     async extensions() {
-      const response = await _classPrivateFieldGet(_connection5, this).send('Extensions.getExtensions');
-      const extensionsMap = new Map();
-      for (const currExtension of response.extensions) {
-        if (_classPrivateFieldGet(_extensions, this).has(currExtension.id)) {
-          extensionsMap.set(currExtension.id, _classPrivateFieldGet(_extensions, this).get(currExtension.id));
-        } else {
-          const newExtension = new CdpExtension(currExtension.id, currExtension.version, currExtension.name, currExtension.path, currExtension.enabled, this, this.logger);
-          extensionsMap.set(currExtension.id, newExtension);
-        }
-      }
-      _classPrivateFieldSet(_extensions, this, extensionsMap);
-      return _classPrivateFieldGet(_extensions, this);
+      // Return a copy so callers cannot mutate the internal cache.
+      return new Map(await _assertClassBrand(_CdpBrowser_brand, this, _refreshExtensions).call(this));
     }
+    /**
+     * Fetches the installed extensions and updates the cache. Concurrent calls
+     * share one in-flight request unless an install/uninstall happened since
+     * it started.
+     */
+
     isIssuesEnabled() {
       return _classPrivateFieldGet(_issuesEnabled, this);
     }
@@ -27804,6 +28259,43 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       }
     }
     return await _classPrivateFieldGet(_version2, this).valueOrThrow();
+  }
+  function _refreshExtensions() {
+    const pending = _classPrivateFieldGet(_pendingExtensionsFetch, this);
+    if (pending && pending.generation === _classPrivateFieldGet(_extensionsGeneration, this)) {
+      return pending.promise;
+    }
+    const generation = _classPrivateFieldGet(_extensionsGeneration, this);
+    const promise = _assertClassBrand(_CdpBrowser_brand, this, _fetchExtensions).call(this, generation).finally(() => {
+      if (_classPrivateFieldGet(_pendingExtensionsFetch, this)?.promise === promise) {
+        _classPrivateFieldSet(_pendingExtensionsFetch, this, undefined);
+      }
+    });
+    _classPrivateFieldSet(_pendingExtensionsFetch, this, {
+      generation,
+      promise
+    });
+    return promise;
+  }
+  async function _fetchExtensions(generation) {
+    const response = await _classPrivateFieldGet(_connection5, this).send('Extensions.getExtensions');
+    if (generation !== _classPrivateFieldGet(_extensionsGeneration, this)) {
+      // An install/uninstall completed while this request was in flight, so
+      // the response may be stale. Fetch again instead of overwriting the
+      // cache with it.
+      return await _assertClassBrand(_CdpBrowser_brand, this, _refreshExtensions).call(this);
+    }
+    const extensionsMap = new Map();
+    for (const currExtension of response.extensions) {
+      if (_classPrivateFieldGet(_extensions, this).has(currExtension.id)) {
+        extensionsMap.set(currExtension.id, _classPrivateFieldGet(_extensions, this).get(currExtension.id));
+      } else {
+        const newExtension = new CdpExtension(currExtension.id, currExtension.version, currExtension.name, currExtension.path, currExtension.enabled, this, this.logger);
+        extensionsMap.set(currExtension.id, newExtension);
+      }
+    }
+    _classPrivateFieldSet(_extensions, this, extensionsMap);
+    return _classPrivateFieldGet(_extensions, this);
   }
   async function _connectToCdpBrowser(connectionTransport, url, options, logger) {
     const {
@@ -30260,8 +30752,8 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    * @internal
    */
   const PUPPETEER_REVISIONS = Object.freeze({
-    chrome: '158.0.8127.88',
-    'chrome-headless-shell': '158.0.8127.88',
+    chrome: '158.0.8127.91',
+    'chrome-headless-shell': '158.0.8127.91',
     firefox: 'stable_161.0'
   });
 

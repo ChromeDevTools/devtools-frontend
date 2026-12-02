@@ -40,8 +40,23 @@ export declare class CdpBrowser extends BrowserBase {
     _createDevToolsPage(pageTargetId: string): Promise<Page>;
     _getDevToolsTargetPage(devtoolsTargetId: string): Promise<Page>;
     _hasDevToolsTarget(pageTargetId: string): Promise<string | undefined>;
-    installExtension(path: string, options?: ExtensionInstallOptions): Promise<string>;
-    uninstallExtension(id: string): Promise<void>;
+    installExtension(path: string, options?: ExtensionInstallOptions): Promise<Extension>;
+    uninstallExtension(extensionOrId: Extension | string): Promise<void>;
+    /**
+     * Returns the cached {@link Extension} for the given ID, if known.
+     *
+     * @internal
+     */
+    _extension(id: string): Extension | undefined;
+    /**
+     * Refreshes the extension cache in the background if the given extension
+     * is not cached yet. Each ID is attempted at most once, so extensions that
+     * `Extensions.getExtensions` does not list (or environments where it fails)
+     * do not trigger a request for every new frame.
+     *
+     * @internal
+     */
+    _prefetchExtension(id: string): void;
     installPWA(options: InstallPWAOptions): Promise<string>;
     uninstallPWA(options: UninstallPWAOptions): Promise<void>;
     launchPWA(options: LaunchPWAOptions): Promise<Page>;

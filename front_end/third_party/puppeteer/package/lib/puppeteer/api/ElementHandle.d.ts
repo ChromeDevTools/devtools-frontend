@@ -70,6 +70,14 @@ export interface ClickOptions extends MouseClickOptions {
      * @experimental
      */
     debugHighlight?: boolean;
+    /**
+     * Whether to check that the click point is not covered by another element.
+     * Set to `false` to skip the check and click even if the click point is
+     * covered.
+     *
+     * @defaultValue `true`
+     */
+    checkCoverage?: boolean;
 }
 /**
  * @public
@@ -432,6 +440,11 @@ export declare abstract class ElementHandle<ElementType extends Node = Element> 
      * This method scrolls element into view if needed, and then
      * uses {@link Page.mouse} to click in the center of the element.
      * If the element is detached from DOM, the method throws an error.
+     * If another element covers the click point, the element is scrolled to the
+     * center of the viewport, and the method throws an error if the click point
+     * is still covered. The covered check does not run for elements in child
+     * frames and can be turned off with
+     * {@link ClickOptions.checkCoverage | `options.checkCoverage`}.
      */
     click(this: ElementHandle<Element>, options?: Readonly<ClickOptions>): Promise<void>;
     /**

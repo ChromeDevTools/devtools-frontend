@@ -138,6 +138,9 @@ export class CdpPage extends Page {
         if (isErrorLike(err) && isTargetClosedError(err)) {
           page.logger?.(DEBUG_PREFIXES.error)?.(err);
         } else {
+          // The page cannot be used. Remove it so that the tab target does
+          // not give it to other targets.
+          page.#tabTarget._removeTabPage(page);
           throw err;
         }
       }
@@ -178,6 +181,7 @@ export class CdpPage extends Page {
     this.#tabTarget = (this.#tabTargetClient as CdpCDPSession).target();
     assert(this.#tabTarget, 'Tab target is not defined.');
     this._tabId = this.#tabTarget._getTargetInfo().targetId;
+    this.#tabTarget._addTabPage(this);
     this.#primaryTarget = target;
     this.#targetManager = target._targetManager();
     this.#keyboard = new CdpKeyboard(client);
@@ -286,16 +290,15 @@ export class CdpPage extends Page {
       this.#onDetachedFromTarget,
     );
 
+    this.#targetManager.on(
+      TargetManagerEvent.TargetChanged,
+      this.#onTargetChanged,
+    );
+
     void this.#tabTarget._isClosedDeferred
       .valueOrThrow()
       .then(() => {
-        this.#targetManager.off(
-          TargetManagerEvent.TargetGone,
-          this.#onDetachedFromTarget,
-        );
-
-        this.emit(PageEvent.Close, undefined);
-        this.#closed = true;
+        this.#markClosed();
       })
       .catch(error => {
         this.logger?.(DEBUG_PREFIXES.error)?.(error);
@@ -303,7 +306,49 @@ export class CdpPage extends Page {
 
     this.#setupPrimaryTargetListeners();
     this.#attachExistingTargets();
+    this.#closeIfTabUnloadedWithoutPage();
   }
+
+  #markClosed(): void {
+    if (this.#closed) {
+      return;
+    }
+    this.#targetManager.off(
+      TargetManagerEvent.TargetGone,
+      this.#onDetachedFromTarget,
+    );
+    this.#targetManager.off(
+      TargetManagerEvent.TargetChanged,
+      this.#onTargetChanged,
+    );
+    this.#tabTarget._removeTabPage(this);
+
+    this.#closed = true;
+    this.emit(PageEvent.Close, undefined);
+  }
+
+  /**
+   * Closes the page when its tab is unloaded and its primary page target is
+   * gone, as happens on an in-place discard. A detached primary target alone
+   * does not close the page, because the primary target can change (for
+   * example, on prerender activation). An unloaded tab alone does not close
+   * the page either, because a crashed tab is unloaded but keeps its page
+   * target so that callers can reload it.
+   */
+  #closeIfTabUnloadedWithoutPage(): void {
+    if (
+      this.#tabTarget.isUnloaded() &&
+      !this.#tabTarget._childTargets().has(this.#primaryTarget)
+    ) {
+      this.#markClosed();
+    }
+  }
+
+  #onTargetChanged = ({target}: {target: CdpTarget}): void => {
+    if (target === this.#tabTarget) {
+      this.#closeIfTabUnloadedWithoutPage();
+    }
+  };
 
   #attachExistingTargets(): void {
     const queue = [];
@@ -393,6 +438,10 @@ export class CdpPage extends Page {
 
   #onDetachedFromTarget = (target: CdpTarget) => {
     this.#frameManager.onDetachedFromTarget(target);
+    if (target === this.#primaryTarget) {
+      this.#closeIfTabUnloadedWithoutPage();
+      return;
+    }
     const sessionId = target._session()?.id();
     const worker = this.#workers.get(sessionId!);
     if (!worker) {
@@ -461,6 +510,9 @@ export class CdpPage extends Page {
       if (isErrorLike(err) && isTargetClosedError(err)) {
         this.logger?.(DEBUG_PREFIXES.error)?.(err);
       } else {
+        // The page cannot be used. Remove it so that the tab target does not
+        // give it to other targets.
+        this.#tabTarget._removeTabPage(this);
         throw err;
       }
     }
@@ -980,31 +1032,39 @@ export class CdpPage extends Page {
     options: HeapSnapshotOptions,
   ): Promise<void> {
     const stream = environment.value.createWriteStream(options.path);
-    const streamPromise = new Promise<void>((resolve, reject) => {
-      stream.on('error', reject);
-      stream.on('finish', resolve);
+    // The stream can fail (for example, when the directory does not exist)
+    // before it is awaited below. A Deferred keeps that from becoming an
+    // unhandled rejection.
+    const streamFinished = Deferred.create<void>();
+    stream.on('error', error => {
+      streamFinished.reject(error);
+    });
+    stream.on('finish', () => {
+      streamFinished.resolve();
     });
 
     const client = this.#primaryTargetClient;
-    await client.send('HeapProfiler.enable');
-    await client.send('HeapProfiler.collectGarbage');
-
-    using clientEmitter = new EventEmitter(client);
-
-    clientEmitter.on('HeapProfiler.addHeapSnapshotChunk', event => {
-      stream.write(event.chunk);
-    });
-
     try {
-      await client.send('HeapProfiler.takeHeapSnapshot', {
-        reportProgress: false,
-      });
-    } finally {
-      await client.send('HeapProfiler.disable');
-    }
+      await client.send('HeapProfiler.enable');
+      await client.send('HeapProfiler.collectGarbage');
 
-    stream.end();
-    await streamPromise;
+      using clientEmitter = new EventEmitter(client);
+
+      clientEmitter.on('HeapProfiler.addHeapSnapshotChunk', event => {
+        stream.write(event.chunk);
+      });
+
+      try {
+        await client.send('HeapProfiler.takeHeapSnapshot', {
+          reportProgress: false,
+        });
+      } finally {
+        await client.send('HeapProfiler.disable');
+      }
+    } finally {
+      stream.end();
+    }
+    await streamFinished.valueOrThrow();
   }
 
   #emitMetrics(event: Protocol.Performance.MetricsEvent): void {
@@ -1418,8 +1478,16 @@ export class CdpPage extends Page {
       waitForFonts,
     } = parsePDFOptions(options);
 
+    await using stack = new AsyncDisposableStack();
     if (omitBackground) {
       await this.#emulationManager.setTransparentBackgroundColor();
+      stack.defer(async () => {
+        await this.#emulationManager
+          .resetDefaultBackgroundColor()
+          .catch(error => {
+            this.logger?.(DEBUG_PREFIXES.error)?.(error);
+          });
+      });
     }
 
     if (waitForFonts) {
@@ -1460,10 +1528,6 @@ export class CdpPage extends Page {
     const result = await firstValueFrom(
       from(printCommandPromise).pipe(raceWith(timeout(ms))),
     );
-
-    if (omitBackground) {
-      await this.#emulationManager.resetDefaultBackgroundColor();
-    }
 
     assert(result.stream, '`stream` is missing from `Page.printToPDF');
     return await getReadableFromProtocolStream(

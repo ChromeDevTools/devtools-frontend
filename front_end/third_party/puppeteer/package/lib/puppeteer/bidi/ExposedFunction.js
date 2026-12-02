@@ -149,7 +149,6 @@ export class ExposableFunction {
             const dataHandle = __addDisposableResource(env_1, BidiJSHandle.from(params.data, realm), false);
             const stack = __addDisposableResource(env_1, new DisposableStack(), false);
             const args = [];
-            let result;
             try {
                 const env_2 = { stack: [], error: void 0, hasError: false };
                 try {
@@ -167,7 +166,10 @@ export class ExposableFunction {
                         // Everything else is passed as the JS value.
                         args[+index] = handle.jsonValue();
                     }
-                    result = await this.#apply(...(await Promise.all(args)));
+                    const result = await this.#apply(...(await Promise.all(args)));
+                    await dataHandle.evaluate(([resolve], result) => {
+                        resolve(result);
+                    }, result);
                 }
                 catch (e_1) {
                     env_2.error = e_1;
@@ -198,15 +200,6 @@ export class ExposableFunction {
                 catch (error) {
                     this.#logger?.(DEBUG_PREFIXES.error)?.(error);
                 }
-                return;
-            }
-            try {
-                await dataHandle.evaluate(([resolve], result) => {
-                    resolve(result);
-                }, result);
-            }
-            catch (error) {
-                this.#logger?.(DEBUG_PREFIXES.error)?.(error);
             }
         }
         catch (e_2) {

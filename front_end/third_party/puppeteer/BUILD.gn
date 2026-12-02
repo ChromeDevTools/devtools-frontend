@@ -91,6 +91,8 @@ SOURCES = [
   "package/lib/puppeteer/bidi/ElementHandle.js",
   "package/lib/puppeteer/bidi/ExposedFunction.d.ts",
   "package/lib/puppeteer/bidi/ExposedFunction.js",
+  "package/lib/puppeteer/bidi/Extension.d.ts",
+  "package/lib/puppeteer/bidi/Extension.js",
   "package/lib/puppeteer/bidi/Frame.d.ts",
   "package/lib/puppeteer/bidi/Frame.js",
   "package/lib/puppeteer/bidi/HTTPRequest.d.ts",

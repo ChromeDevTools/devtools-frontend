@@ -47,6 +47,11 @@ export class CdpBrowser extends BrowserBase {
     #targetManager;
     #handleDevToolsAsPage = false;
     #extensions = new Map();
+    // Bumped on install/uninstall to discard stale `Extensions.getExtensions`
+    // responses.
+    #extensionsGeneration = 0;
+    #pendingExtensionsFetch;
+    #prefetchedExtensionIds = new Set();
     #version;
     #hasNetworkRestrictions = false;
     #subscriptions = new DisposableStack();
@@ -162,7 +167,7 @@ export class CdpBrowser extends BrowserBase {
             throw new Error('The target does not support closing');
         }
     }
-    #createTarget = (targetInfo, session) => {
+    #createTarget = (targetInfo, session, parentSession) => {
         const { browserContextId } = targetInfo;
         const context = browserContextId && this.#contexts.has(browserContextId)
             ? this.#contexts.get(browserContextId)
@@ -173,23 +178,29 @@ export class CdpBrowser extends BrowserBase {
         const createSession = (isAutoAttachEmulated) => {
             return this.#connection._createSession(targetInfo, isAutoAttachEmulated);
         };
-        const otherTarget = new OtherTarget(targetInfo, session, context, this.#targetManager, createSession, this.logger);
+        const parentTarget = parentSession?.target();
+        const otherTarget = new OtherTarget(targetInfo, session, context, this.#targetManager, createSession, this.logger, parentTarget);
+        // A tab target is never a page target, even if its URL is a DevTools URL
+        // or the isPageTarget callback accepts it. CdpTarget.page() returns the
+        // page of the tab.
+        if (targetInfo.type === 'tab') {
+            return otherTarget;
+        }
         if (targetInfo.url && isDevToolsPageTarget(targetInfo.url)) {
-            return new DevToolsTarget(targetInfo, session, context, this.#targetManager, createSession, this.#defaultViewport ?? null, this.logger);
+            return new DevToolsTarget(targetInfo, session, context, this.#targetManager, createSession, this.#defaultViewport ?? null, this.logger, parentTarget);
         }
         if (this.#isPageTargetCallback(otherTarget)) {
-            return new PageTarget(targetInfo, session, context, this.#targetManager, createSession, this.#defaultViewport ?? null, this.logger);
+            return new PageTarget(targetInfo, session, context, this.#targetManager, createSession, this.#defaultViewport ?? null, this.logger, parentTarget);
         }
         if (targetInfo.type === 'service_worker' ||
             targetInfo.type === 'shared_worker') {
-            return new WorkerTarget(targetInfo, session, context, this.#targetManager, createSession, this.logger);
+            return new WorkerTarget(targetInfo, session, context, this.#targetManager, createSession, this.logger, parentTarget);
         }
         return otherTarget;
     };
     #onAttachedToTarget = async (target) => {
-        if (target._isTargetExposed() &&
-            (await target._initializedDeferred.valueOrThrow()) ===
-                InitializationStatus.SUCCESS) {
+        if ((await target._initializedDeferred.valueOrThrow()) ===
+            InitializationStatus.SUCCESS) {
             this.emit("targetcreated" /* BrowserEvent.TargetCreated */, target);
             target.browserContext().emit("targetcreated" /* BrowserContextEvent.TargetCreated */, target);
         }
@@ -197,9 +208,8 @@ export class CdpBrowser extends BrowserBase {
     #onDetachedFromTarget = async (target) => {
         target._initializedDeferred.resolve(InitializationStatus.ABORTED);
         target._isClosedDeferred.resolve();
-        if (target._isTargetExposed() &&
-            (await target._initializedDeferred.valueOrThrow()) ===
-                InitializationStatus.SUCCESS) {
+        if ((await target._initializedDeferred.valueOrThrow()) ===
+            InitializationStatus.SUCCESS) {
             this.emit("targetdestroyed" /* BrowserEvent.TargetDestroyed */, target);
             target.browserContext().emit("targetdestroyed" /* BrowserContextEvent.TargetDestroyed */, target);
         }
@@ -287,14 +297,54 @@ export class CdpBrowser extends BrowserBase {
             path,
             enableInIncognito: options?.enabledInIncognito ?? false,
         });
+        // Invalidate fetches that started before the install completed and drop
+        // any stale instance (e.g. on re-install) so that the refresh below
+        // creates a fresh one with up-to-date metadata.
+        this.#extensionsGeneration++;
+        this.#extensions.delete(id);
         await this.#destroyExtensionServiceWorkerTargets(id, existingTargetIds);
-        this.#extensions.delete(id);
-        return id;
+        const extension = (await this.#refreshExtensions()).get(id);
+        if (!extension) {
+            throw new Error(`Extension ${id} not found after installation`);
+        }
+        return extension;
     }
-    async uninstallExtension(id) {
+    async uninstallExtension(extensionOrId) {
+        const id = typeof extensionOrId === 'string' ? extensionOrId : extensionOrId.id;
         await this.#connection.send('Extensions.uninstall', { id });
-        await this.#destroyExtensionServiceWorkerTargets(id);
+        // Invalidate fetches that started before the uninstall completed so they
+        // cannot re-insert the extension.
+        this.#extensionsGeneration++;
         this.#extensions.delete(id);
+        // Allow prefetching again if the extension is re-installed outside
+        // Puppeteer.
+        this.#prefetchedExtensionIds.delete(id);
+        await this.#destroyExtensionServiceWorkerTargets(id);
+    }
+    /**
+     * Returns the cached {@link Extension} for the given ID, if known.
+     *
+     * @internal
+     */
+    _extension(id) {
+        return this.#extensions.get(id);
+    }
+    /**
+     * Refreshes the extension cache in the background if the given extension
+     * is not cached yet. Each ID is attempted at most once, so extensions that
+     * `Extensions.getExtensions` does not list (or environments where it fails)
+     * do not trigger a request for every new frame.
+     *
+     * @internal
+     */
+    _prefetchExtension(id) {
+        if (this.#extensions.has(id) || this.#prefetchedExtensionIds.has(id)) {
+            return;
+        }
+        this.#prefetchedExtensionIds.add(id);
+        this.#refreshExtensions().catch(error => {
+            this.logger?.(DEBUG_PREFIXES.error)?.(error);
+        });
     }
     async #destroyExtensionServiceWorkerTargets(id, existingTargetIds) {
         // Currently sending Extensions.loadUnpacked (when re-installing an
@@ -352,9 +402,8 @@ export class CdpBrowser extends BrowserBase {
             throw new Error('PWA APIs are not supported when network restrictions are configured.');
         }
         // `PWA.launch` resolves with the id of the launched *tab* target (see the
-        // CDP `PWA.LaunchResponse` docs). Tab targets sit above page targets in the
-        // target hierarchy and are not exposed through `browser.targets()`, so the
-        // returned id can't be awaited directly.
+        // CDP `PWA.LaunchResponse` docs). The page target of the tab can attach
+        // after the tab target, so wait for the page target directly.
         const { targetId: tabTargetId } = await this.#connection.send('PWA.launch', {
             manifestId: options.manifestId,
             url: options.url,
@@ -409,8 +458,7 @@ export class CdpBrowser extends BrowserBase {
     }
     targets() {
         return Array.from(this.#targetManager.getAvailableTargets().values()).filter(target => {
-            return (target._isTargetExposed() &&
-                target._initializedDeferred.value() === InitializationStatus.SUCCESS);
+            return (target._initializedDeferred.value() === InitializationStatus.SUCCESS);
         });
     }
     target() {
@@ -478,7 +526,36 @@ export class CdpBrowser extends BrowserBase {
         return this.#networkEnabled;
     }
     async extensions() {
+        // Return a copy so callers cannot mutate the internal cache.
+        return new Map(await this.#refreshExtensions());
+    }
+    /**
+     * Fetches the installed extensions and updates the cache. Concurrent calls
+     * share one in-flight request unless an install/uninstall happened since
+     * it started.
+     */
+    #refreshExtensions() {
+        const pending = this.#pendingExtensionsFetch;
+        if (pending && pending.generation === this.#extensionsGeneration) {
+            return pending.promise;
+        }
+        const generation = this.#extensionsGeneration;
+        const promise = this.#fetchExtensions(generation).finally(() => {
+            if (this.#pendingExtensionsFetch?.promise === promise) {
+                this.#pendingExtensionsFetch = undefined;
+            }
+        });
+        this.#pendingExtensionsFetch = { generation, promise };
+        return promise;
+    }
+    async #fetchExtensions(generation) {
         const response = await this.#connection.send('Extensions.getExtensions');
+        if (generation !== this.#extensionsGeneration) {
+            // An install/uninstall completed while this request was in flight, so
+            // the response may be stale. Fetch again instead of overwriting the
+            // cache with it.
+            return await this.#refreshExtensions();
+        }
         const extensionsMap = new Map();
         for (const currExtension of response.extensions) {
             if (this.#extensions.has(currExtension.id)) {

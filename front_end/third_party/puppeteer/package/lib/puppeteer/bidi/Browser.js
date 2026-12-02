@@ -98,6 +98,7 @@ import { bubble } from '../util/decorators.js';
 import { BidiBrowserContext } from './BrowserContext.js';
 import { Session } from './core/Session.js';
 import { UserContext } from './core/UserContext.js';
+import { BidiExtension } from './Extension.js';
 import { BidiBrowserTarget } from './Target.js';
 /**
  * @internal
@@ -354,10 +355,12 @@ let BidiBrowser = (() => {
         newPage(options) {
             return this.defaultBrowserContext().newPage(options);
         }
-        installExtension(path) {
-            return this.#browserCore.installExtension(path);
+        async installExtension(path) {
+            const id = await this.#browserCore.installExtension(path);
+            return new BidiExtension(id, path);
         }
-        async uninstallExtension(id) {
+        async uninstallExtension(extensionOrId) {
+            const id = typeof extensionOrId === 'string' ? extensionOrId : extensionOrId.id;
             await this.#browserCore.uninstallExtension(id);
         }
         installPWA() {

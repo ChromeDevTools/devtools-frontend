@@ -118,6 +118,9 @@ export class CdpPage extends Page {
                     page.logger?.(DEBUG_PREFIXES.error)?.(err);
                 }
                 else {
+                    // The page cannot be used. Remove it so that the tab target does
+                    // not give it to other targets.
+                    page.#tabTarget._removeTabPage(page);
                     throw err;
                 }
             }
@@ -155,6 +158,7 @@ export class CdpPage extends Page {
         this.#tabTarget = this.#tabTargetClient.target();
         assert(this.#tabTarget, 'Tab target is not defined.');
         this._tabId = this.#tabTarget._getTargetInfo().targetId;
+        this.#tabTarget._addTabPage(this);
         this.#primaryTarget = target;
         this.#targetManager = target._targetManager();
         this.#keyboard = new CdpKeyboard(client);
@@ -220,19 +224,48 @@ export class CdpPage extends Page {
         this.#tabTargetClient.on(CDPSessionEvent.Swapped, this.#onActivation.bind(this));
         this.#tabTargetClient.on(CDPSessionEvent.Ready, this.#onSecondaryTarget.bind(this));
         this.#targetManager.on("targetGone" /* TargetManagerEvent.TargetGone */, this.#onDetachedFromTarget);
+        this.#targetManager.on("targetChanged" /* TargetManagerEvent.TargetChanged */, this.#onTargetChanged);
         void this.#tabTarget._isClosedDeferred
             .valueOrThrow()
             .then(() => {
-            this.#targetManager.off("targetGone" /* TargetManagerEvent.TargetGone */, this.#onDetachedFromTarget);
-            this.emit("close" /* PageEvent.Close */, undefined);
-            this.#closed = true;
+            this.#markClosed();
         })
             .catch(error => {
             this.logger?.(DEBUG_PREFIXES.error)?.(error);
         });
         this.#setupPrimaryTargetListeners();
         this.#attachExistingTargets();
+        this.#closeIfTabUnloadedWithoutPage();
     }
+    #markClosed() {
+        if (this.#closed) {
+            return;
+        }
+        this.#targetManager.off("targetGone" /* TargetManagerEvent.TargetGone */, this.#onDetachedFromTarget);
+        this.#targetManager.off("targetChanged" /* TargetManagerEvent.TargetChanged */, this.#onTargetChanged);
+        this.#tabTarget._removeTabPage(this);
+        this.#closed = true;
+        this.emit("close" /* PageEvent.Close */, undefined);
+    }
+    /**
+     * Closes the page when its tab is unloaded and its primary page target is
+     * gone, as happens on an in-place discard. A detached primary target alone
+     * does not close the page, because the primary target can change (for
+     * example, on prerender activation). An unloaded tab alone does not close
+     * the page either, because a crashed tab is unloaded but keeps its page
+     * target so that callers can reload it.
+     */
+    #closeIfTabUnloadedWithoutPage() {
+        if (this.#tabTarget.isUnloaded() &&
+            !this.#tabTarget._childTargets().has(this.#primaryTarget)) {
+            this.#markClosed();
+        }
+    }
+    #onTargetChanged = ({ target }) => {
+        if (target === this.#tabTarget) {
+            this.#closeIfTabUnloadedWithoutPage();
+        }
+    };
     #attachExistingTargets() {
         const queue = [];
         for (const childTarget of this.#targetManager.getChildTargets(this.#primaryTarget)) {
@@ -306,6 +339,10 @@ export class CdpPage extends Page {
     }
     #onDetachedFromTarget = (target) => {
         this.#frameManager.onDetachedFromTarget(target);
+        if (target === this.#primaryTarget) {
+            this.#closeIfTabUnloadedWithoutPage();
+            return;
+        }
         const sessionId = target._session()?.id();
         const worker = this.#workers.get(sessionId);
         if (!worker) {
@@ -361,6 +398,9 @@ export class CdpPage extends Page {
                 this.logger?.(DEBUG_PREFIXES.error)?.(err);
             }
             else {
+                // The page cannot be used. Remove it so that the tab target does not
+                // give it to other targets.
+                this.#tabTarget._removeTabPage(this);
                 throw err;
             }
         }
@@ -725,38 +765,48 @@ export class CdpPage extends Page {
         return this.#buildMetricsObject(response.metrics);
     }
     async captureHeapSnapshot(options) {
-        const env_2 = { stack: [], error: void 0, hasError: false };
+        const stream = environment.value.createWriteStream(options.path);
+        // The stream can fail (for example, when the directory does not exist)
+        // before it is awaited below. A Deferred keeps that from becoming an
+        // unhandled rejection.
+        const streamFinished = Deferred.create();
+        stream.on('error', error => {
+            streamFinished.reject(error);
+        });
+        stream.on('finish', () => {
+            streamFinished.resolve();
+        });
+        const client = this.#primaryTargetClient;
         try {
-            const stream = environment.value.createWriteStream(options.path);
-            const streamPromise = new Promise((resolve, reject) => {
-                stream.on('error', reject);
-                stream.on('finish', resolve);
-            });
-            const client = this.#primaryTargetClient;
-            await client.send('HeapProfiler.enable');
-            await client.send('HeapProfiler.collectGarbage');
-            const clientEmitter = __addDisposableResource(env_2, new EventEmitter(client), false);
-            clientEmitter.on('HeapProfiler.addHeapSnapshotChunk', event => {
-                stream.write(event.chunk);
-            });
+            const env_2 = { stack: [], error: void 0, hasError: false };
             try {
-                await client.send('HeapProfiler.takeHeapSnapshot', {
-                    reportProgress: false,
+                await client.send('HeapProfiler.enable');
+                await client.send('HeapProfiler.collectGarbage');
+                const clientEmitter = __addDisposableResource(env_2, new EventEmitter(client), false);
+                clientEmitter.on('HeapProfiler.addHeapSnapshotChunk', event => {
+                    stream.write(event.chunk);
                 });
+                try {
+                    await client.send('HeapProfiler.takeHeapSnapshot', {
+                        reportProgress: false,
+                    });
+                }
+                finally {
+                    await client.send('HeapProfiler.disable');
+                }
+            }
+            catch (e_2) {
+                env_2.error = e_2;
+                env_2.hasError = true;
             }
             finally {
-                await client.send('HeapProfiler.disable');
+                __disposeResources(env_2);
             }
-            stream.end();
-            await streamPromise;
-        }
-        catch (e_2) {
-            env_2.error = e_2;
-            env_2.hasError = true;
         }
         finally {
-            __disposeResources(env_2);
+            stream.end();
         }
+        await streamFinished.valueOrThrow();
     }
     #emitMetrics(event) {
         this.emit("metrics" /* PageEvent.Metrics */, {
@@ -1049,43 +1099,60 @@ export class CdpPage extends Page {
         }
     }
     async createPDFStream(options = {}) {
-        const { timeout: ms = this._timeoutSettings.timeout() } = options;
-        const { landscape, displayHeaderFooter, headerTemplate, footerTemplate, printBackground, scale, width: paperWidth, height: paperHeight, margin, pageRanges, preferCSSPageSize, omitBackground, tagged: generateTaggedPDF, outline: generateDocumentOutline, waitForFonts, } = parsePDFOptions(options);
-        if (omitBackground) {
-            await this.#emulationManager.setTransparentBackgroundColor();
+        const env_5 = { stack: [], error: void 0, hasError: false };
+        try {
+            const { timeout: ms = this._timeoutSettings.timeout() } = options;
+            const { landscape, displayHeaderFooter, headerTemplate, footerTemplate, printBackground, scale, width: paperWidth, height: paperHeight, margin, pageRanges, preferCSSPageSize, omitBackground, tagged: generateTaggedPDF, outline: generateDocumentOutline, waitForFonts, } = parsePDFOptions(options);
+            const stack = __addDisposableResource(env_5, new AsyncDisposableStack(), true);
+            if (omitBackground) {
+                await this.#emulationManager.setTransparentBackgroundColor();
+                stack.defer(async () => {
+                    await this.#emulationManager
+                        .resetDefaultBackgroundColor()
+                        .catch(error => {
+                        this.logger?.(DEBUG_PREFIXES.error)?.(error);
+                    });
+                });
+            }
+            if (waitForFonts) {
+                await firstValueFrom(from(this.mainFrame()
+                    .isolatedRealm()
+                    .evaluate(() => {
+                    return document.fonts.ready;
+                })).pipe(raceWith(timeout(ms))));
+            }
+            const printCommandPromise = this.#primaryTargetClient.send('Page.printToPDF', {
+                transferMode: 'ReturnAsStream',
+                landscape,
+                displayHeaderFooter,
+                headerTemplate,
+                footerTemplate,
+                printBackground,
+                scale,
+                paperWidth,
+                paperHeight,
+                marginTop: margin.top,
+                marginBottom: margin.bottom,
+                marginLeft: margin.left,
+                marginRight: margin.right,
+                pageRanges,
+                preferCSSPageSize,
+                generateTaggedPDF,
+                generateDocumentOutline,
+            });
+            const result = await firstValueFrom(from(printCommandPromise).pipe(raceWith(timeout(ms))));
+            assert(result.stream, '`stream` is missing from `Page.printToPDF');
+            return await getReadableFromProtocolStream(this.#primaryTargetClient, result.stream);
         }
-        if (waitForFonts) {
-            await firstValueFrom(from(this.mainFrame()
-                .isolatedRealm()
-                .evaluate(() => {
-                return document.fonts.ready;
-            })).pipe(raceWith(timeout(ms))));
+        catch (e_5) {
+            env_5.error = e_5;
+            env_5.hasError = true;
         }
-        const printCommandPromise = this.#primaryTargetClient.send('Page.printToPDF', {
-            transferMode: 'ReturnAsStream',
-            landscape,
-            displayHeaderFooter,
-            headerTemplate,
-            footerTemplate,
-            printBackground,
-            scale,
-            paperWidth,
-            paperHeight,
-            marginTop: margin.top,
-            marginBottom: margin.bottom,
-            marginLeft: margin.left,
-            marginRight: margin.right,
-            pageRanges,
-            preferCSSPageSize,
-            generateTaggedPDF,
-            generateDocumentOutline,
-        });
-        const result = await firstValueFrom(from(printCommandPromise).pipe(raceWith(timeout(ms))));
-        if (omitBackground) {
-            await this.#emulationManager.resetDefaultBackgroundColor();
+        finally {
+            const result_2 = __disposeResources(env_5);
+            if (result_2)
+                await result_2;
         }
-        assert(result.stream, '`stream` is missing from `Page.printToPDF');
-        return await getReadableFromProtocolStream(this.#primaryTargetClient, result.stream);
     }
     async pdf(options = {}) {
         const { path = undefined } = options;
@@ -1095,9 +1162,9 @@ export class CdpPage extends Page {
         return typedArray;
     }
     async close(options = { runBeforeUnload: undefined }) {
-        const env_5 = { stack: [], error: void 0, hasError: false };
+        const env_6 = { stack: [], error: void 0, hasError: false };
         try {
-            const _guard = __addDisposableResource(env_5, await this.browserContext().waitForScreenshotOperations(), false);
+            const _guard = __addDisposableResource(env_6, await this.browserContext().waitForScreenshotOperations(), false);
             const connection = this.#primaryTargetClient.connection();
             assert(connection, 'Connection closed. Most likely the page has been closed.');
             const runBeforeUnload = !!options.runBeforeUnload;
@@ -1111,12 +1178,12 @@ export class CdpPage extends Page {
                 await this.#tabTarget._isClosedDeferred.valueOrThrow();
             }
         }
-        catch (e_5) {
-            env_5.error = e_5;
-            env_5.hasError = true;
+        catch (e_6) {
+            env_6.error = e_6;
+            env_6.hasError = true;
         }
         finally {
-            __disposeResources(env_5);
+            __disposeResources(env_6);
         }
     }
     isClosed() {

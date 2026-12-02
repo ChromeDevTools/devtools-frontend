@@ -432,6 +432,11 @@ export declare abstract class Browser extends EventEmitter<BrowserEvents> {
    * In case of multiple {@link BrowserContext | browser contexts}, this returns
    * all {@link Target | targets} in all
    * {@link BrowserContext | browser contexts}.
+   *
+   * @remarks
+   *
+   * With CDP, this includes `"tab"` targets and targets with a
+   * {@link Target.subtype | subtype}, such as prerendered pages.
    */
   abstract targets(): Target[];
   /**
@@ -470,10 +475,21 @@ export declare abstract class Browser extends EventEmitter<BrowserEvents> {
    *
    * ```ts
    * await page.evaluate(() => window.open('https://www.example.com/'));
-   * const newWindowTarget = await browser.waitForTarget(
-   *   target => target.url() === 'https://www.example.com/',
-   * );
+   * const newWindowTarget = await browser.waitForTarget(target => {
+   *   return (
+   *     target.type() === 'page' &&
+   *     !target.subtype() &&
+   *     target.url() === 'https://www.example.com/'
+   *   );
+   * });
    * ```
+   *
+   * @remarks
+   *
+   * With CDP, a tab has a `"tab"` target and a `"page"` target with the same
+   * URL, and a prerendered page has a `"page"` target with the `"prerender"`
+   * {@link Target.subtype | subtype}. Check the type and the subtype in the
+   * predicate, as the example shows.
    */
   waitForTarget(
     predicate: (x: Target) => boolean | Promise<boolean>,
@@ -584,16 +600,23 @@ export declare abstract class Browser extends EventEmitter<BrowserEvents> {
     }>
   ): Promise<void>;
   /**
-   * Installs an extension and returns the ID.
+   * Installs an extension and returns the corresponding {@link Extension}.
+   *
+   * @remarks
+   * In WebDriver BiDi only {@link Extension.id} and {@link Extension.path}
+   * are populated.
    */
   abstract installExtension(
     path: string,
     options?: ExtensionInstallOptions,
-  ): Promise<string>;
+  ): Promise<Extension>;
   /**
    * Uninstalls an extension.
+   *
+   * @param extensionOrId - The {@link Extension} or the ID of the extension to
+   * uninstall.
    */
-  abstract uninstallExtension(id: string): Promise<void>;
+  abstract uninstallExtension(extensionOrId: Extension | string): Promise<void>;
   /**
    * Installs a Progressive Web App (PWA) and returns its manifest id.
    *
@@ -732,6 +755,11 @@ export declare abstract class BrowserContext extends EventEmitter<BrowserContext
   /**
    * Gets all active {@link Target | targets} inside this
    * {@link BrowserContext | browser context}.
+   *
+   * @remarks
+   *
+   * With CDP, this includes `"tab"` targets and targets with a
+   * {@link Target.subtype | subtype}, such as prerendered pages.
    */
   abstract targets(): Target[];
   /**
@@ -744,10 +772,21 @@ export declare abstract class BrowserContext extends EventEmitter<BrowserContext
    *
    * ```ts
    * await page.evaluate(() => window.open('https://www.example.com/'));
-   * const newWindowTarget = await browserContext.waitForTarget(
-   *   target => target.url() === 'https://www.example.com/',
-   * );
+   * const newWindowTarget = await browserContext.waitForTarget(target => {
+   *   return (
+   *     target.type() === 'page' &&
+   *     !target.subtype() &&
+   *     target.url() === 'https://www.example.com/'
+   *   );
+   * });
    * ```
+   *
+   * @remarks
+   *
+   * With CDP, a tab has a `"tab"` target and a `"page"` target with the same
+   * URL, and a prerendered page has a `"page"` target with the `"prerender"`
+   * {@link Target.subtype | subtype}. Check the type and the subtype in the
+   * predicate, as the example shows.
    */
   waitForTarget(
     predicate: (x: Target) => boolean | Promise<boolean>,
@@ -875,8 +914,8 @@ export declare abstract class BrowserContext extends EventEmitter<BrowserContext
  */
 export declare const enum BrowserContextEvent {
   /**
-   * Emitted when the url of a target inside the browser context changes.
-   * Contains a {@link Target} instance.
+   * Emitted when the URL or the {@link Target.subtype | subtype} of a target
+   * inside the browser context changes. Contains a {@link Target} instance.
    */
   TargetChanged = 'targetchanged',
   /**
@@ -886,6 +925,11 @@ export declare const enum BrowserContextEvent {
    * or by {@link BrowserContext.newPage | browserContext.newPage}
    *
    * Contains a {@link Target} instance.
+   *
+   * @remarks
+   *
+   * With CDP, this event is also emitted for `"tab"` targets and for targets
+   * with a {@link Target.subtype | subtype}, such as prerendered pages.
    */
   TargetCreated = 'targetcreated',
   /**
@@ -1060,11 +1104,14 @@ export declare const enum BrowserEvent {
    */
   Disconnected = 'disconnected',
   /**
-   * Emitted when the URL of a target changes. Contains a {@link Target}
-   * instance.
+   * Emitted when the URL or the {@link Target.subtype | subtype} of a target
+   * changes. Contains a {@link Target} instance.
    *
    * @remarks Note that this includes target changes in all browser
    * contexts.
+   *
+   * With CDP, a prerendered page target emits this event when Chrome
+   * activates it, because Chrome removes its `"prerender"` subtype.
    */
   TargetChanged = 'targetchanged',
   /**
@@ -1076,6 +1123,10 @@ export declare const enum BrowserEvent {
    *
    * @remarks Note that this includes target creations in all browser
    * contexts.
+   *
+   * With CDP, this event is also emitted for `"tab"` targets and for targets
+   * with a {@link Target.subtype | subtype}, such as prerendered pages. A new
+   * tab emits this event for its `"tab"` target and for its `"page"` target.
    */
   TargetCreated = 'targetcreated',
   /**
@@ -1445,6 +1496,14 @@ export declare interface ClickOptions extends MouseClickOptions {
    * @experimental
    */
   debugHighlight?: boolean;
+  /**
+   * Whether to check that the click point is not covered by another element.
+   * Set to `false` to skip the check and click even if the click point is
+   * covered.
+   *
+   * @defaultValue `true`
+   */
+  checkCoverage?: boolean;
 }
 
 /**
@@ -2892,6 +2951,11 @@ export declare abstract class ElementHandle<
    * This method scrolls element into view if needed, and then
    * uses {@link Page.mouse} to click in the center of the element.
    * If the element is detached from DOM, the method throws an error.
+   * If another element covers the click point, the element is scrolled to the
+   * center of the viewport, and the method throws an error if the click point
+   * is still covered. The covered check does not run for elements in child
+   * frames and can be turned off with
+   * {@link ClickOptions.checkCoverage | `options.checkCoverage`}.
    */
   click(
     this: ElementHandle<Element>,
@@ -4396,7 +4460,9 @@ export declare abstract class HTTPRequest {
    *
    * @remarks
    *
-   * Headers are copied to the new Request instance. The request URL and
+   * Headers are copied to the new Request instance, except HTTP/2
+   * pseudo-headers such as `:authority`, which the Fetch API does not
+   * accept. The request URL and
    * method are preserved. The body is built from
    * {@link HTTPRequest.content} when the request has post data,
    * otherwise the Request is created without a body. For `GET` and
@@ -5070,8 +5136,8 @@ export declare abstract class Keyboard {
    * To press a special key, like `Control` or `ArrowDown`,
    * use {@link Keyboard.press}.
    *
-   * Modifier keys DO NOT effect `keyboard.type`.
-   * Holding down `Shift` will not type the text in upper case.
+   * Modifier keys DO influence `keyboard.type`, the same as {@link Keyboard.press}.
+   * Holding down `Shift` will type the text in upper case.
    *
    * @example
    *
@@ -9550,11 +9616,17 @@ export declare abstract class Realm {
    * This is typically populated when the realm was created by an extension
    * content script injected into a page.
    *
-   * @returns A promise that resolves to the {@link Extension}
-   * or `null` if not created by an extension.
+   * @remarks
+   * Extensions installed via {@link Browser.installExtension} or listed via
+   * {@link Browser.extensions} are always known. For extensions installed
+   * outside Puppeteer, call {@link Browser.extensions} first to make sure
+   * they are known.
+   *
+   * @returns The {@link Extension} or `null` if not created by an extension
+   * or if the extension is not yet known to Puppeteer.
    * @experimental
    */
-  abstract extension(): Promise<Extension | null>;
+  abstract extension(): Extension | null;
   /**
    * Evaluates a function in the realm's context and returns a
    * {@link JSHandle} to the result.
@@ -10346,6 +10418,25 @@ export declare interface TabInfo {
  * {@link https://chromedevtools.github.io/devtools-protocol/tot/Target/ | CDP target}.
  * In CDP a target is something that can be debugged, such as a frame, a page or a
  * worker.
+ *
+ * @remarks
+ *
+ * With CDP, Puppeteer reports all targets that it attaches to. This includes
+ * `"tab"` targets and targets with a {@link Target.subtype | subtype}, such as
+ * prerendered pages. Each tab has a `"tab"` target and a `"page"` target with
+ * the same URL. To find the target that shows the content of a tab, check the
+ * type and the subtype:
+ *
+ * ```ts
+ * const target = await browser.waitForTarget(target => {
+ *   return (
+ *     target.type() === 'page' &&
+ *     !target.subtype() &&
+ *     target.url() === 'https://www.example.com/'
+ *   );
+ * });
+ * ```
+ *
  * @public
  */
 export declare abstract class Target {
@@ -10355,14 +10446,30 @@ export declare abstract class Target {
    */
   worker(): Promise<WebWorker | null>;
   /**
-   * If the target is not of type `"page"`, `"webview"` or `"background_page"`,
-   * returns `null`.
+   * Returns the {@link Page} of the target, or `null` if the target has no
+   * page.
+   *
+   * @remarks
+   *
+   * - A `"tab"` target and its primary `"page"` target return the same
+   *   {@link Page}.
+   * - A target with the `"prerender"` {@link Target.subtype | subtype} returns
+   *   `null`. After Chrome activates the prerendered page, the target returns
+   *   the {@link Page} of the tab.
+   * - Targets that are not of type `"page"`, `"tab"`, `"webview"` or
+   *   `"background_page"` return `null`.
    */
   page(): Promise<Page | null>;
   /**
    * Forcefully creates a page for a target of any type. It is useful if you
    * want to handle a CDP target of type `other` as a page. If you deal with a
    * regular page target, use {@link Target.page}.
+   *
+   * @remarks
+   *
+   * For a `"tab"` target, forces a page for the child target that shows the
+   * content of the tab, and throws if the tab has no such child yet. Throws
+   * for a target with the `"prerender"` {@link Target.subtype | subtype}.
    */
   abstract asPage(): Promise<Page>;
   abstract url(): string;
@@ -10410,6 +10517,51 @@ export declare abstract class Target {
    * @experimental
    */
   abstract close(): Promise<void>;
+  /**
+   * Returns the subtype of the target, as CDP reports it. For example,
+   * a prerendered page has the subtype `"prerender"`. Returns `undefined` if
+   * the target has no subtype.
+   *
+   * @remarks
+   *
+   * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+   * returns `undefined`.
+   */
+  subtype(): string | undefined;
+  /**
+   * Returns `true` if the target is a `"tab"` target and the tab has no
+   * loaded document, for example after a discard, after session restore
+   * without a load, or after a renderer crash.
+   *
+   * @remarks
+   *
+   * An unloaded tab without a page target (for example, a discarded tab or a
+   * tab that session restore did not load yet) returns `null` from
+   * {@link Target.page}, throws from {@link Target.asPage}, and is not
+   * included in {@link Browser.pages}. A crashed tab keeps its page target,
+   * so {@link Target.page} still returns its {@link Page}.
+   *
+   * A {@link Page} that is open when its tab is discarded closes. When the
+   * tab loads again, it gets a new page target and a new {@link Page}.
+   *
+   * Puppeteer emits `targetchanged` for the tab target when its unloaded
+   * state changes.
+   *
+   * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+   * returns `false`.
+   */
+  isUnloaded(): boolean;
+  /**
+   * Returns the target that Puppeteer attached this target through. For
+   * example, the parent of a `"page"` target is the `"tab"` target of its tab.
+   * Returns `undefined` for top-level targets, such as `"tab"` targets.
+   *
+   * @remarks
+   *
+   * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+   * returns `undefined`.
+   */
+  parent(): Target | undefined;
 }
 
 /**
@@ -10428,6 +10580,11 @@ export declare enum TargetType {
   BROWSER = 'browser',
   WEBVIEW = 'webview',
   OTHER = 'other',
+  /**
+   * A browser tab. With CDP, a tab target is the parent of the page target
+   * that shows the tab content.
+   */
+  TAB = 'tab',
 }
 
 /**

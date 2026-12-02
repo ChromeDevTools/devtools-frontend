@@ -39,6 +39,7 @@
     "package/lib/puppeteer/bidi/Dialog.js",
     "package/lib/puppeteer/bidi/ElementHandle.js",
     "package/lib/puppeteer/bidi/ExposedFunction.js",
+    "package/lib/puppeteer/bidi/Extension.js",
     "package/lib/puppeteer/bidi/Frame.js",
     "package/lib/puppeteer/bidi/HTTPRequest.js",
     "package/lib/puppeteer/bidi/HTTPResponse.js",

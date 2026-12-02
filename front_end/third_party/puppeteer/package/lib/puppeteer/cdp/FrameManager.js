@@ -671,6 +671,13 @@ export class FrameManager extends EventEmitter {
         // we take everything until the first /
         return slashIndex === -1 ? pathPart : pathPart.substring(0, slashIndex);
     }
+    /**
+     * Populates the browser's extension cache so that `Realm.extension()` can
+     * resolve synchronously for extensions not installed via Puppeteer.
+     */
+    #ensureExtensionCached(extId) {
+        this.#page.browser()._prefetchExtension(extId);
+    }
     #onExecutionContextCreated(contextPayload, session) {
         const auxData = contextPayload.auxData;
         const origin = contextPayload.origin;
@@ -706,6 +713,7 @@ export class FrameManager extends EventEmitter {
                     frame.registerWorldListeners(world);
                     world.origin = origin;
                     world.setWorldId(extId);
+                    this.#ensureExtensionCached(extId);
                 }
             }
         }

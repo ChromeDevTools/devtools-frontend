@@ -17,7 +17,7 @@ import { disposeSymbol } from '../util/disposable.js';
 import type { ExecutionContext } from './ExecutionContext.js';
 import type { CdpFrame } from './Frame.js';
 import type { PUPPETEER_WORLD } from './IsolatedWorlds.js';
-import { MAIN_WORLD } from './IsolatedWorlds.js';
+import type { MAIN_WORLD } from './IsolatedWorlds.js';
 import { CdpWebWorker } from './WebWorker.js';
 /**
  * @internal
@@ -69,6 +69,6 @@ export declare class IsolatedWorld extends Realm {
     get origin(): string | undefined;
     set origin(origin: string);
     setWorldId(worldId: string | symbol): void;
-    extension(): Promise<Extension | null>;
+    extension(): Extension | null;
 }
 //# sourceMappingURL=IsolatedWorld.d.ts.map

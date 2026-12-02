@@ -40,7 +40,7 @@ export declare abstract class BidiRealm extends Realm {
     destroyHandles(handles: Array<BidiJSHandle<unknown>>): Promise<void>;
     adoptHandle<T extends JSHandle<Node>>(handle: T): Promise<T>;
     transferHandle<T extends JSHandle<Node>>(handle: T): Promise<T>;
-    extension(): Promise<Extension | null>;
+    extension(): Extension | null;
     get origin(): string;
 }
 /**

@@ -21,7 +21,8 @@ export declare enum TargetType {
     WEBVIEW = "webview",
     OTHER = "other",
     /**
-     * @internal
+     * A browser tab. With CDP, a tab target is the parent of the page target
+     * that shows the tab content.
      */
     TAB = "tab"
 }
@@ -30,6 +31,25 @@ export declare enum TargetType {
  * {@link https://chromedevtools.github.io/devtools-protocol/tot/Target/ | CDP target}.
  * In CDP a target is something that can be debugged, such as a frame, a page or a
  * worker.
+ *
+ * @remarks
+ *
+ * With CDP, Puppeteer reports all targets that it attaches to. This includes
+ * `"tab"` targets and targets with a {@link Target.subtype | subtype}, such as
+ * prerendered pages. Each tab has a `"tab"` target and a `"page"` target with
+ * the same URL. To find the target that shows the content of a tab, check the
+ * type and the subtype:
+ *
+ * ```ts
+ * const target = await browser.waitForTarget(target => {
+ *   return (
+ *     target.type() === 'page' &&
+ *     !target.subtype() &&
+ *     target.url() === 'https://www.example.com/'
+ *   );
+ * });
+ * ```
+ *
  * @public
  */
 export declare abstract class Target {
@@ -43,14 +63,30 @@ export declare abstract class Target {
      */
     worker(): Promise<WebWorker | null>;
     /**
-     * If the target is not of type `"page"`, `"webview"` or `"background_page"`,
-     * returns `null`.
+     * Returns the {@link Page} of the target, or `null` if the target has no
+     * page.
+     *
+     * @remarks
+     *
+     * - A `"tab"` target and its primary `"page"` target return the same
+     *   {@link Page}.
+     * - A target with the `"prerender"` {@link Target.subtype | subtype} returns
+     *   `null`. After Chrome activates the prerendered page, the target returns
+     *   the {@link Page} of the tab.
+     * - Targets that are not of type `"page"`, `"tab"`, `"webview"` or
+     *   `"background_page"` return `null`.
      */
     page(): Promise<Page | null>;
     /**
      * Forcefully creates a page for a target of any type. It is useful if you
      * want to handle a CDP target of type `other` as a page. If you deal with a
      * regular page target, use {@link Target.page}.
+     *
+     * @remarks
+     *
+     * For a `"tab"` target, forces a page for the child target that shows the
+     * content of the tab, and throws if the tab has no such child yet. Throws
+     * for a target with the `"prerender"` {@link Target.subtype | subtype}.
      */
     abstract asPage(): Promise<Page>;
     abstract url(): string;
@@ -98,5 +134,50 @@ export declare abstract class Target {
      * @experimental
      */
     abstract close(): Promise<void>;
+    /**
+     * Returns the subtype of the target, as CDP reports it. For example,
+     * a prerendered page has the subtype `"prerender"`. Returns `undefined` if
+     * the target has no subtype.
+     *
+     * @remarks
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * returns `undefined`.
+     */
+    subtype(): string | undefined;
+    /**
+     * Returns `true` if the target is a `"tab"` target and the tab has no
+     * loaded document, for example after a discard, after session restore
+     * without a load, or after a renderer crash.
+     *
+     * @remarks
+     *
+     * An unloaded tab without a page target (for example, a discarded tab or a
+     * tab that session restore did not load yet) returns `null` from
+     * {@link Target.page}, throws from {@link Target.asPage}, and is not
+     * included in {@link Browser.pages}. A crashed tab keeps its page target,
+     * so {@link Target.page} still returns its {@link Page}.
+     *
+     * A {@link Page} that is open when its tab is discarded closes. When the
+     * tab loads again, it gets a new page target and a new {@link Page}.
+     *
+     * Puppeteer emits `targetchanged` for the tab target when its unloaded
+     * state changes.
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * returns `false`.
+     */
+    isUnloaded(): boolean;
+    /**
+     * Returns the target that Puppeteer attached this target through. For
+     * example, the parent of a `"page"` target is the `"tab"` target of its tab.
+     * Returns `undefined` for top-level targets, such as `"tab"` targets.
+     *
+     * @remarks
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * returns `undefined`.
+     */
+    parent(): Target | undefined;
 }
 //# sourceMappingURL=Target.d.ts.map

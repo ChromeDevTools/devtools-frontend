@@ -2338,6 +2338,7 @@ grd_files_unbundled_sources = [
   "front_end/third_party/puppeteer/package/lib/puppeteer/bidi/Dialog.js",
   "front_end/third_party/puppeteer/package/lib/puppeteer/bidi/ElementHandle.js",
   "front_end/third_party/puppeteer/package/lib/puppeteer/bidi/ExposedFunction.js",
+  "front_end/third_party/puppeteer/package/lib/puppeteer/bidi/Extension.js",
   "front_end/third_party/puppeteer/package/lib/puppeteer/bidi/Frame.js",
   "front_end/third_party/puppeteer/package/lib/puppeteer/bidi/HTTPRequest.js",
   "front_end/third_party/puppeteer/package/lib/puppeteer/bidi/HTTPResponse.js",

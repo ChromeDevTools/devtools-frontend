@@ -207,12 +207,17 @@ let BidiFrame = (() => {
                 this.page().trustedEmitter.emit("framenavigated" /* PageEvent.FrameNavigated */, this);
                 this.page().trustedEmitter.emit("framenavigatedsamedocument" /* PageEvent.FrameNavigatedSameDocument */, this);
             });
+            // Like CDP, the page-level load events are only emitted for the main frame.
             this.browsingContext.on('load', () => {
-                this.page().trustedEmitter.emit("load" /* PageEvent.Load */, undefined);
+                if (!this.parentFrame()) {
+                    this.page().trustedEmitter.emit("load" /* PageEvent.Load */, undefined);
+                }
             });
             this.browsingContext.on('DOMContentLoaded', () => {
                 this._hasStartedLoading = true;
-                this.page().trustedEmitter.emit("domcontentloaded" /* PageEvent.DOMContentLoaded */, undefined);
+                if (!this.parentFrame()) {
+                    this.page().trustedEmitter.emit("domcontentloaded" /* PageEvent.DOMContentLoaded */, undefined);
+                }
                 this.page().trustedEmitter.emit("framenavigated" /* PageEvent.FrameNavigated */, this);
                 this.page().trustedEmitter.emit("framenavigatednewdocument" /* PageEvent.FrameNavigatedNewDocument */, this);
             });

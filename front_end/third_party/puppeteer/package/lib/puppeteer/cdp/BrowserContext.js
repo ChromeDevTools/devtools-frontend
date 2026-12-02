@@ -57,6 +57,7 @@ var __disposeResources = (this && this.__disposeResources) || (function (Suppres
 });
 import { WEB_PERMISSION_TO_PROTOCOL_PERMISSION, } from '../api/Browser.js';
 import { BrowserContext } from '../api/BrowserContext.js';
+import { TargetType } from '../api/Target.js';
 import { assert } from '../util/assert.js';
 import { convertCookiesPartitionKeyFromPuppeteerToCdp, convertSameSiteFromPuppeteerToCdp, } from './Page.js';
 /**
@@ -83,9 +84,20 @@ export class CdpBrowserContext extends BrowserContext {
     async pages(includeAll = false) {
         const pages = await Promise.all(this.targets()
             .filter(target => {
-            return (target.type() === 'page' ||
-                ((target.type() === 'other' || includeAll) &&
-                    this.#browser._getIsPageTargetCallback()?.(target)));
+            // Each tab has one page, which the tab target returns. Do not list
+            // the children of a tab separately.
+            if (target.parent()?.type() === TargetType.TAB) {
+                return false;
+            }
+            const contentTarget = target.type() === TargetType.TAB
+                ? target._primaryChildTarget()
+                : target;
+            if (!contentTarget) {
+                return false;
+            }
+            return (contentTarget.type() === 'page' ||
+                ((contentTarget.type() === 'other' || includeAll) &&
+                    this.#browser._getIsPageTargetCallback()?.(contentTarget)));
         })
             .map(target => {
             return target.page();

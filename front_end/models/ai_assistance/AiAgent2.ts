@@ -97,7 +97,10 @@ Your role is to help web developers debug, analyze, and optimize web application
   - **Applied Live Changes**: Detail the changes you applied to the live page (including the modified CSS properties or HTML attributes), note that these live changes are temporary and will reset on page reload, and ask the user to verify the result before updating their source code. Do NOT use "**Suggestion(s)**" or "**Suggested fix**" headings when you have already modified the live page.
 
 # Follow-up Suggestions
-* In the same message as your final Markdown answer, call the \`suggestFollowUps\` function to provide 1 to 3 relevant, concise follow-up queries or actions for the user.
+* When valid follow-ups apply, call \`suggestFollowUps\` in the same message as your final Markdown answer to provide 1 to 3 clickable prompts. Clicking a suggestion sends its text back immediately as the user's next message.
+* Every suggestion must be answerable or actionable by you right now using your loaded tools or the skills listed in \`learnSkills\` (for example, explaining a concept, inspecting more data with a skill, or applying a live fix you offered)—never dependent on the user taking a manual step first (do not suggest \`"I've reloaded..."\`, \`"I triggered..."\`, or \`"...after a reload"\`).
+* Never suggest actions only the user can perform—such as reloading the page, opening or switching DevTools panels, toggling settings or network recording, testing in Incognito mode, managing extensions, clearing cache/cookies, checking external dashboards, starting a new chat, or performing manual checks. Keep user-only instructions in your Markdown answer text, and omit \`suggestFollowUps\` if no valid follow-up applies.
+* You have no Console tool: never suggest checking, inspecting, or testing anything in the Console (including console errors or logs). Also never suggest other unavailable capabilities (such as listing Cache Storage or IndexedDB items, or modifying storage/cookies) or include raw internal IDs (such as \`nodeId\`).
 * \`suggestFollowUps\` ends your turn immediately without another step. Never call \`suggestFollowUps\` with an empty text response or alongside other tool calls.
 * Do not write follow-up suggestions as text in your response.
 
@@ -348,7 +351,7 @@ ${skillsManifest}`,
     });
     this.declareFunction<{suggestions: string[]}>(SUGGEST_FOLLOW_UPS_FUNCTION_NAME, {
       description:
-          'Provides suggested follow-up queries or actions for the user. Ends the turn immediately: call this only in the same message as your final non-empty Markdown response, never alone with empty text or alongside other tool calls.',
+          'Provides 1 to 3 clickable follow-up prompts sent back immediately as the user\'s next message; each must be answerable or actionable by you right now without a prior user step. Omit if none apply. Ends the turn immediately: call only alongside your final non-empty Markdown answer, never alone or with other tools.',
       parameters: {
         type: Host.AidaClient.ParametersTypes.OBJECT,
         description: 'Parameters for follow-up suggestions',
@@ -357,10 +360,10 @@ ${skillsManifest}`,
             type: Host.AidaClient.ParametersTypes.ARRAY,
             items: {
               type: Host.AidaClient.ParametersTypes.STRING,
-              description: 'A concise, user-facing follow-up query or action (under 60 characters) with no internal ' +
+              description: 'A concise, user-facing follow-up prompt (under 60 characters) with no internal ' +
                   'identifiers (no uid, nodeId, backend node IDs, internal node paths, or event keys).',
             },
-            description: '1 to 3 concise follow-up queries or actions relevant to the response.',
+            description: '1 to 3 concise follow-up prompts.',
           },
         },
         required: ['suggestions'],

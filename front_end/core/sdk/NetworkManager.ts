@@ -128,6 +128,7 @@ const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined
 const requestToManagerMap = new WeakMap<NetworkRequest, NetworkManager>();
 const requestToExecutionContextMap =
     new WeakMap<NetworkRequest, {uniqueId: string, origin: Platform.DevToolsPath.UrlString}>();
+const requestToExtraHTTPHeaderNamesMap = new WeakMap<NetworkRequest, Set<string>>();
 
 /** Resource types eligible for resend with full fidelity. */
 const FULL_FIDELITY_RESEND_TYPES = new Set([
@@ -302,11 +303,14 @@ export class NetworkManager extends SDKModel<EventTypes> {
     // before the network stack. requestHeaders() is later replaced by the
     // headers the network stack sent, which can include browser-held
     // credentials. Blink applies Network.setExtraHTTPHeaders before
-    // requestWillBeSent, so also skip the extra headers DevTools set; Blink
-    // adds them to the replayed request itself. Extra headers set by other CDP
-    // clients cannot be told apart and are still replayed.
-    const extraHeaderNames = new Set(
-        Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders()).map(name => name.toLowerCase()));
+    // requestWillBeSent, so skip the union of the extra headers DevTools had
+    // set when the request started and those active now; Blink adds the
+    // current ones to the replayed request itself. Extra headers set by other
+    // CDP clients cannot be told apart and are still replayed.
+    const extraHeaderNames = new Set(requestToExtraHTTPHeaderNamesMap.get(request));
+    for (const name of Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders())) {
+      extraHeaderNames.add(name.toLowerCase());
+    }
     for (const {name, value} of request.provisionalRequestHeaders()) {
       // Skip HTTP/2+ pseudo-headers (e.g. :authority, :method, :path, :scheme).
       if (name.startsWith(':')) {
@@ -841,6 +845,12 @@ export class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher {
     networkRequest.requestMethod = request.method;
     const headers = this.headersMapToHeadersArray(request.headers);
     networkRequest.setProvisionalRequestHeaders(headers);
+    const extraHeaderNames = Object.keys(this.#multitargetNetworkManager.extraHTTPHeaders());
+    if (extraHeaderNames.length > 0) {
+      requestToExtraHTTPHeaderNamesMap.set(networkRequest, new Set(extraHeaderNames.map(name => name.toLowerCase())));
+    } else {
+      requestToExtraHTTPHeaderNamesMap.delete(networkRequest);
+    }
     networkRequest.setRequestHeaders(headers);
     // If the request body is compressed, discard the inline postData which is
     // garbled (binary-as-text). The getRequestPostData command will provide

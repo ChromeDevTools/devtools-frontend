@@ -1473,10 +1473,16 @@ describe('NetworkManager', () => {
      * context for FRAME_ID, then dispatches `Network.requestWillBeSent` for a
      * GET fetch of https://example.test/data.json issued by that frame.
      */
-    async function createFetchRequest(connection: MockCDPConnection,
-                                      headers: Protocol.Network.Headers): Promise<SDK.NetworkRequest.NetworkRequest> {
+    async function createFetchRequest(
+        connection: MockCDPConnection,
+        headers: Protocol.Network.Headers,
+        extraHeaders?: Protocol.Network.Headers,
+        ): Promise<SDK.NetworkRequest.NetworkRequest> {
       const universe = new TestUniverse();
       const networkManager = new SDK.NetworkManager.NetworkManager(universe.createTarget({connection}));
+      if (extraHeaders) {
+        networkManager.target().targetManager().getNetworkManager().setExtraHTTPHeaders(extraHeaders);
+      }
       const runtimeModel = networkManager.target().model(SDK.RuntimeModel.RuntimeModel);
       assert.exists(runtimeModel);
       runtimeModel.executionContextCreated({
@@ -1665,6 +1671,27 @@ describe('NetworkManager', () => {
       const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
       assert.exists(networkManager);
       networkManager.target().targetManager().getNetworkManager().setExtraHTTPHeaders({'x-extension-token': 'secret'});
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["accept","application/json"]],' +
+              '"credentials":"include"})');
+    });
+
+    it('does not replay extra HTTP headers that were set at request time and later cleared', async () => {
+      const connection = new MockCDPConnection();
+      connection.setSuccessHandler('Network.setExtraHTTPHeaders', () => ({}));
+      const request = await createFetchRequest(
+          connection,
+          {accept: 'application/json', 'X-Extension-Token': 'secret'},
+          {'x-extension-token': 'secret'},
+      );
+      const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
+      assert.exists(networkManager);
+      networkManager.target().targetManager().getNetworkManager().setExtraHTTPHeaders({});
 
       const evaluateParams = await resendAndCaptureEvaluate(connection, request);
 

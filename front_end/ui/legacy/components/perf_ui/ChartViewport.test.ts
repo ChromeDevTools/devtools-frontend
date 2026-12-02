@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../../../core/common/common.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../../../../testing/TraceHelpers.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 import * as RenderCoordinator from '../../../components/render_coordinator/render_coordinator.js';
+import * as SettingsUI from '../../../settings/settings.js';
 
 import * as PerfUI from './perf_ui.js';
 
@@ -248,6 +250,60 @@ describeWithEnvironment('ChartViewport presenter', () => {
     sinon.assert.calledOnce(view);
     assert.isFalse(view.input.cursorVisible);
   });
+
+  it('pans the chart with the keyboard', () => {
+    const {delegate, view, viewport} = createViewport();
+    const windowChanged = sinon.spy(delegate, 'windowChanged');
+    stubSize(viewport, 1000, 400);
+    viewport.setBoundaries(0, 1000);
+    viewport.setWindowTimes(0, 500, false);
+    assert.isTrue(view.input.onKeyDown({code: 'KeyD', shiftKey: false, hasModifier: false}));
+    sinon.assert.calledOnceWithExactly(windowChanged, 80, 580, true);
+  });
+
+  it('ignores keys that it does not handle', () => {
+    const {delegate, view, viewport} = createViewport();
+    const windowChanged = sinon.spy(delegate, 'windowChanged');
+    stubSize(viewport, 1000, 400);
+    viewport.setBoundaries(0, 1000);
+    viewport.setWindowTimes(0, 500, false);
+    assert.isFalse(view.input.onKeyDown({code: 'KeyX', shiftKey: false, hasModifier: false}));
+    assert.isFalse(view.input.onKeyDown({code: 'KeyD', shiftKey: false, hasModifier: true}));
+    sinon.assert.notCalled(windowChanged);
+  });
+
+  it('scrolls with Shift and the arrow keys', () => {
+    const output = createScrollOutput();
+    const {view} = createViewport(undefined, output);
+    assert.isTrue(view.input.onKeyDown({code: 'ArrowDown', shiftKey: true, hasModifier: true}));
+    sinon.assert.calledWith(output.setScrollTop, 50);
+  });
+
+  function setNavigation(navigation: 'classic'|'modern'): void {
+    Common.Settings.Settings.instance()
+        .resolve(SettingsUI.TimelineSettings.flamechartSelectedNavigationSettingDescriptor)
+        .set(navigation);
+  }
+
+  it('scrolls with Shift and the mouse wheel in the classic navigation', () => {
+    setNavigation('classic');
+    const output = createScrollOutput();
+    const {view, viewport} = createViewport(undefined, output);
+    stubSize(viewport, 600, 400);
+    view.input.onWheel({deltaX: 0, deltaY: 53, shiftKey: true, ctrlOrCmd: false});
+    sinon.assert.calledWith(output.setScrollTop, 50);
+  });
+
+  it('pans the chart with Shift and the mouse wheel in the modern navigation', () => {
+    setNavigation('modern');
+    const {delegate, view, viewport} = createViewport();
+    const windowChanged = sinon.spy(delegate, 'windowChanged');
+    stubSize(viewport, 1000, 400);
+    viewport.setBoundaries(0, 1000);
+    viewport.setWindowTimes(0, 500, false);
+    view.input.onWheel({deltaX: 0, deltaY: 53, shiftKey: true, ctrlOrCmd: false});
+    sinon.assert.calledOnceWithExactly(windowChanged, 25, 525, true);
+  });
 });
 
 describeWithEnvironment('ChartViewport view', () => {
@@ -262,6 +318,9 @@ describeWithEnvironment('ChartViewport view', () => {
       cursorPosition: null,
       onMouseMove: sinon.stub(),
       onMouseOut: sinon.stub(),
+      onWheel: sinon.stub(),
+      onKeyDown: sinon.stub().returns(false),
+      onKeyUp: sinon.stub(),
       onScroll: sinon.stub(),
       ...overrides,
     };
@@ -334,6 +393,42 @@ describeWithEnvironment('ChartViewport view', () => {
     viewportElement.dispatchEvent(new MouseEvent('mouseout'));
     sinon.assert.calledOnceWithMatch(input.onMouseMove as sinon.SinonStub, {shiftKey: true, metaKey: true});
     sinon.assert.calledOnce(input.onMouseOut as sinon.SinonStub);
+  });
+
+  it('passes the wheel deltas to the presenter and consumes the event', () => {
+    const input = createInput();
+    const {viewportElement} = renderView(input);
+    const event = new WheelEvent('wheel', {deltaX: 1, deltaY: 2, shiftKey: true, cancelable: true});
+
+    viewportElement.dispatchEvent(event);
+    sinon.assert.calledOnceWithExactly(input.onWheel as sinon.SinonStub,
+                                       {deltaX: 1, deltaY: 2, shiftKey: true, ctrlOrCmd: false});
+    assert.isTrue(event.defaultPrevented);
+  });
+
+  it('consumes only the keys that the presenter handles', () => {
+    const onKeyDown = sinon.stub();
+    onKeyDown.withArgs(sinon.match({code: 'KeyD'})).returns(true);
+    onKeyDown.returns(false);
+    const input = createInput({onKeyDown});
+    const {viewportElement} = renderView(input);
+    const handled = new KeyboardEvent('keydown', {code: 'KeyD', cancelable: true});
+    const ignored = new KeyboardEvent('keydown', {code: 'KeyX', ctrlKey: true, cancelable: true});
+
+    viewportElement.dispatchEvent(handled);
+    viewportElement.dispatchEvent(ignored);
+    sinon.assert.calledWithExactly(onKeyDown, {code: 'KeyD', shiftKey: false, hasModifier: false});
+    sinon.assert.calledWithExactly(onKeyDown, {code: 'KeyX', shiftKey: false, hasModifier: true});
+    assert.isTrue(handled.defaultPrevented);
+    assert.isFalse(ignored.defaultPrevented);
+  });
+
+  it('passes the Shift state on keyup to the presenter', () => {
+    const input = createInput();
+    const {viewportElement} = renderView(input);
+
+    viewportElement.dispatchEvent(new KeyboardEvent('keyup', {shiftKey: true}));
+    sinon.assert.calledOnceWithExactly(input.onKeyUp as sinon.SinonStub, true);
   });
 });
 

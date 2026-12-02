@@ -38,6 +38,31 @@ export interface MouseMoveInput {
   metaKey: boolean;
 }
 
+/**
+ * The parts of a `wheel` event over the viewport that the presenter needs.
+ */
+export interface WheelInput {
+  deltaX: number;
+  deltaY: number;
+  shiftKey: boolean;
+  /**
+   * True if the platform's Ctrl equivalent (Cmd on Mac) is pressed.
+   */
+  ctrlOrCmd: boolean;
+}
+
+/**
+ * The parts of a `keydown` event in the viewport that the presenter needs.
+ */
+export interface KeyInput {
+  code: string;
+  shiftKey: boolean;
+  /**
+   * True if any of Ctrl, Shift, Alt or Meta is pressed.
+   */
+  hasModifier: boolean;
+}
+
 export interface ViewInput {
   alwaysShowVerticalScroll: boolean;
   verticalScrollVisible: boolean;
@@ -46,6 +71,13 @@ export interface ViewInput {
   cursorPosition: number|null;
   onMouseMove: (move: MouseMoveInput) => void;
   onMouseOut: () => void;
+  onWheel: (wheel: WheelInput) => void;
+  /**
+   * Returns `true` if the key was handled, in which case the view consumes the
+   * event.
+   */
+  onKeyDown: (key: KeyInput) => boolean;
+  onKeyUp: (shiftKey: boolean) => void;
   onScroll: (scrollTop: number) => void;
 }
 
@@ -63,6 +95,29 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   const onMouseMove = (event: MouseEvent): void => {
     input.onMouseMove({offsetX: event.offsetX, shiftKey: event.shiftKey, metaKey: event.metaKey});
   };
+  const onWheel = (event: WheelEvent): void => {
+    input.onWheel({
+      deltaX: event.deltaX,
+      deltaY: event.deltaY,
+      shiftKey: event.shiftKey,
+      ctrlOrCmd: UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event),
+    });
+    // Block swipe gesture.
+    event.consume(true);
+  };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const handled = input.onKeyDown({
+      code: event.code,
+      shiftKey: event.shiftKey,
+      hasModifier: UI.KeyboardShortcut.KeyboardShortcut.hasAtLeastOneModifier(event),
+    });
+    if (handled) {
+      event.consume(true);
+    }
+  };
+  const onKeyUp = (event: KeyboardEvent): void => {
+    input.onKeyUp(event.shiftKey);
+  };
   const onScroll = (event: Event): void => {
     if (event.currentTarget instanceof HTMLElement) {
       input.onScroll(event.currentTarget.scrollTop);
@@ -75,6 +130,9 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       class="fill"
       @mousemove=${onMouseMove}
       @mouseout=${input.onMouseOut}
+      @wheel=${onWheel}
+      @keydown=${onKeyDown}
+      @keyup=${onKeyUp}
       ${ref(element => {
         output.viewportElement = element instanceof HTMLElement ? element : undefined;
       })}></div>
@@ -174,9 +232,6 @@ export class ChartViewport extends UI.Widget.VBox {
 
     const viewportElement = this.#output.viewportElement;
     if (viewportElement) {
-      viewportElement.addEventListener('wheel', this.onMouseWheel.bind(this), false);
-      viewportElement.addEventListener('keydown', this.onChartKeyDown.bind(this), false);
-      viewportElement.addEventListener('keyup', this.onChartKeyUp.bind(this), false);
       UI.UIUtils.installDragHandle(viewportElement, this.startDragging.bind(this), this.dragging.bind(this),
                                    this.endDragging.bind(this), '-webkit-grabbing', null);
       UI.UIUtils.installDragHandle(viewportElement, this.startRangeSelection.bind(this),
@@ -210,6 +265,9 @@ export class ChartViewport extends UI.Widget.VBox {
       cursorPosition: this.#cursorPosition,
       onMouseMove: this.#onMouseMove.bind(this),
       onMouseOut: this.#onMouseOut.bind(this),
+      onWheel: this.#onMouseWheel.bind(this),
+      onKeyDown: this.#onChartKeyDown.bind(this),
+      onKeyUp: this.#onChartKeyUp.bind(this),
       onScroll: this.#onScroll.bind(this),
     };
     this.#view(input, this.#output, this.contentElement);
@@ -369,42 +427,36 @@ export class ChartViewport extends UI.Widget.VBox {
    * 3. Mouse Wheel + Ctrl/Cmd -> Zoom
    * 4. Trackpad: Mouse Wheel AND horizontal scroll (deltaX > deltaY): --> Zoom
    */
-  private onMouseWheel(wheelEvent: WheelEvent): void {
+  #onMouseWheel(wheel: WheelInput): void {
     const navigation = Common.Settings.Settings.instance()
                            .resolve(SettingsUI.TimelineSettings.flamechartSelectedNavigationSettingDescriptor)
                            .get();
     // Delta for navigation left, right, up and down.
     // Calculated from horizontal or vertical scroll delta, depending on which one exists.
-    const panDelta = (wheelEvent.deltaY || wheelEvent.deltaX) / 53 * this.offsetHeight / 8;
-    const zoomDelta = Math.pow(1.2, (wheelEvent.deltaY || wheelEvent.deltaX) * 1 / 53) - 1;
+    const panDelta = (wheel.deltaY || wheel.deltaX) / 53 * this.offsetHeight / 8;
+    const zoomDelta = Math.pow(1.2, (wheel.deltaY || wheel.deltaX) * 1 / 53) - 1;
 
     if (navigation === 'classic') {
-      if (wheelEvent.shiftKey) {  // Scroll
+      if (wheel.shiftKey) {  // Scroll
         this.#setScrollTop(this.#getScrollTop() + panDelta);
-      } else if (
-          Math.abs(wheelEvent.deltaX) > Math.abs(wheelEvent.deltaY)) {  // Pan left/right on trackpad horizontal scroll
+      } else if (Math.abs(wheel.deltaX) > Math.abs(wheel.deltaY)) {  // Pan left/right on trackpad horizontal scroll
         // Horizontal scroll on the trackpad feels smoother when only deltaX is taken into account
-        this.handleHorizontalPanGesture(wheelEvent.deltaX, /* animate */ true);
+        this.handleHorizontalPanGesture(wheel.deltaX, /* animate */ true);
       } else {  // Zoom
         this.handleZoomGesture(zoomDelta);
       }
     } else if (navigation === 'modern') {
-      const isCtrlOrCmd = UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(wheelEvent);
-      if (wheelEvent.shiftKey) {  // Pan left/right
+      if (wheel.shiftKey) {  // Pan left/right
         this.handleHorizontalPanGesture(panDelta, /* animate */ true);
-      } else if (
-          Math.abs(wheelEvent.deltaX) > Math.abs(wheelEvent.deltaY)) {  // Pan left/right on trackpad horizontal scroll
+      } else if (Math.abs(wheel.deltaX) > Math.abs(wheel.deltaY)) {  // Pan left/right on trackpad horizontal scroll
         // Horizontal scroll on the trackpad feels smoother when only deltaX is taken into account
-        this.handleHorizontalPanGesture(wheelEvent.deltaX, /* animate */ true);
-      } else if (isCtrlOrCmd) {  // Zoom
+        this.handleHorizontalPanGesture(wheel.deltaX, /* animate */ true);
+      } else if (wheel.ctrlOrCmd) {  // Zoom
         this.handleZoomGesture(zoomDelta);
       } else {  // Scroll
         this.#setScrollTop(this.#getScrollTop() + panDelta);
       }
     }
-
-    // Block swipe gesture.
-    wheelEvent.consume(true);
   }
 
   private startDragging(event: MouseEvent): boolean {
@@ -526,26 +578,29 @@ export class ChartViewport extends UI.Widget.VBox {
     this.requestUpdate();
   }
 
-  private onChartKeyDown(keyboardEvent: KeyboardEvent): void {
+  #onChartKeyDown(key: KeyInput): boolean {
     const position = this.lastMouseOffsetX !== undefined && this.lastMouseOffsetX >= 0 ? this.lastMouseOffsetX :
                                                                                          this.#cursorPosition;
-    this.#showCursor(keyboardEvent.shiftKey, position);
-    this.handleZoomPanScrollKeys(keyboardEvent);
+    this.#showCursor(key.shiftKey, position);
+    return this.handleZoomPanScrollKeys(key);
   }
 
-  private onChartKeyUp(keyboardEvent: KeyboardEvent): void {
-    this.#showCursor(keyboardEvent.shiftKey);
+  #onChartKeyUp(shiftKey: boolean): void {
+    this.#showCursor(shiftKey);
   }
 
-  private handleZoomPanScrollKeys(keyboardEvent: KeyboardEvent): void {
+  /**
+   * @returns `true` if the key was handled.
+   */
+  private handleZoomPanScrollKeys(key: KeyInput): boolean {
     // Do not zoom, pan or scroll if the key combination has any modifiers other than shift key
-    if (UI.KeyboardShortcut.KeyboardShortcut.hasAtLeastOneModifier(keyboardEvent) && !keyboardEvent.shiftKey) {
-      return;
+    if (key.hasModifier && !key.shiftKey) {
+      return false;
     }
-    const zoomFactor = keyboardEvent.shiftKey ? 0.8 : 0.3;
+    const zoomFactor = key.shiftKey ? 0.8 : 0.3;
     const panOffset = 160;
     const scrollOffset = 50;
-    switch (keyboardEvent.code) {
+    switch (key.code) {
       case 'KeyA':
         this.handleHorizontalPanGesture(-panOffset, /* animate */ true);
         break;
@@ -561,29 +616,29 @@ export class ChartViewport extends UI.Widget.VBox {
         this.handleZoomGesture(zoomFactor);
         break;
       case 'ArrowUp':
-        if (keyboardEvent.shiftKey) {
+        if (key.shiftKey) {
           this.#setScrollTop(this.#getScrollTop() - scrollOffset);
         }
         break;
       case 'ArrowDown':
-        if (keyboardEvent.shiftKey) {
+        if (key.shiftKey) {
           this.#setScrollTop(this.#getScrollTop() + scrollOffset);
         }
         break;
       case 'ArrowLeft':
-        if (keyboardEvent.shiftKey) {
+        if (key.shiftKey) {
           this.handleHorizontalPanGesture(-panOffset, /* animate */ true);
         }
         break;
       case 'ArrowRight':
-        if (keyboardEvent.shiftKey) {
+        if (key.shiftKey) {
           this.handleHorizontalPanGesture(panOffset, /* animate */ true);
         }
         break;
       default:
-        return;
+        return false;
     }
-    keyboardEvent.consume(true);
+    return true;
   }
 
   private handleZoomGesture(zoom: number): void {

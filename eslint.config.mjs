@@ -1845,20 +1845,4 @@ export default defineConfig([
       '@devtools/no-manual-sinon-restore': 'off',
     },
   },
-  {
-    name: 'Ignore assert.isNotNull on undefined rule',
-    // Burndown list of tests that still call `assert.isNotNull()` on values that
-    // can be `undefined`. Do NOT add files to this list. Run
-    // `eslint --fix` with this rule to switch them to `assert.exists()`.
-    files: [
-      'front_end/core/sdk/SourceMapManager.test.ts',
-      'front_end/panels/elements/StylePropertyTreeElement.test.ts',
-      'front_end/panels/mobile_throttling/ThrottlingManager.test.ts',
-      'front_end/panels/timeline/TimelineFlameChartView.test.ts',
-      'front_end/ui/legacy/Treeoutline.test.ts',
-    ],
-    rules: {
-      '@devtools/no-assert-isnotnull-on-undefined': 'off',
-    },
-  },
 ]);

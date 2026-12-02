@@ -195,7 +195,7 @@ describeWithEnvironment('ThrottlingManager', () => {
       await UI.Widget.Widget.allUpdatesComplete;
 
       const widget = UI.Widget.Widget.get(select);
-      assert.isNotNull(widget);
+      assert.exists(widget);
       const requestUpdateSpy = sinon.spy(widget as UI.Widget.Widget, 'requestUpdate');
 
       select.remove();

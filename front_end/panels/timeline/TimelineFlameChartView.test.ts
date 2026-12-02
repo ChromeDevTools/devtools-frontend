@@ -2312,7 +2312,7 @@ describe('TimelineFlameChartView', function() {
 
       // Make sure the link is started and only has 'from' entry set
       assert.isNotNull(flameChartView.getLinkSelectionAnnotation());
-      assert.isNotNull(flameChartView.getLinkSelectionAnnotation()?.entryFrom);
+      assert.exists(flameChartView.getLinkSelectionAnnotation()?.entryFrom);
       assert.isUndefined(flameChartView.getLinkSelectionAnnotation()?.entryTo);
 
       // Make sure the annotation exists in the ModificationsManager

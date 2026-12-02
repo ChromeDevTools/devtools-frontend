@@ -508,7 +508,7 @@ describe('TreeViewElement', () => {
         </ul>`}>
       </devtools-tree>`);
     const disclosureElement = component.shadowRoot?.querySelector('.tree-outline-disclosure');
-    assert.isNotNull(disclosureElement);
+    assert.exists(disclosureElement);
     assert.isTrue(disclosureElement?.classList.contains('custom-disclosure-style'));
   });
 

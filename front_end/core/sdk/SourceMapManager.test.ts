@@ -436,7 +436,7 @@ describe('SourceMapManager', () => {
       sourceMapManager.attachSourceMap(client, sourceURL, sourceMappingURL, SDK.SourceMap.SourceMapProvenance.CDP);
       const sourceMap = await sourceMapManager.sourceMapForClientPromise(client);
 
-      assert.isNotNull(sourceMap);
+      assert.exists(sourceMap);
       assert.deepEqual(sourceMap?.sourceURLs(), [urlString`http://localhost/cached.ts`]);
       assert.strictEqual(loadResourceSpy.callCount, 0, 'loadResource should not have been called');
     });
@@ -487,7 +487,7 @@ describe('SourceMapManager', () => {
       sourceMapManager.attachSourceMap(client, sourceURL, sourceMappingURL, SDK.SourceMap.SourceMapProvenance.CDP);
       const sourceMap = await sourceMapManager.sourceMapForClientPromise(client);
 
-      assert.isNotNull(sourceMap);
+      assert.exists(sourceMap);
       assert.deepEqual(sourceMap?.sourceURLs(), [urlString`http://localhost/network.ts`]);
       assert.strictEqual(loadResourceSpy.callCount, 1, 'loadResource should have been called');
 
@@ -807,7 +807,7 @@ describe('SourceMapManager', () => {
                                        SDK.SourceMap.SourceMapProvenance.CDP);
       const victimSourceMap = await sourceMapManager.sourceMapForClientPromise(victimClient);
 
-      assert.isNotNull(victimSourceMap);
+      assert.exists(victimSourceMap);
       assert.deepEqual(victimSourceMap?.sourceURLs(), [urlString`http://localhost/genuine.ts`]);
       assert.strictEqual(loadResourceSpy.callCount, 1,
                          'loadResource should have been called for a different file:// path');
@@ -820,7 +820,7 @@ describe('SourceMapManager', () => {
       sourceMapManager.attachSourceMap(sameVictimClient, sourceURL, sourceMappingURL,
                                        SDK.SourceMap.SourceMapProvenance.CDP);
       const cachedVictimSourceMap = await sourceMapManager.sourceMapForClientPromise(sameVictimClient);
-      assert.isNotNull(cachedVictimSourceMap);
+      assert.exists(cachedVictimSourceMap);
       assert.deepEqual(cachedVictimSourceMap?.sourceURLs(), [urlString`http://localhost/genuine.ts`]);
       assert.strictEqual(loadResourceSpy.callCount, 1,
                          'loadResource should not be called again for the same file:// path');
@@ -914,7 +914,7 @@ describe('SourceMapManager', () => {
       assert.strictEqual(sourceMapWillAttach.callCount, 1, 'SourceMapWillAttach should fire once');
 
       const sourceMap = await promise1;
-      assert.isNotNull(sourceMap);
+      assert.exists(sourceMap);
       assert.strictEqual(sourceMapAttached.callCount, 1, 'SourceMapAttached should fire once');
       assert.strictEqual(loadResourceSpy.callCount, 1, 'loadResource should be called once');
       assert.strictEqual(sourceMapManager.sourceMapForClient(client), sourceMap,

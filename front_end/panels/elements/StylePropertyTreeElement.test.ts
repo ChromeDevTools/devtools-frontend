@@ -637,7 +637,7 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
         await updateTitle(stylePropertyTreeElement);
 
         const animationNameSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
-        assert.isNotNull(animationNameSwatch);
+        assert.exists(animationNameSwatch);
       });
 
       it('should two link-swatches be rendered for animation-name declaration that contains two keyframe references',

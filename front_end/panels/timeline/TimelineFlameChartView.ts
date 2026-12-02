@@ -162,7 +162,7 @@ export const DEFAULT_VIEW: View = (input, output, target): void => {
   };
   // clang-format off
   render(html`<style>${timelineFlameChartViewStyles}</style>
-    <devtools-split-view class="timeline-details-split" direction="row" sidebar-position="second"
+    <devtools-split-view direction="row" sidebar-position="second"
         name="timeline-panel-details-split-view-state"
         ${widgetRef(UI.SplitWidget.SplitWidget, split => { detailsSplit = split; })}>
       <devtools-split-view slot="main" direction="row" sidebar-position="second"

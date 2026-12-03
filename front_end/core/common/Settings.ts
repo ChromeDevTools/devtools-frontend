@@ -249,7 +249,7 @@ export class Settings {
    * @param storageType If not specified, SettingStorageType.GLOBAL is used.
    */
   createSetting<T>(key: string, defaultValue: T, storageType?: SettingStorageType): Setting<T> {
-    const storage = this.storageFromType(storageType);
+    const storage = this.#storageFromType(storageType);
     let setting = this.#registry.get(key) as Setting<T>;
     if (!setting) {
       setting = new Setting(key, defaultValue, this.#eventSupport, storage, this.#console, this.#logSettingAccess);
@@ -266,7 +266,7 @@ export class Settings {
       RegExpSetting {
     if (!this.#registry.get(key)) {
       this.#registry.set(key,
-                         new RegExpSetting(key, defaultValue, this.#eventSupport, this.storageFromType(storageType),
+                         new RegExpSetting(key, defaultValue, this.#eventSupport, this.#storageFromType(storageType),
                                            this.#console, regexFlags, this.#logSettingAccess));
     }
     return this.#registry.get(key) as RegExpSetting;
@@ -279,7 +279,7 @@ export class Settings {
     new VersionController(this).resetToCurrent();
   }
 
-  private storageFromType(storageType?: SettingStorageType): SettingsStorage {
+  #storageFromType(storageType?: SettingStorageType): SettingsStorage {
     switch (storageType) {
       case SettingStorageType.LOCAL:
         return this.localStorage;
@@ -393,37 +393,42 @@ export class InMemoryStorage implements SettingsBackingStore {
 }
 
 export class SettingsStorage {
-  constructor(
-      private object: Record<string, string>,
-      private readonly backingStore: SettingsBackingStore = new InMemoryStorage(),
-      private readonly storagePrefix = '') {
+  #object: Record<string, string>;
+  readonly #backingStore: SettingsBackingStore;
+  readonly #storagePrefix: string;
+
+  constructor(object: Record<string, string>, backingStore: SettingsBackingStore = new InMemoryStorage(),
+              storagePrefix = '') {
+    this.#object = object;
+    this.#backingStore = backingStore;
+    this.#storagePrefix = storagePrefix;
   }
 
   register(name: string): void {
-    name = this.storagePrefix + name;
-    this.backingStore.register(name);
+    name = this.#storagePrefix + name;
+    this.#backingStore.register(name);
   }
 
   set(name: string, value: string): void {
-    name = this.storagePrefix + name;
-    this.object[name] = value;
-    this.backingStore.set(name, value);
+    name = this.#storagePrefix + name;
+    this.#object[name] = value;
+    this.#backingStore.set(name, value);
   }
 
   has(name: string): boolean {
-    name = this.storagePrefix + name;
-    return name in this.object;
+    name = this.#storagePrefix + name;
+    return name in this.#object;
   }
 
   get(name: string): string {
-    name = this.storagePrefix + name;
-    return this.object[name];
+    name = this.#storagePrefix + name;
+    return this.#object[name];
   }
 
   async forceGet(originalName: string): Promise<string> {
-    const name = this.storagePrefix + originalName;
-    const value = await this.backingStore.get(name);
-    if (value && value !== this.object[name]) {
+    const name = this.#storagePrefix + originalName;
+    const value = await this.#backingStore.get(name);
+    if (value && value !== this.#object[name]) {
       this.set(originalName, value);
     } else if (!value) {
       this.remove(originalName);
@@ -432,26 +437,26 @@ export class SettingsStorage {
   }
 
   remove(name: string): void {
-    name = this.storagePrefix + name;
-    delete this.object[name];
-    this.backingStore.remove(name);
+    name = this.#storagePrefix + name;
+    delete this.#object[name];
+    this.#backingStore.remove(name);
   }
 
   removeAll(): void {
-    this.object = {};
-    this.backingStore.clear();
+    this.#object = {};
+    this.#backingStore.clear();
   }
 
   keys(): string[] {
-    return Object.keys(this.object);
+    return Object.keys(this.#object);
   }
 
   dumpSizes(commonConsole: Console): void {
     commonConsole.log('Ten largest settings: ');
     // @ts-expect-error __proto__ optimization
     const sizes: Record<string, number> = {__proto__: null};
-    for (const key in this.object) {
-      sizes[key] = this.object[key].length;
+    for (const key in this.#object) {
+      sizes[key] = this.#object[key].length;
     }
     const keys = Object.keys(sizes);
 
@@ -475,11 +480,13 @@ export class Setting<V> {
   #loggedInitialAccess = false;
   #logSettingAccess?: (name: string, value: number|string|boolean) => Promise<void>;
   readonly #console: Console;
+  readonly #eventSupport: ObjectWrapper<GenericEvents>;
 
-  constructor(readonly name: string, readonly defaultValue: V,
-              private readonly eventSupport: ObjectWrapper<GenericEvents>, readonly storage: SettingsStorage,
-              console: Console, logSettingAccess?: (name: string, value: number|string|boolean) => Promise<void>) {
+  constructor(readonly name: string, readonly defaultValue: V, eventSupport: ObjectWrapper<GenericEvents>,
+              readonly storage: SettingsStorage, console: Console,
+              logSettingAccess?: (name: string, value: number|string|boolean) => Promise<void>) {
     storage.register(this.name);
+    this.#eventSupport = eventSupport;
     this.#console = console;
     this.#logSettingAccess = logSettingAccess;
   }
@@ -493,11 +500,11 @@ export class Setting<V> {
   }
 
   addChangeListener(listener: (arg0: EventTargetEvent<V>) => void, thisObject?: Object): EventDescriptor {
-    return this.eventSupport.addEventListener(this.name, listener, thisObject);
+    return this.#eventSupport.addEventListener(this.name, listener, thisObject);
   }
 
   removeChangeListener(listener: (arg0: EventTargetEvent<V>) => void, thisObject?: Object): void {
-    this.eventSupport.removeEventListener(this.name, listener, thisObject);
+    this.#eventSupport.removeEventListener(this.name, listener, thisObject);
   }
 
   setRequiresUserAction(requiresUserAction: boolean): void {
@@ -560,7 +567,7 @@ export class Setting<V> {
     }
 
     if (oldValue !== value) {
-      this.eventSupport.dispatchEventToListeners(this.name, this.#value);
+      this.#eventSupport.dispatchEventToListeners(this.name, this.#value);
     }
 
     this.#maybeLogInitialAccess(this.#value);
@@ -576,12 +583,12 @@ export class Setting<V> {
       try {
         this.storage.set(this.name, settingString);
       } catch (e) {
-        this.printSettingsSavingError(e.message, settingString);
+        this.#printSettingsSavingError(e.message, settingString);
       }
     } catch (e) {
       this.#console.error('Cannot stringify setting with name: ' + this.name + ', error: ' + e.message);
     }
-    this.eventSupport.dispatchEventToListeners(this.name, value);
+    this.#eventSupport.dispatchEventToListeners(this.name, value);
   }
 
   setSettingType(type: SettingType): void {
@@ -592,7 +599,7 @@ export class Setting<V> {
     return this.#type ?? null;
   }
 
-  private printSettingsSavingError(message: string, value: string): void {
+  #printSettingsSavingError(message: string, value: string): void {
     const errorMessage =
         'Error saving setting with name: ' + this.name + ', value length: ' + value.length + '. Error: ' + message;
     console.error(errorMessage);

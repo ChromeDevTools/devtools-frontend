@@ -401,7 +401,7 @@ function getTooltipSpace(): DOMRect {
   return sideBarElement.getBoundingClientRect();
 }
 
-export function baseConfiguration(text: string|CM.Text): CM.Extension {
+export function baseConfiguration(text: string|CM.Text, options?: {tabMovesFocus?: boolean}): CM.Extension {
   return [
     theme(),
     CM.highlightSpecialChars(),
@@ -413,7 +413,7 @@ export function baseConfiguration(text: string|CM.Text): CM.Extension {
     CM.syntaxHighlighting(CodeHighlighter.CodeHighlighter.highlightStyle),
     baseKeymap,
     CM.EditorView.clickAddsSelectionRange.of(mouseEvent => mouseEvent.altKey || mouseEvent.ctrlKey),
-    tabMovesFocus.instance(),
+    options?.tabMovesFocus ? [] : tabMovesFocus.instance(),
     bracketMatching.instance(),
     indentUnit.instance(),
     CM.Prec.lowest(CM.EditorView.contentAttributes.of({'aria-label': i18nString(UIStrings.codeEditor)})),

@@ -170,6 +170,47 @@ describeWithEnvironment('TextEditor', () => {
       const {from, to} = state.wordAt(1)!;
       assert.strictEqual(state.sliceDoc(from, to), 'some');
     });
+
+    it('accepts active completion on Tab while leaving Shift+Tab unhandled when tabMovesFocus is true', async () => {
+      const completionActive = Promise.withResolvers<void>();
+      const state = CodeMirror.EditorState.create({
+        doc: 'fo',
+        selection: {anchor: 2},
+        extensions: [
+          TextEditor.Config.baseConfiguration('fo', {tabMovesFocus: true}),
+          CodeMirror.autocompletion({
+            defaultKeymap: false,
+            interactionDelay: 0,
+            override: [context => ({from: 0, to: context.pos, options: [{label: 'foobar'}]})],
+          }),
+          CodeMirror.EditorView.updateListener.of(update => {
+            if (CodeMirror.completionStatus(update.state) === 'active') {
+              completionActive.resolve();
+            }
+          }),
+        ],
+      });
+      const editor = new TextEditor.TextEditor.TextEditor(state);
+      renderElementIntoDOM(editor);
+      try {
+        editor.focus();
+        CodeMirror.startCompletion(editor.editor);
+        await completionActive.promise;
+
+        const shiftTabEvent =
+            new KeyboardEvent('keydown', {key: 'Tab', keyCode: 9, shiftKey: true, bubbles: true, cancelable: true});
+        editor.editor.contentDOM.dispatchEvent(shiftTabEvent);
+        assert.isFalse(shiftTabEvent.defaultPrevented);
+        assert.strictEqual(editor.state.doc.toString(), 'fo');
+
+        const tabEvent = new KeyboardEvent('keydown', {key: 'Tab', keyCode: 9, bubbles: true, cancelable: true});
+        editor.editor.contentDOM.dispatchEvent(tabEvent);
+        assert.isTrue(tabEvent.defaultPrevented);
+        assert.strictEqual(editor.state.doc.toString(), 'foobar');
+      } finally {
+        editor.remove();
+      }
+    });
   });
 
   describe('caret blink interval', () => {

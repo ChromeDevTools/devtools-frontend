@@ -316,6 +316,41 @@ def CheckBuildGN(input_api, output_api):
                                 message='BUILD.gn dependency check')
 
 
+_SKIP_ORPHAN_TEST_MANIFEST_CHECK_FOOTER = 'Skip-Orphan-Test-Manifest-Check'
+
+
+def CheckOrphanTestManifest(input_api, output_api):
+    if input_api.change.GitFootersFromDescription().get(
+            _SKIP_ORPHAN_TEST_MANIFEST_CHECK_FOOTER):
+        return []
+
+    devtools_root = input_api.PresubmitLocalPath()
+    verify_cl_dir = input_api.os_path.join(devtools_root, 'scripts',
+                                           'verify_cl')
+    gn_deps_verifier_dir = input_api.os_path.join(devtools_root, 'scripts',
+                                                  'gn_deps_verifier')
+    build_scripts_dir = input_api.os_path.join(devtools_root, 'scripts',
+                                               'build')
+    tool_files = _GetAffectedFiles(input_api,
+                                   [verify_cl_dir, gn_deps_verifier_dir],
+                                   ['D'], [])
+    gni_files = _GetAffectedFiles(input_api, [build_scripts_dir], ['D'],
+                                  ['.gni'])
+    affected_test_or_gn_files = _GetAffectedFiles(
+        input_api, [devtools_root], ['D'],
+        ['.test.ts', '.test.api.ts', 'BUILD.gn'])
+
+    if not tool_files and not gni_files and not affected_test_or_gn_files:
+        return []
+
+    script_path = input_api.os_path.join(verify_cl_dir, 'cli.ts')
+    return _CheckWithNodeScript(input_api,
+                                output_api,
+                                script_path,
+                                script_arguments=['--root', devtools_root],
+                                message='Orphan test manifest check')
+
+
 def CheckDevToolsLint(input_api, output_api):
     lint_path = input_api.os_path.join(input_api.PresubmitLocalPath(),
                                        'scripts', 'lint', 'run_lint_check.mjs')

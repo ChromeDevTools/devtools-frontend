@@ -76,6 +76,13 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
 
 - `unresolved-gn-target`: Static traversal from a manifest root encountered a transitive GN dependency label that could not be resolved to a literal target (for example, a typo or a target defined inside a `foreach`/template block). To avoid false-positive `unwired-test-file` and `unreachable-foundation-test-target` findings for files potentially wired behind that target, orphan and foundation checks are skipped under that label's directory — unless the label sits at the domain's top-level directory or an ancestor, in which case all domain checks stay active. Verify the label exists in `BUILD.gn` or update the dependency so `GnBuildReader` can traverse it statically.
 
+## Presubmit Integration
+
+`CheckOrphanTestManifest` in `PRESUBMIT.py` runs `orphan-test-manifest` on upload and commit whenever a CL adds or
+modifies `*.test.ts`, `*.test.api.ts`, `BUILD.gn`, `scripts/build/**/*.gni`, or files under `scripts/verify_cl/` or
+`scripts/gn_deps_verifier/`. Add a `Skip-Orphan-Test-Manifest-Check: <reason>` footer in the CL description to bypass
+only this check if an unrelated issue on `main` blocks upload or submission.
+
 ## Development
 
 Type-check and run the unit test suite:

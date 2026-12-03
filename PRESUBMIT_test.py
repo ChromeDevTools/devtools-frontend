@@ -2,23 +2,56 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import os
 import unittest
+from unittest import mock
+
 import PRESUBMIT
+
+
+class MockAffectedFile:
+
+    def __init__(self, abs_path, action='M'):
+        self._abs_path = abs_path
+        self._action = action
+
+    def AbsoluteLocalPath(self):
+        return self._abs_path
+
+    def Action(self):
+        return self._action
 
 
 class MockChange:
 
-    def __init__(self, description):
+    def __init__(self, description, footers=None):
         self._description = description
+        self._footers = footers or {}
 
     def FullDescriptionText(self):
         return self._description
 
+    def GitFootersFromDescription(self):
+        return self._footers
+
 
 class MockInputApi:
 
-    def __init__(self, description):
-        self.change = MockChange(description)
+    def __init__(self,
+                 description='',
+                 affected_files=None,
+                 root='/repo',
+                 footers=None):
+        self.change = MockChange(description, footers=footers)
+        self._affected_files = affected_files or []
+        self._root = root
+        self.os_path = os.path
+
+    def AffectedFiles(self):
+        return self._affected_files
+
+    def PresubmitLocalPath(self):
+        return self._root
 
 
 class MockOutputApi:
@@ -137,6 +170,169 @@ class PiperTagsPresubmitTest(unittest.TestCase):
         self.assertIn('CONV=c29008c7-cac9-4486-adb8-a74b42bd015e',
                       errors[0].message)
         self.assertIn('BUG=12345', errors[0].message)
+
+
+class OrphanTestManifestPresubmitTest(unittest.TestCase):
+
+    def testSkipsWhenNoRelevantFilesChanged(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'A.ts')),
+        ])
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript') as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_not_called()
+
+    def testSkipsDeletedFiles(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'A.test.ts'),
+                'D'),
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a',
+                             'A.test.api.ts'), 'D'),
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'BUILD.gn'),
+                'D'),
+            MockAffectedFile(
+                os.path.join('/repo', 'scripts', 'verify_cl', 'cli.ts'), 'D'),
+        ])
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript') as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_not_called()
+
+    def testSkipsWhenSkipFooterIsPresent(self):
+        input_api = MockInputApi(
+            affected_files=[
+                MockAffectedFile(
+                    os.path.join('/repo', 'front_end', 'panels', 'a',
+                                 'A.test.ts'), 'A'),
+            ],
+            footers={'Skip-Orphan-Test-Manifest-Check': ['temporary bypass']},
+        )
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript') as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_not_called()
+
+    def testRunsVerifyClOnTestOrBuildGnEdits(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'A.test.ts'),
+                'A'),
+        ])
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        expected_script_path = os.path.join('/repo', 'scripts', 'verify_cl',
+                                            'cli.ts')
+        check_mock.assert_called_once_with(
+            input_api,
+            output_api,
+            expected_script_path,
+            script_arguments=['--root', '/repo'],
+            message='Orphan test manifest check',
+        )
+
+    def testRunsVerifyClOnApiTestEdits(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'models', 'a',
+                             'A.test.api.ts'), 'A'),
+        ])
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_called_once()
+
+    def testRunsVerifyClOnVerifyClEdits(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'scripts', 'verify_cl', 'gn_reader.ts'),
+                'M'),
+        ])
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_called_once()
+
+    def testRunsVerifyClOnGnDepsVerifierEdits(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'scripts', 'gn_deps_verifier', 'utils',
+                             'gn_label.ts'), 'M'),
+        ])
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_called_once()
+
+    def testRunsVerifyClOnBuildGniEdits(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'scripts', 'build', 'ninja',
+                             'script_test.gni'), 'M'),
+        ])
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_called_once()
+
+    def testReturnsPresubmitErrorOnFailure(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'BUILD.gn'),
+                'M'),
+        ])
+        output_api = MockOutputApi()
+        expected = [output_api.PresubmitError('Orphan test manifest check')]
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=expected) as check_mock:
+            errors = PRESUBMIT.CheckOrphanTestManifest(input_api, output_api)
+
+        check_mock.assert_called_once()
+        self.assertEqual(errors, expected)
 
 
 if __name__ == '__main__':

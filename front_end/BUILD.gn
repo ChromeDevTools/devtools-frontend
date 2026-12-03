@@ -11,7 +11,6 @@ import("../scripts/build/typescript/typescript.gni")
 group("front_end") {
   public_deps = [
     ":color_tokens",
-    ":devtools_json",
     ":embedder-scripts",
     ":html_entrypoints",
     "Images",

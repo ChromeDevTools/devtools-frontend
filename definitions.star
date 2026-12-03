@@ -1,1 +1,1 @@
-VERSIONS = {"beta": "8154", "stable": "8127", "extended": "8078"}
+VERSIONS = {"beta": "8195", "stable": "8154", "extended": "8078"}

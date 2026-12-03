@@ -41,30 +41,7 @@ Key classes:
 
 ## Local Invariants & Anti-Patterns
 
-### 1. Keep `settings-meta.ts` lazy
-
-The meta file loads at startup. It may import the bundle only as a type and through
-`loadSettingsModule()`.
-
-```ts
-// ❌ BAD: a value import pulls every tab into the startup bundle.
-import * as Settings from './settings.js';
-```
-
-```ts
-// ✅ GOOD: type-only import, plus a dynamic import inside loadView().
-import type * as Settings from './settings.js';
-
-UI.ViewManager.registerViewExtension({
-  // location, id, title, ...
-  async loadView() {
-    const Settings = await loadSettingsModule();
-    return new Settings.WorkspaceSettingsTab.WorkspaceSettingsTab();
-  },
-});
-```
-
-### 2. Add tabs by registration, and declare the settings they own
+### 1. Add tabs by registration, and declare the settings they own
 
 `SettingsScreen` builds its tabs from `UI.ViewManager` views at `SETTINGS_VIEW`.
 `SettingsScreen.Revealer` uses the view's `settings` list to find the tab for a setting.
@@ -85,7 +62,7 @@ UI.ViewManager.registerViewExtension({
 });
 ```
 
-### 3. Show a preference by registering UI metadata, not by editing `GenericSettingsTab`
+### 2. Show a preference by registering UI metadata, not by editing `GenericSettingsTab`
 
 `GenericSettingsTab.isSettingVisible()` accepts a setting only if its `SettingUIDescriptor` has a
 `title` and a `category`. The tab also skips categories that are not in `explicitSectionOrder`.
@@ -104,23 +81,7 @@ SettingsUI.SettingUIRegistration.register(SettingsUI.InspectorMainSettings.adBlo
 });
 ```
 
-### 4. Resolve settings from descriptors, not names
-
-Tabs resolve the descriptor that the owning module exports. `AISettingsTab` still calls
-`createSetting()` in places; don't copy that.
-
-```ts
-// ❌ BAD: string key and a copied default. A typo or wrong storage type creates a different setting.
-const keybindSet = Common.Settings.Settings.instance().createSetting('active-keybind-set', 'devToolsDefault');
-```
-
-```ts
-// ✅ GOOD: from KeybindsSettingsTab.ts.
-const keybindSet =
-    Common.Settings.Settings.instance().resolve(Settings.MainSettings.activeKeybindSetSettingDescriptor);
-```
-
-### 5. Inject the view and keep it pure
+### 3. Inject the view and keep it pure
 
 Every tab takes a `view` argument that defaults to its `DEFAULT_VIEW` (or
 `*_DEFAULT_VIEW`). Views render only from their input. Tests replace the view with
@@ -141,7 +102,7 @@ constructor(view: View = DEFAULT_VIEW) {
 }
 ```
 
-### 6. Pair listeners with the widget lifecycle
+### 4. Pair listeners with the widget lifecycle
 
 Tabs live in a long-lived singleton dialog. Add model listeners in `wasShown()` and remove them in
 `willHide()`. Otherwise hidden tabs keep updating and leak.

@@ -60,49 +60,7 @@ const requestLocation = NetworkForward.UIRequestLocation.UIRequestLocation.tab(
 await Common.Revealer.reveal(requestLocation);
 ```
 
-### 2. Keep `network-meta.ts` lazy
-
-The meta file runs at startup. It may import `./network.js` only as a type. It loads the
-module in `loadNetworkModule()` and builds context types with `maybeRetrieveContextTypes()`.
-
-```ts
-// ❌ BAD: a value import pulls the whole panel into the startup bundle.
-import * as Network from './network.js';
-```
-
-```ts
-// ✅ GOOD
-import type * as Network from './network.js';
-
-UI.ViewManager.registerViewExtension({
-  // ...
-  async loadView() {
-    const Network = await loadNetworkModule();
-    return Network.NetworkPanel.NetworkPanel.instance();
-  },
-});
-```
-
-### 3. Resolve shared settings from their descriptor
-
-Settings such as `network.group-by-frame` have a `SettingDescriptor` in `ui/settings`
-(`Settings.NetworkSettings`) or `core/sdk` (`SDK.SDKSettings`). Read them with `resolve()`.
-Register their UI in `network-meta.ts` with `SettingsUI.SettingUIRegistration.register()`.
-A second `createSetting()` call with the same name can drift from the real default.
-
-```ts
-// ❌ BAD: duplicates the name and default of groupByFrameSettingDescriptor.
-const groupByFrame =
-    Common.Settings.Settings.instance().createSetting('network.group-by-frame', false);
-```
-
-```ts
-// ✅ GOOD
-const groupByFrame =
-    Common.Settings.Settings.instance().resolve(Settings.NetworkSettings.groupByFrameSettingDescriptor);
-```
-
-### 4. Views take data and callbacks; presenters inject the view
+### 2. Views take data and callbacks; presenters inject the view
 
 Widgets here such as `NetworkLogView` follow the UI eng vision. A presenter takes
 `view = DEFAULT_VIEW` in its constructor and calls `this.#view(...)`. The view input holds

@@ -43,17 +43,17 @@ CPU performance.
 
 ## Local Invariants & Anti-Patterns
 
-### 1. Keep `sensors-meta.ts` lazy and pass universe services
+### 1. Load the host CPU tier before you build `SensorsView`
 
-The meta file runs at startup. Use `import type` and `loadEmulationModule()`. Build
-`SensorsView` from the `universe` that `loadView` receives. Wait for
-`updateHostDefaultCPUPerformanceTier()` first, so the "No override" label has a tier.
+The "No override" CPU pressure label shows the host's default performance tier. Wait for
+`updateHostDefaultCPUPerformanceTier()` before you create `SensorsView`, so the label has a
+tier on first render.
 
 ```ts
-// ❌ BAD: a value import loads the panel at startup, and the view reads globals.
-import * as Sensors from './sensors.js';
-new Sensors.SensorsView.SensorsView(undefined, [Common.Settings.Settings.instance(),
-    SDK.TargetManager.TargetManager.instance(), SDK.CPUThrottlingManager.CPUThrottlingManager.instance()]);
+// ❌ BAD: the view renders before the host tier is known.
+const Sensors = await loadEmulationModule();
+return new Sensors.SensorsView.SensorsView(
+    undefined, [universe.settings, universe.targetManager, universe.cpuThrottlingManager]);
 ```
 
 ```ts
@@ -102,23 +102,6 @@ for (const emulationModel of this.#targetManager.models(SDK.EmulationModel.Emula
 }
 ```
 
-### 4. Use one descriptor for custom locations
-
-Both tabs resolve `emulationLocationsSettingDescriptor`. The `settings: ['emulation.locations']`
-entry in `sensors-meta.ts` lets `Common.Revealer.reveal()` open the Locations tab. Keep the key
-and the descriptor in sync.
-
-```ts
-// ❌ BAD: repeats the key, loses the default cities, and has no type.
-const customLocations = settings.createSetting('emulation.locations', []);
-```
-
-```ts
-// ✅ GOOD: resolve the typed descriptor. "Manage" reveals the setting.
-this.#customLocationsSetting =
-    settings.resolve(SettingUIRegistration.EmulationSettings.emulationLocationsSettingDescriptor);
-void Common.Revealer.reveal(this.#customLocationsSetting);
-```
 
 ## Verification
 

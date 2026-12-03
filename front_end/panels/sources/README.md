@@ -42,31 +42,7 @@ not here. See [core/sdk](../../core/sdk/README.md),
 
 ## Local Invariants & Anti-Patterns
 
-### 1. Keep `sources-meta.ts` lazy
-
-The meta file runs at startup. It must not load the panel code. Use `import type` and the
-`loadSourcesModule()` helper. Use `maybeRetrieveContextTypes()` for `contextTypes()`.
-
-```ts
-// ❌ BAD: a value import pulls the whole panel into the startup bundle.
-import * as Sources from './sources.js';
-```
-
-```ts
-// ✅ GOOD: type-only import, and load the module on first use.
-import type * as Sources from './sources.js';
-
-UI.ActionRegistration.registerActionExtension({
-  actionId: 'sources.close-all',
-  // ...
-  async loadActionDelegate() {
-    const Sources = await loadSourcesModule();
-    return new Sources.SourcesView.ActionDelegate();
-  },
-});
-```
-
-### 2. Use injected dependencies, not `.instance()`
+### 1. Use injected dependencies, not `.instance()`
 
 Widgets with injected dependencies, like `NavigatorView`, declare
 `static override readonly INJECT`. They take `UI.Widget.WidgetDependencies` in the constructor.
@@ -85,24 +61,7 @@ const isHeaderOverride = manager.isActiveHeaderOverrides(uiSourceCode);
 const isHeaderOverride = this.#networkPersistenceManager.isActiveHeaderOverrides(uiSourceCode);
 ```
 
-### 3. Read settings through descriptors
-
-Settings are declared as `SettingDescriptor`s, for example in `ui/settings/SourcesSettings.ts`
-or `core/sdk/SDKSettings.ts`. Resolve them by descriptor. Register their Settings UI in
-`sources-meta.ts` with `SettingsUI.SettingUIRegistration.register`.
-
-```ts
-// ❌ BAD: repeats the key and default of the descriptor, and the setting gets no type.
-const groupByFolder = settings.createSetting('navigator-group-by-folder', true);
-```
-
-```ts
-// ✅ GOOD: resolve the typed descriptor.
-const groupByFolder =
-    settings.resolve(SettingsUI.SourcesSettings.navigatorGroupByFolderSettingDescriptor);
-```
-
-### 4. Add editor features as a `Plugin`
+### 2. Add editor features as a `Plugin`
 
 Editor features for one kind of file go in a `Plugin` subclass. It has a `static accepts()`
 check. Add it to `UISourceCodeFrame.sourceFramePlugins()`; the list order matters. Release
@@ -122,7 +81,7 @@ export class SnippetsPlugin extends Plugin {
 }
 ```
 
-### 5. Tests use `TestUniverse`, not `forceNew` singletons
+### 3. Tests use `TestUniverse`, not `forceNew` singletons
 
 Take models from `TestUniverse` and pass them to the widget. If production code still calls
 `.instance()`, stub it to return the universe object. Don't create globals with `forceNew`.

@@ -40,27 +40,7 @@ has its own `BUILD.gn`.
 
 ## Local Invariants & Anti-Patterns
 
-### 1. Keep `elements-meta.ts` lazy
-
-The meta file loads at startup. Load the module inside the `load*` callbacks through
-`loadElementsModule()`. Use `maybeRetrieveContextTypes()` for `contextTypes()`.
-
-```ts
-// ❌ BAD: uses the statically imported module, so the whole panel loads with the meta file.
-async loadRevealer() {
-  return new Elements.ElementsPanel.CSSPropertyRevealer();
-},
-```
-
-```ts
-// ✅ GOOD: load the module only when the revealer is needed.
-async loadRevealer() {
-  const Elements = await loadElementsModule();
-  return new Elements.ElementsPanel.CSSPropertyRevealer();
-},
-```
-
-### 2. Use the injected `TargetManager` and `Settings`
+### 1. Use the injected `TargetManager` and `Settings`
 
 `loadView(universe)` passes `targetManager` and `settings` to `ElementsPanel.instance()`. Inside
 the panel, use `this.#targetManager` and `this.#settings`, not the global singletons. See
@@ -77,26 +57,7 @@ const domModels =
 const domModels = this.#targetManager.models(SDK.DOMModel.DOMModel, {scoped: true});
 ```
 
-### 3. Use setting descriptors, not string names
-
-Read settings through a `SettingDescriptor` from `SettingsUI.ElementsSettings` (or
-`SDK.SDKSettings` when `core` code also uses it). Register a user-visible setting in
-`elements-meta.ts` with `SettingsUI.SettingUIRegistration.register`. See
-[core/common/README.md](../../core/common/README.md).
-
-```ts
-// ❌ BAD: string-named setting created ad hoc (legacy code in ComputedStyleWidget.ts).
-const groupSetting =
-    Common.Settings.Settings.instance().createSetting('group-computed-styles', false);
-```
-
-```ts
-// ✅ GOOD: resolve a typed descriptor through the injected Settings.
-const domWordWrapSetting =
-    this.#settings.resolve(SettingsUI.ElementsSettings.domWordWrapSettingDescriptor);
-```
-
-### 4. Pass `RenderingCallbacks` explicitly to child renderers
+### 2. Pass `RenderingCallbacks` explicitly to child renderers
 
 A parent renderer in `PropertyRenderer.ts` learns its children's colors or angles only through
 `Renderer.render(nodes, context, callbacks)`. Nested `render()` calls do not inherit

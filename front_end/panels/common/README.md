@@ -93,26 +93,30 @@ async loadView(universe) {
 },
 ```
 
-### 3. Keep `common-meta.ts` lazy and gated by host config
+### 3. Gate `common-meta.ts` registrations by host config
 
-The meta file imports `./common.js` only as a type and loads it through `loadCommonModule()`.
-Each view, action, and toolbar registration has a host config `condition`, such as
-`isCommentsEnabled`.
+The comments and natural-language features ship behind host config. Every view, action, and
+toolbar registration for them in `common-meta.ts` has a `condition`, such as
+`isCommentsEnabled`. Don't check the flag inside the widget instead.
 
 ```ts
-// ❌ BAD: a static import loads the whole module at startup.
-import * as CommonPanels from './common.js';
+// ❌ BAD: the pill is registered for everyone and hides itself at runtime.
+UI.ViewManager.registerViewExtension({
+  location: UI.ViewManager.ViewLocationValues.STATUS_BAR,
+  id: 'comments-status-bar-pill',
+  // ...
+});
 ```
 
 ```ts
-// ✅ GOOD: a type-only import, plus a dynamic import inside the loader.
-import type * as CommonPanels from './common.js';
-async function loadCommonModule(): Promise<typeof CommonPanels> {
-  if (!loadedCommonModule) {
-    loadedCommonModule = await import('./common.js');
-  }
-  return loadedCommonModule;
-}
+// ✅ GOOD: common-meta.ts
+UI.ViewManager.registerViewExtension({
+  location: UI.ViewManager.ViewLocationValues.STATUS_BAR,
+  id: 'comments-status-bar-pill',
+  order: 1,
+  condition: isCommentsEnabled,
+  // ...
+});
 ```
 
 ### 4. Scope all light DOM styles

@@ -42,10 +42,14 @@ This skill is the DevTools version of the Elephant-and-Goldfish (EGM)
 - **Don't copy what the code already says.** Don't list every export of the
   barrel, every `visibility` entry, or every consumer. Those lists go stale
   within weeks. Point to `<dir>.ts` and `BUILD.gn` instead.
-- **Don't restate repo-wide rules.** Skip rules that ESLint or another skill
-  already enforces everywhere (for example barrel-only imports, which
-  `@devtools/es-modules-import` checks). Document only what is specific to
-  this module.
+- **Don't restate repo-wide rules.** Skip rules that ESLint, another skill,
+  or an `.agents/rules/` file already covers for every module. Examples:
+  barrel-only imports (`@devtools/es-modules-import`), and lazy `-meta.ts`
+  loading or resolving settings through `SettingDescriptor`s
+  (`.agents/rules/ui-and-widgets/ui-panel-and-meta-registration.md`).
+  Ask: "would this rule be true for every `-meta.ts` or every panel?" If
+  yes, it belongs in a shared rule, not here. Document only what is specific
+  to this module.
 - **Safety gate.** If the request covers more than 15 directories, ask the
   user to confirm the list before you start.
 
@@ -171,7 +175,8 @@ Guidance for each section:
   - Singletons vs. `DevToolsUniverse` injection (see
     `front_end/foundation/README.md`).
   - Lit / `UI.Widget` view patterns (see `ui-widgets`).
-  - Settings and `-meta.ts` registration (see `devtools-setting-migration`).
+  - Module-specific registration details, such as a host config `condition`
+    that gates the whole module.
   - Host and CDP boundaries (`core/host`, `core/sdk`).
 - **Verification.** Use the real test target name from `BUILD.gn`
   (`unittests`, `foundation_unittests`, or both). If the module has E2E tests

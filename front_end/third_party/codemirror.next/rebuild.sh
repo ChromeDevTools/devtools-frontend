@@ -1,3 +1,4 @@
+#!/bin/bash
 set -e
 npm install --package-lock-only
 npm audit

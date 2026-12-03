@@ -1,3 +1,4 @@
+#!/bin/bash
 npm install
 ../../../third_party/esbuild/esbuild --bundle package/lib/index.js --format=esm --outdir=lib
 rm -rf node_modules

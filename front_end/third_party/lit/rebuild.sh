@@ -1,3 +1,4 @@
+#!/bin/bash
 set -e
 npm install
 vpython3 ../../../third_party/typescript/typescript.py --ignoreConfig --skipLibCheck -d -t esnext -m esnext --moduleResolution bundler src/*

@@ -7,6 +7,19 @@ import type * as Protocol from '../../generated/protocol.js';
 
 import {ProfileNode, ProfileTreeModel} from './ProfileTreeModel.js';
 
+interface LegacyProfileNode {
+  id: number;
+  callFrame?: undefined;
+  functionName: string;
+  scriptId: Protocol.Runtime.ScriptId;
+  url: string;
+  lineNumber: number;
+  columnNumber: number;
+  hitCount?: number;
+  positionTicks?: Protocol.Profiler.PositionTickInfo[];
+  deoptReason?: string;
+}
+
 export class CPUProfileNode extends ProfileNode {
   override id: number;
   override self: number;
@@ -18,24 +31,14 @@ export class CPUProfileNode extends ProfileNode {
   positionTicks: Protocol.Profiler.PositionTickInfo[]|undefined;
   override deoptReason: string|null;
 
-  constructor(node: Protocol.Profiler.ProfileNode, samplingInterval: number /* milliseconds */) {
-    const callFrame = node.callFrame || ({
-                        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-                        // @ts-expect-error
-                        functionName: node['functionName'],
-                        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-                        // @ts-expect-error
-                        scriptId: node['scriptId'],
-                        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-                        // @ts-expect-error
-                        url: node['url'],
-                        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-                        // @ts-expect-error
-                        lineNumber: node['lineNumber'] - 1,
-                        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-                        // @ts-expect-error
-                        columnNumber: node['columnNumber'] - 1,
-                      } as Protocol.Runtime.CallFrame);
+  constructor(node: Protocol.Profiler.ProfileNode|LegacyProfileNode, samplingInterval: number /* milliseconds */) {
+    const callFrame: Protocol.Runtime.CallFrame = node.callFrame ? node.callFrame : {
+      functionName: node.functionName,
+      scriptId: node.scriptId,
+      url: node.url,
+      lineNumber: node.lineNumber - 1,
+      columnNumber: node.columnNumber - 1,
+    };
     super(callFrame);
     this.id = node.id;
     this.self = (node.hitCount || 0) * samplingInterval;

@@ -5,7 +5,7 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 
 import * as SourceFrame from './source_frame.js';
@@ -45,5 +45,30 @@ describe('XMLView', () => {
     const level3Element = level2Element.firstChild();
     assert.exists(level3Element);
     assert.isFalse(level3Element.expanded);
+  });
+
+  it('renders expanded XML tree with tags, attributes, comment, CDATA, and text', async () => {
+    const parsedXML = SourceFrame.XMLView.XMLView.parseXML(
+        '<root attr="value"><!-- comment --><item id="1">hello</item><data><![CDATA[raw <data>]]></data>' +
+            '<nested><child>world</child></nested></root>',
+        'text/xml');
+    assert.exists(parsedXML);
+
+    const xmlView = new SourceFrame.XMLView.XMLView();
+    xmlView.parsedXML = parsedXML;
+    renderElementIntoDOM(xmlView, {includeCommonStyles: true, width: 600, height: 400});
+    await xmlView.updateComplete;
+
+    const treeView = xmlView.contentElement.querySelector('devtools-tree');
+    assert.exists(treeView);
+    const treeOutline = treeView.getInternalTreeOutlineForTest();
+    const rootElement = treeOutline.rootElement().firstChild();
+    assert.exists(rootElement);
+    await rootElement.expandRecursively();
+    await xmlView.updateComplete;
+    await doubleRaf();
+
+    assert.isTrue(rootElement.expanded);
+    await assertScreenshot('source_frame/xml_view.png');
   });
 });

@@ -24,6 +24,7 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createResource, getMainFrame, mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 
@@ -334,7 +335,6 @@ describeWithEnvironment('ApplicationPanelSidebar', () => {
     assert.strictEqual(panel.visibleView.text, 'Local storage description');
     assert.strictEqual(panel.visibleView.link, link);
   });
-
   it('marks sidebar section headers as non-collapsible level-3 headings', async () => {
     Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
     const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
@@ -374,6 +374,119 @@ describeWithEnvironment('ApplicationPanelSidebar', () => {
     const selected = tree.getInternalTreeOutlineForTest().selectedTreeElement;
     assert.instanceOf(selected, Application.ApplicationPanelSidebar.FrameTreeElement);
     assert.strictEqual(selected.title, frame.displayName());
+  });
+
+  describe('view', () => {
+    it('renders the navigation tree with sections', () => {
+      const container = document.createElement('div');
+      const child = new UI.TreeOutline.TreeElement('Manifest', false, 'manifest');
+
+      Application.ApplicationPanelSidebar.DEFAULT_VIEW({
+        sections: [{
+          title: 'Application' as Platform.UIString.LocalizedString,
+          jslogContext: 'application',
+          children: [child],
+        }],
+        onTreeElementHover: () => {},
+        onMouseLeave: () => {},
+      },
+                                                       undefined, container);
+
+      const tree = container.querySelector('devtools-tree');
+      assert.instanceOf(tree, UI.TreeOutline.TreeViewElement);
+      tree.flushPendingUpdatesForTesting();
+
+      const [sectionElement] = tree.getInternalTreeOutlineForTest().rootElement().children();
+      assert.exists(sectionElement);
+      assert.strictEqual(sectionElement.listItemElement.textContent?.trim(), 'Application');
+      assert.isFalse(sectionElement.selectable);
+      assert.deepEqual(sectionElement.children(), [child]);
+    });
+
+    it('forwards tree item hover events', () => {
+      const container = document.createElement('div');
+      const child = new UI.TreeOutline.TreeElement('Manifest', false, 'manifest');
+      const onTreeElementHover = sinon.spy();
+
+      Application.ApplicationPanelSidebar.DEFAULT_VIEW({
+        sections: [{
+          title: 'Application' as Platform.UIString.LocalizedString,
+          jslogContext: 'application',
+          children: [child],
+        }],
+        onTreeElementHover,
+        onMouseLeave: () => {},
+      },
+                                                       undefined, container);
+
+      const tree = container.querySelector('devtools-tree');
+      assert.instanceOf(tree, UI.TreeOutline.TreeViewElement);
+      tree.flushPendingUpdatesForTesting();
+
+      child.listItemElement.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, composed: true}));
+      sinon.assert.calledOnceWithExactly(onTreeElementHover, child);
+    });
+
+    it('forwards mouseleave events', () => {
+      const container = document.createElement('div');
+      const onMouseLeave = sinon.spy();
+
+      Application.ApplicationPanelSidebar.DEFAULT_VIEW({
+        sections: [],
+        onTreeElementHover: () => {},
+        onMouseLeave,
+      },
+                                                       undefined, container);
+
+      const tree = container.querySelector('devtools-tree');
+      assert.instanceOf(tree, UI.TreeOutline.TreeViewElement);
+      tree.dispatchEvent(new MouseEvent('mouseleave'));
+      sinon.assert.calledOnce(onMouseLeave);
+    });
+  });
+
+  it('passes sidebar sections to the view', () => {
+    const view = createViewFunctionStub(Application.ApplicationPanelSidebar.ApplicationPanelSidebar);
+    const panel = sinon.createStubInstance(Application.ResourcesPanel.ResourcesPanel);
+    panel.lastSelectedItemPath.returns([]);
+
+    new Application.ApplicationPanelSidebar.ApplicationPanelSidebar(undefined, panel, view);
+
+    assert.lengthOf(view.input.sections, 4);
+    assert.deepEqual(view.input.sections.map(section => ({
+                                               title: section.title,
+                                               jslogContext: section.jslogContext,
+                                               ariaLabel: section.ariaLabel,
+                                             })),
+                     [
+                       {title: 'Application', jslogContext: 'application', ariaLabel: undefined},
+                       {title: 'Storage', jslogContext: 'storage', ariaLabel: undefined},
+                       {title: 'Background services', jslogContext: 'background-services', ariaLabel: undefined},
+                       {title: 'Frames', jslogContext: 'frames', ariaLabel: 'Resources Section'},
+                     ]);
+  });
+
+  it('updates frame hover state via view callbacks', () => {
+    const view = createViewFunctionStub(Application.ApplicationPanelSidebar.ApplicationPanelSidebar);
+    const panel = sinon.createStubInstance(Application.ResourcesPanel.ResourcesPanel);
+    panel.lastSelectedItemPath.returns([]);
+
+    new Application.ApplicationPanelSidebar.ApplicationPanelSidebar(undefined, panel, view);
+
+    const frame = getMainFrame(target);
+    const highlightSpy = sinon.spy(frame, 'highlight');
+    const hideHighlightSpy = sinon.spy(SDK.OverlayModel.OverlayModel, 'hideDOMNodeHighlight');
+    const resourcesSection =
+        new Application.ApplicationPanelSidebar.ResourcesSection(panel, new UI.TreeOutline.TreeElement());
+    const frameTreeElement = new Application.ApplicationPanelSidebar.FrameTreeElement(resourcesSection, frame);
+
+    view.input.onTreeElementHover(frameTreeElement);
+    assert.isTrue(frameTreeElement.listItemElement.classList.contains('hovered'));
+    sinon.assert.calledOnce(highlightSpy);
+
+    view.input.onMouseLeave();
+    assert.isFalse(frameTreeElement.listItemElement.classList.contains('hovered'));
+    sinon.assert.calledOnce(hideHighlightSpy);
   });
 });
 

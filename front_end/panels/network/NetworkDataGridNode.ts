@@ -395,6 +395,11 @@ export const enum RequestPanelBehavior {
   Unchanged = 'Unchanged',
 }
 
+type ComparableRequestProperty = {
+  [K in keyof SDK.NetworkRequest.NetworkRequest] -?: SDK.NetworkRequest.NetworkRequest[K] extends string|number ? K :
+                                                                                                                  never;
+}[keyof SDK.NetworkRequest.NetworkRequest];
+
 export interface RequestActivatedEvent {
   showPanel: RequestPanelBehavior;
   takeFocus?: boolean;
@@ -1212,13 +1217,9 @@ export class NetworkRequestNode extends NetworkNode {
     return frame.displayName();
   }
 
-  static RequestPropertyComparator(propertyName: string, a: NetworkNode, b: NetworkNode): number {
-    // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const aRequest = (a.requestOrFirstKnownChildRequest() as any);
-    // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const bRequest = (b.requestOrFirstKnownChildRequest() as any);
+  static RequestPropertyComparator(propertyName: ComparableRequestProperty, a: NetworkNode, b: NetworkNode): number {
+    const aRequest = a.requestOrFirstKnownChildRequest();
+    const bRequest = b.requestOrFirstKnownChildRequest();
     if (!aRequest || !bRequest) {
       return !aRequest ? !bRequest ? 0 : -1 : 1;
     }

@@ -199,7 +199,7 @@ export class NetworkLogViewColumns {
   private waterfallScrollerContent!: HTMLDivElement;
   private waterfallHeaderElement!: HTMLElement;
   private waterfallColumnSortIcon!: Icon;
-  private activeWaterfallSortId!: string;
+  private activeWaterfallSortId!: WaterfallSortIds;
   private popoverHelper?: UI.PopoverHelper.PopoverHelper;
   private hasScrollerTouchStarted?: boolean;
   private scrollerTouchStartPos?: number;

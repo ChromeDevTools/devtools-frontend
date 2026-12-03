@@ -5,18 +5,17 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {dispatchKeyDownEvent, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {dispatchKeyDownEvent, getElementWithinComponent, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 
 import * as Buttons from './buttons.js';
 
 describe('Button', () => {
   const iconName = 'file-image';
 
-  function renderButton(
-      data: Buttons.Button.ButtonData = {
-        variant: Buttons.Button.Variant.PRIMARY,
-      },
-      text = 'Button'): Buttons.Button.Button {
+  function renderButton(data: Buttons.Button.ButtonData = {
+    variant: Buttons.Button.Variant.PRIMARY,
+  },
+                        text = 'Button'): Buttons.Button.Button {
     const button = new Buttons.Button.Button();
     button.data = data;
     // Toolbar and round buttons do not take text, and error if you try to set any.
@@ -27,12 +26,11 @@ describe('Button', () => {
     return button;
   }
 
-  function testClick(
-      data: Buttons.Button.ButtonData = {
-        variant: Buttons.Button.Variant.PRIMARY,
-        disabled: false,
-      },
-      expectedClickCount = 1): void {
+  function testClick(data: Buttons.Button.ButtonData = {
+    variant: Buttons.Button.Variant.PRIMARY,
+    disabled: false,
+  },
+                     expectedClickCount = 1): void {
     const button = renderButton(data);
 
     let clicks = 0;
@@ -84,12 +82,11 @@ describe('Button', () => {
   });
 
   it('disabled primary button cannot be clicked', () => {
-    testClick(
-        {
-          variant: Buttons.Button.Variant.PRIMARY,
-          disabled: true,
-        },
-        0);
+    testClick({
+      variant: Buttons.Button.Variant.PRIMARY,
+      disabled: true,
+    },
+              0);
   });
 
   it('secondary button can be clicked', () => {
@@ -99,12 +96,11 @@ describe('Button', () => {
   });
 
   it('disabled secondary button cannot be clicked', () => {
-    testClick(
-        {
-          variant: Buttons.Button.Variant.OUTLINED,
-          disabled: true,
-        },
-        0);
+    testClick({
+      variant: Buttons.Button.Variant.OUTLINED,
+      disabled: true,
+    },
+              0);
   });
 
   it('toolbar button can be clicked', () => {
@@ -115,13 +111,12 @@ describe('Button', () => {
   });
 
   it('disabled toolbar button cannot be clicked', () => {
-    testClick(
-        {
-          variant: Buttons.Button.Variant.TOOLBAR,
-          iconName,
-          disabled: true,
-        },
-        0);
+    testClick({
+      variant: Buttons.Button.Variant.TOOLBAR,
+      iconName,
+      disabled: true,
+    },
+              0);
   });
 
   it('gets the no additional classes set for the inner button if only text is provided', () => {
@@ -211,47 +206,43 @@ describe('Button', () => {
   });
 
   it('gets the text-with-icon class set for the inner button if text and icon is provided', () => {
-    const button = renderButton(
-        {
-          variant: Buttons.Button.Variant.PRIMARY,
-          iconName,
-        },
-        'text');
+    const button = renderButton({
+      variant: Buttons.Button.Variant.PRIMARY,
+      iconName,
+    },
+                                'text');
     const innerButton = button.shadowRoot?.querySelector('button') as HTMLButtonElement;
     assert.isTrue(innerButton.classList.contains('text-with-icon'));
     assert.isNotOk(innerButton.classList.contains('only-icon'));
   });
 
   it('gets the only-icon class set for the inner button if only icon is provided', () => {
-    const button = renderButton(
-        {
-          variant: Buttons.Button.Variant.PRIMARY,
-          iconName,
-        },
-        '');
+    const button = renderButton({
+      variant: Buttons.Button.Variant.PRIMARY,
+      iconName,
+    },
+                                '');
     const innerButton = button.shadowRoot?.querySelector('button') as HTMLButtonElement;
     assert.isNotOk(innerButton.classList.contains('text-with-icon'));
     assert.isTrue(innerButton.classList.contains('only-icon'));
   });
 
   it('gets the `small` class set for the inner button if size === SMALL', () => {
-    const button = renderButton(
-        {
-          variant: Buttons.Button.Variant.PRIMARY,
-          size: Buttons.Button.Size.SMALL,
-        },
-        '');
+    const button = renderButton({
+      variant: Buttons.Button.Variant.PRIMARY,
+      size: Buttons.Button.Size.SMALL,
+    },
+                                '');
     const innerButton = button.shadowRoot?.querySelector('button') as HTMLButtonElement;
     assert.isTrue(innerButton.classList.contains('small'));
   });
 
   it('does not get the `small` class set for the inner button if size === MEDIUM', () => {
-    const button = renderButton(
-        {
-          variant: Buttons.Button.Variant.PRIMARY,
-          iconName,
-        },
-        '');
+    const button = renderButton({
+      variant: Buttons.Button.Variant.PRIMARY,
+      iconName,
+    },
+                                '');
     const innerButton = button.shadowRoot?.querySelector('button') as HTMLButtonElement;
     assert.isFalse(innerButton.classList.contains('small'));
   });
@@ -458,17 +449,16 @@ describe('Button', () => {
     }
 
     function forcedColorsMediaRules(stylesheet: CSSStyleSheet): CSSMediaRule[] {
-      return [...stylesheet.cssRules].filter(
-          (r): r is CSSMediaRule => r instanceof CSSMediaRule && r.media.mediaText.includes('forced-colors'));
+      return [...stylesheet.cssRules].filter((r): r is CSSMediaRule => r instanceof CSSMediaRule &&
+                                                 r.media.mediaText.includes('forced-colors'));
     }
 
     it('does not set a background-color on the toggled icon host', () => {
       const stylesheet = getButtonStylesheet(renderButton());
       for (const rule of collectToggledIconRules(stylesheet)) {
-        assert.strictEqual(
-            rule.style.getPropertyValue('background-color').trim(), '',
-            `Unexpected background-color on \`${rule.selectorText}\`; opaque backgrounds make ` +
-                'the masked glyph invisible in HC mode.');
+        assert.strictEqual(rule.style.getPropertyValue('background-color').trim(), '',
+                           `Unexpected background-color on \`${rule.selectorText}\`; opaque backgrounds make ` +
+                               'the masked glyph invisible in HC mode.');
       }
     });
 
@@ -500,12 +490,71 @@ describe('Button', () => {
       const glyphStyle = getComputedStyle(glyph);
       const alphaOf = (rgba: string): number => Number(rgba.match(/[\d.]+(?=\)$)/)?.[0] ?? '1');
 
-      assert.strictEqual(
-          alphaOf(hostStyle.backgroundColor), 0,
-          `Expected the toggled icon host to stay transparent, got ${hostStyle.backgroundColor}`);
-      assert.isAbove(
-          alphaOf(glyphStyle.backgroundColor), 0,
-          `Expected the masked glyph to be painted, got ${glyphStyle.backgroundColor}`);
+      assert.strictEqual(alphaOf(hostStyle.backgroundColor), 0,
+                         `Expected the toggled icon host to stay transparent, got ${hostStyle.backgroundColor}`);
+      assert.isAbove(alphaOf(glyphStyle.backgroundColor), 0,
+                     `Expected the masked glyph to be painted, got ${glyphStyle.backgroundColor}`);
+    });
+  });
+
+  describe('property setter ordering', () => {
+    it('allows setting variant before iconName for toolbar buttons', () => {
+      const button = new Buttons.Button.Button();
+      button.variant = Buttons.Button.Variant.TOOLBAR;
+      button.title = 'Add';
+      button.iconName = 'plus';
+      renderElementIntoDOM(button);
+
+      const innerButton = getElementWithinComponent(button, 'button', HTMLButtonElement);
+      assert.isTrue(innerButton.classList.contains('toolbar'));
+      const icon = innerButton.querySelector('devtools-icon');
+      assert.instanceOf(icon, HTMLElement);
+      assert.strictEqual(icon.getAttribute('name'), 'plus');
+    });
+
+    it('allows setting variant before iconName for icon buttons', () => {
+      const button = new Buttons.Button.Button();
+      button.variant = Buttons.Button.Variant.ICON;
+      button.iconName = 'plus';
+      renderElementIntoDOM(button);
+
+      const innerButton = getElementWithinComponent(button, 'button', HTMLButtonElement);
+      assert.isTrue(innerButton.classList.contains('icon'));
+      const icon = innerButton.querySelector('devtools-icon');
+      assert.instanceOf(icon, HTMLElement);
+      assert.strictEqual(icon.getAttribute('name'), 'plus');
+    });
+
+    it('allows switching a connected button to toolbar variant before setting iconName', async () => {
+      const button = renderButton(undefined, '');
+
+      button.variant = Buttons.Button.Variant.TOOLBAR;
+      button.iconName = 'plus';
+      await Promise.resolve();
+
+      const innerButton = getElementWithinComponent(button, 'button', HTMLButtonElement);
+      assert.isTrue(innerButton.classList.contains('toolbar'));
+      const icon = innerButton.querySelector('devtools-icon');
+      assert.instanceOf(icon, HTMLElement);
+      assert.strictEqual(icon.getAttribute('name'), 'plus');
+    });
+
+    it('still validates required icon in set data', () => {
+      const button = new Buttons.Button.Button();
+      assert.throws(() => {
+        button.data = {variant: Buttons.Button.Variant.TOOLBAR} as unknown as Buttons.Button.ButtonData;
+      }, 'Toolbar button requires an icon');
+      assert.throws(() => {
+        button.data = {variant: Buttons.Button.Variant.ICON} as unknown as Buttons.Button.ButtonData;
+      }, 'Icon button requires an icon');
+    });
+
+    it('still validates required icon in connectedCallback', () => {
+      const button = new Buttons.Button.Button();
+      button.variant = Buttons.Button.Variant.TOOLBAR;
+      assert.throws(() => {
+        button.connectedCallback();
+      }, 'Toolbar button requires an icon');
     });
   });
 });

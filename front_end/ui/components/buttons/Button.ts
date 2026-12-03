@@ -136,6 +136,7 @@ export class Button extends HTMLElement {
   };
   #internals = this.attachInternals();
   #slotRef = Lit.Directives.createRef<HTMLSlotElement>();
+  #validationPending = false;
 
   constructor() {
     super();
@@ -190,6 +191,8 @@ export class Button extends HTMLElement {
     this.#props.jslogContext = data.jslogContext;
     this.#props.longClickable = data.longClickable;
     this.#props.inverseColorTheme = data.inverseColorTheme;
+    this.#validationPending = false;
+    this.#validateIcon();
     this.#render();
   }
 
@@ -200,6 +203,7 @@ export class Button extends HTMLElement {
   set iconName(iconName: string|undefined) {
     this.#props.iconName = iconName;
     this.#render();
+    this.#scheduleIconValidation();
   }
 
   set toggledIconName(toggledIconName: string) {
@@ -219,6 +223,7 @@ export class Button extends HTMLElement {
   set variant(variant: Variant) {
     this.#props.variant = variant;
     this.#render();
+    this.#scheduleIconValidation();
   }
 
   set size(size: Size) {
@@ -357,6 +362,8 @@ export class Button extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#validationPending = false;
+    this.#validateIcon();
     this.#render();
   }
 
@@ -385,6 +392,31 @@ export class Button extends HTMLElement {
     return this.#props.variant === Variant.TOOLBAR || this.#props.variant === Variant.PRIMARY_TOOLBAR;
   }
 
+  #validateIcon(): void {
+    if (this.#isToolbarVariant() && !this.#props.iconName) {
+      throw new Error('Toolbar button requires an icon');
+    }
+    if (this.#props.variant === Variant.ICON && !this.#props.iconName) {
+      throw new Error('Icon button requires an icon');
+    }
+  }
+
+  #scheduleIconValidation(): void {
+    if (!this.isConnected || this.#validationPending) {
+      return;
+    }
+    this.#validationPending = true;
+    queueMicrotask(() => {
+      if (!this.#validationPending) {
+        return;
+      }
+      this.#validationPending = false;
+      if (this.isConnected) {
+        this.#validateIcon();
+      }
+    });
+  }
+
   #render(): void {
     const nodes = this.#slotRef.value?.assignedNodes();
     const isEmpty =
@@ -395,21 +427,11 @@ export class Button extends HTMLElement {
     if (!this.#props.variant) {
       throw new Error('Button requires a variant to be defined');
     }
-    if (this.#isToolbarVariant()) {
-      if (!this.#props.iconName) {
-        throw new Error('Toolbar button requires an icon');
-      }
-      if (!isEmpty) {
-        throw new Error('Toolbar button does not accept children');
-      }
+    if (this.#isToolbarVariant() && !isEmpty) {
+      throw new Error('Toolbar button does not accept children');
     }
-    if (this.#props.variant === Variant.ICON) {
-      if (!this.#props.iconName) {
-        throw new Error('Icon button requires an icon');
-      }
-      if (!isEmpty) {
-        throw new Error('Icon button does not accept children');
-      }
+    if (this.#props.variant === Variant.ICON && !isEmpty) {
+      throw new Error('Icon button does not accept children');
     }
     const hasIcon = Boolean(this.#props.iconName);
     const classes = {

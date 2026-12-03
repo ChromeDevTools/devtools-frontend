@@ -14,3 +14,7 @@
 :host(.empty-view-scroller) {
   overflow: auto;
 }
+
+::slotted(devtools-button) {
+  margin-top: var(--sys-size-7);
+}

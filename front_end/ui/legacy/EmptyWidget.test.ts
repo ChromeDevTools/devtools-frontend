@@ -3,10 +3,13 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import * as Buttons from '../components/buttons/buttons.js';
+import {html, render} from '../lit/lit.js';
 
 import * as UI from './legacy.js';
 
@@ -39,5 +42,34 @@ describeWithEnvironment('EmptyWidget', () => {
     const assignedNodes = slot?.assignedNodes();
     assert.strictEqual(assignedNodes?.length, 1);
     assert.strictEqual(assignedNodes?.[0], button);
+  });
+});
+
+describe('EmptyWidget slotted button styling', () => {
+  setupLocaleHooks();
+
+  it('applies top margin to a slotted devtools-button', async () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+    // clang-format off
+    render(html`
+      <devtools-widget ${UI.Widget.widget(UI.EmptyWidget.EmptyWidget, {
+        header: 'No Recording',
+        text: 'Click to start',
+      })}>
+        <devtools-button .variant=${Buttons.Button.Variant.TONAL}>Start</devtools-button>
+      </devtools-widget>
+    `, container);
+    // clang-format on
+
+    const emptyWidgetElement = container.querySelector('devtools-widget');
+    assert.exists(emptyWidgetElement);
+    const emptyWidget = UI.Widget.Widget.get(emptyWidgetElement);
+    assert.instanceOf(emptyWidget, UI.EmptyWidget.EmptyWidget);
+    await emptyWidget.updateComplete;
+
+    const button = emptyWidgetElement.querySelector('devtools-button');
+    assert.exists(button);
+    assert.strictEqual(getComputedStyle(button).marginTop, '14px');
   });
 });

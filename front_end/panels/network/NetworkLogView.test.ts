@@ -2204,6 +2204,7 @@ function testPlaceholderButton(
   const emptyWidgetHost = networkLogView.element.querySelector('.network-status-pane');
   const button = emptyWidgetHost?.querySelector('devtools-button');
   assert.exists(button);
+  assert.strictEqual(getComputedStyle(button).marginTop, '14px');
   assert.deepEqual(button.textContent, expectedButtonText);
 
   const action = UI.ActionRegistry.ActionRegistry.instance().getAction(actionId);

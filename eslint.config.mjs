@@ -1659,7 +1659,6 @@ export default defineConfig([
             'front_end/panels/ai_assistance/AiAssistancePanel.ts',
             'front_end/panels/ai_assistance/components/ChatInput.ts',
             'front_end/panels/ai_assistance/components/RelevantDataDisclaimer.ts',
-            'front_end/panels/application/BackgroundServiceView.ts',
             'front_end/panels/application/ResourcesPanel.ts',
             'front_end/panels/application/ServiceWorkerCacheViews.ts',
             'front_end/panels/application/WebMCPView.ts',

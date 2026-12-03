@@ -9,7 +9,13 @@ import sinon from 'sinon';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {assertScreenshot, dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  dispatchClickEvent,
+  raf,
+  renderElementIntoDOM,
+  TEST_CONTAINER_ID,
+} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment, registerActions} from '../../testing/EnvironmentHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -115,6 +121,16 @@ describeWithEnvironment('BackgroundServiceView', () => {
     assertEmptyState(
         'No recording yet',
         'Start to debug background services by using the "Start recording events" button or by pressing CtrlLearn more');
+  });
+
+  it('renders a screenshot of the empty state', async () => {
+    const container = document.getElementById(TEST_CONTAINER_ID);
+    assert.exists(container);
+    container.style.width = '800px';
+    container.style.height = '500px';
+    await view.updateComplete;
+    await raf();
+    await assertScreenshot('application/background_service_view_empty.png');
   });
 
   it('Triggers record on button click', async () => {

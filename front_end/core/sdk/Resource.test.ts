@@ -102,22 +102,24 @@ describe('Resource', () => {
 
     // Mock Network.getResponseBody to return the content.
     const content = 'console.log("hello");';
-    connection.setSuccessHandler('Network.getResponseBody', () => {
-      return {
-        body: content,
-        base64Encoded: false,
-      };
+    const getResponseBody = sinon.stub().returns({
+      body: content,
+      base64Encoded: false,
     });
+    connection.setSuccessHandler('Network.getResponseBody', getResponseBody);
 
     // 2. Call requestContentData, which should not resolve yet.
+    assert.isFalse(request.hasEventListeners(SDK.NetworkRequest.Events.FINISHED_LOADING));
     let resolved = false;
     const promise = resource.requestContentData().then(result => {
       resolved = true;
       return result;
     });
 
-    // Wait a bit to ensure it does not resolve eagerly.
-    await new Promise(resolve => setTimeout(resolve, 10));
+    // requestContentData subscribes to FINISHED_LOADING synchronously and only
+    // fetches the body after that event, so it cannot resolve before loadingFinished.
+    assert.isTrue(request.hasEventListeners(SDK.NetworkRequest.Events.FINISHED_LOADING));
+    sinon.assert.notCalled(getResponseBody);
     assert.isFalse(resolved);
 
     // 3. Dispatch the loadingFinished event.
@@ -130,6 +132,7 @@ describe('Resource', () => {
     // 4. Now the promise should resolve.
     const result = await promise;
     assert.isTrue(resolved);
+    sinon.assert.calledOnce(getResponseBody);
     assert.isFalse(TextUtils.ContentData.ContentData.isError(result));
     assert.strictEqual((result as TextUtils.ContentData.ContentData).text, content);
   });

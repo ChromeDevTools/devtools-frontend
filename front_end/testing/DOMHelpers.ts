@@ -334,6 +334,129 @@ declare global {
   }
 }
 
+const CSS_URL_REGEX = /url\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^)"'\s]+))\s*\)/gi;
+
+function extractUrlsFromCssValue(value: string, urls: Set<string>): void {
+  if (!value || value === 'none' || value === 'normal') {
+    return;
+  }
+  CSS_URL_REGEX.lastIndex = 0;
+  for (const match of value.matchAll(CSS_URL_REGEX)) {
+    const rawUrl = match[1] ?? match[2] ?? match[3];
+    if (!rawUrl) {
+      continue;
+    }
+    const url = match[3] !== undefined ? rawUrl : rawUrl.replaceAll(/\\(.)/g, '$1');
+    if (!url || url.startsWith('#')) {
+      continue;
+    }
+    urls.add(url);
+  }
+}
+
+function collectImageResources(root: Element): {urls: Set<string>, images: HTMLImageElement[]} {
+  const urls = new Set<string>();
+  const images: HTMLImageElement[] = [];
+
+  const visit = (element: Element): void => {
+    if (element instanceof HTMLImageElement) {
+      images.push(element);
+    }
+
+    const style = getComputedStyle(element);
+    extractUrlsFromCssValue(style.maskImage, urls);
+    extractUrlsFromCssValue(style.backgroundImage, urls);
+
+    for (const pseudo of ['::before', '::after'] as const) {
+      const pseudoStyle = getComputedStyle(element, pseudo);
+      if (pseudoStyle.content !== 'none' && pseudoStyle.content !== 'normal') {
+        extractUrlsFromCssValue(pseudoStyle.maskImage, urls);
+        extractUrlsFromCssValue(pseudoStyle.backgroundImage, urls);
+        extractUrlsFromCssValue(pseudoStyle.content, urls);
+      }
+    }
+
+    if (element.shadowRoot) {
+      for (const child of element.shadowRoot.children) {
+        visit(child);
+      }
+    }
+    for (const child of element.children) {
+      visit(child);
+    }
+  };
+
+  visit(root);
+  return {urls, images};
+}
+
+/**
+ * Extracts all unique external/data CSS image URLs referenced by `mask-image`,
+ * `background-image`, and pseudo-element `content` within `root` (including
+ * open Shadow DOMs and `::before`/`::after` pseudo-elements).
+ */
+export function extractImageUrls(root: Element): Set<string> {
+  return collectImageResources(root).urls;
+}
+
+function waitForImageElement(img: HTMLImageElement): Promise<void> {
+  if (!img.currentSrc && !img.getAttribute('src') && !img.getAttribute('srcset')) {
+    return Promise.resolve();
+  }
+  if (img.complete) {
+    return img.decode().catch(() => {});
+  }
+  return new Promise<void>(resolve => {
+    const controller = new AbortController();
+    const done = (): void => {
+      controller.abort();
+      resolve();
+    };
+    const onLoad = (): void => {
+      void img.decode().catch(() => {}).then(done);
+    };
+    img.addEventListener('load', onLoad, {once: true, signal: controller.signal});
+    img.addEventListener('error', done, {once: true, signal: controller.signal});
+  });
+}
+
+function preloadCssImage(url: string): Promise<void> {
+  return new Promise<void>(resolve => {
+    const img = new Image();
+    const controller = new AbortController();
+    const done = (): void => {
+      controller.abort();
+      resolve();
+    };
+    const onLoad = (): void => {
+      void img.decode().catch(() => {}).then(done);
+    };
+    img.addEventListener('load', onLoad, {once: true, signal: controller.signal});
+    img.addEventListener('error', done, {once: true, signal: controller.signal});
+    img.src = url;
+    if (img.complete) {
+      onLoad();
+    }
+  });
+}
+
+/**
+ * Waits for all `<img>` elements and CSS `mask-image` / `background-image` /
+ * pseudo-element `content` image URLs under `root` (including open Shadow DOMs)
+ * to finish loading and decoding. Broken or unreachable image URLs resolve
+ * cleanly without throwing.
+ */
+export async function waitForImages(root: Element): Promise<void> {
+  const {urls, images} = collectImageResources(root);
+  if (urls.size === 0 && images.length === 0) {
+    return;
+  }
+  await Promise.all([
+    ...Array.from(urls, preloadCssImage),
+    ...images.map(waitForImageElement),
+  ]);
+}
+
 /**
  * Given a filename in the format "<folder>/<image.png>"
  * this function asserts that a screenshot taken from the element
@@ -358,6 +481,7 @@ export async function assertScreenshot(filename: string): Promise<void> {
   // For test we load the fonts though the network - front_end/testing/test_setup.ts
   // Which means we may try to take screenshot while they are loading
   await document.fonts.ready;
+  await waitForImages(container);
   await raf();
   // Pending activity before taking screenshots results in flakiness.
   await checkForPendingActivity();

@@ -163,6 +163,7 @@ ts_library("unittests") {
 
   sources = [
     "ConsoleHelpers.test.ts",
+    "DOMHelpers.test.ts",
     "MockCDPConnection.test.ts",
     "MockScopeChain.test.ts",
     "MutationHelpers.test.ts",

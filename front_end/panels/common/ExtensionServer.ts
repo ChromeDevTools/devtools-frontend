@@ -2,9 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-/* eslint-disable @typescript-eslint/naming-convention */
-
 import type {Chrome} from '../../../extension-api/ExtensionAPI.js';
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
@@ -34,6 +31,7 @@ const extensionOrigins = new WeakMap<MessagePort, Platform.DevToolsPath.UrlStrin
 
 declare global {
   interface Window {
+    // eslint-disable-next-line @typescript-eslint/naming-convention
     DevToolsAPI?: {getInspectedTabId?(): string|undefined, getOriginsForbiddenForExtensions?(): string[]};
   }
 }
@@ -410,26 +408,27 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     this.postNotification(Extensions.ExtensionAPI.PrivateAPI.Events.ProfilingStopped, []);
   }
 
-  private registerLanguageExtensionEndpoint(
-      message: Extensions.ExtensionAPI.PrivateAPI.ExtensionServerRequestMessage, _shared_port: MessagePort): Record {
+  private registerLanguageExtensionEndpoint(message: Extensions.ExtensionAPI.PrivateAPI.ExtensionServerRequestMessage,
+                                            sharedPort: MessagePort): Record {
     if (message.command !== Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterLanguageExtensionPlugin) {
       return this.status.E_BADARG(
           'command', `expected ${Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterLanguageExtensionPlugin}`);
     }
     const {pluginManager} = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+    // eslint-disable-next-line @typescript-eslint/naming-convention
     const {pluginName, port, supportedScriptTypes: {language, symbol_types}} = message;
-    const symbol_types_array =
+    const symbolTypesArray =
         (Array.isArray(symbol_types) && symbol_types.every(e => typeof e === 'string') ? symbol_types : []);
-    const extensionOrigin = this.getExtensionOrigin(_shared_port);
+    const extensionOrigin = this.getExtensionOrigin(sharedPort);
     const registration = this.registeredExtensions.get(extensionOrigin);
     if (!registration) {
       throw new Error('Received a message from an unregistered extension');
     }
     const endpoint = new Extensions.LanguageExtensionEndpoint.LanguageExtensionEndpoint(
-        extensionOrigin, pluginName, {language, symbol_types: symbol_types_array}, port, pluginManager, {
+        extensionOrigin, pluginName, {language, symbol_types: symbolTypesArray}, port, pluginManager, {
           allowFileAccess: registration.allowFileAccess,
           canInspectScript: script =>
-              this.extensionEnabled(_shared_port) && this.extensionAllowedOnScript(script, registration),
+              this.extensionEnabled(sharedPort) && this.extensionAllowedOnScript(script, registration),
         });
     pluginManager.addPlugin(endpoint);
     return this.status.OK();
@@ -532,16 +531,16 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     return result ?? this.status.E_BADARG('op', `No operand with index ${op}`);
   }
 
-  private registerRecorderExtensionEndpoint(
-      message: Extensions.ExtensionAPI.PrivateAPI.ExtensionServerRequestMessage, _shared_port: MessagePort): Record {
+  private registerRecorderExtensionEndpoint(message: Extensions.ExtensionAPI.PrivateAPI.ExtensionServerRequestMessage,
+                                            sharedPort: MessagePort): Record {
     if (message.command !== Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterRecorderExtensionPlugin) {
       return this.status.E_BADARG(
           'command', `expected ${Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterRecorderExtensionPlugin}`);
     }
-    if (!this.checkBlockedHosts(_shared_port)) {
+    if (!this.checkBlockedHosts(sharedPort)) {
       return this.status.E_FAILED('Permission denied');
     }
-    const extensionOrigin = this.getExtensionOrigin(_shared_port);
+    const extensionOrigin = this.getExtensionOrigin(sharedPort);
     const {pluginName, mediaType, port, capabilities} = message;
     const recorderPluginManager = Extensions.RecorderPluginManager.RecorderPluginManager.instance();
     recorderPluginManager.addPlugin(new Extensions.RecorderExtensionEndpoint.RecorderExtensionEndpoint(
@@ -2169,6 +2168,7 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper<EventTyp
 }
 
 export const enum Events {
+  // eslint-disable-next-line @typescript-eslint/naming-convention
   SidebarPaneAdded = 'SidebarPaneAdded',
 }
 
@@ -2206,6 +2206,7 @@ class ExtensionServerPanelView extends UI.View.SimpleView {
 }
 
 export class ExtensionStatus {
+  /* eslint-disable @typescript-eslint/naming-convention */
   OK: (...args: unknown[]) => Record;
   E_EXISTS: (...args: unknown[]) => Record;
   E_BADARG: (...args: unknown[]) => Record;
@@ -2214,6 +2215,7 @@ export class ExtensionStatus {
   E_NOTSUPPORTED: (...args: unknown[]) => Record;
   E_PROTOCOLERROR: (...args: unknown[]) => Record;
   E_FAILED: (...args: unknown[]) => Record;
+  /* eslint-enable @typescript-eslint/naming-convention */
 
   constructor() {
     function makeStatus(code: string, description: string, ...details: unknown[]): Record {

@@ -286,6 +286,7 @@ group("foundation_unittests") {
     "models/heap_snapshot:foundation_unittests",
     "models/issues_manager:foundation_unittests",
     "models/javascript_metadata:foundation_unittests",
+    "models/lighthouse:foundation_unittests",
     "models/live-metrics:foundation_unittests",
     "models/logs:foundation_unittests",
     "models/persistence:foundation_unittests",

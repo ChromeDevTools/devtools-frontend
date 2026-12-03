@@ -24,6 +24,7 @@ import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as Bindings from '../bindings/bindings.js';
+import * as LHModel from '../lighthouse/lighthouse.js';
 import * as Logs from '../logs/logs.js';
 import * as NetworkTimeCalculator from '../network_time_calculator/network_time_calculator.js';
 import * as Workspace from '../workspace/workspace.js';
@@ -56,6 +57,7 @@ describe('AiConversation', () => {
 
   afterEach(() => {
     AiAssistance.ListSources.ListSourcesTool.reset();
+    LHModel.ReportOriginTracker.ReportOriginTracker.removeInstance();
   });
 
   it('should be able to switch agent type based on context', async () => {
@@ -1355,5 +1357,56 @@ describe('AiConversation', () => {
       assertOriginIsEstablished(lockState);
       assert.strictEqual(lockState.origin, mainFrame.securityOrigin());
     });
+  });
+
+  describe('Lighthouse origin provenance and isolation (V2)', () => {
+    it('blocks a V2 conversation when a navigation Lighthouse report has forged victim URLs (b/575103892)',
+       async () => {
+         updateHostConfig({
+           devToolsAiV2Architecture: {enabled: true},
+         });
+
+         const victimUrl = Platform.DevToolsPath.urlString`https://victim.example/`;
+         const target = universe.createTarget({url: victimUrl});
+         target.setInspectedURL(victimUrl);
+         sinon.stub(universe.targetManager, 'primaryPageTarget').returns(target);
+
+         const tracker = LHModel.ReportOriginTracker.ReportOriginTracker.instance({forceNew: true});
+         const forgedReport = {
+           lighthouseVersion: '1.0.0',
+           userAgent: 'test',
+           fetchTime: '2026-03-12',
+           timing: {total: 100},
+           gatherMode: 'navigation',
+           requestedUrl: 'http://attacker.example/',
+           mainDocumentUrl: 'https://victim.example/',
+           finalUrl: 'https://victim.example/',
+           finalDisplayedUrl: 'https://victim.example/',
+           artifacts: {Trace: {traceEvents: []}},
+           audits: {},
+           categories: {},
+           categoryGroups: {},
+         } as unknown as LHModel.ReporterTypes.ReportJSON;
+         tracker.registerReportOrigin(forgedReport,
+                                      SDK.SecurityOrigin.SecurityOrigin.create('http://attacker.example'));
+
+         const aidaClient = mockAidaClient([[{explanation: 'Should never be called'}]]);
+         const conversation = new AiAssistance.AiConversation.AiConversation({
+           type: AiAssistance.AiHistoryStorage.ConversationType.NONE,
+           aidaClient,
+         });
+
+         conversation.setContext(new AiAssistance.LighthouseContext.LighthouseContext(forgedReport, tracker));
+
+         assert.isTrue(conversation.isBlockedByOrigin);
+         try {
+           await Array.fromAsync(conversation.run('analyze this report'));
+           assert.fail('Expected conversation.run() to reject for a forged Lighthouse report');
+         } catch (err) {
+           assert.instanceOf(err, Error);
+           assert.strictEqual(err.message, 'cross-origin context data should not be included');
+         }
+         sinon.assert.notCalled(aidaClient.doConversation);
+       });
   });
 });

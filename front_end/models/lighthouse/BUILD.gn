@@ -8,6 +8,7 @@ import("../../../scripts/build/ninja/devtools_module.gni")
 devtools_foundation_module("lighthouse") {
   sources = [
     "LighthouseReporterTypes.ts",
+    "ReportOriginTracker.ts",
     "RunTypes.ts",
   ]
 
@@ -15,6 +16,7 @@ devtools_foundation_module("lighthouse") {
     "../../core/common:bundle",
     "../../core/host:bundle",
     "../../core/platform:bundle",
+    "../../core/sdk:bundle",
     "../../models/trace:bundle",
   ]
 }
@@ -29,5 +31,16 @@ devtools_entrypoint("bundle") {
     "../../models/ai_assistance/*",
     "../../panels/ai_assistance/*",
     "../../panels/lighthouse/*",
+  ]
+}
+
+devtools_foundation_module("foundation_unittests") {
+  testonly = true
+
+  sources = [ "ReportOriginTracker.test.ts" ]
+
+  ts_deps = [
+    ":bundle",
+    "../../core/sdk:bundle",
   ]
 }

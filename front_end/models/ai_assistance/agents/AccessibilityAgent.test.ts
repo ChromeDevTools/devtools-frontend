@@ -14,7 +14,7 @@ import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../../testing/SettingsHelpers.js';
 import {TestUniverse} from '../../../testing/TestUniverse.js';
-import type * as LHModel from '../../lighthouse/lighthouse.js';
+import * as LHModel from '../../lighthouse/lighthouse.js';
 import * as AiAssistance from '../ai_assistance.js';
 
 describe('AccessibilityAgent', () => {
@@ -27,9 +27,12 @@ describe('AccessibilityAgent', () => {
   beforeEach(() => {
     universe = new TestUniverse();
     sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(universe.targetManager);
+    LHModel.ReportOriginTracker.ReportOriginTracker.instance({forceNew: true})
+        .registerReportOrigin(mockReport, SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'));
   });
 
   afterEach(async () => {
+    LHModel.ReportOriginTracker.ReportOriginTracker.removeInstance();
     await deinitializeGlobalVars();
   });
   const mockReport = {

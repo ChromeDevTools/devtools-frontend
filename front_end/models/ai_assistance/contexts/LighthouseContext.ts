@@ -4,7 +4,7 @@
 
 import * as Root from '../../../core/root/root.js';
 import * as SDK from '../../../core/sdk/sdk.js';
-import type * as LHModel from '../../lighthouse/lighthouse.js';
+import * as LHModel from '../../lighthouse/lighthouse.js';
 import {
   type AiWidget,
   type ContextDetail,
@@ -17,12 +17,18 @@ export class LighthouseContext extends ConversationContext<LHModel.ReporterTypes
   // keeps its original value so that logged metrics stay comparable.
   override readonly jslogContext = 'ai-context-accessibility' as const;
   readonly #lh: LHModel.ReporterTypes.ReportJSON;
+  readonly #reportOriginTracker: LHModel.ReportOriginTracker.ReportOriginTracker;
   #origin?: SDK.SecurityOrigin.SecurityOrigin;
   #cachedPayload: string|null = null;
 
-  constructor(report: LHModel.ReporterTypes.ReportJSON) {
+  constructor(
+      report: LHModel.ReporterTypes.ReportJSON,
+      reportOriginTracker:
+          LHModel.ReportOriginTracker.ReportOriginTracker = LHModel.ReportOriginTracker.ReportOriginTracker.instance(),
+  ) {
     super();
     this.#lh = report;
+    this.#reportOriginTracker = reportOriginTracker;
   }
 
   #url(): string {
@@ -34,8 +40,12 @@ export class LighthouseContext extends ConversationContext<LHModel.ReporterTypes
    *
    * - Imported reports (`isImported: true`) isolate to `imported-lighthouse://${authority}`
    *   (or a unique opaque origin when the URL is missing, invalid, or hostless).
-   * - Live reports derive the origin from the report URL (`finalUrl` or `finalDisplayedUrl`).
-   *   If the report does not contain a valid URL, returns a cached unique opaque origin.
+   * - Live reports require a browser-authoritative verified origin registered in
+   *   `ReportOriginTracker`, and every defined report URL field (`requestedUrl`,
+   *   `mainDocumentUrl`, `finalUrl`, `finalDisplayedUrl`) must resolve to a non-opaque
+   *   origin matching that verified origin (`requestedUrl` is additionally required in
+   *   `navigation` mode). Any missing provenance or mismatch fails closed with a cached
+   *   unique opaque origin.
    *
    * @returns The security origin of the audited page.
    */
@@ -50,7 +60,40 @@ export class LighthouseContext extends ConversationContext<LHModel.ReporterTypes
     if (this.#lh.isImported) {
       return SDK.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(this.#url());
     }
-    return SDK.SecurityOrigin.SecurityOrigin.create(this.#url());
+
+    const verifiedOrigin = this.#reportOriginTracker.getVerifiedOrigin(this.#lh);
+    if (!verifiedOrigin || verifiedOrigin.isOpaque()) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+
+    if (!this.#lh.finalDisplayedUrl) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+
+    if (this.#lh.gatherMode === 'navigation' && !this.#lh.requestedUrl) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+
+    const reportUrls = [
+      this.#lh.requestedUrl,
+      this.#lh.mainDocumentUrl,
+      this.#lh.finalUrl,
+      this.#lh.finalDisplayedUrl,
+    ];
+    for (const url of reportUrls) {
+      if (url === undefined) {
+        continue;
+      }
+      if (typeof url !== 'string' || !url) {
+        return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      }
+      const urlOrigin = SDK.SecurityOrigin.SecurityOrigin.create(url);
+      if (urlOrigin.isOpaque() || !verifiedOrigin.isSameOriginWith(urlOrigin)) {
+        return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      }
+    }
+
+    return verifiedOrigin;
   }
 
   override getItem(): LHModel.ReporterTypes.ReportJSON {

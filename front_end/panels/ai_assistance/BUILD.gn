@@ -167,6 +167,7 @@ devtools_ui_module("unittests") {
     "../../models/ai_assistance:bundle",
     "../../models/badges:bundle",
     "../../models/bindings:bundle",
+    "../../models/lighthouse:bundle",
     "../../models/logs:bundle",
     "../../models/network_time_calculator:bundle",
     "../../models/trace:bundle",

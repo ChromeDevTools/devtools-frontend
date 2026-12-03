@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import type * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
+import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -57,6 +57,23 @@ describeWithEnvironment('LighthousePanel', () => {
 
     const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
     assert.exists(resourceTreeModel);
+    const mainFrame = resourceTreeModel.frameAttached('main-frame' as Protocol.Page.FrameId, null);
+    assert.exists(mainFrame);
+    mainFrame.navigate({
+      id: 'main-frame' as Protocol.Page.FrameId,
+      loaderId: 'loader-1' as Protocol.Network.LoaderId,
+      url: URL,
+      domainAndRegistry: 'example.com',
+      securityOrigin: URL,
+      mimeType: 'text/html',
+      secureContextType: 'InsecureScheme' as Protocol.Page.SecureContextType,
+      crossOriginIsolatedContextType: 'NotIsolated' as Protocol.Page.CrossOriginIsolatedContextType,
+      gatedAPIFeatures: [],
+    });
+    sinon.stub(target.storageAgent(), 'invoke_getStorageKey').resolves({
+      storageKey: `${URL}/` as Protocol.Storage.SerializedStorageKey,
+      getError: () => undefined,
+    } as Protocol.Storage.GetStorageKeyResponse);
     resourceTreeModelNavigate = sinon.stub(resourceTreeModel, 'navigate').resolves();
 
     protocolService = new Lighthouse.LighthouseProtocolService.ProtocolService();
@@ -73,6 +90,7 @@ describeWithEnvironment('LighthousePanel', () => {
       activeTarget.dispose('afterEach');
     }
     await UI.Widget.Widget.allUpdatesComplete;
+    LighthouseModel.ReportOriginTracker.ReportOriginTracker.removeInstance();
   });
 
   it('restores the original URL when done', async () => {

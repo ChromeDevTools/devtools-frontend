@@ -189,9 +189,81 @@ const str_ = i18n.i18n.registerUIStrings('panels/lighthouse/LighthouseController
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined, str_);
 
+/**
+ * Queries the browser process (`Page.getNavigationHistory`) for the current
+ * top-level URL. Never falls back to renderer-controlled `inspectedURL()`.
+ */
+async function evaluateBrowserAuthoritativeURL(): Promise<Platform.DevToolsPath.UrlString|null> {
+  const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
+  const resourceTreeModel = mainTarget?.model(SDK.ResourceTreeModel.ResourceTreeModel);
+  if (!resourceTreeModel) {
+    return null;
+  }
+
+  const navHistory = await resourceTreeModel.navigationHistory();
+  if (!navHistory || !Array.isArray(navHistory.entries) || navHistory.currentIndex < 0 ||
+      navHistory.currentIndex >= navHistory.entries.length) {
+    return null;
+  }
+
+  const navigationEntry = navHistory.entries[navHistory.currentIndex];
+  if (!navigationEntry?.url) {
+    return null;
+  }
+  return navigationEntry.url as Platform.DevToolsPath.UrlString;
+}
+
+/**
+ * Resolves the browser-authoritative security origin for the primary page target.
+ *
+ * Combines `Page.getNavigationHistory` (browser-process `NavigationController`)
+ * with (for non-`file://` URLs) main-frame opaque-origin checks and browser-process
+ * `Storage.getStorageKey` verification so CSP-sandboxed opaque documents cannot
+ * inherit their URL's tuple origin. Never falls back to renderer-controlled
+ * `inspectedURL()`.
+ */
+async function evaluateBrowserAuthoritativeOrigin(
+    auditedURL?: Platform.DevToolsPath.UrlString|null,
+    ): Promise<SDK.SecurityOrigin.SecurityOrigin> {
+  // TODO(alexrudenko): Simplify this once frame origins reported over CDP are
+  // browser-authoritative; the Page.getNavigationHistory and
+  // Storage.getStorageKey round trips will then be unnecessary.
+  const url = auditedURL === undefined ? await evaluateBrowserAuthoritativeURL() : auditedURL;
+  if (!url) {
+    return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+  }
+  const urlOrigin = SDK.SecurityOrigin.SecurityOrigin.create(url);
+  if (urlOrigin.isOpaque()) {
+    return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+  }
+
+  const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
+  const mainFrame = mainTarget?.model(SDK.ResourceTreeModel.ResourceTreeModel)?.mainFrame;
+  if (!mainTarget || !mainFrame) {
+    return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+  }
+  if (!urlOrigin.isFile()) {
+    if (mainFrame.securityOrigin().isOpaque()) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+    const storageKeyResponse = await mainTarget.storageAgent().invoke_getStorageKey({frameId: mainFrame.id});
+    if (storageKeyResponse.getError() || !storageKeyResponse.storageKey) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+    const storageKeyOrigin = SDK.SecurityOrigin.SecurityOrigin.create(
+        SDK.StorageKeyManager.parseStorageKey(storageKeyResponse.storageKey).origin);
+    if (storageKeyOrigin.isOpaque() || !storageKeyOrigin.isSameOriginWith(urlOrigin)) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+  }
+
+  return urlOrigin;
+}
+
 class LighthouseRun {
   readonly controller: LighthouseController;
   readonly inspectedURL: Platform.DevToolsPath.UrlString;
+  readonly auditedStartOrigin: SDK.SecurityOrigin.SecurityOrigin;
   readonly categoryIDs: string[];
   readonly flags: {
     formFactor: (string|undefined),
@@ -215,12 +287,13 @@ class LighthouseRun {
   #isRunning: boolean;
   #cancelPromise: Promise<void>|null = null;
 
-  constructor(
-      controller: LighthouseController, protocolService: ProtocolService, inspectedURL: Platform.DevToolsPath.UrlString,
-      categoryIDs: string[], flags: {formFactor: (string|undefined), mode: string}, isAIControlled: boolean) {
+  constructor(controller: LighthouseController, protocolService: ProtocolService,
+              inspectedURL: Platform.DevToolsPath.UrlString, auditedStartOrigin: SDK.SecurityOrigin.SecurityOrigin,
+              categoryIDs: string[], flags: {formFactor: (string|undefined), mode: string}, isAIControlled: boolean) {
     this.controller = controller;
     this.protocolService = protocolService;
     this.inspectedURL = inspectedURL;
+    this.auditedStartOrigin = auditedStartOrigin;
     this.categoryIDs = categoryIDs;
     this.flags = flags;
     this.isAIControlled = isAIControlled;
@@ -258,6 +331,17 @@ class LighthouseRun {
         error.stack = lighthouseResponse.stack;
         throw error;
       }
+
+      const endOrigin = await evaluateBrowserAuthoritativeOrigin();
+      const verifiedOrigin =
+          !this.auditedStartOrigin.isOpaque() && this.auditedStartOrigin.isSameOriginWith(endOrigin) ?
+          this.auditedStartOrigin :
+          SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      if (lighthouseResponse.lhr) {
+        LighthouseModel.ReportOriginTracker.ReportOriginTracker.instance().registerReportOrigin(lighthouseResponse.lhr,
+                                                                                                verifiedOrigin);
+      }
+
       return lighthouseResponse;
     } finally {
       await this.cancel();
@@ -547,15 +631,7 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper<Eve
     const inspectedURL = mainTarget.inspectedURL();
 
     // We'll use the navigationHistory to acquire the current URL including hash
-    const resourceTreeModel = mainTarget.model(SDK.ResourceTreeModel.ResourceTreeModel);
-    const navHistory = resourceTreeModel && await resourceTreeModel.navigationHistory();
-    if (!resourceTreeModel || !navHistory) {
-      return inspectedURL;
-    }
-
-    const {currentIndex, entries} = navHistory;
-    const navigationEntry = entries[currentIndex];
-    return navigationEntry.url as Platform.DevToolsPath.UrlString;
+    return await evaluateBrowserAuthoritativeURL() ?? inspectedURL;
   }
 
   getCurrentRun(): LighthouseRunType|undefined {
@@ -670,7 +746,14 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper<Eve
     await this.#enqueueAction(async () => {
       await this.#cancelCurrentRun();
 
-      const inspectedURL = await this.getInspectedURL({force: true});
+      const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
+      if (!mainTarget) {
+        throw new Error('Unable to find main target required for Lighthouse');
+      }
+      const auditedStartURL = await evaluateBrowserAuthoritativeURL();
+      const auditedStartOrigin = await evaluateBrowserAuthoritativeOrigin(auditedStartURL);
+      const inspectedURL = auditedStartURL ?? mainTarget.inspectedURL();
+      this.inspectedURL = inspectedURL;
       const flags = this.getFlags();
       if (overrides?.mode) {
         flags.mode = overrides.mode;
@@ -680,8 +763,8 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper<Eve
 
       this.recordMetrics(flags, categoryIDs);
 
-      this.currentLighthouseRun = new LighthouseRun(
-          this, this.protocolService, inspectedURL, categoryIDs, flags, Boolean(overrides?.isAIControlled));
+      this.currentLighthouseRun = new LighthouseRun(this, this.protocolService, inspectedURL, auditedStartOrigin,
+                                                    categoryIDs, flags, Boolean(overrides?.isAIControlled));
       await this.currentLighthouseRun.start();
     });
   }

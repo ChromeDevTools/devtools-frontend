@@ -14,6 +14,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../models/badges/badges.js';
 import * as Bindings from '../../models/bindings/bindings.js';
+import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import type * as Trace from '../../models/trace/trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
@@ -96,6 +97,7 @@ function cleanup(): void {
   panels = [];
   now = 0;
   performanceNowStub = null;
+  LighthouseModel.ReportOriginTracker.ReportOriginTracker.removeInstance();
 }
 
 function openHistoryContextMenu(
@@ -4772,26 +4774,29 @@ describeWithEnvironment('AI Assistance Panel', () => {
             manualDescription: '',
             auditRefs: [],
           });
+      const report: LighthouseModel.ReporterTypes.ReportJSON = {
+        lighthouseVersion: '12.0.0',
+        userAgent: 'test',
+        fetchTime,
+        timing: {total: 100},
+        finalDisplayedUrl: 'https://example.com',
+        artifacts: {Trace: {traceEvents: []}},
+        audits: {},
+        categories: {
+          accessibility: emptyCategory('accessibility', 'Accessibility'),
+          performance: emptyCategory('performance', 'Performance'),
+          'best-practices': emptyCategory('best-practices', 'Best Practices'),
+          seo: emptyCategory('seo', 'SEO'),
+          'agentic-browsing': emptyCategory('agentic-browsing', 'Agentic Browsing'),
+        },
+        categoryGroups: {},
+      };
+      LighthouseModel.ReportOriginTracker.ReportOriginTracker.instance().registerReportOrigin(
+          report, SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'));
       return {
         name: 'LIGHTHOUSE_REPORT',
         data: {
-          report: {
-            lighthouseVersion: '12.0.0',
-            userAgent: 'test',
-            fetchTime,
-            timing: {total: 100},
-            finalDisplayedUrl: 'https://example.com',
-            artifacts: {Trace: {traceEvents: []}},
-            audits: {},
-            categories: {
-              accessibility: emptyCategory('accessibility', 'Accessibility'),
-              performance: emptyCategory('performance', 'Performance'),
-              'best-practices': emptyCategory('best-practices', 'Best Practices'),
-              seo: emptyCategory('seo', 'SEO'),
-              'agentic-browsing': emptyCategory('agentic-browsing', 'Agentic Browsing'),
-            },
-            categoryGroups: {},
-          },
+          report,
         },
       };
     }

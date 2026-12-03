@@ -2102,6 +2102,7 @@ grd_files_unbundled_sources = [
   "front_end/panels/sources/sourcesView.css.js",
   "front_end/panels/sources/tabbedEditorContainer.css.js",
   "front_end/panels/sources/threadsSidebarPane.css.js",
+  "front_end/panels/sources/uiSourceCodeFramePopover.css.js",
   "front_end/panels/sources/watchExpressionsSidebarPane.css.js",
   "front_end/panels/timeline/ActiveFilters.js",
   "front_end/panels/timeline/AnimationsTrackAppender.js",

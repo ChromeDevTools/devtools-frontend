@@ -33,6 +33,7 @@ import {PerformanceProfilePlugin} from './ProfilePlugin.js';
 import {ResourceOriginPlugin} from './ResourceOriginPlugin.js';
 import {SnippetsPlugin} from './SnippetsPlugin.js';
 import {SourcesPanel} from './SourcesPanel.js';
+import uiSourceCodeFramePopoverStyles from './uiSourceCodeFramePopover.css.js';
 
 const {styleMap} = Directives;
 const UIStrings = {
@@ -866,16 +867,8 @@ function renderMessage(message: RowMessage, count: number): LitTemplate {
 export const DEFAULT_POPOVER_VIEW =
     (input: {messages: RowMessage[]}, _output: undefined, target: HTMLElement): void => {
       const counts = countDuplicates(input.messages);
-      render(html`<style>
-        .text-editor-row-message {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-        }
-        .text-editor-row-message-repeat-count {
-          flex-shrink: 0;
-        }
-      </style><div class="text-editor-messages-description-container">${
+      render(html`<style>${
+                 uiSourceCodeFramePopoverStyles}</style><div class="text-editor-messages-description-container">${
                  input.messages.map((message, i) => counts[i] ? renderMessage(message, counts[i]) : nothing)}</div>`,
              target);
     };

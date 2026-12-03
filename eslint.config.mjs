@@ -1679,7 +1679,6 @@ export default defineConfig([
             'front_end/panels/profiler/ProfilesPanel.ts',
             'front_end/panels/settings/emulation/DevicesSettingsTab.ts',
             'front_end/panels/sources/SourcesPanel.ts',
-            'front_end/panels/sources/UISourceCodeFrame.ts',
             'front_end/panels/timeline/ThirdPartyTreeView.ts',
             'front_end/panels/timeline/TimelineMiniMap.ts',
             'front_end/panels/timeline/TimelinePanel.ts',

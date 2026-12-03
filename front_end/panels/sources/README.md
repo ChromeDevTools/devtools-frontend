@@ -42,26 +42,7 @@ not here. See [core/sdk](../../core/sdk/README.md),
 
 ## Local Invariants & Anti-Patterns
 
-### 1. Use injected dependencies, not `.instance()`
-
-Widgets with injected dependencies, like `NavigatorView`, declare
-`static override readonly INJECT`. They take `UI.Widget.WidgetDependencies` in the constructor.
-Once a dependency is injected, use the field everywhere. Mixing it with `.instance()` can read
-two different objects in tests and in other universes. Compute view data
-in `performUpdate()` and pass it through `ViewInput`. Don't look up services inside the view.
-
-```ts
-// ❌ BAD: NavigatorView has #networkPersistenceManager, but this calls the global.
-const manager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
-const isHeaderOverride = manager.isActiveHeaderOverrides(uiSourceCode);
-```
-
-```ts
-// ✅ GOOD: use the injected field, then pass the result to the view.
-const isHeaderOverride = this.#networkPersistenceManager.isActiveHeaderOverrides(uiSourceCode);
-```
-
-### 2. Add editor features as a `Plugin`
+### 1. Add editor features as a `Plugin`
 
 Editor features for one kind of file go in a `Plugin` subclass. It has a `static accepts()`
 check. Add it to `UISourceCodeFrame.sourceFramePlugins()`; the list order matters. Release
@@ -81,25 +62,84 @@ export class SnippetsPlugin extends Plugin {
 }
 ```
 
-### 3. Tests use `TestUniverse`, not `forceNew` singletons
+### 2. Reuse a tab's `UISourceCodeFrame` when the tab switches files
 
-Take models from `TestUniverse` and pass them to the widget. If production code still calls
-`.instance()`, stub it to return the universe object. Don't create globals with `forceNew`.
+One `TabbedEditorContainer` tab can show several `UISourceCode`s. This happens for duplicate scripts
+with the same `canonicalScriptId()` (workers, iframes) and when a network file gets a file system
+binding. Find the tab's frame through `#tabViewSourceCodes` and swap it with
+`#recycleUISourceCodeFrame()`; a second frame leaks in the widget cache and loses the cursor.
+`UISourceCodeFrame.setUISourceCode()` is async, so ask `displayedUISourceCode()` which file the
+editor shows.
 
 ```ts
-// ❌ BAD: replaces the global singleton. TestUniverse already has a breakpointManager.
-Breakpoints.BreakpointManager.BreakpointManager.instance({forceNew: true, /* ... */});
+// ❌ BAD: a new frame for each duplicate script. The tab's old frame leaks.
+export class TabbedEditorContainer extends TabbedEditorContainerBase {
+  #showFile(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
+    // ...
+    this.#getOrCreateSourceView(uiSourceCode);
+    this.#tabViewSourceCodes.set(tabId, uiSourceCode);
+  }
+
+  #onEditorUpdate(): void {
+    // ❌ BAD: uiSourceCode() changes before the editor content does.
+    if (this.#currentView instanceof UISourceCodeFrame &&
+        this.#currentView.uiSourceCode() !== this.#currentFile) { /* ... */ }
+  }
+}
 ```
 
 ```ts
-// ✅ GOOD: DebuggerPausedMessage.test.ts ('recurring pause actions').
-const universe = new TestUniverse();
-const pausedMessage = new Sources.DebuggerPausedMessage.DebuggerPausedMessage(undefined, [
-  universe.eventBreakpointsManager,
-  universe.debuggerWorkspaceBinding,
-  universe.breakpointManager,
-  universe.settings,
-]);
+// ✅ GOOD: TabbedEditorContainer.#showFile() and #onEditorUpdate()
+export class TabbedEditorContainer extends TabbedEditorContainerBase {
+  #showFile(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
+    // ...
+    const tabViewSourceCode = this.#tabViewSourceCodes.get(tabId) ?? canonicalSourceCode;
+    const tabView = this.#getOrCreateSourceView(tabViewSourceCode);
+    if (tabView instanceof UISourceCodeFrame && tabViewSourceCode !== uiSourceCode) {
+      this.#recycleUISourceCodeFrame(tabView, uiSourceCode);
+    }
+    this.#tabViewSourceCodes.set(tabId, uiSourceCode);
+  }
+
+  #onEditorUpdate(): void {
+    if (this.#currentView instanceof UISourceCodeFrame &&
+        this.#currentView.displayedUISourceCode() !== this.#currentFile) { /* ... */ }
+  }
+}
+```
+
+### 3. Catch up `NavigatorView` when it is shown again
+
+`NavigatorView` listens to workspace, persistence, settings, and frame attribution events only
+while it is shown (`#subscribe()` and `#unsubscribe()`). A change that arrives while it is hidden
+must set `#needsRegroup` or be handled by the reconcile step in `#subscribe()`. Otherwise the tree
+keeps stale files, frame nodes, or badges.
+
+```ts
+// ❌ BAD: the regroup is lost when the view is hidden.
+export class NavigatorView extends NavigatorViewBase {
+  set projectFilter(projectFilter: ((project: Workspace.Workspace.Project) => boolean)|undefined) {
+    this.#projectFilter = projectFilter;
+    if (this.#subscribed) {
+      this.#groupingChanged();
+    }
+  }
+}
+```
+
+```ts
+// ✅ GOOD: NavigatorView.projectFilter
+export class NavigatorView extends NavigatorViewBase {
+  set projectFilter(projectFilter: ((project: Workspace.Workspace.Project) => boolean)|undefined) {
+    this.#projectFilter = projectFilter;
+    if (this.#subscribed) {
+      this.#groupingChanged();
+    } else {
+      this.#needsRegroup = true;
+    }
+    this.requestUpdate();
+  }
+}
 ```
 
 ## Verification

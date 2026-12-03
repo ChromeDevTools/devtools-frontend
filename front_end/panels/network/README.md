@@ -60,37 +60,65 @@ const requestLocation = NetworkForward.UIRequestLocation.UIRequestLocation.tab(
 await Common.Revealer.reveal(requestLocation);
 ```
 
-### 2. Views take data and callbacks; presenters inject the view
+### 2. Keep the grid and waterfall row geometry in sync
 
-Widgets here such as `NetworkLogView` follow the UI eng vision. A presenter takes
-`view = DEFAULT_VIEW` in its constructor and calls `this.#view(...)`. The view input holds
-data and callbacks. See [docs/ui_engineering.md](../../../docs/ui_engineering.md).
+`NetworkWaterfallColumn` draws its rows on a canvas, so it never sees the grid CSS.
+`NetworkLogViewColumns.updateRowsSize()` passes it the row height and reads the header height
+from the `offsetTop` of `.network-waterfall-v-scroll`. When you change a row or header height in
+`networkLogView.css`, also update `setRowHeight()` and `networkWaterfallColumn.css`, or the bars
+and the `getNodeFromPoint()` hit testing drift off the grid rows.
 
-```ts
-// ❌ BAD: the presenter hard-codes the view, so tests cannot inject a stub.
-MORE_FILTERS_DEFAULT_VIEW(input, undefined, this.#filterElement);
+```css
+/* ❌ BAD: networkLogView.css. The compact header grows to 28px (--sys-size-12), but
+   `.network-waterfall-v-scroll.small` in networkWaterfallColumn.css keeps
+   `margin-top: var(--sys-size-11)` (24px). offsetTop still reads 24, so every
+   waterfall bar and click target sits 4px off its grid row. */
+.network-waterfall-header.small,
+.network-log-grid.data-grid.small thead {
+  height: var(--sys-size-12);
+}
 ```
 
 ```ts
-// ✅ GOOD: from MoreFiltersDropDownUI in NetworkLogView.ts.
-export interface MoreFiltersViewInput {
-  hideDataURLs: boolean;
-  onHideDataURLsChange: () => void;
-  // ...
-}
+// ✅ GOOD: NetworkLogViewColumns.updateRowsSize(). 41 and 21 match the `td` heights in
+// networkLogView.css. The `margin-top` values in networkWaterfallColumn.css match the
+// `thead` heights, so offsetTop gives the real header height.
+this.waterfallColumn.setRowHeight(largeRows ? 41 : 21);
+this.waterfallScroller.classList.toggle('small', !largeRows);
+window.requestAnimationFrame(() => {
+  this.waterfallColumn.setHeaderHeight(this.waterfallScroller.offsetTop);
+  this.waterfallColumn.scheduleDraw();
+});
+```
 
-export class MoreFiltersDropDownUI extends Common.ObjectWrapper.ObjectWrapper<UI.FilterBar.FilterUIEventTypes> {
-  readonly #view: MoreFiltersView;
+### 3. Keep user agent data out of `NetworkConfigView`
 
-  constructor(view: MoreFiltersView = MORE_FILTERS_DEFAULT_VIEW) {
-    super();
-    this.#view = view;
+User agent presets and metadata lookup live in `EmulationModel.UserAgentGroups`. The "custom user
+agent on" state lives in `SDK.NetworkManager.MultitargetNetworkManager`. `NetworkConfigView` only
+shows this data and forwards user input, so test presets in `UserAgentGroups.test.ts` and the
+state in `NetworkManager.test.ts`, not in `NetworkConfigView.test.ts`.
+
+```ts
+// ❌ BAD: the panel keeps its own flag and its own copy of the preset lookup.
+export class NetworkConfigView extends UI.Widget.VBox {
+  #useCustomUA = false;
+
+  #metadataFor(customUA: string): Protocol.Emulation.UserAgentMetadata|null {
+    return this.#useCustomUA ? getUserAgentMetadata(customUA) : null;
   }
 }
 ```
 
-**Styles.** Light DOM stylesheets such as `networkLogView.css` are wrapped in
-`@scope to (devtools-widget > *)`. Prefer `--sys-size-*` tokens over raw pixel values.
+```ts
+// ✅ GOOD: NetworkConfigView.#onAutoCheckboxChange().
+const networkManager = SDK.NetworkManager.MultitargetNetworkManager.instance();
+networkManager.setCustomUserAgentEnabled(useCustomUA);
+if (useCustomUA) {
+  const customUA = this.#customUserAgentSetting.get();
+  const userAgentMetadata = EmulationModel.UserAgentGroups.getUserAgentMetadata(customUA);
+  networkManager.setCustomUserAgentOverride(customUA, userAgentMetadata);
+}
+```
 
 ## Verification
 

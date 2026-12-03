@@ -72,28 +72,7 @@ if (!uiSourceCode && !this.extensionAllowedOnURL(message.url, port)) {
 }
 ```
 
-### 2. Inject models into widgets; do not create or look them up
-
-New widgets declare their models in `static INJECT` and get them through
-`UI.Widget.WidgetDependencies`. The `loadView(universe)` callback in `common-meta.ts` passes them
-from the universe. Do not add new `instance()` lookups or private model copies.
-
-```ts
-// ❌ BAD: a private CommentManager does not share threads with the rest of the universe.
-return new CommonModule.CommentsStatusBarPill.CommentsStatusBarPill(
-    undefined, [new CommentManager.CommentManager.CommentManager()]);
-```
-
-```ts
-// ✅ GOOD: use the universe that loadView receives.
-async loadView(universe) {
-  const CommonModule = await loadCommonModule();
-  return new CommonModule.CommentsStatusBarPill.CommentsStatusBarPill(
-      undefined, [universe.commentManager]);
-},
-```
-
-### 3. Gate `common-meta.ts` registrations by host config
+### 2. Gate `common-meta.ts` registrations by host config
 
 The comments and natural-language features ship behind host config. Every view, action, and
 toolbar registration for them in `common-meta.ts` has a `condition`, such as
@@ -119,7 +98,7 @@ UI.ViewManager.registerViewExtension({
 });
 ```
 
-### 4. Scope all light DOM styles
+### 3. Scope all light DOM styles
 
 Most widgets here render into the light DOM. `DOMLinkifier` is an exception and uses shadow DOM.
 Every light DOM stylesheet must sit inside `@scope to (devtools-widget > *)`. Shared sheets such as
@@ -137,26 +116,6 @@ html`<style>@scope to (devtools-widget > *) { ${Input.textInputStyles} }</style>
      <style>${commentThreadWidgetStyles}</style>`;
 ```
 
-### 5. Keep views pure and injectable
-
-Presenters take `view: View = DEFAULT_VIEW` in the constructor and call `this.#view(...)` from
-`performUpdate()`. The view only maps `ViewInput` to a Lit template. Unit tests replace it with a
-stub.
-
-```ts
-// ❌ BAD: the presenter renders directly, so tests cannot stub the view.
-override performUpdate(): void {
-  render(html`<div>${this.#commentManager.getCommentThreads().length}</div>`, this.contentElement);
-}
-```
-
-```ts
-// ✅ GOOD: compute ViewInput, then hand it to the injected view (CommentsStatusBarPill).
-override performUpdate(): void {
-  const viewInput: ViewInput = {threads, unseenResponseCount, onPillClick: this.#handlePillClick};
-  this.#view(viewInput, undefined, this.contentElement);
-}
-```
 
 ## Verification
 

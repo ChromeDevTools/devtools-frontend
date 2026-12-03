@@ -112,5 +112,4 @@ autoninja -C out/Default front_end/panels/sensors:unittests
 ./dt test test/e2e/sensors
 ```
 
-Unit tests pass the three services to the `SensorsView` constructor. They use
-`createViewFunctionStub` to test the presenter without rendering.
+Unit tests pass the three services to the `SensorsView` constructor.

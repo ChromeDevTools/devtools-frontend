@@ -81,28 +81,7 @@ SettingsUI.SettingUIRegistration.register(SettingsUI.InspectorMainSettings.adBlo
 });
 ```
 
-### 3. Inject the view and keep it pure
-
-Every tab takes a `view` argument that defaults to its `DEFAULT_VIEW` (or
-`*_DEFAULT_VIEW`). Views render only from their input. Tests replace the view with
-`createViewFunctionStub()`.
-
-```ts
-// ❌ BAD: the view reads global state.
-export const DEFAULT_VIEW: View = (input, _output, target) => {
-  const fileSystems = Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.instance().fileSystems();
-};
-```
-
-```ts
-// ✅ GOOD: from WorkspaceSettingsTab.ts.
-constructor(view: View = DEFAULT_VIEW) {
-  super();
-  this.#view = view;
-}
-```
-
-### 4. Pair listeners with the widget lifecycle
+### 3. Pair listeners with the widget lifecycle
 
 Tabs live in a long-lived singleton dialog. Add model listeners in `wasShown()` and remove them in
 `willHide()`. Otherwise hidden tabs keep updating and leak.

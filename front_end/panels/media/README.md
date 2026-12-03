@@ -151,5 +151,4 @@ autoninja -C out/Default front_end/panels/media:unittests
 ./dt test test/e2e/media
 ```
 
-In unit tests, pass a `PlayerDataDownloadManager` or a `createViewFunctionStub()` view to the
-`MainView` constructor. Dispatch `MediaModel` events on a `createTarget()` target.
+In unit tests, pass a `PlayerDataDownloadManager` to the `MainView` constructor. Dispatch `MediaModel` events on a `createTarget()` target.

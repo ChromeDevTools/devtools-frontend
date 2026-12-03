@@ -44,9 +44,17 @@ This skill is the DevTools version of the Elephant-and-Goldfish (EGM)
   within weeks. Point to `<dir>.ts` and `BUILD.gn` instead.
 - **Don't restate repo-wide rules.** Skip rules that ESLint, another skill,
   or an `.agents/rules/` file already covers for every module. Examples:
-  barrel-only imports (`@devtools/es-modules-import`), and lazy `-meta.ts`
+  barrel-only imports (`@devtools/es-modules-import`); lazy `-meta.ts`
   loading or resolving settings through `SettingDescriptor`s
-  (`.agents/rules/ui-and-widgets/ui-panel-and-meta-registration.md`).
+  (`.agents/rules/ui-and-widgets/ui-panel-and-meta-registration.md`); pure
+  views, injected `view` functions, and Lit instead of imperative DOM
+  (`.agents/rules/ui-and-widgets/`); injecting models through the constructor
+  or `INJECT` instead of calling `.instance()`, and scheduling updates with
+  `requestUpdate()` (`front_end/foundation/README.md`,
+  `.agents/rules/ui-and-widgets/`); and how to test views and presenters
+  (`createViewFunctionStub`, `TestUniverse`; `.agents/rules/tests/`). Module
+  setup that tests need (for example a fake for this module's backend) is
+  fine.
   Ask: "would this rule be true for every `-meta.ts` or every panel?" If
   yes, it belongs in a shared rule, not here. Document only what is specific
   to this module.
@@ -170,14 +178,13 @@ Guidance for each section:
   in words (for example "entrypoints and a few sibling panels"). Explain
   anything surprising, such as a restricted extra entrypoint. Don't copy the
   lists themselves.
-- **Local Invariants & Anti-Patterns.** Write 3–6 rules. Each rule needs a
+- **Local Invariants & Anti-Patterns.** Write 2–5 rules. Each rule needs a
   ❌ / ✅ pair with real symbol names from this module. Good sources:
-  - Singletons vs. `DevToolsUniverse` injection (see
-    `front_end/foundation/README.md`).
-  - Lit / `UI.Widget` view patterns (see `ui-widgets`).
+  - Ordering, lifecycle, or ownership contracts between classes in this module.
   - Module-specific registration details, such as a host config `condition`
     that gates the whole module.
-  - Host and CDP boundaries (`core/host`, `core/sdk`).
+  - Host and CDP boundaries (`core/host`, `core/sdk`), or cross-module
+    contracts this module owns.
 - **Verification.** Use the real test target name from `BUILD.gn`
   (`unittests`, `foundation_unittests`, or both). If the module has E2E tests
   under `test/e2e/<dir>`, add `./dt test test/e2e/<dir>`. Don't use

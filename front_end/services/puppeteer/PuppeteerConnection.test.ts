@@ -359,3 +359,109 @@ describe('PuppeteerConnectionAdapter', () => {
     });
   });
 });
+
+describe('PuppeteerConnectionHelper', () => {
+  it('waits for the primary page target when a prerender target attaches first', async () => {
+    const tabTargetId = 'tab-target-id' as Protocol.Target.TargetID;
+    const tabInnerSessionId = 'tab-inner-session-id' as Protocol.Target.SessionID;
+    const prerenderSessionId = 'prerender-session-id' as Protocol.Target.SessionID;
+    const pageSessionId = 'page-session-id' as Protocol.Target.SessionID;
+    const observers = new Set<ProtocolClient.CDPConnection.CDPConnectionObserver>();
+
+    const emit = (event: ProtocolClient.CDPConnection.CDPEvent<'Target.attachedToTarget'>) => {
+      for (const observer of observers) {
+        observer.onEvent(event);
+      }
+    };
+
+    const connection: ProtocolClient.CDPConnection.CDPConnection = {
+      send(method, _params, sessionId) {
+        if (method === 'Target.attachToTarget') {
+          emit(attachedToTargetEvent({
+            parentSessionId: TAB_SESSION_ID,
+            childSessionId: tabInnerSessionId,
+            type: 'tab',
+            targetId: tabTargetId,
+          }));
+          return Promise.resolve({result: {sessionId: tabInnerSessionId}} as never);
+        }
+        if (method === 'Target.setAutoAttach' && sessionId === tabInnerSessionId) {
+          emit({
+            method: 'Target.attachedToTarget',
+            sessionId: tabInnerSessionId,
+            params: {
+              sessionId: prerenderSessionId,
+              targetInfo: {
+                targetId: 'prerender-target-id' as Protocol.Target.TargetID,
+                type: 'page',
+                subtype: 'prerender',
+                title: '',
+                url: 'https://example.com/prerendered.html',
+                attached: true,
+                canAccessOpener: false,
+              },
+              waitingForDebugger: false,
+            },
+          });
+          setTimeout(() => {
+            emit({
+              method: 'Target.attachedToTarget',
+              sessionId: tabInnerSessionId,
+              params: {
+                sessionId: pageSessionId,
+                targetInfo: {
+                  targetId: 'primary-page-target-id' as Protocol.Target.TargetID,
+                  type: 'page',
+                  title: '',
+                  url: 'https://example.com/prerender.html',
+                  attached: true,
+                  canAccessOpener: false,
+                },
+                waitingForDebugger: false,
+              },
+            });
+          }, 0);
+          return Promise.resolve({result: {}} as never);
+        }
+        if (method === 'Page.getFrameTree') {
+          return Promise.resolve({
+            result: {
+              frameTree: {
+                frame: {
+                  id: 'frame-1',
+                  loaderId: 'loader-1',
+                  url: 'https://example.com/prerender.html',
+                  domainAndRegistry: 'example.com',
+                  securityOrigin: 'https://example.com',
+                  mimeType: 'text/html',
+                },
+              },
+            },
+          } as never);
+        }
+        return Promise.resolve({result: {}} as never);
+      },
+      observe(observer) {
+        observers.add(observer);
+      },
+      unobserve(observer) {
+        observers.delete(observer);
+      },
+    };
+
+    const {page, browser} =
+        await PuppeteerService.PuppeteerConnection.PuppeteerConnectionHelper.connectPuppeteerToConnectionViaTab({
+          connection,
+          targetId: tabTargetId,
+          sessionId: TAB_SESSION_ID,
+          isPageTargetCallback: targetInfo => targetInfo.type === 'page',
+        });
+
+    try {
+      assert.isOk(page, 'Expected primary page to be found even when prerender target attaches first');
+      assert.strictEqual(page?.url(), 'https://example.com/prerender.html');
+    } finally {
+      await browser.disconnect();
+    }
+  });
+});

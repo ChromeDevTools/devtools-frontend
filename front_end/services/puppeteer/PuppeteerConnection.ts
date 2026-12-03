@@ -222,7 +222,7 @@ export class PuppeteerConnectionHelper {
       browserPromise,
     ]);
 
-    await browser.waitForTarget(t => t.type() === 'page');
+    await browser.waitForTarget(t => t.type() === 'page' && !t.subtype());
 
     const pages = await browser.pages();
 

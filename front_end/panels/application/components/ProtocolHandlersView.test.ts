@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Platform from '../../../core/platform/platform.js';
 import {
+  assertScreenshot,
   getCleanTextContentFromElements,
+  raf,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as ApplicationComponents from './components.js';
 
@@ -20,7 +23,7 @@ async function renderProtocolHandlersComponent(
     manifestLink: Platform.DevToolsPath.UrlString,
     protocolHandlers: ApplicationComponents.ProtocolHandlersView.ProtocolHandler[]) {
   const component = new ApplicationComponents.ProtocolHandlersView.ProtocolHandlersView();
-  renderElementIntoDOM(component);
+  renderElementIntoDOM(component, {includeCommonStyles: true});
   component.protocolHandlers = protocolHandlers;
   component.manifestLink = manifestLink;
   await component.updateComplete;
@@ -73,5 +76,30 @@ describeWithEnvironment('ProtocolHandlersView', () => {
     const expectedStatusMessage =
         'Define protocol handlers in the manifest to register your app as a handler for custom protocols when your app is installed';
     assert.deepEqual(protocolsNotDetectedMessage[0], expectedStatusMessage);
+  });
+});
+
+describe('ProtocolHandlersView', () => {
+  setupLocaleHooks();
+
+  it('renders detected protocol handlers', async () => {
+    const component = new ApplicationComponents.ProtocolHandlersView.ProtocolHandlersView();
+    renderElementIntoDOM(component, {includeCommonStyles: true, width: 780, height: 400});
+    component.protocolHandlers = [
+      {
+        protocol: 'web+coffee',
+        url: './?coffee=%s',
+      },
+      {
+        protocol: 'web+pwinter',
+        url: 'index.html?colors=%s',
+      },
+    ];
+    component.manifestLink = urlString`https://www.example.com/index.html/manifest-protocol.json`;
+    await component.updateComplete;
+    await raf();
+
+    (document.activeElement as HTMLElement)?.blur();
+    await assertScreenshot('application/protocol_handlers_view.png');
   });
 });

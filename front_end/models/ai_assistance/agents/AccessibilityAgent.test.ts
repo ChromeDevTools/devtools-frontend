@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import {mockAidaClient} from '../../../testing/AiAssistanceHelpers.js';
@@ -282,7 +283,13 @@ describe('AccessibilityAgent', () => {
     const agent = new AiAssistance.AccessibilityAgent.AccessibilityAgent({
       aidaClient,
     });
-    const context = new AiAssistance.LighthouseContext.LighthouseContext(mockReport);
+    const fileReport = {
+      ...mockReport,
+      finalDisplayedUrl: 'file:///tmp/attacker.html',
+    } satisfies LHModel.ReporterTypes.ReportJSON;
+    LHModel.ReportOriginTracker.ReportOriginTracker.instance().registerReportOrigin(
+        fileReport, SDK.SecurityOrigin.SecurityOrigin.create('file:///tmp/attacker.html'));
+    const context = new AiAssistance.LighthouseContext.LighthouseContext(fileReport);
 
     const domModel = target.model(SDK.DOMModel.DOMModel)!;
 
@@ -318,7 +325,13 @@ describe('AccessibilityAgent', () => {
     const agent = new AiAssistance.AccessibilityAgent.AccessibilityAgent({
       aidaClient,
     });
-    const context = new AiAssistance.LighthouseContext.LighthouseContext(mockReport);
+    const fileReport = {
+      ...mockReport,
+      finalDisplayedUrl: 'file:///tmp/index.html',
+    } satisfies LHModel.ReporterTypes.ReportJSON;
+    LHModel.ReportOriginTracker.ReportOriginTracker.instance().registerReportOrigin(
+        fileReport, SDK.SecurityOrigin.SecurityOrigin.create('file:///tmp/index.html'));
+    const context = new AiAssistance.LighthouseContext.LighthouseContext(fileReport);
 
     const domModel = target.model(SDK.DOMModel.DOMModel)!;
 
@@ -379,6 +392,7 @@ describe('AccessibilityAgent', () => {
   });
 
   it('can call the runAccessibilityAudits method and yields widget with snapshotReport: true', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const aidaClient = mockAidaClient([[{
       explanation: '',
       functionCalls: [{name: 'runAccessibilityAudits', args: {explanation: 'testing'}}],
@@ -411,6 +425,7 @@ describe('AccessibilityAgent', () => {
   });
 
   it('tells the model not to retry when the user cancels runAccessibilityAudits', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const aidaClient = mockAidaClient([[{
       explanation: '',
       functionCalls: [{name: 'runAccessibilityAudits', args: {explanation: 'testing'}}],
@@ -432,6 +447,7 @@ describe('AccessibilityAgent', () => {
   });
 
   it('reports a failure when runAccessibilityAudits fails', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const aidaClient = mockAidaClient([[{
       explanation: '',
       functionCalls: [{name: 'runAccessibilityAudits', args: {explanation: 'testing'}}],
@@ -599,6 +615,121 @@ describe('AccessibilityAgent', () => {
     const actionResponse = responses.find(response => response.type === AiAssistance.AiAgent.ResponseType.ACTION);
     assert.exists(actionResponse);
     assert.strictEqual(actionResponse.output, 'Cannot use this tool on an imported file.');
+  });
+
+  it('blocks getStyles when the live document is cross-origin relative to the Lighthouse report', async () => {
+    const target = universe.createTarget();
+    const aidaClient = mockAidaClient([[{
+      explanation: '',
+      functionCalls:
+          [{name: 'getStyles', args: {path: '1,HTML,1,BODY', styleProperties: ['color'], explanation: 'testing'}}],
+    }]]);
+    const agent = new AiAssistance.AccessibilityAgent.AccessibilityAgent({aidaClient});
+    const context = new AiAssistance.LighthouseContext.LighthouseContext(mockReport);
+
+    const domModel = target.model(SDK.DOMModel.DOMModel)!;
+    const mockNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    mockNode.domModel.returns(domModel);
+    mockNode.id = 42 as Protocol.DOM.NodeId;
+    mockNode.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://victim.example'));
+    const pushNodeStub = sinon.stub(domModel, 'pushNodeByPathToFrontend').resolves(42 as Protocol.DOM.NodeId);
+    sinon.stub(domModel, 'nodeForId').withArgs(42 as Protocol.DOM.NodeId).returns(mockNode);
+
+    const mainDocument = sinon.createStubInstance(SDK.DOMModel.DOMDocument);
+    mainDocument.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://victim.example'));
+    sinon.stub(domModel, 'existingDocument').returns(mainDocument);
+
+    const responses = await Array.fromAsync(agent.run('test', {selected: context}));
+    const actionResponse = responses.find(response => response.type === AiAssistance.AiAgent.ResponseType.ACTION);
+    assert.exists(actionResponse);
+    assert.strictEqual(actionResponse.output, 'Could not find the element with path: 1,HTML,1,BODY');
+    sinon.assert.notCalled(pushNodeStub);
+  });
+
+  it('blocks getElementAccessibilityDetails when the live document is cross-origin relative to the Lighthouse report',
+     async () => {
+       const target = universe.createTarget();
+       const aidaClient = mockAidaClient([[{
+         explanation: '',
+         functionCalls:
+             [{name: 'getElementAccessibilityDetails', args: {path: '1,HTML,1,BODY', explanation: 'testing'}}],
+       }]]);
+       const agent = new AiAssistance.AccessibilityAgent.AccessibilityAgent({aidaClient});
+       const context = new AiAssistance.LighthouseContext.LighthouseContext(mockReport);
+
+       const domModel = target.model(SDK.DOMModel.DOMModel)!;
+       const mockNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+       mockNode.domModel.returns(domModel);
+       mockNode.id = 42 as Protocol.DOM.NodeId;
+       mockNode.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://victim.example'));
+       sinon.stub(domModel, 'pushNodeByPathToFrontend').resolves(42 as Protocol.DOM.NodeId);
+       sinon.stub(domModel, 'nodeForId').withArgs(42 as Protocol.DOM.NodeId).returns(mockNode);
+
+       const mainDocument = sinon.createStubInstance(SDK.DOMModel.DOMDocument);
+       mainDocument.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://victim.example'));
+       sinon.stub(domModel, 'existingDocument').returns(mainDocument);
+
+       const responses = await Array.fromAsync(agent.run('test', {selected: context}));
+       const actionResponse = responses.find(response => response.type === AiAssistance.AiAgent.ResponseType.ACTION);
+       assert.exists(actionResponse);
+       assert.strictEqual(actionResponse.output, 'Could not find the element with path: 1,HTML,1,BODY');
+     });
+
+  it('blocks runAccessibilityAudits when target is missing, cross-origin, or the report origin is opaque', async () => {
+    const lighthouseRecording = sinon.stub().resolves({status: 'completed', report: mockReport});
+
+    // Missing primary page target must fail closed.
+    const missingTargetAgent = new AiAssistance.AccessibilityAgent.AccessibilityAgent({
+      aidaClient: mockAidaClient([[{
+        explanation: '',
+        functionCalls: [{name: 'runAccessibilityAudits', args: {explanation: 'testing'}}],
+      }]]),
+      lighthouseRecording,
+    });
+    const missingTargetResponses = await Array.fromAsync(
+        missingTargetAgent.run('test', {selected: new AiAssistance.LighthouseContext.LighthouseContext(mockReport)}));
+    const missingTargetAction =
+        missingTargetResponses.find(response => response.type === AiAssistance.AiAgent.ResponseType.ACTION);
+    assert.exists(missingTargetAction);
+    assert.strictEqual(
+        missingTargetAction.output,
+        'Cannot run accessibility audits because no active page target was found.',
+    );
+
+    const target = universe.createTarget();
+    target.setInspectedURL(Platform.DevToolsPath.urlString`https://victim.example/`);
+
+    // Cross-origin live page relative to mockReport (https://example.com).
+    const crossOriginAgent = new AiAssistance.AccessibilityAgent.AccessibilityAgent({
+      aidaClient: mockAidaClient([[{
+        explanation: '',
+        functionCalls: [{name: 'runAccessibilityAudits', args: {explanation: 'testing'}}],
+      }]]),
+      lighthouseRecording,
+    });
+    const crossOriginResponses = await Array.fromAsync(
+        crossOriginAgent.run('test', {selected: new AiAssistance.LighthouseContext.LighthouseContext(mockReport)}));
+    const crossOriginAction =
+        crossOriginResponses.find(response => response.type === AiAssistance.AiAgent.ResponseType.ACTION);
+    assert.exists(crossOriginAction);
+    assert.strictEqual(crossOriginAction.output, 'Cannot run accessibility audits on a cross-origin page.');
+
+    // Unregistered (opaque) report context.
+    const unregisteredReport = {...mockReport} satisfies LHModel.ReporterTypes.ReportJSON;
+    const opaqueAgent = new AiAssistance.AccessibilityAgent.AccessibilityAgent({
+      aidaClient: mockAidaClient([[{
+        explanation: '',
+        functionCalls: [{name: 'runAccessibilityAudits', args: {explanation: 'testing'}}],
+      }]]),
+      lighthouseRecording,
+    });
+    const opaqueResponses = await Array.fromAsync(
+        opaqueAgent.run('test', {selected: new AiAssistance.LighthouseContext.LighthouseContext(unregisteredReport)}));
+    const opaqueAction = opaqueResponses.find(response => response.type === AiAssistance.AiAgent.ResponseType.ACTION);
+    assert.exists(opaqueAction);
+    assert.strictEqual(opaqueAction.output, 'Cannot run accessibility audits without a valid page origin.');
+    sinon.assert.notCalled(lighthouseRecording);
+    assert.exists(target);
   });
 
   it('can still call getLighthouseAudits if the report is imported', async () => {

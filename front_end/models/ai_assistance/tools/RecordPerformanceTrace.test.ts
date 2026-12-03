@@ -36,8 +36,28 @@ describe('RecordPerformanceTraceTool', () => {
     insights: new Map(),
   } as unknown as Trace.TraceModel.ParsedTrace;
 
+  const defaultOriginLock: AiAssistance.Tool.OriginLockState = {
+    status: 'ESTABLISHED_ORIGIN',
+    origin: SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'),
+  };
+
+  function createCapabilities(options?: {
+    performanceRecordAndReload?: () => Promise<Trace.TraceModel.ParsedTrace>,
+    target?: SDK.Target.Target | null,
+    originLock?: AiAssistance.Tool.OriginLockState,
+  }): AiAssistance.Tool.BaseToolCapability&AiAssistance.Tool.PerformanceRecordingCapability&
+      AiAssistance.Tool.TargetCapability&AiAssistance.Tool.OriginLockCapability {
+    const target = options && 'target' in options ? (options.target ?? null) : createTargetWithDebugger(false);
+    return {
+      performanceRecordAndReload: options?.performanceRecordAndReload,
+      getTarget: () => target,
+      getOriginLock: () => options?.originLock ?? defaultOriginLock,
+    };
+  }
+
   function createTargetWithDebugger(isPaused: boolean): sinon.SinonStubbedInstance<SDK.Target.Target> {
     const target = sinon.createStubInstance(SDK.Target.Target);
+    target.inspectedSecurityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'));
     const debuggerModel = sinon.createStubInstance(SDK.DebuggerModel.DebuggerModel);
     debuggerModel.isPaused.returns(isPaused);
     target.model.withArgs(SDK.DebuggerModel.DebuggerModel).returns(debuggerModel);
@@ -55,7 +75,7 @@ describe('RecordPerformanceTraceTool', () => {
     const callback = sinon.stub().resolves(mockTrace);
 
     const tool = new RecordPerformanceTraceTool();
-    const result = await tool.handler({}, {performanceRecordAndReload: callback, getTarget: () => null});
+    const result = await tool.handler({}, createCapabilities({performanceRecordAndReload: callback}));
 
     assertIsContext(result);
     sinon.assert.calledOnce(callback);
@@ -66,7 +86,7 @@ describe('RecordPerformanceTraceTool', () => {
 
   it('returns error when performanceRecordAndReload is not available', async () => {
     const tool = new RecordPerformanceTraceTool();
-    const result = await tool.handler({}, {getTarget: () => null});
+    const result = await tool.handler({}, createCapabilities());
 
     assertIsError(result);
     assert.strictEqual(result.error, 'Performance recording is not available.');
@@ -76,7 +96,7 @@ describe('RecordPerformanceTraceTool', () => {
     const callback = sinon.stub().rejects(new Error('Recording failed'));
 
     const tool = new RecordPerformanceTraceTool();
-    const result = await tool.handler({}, {performanceRecordAndReload: callback, getTarget: () => null});
+    const result = await tool.handler({}, createCapabilities({performanceRecordAndReload: callback}));
 
     assertIsError(result);
     assert.strictEqual(result.error, 'Failed to record performance trace: Recording failed');
@@ -87,7 +107,7 @@ describe('RecordPerformanceTraceTool', () => {
     const target = createTargetWithDebugger(true);
 
     const tool = new RecordPerformanceTraceTool();
-    const result = await tool.handler({}, {performanceRecordAndReload: callback, getTarget: () => target});
+    const result = await tool.handler({}, createCapabilities({performanceRecordAndReload: callback, target}));
 
     assertIsError(result);
     assert.strictEqual(
@@ -101,7 +121,7 @@ describe('RecordPerformanceTraceTool', () => {
     const target = createTargetWithDebugger(true);
 
     const tool = new RecordPerformanceTraceTool();
-    const result = await tool.handler({}, {getTarget: () => target});
+    const result = await tool.handler({}, createCapabilities({target}));
 
     assertIsError(result);
     assert.strictEqual(result.error, 'Performance recording is not available.');
@@ -112,12 +132,51 @@ describe('RecordPerformanceTraceTool', () => {
     const target = createTargetWithDebugger(false);
 
     const tool = new RecordPerformanceTraceTool();
-    const result = await tool.handler({}, {performanceRecordAndReload: callback, getTarget: () => target});
+    const result = await tool.handler({}, createCapabilities({performanceRecordAndReload: callback, target}));
 
     assertIsContext(result);
     sinon.assert.calledOnce(callback);
     assert.instanceOf(result.context, AiAssistance.PerformanceTraceContext.PerformanceTraceContext);
     assert.strictEqual(result.description, 'User recorded a performance trace');
     assert.deepEqual(result.widgets, [{name: 'PERFORMANCE_TRACE', data: {parsedTrace: mockTrace}}]);
+  });
+
+  it('enforces origin lock and fails closed when target is missing, imported, or cross-origin', async () => {
+    const callback = sinon.stub().resolves(mockTrace);
+    const tool = new RecordPerformanceTraceTool();
+
+    const missingTargetResult = await tool.handler(
+        {},
+        createCapabilities({performanceRecordAndReload: callback, target: null}),
+    );
+    assertIsError(missingTargetResult);
+    assert.strictEqual(
+        missingTargetResult.error,
+        'Error: Cannot record a performance trace because no active page target was found.',
+    );
+
+    const importedResult = await tool.handler(
+        {},
+        createCapabilities({
+          performanceRecordAndReload: callback,
+          originLock: {
+            status: 'ESTABLISHED_ORIGIN',
+            origin: SDK.SecurityOrigin.SecurityOrigin.createForImportedTrace('https://example.com'),
+          },
+        }),
+    );
+    assertIsError(importedResult);
+    assert.strictEqual(importedResult.error, 'Error: Cannot record a performance trace on an imported file.');
+
+    const crossOriginTarget = sinon.createStubInstance(SDK.Target.Target);
+    crossOriginTarget.inspectedSecurityOrigin.returns(
+        SDK.SecurityOrigin.SecurityOrigin.create('https://victim.example'));
+    const crossOriginResult = await tool.handler(
+        {},
+        createCapabilities({performanceRecordAndReload: callback, target: crossOriginTarget}),
+    );
+    assertIsError(crossOriginResult);
+    assert.strictEqual(crossOriginResult.error, 'Error: Cannot record a performance trace on a cross-origin page.');
+    sinon.assert.notCalled(callback);
   });
 });

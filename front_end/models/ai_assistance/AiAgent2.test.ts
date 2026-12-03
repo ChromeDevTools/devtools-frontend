@@ -75,6 +75,10 @@ describe('AiAgent2', () => {
   });
 
   const defaultOriginLock = (): AiAssistance.Tool.OriginLockState => ({status: 'UNINITIALIZED'});
+  const establishedOriginLock = (): AiAssistance.Tool.OriginLockState => ({
+    status: 'ESTABLISHED_ORIGIN',
+    origin: SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'),
+  });
 
   it('retrieves userTier from hostConfig', () => {
     updateHostConfig({
@@ -1124,6 +1128,7 @@ describe('AiAgent2', () => {
   });
 
   it('provides runLighthouse capability to RunLighthouseTool', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const mockReport = {
       finalDisplayedUrl: 'https://example.com',
       categories: {},
@@ -1141,7 +1146,7 @@ describe('AiAgent2', () => {
       }],
     ]);
     const agent = new AiAssistance.AiAgent2.AiAgent2(
-        {aidaClient, lighthouseRecording: runLighthouseStub, originLock: defaultOriginLock});
+        {aidaClient, lighthouseRecording: runLighthouseStub, originLock: establishedOriginLock});
 
     const runLighthouseTool = AiAssistance.ToolRegistry.ToolRegistry.get('runLighthouse');
     assert.exists(runLighthouseTool);
@@ -1160,6 +1165,7 @@ describe('AiAgent2', () => {
   });
 
   it('records a functionResponse after a ContextTool functionCall so history is valid for the next run', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const mockReport = {
       finalDisplayedUrl: 'https://example.com',
       categories: {},
@@ -1175,7 +1181,7 @@ describe('AiAgent2', () => {
     const agent = new AiAssistance.AiAgent2.AiAgent2({
       aidaClient,
       lighthouseRecording: sinon.stub().resolves({status: 'completed', report: mockReport}),
-      originLock: defaultOriginLock,
+      originLock: establishedOriginLock,
     });
 
     await Array.fromAsync(agent.run('query', {selected: null}));
@@ -1193,6 +1199,7 @@ describe('AiAgent2', () => {
   });
 
   it('does not run calls after a ContextTool call and records them as not executed', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const mockReport = {
       finalDisplayedUrl: 'https://example.com',
       categories: {},
@@ -1209,7 +1216,7 @@ describe('AiAgent2', () => {
       }],
     ]);
     const agent = new AiAssistance.AiAgent2.AiAgent2(
-        {aidaClient, lighthouseRecording: sinon.stub().resolves(mockReport), originLock: defaultOriginLock});
+        {aidaClient, lighthouseRecording: sinon.stub().resolves(mockReport), originLock: establishedOriginLock});
     const getLighthouseAuditsTool = AiAssistance.ToolRegistry.ToolRegistry.get('getLighthouseAudits');
     assert.exists(getLighthouseAuditsTool);
     const getLighthouseAuditsSpy = sinon.spy(getLighthouseAuditsTool, 'handler');
@@ -1260,6 +1267,7 @@ describe('AiAgent2', () => {
   });
 
   it('learns lighthouse skill and invokes runLighthouse when a performance trace is selected', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const mockReport = {
       finalDisplayedUrl: 'https://example.com',
       categories: {},
@@ -1279,7 +1287,7 @@ describe('AiAgent2', () => {
     const agent = new AiAssistance.AiAgent2.AiAgent2({
       aidaClient,
       lighthouseRecording: runLighthouseStub,
-      originLock: defaultOriginLock,
+      originLock: establishedOriginLock,
     });
     const traceContext =
         sinon.createStubInstance(AiAssistance.PerformanceTraceContext.PerformanceTraceContext, {getPromptFacts: []});
@@ -1305,6 +1313,7 @@ describe('AiAgent2', () => {
   });
 
   it('learns lighthouse skill and invokes runLighthouse with categoryId "all"', async () => {
+    universe.createTarget().setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
     const mockReport = {
       finalDisplayedUrl: 'https://example.com',
       categories: {},
@@ -1325,7 +1334,7 @@ describe('AiAgent2', () => {
     const agent = new AiAssistance.AiAgent2.AiAgent2({
       aidaClient,
       lighthouseRecording: runLighthouseStub,
-      originLock: defaultOriginLock,
+      originLock: establishedOriginLock,
     });
 
     const runLighthouseTool = AiAssistance.ToolRegistry.ToolRegistry.get(AiAssistance.Tool.ToolName.RUN_LIGHTHOUSE);

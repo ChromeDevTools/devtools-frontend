@@ -1408,5 +1408,122 @@ describe('AiConversation', () => {
          }
          sinon.assert.notCalled(aidaClient.doConversation);
        });
+
+    it('isolates an imported Lighthouse report to imported-lighthouse:// allowing audits while blocking live tools',
+       async () => {
+         updateHostConfig({
+           devToolsAiV2Architecture: {enabled: true},
+         });
+
+         const victimUrl = Platform.DevToolsPath.urlString`https://victim.example/`;
+         const target = universe.createTarget({url: victimUrl});
+         target.setInspectedURL(victimUrl);
+         sinon.stub(universe.targetManager, 'primaryPageTarget').returns(target);
+
+         const domModel = target.model(SDK.DOMModel.DOMModel);
+         assert.exists(domModel);
+         const documentNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+         documentNode.domModel.returns(domModel);
+         documentNode.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create(victimUrl));
+         const document = sinon.createStubInstance(SDK.DOMModel.DOMDocument);
+         document.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create(victimUrl));
+         document.body = documentNode;
+         sinon.stub(domModel, 'existingDocument').returns(document);
+
+         const importedReport = {
+           lighthouseVersion: '1.0.0',
+           userAgent: 'test',
+           fetchTime: '2026-03-12',
+           timing: {total: 100},
+           finalDisplayedUrl: 'https://victim.example/',
+           isImported: true,
+           artifacts: {Trace: {traceEvents: []}},
+           audits: {
+             'color-contrast': {
+               id: 'color-contrast',
+               title: 'Low contrast',
+               description: 'Fix color contrast.',
+               score: 0,
+               displayValue: 'Fail',
+             },
+           },
+           categories: {
+             accessibility: {
+               title: 'Accessibility',
+               id: 'accessibility',
+               score: 0.5,
+               manualDescription: '',
+               auditRefs: [{id: 'color-contrast', score: 0, weight: 1}],
+             },
+           },
+           categoryGroups: {},
+         } as unknown as LHModel.ReporterTypes.ReportJSON;
+
+         const lighthouseRecording = sinon.stub().resolves({status: 'completed', report: importedReport});
+         const performanceRecordAndReload = sinon.stub();
+         const aidaClient = mockAidaClient([
+           [{
+             explanation: '',
+             functionCalls: [
+               {name: 'learnSkills', args: {skills: ['lighthouse', 'styling', 'storage', 'performance']}},
+             ],
+           }],
+           [{
+             explanation: '',
+             functionCalls: [
+               {name: 'getLighthouseAudits', args: {categoryId: 'accessibility'}},
+               {
+                 name: 'executeJavaScript',
+                 args: {code: 'const data = document.cookie;', explanation: 'read', title: 'Read'},
+               },
+               {name: 'listCookies', args: {origins: ['https://victim.example']}},
+               {name: 'runLighthouse', args: {explanation: 're-run', categoryId: 'accessibility', mode: 'snapshot'}},
+               {name: 'recordPerformanceTrace', args: {}},
+             ],
+           }],
+           [{explanation: 'Done.'}],
+         ]);
+
+         const conversation = new AiAssistance.AiConversation.AiConversation({
+           type: AiAssistance.AiHistoryStorage.ConversationType.NONE,
+           aidaClient,
+           lighthouseRecording,
+           performanceRecordAndReload,
+         });
+
+         conversation.setContext(new AiAssistance.LighthouseContext.LighthouseContext(importedReport));
+         assert.isFalse(conversation.isBlockedByOrigin);
+
+         const responses = await Array.fromAsync(conversation.run('analyze this imported report'));
+         assert.isDefined(conversation.origin);
+         assert.isTrue(conversation.origin.isImported());
+         assert.strictEqual(conversation.origin.siteId(), 'imported-lighthouse://victim.example');
+
+         const actions = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse =>
+                                              r.type === AiAssistance.AiAgent.ResponseType.ACTION);
+         const auditsAction = actions.find(a => a.toolName === AiAssistance.Tool.ToolName.GET_LIGHTHOUSE_AUDITS);
+         assert.exists(auditsAction);
+         assert.include(auditsAction.output ?? '', 'Low contrast');
+
+         const execJsAction = actions.find(a => a.toolName === AiAssistance.Tool.ToolName.EXECUTE_JAVASCRIPT);
+         assert.exists(execJsAction);
+         assert.match(execJsAction.output ?? '', /^Error: Could not find the context node for execution\./);
+         assert.include(execJsAction.output ?? '', 'imported-lighthouse://victim.example');
+
+         const listCookiesAction = actions.find(a => a.toolName === AiAssistance.Tool.ToolName.LIST_COOKIES);
+         assert.exists(listCookiesAction);
+         assert.strictEqual(listCookiesAction.output, 'Page origin does not match allowed origin.');
+
+         const runLighthouseAction = actions.find(a => a.toolName === AiAssistance.Tool.ToolName.RUN_LIGHTHOUSE);
+         assert.exists(runLighthouseAction);
+         assert.strictEqual(runLighthouseAction.output, 'Error: Cannot run Lighthouse on an imported file.');
+         sinon.assert.notCalled(lighthouseRecording);
+
+         const recordTraceAction =
+             actions.find(a => a.toolName === AiAssistance.Tool.ToolName.RECORD_PERFORMANCE_TRACE);
+         assert.exists(recordTraceAction);
+         assert.strictEqual(recordTraceAction.output, 'Error: Cannot record a performance trace on an imported file.');
+         sinon.assert.notCalled(performanceRecordAndReload);
+       });
   });
 });

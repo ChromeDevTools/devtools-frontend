@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import type * as Host from '../../../core/host/host.js';
-import type * as SDK from '../../../core/sdk/sdk.js';
+import * as SDK from '../../../core/sdk/sdk.js';
 import type * as LHModel from '../../lighthouse/lighthouse.js';
 import type * as Trace from '../../trace/trace.js';
 import type {AiWidget, ConversationContext, FunctionHandlerOptions} from '../agents/AiAgent.js';
@@ -192,6 +192,49 @@ export function resolveOriginFromLock(
     return {error: 'No origin available or not allowed.'};
   }
   return {origin: originLock.origin};
+}
+
+/**
+ * Resolves the security origin of a live page target.
+ *
+ * Prefers `mainFrame.securityOrigin()` over `target.inspectedSecurityOrigin()` so
+ * CSP-sandboxed HTTP(S) frames remain opaque. For local `file://` URLs, Chromium
+ * CDP reports `framePayload.securityOrigin` as `'file://'` (which parses as opaque),
+ * so path-scoped `file://` origins are derived from `mainFrame.url` instead.
+ */
+export function resolveTargetSecurityOrigin(target: SDK.Target.Target): SDK.SecurityOrigin.SecurityOrigin {
+  const mainFrame = target.model(SDK.ResourceTreeModel.ResourceTreeModel)?.mainFrame;
+  if (!mainFrame) {
+    return target.inspectedSecurityOrigin();
+  }
+  const urlOrigin = mainFrame.url ? SDK.SecurityOrigin.SecurityOrigin.create(mainFrame.url) : null;
+  return urlOrigin?.isFile() ? urlOrigin : mainFrame.securityOrigin();
+}
+
+/**
+ * Validates that the conversation has an established, non-imported origin lock and
+ * that a live primary page target exists matching that origin.
+ */
+export function resolveLiveTargetForOriginLock(
+    capabilities: TargetCapability&OriginLockCapability,
+    actionDescription: string,
+    ): {target: SDK.Target.Target}|ToolErrorResult {
+  const originLock = capabilities.getOriginLock();
+  const originResult = resolveOriginFromLock(originLock);
+  if ('error' in originResult) {
+    return originResult;
+  }
+  if (originResult.origin.isImported()) {
+    return {error: `Error: Cannot ${actionDescription} on an imported file.`};
+  }
+  const target = capabilities.getTarget();
+  if (!target) {
+    return {error: `Error: Cannot ${actionDescription} because no active page target was found.`};
+  }
+  if (!isOriginAllowedByLock(originLock, resolveTargetSecurityOrigin(target))) {
+    return {error: `Error: Cannot ${actionDescription} on a cross-origin page.`};
+  }
+  return {target};
 }
 
 /**

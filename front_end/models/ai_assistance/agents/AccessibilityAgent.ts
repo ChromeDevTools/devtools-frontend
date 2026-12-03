@@ -12,7 +12,9 @@ import {ChangeManager} from '../ChangeManager.js';
 import {LighthouseFormatter} from '../data_formatters/LighthouseFormatter.js';
 import {ExtensionScope} from '../ExtensionScope.js';
 import {
+  isOriginAllowedByLock,
   type OriginLockState,
+  resolveTargetSecurityOrigin,
   ToolName,
 } from '../tools/Tool.js';
 import {ToolRegistry} from '../tools/ToolRegistry.js';
@@ -179,6 +181,12 @@ export class AccessibilityAgent extends AiAgent<LHModel.ReporterTypes.ReportJSON
     if (!domModel) {
       return null;
     }
+    const contextOrigin = this.context?.getOrigin();
+    const initialDocument = domModel.existingDocument();
+    if (!initialDocument || !contextOrigin || contextOrigin.isOpaque() ||
+        !contextOrigin.isSameOriginWith(initialDocument.securityOrigin())) {
+      return null;
+    }
     const nodeId = await domModel.pushNodeByPathToFrontend(path);
     if (!nodeId) {
       return null;
@@ -189,7 +197,8 @@ export class AccessibilityAgent extends AiAgent<LHModel.ReporterTypes.ReportJSON
     }
 
     const mainDocument = domModel.existingDocument();
-    if (!mainDocument || !mainDocument.securityOrigin().isSameOriginWith(node.securityOrigin())) {
+    if (!mainDocument || !contextOrigin.isSameOriginWith(mainDocument.securityOrigin()) ||
+        !mainDocument.securityOrigin().isSameOriginWith(node.securityOrigin())) {
       return null;
     }
 
@@ -297,6 +306,21 @@ export class AccessibilityAgent extends AiAgent<LHModel.ReporterTypes.ReportJSON
           return {
             error: 'Cannot use this tool on an imported file.',
           };
+        }
+        const contextOrigin = this.context?.getOrigin();
+        if (!contextOrigin || contextOrigin.isOpaque()) {
+          return {error: 'Cannot run accessibility audits without a valid page origin.'};
+        }
+        if (contextOrigin.isImported()) {
+          return {error: 'Cannot use this tool on an imported file.'};
+        }
+        const target = this.targetManager.primaryPageTarget();
+        if (!target) {
+          return {error: 'Cannot run accessibility audits because no active page target was found.'};
+        }
+        const originLock: OriginLockState = {status: 'ESTABLISHED_ORIGIN', origin: contextOrigin};
+        if (!isOriginAllowedByLock(originLock, resolveTargetSecurityOrigin(target))) {
+          return {error: 'Cannot run accessibility audits on a cross-origin page.'};
         }
         if (!this.#lighthouseRecording) {
           return {error: 'Lighthouse recording is not available.'};

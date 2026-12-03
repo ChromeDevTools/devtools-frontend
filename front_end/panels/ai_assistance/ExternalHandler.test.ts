@@ -170,6 +170,11 @@ describe('ExternalHandler', () => {
   it('forwards runLighthouse tool calls to LighthousePanel.executeLighthouseRecording with isAIControlled',
      async () => {
        updateHostConfig({devToolsAiV2Architecture: {enabled: true}});
+       const target = sinon.createStubInstance(SDK.Target.Target);
+       const originUrl = Platform.DevToolsPath.urlString`https://example.com/`;
+       target.inspectedURL.returns(originUrl);
+       target.inspectedSecurityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create(originUrl));
+       sinon.stub(SDK.TargetManager.TargetManager.instance(), 'primaryPageTarget').returns(target);
        const executeLighthouseStub =
            sinon.stub(LighthousePanel.LighthousePanel.LighthousePanel, 'executeLighthouseRecording').resolves({
              status: 'cancelled',
@@ -202,6 +207,11 @@ describe('ExternalHandler', () => {
 
   it('forwards recordPerformanceTrace tool calls to TimelinePanel.executeRecordAndReload', async () => {
     updateHostConfig({devToolsAiV2Architecture: {enabled: true}});
+    const target = sinon.createStubInstance(SDK.Target.Target);
+    const originUrl = Platform.DevToolsPath.urlString`https://example.com/`;
+    target.inspectedURL.returns(originUrl);
+    target.inspectedSecurityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create(originUrl));
+    sinon.stub(SDK.TargetManager.TargetManager.instance(), 'primaryPageTarget').returns(target);
     const executeRecordAndReloadStub =
         sinon.stub(TimelinePanel.TimelinePanel.TimelinePanel, 'executeRecordAndReload').rejects(new Error('cancelled'));
     stubDoConversation([

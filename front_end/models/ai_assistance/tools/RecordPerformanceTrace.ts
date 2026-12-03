@@ -12,8 +12,10 @@ import {
   type BaseToolCapability,
   type ContextHandlerResult,
   type ContextTool,
+  type OriginLockCapability,
   type PerformanceRecordingCapability,
   PermissionPrompt,
+  resolveLiveTargetForOriginLock,
   type TargetCapability,
   ToolName,
 } from './Tool.js';
@@ -25,7 +27,8 @@ const UIStringsNotTranslate = {
 const lockedString = i18n.i18n.lockedString;
 
 export class RecordPerformanceTraceTool implements
-    ContextTool<Record<string, never>, AgentFocus, BaseToolCapability&PerformanceRecordingCapability&TargetCapability> {
+    ContextTool<Record<string, never>, AgentFocus,
+                BaseToolCapability&PerformanceRecordingCapability&TargetCapability&OriginLockCapability> {
   readonly name: ToolName = ToolName.RECORD_PERFORMANCE_TRACE;
   readonly permissionPrompt: PermissionPrompt = PermissionPrompt.NEVER;
   readonly description: string =
@@ -49,13 +52,19 @@ export class RecordPerformanceTraceTool implements
     };
   }
 
-  async handler(_params: Record<string, never>,
-                capabilities: BaseToolCapability&PerformanceRecordingCapability&
-                TargetCapability): Promise<ContextHandlerResult<AgentFocus>> {
+  async handler(
+      _params: Record<string, never>,
+      capabilities: BaseToolCapability&PerformanceRecordingCapability&TargetCapability&OriginLockCapability,
+      ): Promise<ContextHandlerResult<AgentFocus>> {
+    const targetResult = resolveLiveTargetForOriginLock(capabilities, 'record a performance trace');
+    if ('error' in targetResult) {
+      return targetResult;
+    }
+    const {target} = targetResult;
     if (!capabilities.performanceRecordAndReload) {
       return {error: 'Performance recording is not available.'};
     }
-    if (capabilities.getTarget()?.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
+    if (target.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
       return {
         error:
             'Error: Cannot record a performance trace because JavaScript execution is paused on a breakpoint. Do not retry; ask the user to resume execution in the Sources panel first.',

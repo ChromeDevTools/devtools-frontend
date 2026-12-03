@@ -13,7 +13,9 @@ import {
   type ContextHandlerResult,
   type ContextTool,
   type LighthouseRecordingCapability,
+  type OriginLockCapability,
   PermissionPrompt,
+  resolveLiveTargetForOriginLock,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -36,7 +38,7 @@ function resolveMode(params: RunLighthouseArgs): LHModel.RunTypes.RunMode {
  */
 export class RunLighthouseTool implements
     ContextTool<RunLighthouseArgs, LHModel.ReporterTypes.ReportJSON,
-                BaseToolCapability&LighthouseRecordingCapability&TargetCapability> {
+                BaseToolCapability&LighthouseRecordingCapability&TargetCapability&OriginLockCapability> {
   readonly name: ToolName = ToolName.RUN_LIGHTHOUSE;
   readonly permissionPrompt: PermissionPrompt = PermissionPrompt.NEVER;
   readonly description: string =
@@ -78,11 +80,19 @@ export class RunLighthouseTool implements
     };
   }
 
-  async handler(params: RunLighthouseArgs, context: BaseToolCapability&LighthouseRecordingCapability&TargetCapability):
-      Promise<ContextHandlerResult<LHModel.ReporterTypes.ReportJSON>> {
+  async handler(
+      params: RunLighthouseArgs,
+      context: BaseToolCapability&LighthouseRecordingCapability&TargetCapability&OriginLockCapability,
+      ): Promise<ContextHandlerResult<LHModel.ReporterTypes.ReportJSON>> {
+    const targetResult = resolveLiveTargetForOriginLock(context, 'run Lighthouse');
+    if ('error' in targetResult) {
+      return targetResult;
+    }
+    const {target} = targetResult;
+
     // Check before mode validation so an unsupported mode does not trigger a
     // wasted retry turn while execution is paused.
-    if (context.getTarget()?.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
+    if (target.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
       return {
         error:
             'Error: Cannot run Lighthouse because JavaScript execution is paused on a breakpoint. Do not retry; ask the user to resume execution in the Sources panel first.',

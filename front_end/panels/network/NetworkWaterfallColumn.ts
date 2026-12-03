@@ -235,23 +235,15 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     const downloadingStyleMap = new Map<Common.ResourceType.ResourceType, LayerStyle>();
 
     for (const resourceType of Object.values(Common.ResourceType.resourceTypes)) {
-      let color = baseResourceTypeColors.get(resourceType.name());
-      if (!color) {
-        color = baseResourceTypeColors.get('other');
-      }
-      const borderColor = toBorderColor((color as string));
+      const color = baseResourceTypeColors.get(resourceType.name()) ?? baseResourceTypeColors.get('other') ?? '';
+      const borderColor = toBorderColor(color);
 
-      waitingStyleMap.set(
-          // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-          // @ts-expect-error
-          resourceType, {fillStyle: toWaitingColor((color as string)), lineWidth: 1, borderColor});
-      // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-      // @ts-expect-error
+      waitingStyleMap.set(resourceType, {fillStyle: toWaitingColor(color), lineWidth: 1, borderColor});
       downloadingStyleMap.set(resourceType, {fillStyle: color, lineWidth: 1, borderColor});
     }
     return [waitingStyleMap, downloadingStyleMap];
 
-    function toBorderColor(color: string): string|null {
+    function toBorderColor(color: string): string {
       const parsedColor = Common.Color.parse(color)?.as(Common.Color.Format.HSL);
       if (!parsedColor) {
         return '';
@@ -262,7 +254,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
       return new Common.Color.HSL(parsedColor.h, s, l, parsedColor.alpha).asString();
     }
 
-    function toWaitingColor(color: string): string|null {
+    function toWaitingColor(color: string): string {
       const parsedColor = Common.Color.parse(color)?.as(Common.Color.Format.HSL);
       if (!parsedColor) {
         return '';

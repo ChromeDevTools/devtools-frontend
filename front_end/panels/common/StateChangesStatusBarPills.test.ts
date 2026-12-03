@@ -593,8 +593,12 @@ describe('StateChangesStatusBarPills', () => {
       const onPillMenuOpen = sinon.spy();
       const pill = createPill('cache-disabled', 'Overrides (2)', sinon.spy(), onReveal);
       pill.menuItems = [
-        {title: 'devtools-overrides/www.google.com/index.html', onSelect: onSelectFile},
-        {title: 'devtools-overrides/www.google.com/.headers', onSelect: sinon.spy()},
+        {
+          title: 'devtools-overrides/www.google.com/index.html',
+          jslogContext: 'devtools-override',
+          onSelect: onSelectFile,
+        },
+        {title: 'devtools-overrides/www.google.com/.headers', jslogContext: 'devtools-override', onSelect: sinon.spy()},
       ];
       const target = renderElementIntoDOM(document.createElement('div'), {includeCommonStyles: true});
       DEFAULT_VIEW({
@@ -630,7 +634,13 @@ describe('StateChangesStatusBarPills', () => {
 
     it('marks a pill label as expanded when openMenuPillId matches', () => {
       const pill = createPill('cache-disabled', 'Overrides (1)');
-      pill.menuItems = [{title: 'devtools-overrides/www.google.com/index.html', onSelect: sinon.spy()}];
+      pill.menuItems = [
+        {
+          title: 'devtools-overrides/www.google.com/index.html',
+          jslogContext: 'devtools-override',
+          onSelect: sinon.spy(),
+        },
+      ];
       const target = renderElementIntoDOM(document.createElement('div'), {includeCommonStyles: true});
       DEFAULT_VIEW({
         pills: [pill],
@@ -652,7 +662,11 @@ describe('StateChangesStatusBarPills', () => {
       const onReset = sinon.spy();
       const menuPill = createPill('cache-disabled', 'Overrides (1)', onReset, onReveal);
       menuPill.menuItems = [
-        {title: 'devtools-overrides/www.google.com/index.html', onSelect: onSelectFile},
+        {
+          title: 'devtools-overrides/www.google.com/index.html',
+          jslogContext: 'devtools-override',
+          onSelect: onSelectFile,
+        },
       ];
       const target = renderView([createPill('cpu-throttling', 'CPU (4×)'), menuPill], sinon.spy(), 300, 1);
 
@@ -663,6 +677,46 @@ describe('StateChangesStatusBarPills', () => {
       assert.instanceOf(subMenu, UI.ContextMenu.SubMenu);
       assert.deepEqual(getMenuItemLabels(subMenu.defaultSection()),
                        ['devtools-overrides/www.google.com/index.html', 'Reset']);
+    });
+
+    it('uses each menu item jslogContext in the pill menu', () => {
+      const pill = createPill('rendering', 'Rendering (1)');
+      pill.menuItems = [
+        {
+          title: 'prefers-color-scheme: dark',
+          jslogContext: 'emulated-css-media-feature-prefers-color-scheme',
+          onSelect: sinon.spy(),
+        },
+      ];
+      const target = renderView([pill]);
+
+      const labelButton = target.querySelector<HTMLButtonElement>('.pill-label');
+      assert.isOk(labelButton);
+      const menu = getMenu(() => labelButton.click());
+      const item = findMenuItemWithLabel(menu.defaultSection(), 'prefers-color-scheme: dark');
+      assert.isOk(item);
+      assert.strictEqual(item.buildDescriptor().jslogContext, 'emulated-css-media-feature-prefers-color-scheme');
+    });
+
+    it('uses each menu item jslogContext in the overflow submenu', () => {
+      const menuPill = createPill('rendering', 'Rendering (1)');
+      menuPill.menuItems = [
+        {
+          title: 'prefers-color-scheme: dark',
+          jslogContext: 'emulated-css-media-feature-prefers-color-scheme',
+          onSelect: sinon.spy(),
+        },
+      ];
+      const target = renderView([createPill('cpu-throttling', 'CPU (4×)'), menuPill], sinon.spy(), 300, 1);
+
+      const moreButton = target.querySelector<Buttons.Button.Button>('devtools-button.more-pills:not(.collapsed)');
+      assert.isOk(moreButton);
+      const menu = getMenu(() => moreButton.click());
+      const subMenu = findMenuItemWithLabel(menu.defaultSection(), 'Rendering (1)');
+      assert.instanceOf(subMenu, UI.ContextMenu.SubMenu);
+      const item = findMenuItemWithLabel(subMenu.defaultSection(), 'prefers-color-scheme: dark');
+      assert.isOk(item);
+      assert.strictEqual(item.buildDescriptor().jslogContext, 'emulated-css-media-feature-prefers-color-scheme');
     });
   });
 

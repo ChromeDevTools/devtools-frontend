@@ -112,6 +112,7 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
   readonly #sourceOrderHighlighter: SourceOrderHighlighter;
   #sourceOrderModeActive = false;
   #windowControls: WindowControls;
+  #wireAgentToSettingsPromise: Promise<void> = Promise.resolve();
 
   constructor(target: Target) {
     super(target);
@@ -146,7 +147,7 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
 
     if (!target.suspended()) {
       void this.overlayAgent.invoke_enable();
-      void this.#wireAgentToSettings();
+      this.#wireAgentToSettingsPromise = this.#wireAgentToSettings();
     }
 
     this.#persistentHighlighter = new OverlayPersistentHighlighter(this, settings, {
@@ -285,6 +286,10 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
     }
     await this.overlayAgent.invoke_setShowViewportSizeOnResize({show: this.#showViewportSizeOnResize});
     this.#persistentHighlighter?.resetOverlay();
+  }
+
+  wireAgentToSettingsPromiseForTest(): Promise<void> {
+    return this.#wireAgentToSettingsPromise;
   }
 
   override async suspendModel(): Promise<void> {

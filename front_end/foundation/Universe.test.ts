@@ -162,11 +162,10 @@ describe('Universe', () => {
       targetManager: universe.targetManager,
     });
 
-    // Wait a couple of event loop ticks to allow async initialization tasks to run.
-    const EVENT_LOOP_TICKS = 5;
-    for (let i = 0; i < EVENT_LOOP_TICKS; ++i) {
-      await new Promise(resolve => setTimeout(resolve, 0));
-    }
+    // The only async bootstrapping work that sends CDP commands is the OverlayModel wiring its agent to the
+    // settings. Wait for it to finish on every target.
+    await Promise.all(
+        universe.targetManager.models(SDK.OverlayModel.OverlayModel).map(m => m.wireAgentToSettingsPromiseForTest()));
 
     // CDP commands that are currently called during bootstrapping. Ideally we reduce this to near 0.
     // TODO(crbug.com/493763857): Clean these up so bootstrapping doesn't produce CDP traffic.

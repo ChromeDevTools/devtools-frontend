@@ -1687,19 +1687,20 @@ describeWithEnvironment('ChatMessage', () => {
       assert.isTrue(modelMessage.classList.contains('is-first-message'));
     });
 
-    it('renders SOURCE_FILES_LIST widget with correct dynamic title', async () => {
-      function createMockFile(name: string) {
-        return {
-          name: () => name,
-          fullDisplayName: () => `example.com/path/to/${name}`,
-          url: () => `https://example.com/path/to/${name}`,
-        } as unknown as Workspace.UISourceCode.UISourceCode;
-      }
-
-      const uiSourceCodes = [
-        createMockFile('file1.js'),
-        createMockFile('file2.js'),
-      ];
+    function createSourceFilesListMessage(count: number): {
+      message: AiAssistance.ChatMessage.ModelChatMessage,
+      uiSourceCodes: Workspace.UISourceCode.UISourceCode[],
+    } {
+      const {uiSourceCodes} = createContentProviderUISourceCodes({
+        items: Array.from(
+            {length: count},
+            (_, i) => ({
+              url: urlString`https://example.com/path/to/file${i + 1}.js`,
+              mimeType: 'application/javascript',
+            }),
+            ),
+        projectType: Workspace.Workspace.projectTypes.Network,
+      });
       const message: AiAssistance.ChatMessage.ModelChatMessage = {
         entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
         parts: [
@@ -1718,7 +1719,21 @@ describeWithEnvironment('ChatMessage', () => {
         rpcId: 99,
         id: '1',
       };
+      return {message, uiSourceCodes};
+    }
 
+    async function renderMountedSourceFilesMessage(message: AiAssistance.ChatMessage.ModelChatMessage):
+        Promise<AiAssistance.ChatMessage.ChatMessage> {
+      const component = new AiAssistance.ChatMessage.ChatMessage();
+      component.message = message;
+      component.markdownRenderer = new AiAssistance.MarkdownRendererWithCodeBlock();
+      renderElementIntoDOM(component);
+      await waitFor('.show-all-widget-files-button', component.contentElement);
+      return component;
+    }
+
+    it('renders SOURCE_FILES_LIST widget without expand button when 10 or fewer files exist', async () => {
+      const {message} = createSourceFilesListMessage(2);
       const targetElement = renderView({message});
       const widgetHeader = await waitFor('.widget-header', targetElement);
       assert.isNotNull(widgetHeader);
@@ -1727,96 +1742,57 @@ describeWithEnvironment('ChatMessage', () => {
           'Inspected file names',
       );
 
-      // Inspected list items (all 2 files should be visible)
-      const listItems = targetElement.querySelectorAll(
-          '.source-files-widget .visible-file',
-      );
+      const listItems = targetElement.querySelectorAll('.source-files-widget .visible-file');
       assert.lengthOf(listItems, 2);
 
-      const fileNames = Array.from(listItems).map(
-          item => item.textContent?.trim(),
-      );
+      const fileNames = Array.from(listItems).map(item => item.textContent?.trim());
       assert.deepEqual(fileNames, [
         'example.com/path/to/file1.js',
         'example.com/path/to/file2.js',
       ]);
 
-      // No details element since there are <= 10 files. We show collapse files list only if there are over 10 of them
-      assert.isNull(targetElement.querySelector('.source-files-details'));
+      assert.isNull(targetElement.querySelector('.show-all-widget-files-button'));
     });
 
-    it('renders SOURCE_FILES_LIST widget with more than 10 files, limiting to 10 and using details element for the rest',
-       async () => {
-         function createMockFile(name: string) {
-           return {
-             name: () => name,
-             fullDisplayName: () => `example.com/path/to/${name}`,
-             url: () => `https://example.com/path/to/${name}`,
-           } as unknown as Workspace.UISourceCode.UISourceCode;
-         }
+    it('lazily renders first 10 files and mounts remaining files on clicking show all', async () => {
+      const {message, uiSourceCodes} = createSourceFilesListMessage(12);
+      const component = await renderMountedSourceFilesMessage(message);
 
-         const uiSourceCodes = Array.from(
-             {length: 12},
-             (_, i) => createMockFile(`file${i + 1}.js`),
-         );
-         const message: AiAssistance.ChatMessage.ModelChatMessage = {
-           entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
-           parts: [
-             {
-               type: 'widget',
-               widgets: [
-                 {
-                   name: 'SOURCE_FILES_LIST',
-                   data: {
-                     uiSourceCodes,
-                   },
-                 },
-               ],
-             },
-           ],
-           rpcId: 99,
-           id: '1',
-         };
+      const widgetHeader = querySelectorErrorOnMissing(component.contentElement, '.widget-header');
+      assert.strictEqual(
+          widgetHeader.querySelector('.widget-name')?.textContent,
+          'Inspected file names',
+      );
 
-         const targetElement = renderView({message});
-         const widgetHeader = (await waitFor(
-                                  '.widget-header',
-                                  targetElement,
-                                  )) as HTMLElement;
-         assert.isNotNull(widgetHeader);
-         assert.strictEqual(
-             widgetHeader.querySelector('.widget-name')?.textContent,
-             'Inspected file names',
-         );
+      const revealStub = sinon.stub(Common.Revealer.RevealerRegistry.instance(), 'reveal').resolves();
+      const revealBtn = querySelectorErrorOnMissing(widgetHeader, 'devtools-button.widget-reveal-button');
+      revealBtn.click();
+      sinon.assert.calledWith(revealStub, uiSourceCodes[0]);
 
-         // Header reveal button click should reveal the first file
-         const revealStub = sinon.stub(Common.Revealer.RevealerRegistry.instance(), 'reveal').resolves();
-         const revealBtn = querySelectorErrorOnMissing(
-                               widgetHeader,
-                               'devtools-button.widget-reveal-button',
-                               ) as HTMLElement;
-         revealBtn.click();
-         sinon.assert.calledWith(revealStub, uiSourceCodes[0]);
-         revealStub.restore();
+      assert.lengthOf(component.contentElement.querySelectorAll('.source-files-widget .visible-file'), 10);
+      const showAllButton = querySelectorErrorOnMissing(component.contentElement, '.show-all-widget-files-button');
+      assert.strictEqual(showAllButton.textContent?.trim(), 'Show all 12 files');
 
-         // Outer list should contain 10 items directly, and 2 items nested inside details
-         const details = targetElement.querySelector('.source-files-details');
-         assert.isNotNull(details);
+      showAllButton.click();
+      await waitFor('.source-files-widget .visible-file:nth-child(12)', component.contentElement);
 
-         // Assert expand button has count within text
-         const summaryText = details?.querySelector('.show-more-summary')?.textContent?.trim();
-         assert.strictEqual(summaryText, 'Show all 12 files');
+      assert.lengthOf(component.contentElement.querySelectorAll('.source-files-widget .visible-file'), 12);
+      assert.isNull(component.contentElement.querySelector('.show-all-widget-files-button'));
+    });
 
-         // Verify that there are exactly 10 visible files (with the class "visible-file").
-         const outerListItems = targetElement.querySelectorAll(
-             '.source-files-widget .visible-file',
-         );
-         assert.lengthOf(outerListItems, 10);
+    it('keeps SOURCE_FILES_LIST expanded across subsequent host widget updates', async () => {
+      const {message} = createSourceFilesListMessage(12);
+      const component = await renderMountedSourceFilesMessage(message);
 
-         // Verify that the remaining 2 files are nested inside details and have the "collapsed-file" class.
-         const innerListItems = details?.querySelectorAll('.collapsed-file');
-         assert.lengthOf(innerListItems ?? [], 2);
-       });
+      querySelectorErrorOnMissing(component.contentElement, '.show-all-widget-files-button').click();
+      await waitFor('.source-files-widget .visible-file:nth-child(12)', component.contentElement);
+
+      await component.performUpdate();
+      await doubleRaf();
+
+      assert.lengthOf(component.contentElement.querySelectorAll('.source-files-widget .visible-file'), 12);
+      assert.isNull(component.contentElement.querySelector('.show-all-widget-files-button'));
+    });
 
     it('renders NETWORK_REQUESTS_LIST widget with less than 15 requests, not showing the expand button', async () => {
       function createMockRequest(id: string) {

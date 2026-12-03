@@ -432,6 +432,90 @@ describe('ListSourcesTool', () => {
     assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.get(uiSourceCodes[1]), 1);
   });
 
+  function expectSingleWidget<K extends AiAssistance.AiAgent.AiWidget['name']>(
+      widgets: AiAssistance.AiAgent.AiWidget[]|undefined,
+      name: K,
+      ): Extract<AiAssistance.AiAgent.AiWidget, {name: K}> {
+    assert.exists(widgets);
+    assert.lengthOf(widgets, 1);
+    const widget = widgets.find((w): w is Extract<AiAssistance.AiAgent.AiWidget, {name: K}> => w.name === name);
+    assert.exists(widget, `Expected a ${name} widget`);
+    return widget;
+  }
+
+  it('emits SOURCE_FILE widget when a single source file is listed', async () => {
+    const {uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/script1.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    const widget = expectSingleWidget(response.widgets, 'SOURCE_FILE');
+    assert.strictEqual(widget.data.uiSourceCode, uiSourceCodes[0]);
+  });
+
+  it('emits SOURCE_FILES_LIST widget in listing order when multiple source files are listed', async () => {
+    const {uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/first.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+        {
+          url: urlString`https://example.com/second.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+        {
+          url: urlString`https://another.com/other.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    const widget = expectSingleWidget(response.widgets, 'SOURCE_FILES_LIST');
+    assert.sameOrderedMembers(widget.data.uiSourceCodes, [uiSourceCodes[0], uiSourceCodes[1]]);
+  });
+
+  it('omits widgets when no source files match the origin', async () => {
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    assert.isUndefined(response.widgets);
+  });
+
+  it('omits widgets when only binary files match the origin', async () => {
+    createContentProviderUISourceCodes({
+      items: [
+        {url: urlString`https://example.com/logo.png`, mimeType: 'image/png'},
+        {url: urlString`https://example.com/font.woff2`, mimeType: 'font/woff2'},
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    assert.isUndefined(response.widgets);
+  });
+
   describe('getUISourceCodes and getSourceById', () => {
     it('filters sources by established origin in getUISourceCodes', () => {
       createContentProviderUISourceCodes({

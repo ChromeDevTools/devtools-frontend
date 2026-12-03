@@ -189,7 +189,7 @@ describe('ResourceMapping', () => {
                                   null);
 
         cssModel.fireStyleSheetChanged(styleSheetId, edit);
-        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        await resourceMapping.styleSheetChangedPromiseForTest(target);
 
         if (expectedContent === null) {
           sinon.assert.notCalled(committed);

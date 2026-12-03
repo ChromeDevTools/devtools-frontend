@@ -355,6 +355,12 @@ export class ResourceMapping implements SDK.TargetManager.SDKModelObserver<SDK.R
       info.resetForTest();
     }
   }
+
+  styleSheetChangedPromiseForTest(target: SDK.Target.Target): Promise<void> {
+    const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    const info = resourceTreeModel ? this.#modelToInfo.get(resourceTreeModel) : null;
+    return info?.styleSheetChangedPromiseForTest() ?? Promise.resolve();
+  }
 }
 
 class ModelInfo {
@@ -363,6 +369,7 @@ class ModelInfo {
   readonly #cssModel: SDK.CSSModel.CSSModel;
   readonly #eventListeners: Common.EventTarget.EventDescriptor[];
   readonly resourceMapping: ResourceMapping;
+  #styleSheetChangedPromise: Promise<void> = Promise.resolve();
 
   constructor(resourceMapping: ResourceMapping, resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel) {
     const target = resourceTreeModel.target();
@@ -384,13 +391,16 @@ class ModelInfo {
       resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.ResourceAdded, this.resourceAdded, this),
       resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameWillNavigate, this.frameWillNavigate, this),
       resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameDetached, this.frameDetached, this),
-      this.#cssModel.addEventListener(
-          SDK.CSSModel.Events.StyleSheetChanged,
-          event => {
-            void this.styleSheetChanged(event);
-          },
-          this),
+      this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged,
+                                      event => {
+                                        this.#styleSheetChangedPromise = this.styleSheetChanged(event);
+                                      },
+                                      this),
     ];
+  }
+
+  styleSheetChangedPromiseForTest(): Promise<void> {
+    return this.#styleSheetChangedPromise;
   }
 
   private async styleSheetChanged(event: Common.EventTarget.EventTargetEvent<SDK.CSSModel.StyleSheetChangedEvent>):

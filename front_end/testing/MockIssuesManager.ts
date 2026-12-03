@@ -10,27 +10,27 @@ import {MockIssuesModel} from './MockIssuesModel.js';
 import type {StubIssue} from './StubIssue.js';
 
 export class MockIssuesManager extends Common.ObjectWrapper.ObjectWrapper<IssuesManager.IssuesManager.EventTypes> {
-  private mockIssues: IssuesManager.Issue.Issue[];
-  private issueCounts = new Map<IssuesManager.Issue.IssueKind, number>([
+  #mockIssues: IssuesManager.Issue.Issue[];
+  #issueCounts = new Map<IssuesManager.Issue.IssueKind, number>([
     [IssuesManager.Issue.IssueKind.IMPROVEMENT, 0],
     [IssuesManager.Issue.IssueKind.BREAKING_CHANGE, 1],
     [IssuesManager.Issue.IssueKind.PAGE_ERROR, 2],
   ]);
 
   // An empty model to pass along for the IssuesManager.Events.IssueAdded event.
-  private mockModel = new MockIssuesModel([]) as unknown as SDK.IssuesModel.IssuesModel;
+  #mockModel = new MockIssuesModel([]) as unknown as SDK.IssuesModel.IssuesModel;
 
   constructor(issues: Iterable<IssuesManager.Issue.Issue>) {
     super();
-    this.mockIssues = Array.from(issues);
+    this.#mockIssues = Array.from(issues);
   }
 
   issues(): IssuesManager.Issue.Issue[] {
-    return this.mockIssues;
+    return this.#mockIssues;
   }
 
   getIssueById(id: string): IssuesManager.Issue.Issue|null {
-    for (const issue of this.mockIssues) {
+    for (const issue of this.#mockIssues) {
       if (issue.getIssueId() === id) {
         return issue;
       }
@@ -40,25 +40,25 @@ export class MockIssuesManager extends Common.ObjectWrapper.ObjectWrapper<Issues
 
   numberOfIssues(kind?: IssuesManager.Issue.IssueKind): number {
     if (kind) {
-      return this.issueCounts.get(kind) ?? 0;
+      return this.#issueCounts.get(kind) ?? 0;
     }
-    return Array.from(this.issueCounts.values()).reduce((sum, v) => sum + v, 0);
+    return Array.from(this.#issueCounts.values()).reduce((sum, v) => sum + v, 0);
   }
 
   setNumberOfIssues(counts: Map<IssuesManager.Issue.IssueKind, number>): void {
-    this.issueCounts = counts;
+    this.#issueCounts = counts;
   }
 
   incrementIssueCountsOfAllKinds(): void {
-    for (const [key, value] of this.issueCounts) {
-      this.issueCounts.set(key, value + 1);
+    for (const [key, value] of this.#issueCounts) {
+      this.#issueCounts.set(key, value + 1);
     }
     this.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED);
   }
 
   addIssue(mockIssue: StubIssue): void {
-    this.mockIssues.push(mockIssue);
-    this.dispatchEventToListeners(
-        IssuesManager.IssuesManager.Events.ISSUE_ADDED, {issue: mockIssue, issuesModel: this.mockModel});
+    this.#mockIssues.push(mockIssue);
+    this.dispatchEventToListeners(IssuesManager.IssuesManager.Events.ISSUE_ADDED,
+                                  {issue: mockIssue, issuesModel: this.#mockModel});
   }
 }

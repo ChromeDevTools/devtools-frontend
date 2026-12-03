@@ -115,7 +115,7 @@ export class SourceMapManager extends Common.ObjectWrapper.ObjectWrapper {
                             //     SourceMapManager in their respective constructors.
                             const resourceLoader = this.#target.targetManager().context.get(PageResourceLoader);
                             sourceMapPromise =
-                                loadSourceMap(resourceLoader, this.#sourceMapCache, sourceMapURL, client.debugId(), initiator)
+                                loadSourceMap(resourceLoader, this.#sourceMapCache, sourceMapURL, client.debugId(), initiator, provenance)
                                     .then(payload => {
                                     const sourceMap = this.#factory(sourceURL, sourceMapURL, payload, client, provenance);
                                     if (this.#clientData.get(client) === clientData) {
@@ -214,11 +214,15 @@ function getLoaderOrigin(initiator) {
     const origin = SecurityOrigin.create(targetUrl);
     return origin.isOpaque() ? null : origin;
 }
-async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initiator) {
+async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initiator, provenance) {
     try {
-        const scriptOrigin = debugId ? getScriptOrigin(initiator) : null;
-        const loaderOrigin = debugId ? getLoaderOrigin(initiator) : null;
-        if (debugId && scriptOrigin && loaderOrigin) {
+        // Only consult and populate SourceMapCache for CDP-sourced maps so that
+        // USER/EXTENSION-attached maps cannot poison the cache (which would upgrade
+        // their provenance to CDP on reload) or be shadowed by stale cached entries.
+        const canUseCache = provenance === "cdp" /* SourceMapProvenance.CDP */;
+        const scriptOrigin = canUseCache && debugId ? getScriptOrigin(initiator) : null;
+        const loaderOrigin = canUseCache && debugId ? getLoaderOrigin(initiator) : null;
+        if (canUseCache && debugId && scriptOrigin && loaderOrigin) {
             const cachedSourceMap = await sourceMapCache.get(debugId, scriptOrigin, loaderOrigin);
             if (cachedSourceMap) {
                 return cachedSourceMap;
@@ -226,7 +230,8 @@ async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initi
         }
         const { content } = await resourceLoader.loadResource(url, initiator);
         const sourceMap = parseSourceMap(content);
-        if (debugId && scriptOrigin && loaderOrigin && 'debugId' in sourceMap && sourceMap.debugId === debugId) {
+        if (canUseCache && debugId && scriptOrigin && loaderOrigin && 'debugId' in sourceMap &&
+            sourceMap.debugId === debugId) {
             // In case something goes wrong with updating the cache, we still want to use the source map.
             await sourceMapCache.set(sourceMap.debugId, scriptOrigin, loaderOrigin, sourceMap).catch(() => { });
         }
@@ -238,7 +243,7 @@ async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initi
 }
 export async function tryLoadSourceMap(resourceLoader, url, initiator) {
     try {
-        return await loadSourceMap(resourceLoader, SourceMapCache.create(), url, null, initiator);
+        return await loadSourceMap(resourceLoader, SourceMapCache.create(), url, null, initiator, "cdp" /* SourceMapProvenance.CDP */);
     }
     catch (cause) {
         console.error(cause);

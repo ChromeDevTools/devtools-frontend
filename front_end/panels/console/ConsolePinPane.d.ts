@@ -1,7 +1,6 @@
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
-import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as UI from '../../ui/legacy/legacy.js';
 export interface PaneViewInput {
@@ -13,7 +12,8 @@ export interface PaneViewInput {
 export declare const DEFAULT_PANE_VIEW: (input: PaneViewInput, _output: undefined, target: HTMLElement) => void;
 export declare class ConsolePinPane extends UI.Widget.VBox {
     #private;
-    constructor(focusOut: () => void, view?: (input: PaneViewInput, _output: undefined, target: HTMLElement) => void);
+    constructor(element?: HTMLElement, view?: (input: PaneViewInput, _output: undefined, target: HTMLElement) => void);
+    set focusOut(focusOut: () => void);
     willHide(): void;
     removePin(pin: ConsolePin): void;
     addPin(expression: string, userGesture?: boolean): void;
@@ -30,7 +30,7 @@ export interface ViewInput {
     onPreviewClick: (event: MouseEvent) => void;
 }
 export interface ViewOutput {
-    deletePinIcon?: Buttons.Button.Button;
+    focusDeleteButton?: () => void;
     editor?: TextEditor.TextEditor.TextEditor;
 }
 export declare const DEFAULT_VIEW: (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;

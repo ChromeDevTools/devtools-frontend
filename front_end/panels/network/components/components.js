@@ -4588,6 +4588,8 @@ function getDetailedTextForStatusCode(status) {
 // ../../front_end/panels/network/components/ResponseHeaderSection.ts
 var ResponseHeaderSection_exports = {};
 __export(ResponseHeaderSection_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW5,
+  EARLY_HINTS_VIEW: () => EARLY_HINTS_VIEW,
   EarlyHintsHeaderSection: () => EarlyHintsHeaderSection,
   RESPONSE_HEADER_SECTION_DATA_KEY: () => RESPONSE_HEADER_SECTION_DATA_KEY,
   ResponseHeaderSection: () => ResponseHeaderSection
@@ -4694,6 +4696,14 @@ var ResponseHeaderSectionBase = class extends HTMLElement {
     }
   }
 };
+var EARLY_HINTS_VIEW = (input, _output, target) => {
+  render6(html6`
+    <style>${ResponseHeaderSection_css_default}</style>
+    ${input.headers.map((header) => html6`
+      <devtools-header-section-row .data=${{ header }}></devtools-header-section-row>
+    `)}
+  `, target);
+};
 var EarlyHintsHeaderSection = class extends ResponseHeaderSectionBase {
   #request;
   set data(data) {
@@ -4706,17 +4716,34 @@ var EarlyHintsHeaderSection = class extends ResponseHeaderSectionBase {
     if (!this.#request) {
       return;
     }
-    render6(html6`
-      <style>${ResponseHeaderSection_css_default}</style>
-      ${this.headerDetails.map((header) => html6`
-        <devtools-header-section-row .data=${{
-      header
-    }}></devtools-header-section-row>
-      `)}
-    `, this.shadow, { host: this });
+    EARLY_HINTS_VIEW({ headers: this.headerDetails }, void 0, this.shadow);
   }
 };
 customElements.define("devtools-early-hints-header-section", EarlyHintsHeaderSection);
+var DEFAULT_VIEW5 = (input, _output, target) => {
+  render6(html6`
+    <style>${ResponseHeaderSection_css_default}</style>
+    ${input.headers.map((header, index) => html6`
+      <devtools-header-section-row
+          .data=${{ header }}
+          @headeredited=${(event) => input.onHeaderEdited(index, event.headerName, event.headerValue)}
+          @headerremoved=${(event) => input.onHeaderRemoved(index, event.headerName, event.headerValue)}
+          @enableheaderediting=${input.onEnableHeaderEditing}
+          jslog=${VisualLogging6.item("response-header")}
+      ></devtools-header-section-row>
+    `)}
+    ${input.showAddHeaderButton ? html6`
+      <devtools-button
+        class="add-header-button"
+        .variant=${Buttons2.Button.Variant.OUTLINED}
+        .iconName=${"plus"}
+        @click=${input.onAddHeader}
+        jslog=${VisualLogging6.action("add-header").track({ click: true })}>
+        ${i18nString5(UIStrings5.addHeader)}
+      </devtools-button>
+    ` : nothing5}
+  `, target);
+};
 var ResponseHeaderSection = class extends ResponseHeaderSectionBase {
   #request;
   #headerEditors = [];
@@ -4904,14 +4931,9 @@ var ResponseHeaderSection = class extends ResponseHeaderSectionBase {
       }
     });
   }
-  #onHeaderEdited(event) {
-    const target = event.target;
-    if (target.dataset.index === void 0) {
-      return;
-    }
-    const index = Number(target.dataset.index);
-    if (isValidHeaderName(event.headerName)) {
-      this.#updateOverrides(event.headerName, event.headerValue, index);
+  #onHeaderEdited(index, headerName, headerValue) {
+    if (isValidHeaderName(headerName)) {
+      this.#updateOverrides(headerName, headerValue, index);
       Host3.userMetrics.actionTaken(Host3.UserMetrics.Action.HeaderOverrideHeaderEdited);
     }
   }
@@ -4943,14 +4965,12 @@ var ResponseHeaderSection = class extends ResponseHeaderSectionBase {
       return;
     }
   }
-  #onHeaderRemoved(event) {
-    const target = event.target;
-    if (target.dataset.index === void 0 || !this.#request) {
+  #onHeaderRemoved(index, headerName, headerValue) {
+    if (!this.#request) {
       return;
     }
-    const index = Number(target.dataset.index);
     const rawFileName = this.#fileNameFromUrl(this.#request.url());
-    this.#removeEntryFromOverrides(rawFileName, event.headerName, event.headerValue);
+    this.#removeEntryFromOverrides(rawFileName, headerName, headerValue);
     this.#commitOverrides();
     this.#headerEditors[index].isDeleted = true;
     this.#render();
@@ -5036,29 +5056,18 @@ var ResponseHeaderSection = class extends ResponseHeaderSectionBase {
     const headerDescriptors = this.#headerEditors.map(
       (headerEditor, index) => ({ ...this.headerDetails[index], ...headerEditor, isResponseHeader: true })
     );
-    render6(html6`
-      <style>${ResponseHeaderSection_css_default}</style>
-      ${headerDescriptors.map((header, index) => html6`
-        <devtools-header-section-row
-            .data=${{ header }}
-            @headeredited=${this.#onHeaderEdited}
-            @headerremoved=${this.#onHeaderRemoved}
-            @enableheaderediting=${this.#onEnableHeaderEditingClick}
-            data-index=${index}
-            jslog=${VisualLogging6.item("response-header")}
-        ></devtools-header-section-row>
-      `)}
-      ${this.#isEditingAllowed === 1 /* ENABLED */ ? html6`
-        <devtools-button
-          class="add-header-button"
-          .variant=${Buttons2.Button.Variant.OUTLINED}
-          .iconName=${"plus"}
-          @click=${this.#onAddHeaderClick}
-          jslog=${VisualLogging6.action("add-header").track({ click: true })}>
-          ${i18nString5(UIStrings5.addHeader)}
-        </devtools-button>
-      ` : nothing5}
-    `, this.shadow, { host: this });
+    DEFAULT_VIEW5(
+      {
+        headers: headerDescriptors,
+        showAddHeaderButton: this.#isEditingAllowed === 1 /* ENABLED */,
+        onHeaderEdited: (index, headerName, headerValue) => this.#onHeaderEdited(index, headerName, headerValue),
+        onHeaderRemoved: (index, headerName, headerValue) => this.#onHeaderRemoved(index, headerName, headerValue),
+        onEnableHeaderEditing: () => void this.#onEnableHeaderEditingClick(),
+        onAddHeader: () => this.#onAddHeaderClick()
+      },
+      void 0,
+      this.shadow
+    );
   }
   async #onEnableHeaderEditingClick() {
     if (!this.#request) {

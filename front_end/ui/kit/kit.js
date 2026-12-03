@@ -336,11 +336,214 @@ var createIcon = (name, className) => {
 };
 customElements.define("devtools-icon", Icon);
 
+// ../../front_end/ui/kit/expandable_section/ExpandableSection.ts
+import { Directives, html as html2, render as render2 } from "../lit/lit.js";
+import * as VisualLogging from "../visual_logging/visual_logging.js";
+
+// gen/front_end/ui/kit/expandable_section/expandableSection.css.js
+var expandableSection_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  position: relative;
+}
+
+#container {
+  position: relative;
+  flex: auto;
+  contain: style;
+}
+
+.expandable-view-title {
+  display: flex;
+  align-items: center;
+  background-color: var(--sys-color-surface2);
+  height: var(--sys-size-10);
+  padding: 0 var(--sys-size-3);
+  white-space: nowrap;
+  overflow: hidden;
+  position: relative;
+  border-bottom: var(--sys-size-1) solid transparent;
+}
+
+.expandable-view-title:focus {
+  outline-style: none;
+}
+
+.expandable-view-title.expanded {
+  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+}
+
+slot[name="actions"]::slotted(*) {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+slot[name="actions"]::slotted(devtools-toolbar) {
+  /* Center the 26px (--toolbar-height) toolbar in the 22px (--sys-size-10) header: (22px - 26px) / 2 = -2px. */
+  margin-top: calc(-1 * var(--sys-size-2));
+}
+
+.expandable-view-title:not(.expanded) slot[name="actions"],
+:host(:not([open])) #content {
+  display: none;
+}
+
+.title-expand-icon {
+  margin-right: var(--sys-size-2);
+  margin-bottom: calc(-1 * var(--sys-size-2));
+}
+
+.expandable-view-title:focus-visible {
+  background-color: var(--override-expandable-section-focus-background-color, var(--sys-color-state-focus-highlight));
+}
+
+@media (forced-colors: active) {
+  .expandable-view-title:focus-visible {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background-color: Highlight;
+    box-shadow: 0 0 0 var(--sys-size-2) Highlight inset;
+  }
+
+  .expandable-view-title:focus-visible .title-expand-icon {
+    color: HighlightText;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./expandable_section/expandableSection.css")} */`;
+
+// ../../front_end/ui/kit/expandable_section/ExpandableSection.ts
+var { classMap } = Directives;
+var ExpandableSection = class extends HTMLElement {
+  static observedAttributes = ["heading", "open", "jslogcontext"];
+  #shadow = this.attachShadow({ mode: "open" });
+  connectedCallback() {
+    this.#render();
+  }
+  get heading() {
+    return this.getAttribute("heading");
+  }
+  set heading(heading) {
+    if (heading) {
+      this.setAttribute("heading", heading);
+    } else {
+      this.removeAttribute("heading");
+    }
+  }
+  get open() {
+    return this.hasAttribute("open");
+  }
+  set open(open) {
+    this.toggleAttribute("open", open);
+  }
+  get jslogContext() {
+    return this.getAttribute("jslogcontext");
+  }
+  set jslogContext(jslogContext) {
+    if (jslogContext) {
+      this.setAttribute("jslogcontext", jslogContext);
+    } else {
+      this.removeAttribute("jslogcontext");
+    }
+  }
+  attributeChangedCallback(_name, oldValue, newValue) {
+    if (oldValue !== newValue) {
+      this.#render();
+    }
+  }
+  #setOpenByUser(open) {
+    if (this.open === open) {
+      return;
+    }
+    this.open = open;
+    this.dispatchEvent(new Event("toggle"));
+  }
+  #onClick(event) {
+    const isFromActions = event.composedPath().some((target) => target instanceof HTMLSlotElement && target.name === "actions");
+    if (!isFromActions) {
+      this.#setOpenByUser(!this.open);
+    }
+  }
+  #onKeyDown(event) {
+    if (event.target !== event.currentTarget || event.isComposing) {
+      return;
+    }
+    switch (event.key) {
+      case "Enter":
+      case " ":
+        this.#setOpenByUser(!this.open);
+        break;
+      case "ArrowLeft":
+        this.#setOpenByUser(false);
+        break;
+      case "ArrowRight":
+        if (this.open) {
+          this.dispatchEvent(new Event("focuscontent"));
+        } else {
+          this.#setOpenByUser(true);
+        }
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+  #render() {
+    const open = this.open;
+    const heading = this.heading ?? "";
+    const jslog = VisualLogging.sectionHeader().context(this.jslogContext ?? void 0).track({
+      click: true,
+      keydown: "Enter|Space|ArrowLeft|ArrowRight"
+    });
+    render2(
+      html2`
+      <style>${expandableSection_css_default}</style>
+      <div id="container">
+        <div
+            class=${classMap({ "expandable-view-title": true, expanded: open })}
+            role="treeitem"
+            tabindex="0"
+            aria-label=${heading}
+            aria-expanded=${open ? "true" : "false"}
+            aria-controls="content"
+            jslog=${jslog}
+            @click=${this.#onClick}
+            @keydown=${this.#onKeyDown}>
+          <devtools-icon
+              class="title-expand-icon"
+              name=${open ? "triangle-down" : "triangle-right"}>
+          </devtools-icon>
+          ${heading}
+          <slot name="actions"></slot>
+        </div>
+        <slot id="content"></slot>
+      </div>`,
+      this.#shadow,
+      { host: this }
+    );
+  }
+};
+customElements.define("devtools-expandable-section", ExpandableSection);
+
 // ../../front_end/ui/kit/link/Link.ts
 import * as Platform from "../../core/platform/platform.js";
 import * as UIHelpers from "../helpers/helpers.js";
-import { html as html2, render as render2 } from "../lit/lit.js";
-import * as VisualLogging from "../visual_logging/visual_logging.js";
+import { html as html3, render as render3 } from "../lit/lit.js";
+import * as VisualLogging2 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/kit/link/link.css.js
 var link_css_default = `/*
@@ -425,7 +628,7 @@ var Link = class _Link extends HTMLElement {
   }
   #onJslogContextChange() {
     const jslogContext = this.jslogContext ?? void 0;
-    const jslog = VisualLogging.link().track({ click: true, keydown: "Enter|Space" }).context(jslogContext);
+    const jslog = VisualLogging2.link().track({ click: true, keydown: "Enter|Space" }).context(jslogContext);
     this.setAttribute("jslog", jslog.toString());
   }
   #setDefaultTitle() {
@@ -460,8 +663,8 @@ var Link = class _Link extends HTMLElement {
     this.click();
   };
   #render() {
-    render2(
-      html2`<style>
+    render3(
+      html3`<style>
           ${link_css_default}
         </style><slot></slot>`,
       this.#shadow,
@@ -493,6 +696,7 @@ var Link = class _Link extends HTMLElement {
 customElements.define("devtools-link", Link);
 export {
   Card,
+  ExpandableSection,
   Icon,
   Link,
   createIcon

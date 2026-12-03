@@ -1,8 +1,8 @@
 // ../../front_end/third_party/lighthouse/report/bundle.js
-var De = 0.8999999999999999;
-var Pe = 0.5;
-var Re = 0.49999999999999994;
-function Ie(o5) {
+var Pe = 0.8999999999999999;
+var Re = 0.5;
+var Ie = 0.49999999999999994;
+function Ne(o5) {
   let e = Math.sign(o5);
   o5 = Math.abs(o5);
   let t = 0.254829592, n = -0.284496736, r = 1.421413741, i = -1.453152027, a = 1.061405429, s = 1 / (1 + 0.3275911 * o5), c = s * (t + s * (n + s * (r + s * (i + s * a))));
@@ -13,23 +13,23 @@ function me({ median: o5, p10: e }, t) {
   if (e <= 0) throw new Error("p10 must be greater than zero");
   if (e >= o5) throw new Error("p10 must be less than the median");
   if (t <= 0) return 1;
-  let n = 0.9061938024368232, r = Math.max(Number.MIN_VALUE, t / o5), i = Math.log(r), a = Math.max(Number.MIN_VALUE, e / o5), l = -Math.log(a), s = i * n / l, c = (1 - Ie(s)) / 2, d;
-  return t <= e ? d = Math.max(0.9, Math.min(1, c)) : t <= o5 ? d = Math.max(Pe, Math.min(De, c)) : d = Math.max(0, Math.min(Re, c)), d;
+  let n = 0.9061938024368232, r = Math.max(Number.MIN_VALUE, t / o5), i = Math.log(r), a = Math.max(Number.MIN_VALUE, e / o5), l = -Math.log(a), s = i * n / l, c = (1 - Ne(s)) / 2, d;
+  return t <= e ? d = Math.max(0.9, Math.min(1, c)) : t <= o5 ? d = Math.max(Re, Math.min(Pe, c)) : d = Math.max(0, Math.min(Ie, c)), d;
 }
 var O = "\u2026";
-var He = "\xA0";
+var Ue = "\xA0";
 var fe = 0.9;
-var Ue = { PASS: { label: "pass", minScore: fe }, AVERAGE: { label: "average", minScore: 0.5 }, FAIL: { label: "fail" }, ERROR: { label: "error" } };
-var Oe = ["com", "co", "gov", "edu", "ac", "org", "go", "gob", "or", "net", "in", "ne", "nic", "gouv", "web", "spb", "blog", "jus", "kiev", "mil", "wi", "qc", "ca", "bel", "on"];
+var Oe = { PASS: { label: "pass", minScore: fe }, AVERAGE: { label: "average", minScore: 0.5 }, FAIL: { label: "fail" }, ERROR: { label: "error" } };
+var $e = ["com", "co", "gov", "edu", "ac", "org", "go", "gob", "or", "net", "in", "ne", "nic", "gouv", "web", "spb", "blog", "jus", "kiev", "mil", "wi", "qc", "ca", "bel", "on"];
 var E = class o {
   static get RATINGS() {
-    return Ue;
+    return Oe;
   }
   static get PASS_THRESHOLD() {
     return fe;
   }
   static get MS_DISPLAY_VALUE() {
-    return `%10d${He}ms`;
+    return `%10d${Ue}ms`;
   }
   static isPluginCategory(e) {
     return /^(@[a-z0-9-~][a-z0-9-._~]*\/)?lighthouse-plugin-[a-z0-9-._~]*$/.test(e);
@@ -68,14 +68,20 @@ var E = class o {
   }
   static truncate(e, t, n = "\u2026") {
     if (e.length <= t) return e;
-    let i = new Intl.Segmenter(void 0, { granularity: "grapheme" }).segment(e)[Symbol.iterator](), a = 0;
-    for (let l = 0; l <= t - n.length; l++) {
-      let s = i.next();
-      if (s.done) return e;
-      a = s.value.index;
+    let r;
+    try {
+      r = new Intl.Segmenter(void 0, { granularity: "grapheme" }).segment(e)[Symbol.iterator]();
+    } catch {
+      return e.slice(0, Math.max(0, t - n.length)) + n;
     }
-    for (let l = 0; l < n.length; l++) if (i.next().done) return e;
-    return e.slice(0, a) + n;
+    let i = 0;
+    for (let a = 0; a <= t - n.length; a++) {
+      let l = r.next();
+      if (l.done) return e;
+      i = l.value.index;
+    }
+    for (let a = 0; a < n.length; a++) if (r.next().done) return e;
+    return e.slice(0, i) + n;
   }
   static getURLDisplayName(e, t) {
     t = t || { numPathParts: void 0, preserveQuery: void 0, preserveHost: void 0 };
@@ -88,8 +94,8 @@ var E = class o {
     }
     let l = 64;
     if (e.protocol !== "data:" && (a = a.slice(0, 200), a = a.replace(/([a-f0-9]{7})[a-f0-9]{13}[a-f0-9]*/g, `$1${O}`), a = a.replace(/([a-zA-Z0-9-_]{9})(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])[a-zA-Z0-9-_]{10,}/g, `$1${O}`), a = a.replace(/(\d{3})\d{6,}/g, `$1${O}`), a = a.replace(/\u2026+/g, O), a.length > l && a.includes("?") && (a = a.replace(/\?([^=]*)(=)?.*/, `?$1$2${O}`), a.length > l && (a = a.replace(/\?.*/, `?${O}`)))), a.length > l) {
-      let s = a.lastIndexOf(".");
-      s >= 0 ? a = a.slice(0, l - 1 - (a.length - s)) + `${O}${a.slice(s)}` : a = a.slice(0, l - 1) + O;
+      let s = a.lastIndexOf("."), c = s >= 0 ? a.slice(s) : "", d = l - 1 - c.length;
+      d > 0 ? a = a.slice(0, d) + `${O}${c}` : a = a.slice(0, l - 1) + O;
     }
     return a;
   }
@@ -106,7 +112,7 @@ var E = class o {
   }
   static getPseudoTld(e) {
     let t = e.split(".").slice(-2);
-    return Oe.includes(t[0]) ? `.${t.join(".")}` : `.${t[t.length - 1]}`;
+    return $e.includes(t[0]) ? `.${t.join(".")}` : `.${t[t.length - 1]}`;
   }
   static getPseudoRootDomain(e) {
     let t = o.createOrReturnURL(e).hostname, r = o.getPseudoTld(t).split(".");
@@ -130,7 +136,7 @@ var E = class o {
     return n > 0.9 && (n += 0.05 * (n - 0.9)), Math.floor(n * 100) / 100;
   }
 };
-function $e(o5) {
+function Ve(o5) {
   let e = o5.createFragment(), t = o5.createElement("style");
   t.append(`
     .lh-3p-filter {
@@ -153,7 +159,7 @@ function $e(o5) {
   let l = o5.createElement("span", "lh-3p-filter-count");
   return r.append(" ", i, " ", a, " (", l, ") "), n.append(" ", r, " "), e.append(n), e;
 }
-function Ve(o5) {
+function Ge(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-audit"), n = o5.createElement("details", "lh-expandable-details"), r = o5.createElement("summary"), i = o5.createElement("div", "lh-audit__header lh-expandable-details__summary"), a = o5.createElement("span", "lh-audit__score-icon"), l = o5.createElement("span", "lh-audit__title-and-text"), s = o5.createElement("span", "lh-audit__title"), c = o5.createElement("span", "lh-audit__display-text");
   l.append(" ", s, " ", c, " ");
   let d = o5.createElement("div", "lh-chevron-container");
@@ -161,13 +167,13 @@ function Ve(o5) {
   let h = o5.createElement("div", "lh-audit__description"), p = o5.createElement("div", "lh-audit__stackpacks");
   return n.append(" ", r, " ", h, " ", p, " "), t.append(" ", n, " "), e.append(t), e;
 }
-function Ge(o5) {
+function Be(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-category-header"), n = o5.createElement("div", "lh-score__gauge");
   n.setAttribute("role", "heading"), n.setAttribute("aria-level", "2");
   let r = o5.createElement("div", "lh-category-header__description");
   return t.append(" ", n, " ", r, " "), e.append(t), e;
 }
-function Be(o5) {
+function qe(o5) {
   let e = o5.createFragment(), t = o5.createElementNS("http://www.w3.org/2000/svg", "svg", "lh-chevron");
   t.setAttribute("viewBox", "0 0 100 100");
   let n = o5.createElementNS("http://www.w3.org/2000/svg", "g", "lh-chevron__lines"), r = o5.createElementNS("http://www.w3.org/2000/svg", "path", "lh-chevron__line lh-chevron__line-left");
@@ -175,13 +181,13 @@ function Be(o5) {
   let i = o5.createElementNS("http://www.w3.org/2000/svg", "path", "lh-chevron__line lh-chevron__line-right");
   return i.setAttribute("d", "M90 50H50"), n.append(" ", r, " ", i, " "), t.append(" ", n, " "), e.append(t), e;
 }
-function qe(o5) {
+function je(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-audit-group"), n = o5.createElement("details", "lh-clump"), r = o5.createElement("summary"), i = o5.createElement("div", "lh-audit-group__summary"), a = o5.createElement("div", "lh-audit-group__header"), l = o5.createElement("span", "lh-audit-group__title"), s = o5.createElement("span", "lh-audit-group__itemcount");
   a.append(" ", l, " ", s, " ", " ", " ");
   let c = o5.createElement("div", "lh-clump-toggle"), d = o5.createElement("span", "lh-clump-toggletext--show"), h = o5.createElement("span", "lh-clump-toggletext--hide");
   return c.append(" ", d, " ", h, " "), i.append(" ", a, " ", c, " "), r.append(" ", i, " "), n.append(" ", r, " "), t.append(" ", " ", n, " "), e.append(t), e;
 }
-function je(o5) {
+function We(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-crc-container"), n = o5.createElement("style");
   n.append(`
       .lh-crc .lh-tree-marker {
@@ -241,11 +247,11 @@ function je(o5) {
   let s = o5.createElement("div", "lh-crc"), c = o5.createElement("div", "lh-crc-initial-nav");
   return s.append(" ", c, " ", " "), t.append(" ", n, " ", r, " ", s, " "), e.append(t), e;
 }
-function We(o5) {
+function Ke(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-crc-node"), n = o5.createElement("span", "lh-crc-node__tree-marker"), r = o5.createElement("span", "lh-crc-node__tree-value");
   return t.append(" ", n, " ", r, " "), e.append(t), e;
 }
-function Ke(o5) {
+function Ze(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-element-screenshot"), n = o5.createElement("div", "lh-element-screenshot__content"), r = o5.createElement("div", "lh-element-screenshot__image"), i = o5.createElement("div", "lh-element-screenshot__mask"), a = o5.createElementNS("http://www.w3.org/2000/svg", "svg");
   a.setAttribute("height", "0"), a.setAttribute("width", "0");
   let l = o5.createElementNS("http://www.w3.org/2000/svg", "defs"), s = o5.createElementNS("http://www.w3.org/2000/svg", "clipPath");
@@ -253,7 +259,7 @@ function Ke(o5) {
   let c = o5.createElement("div", "lh-element-screenshot__element-marker");
   return r.append(" ", i, " ", c, " "), n.append(" ", r, " "), t.append(" ", n, " "), e.append(t), e;
 }
-function Ze(o5) {
+function Je(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-exp-gauge-component"), n = o5.createElement("div", "lh-exp-gauge__wrapper");
   n.setAttribute("target", "_blank");
   let r = o5.createElement("div", "lh-exp-gauge__svg-wrapper"), i = o5.createElementNS("http://www.w3.org/2000/svg", "svg", "lh-exp-gauge"), a = o5.createElementNS("http://www.w3.org/2000/svg", "g", "lh-exp-gauge__inner"), l = o5.createElementNS("http://www.w3.org/2000/svg", "circle", "lh-exp-gauge__bg"), s = o5.createElementNS("http://www.w3.org/2000/svg", "circle", "lh-exp-gauge__base lh-exp-gauge--faded"), c = o5.createElementNS("http://www.w3.org/2000/svg", "circle", "lh-exp-gauge__arc"), d = o5.createElementNS("http://www.w3.org/2000/svg", "text", "lh-exp-gauge__percentage");
@@ -263,7 +269,7 @@ function Ze(o5) {
   let m = o5.createElementNS("http://www.w3.org/2000/svg", "text", "lh-exp-gauge__label");
   return m.setAttribute("text-anchor", "middle"), m.setAttribute("x", "0"), m.setAttribute("y", "60"), i.append(" ", a, " ", h, " ", m, " "), r.append(" ", i, " "), n.append(" ", r, " "), t.append(" ", n, " "), e.append(t), e;
 }
-function Je(o5) {
+function Qe(o5) {
   let e = o5.createFragment(), t = o5.createElement("style");
   t.append(`
     .lh-footer {
@@ -282,13 +288,13 @@ function Je(o5) {
   let l = o5.createElement("span", "lh-footer__version"), s = o5.createElement("a", "lh-footer__version_issue");
   return s.setAttribute("href", "https://github.com/GoogleChrome/Lighthouse/issues"), s.setAttribute("target", "_blank"), s.setAttribute("rel", "noopener"), s.append("File an issue"), i.append(" ", " Generated by ", a, " ", l, " | ", s, " "), n.append(" ", r, " ", i, " "), e.append(n), e;
 }
-function Qe(o5) {
+function Xe(o5) {
   let e = o5.createFragment(), t = o5.createElement("a", "lh-fraction__wrapper"), n = o5.createElement("div", "lh-fraction__content-wrapper"), r = o5.createElement("div", "lh-fraction__content"), i = o5.createElement("div", "lh-fraction__background");
   r.append(" ", i, " "), n.append(" ", r, " ");
   let a = o5.createElement("div", "lh-fraction__label");
   return t.append(" ", n, " ", a, " "), e.append(t), e;
 }
-function Xe(o5) {
+function Ye(o5) {
   let e = o5.createFragment(), t = o5.createElement("a", "lh-gauge__wrapper"), n = o5.createElement("div", "lh-gauge__svg-wrapper"), r = o5.createElementNS("http://www.w3.org/2000/svg", "svg", "lh-gauge");
   r.setAttribute("viewBox", "0 0 120 120");
   let i = o5.createElementNS("http://www.w3.org/2000/svg", "circle", "lh-gauge-base");
@@ -298,7 +304,7 @@ function Xe(o5) {
   let l = o5.createElement("div", "lh-gauge__percentage"), s = o5.createElement("div", "lh-gauge__label");
   return t.append(" ", " ", n, " ", l, " ", " ", s, " "), e.append(t), e;
 }
-function Ye(o5) {
+function et(o5) {
   let e = o5.createFragment(), t = o5.createElement("style");
   t.append(`
     /* CSS Fireworks. Originally by Eddie Lin
@@ -375,11 +381,11 @@ function Ye(o5) {
   let n = o5.createElement("div", "lh-header-container"), r = o5.createElement("div", "lh-scores-wrapper-placeholder");
   return n.append(" ", r, " "), e.append(n), e;
 }
-function et(o5) {
+function tt(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-metric"), n = o5.createElement("div", "lh-metric__innerwrap"), r = o5.createElement("div", "lh-metric__icon"), i = o5.createElement("span", "lh-metric__title"), a = o5.createElement("div", "lh-metric__value"), l = o5.createElement("div", "lh-metric__description");
   return n.append(" ", r, " ", i, " ", a, " ", l, " "), t.append(" ", n, " "), e.append(t), e;
 }
-function tt(o5) {
+function nt(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-scorescale"), n = o5.createElement("span", "lh-scorescale-range lh-scorescale-range--fail");
   n.append("0\u201349");
   let r = o5.createElement("span", "lh-scorescale-range lh-scorescale-range--average");
@@ -387,7 +393,7 @@ function tt(o5) {
   let i = o5.createElement("span", "lh-scorescale-range lh-scorescale-range--pass");
   return i.append("90\u2013100"), t.append(" ", n, " ", r, " ", i, " "), e.append(t), e;
 }
-function nt(o5) {
+function rt(o5) {
   let e = o5.createFragment(), t = o5.createElement("style");
   t.append(`
     .lh-scores-container {
@@ -456,7 +462,7 @@ function nt(o5) {
   let n = o5.createElement("div", "lh-scores-wrapper"), r = o5.createElement("div", "lh-scores-container"), i = o5.createElement("div", "lh-pyro"), a = o5.createElement("div", "lh-pyro-before"), l = o5.createElement("div", "lh-pyro-after");
   return i.append(" ", a, " ", l, " "), r.append(" ", i, " "), n.append(" ", r, " "), e.append(n), e;
 }
-function rt(o5) {
+function ot(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-snippet"), n = o5.createElement("style");
   return n.append(`
           :root {
@@ -568,19 +574,19 @@ function rt(o5) {
         }
     `), t.append(" ", n, " "), e.append(t), e;
 }
-function ot(o5) {
+function it(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-snippet__snippet"), n = o5.createElement("div", "lh-snippet__snippet-inner");
   return t.append(" ", n, " "), e.append(t), e;
 }
-function it(o5) {
+function at(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-snippet__header"), n = o5.createElement("div", "lh-snippet__title"), r = o5.createElement("div", "lh-snippet__node"), i = o5.createElement("button", "lh-snippet__toggle-expand"), a = o5.createElement("span", "lh-snippet__btn-label-collapse lh-snippet__show-if-expanded"), l = o5.createElement("span", "lh-snippet__btn-label-expand lh-snippet__show-if-collapsed");
   return i.append(" ", a, " ", l, " "), t.append(" ", n, " ", r, " ", i, " "), e.append(t), e;
 }
-function at(o5) {
+function lt(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-snippet__line"), n = o5.createElement("div", "lh-snippet__line-number"), r = o5.createElement("div", "lh-snippet__line-icon"), i = o5.createElement("code");
   return t.append(" ", n, " ", r, " ", i, " "), e.append(t), e;
 }
-function lt(o5) {
+function st(o5) {
   let e = o5.createFragment(), t = o5.createElement("style");
   return t.append(`/**
  * @license
@@ -2915,7 +2921,7 @@ details[open] .lh-clump-toggletext--hide { display: block;}
 /*# sourceURL=report-styles.css */
 `), e.append(t), e;
 }
-function st(o5) {
+function ct(o5) {
   let e = o5.createFragment(), t = o5.createElement("style");
   t.append(`
     .lh-topbar {
@@ -3121,58 +3127,58 @@ function st(o5) {
   let H = o5.createElement("a", "lh-report-icon lh-report-icon--dark");
   return H.setAttribute("role", "menuitem"), H.setAttribute("tabindex", "-1"), H.setAttribute("href", "#"), H.setAttribute("data-i18n", "dropdownDarkTheme"), H.setAttribute("data-action", "toggle-dark"), y.append(" ", S, " ", C, " ", z, " ", " ", A, " ", V, " ", I, " ", N, " ", " ", P, " ", H, " "), c.append(" ", d, " ", f, " ", y, " "), n.append(" ", " ", r, " ", s, " ", c, " "), e.append(n), e;
 }
-function ct(o5) {
+function dt(o5) {
   let e = o5.createFragment(), t = o5.createElement("div", "lh-warnings lh-warnings--toplevel"), n = o5.createElement("p", "lh-warnings__msg"), r = o5.createElement("ul");
   return t.append(" ", n, " ", r, " "), e.append(t), e;
 }
 function ve(o5, e) {
   switch (e) {
     case "3pFilter":
-      return $e(o5);
-    case "audit":
       return Ve(o5);
-    case "categoryHeader":
+    case "audit":
       return Ge(o5);
-    case "chevron":
+    case "categoryHeader":
       return Be(o5);
-    case "clump":
+    case "chevron":
       return qe(o5);
-    case "crc":
+    case "clump":
       return je(o5);
-    case "crcChain":
+    case "crc":
       return We(o5);
-    case "elementScreenshot":
+    case "crcChain":
       return Ke(o5);
-    case "explodeyGauge":
+    case "elementScreenshot":
       return Ze(o5);
-    case "footer":
+    case "explodeyGauge":
       return Je(o5);
-    case "fraction":
+    case "footer":
       return Qe(o5);
-    case "gauge":
+    case "fraction":
       return Xe(o5);
-    case "heading":
+    case "gauge":
       return Ye(o5);
-    case "metric":
+    case "heading":
       return et(o5);
-    case "scorescale":
+    case "metric":
       return tt(o5);
-    case "scoresWrapper":
+    case "scorescale":
       return nt(o5);
-    case "snippet":
+    case "scoresWrapper":
       return rt(o5);
-    case "snippetContent":
+    case "snippet":
       return ot(o5);
-    case "snippetHeader":
+    case "snippetContent":
       return it(o5);
-    case "snippetLine":
+    case "snippetHeader":
       return at(o5);
-    case "styles":
+    case "snippetLine":
       return lt(o5);
-    case "topbar":
+    case "styles":
       return st(o5);
-    case "warningsToplevel":
+    case "topbar":
       return ct(o5);
+    case "warningsToplevel":
+      return dt(o5);
   }
   throw new Error("unexpected component: " + e);
 }
@@ -3729,18 +3735,18 @@ var Y = class {
   }
 };
 var X = Y;
-function dt(o5, e) {
+function ht(o5, e) {
   return e.left <= o5.width && 0 <= e.right && e.top <= o5.height && 0 <= e.bottom;
 }
 function xe(o5, e, t) {
   return o5 < e ? e : o5 > t ? t : o5;
 }
-function ht(o5) {
+function pt(o5) {
   return { x: o5.left + o5.width / 2, y: o5.top + o5.height / 2 };
 }
 var G = class o4 {
   static getScreenshotPositions(e, t, n) {
-    let r = ht(e), i = xe(r.x - t.width / 2, 0, n.width - t.width), a = xe(r.y - t.height / 2, 0, n.height - t.height);
+    let r = pt(e), i = xe(r.x - t.width / 2, 0, n.width - t.width), a = xe(r.y - t.height / 2, 0, n.height - t.height);
     return { screenshot: { left: i, top: a }, clip: { left: e.left - i, top: e.top - a } };
   }
   static renderClipPathInScreenshot(e, t, n, r, i) {
@@ -3777,7 +3783,7 @@ var G = class o4 {
     return Math.min(1, i);
   }
   static render(e, t, n, r) {
-    if (!dt(t, n)) return null;
+    if (!ht(t, n)) return null;
     let i = e.createComponent("elementScreenshot"), a = e.find("div.lh-element-screenshot", i);
     a.dataset.rectWidth = n.width.toString(), a.dataset.rectHeight = n.height.toString(), a.dataset.rectLeft = n.left.toString(), a.dataset.rectTop = n.top.toString();
     let l = this._computeZoomFactor(n, r), s = { width: r.width / l, height: r.height / l };
@@ -3790,8 +3796,8 @@ var G = class o4 {
     return m.style.width = c.width + "px", m.style.height = c.height + "px", o4.renderClipPathInScreenshot(e, m, d.clip, n, s), a;
   }
 };
-var pt = ["http://", "https://", "data:"];
-var ut = ["bytes", "numeric", "ms", "timespanMs"];
+var ut = ["http://", "https://", "data:"];
+var gt = ["bytes", "numeric", "ms", "timespanMs"];
 var ee = class {
   constructor(e, t = {}) {
     this._dom = e, this._fullPageScreenshot = t.fullPageScreenshot, this._entities = t.entities;
@@ -3926,7 +3932,7 @@ var ee = class {
       }
       case "url": {
         let n = String(e);
-        return pt.some((r) => n.startsWith(r)) ? this.renderTextURL(n) : this._renderCode(n);
+        return ut.some((r) => n.startsWith(r)) ? this.renderTextURL(n) : this._renderCode(n);
       }
       default:
         return this._renderUnknown(t.valueType, e);
@@ -3990,7 +3996,7 @@ var ee = class {
     let { items: t, headings: n, sortedBy: r } = e;
     if (!t.length || e.isEntityGrouped || !t.some((d) => d.entity)) return [];
     let i = new Set(e.skipSumming || []), a = [];
-    for (let d of n) !d.key || i.has(d.key) || ut.includes(d.valueType) && a.push(d.key);
+    for (let d of n) !d.key || i.has(d.key) || gt.includes(d.valueType) && a.push(d.key);
     let l = n[0].key;
     if (!l) return [];
     let s = /* @__PURE__ */ new Map();
@@ -4163,9 +4169,9 @@ function ke(o5) {
 }
 function Ee(o5, e, t) {
   let n = o5.find("div.lh-exp-gauge__wrapper", e);
-  n.className = "", n.classList.add("lh-exp-gauge__wrapper", `lh-exp-gauge__wrapper--${k.calculateRating(t.score)}`), mt(o5, n, t);
+  n.className = "", n.classList.add("lh-exp-gauge__wrapper", `lh-exp-gauge__wrapper--${k.calculateRating(t.score)}`), ft(o5, n, t);
 }
-function gt(o5, e, t) {
+function mt(o5, e, t) {
   t = t || o5 / 32;
   let n = o5 / t, r = 0.5 * t, i = n + r + t, a = 2 * Math.PI * n, l = Math.acos(1 - 0.5 * Math.pow(0.5 * t / n, 2)) * n, s = 2 * Math.PI * i, c = Math.acos(1 - 0.5 * Math.pow(0.5 * t / i, 2)) * i;
   return { radiusInner: n, radiusOuter: i, circumferenceInner: a, circumferenceOuter: s, getArcLength: () => Math.max(0, Number(e * a)), getMetricArcLength: (d, h = false) => {
@@ -4173,8 +4179,8 @@ function gt(o5, e, t) {
     return Math.max(0, Number(d * s - r - p));
   }, endDiffInner: l, endDiffOuter: c, strokeWidth: t, strokeGap: r };
 }
-function mt(o5, e, t) {
-  let i = Number(t.score), { radiusInner: a, radiusOuter: l, circumferenceInner: s, circumferenceOuter: c, getArcLength: d, getMetricArcLength: h, endDiffInner: p, endDiffOuter: m, strokeWidth: b, strokeGap: w } = gt(128, i), f = o5.find("svg.lh-exp-gauge", e);
+function ft(o5, e, t) {
+  let i = Number(t.score), { radiusInner: a, radiusOuter: l, circumferenceInner: s, circumferenceOuter: c, getArcLength: d, getMetricArcLength: h, endDiffInner: p, endDiffOuter: m, strokeWidth: b, strokeGap: w } = mt(128, i), f = o5.find("svg.lh-exp-gauge", e);
   o5.find(".lh-exp-gauge__label", f).textContent = t.title, f.setAttribute("viewBox", [-64, -64 / 2, 128, 128 / 2].join(" ")), f.style.setProperty("--stroke-width", `${b}px`), f.style.setProperty("--circle-meas", (2 * Math.PI).toFixed(4));
   let u = o5.find("g.lh-exp-gauge__outer", e), v = o5.find("g.lh-exp-gauge__inner", e), _ = o5.find("circle.lh-cover", u), y = o5.find("circle.lh-exp-gauge__arc", v), S = o5.find("text.lh-exp-gauge__percentage", v);
   u.style.setProperty("--scale-initial", String(a / l)), u.style.setProperty("--radius", `${l}px`), _.style.setProperty("--radius", `${0.5 * (a + l)}px`), _.setAttribute("stroke-width", String(w)), f.style.setProperty("--radius", `${a}px`), y.setAttribute("stroke-dasharray", `${d()} ${(s - d()).toFixed(4)}`), y.setAttribute("stroke-dashoffset", String(0.25 * s - p)), S.textContent = Math.round(i * 100).toString();
@@ -4184,7 +4190,7 @@ function mt(o5, e, t) {
   }), A.forEach((x, L) => {
     let M = x.acronym ?? x.id, R = !u.querySelector(`.metric--${M}`), T = o5.maybeFind(`g.metric--${M}`, u) || o5.createSVGElement("g"), K = o5.maybeFind(`.metric--${M} circle.lh-exp-gauge--faded`, u) || o5.createSVGElement("circle"), q = o5.maybeFind(`.metric--${M} circle.lh-exp-gauge--miniarc`, u) || o5.createSVGElement("circle"), U = o5.maybeFind(`.metric--${M} circle.lh-exp-gauge-hovertarget`, u) || o5.createSVGElement("circle"), D = o5.maybeFind(`.metric--${M} text.metric__label`, u) || o5.createSVGElement("text"), F = o5.maybeFind(`.metric--${M} text.metric__value`, u) || o5.createSVGElement("text");
     T.classList.add("metric", `metric--${M}`), K.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge--faded"), q.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge--miniarc"), U.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge-hovertarget");
-    let j = x.weight / V, ce = h(j), de = x.result.score ? x.result.score * j : 0, he = h(de), Fe = j * c, pe = h(j, true), ue = k.calculateRating(x.result.score, x.result.scoreDisplayMode);
+    let j = x.weight / V, ce = h(j), de = x.result.score ? x.result.score * j : 0, he = h(de), De = j * c, pe = h(j, true), ue = k.calculateRating(x.result.score, x.result.scoreDisplayMode);
     T.style.setProperty("--metric-rating", ue), T.style.setProperty("--metric-color", `var(--color-${ue})`), T.style.setProperty("--metric-offset", `${I}`), T.style.setProperty("--i", L.toString()), K.setAttribute("stroke-dasharray", `${ce} ${c - ce}`), q.style.setProperty("--metric-array", `${he} ${c - he}`), U.setAttribute("stroke-dasharray", `${pe} ${c - pe - m}`), D.classList.add("metric__label"), F.classList.add("metric__value"), D.textContent = M, F.textContent = `+${Math.round(de * 100)}`;
     let ge = N + j * Math.PI, Z = Math.cos(ge), J = Math.sin(ge);
     switch (true) {
@@ -4209,13 +4215,13 @@ function mt(o5, e, t) {
         D.setAttribute("dominant-baseline", "middle"), F.setAttribute("dominant-baseline", "middle");
         break;
     }
-    D.setAttribute("x", (C * Z).toFixed(2)), D.setAttribute("y", (C * J).toFixed(2)), F.setAttribute("x", (z * Z).toFixed(2)), F.setAttribute("y", (z * J).toFixed(2)), R && (T.appendChild(K), T.appendChild(q), T.appendChild(U), T.appendChild(D), T.appendChild(F), u.appendChild(T)), I -= Fe, N += j * 2 * Math.PI;
+    D.setAttribute("x", (C * Z).toFixed(2)), D.setAttribute("y", (C * J).toFixed(2)), F.setAttribute("x", (z * Z).toFixed(2)), F.setAttribute("y", (z * J).toFixed(2)), R && (T.appendChild(K), T.appendChild(q), T.appendChild(U), T.appendChild(D), T.appendChild(F), u.appendChild(T)), I -= De, N += j * 2 * Math.PI;
   });
   let P = u.querySelector(".lh-exp-gauge-underhovertarget") || o5.createSVGElement("circle");
   P.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge-hovertarget", "lh-exp-gauge-underhovertarget");
   let H = h(1, true);
   if (P.setAttribute("stroke-dasharray", `${H} ${c - H - m}`), P.isConnected || u.prepend(P), f.dataset.listenersSetup) return;
-  f.dataset.listenersSetup = true, Te(f), f.addEventListener("pointerover", (x) => {
+  f.dataset.listenersSetup = true, Fe(f), f.addEventListener("pointerover", (x) => {
     if (x.target === f && f.classList.contains("state--expanded")) {
       f.classList.remove("state--expanded"), f.classList.contains("state--highlight") && (f.classList.remove("state--highlight"), o5.find(".metric--highlight", f).classList.remove("metric--highlight"));
       return;
@@ -4239,7 +4245,7 @@ function mt(o5, e, t) {
   }), f.addEventListener("mouseleave", () => {
     f.classList.remove("state--highlight"), f.querySelector(".metric--highlight")?.classList.remove("metric--highlight");
   });
-  async function Te(x) {
+  async function Fe(x) {
     if (await new Promise((U) => setTimeout(U, 1e3)), x.classList.contains("state--expanded")) return;
     let L = o5.find(".lh-exp-gauge__inner", x), M = Array.from(L.querySelectorAll("circle")).map((U) => {
       let D = `uniq-${Math.random()}`;
@@ -4519,25 +4525,22 @@ function W(o5, e) {
   let t = o5.rootEl;
   typeof e > "u" ? t.classList.toggle("lh-dark") : t.classList.toggle("lh-dark", e);
 }
-var ft = typeof btoa < "u" ? btoa : (o5) => Buffer.from(o5).toString("base64");
-var vt = typeof atob < "u" ? atob : (o5) => Buffer.from(o5, "base64").toString();
-async function bt(o5, e) {
+async function Se(o5, e) {
+  let t = new Blob([e]).stream().pipeThrough(o5);
+  return new Uint8Array(await new Response(t).arrayBuffer());
+}
+async function vt(o5, e) {
   let t = new TextEncoder().encode(o5);
-  if (e.gzip) if (typeof CompressionStream < "u") {
-    let i = new CompressionStream("gzip"), a = i.writable.getWriter();
-    a.write(t), a.close();
-    let l = await new Response(i.readable).arrayBuffer();
-    t = new Uint8Array(l);
-  } else t = window.pako.gzip(o5);
+  e.gzip && (t = await Se(new CompressionStream("gzip"), t));
   let n = "", r = 5e3;
   for (let i = 0; i < t.length; i += r) n += String.fromCharCode(...t.subarray(i, i + r));
-  return ft(n);
+  return btoa(n);
 }
-function _t(o5, e) {
-  let t = vt(o5), n = Uint8Array.from(t, (r) => r.charCodeAt(0));
-  return e.gzip ? window.pako.ungzip(n, { toText: true }) : new TextDecoder().decode(n);
+async function bt(o5, e) {
+  let t = atob(o5), n = Uint8Array.from(t, (r) => r.charCodeAt(0));
+  return e.gzip && (n = await Se(new DecompressionStream("gzip"), n)), new TextDecoder().decode(n);
 }
-var Se = { toBase64: bt, fromBase64: _t };
+var Le = { toBase64: vt, fromBase64: bt };
 function le() {
   let o5 = window.location.host.endsWith(".vercel.app"), e = new URLSearchParams(window.location.search).has("dev");
   return o5 ? `https://${window.location.host}/gh-pages` : e ? "http://localhost:7333" : "https://googlechrome.github.io/lighthouse";
@@ -4546,29 +4549,29 @@ function se(o5) {
   let e = o5.generatedTime, t = o5.fetchTime || e;
   return `${o5.lighthouseVersion}-${o5.finalDisplayedUrl}-${t}`;
 }
-function wt(o5, e, t) {
+function _t(o5, e, t) {
   let n = new URL(e).origin;
   window.addEventListener("message", function i(a) {
     a.origin === n && r && a.data.opened && (r.postMessage(o5, n), window.removeEventListener("message", i));
   });
   let r = window.open(e, t);
 }
-async function Le(o5, e, t) {
+async function Ce(o5, e, t) {
   let n = new URL(e), r = !!window.CompressionStream;
-  n.hash = await Se.toBase64(JSON.stringify(o5), { gzip: r }), r && n.searchParams.set("gzip", "1"), window.open(n.toString(), t);
-}
-async function Ce(o5) {
-  let e = "viewer-" + se(o5), t = le() + "/viewer/";
-  await Le({ lhr: o5 }, t, e);
+  n.hash = await Le.toBase64(JSON.stringify(o5), { gzip: r }), r && n.searchParams.set("gzip", "1"), window.open(n.toString(), t);
 }
 async function Ae(o5) {
   let e = "viewer-" + se(o5), t = le() + "/viewer/";
-  wt({ lhr: o5 }, t, e);
+  await Ce({ lhr: o5 }, t, e);
 }
-function ze(o5) {
+async function ze(o5) {
+  let e = "viewer-" + se(o5), t = le() + "/viewer/";
+  _t({ lhr: o5 }, t, e);
+}
+function Me(o5) {
   if (!o5.audits["script-treemap-data"].details) throw new Error("no script treemap data found");
   let t = { lhr: { mainDocumentUrl: o5.mainDocumentUrl, finalUrl: o5.finalUrl, finalDisplayedUrl: o5.finalDisplayedUrl, audits: { "script-treemap-data": o5.audits["script-treemap-data"] }, configSettings: { locale: o5.configSettings.locale } } }, n = le() + "/treemap/", r = "treemap-" + se(o5);
-  Le(t, n, r);
+  Ce(t, n, r);
 }
 var ie = class {
   constructor(e) {
@@ -4675,7 +4678,7 @@ var ae = class {
           break;
         }
         case "open-viewer": {
-          this._dom.isDevTools() ? Ce(this.lhr) : Ae(this.lhr);
+          this._dom.isDevTools() ? Ae(this.lhr) : ze(this.lhr);
           break;
         }
         case "save-gist": {
@@ -4747,17 +4750,17 @@ var ae = class {
     this.highlightEl.style.transform = `translate(${d}px)`, this.stickyHeaderEl.classList.toggle("lh-sticky-header--visible", n);
   }
 };
-function yt(o5, e) {
+function wt(o5, e) {
   let t = e ? new Date(e) : /* @__PURE__ */ new Date(), n = t.toLocaleTimeString("en-US", { hour12: false }), r = t.toLocaleDateString("en-US", { year: "numeric", month: "2-digit", day: "2-digit" }).split("/");
   r.unshift(r.pop());
   let i = r.join("-");
   return `${o5.slice(0, 200)}_${i}_${n}`.replace(/[/?<>\\:*|"]/g, "-");
 }
-function Me(o5) {
+function Te(o5) {
   let { hostname: e, pathname: t } = new URL(o5.finalDisplayedUrl), n = e + t.replace(/\/$/, "");
-  return yt(n, o5.fetchTime);
+  return wt(n, o5.fetchTime);
 }
-function xt(o5) {
+function yt(o5) {
   return Array.from(o5.tBodies[0].rows);
 }
 var ne = class {
@@ -4776,7 +4779,7 @@ var ne = class {
       let s = this._dom.find("input.lh-metrics-toggle__input", this._dom.rootEl);
       s.checked = true;
     }
-    this.json.audits["script-treemap-data"] && this.json.audits["script-treemap-data"].details && this.addButton({ text: g.strings.viewTreemapLabel, icon: "treemap", onClick: () => ze(this.json) }), this._opts.onViewTrace && (e.configSettings.throttlingMethod === "simulate" ? this._dom.find('a[data-action="view-unthrottled-trace"]', this._dom.rootEl).classList.remove("lh-hidden") : this.addButton({ text: g.strings.viewTraceLabel, onClick: () => this._opts.onViewTrace?.() })), this._opts.getStandaloneReportHTML && this._dom.find('a[data-action="save-html"]', this._dom.rootEl).classList.remove("lh-hidden");
+    this.json.audits["script-treemap-data"] && this.json.audits["script-treemap-data"].details && this.addButton({ text: g.strings.viewTreemapLabel, icon: "treemap", onClick: () => Me(this.json) }), this._opts.onViewTrace && (e.configSettings.throttlingMethod === "simulate" ? this._dom.find('a[data-action="view-unthrottled-trace"]', this._dom.rootEl).classList.remove("lh-hidden") : this.addButton({ text: g.strings.viewTraceLabel, onClick: () => this._opts.onViewTrace?.() })), this._opts.getStandaloneReportHTML && this._dom.find('a[data-action="save-html"]', this._dom.rootEl).classList.remove("lh-hidden");
     for (let s of this._dom.findAll("[data-i18n]", this._dom.rootEl)) {
       let d = s.getAttribute("data-i18n");
       s.textContent = g.strings[d];
@@ -4822,7 +4825,7 @@ var ne = class {
       if (!a) throw new Error(".lh-table not within audit");
       return !e.includes(a.id);
     }).forEach((i) => {
-      let a = xt(i), l = a.filter((f) => !f.classList.contains("lh-sub-item-row")), s = this._getThirdPartyRows(l, E.getFinalDisplayedUrl(this.json)), c = a.some((f) => f.classList.contains("lh-row--even")), d = this._dom.createComponent("3pFilter"), h = this._dom.find("input", d);
+      let a = yt(i), l = a.filter((f) => !f.classList.contains("lh-sub-item-row")), s = this._getThirdPartyRows(l, E.getFinalDisplayedUrl(this.json)), c = a.some((f) => f.classList.contains("lh-row--even")), d = this._dom.createComponent("3pFilter"), h = this._dom.find("input", d);
       h.addEventListener("change", (f) => {
         let u = f.target instanceof HTMLInputElement && !f.target.checked, v = true, _ = l[0];
         for (; _; ) {
@@ -4862,32 +4865,32 @@ var ne = class {
     return i;
   }
   _saveFile(e) {
-    let t = e.type.match("json") ? ".json" : ".html", n = Me({ finalDisplayedUrl: E.getFinalDisplayedUrl(this.json), fetchTime: this.json.fetchTime }) + t;
+    let t = e.type.match("json") ? ".json" : ".html", n = Te({ finalDisplayedUrl: E.getFinalDisplayedUrl(this.json), fetchTime: this.json.fetchTime }) + t;
     this._opts.onSaveFileOverride ? this._opts.onSaveFileOverride(e, n) : this._dom.saveFile(e, n);
   }
 };
-function kt(o5, e = {}) {
+function xt(o5, e = {}) {
   let t = document.createElement("article");
   t.classList.add("lh-root", "lh-vars");
   let n = new Q(t.ownerDocument, t);
   return new te(n).renderReport(o5, t, e), new ne(n, e).initFeatures(o5), t;
 }
-function Et(o5, e) {
+function kt(o5, e) {
   return { lhr: o5, missingIcuMessageIds: [] };
 }
-function St(o5, e) {
+function Et(o5, e) {
 }
-function Lt(o5) {
+function St(o5) {
   return false;
 }
-var Ct = { registerLocaleData: St, hasLocale: Lt };
+var Lt = { registerLocaleData: Et, hasLocale: St };
 export {
   Q as DOM,
   te as ReportRenderer,
   ne as ReportUIFeatures,
-  Ct as format,
-  kt as renderReport,
-  Et as swapLocale
+  Lt as format,
+  xt as renderReport,
+  kt as swapLocale
 };
 /**
  * @license

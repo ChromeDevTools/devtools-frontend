@@ -299,9 +299,11 @@ var Overlays = class extends EventTarget {
     const networkHeight = this.#dimensions.charts.network?.heightPixels ?? 0;
     const linkInProgressElement = this.#overlaysToElements.get(this.#entriesLinkInProgress);
     if (linkInProgressElement) {
-      const component = linkInProgressElement.querySelector("devtools-entries-link-overlay");
-      const yCoordinate = mouseEvent.offsetY + (chart === "main" ? networkHeight : 0);
-      component.toEntryCoordinateAndDimensions = { x: mouseEvent.offsetX, y: yCoordinate };
+      const component = this.#entriesLinkOverlayWidget(linkInProgressElement);
+      if (component) {
+        const yCoordinate = mouseEvent.offsetY + (chart === "main" ? networkHeight : 0);
+        component.toEntryCoordinateAndDimensions = { x: mouseEvent.offsetX, y: yCoordinate };
+      }
     }
   }
   /**
@@ -781,7 +783,7 @@ var Overlays = class extends EventTarget {
    * icicle, we use its parent to connect to.
    */
   #positionEntriesLinkOverlay(overlay, element, entriesToConnect) {
-    const component = element.querySelector("devtools-entries-link-overlay");
+    const component = this.#entriesLinkOverlayWidget(element);
     if (component) {
       const fromEntryInCollapsedTrack = this.#entryIsInCollapsedTrack(entriesToConnect.entryFrom);
       const toEntryInCollapsedTrack = entriesToConnect.entryTo && this.#entryIsInCollapsedTrack(entriesToConnect.entryTo);
@@ -1179,19 +1181,29 @@ var Overlays = class extends EventTarget {
           return overlayElement;
         }
         const entryEndX = this.xPixelForEventEndOnChart(entries.entryFrom) ?? 0;
-        const entryStartX = this.xPixelForEventEndOnChart(entries.entryFrom) ?? 0;
+        const entryStartX = this.xPixelForEventStartOnChart(entries.entryFrom) ?? 0;
         const entryStartY = this.yPixelForEventOnChart(entries.entryFrom) ?? 0;
         const entryWidth = entryEndX - entryStartX;
         const entryHeight = this.pixelHeightForEventOnChart(entries.entryFrom) ?? 0;
-        const component = new Components.EntriesLinkOverlay.EntriesLinkOverlay(
-          { x: entryEndX, y: entryStartY, width: entryWidth, height: entryHeight },
-          overlay.state
-        );
-        component.addEventListener(Components.EntriesLinkOverlay.EntryLinkStartCreating.eventName, () => {
-          overlay.state = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
-          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
-        });
-        overlayElement.appendChild(component);
+        render(html`${widget(Components.EntriesLinkOverlay.EntriesLinkOverlay, {
+          fromEntryCoordinateAndDimensions: {
+            x: entryStartX,
+            y: entryStartY,
+            length: entryWidth,
+            height: entryHeight
+          },
+          toEntryCoordinateAndDimensions: {
+            x: entryEndX,
+            y: entryStartY
+          },
+          linkState: overlay.state,
+          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
+          onStartCreating: () => {
+            overlay.state = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
+            overlayElement.dispatchEvent(new Components.EntriesLinkOverlay.EntryLinkStartCreating());
+          }
+        })}`, overlayElement);
         return overlayElement;
       }
       case "ENTRY_OUTLINE": {
@@ -1324,10 +1336,12 @@ var Overlays = class extends EventTarget {
       }
       case "ENTRY_LABEL":
       case "ENTRY_OUTLINE":
+        break;
       case "ENTRIES_LINK": {
-        const component = element.querySelector("devtools-entries-link-overlay");
+        const component = this.#entriesLinkOverlayWidget(element);
         if (component) {
           component.canvasRect = this.#charts.mainChart.canvasBoundingClientRect();
+          component.linkState = overlay.state;
         }
         break;
       }
@@ -1376,6 +1390,16 @@ var Overlays = class extends EventTarget {
     const widgetElement = element.querySelector("devtools-widget");
     const widget2 = widgetElement ? UI.Widget.Widget.get(widgetElement) : void 0;
     return widget2 instanceof Components.TimeRangeOverlay.TimeRangeOverlay ? widget2 : null;
+  }
+  /**
+   * Returns the `EntriesLinkOverlay` widget rendered into an `ENTRIES_LINK`
+   * overlay's element, or `null` if it has not been created yet. The widget is
+   * created when the element is first connected to the DOM.
+   */
+  #entriesLinkOverlayWidget(element) {
+    const widgetElement = element.querySelector("devtools-widget");
+    const widget2 = widgetElement ? UI.Widget.Widget.get(widgetElement) : void 0;
+    return widget2 instanceof Components.EntriesLinkOverlay.EntriesLinkOverlay ? widget2 : null;
   }
   /**
    * Some overlays have custom logic within them to manage visibility of

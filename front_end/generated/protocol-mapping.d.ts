@@ -5080,6 +5080,15 @@ export namespace ProtocolMapping {
       returnType: void;
     };
     /**
+     * Starts loading an unloaded tab target without focusing it and returns
+     * without waiting for the load to finish. Does nothing if the tab is already
+     * loaded, is loading, or crashed.
+     */
+    'Target.loadTarget': {
+      paramsType: [Protocol.Target.LoadTargetRequest];
+      returnType: void;
+    };
+    /**
      * Attaches to the target with given id.
      */
     'Target.attachToTarget': {
@@ -5245,11 +5254,30 @@ export namespace ProtocolMapping {
       returnType: void;
     };
     /**
+     * Returns a snapshot of the trace data recorded so far by the active tracing
+     * session, without stopping it. Data sources are flushed before the snapshot
+     * is taken.
+     */
+    'Tracing.clone': {
+      paramsType: [];
+      returnType: Protocol.Tracing.CloneResponse;
+    };
+    /**
      * Stop trace events collection.
      */
     'Tracing.end': {
       paramsType: [];
       returnType: void;
+    };
+    /**
+     * Flushes the data sources of the active tracing session into its trace
+     * buffer, e.g. to make data sources that only emit data when flushed (such as
+     * heap profilers) take a snapshot. The flushed data is part of the trace
+     * returned by `end` or `clone`.
+     */
+    'Tracing.flush': {
+      paramsType: [];
+      returnType: Protocol.Tracing.FlushResponse;
     };
     /**
      * Gets supported tracing categories.

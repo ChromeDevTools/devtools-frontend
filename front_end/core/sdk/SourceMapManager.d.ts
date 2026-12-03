@@ -2,7 +2,7 @@ import * as Common from '../common/common.js';
 import * as Platform from '../platform/platform.js';
 import type { FrameAssociated } from './FrameAssociated.js';
 import { type PageResourceLoadInitiator, type ResourceLoader } from './PageResourceLoader.js';
-import { SourceMap, type SourceMapProvenance, type SourceMapV3 } from './SourceMap.js';
+import { SourceMap, SourceMapProvenance, type SourceMapV3 } from './SourceMap.js';
 import { type Target } from './Target.js';
 export type SourceMapFactory<T> = (compiledURL: Platform.DevToolsPath.UrlString, sourceMappingURL: Platform.DevToolsPath.UrlString, payload: SourceMapV3, client: T, provenance: SourceMapProvenance) => SourceMap;
 export declare const lazyLoadingSettingDescriptor: Common.Settings.SettingDescriptor<boolean>;

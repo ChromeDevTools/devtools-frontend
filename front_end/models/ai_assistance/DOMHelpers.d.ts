@@ -58,15 +58,14 @@ export declare function stringifyObjectOnThePage(this: unknown, options?: String
  * Sanitizes a record of CSS property declarations against the browser's CSS
  * parser and rejects URL-referencing values.
  *
- * 1. Converts camelCase property names to kebab-case.
+ * 1. Drops invalid property names and converts camelCase names to kebab-case.
  * 2. Drops empty values and values containing CSS backslash escapes (`\`),
  *    comment openers (`/*`), or external URL functions (`url()`,
- *    `image-set()`, `-webkit-image-set()`, `src()`) so style edits cannot
- *    trigger outbound network requests.
- * 3. Validates the remaining declarations with `CSSStyleSheet` so unknown
- *    property names and invalid property values are omitted, re-checks
- *    serialized CSSOM values against `DISALLOWED_CSS_URL_FUNCTION_REGEX`, and
- *    preserves `!important` priority on valid declarations.
+ *    `image-set()`, `-webkit-image-set()`, `src()`).
+ * 3. Validates each remaining declaration with `CSSStyleSheet`, retains valid
+ *    shorthands with empty Blink CSSOM serialization when expanded longhands
+ *    exist, re-checks `cssRule.style.cssText` against
+ *    `DISALLOWED_CSS_URL_FUNCTION_REGEX`, and preserves `!important` priority.
  */
 export declare function sanitizeStyleChanges(selector: string, styles: Record<string, string>): Promise<Record<string, string>>;
 /**

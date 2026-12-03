@@ -61,17 +61,6 @@ export const SORT_ORDER_PAGE_LOAD_MARKERS = {
 // on top of each other.
 const TIMESTAMP_THRESHOLD_MS = Trace.Types.Timing.Micro(10);
 const { widget, widgetRef } = UI.Widget;
-function configureNetworkSplit(split, resizer, output) {
-    split.hideDefaultResizer(true);
-    split.installResizer(resizer);
-    output.setNetworkSidebarSize = size => {
-        if (!split.isShowing() || !split.sidebarIsShowing()) {
-            return false;
-        }
-        split.setSidebarSize(size + resizer.clientHeight);
-        return true;
-    };
-}
 export const DEFAULT_VIEW = (input, output, target) => {
     let detailsSplit;
     let networkSplit;
@@ -101,7 +90,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
     };
     // clang-format off
     render(html `<style>${timelineFlameChartViewStyles}</style>
-    <devtools-split-view class="timeline-details-split" direction="row" sidebar-position="second"
+    <devtools-split-view direction="row" sidebar-position="second"
         name="timeline-panel-details-split-view-state"
         ${widgetRef(UI.SplitWidget.SplitWidget, split => { detailsSplit = split; })}>
       <devtools-split-view slot="main" direction="row" sidebar-position="second"
@@ -110,17 +99,24 @@ export const DEFAULT_VIEW = (input, output, target) => {
         <div slot="main" class="flame-charts-container vbox flex-auto">
           <devtools-split-view direction="row" sidebar-position="first"
               name="timeline-flamechart-main-view" sidebar-initial-size="150"
+              resizer="timeline-flamechart-resizer" no-splitter
               show=${input.showNetworkChart ? 'both' : 'main'}
               ${widgetRef(UI.SplitWidget.SplitWidget, split => { networkSplit = split; })}>
             <div slot="main" ${widget(UI.Widget.WrapperWidget, { widget: input.mainFlameChart })}></div>
             <div slot="sidebar" class="vbox flex-auto"
                 ${widgetRef(UI.Widget.Widget, sidebar => sidebar.setMinimumSize(23, 23))}>
               <div ${widget(UI.Widget.WrapperWidget, { widget: input.networkFlameChart })}></div>
-              <div class="timeline-flamechart-resizer" ?hidden=${!input.isNetworkExpanded}
+              <div id="timeline-flamechart-resizer" class="timeline-flamechart-resizer"
+                  ?hidden=${!input.isNetworkExpanded}
                   ${Directives.ref(el => {
-        if (networkSplit && el instanceof HTMLElement) {
-            configureNetworkSplit(networkSplit, el, output);
-        }
+        const split = networkSplit;
+        output.setNetworkSidebarSize = split && el instanceof HTMLElement ? size => {
+            if (!split.isShowing() || !split.sidebarIsShowing()) {
+                return false;
+            }
+            split.setSidebarSize(size + el.clientHeight);
+            return true;
+        } : undefined;
     })}></div>
             </div>
           </devtools-split-view>

@@ -64,6 +64,9 @@
       "path": "../../../../testing/testing-tsconfig.ref.json"
     },
     {
+      "path": "../../../settings/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../../components/render_coordinator/bundle-tsconfig.ref.json"
     },
     {

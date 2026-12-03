@@ -117,6 +117,7 @@ export class GetSourceContentTool {
             result: {
                 content: formatter.formatFile({ offset }),
             },
+            widgets: [{ name: 'SOURCE_FILE', data: { uiSourceCode: file } }],
         };
     }
 }

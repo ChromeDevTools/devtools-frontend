@@ -4,6 +4,7 @@
 import '../../../../ui/kit/kit.js';
 import * as i18n from '../../../../core/i18n/i18n.js';
 import * as Trace from '../../../../models/trace/trace.js';
+import * as UI from '../../../../ui/legacy/legacy.js';
 import * as ThemeSupport from '../../../../ui/legacy/theme_support/theme_support.js';
 import { Directives, html, render } from '../../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../../ui/visual_logging/visual_logging.js';
@@ -157,13 +158,11 @@ export const DEFAULT_VIEW = (input, _output, target) => {
       `, target);
     // clang-format on
 };
-export class EntriesLinkOverlay extends HTMLElement {
-    #shadow = this.attachShadow({ mode: 'open' });
-    #view;
-    #coordinateFrom;
-    #fromEntryDimensions;
+export class EntriesLinkOverlay extends UI.Widget.Widget {
+    #coordinateFrom = { x: 0, y: 0 };
+    #fromEntryDimensions = { width: 0, height: 0 };
     #fromEntryCutOff = { cutOffTop: false, cutOffBottom: false, cutOffRight: false };
-    #coordinateTo;
+    #coordinateTo = { x: 0, y: 0 };
     #toEntryDimensions = null;
     #toEntryCutOff = { cutOffTop: false, cutOffBottom: false, cutOffRight: false };
     #entryFromVisible = true;
@@ -176,18 +175,23 @@ export class EntriesLinkOverlay extends HTMLElement {
     #fromEntryIsSource = true;
     #toEntryIsSource = true;
     #arrowHidden = false;
-    #linkState;
-    constructor(initialFromEntryCoordinateAndDimensions, linkCreationNotStartedState, view = DEFAULT_VIEW) {
-        super();
+    #linkState = Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED;
+    onStartCreating = () => { };
+    #view;
+    constructor(element, view = DEFAULT_VIEW) {
+        super(element);
         this.#view = view;
-        this.#coordinateFrom = { x: initialFromEntryCoordinateAndDimensions.x, y: initialFromEntryCoordinateAndDimensions.y };
-        this.#fromEntryDimensions = {
-            width: initialFromEntryCoordinateAndDimensions.width,
-            height: initialFromEntryCoordinateAndDimensions.height,
-        };
-        this.#coordinateTo = { x: initialFromEntryCoordinateAndDimensions.x, y: initialFromEntryCoordinateAndDimensions.y };
-        this.#linkState = linkCreationNotStartedState;
-        this.#render();
+    }
+    wasShown() {
+        super.wasShown();
+        this.requestUpdate();
+    }
+    set linkState(state) {
+        if (this.#linkState === state) {
+            return;
+        }
+        this.#linkState = state;
+        this.requestUpdate();
     }
     set canvasRect(rect) {
         if (rect === null) {
@@ -197,7 +201,7 @@ export class EntriesLinkOverlay extends HTMLElement {
             return;
         }
         this.#canvasRect = rect;
-        this.#render();
+        this.requestUpdate();
     }
     /**
      * If one entry that is linked is in a collapsed track, we show the outlines
@@ -208,7 +212,7 @@ export class EntriesLinkOverlay extends HTMLElement {
             return;
         }
         this.#arrowHidden = shouldHide;
-        this.#render();
+        this.requestUpdate();
     }
     set fromEntryCoordinateAndDimensions(fromEntryParams) {
         const cutOffTop = Boolean(fromEntryParams.cutOffTop);
@@ -223,12 +227,16 @@ export class EntriesLinkOverlay extends HTMLElement {
         this.#coordinateFrom = { x: fromEntryParams.x, y: fromEntryParams.y };
         this.#fromEntryDimensions = { width: fromEntryParams.length, height: fromEntryParams.height };
         this.#fromEntryCutOff = { cutOffTop, cutOffBottom, cutOffRight };
-        this.#render();
+        this.requestUpdate();
     }
     set entriesVisibility(entriesVisibility) {
+        if (this.#entryFromVisible === entriesVisibility.fromEntryVisibility &&
+            this.#entryToVisible === entriesVisibility.toEntryVisibility) {
+            return;
+        }
         this.#entryFromVisible = entriesVisibility.fromEntryVisibility;
         this.#entryToVisible = entriesVisibility.toEntryVisibility;
-        this.#render();
+        this.requestUpdate();
     }
     // The arrow might be pointing either to an entry or an empty space.
     // If the dimensions are not passed, it is pointing at an empty space.
@@ -248,21 +256,21 @@ export class EntriesLinkOverlay extends HTMLElement {
         this.#coordinateTo = { x: toEntryParams.x, y: toEntryParams.y };
         this.#toEntryDimensions = newDimensions;
         this.#toEntryCutOff = { cutOffTop, cutOffBottom, cutOffRight };
-        this.#render();
+        this.requestUpdate();
     }
     set fromEntryIsSource(x) {
         if (x === this.#fromEntryIsSource) {
             return;
         }
         this.#fromEntryIsSource = x;
-        this.#render();
+        this.requestUpdate();
     }
     set toEntryIsSource(x) {
         if (x === this.#toEntryIsSource) {
             return;
         }
         this.#toEntryIsSource = x;
-        this.#render();
+        this.requestUpdate();
     }
     /*
      * Calculates the gradient stop percentage when only one entry is visible.
@@ -286,8 +294,8 @@ export class EntriesLinkOverlay extends HTMLElement {
     }
     #startCreatingConnection() {
         this.#linkState = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
-        this.#render();
-        this.dispatchEvent(new EntryLinkStartCreating());
+        this.onStartCreating();
+        this.requestUpdate();
     }
     /*
       The entries link overlay is an arrow connecting 2 entries.
@@ -297,7 +305,7 @@ export class EntriesLinkOverlay extends HTMLElement {
                     \    <-- Arrow Connector
                       ➘ o|_____entry______|  <-- 'to' entry wrapper and the circle connector next to it
     */
-    #render() {
+    performUpdate() {
         const arrowColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-text-primary');
         this.#view({
             coordinateFrom: this.#coordinateFrom,
@@ -315,8 +323,7 @@ export class EntriesLinkOverlay extends HTMLElement {
             partlyVisibleConnectionLinePercentage: this.#partlyVisibleConnectionLinePercentage(),
             arrowColor,
             onStartCreating: this.#startCreatingConnection.bind(this),
-        }, undefined, this.#shadow);
+        }, undefined, this.contentElement);
     }
 }
-customElements.define('devtools-entries-link-overlay', EntriesLinkOverlay);
 //# sourceMappingURL=EntriesLinkOverlay.js.map

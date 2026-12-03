@@ -117,12 +117,21 @@ export interface TabbedLocationOptions {
      */
     plusButton?: PlusButton.PlusButtonOptions;
 }
+interface ExpandableContainerForBlinkTests {
+    element: HTMLElement;
+    contentElement: HTMLElement;
+    expand(): Promise<void>;
+}
 export declare class StackLocation extends Location implements ViewLocation {
     #private;
     private readonly stackedPane;
     private readonly location;
     constructor(manager: ViewManager, revealCallback?: (() => void), location?: string, jslogContext?: string, initialVisibility?: boolean);
-    get expandableContainers(): Map<string, AnyWidget>;
+    /**
+     * Blink web tests read this map. It keeps the API of the former container
+     * widgets. Do not use it in DevTools code.
+     */
+    get expandableContainers(): Map<string, ExpandableContainerForBlinkTests>;
     notifyVisibilityChanged(isVisible: boolean): void;
     appendView(view: View, insertBefore?: View | null): void;
     showView(view: View, insertBefore?: View | null): Promise<void>;

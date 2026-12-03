@@ -11,20 +11,8 @@ export interface MarkdownRendererWithCodeBlockOptions {
     getEstablishedOrigin?: () => SDK.SecurityOrigin.SecurityOrigin | undefined;
 }
 /**
- * Markdown renderer for AI assistance conversations.
- *
- * The model returns multiline code blocks in an erroneous way with the language being in new line.
- * This renderer takes that into account and correctly updates the parsed multiline token with the language
- * correctly identified and stripped from the content.
- * Example:
- * ```
- * css <-- This should have been on the first line.
- * * {
- * color: red;
- * }
- * ```
- *
- * Also handles linkifying DevTools internal resource links (#req- and origin-locked #file-).
+ * Markdown renderer for AI assistance conversations that linkifies DevTools
+ * internal resource links (`#req-` and origin-locked `#file-`).
  */
 export declare class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
     #private;

@@ -10,44 +10,61 @@ export default `/*
  */
 
 @scope to (devtools-widget > *) {
-  .ai-assistance-feedback-row {
-    font-family: var(--default-font-family);
-    width: 100%;
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    margin-block: calc(-1 * var(--sys-size-3));
-    margin-top: var(--sys-size-5);
-    overflow: hidden;
-    mask-image: linear-gradient(to right, var(--ref-palette-neutral0) calc(100% - var(--sys-size-15)), transparent 100%);
-
-    .action-buttons {
+    .ai-assistance-feedback-row {
+      font-family: var(--default-font-family);
+      width: 100%;
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
       align-items: center;
-      gap: var(--sys-size-2);
-      padding: var(--sys-size-4) 0;
-    }
-
-    .vertical-separator {
-      height: var(--sys-size-8);
-      width: var(--sys-size-1);
-      vertical-align: top;
-      margin: 0 var(--sys-size-2);
-      background: var(--sys-color-divider);
-      display: inline-block;
-    }
-
-    .suggestions-container {
+      margin-block: calc(-1 * var(--sys-size-3));
+      margin-top: var(--sys-size-5);
       overflow: hidden;
-      position: relative;
-      display: flex;
+
+      .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: var(--sys-size-2);
+        padding: var(--sys-size-4) 0;
+        flex-shrink: 0;
+      }
+
+      .vertical-separator {
+        display: none;
+      }
+
+      .suggestions-container {
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex: 1 1 200px;
+        min-width: 0;
+        margin-left: calc(-1 * (var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2)));
+        padding-left: calc(var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2));
+        mask-image: linear-gradient(to right, var(--ref-palette-neutral0) calc(100% - var(--sys-size-8)), transparent 100%);
+
+        &::before {
+          content: '';
+          position: absolute;
+          left: var(--sys-size-4);
+          height: var(--sys-size-8);
+          width: var(--sys-size-1);
+          background: var(--sys-color-divider);
+        }
 
       .suggestions-scroll-container {
         display: flex;
+        flex: 1 1 auto;
         overflow: auto hidden;
+        min-width: 0;
         scrollbar-width: none;
         gap: var(--sys-size-3);
         padding: var(--sys-size-3);
+
+        .suggestion {
+          flex: 0 0 auto;
+        }
       }
 
       .scroll-button-container {

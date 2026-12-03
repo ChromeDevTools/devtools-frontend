@@ -1059,6 +1059,14 @@ async function makeBottomUpTimelineTreeWidget(widgetData) {
         jslogContext: 'bottom-up',
     };
 }
+function revealWithSnackbar(revealable) {
+    Common.Revealer.reveal(revealable).catch((error) => {
+        if (!(error instanceof Error) || !error.message) {
+            return;
+        }
+        Snackbars.Snackbar.Snackbar.show({ message: error.message });
+    });
+}
 function renderWidgetResponse(response) {
     if (response === null) {
         return Lit.nothing;
@@ -1067,12 +1075,7 @@ function renderWidgetResponse(response) {
         if (response === null) {
             return;
         }
-        Common.Revealer.reveal(response?.revealable).catch((error) => {
-            if (!error.message) {
-                return;
-            }
-            Snackbars.Snackbar.Snackbar.show({ message: error.message });
-        });
+        revealWithSnackbar(response.revealable);
     }
     const classes = Lit.Directives.classMap({
         'widget-and-revealer-container': true,
@@ -1124,9 +1127,14 @@ async function makePerformanceTraceWidget(widgetData) {
         jslogContext: 'performance-trace',
     };
 }
+/**
+ * Creates a revealer-only widget for a source file. Uses `displayName()` rather than `name()`
+ * so trailing-slash/root URLs fall back to `(index)` instead of an empty label and overly long
+ * filenames are trimmed.
+ */
 async function makeSourceFileWidget(widgetData) {
     const file = widgetData.data.uiSourceCode;
-    const customRevealTitle = i18n.i18n.lockedString(`Show ${file.name()}`);
+    const customRevealTitle = i18n.i18n.lockedString(`Show ${file.displayName()}`);
     return {
         renderedWidget: null,
         title: null,
@@ -1175,7 +1183,7 @@ async function makeSourceCodeWidget(widgetData) {
 }
 function renderFileRevealButton(file, collapsed) {
     const onReveal = () => {
-        void Common.Revealer.reveal(file);
+        revealWithSnackbar(file);
     };
     const accessibleLabel = i18n.i18n.lockedString(`Show ${file.fullDisplayName()}`);
     const className = `widget-reveal-button ${collapsed ? 'collapsed-file' : 'visible-file'}`;
@@ -1400,7 +1408,9 @@ export function getWidgetSignature(widget) {
         case 'NETWORK_TRACK':
             return `${widget.name}:${widget.data.bounds.min}-${widget.data.bounds.max}`;
         case 'SOURCE_FILE':
-            return `${widget.name}:${widget.data.uiSourceCode.url()}`;
+            // Include project().id() and canonicalScriptId() (contentType,url) instead of url() alone so
+            // distinct files sharing a URL across projects or resource types do not collide.
+            return `${widget.name}:${widget.data.uiSourceCode.project().id()}:${widget.data.uiSourceCode.canonicalScriptId()}`;
         case 'SOURCE_FILES_LIST':
             return `${widget.name}:${widget.data.uiSourceCodes.map(f => f.url()).join(',')}`;
         case 'LIGHTHOUSE_REPORT':

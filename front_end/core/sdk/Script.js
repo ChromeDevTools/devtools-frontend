@@ -339,7 +339,11 @@ export class Script {
         return this.debuggerModel.sourceMapManager().sourceMapForClient(this);
     }
     createPageResourceLoadInitiator() {
-        return { target: this.target(), frameId: this.frameId, initiatorUrl: this.embedderName() };
+        return {
+            target: this.target(),
+            frameId: this.executionContext()?.frameId || null,
+            initiatorUrl: this.embedderName(),
+        };
     }
     debugId() {
         return this.buildId;

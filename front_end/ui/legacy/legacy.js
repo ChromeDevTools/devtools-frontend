@@ -642,7 +642,7 @@ import * as Common16 from "../../core/common/common.js";
 import * as i18n27 from "../../core/i18n/i18n.js";
 import { nothing as nothing10, render as render14 } from "../lit/lit.js";
 import * as Buttons8 from "../components/buttons/buttons.js";
-import * as VisualLogging17 from "../visual_logging/visual_logging.js";
+import * as VisualLogging16 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/dialog.css.js
 var dialog_css_default = `/*
@@ -825,8 +825,8 @@ import * as i18n23 from "../../core/i18n/i18n.js";
 import * as Platform14 from "../../core/platform/platform.js";
 import * as Root8 from "../../core/root/root.js";
 import * as Buttons6 from "../components/buttons/buttons.js";
-import * as VisualLogging15 from "../visual_logging/visual_logging.js";
-import { createIcon as createIcon6 } from "../kit/kit.js";
+import * as VisualLogging14 from "../visual_logging/visual_logging.js";
+import { createIcon as createIcon5 } from "../kit/kit.js";
 import { nothing as nothing8, render as render11 } from "../lit/lit.js";
 import * as SettingUIRegistration from "../settings/settings.js";
 
@@ -847,7 +847,7 @@ import * as Host8 from "../../core/host/host.js";
 import * as Root7 from "../../core/root/root.js";
 import * as Buttons5 from "../components/buttons/buttons.js";
 import { html as html7, render as render9 } from "../lit/lit.js";
-import * as VisualLogging11 from "../visual_logging/visual_logging.js";
+import * as VisualLogging10 from "../visual_logging/visual_logging.js";
 
 // ../../front_end/ui/legacy/ShortcutRegistry.ts
 var ShortcutRegistry_exports = {};
@@ -1620,8 +1620,8 @@ __export(SoftContextMenu_exports, {
   SoftContextMenu: () => SoftContextMenu
 });
 import * as i18n19 from "../../core/i18n/i18n.js";
-import { createIcon as createIcon5 } from "../kit/kit.js";
-import * as VisualLogging10 from "../visual_logging/visual_logging.js";
+import { createIcon as createIcon4 } from "../kit/kit.js";
+import * as VisualLogging9 from "../visual_logging/visual_logging.js";
 import { render as render8 } from "../lit/lit.js";
 
 // ../../front_end/ui/legacy/InspectorView.ts
@@ -1640,10 +1640,10 @@ import * as i18n17 from "../../core/i18n/i18n.js";
 import * as Root6 from "../../core/root/root.js";
 import * as SDK from "../../core/sdk/sdk.js";
 import * as Buttons4 from "../components/buttons/buttons.js";
-import { createIcon as createIcon4 } from "../kit/kit.js";
+import { createIcon as createIcon3 } from "../kit/kit.js";
 import * as Lit3 from "../lit/lit.js";
 import * as SettingsUI2 from "../settings/settings.js";
-import * as VisualLogging9 from "../visual_logging/visual_logging.js";
+import * as VisualLogging8 from "../visual_logging/visual_logging.js";
 
 // ../../front_end/ui/legacy/DockController.ts
 var DockController_exports = {};
@@ -2207,6 +2207,29 @@ var nextUpdateQueue = /* @__PURE__ */ new Map();
 var pendingAnimationFrames = /* @__PURE__ */ new WeakMap();
 var pendingMainWindowFrame;
 var overallUpdatePromise = null;
+function resolveAnimationFrameWindow(widget2) {
+  const widgetWindow = widget2.contentElement.window();
+  if (!widgetWindow || widgetWindow === window || widgetWindow.closed || widgetWindow.document.visibilityState === "hidden") {
+    return window;
+  }
+  return widgetWindow;
+}
+function fallbackToMainWindow(widgetWindow) {
+  if (!pendingAnimationFrames.has(widgetWindow)) {
+    return;
+  }
+  cancelAnimationFrameForWindow(widgetWindow);
+  let movedUpdate = false;
+  for (const update of nextUpdateQueue.values()) {
+    if (update.frameWindow === widgetWindow) {
+      update.frameWindow = window;
+      movedUpdate = true;
+    }
+  }
+  if (movedUpdate) {
+    scheduleAnimationFrame(window);
+  }
+}
 function scheduleAnimationFrame(widgetWindow) {
   if (widgetWindow === window) {
     if (!pendingMainWindowFrame) {
@@ -2225,36 +2248,68 @@ function scheduleAnimationFrame(widgetWindow) {
   }
   if (!pendingAnimationFrames.has(widgetWindow)) {
     let didRun = false;
+    const onVisibilityChange = () => {
+      if (widgetWindow.closed || widgetWindow.document.visibilityState === "hidden") {
+        fallbackToMainWindow(widgetWindow);
+      }
+    };
+    const onPageHide = () => {
+      fallbackToMainWindow(widgetWindow);
+    };
+    const cleanup = () => {
+      widgetWindow.document?.removeEventListener("visibilitychange", onVisibilityChange);
+      widgetWindow.removeEventListener("pagehide", onPageHide);
+    };
     const frameId = widgetWindow.requestAnimationFrame(() => {
       didRun = true;
       pendingAnimationFrames.delete(widgetWindow);
+      cleanup();
       runNextUpdate();
     });
     if (!didRun) {
-      pendingAnimationFrames.set(widgetWindow, frameId);
+      widgetWindow.document.addEventListener("visibilitychange", onVisibilityChange);
+      widgetWindow.addEventListener("pagehide", onPageHide);
+      pendingAnimationFrames.set(widgetWindow, { frameId, cleanup });
     }
   }
 }
 function cancelAnimationFrameForWindow(widgetWindow) {
   if (widgetWindow === window) {
     if (pendingMainWindowFrame) {
-      const { frameId: frameId2, cancel } = pendingMainWindowFrame;
+      const { frameId, cancel } = pendingMainWindowFrame;
       pendingMainWindowFrame = void 0;
-      cancel(frameId2);
+      cancel(frameId);
     }
     return;
   }
-  const frameId = pendingAnimationFrames.get(widgetWindow);
-  if (frameId !== void 0) {
+  const pendingFrame = pendingAnimationFrames.get(widgetWindow);
+  if (pendingFrame !== void 0) {
     pendingAnimationFrames.delete(widgetWindow);
-    widgetWindow.cancelAnimationFrame(frameId);
+    pendingFrame.cleanup();
+    if (!widgetWindow.closed) {
+      widgetWindow.cancelAnimationFrame(pendingFrame.frameId);
+    }
   }
+}
+function cancelUnusedAnimationFrame(widgetWindow) {
+  if (![...nextUpdateQueue.values()].some((update) => update.frameWindow === widgetWindow)) {
+    cancelAnimationFrameForWindow(widgetWindow);
+  }
+}
+function scheduleWidgetUpdate(widget2, update) {
+  const frameWindow = resolveAnimationFrameWindow(widget2);
+  const previousFrameWindow = update.frameWindow;
+  update.frameWindow = frameWindow;
+  if (previousFrameWindow && previousFrameWindow !== frameWindow) {
+    cancelUnusedAnimationFrame(previousFrameWindow);
+  }
+  scheduleAnimationFrame(frameWindow);
 }
 function enqueueIntoNextUpdateQueue(widget2) {
   const scheduledUpdate = nextUpdateQueue.get(widget2) ?? Promise.withResolvers();
   nextUpdateQueue.delete(widget2);
   nextUpdateQueue.set(widget2, scheduledUpdate);
-  scheduleAnimationFrame(widget2.contentElement.window() || window);
+  scheduleWidgetUpdate(widget2, scheduledUpdate);
   return scheduledUpdate.promise;
 }
 function enqueueWidgetUpdate(widget2) {
@@ -2282,9 +2337,8 @@ function cancelUpdate(widget2) {
   if (scheduledUpdate) {
     scheduledUpdate.resolve();
     nextUpdateQueue.delete(widget2);
-    const widgetWindow = widget2.contentElement.window() || window;
-    if (![...nextUpdateQueue.keys()].some((w) => (w.contentElement.window() || window) === widgetWindow)) {
-      cancelAnimationFrameForWindow(widgetWindow);
+    if (scheduledUpdate.frameWindow) {
+      cancelUnusedAnimationFrame(scheduledUpdate.frameWindow);
     }
   }
   resolveOverallUpdatePromise();
@@ -2309,7 +2363,7 @@ async function runWidgetUpdate(widget2, resolve) {
     const nextUpdate = nextUpdateQueue.get(widget2);
     if (nextUpdate) {
       void nextUpdate.promise.then(resolve);
-      scheduleAnimationFrame(widget2.contentElement.window() || window);
+      scheduleWidgetUpdate(widget2, nextUpdate);
     } else {
       resolve();
     }
@@ -2320,11 +2374,17 @@ function runNextUpdate() {
   if (!currentUpdateQueue) {
     currentUpdateQueue = nextUpdateQueue;
     nextUpdateQueue = /* @__PURE__ */ new Map();
+    for (const update of currentUpdateQueue.values()) {
+      if (update.frameWindow) {
+        cancelAnimationFrameForWindow(update.frameWindow);
+      }
+    }
   }
   for (const [widget2, update] of currentUpdateQueue) {
     if (currentlyProcessed.has(widget2)) {
       const scheduledUpdate = nextUpdateQueue.get(widget2);
       if (!scheduledUpdate) {
+        update.frameWindow = void 0;
         nextUpdateQueue.set(widget2, update);
       } else {
         void scheduledUpdate.promise.then(update.resolve);
@@ -2724,9 +2784,6 @@ var Widget = class _Widget {
         return;
       }
       if (nextUpdateQueue.size > 0 && !currentUpdateQueue) {
-        for (const widget2 of nextUpdateQueue.keys()) {
-          cancelAnimationFrameForWindow(widget2.contentElement.window() || window);
-        }
         cancelAnimationFrameForWindow(window);
         runNextUpdate();
       }
@@ -3697,7 +3754,7 @@ import * as i18n15 from "../../core/i18n/i18n.js";
 import * as Root5 from "../../core/root/root.js";
 import * as Buttons3 from "../components/buttons/buttons.js";
 import { html as html4, nothing as nothing5, render as render5 } from "../lit/lit.js";
-import * as VisualLogging8 from "../visual_logging/visual_logging.js";
+import * as VisualLogging7 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/inspectorDrawerTabbedPane.css.js
 var inspectorDrawerTabbedPane_css_default = `/*
@@ -7294,9 +7351,9 @@ import * as Host5 from "../../core/host/host.js";
 import * as i18n13 from "../../core/i18n/i18n.js";
 import * as Platform9 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
-import { createIcon as createIcon3 } from "../kit/kit.js";
+import { createIcon as createIcon2 } from "../kit/kit.js";
 import { nothing as nothing4, render as render4 } from "../lit/lit.js";
-import * as VisualLogging7 from "../visual_logging/visual_logging.js";
+import * as VisualLogging6 from "../visual_logging/visual_logging.js";
 
 // ../../front_end/ui/legacy/PlusButton.ts
 var PlusButton_exports = {};
@@ -7568,300 +7625,118 @@ function installPlusButton(context, options = {}) {
 // ../../front_end/ui/legacy/StackedPane.ts
 var StackedPane_exports = {};
 __export(StackedPane_exports, {
-  ExpandableContainerWidget: () => ExpandableContainerWidget,
   StackedPane: () => StackedPane
 });
-import { createIcon as createIcon2 } from "../kit/kit.js";
-import * as VisualLogging6 from "../visual_logging/visual_logging.js";
-
-// gen/front_end/ui/legacy/viewContainers.css.js
-var viewContainers_css_default = `/* Copyright 2025 The Chromium Authors
-Use of this source code is governed by a BSD-style license that can be
-found in the LICENSE file. */
-
-/*
- * Copyright (C) 2006, 2007, 2008 Apple Inc.  All rights reserved.
- * Copyright (C) 2009 Anthony Ricaud <rik@webkit.org>
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions
- * are met:
- *
- * 1.  Redistributions of source code must retain the above copyright
- *     notice, this list of conditions and the following disclaimer.
- * 2.  Redistributions in binary form must reproduce the above copyright
- *     notice, this list of conditions and the following disclaimer in the
- *     documentation and/or other materials provided with the distribution.
- * 3.  Neither the name of Apple Computer, Inc. ("Apple") nor the names of
- *     its contributors may be used to endorse or promote products derived
- *     from this software without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY APPLE AND ITS CONTRIBUTORS "AS IS" AND ANY
- * EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL APPLE OR ITS CONTRIBUTORS BE LIABLE FOR ANY
- * DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
- * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
- * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
- * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
-.expandable-view-title {
-  display: flex;
-  align-items: center;
-  background-color: var(--sys-color-surface2);
-  height: var(--sys-size-10);
-  padding: 0 var(--sys-size-3);
-  white-space: nowrap;
-  overflow: hidden;
-  position: relative;
-  border-bottom: var(--sys-size-1) solid transparent;
-}
-
-.expandable-view-title.expanded,
-.expandable-view-title:last-child {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.expandable-view-title devtools-toolbar {
-  /* Center the 26px (--toolbar-height) toolbar in the 22px (--sys-size-10) header: (22px - 26px) / 2 = -2px. */
-  margin-top: calc(-1 * var(--sys-size-2));
-}
-
-.expandable-view-title > devtools-toolbar {
-  position: absolute;
-  right: 0;
-  top: 0;
-}
-
-.expandable-view-title:not(.expanded) devtools-toolbar {
-  display: none;
-}
-
-.title-expand-icon {
-  margin-right: var(--sys-size-2);
-  margin-bottom: calc(-1 * var(--sys-size-2));
-}
-
-.expandable-view-title:focus-visible {
-  background-color: var(--sys-color-state-focus-highlight);
-
-  :host-context(.accessibility-sidebar-view) & {
-    background-color: var(--sys-color-tonal-container);
-  }
-}
-
-@media (forced-colors: active) {
-  .expandable-view-title:focus-visible {
-    forced-color-adjust: none;
-    color: HighlightText;
-    background-color: Highlight;
-    box-shadow: 0 0 0 var(--sys-size-2) Highlight inset;
-  }
-
-  .expandable-view-title:focus-visible .title-expand-icon {
-    color: HighlightText;
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./viewContainers.css")} */`;
-
-// ../../front_end/ui/legacy/StackedPane.ts
-var ExpandableContainerWidget = class extends VBox {
-  constructor(view, createToolbar, setWidgetForView, onVisibilityChanged) {
-    super({ useShadowDom: true });
-    this.createToolbar = createToolbar;
-    this.setWidgetForView = setWidgetForView;
-    this.onVisibilityChanged = onVisibilityChanged;
-    this.element.classList.add("flex-none");
-    this.registerRequiredCSS(viewContainers_css_default);
-    this.onVisibilityChanged = onVisibilityChanged;
-    this.createToolbar = createToolbar;
-    this.titleElement = document.createElement("div");
-    this.titleElement.classList.add("expandable-view-title");
-    this.titleElement.setAttribute("jslog", `${VisualLogging6.sectionHeader().context(view.viewId()).track({
-      click: true,
-      keydown: "Enter|Space|ArrowLeft|ArrowRight"
-    })}`);
-    markAsTreeitem(this.titleElement);
-    this.titleExpandIcon = createIcon2("triangle-right", "title-expand-icon");
-    this.titleElement.appendChild(this.titleExpandIcon);
-    const titleText = view.title();
-    createTextChild(this.titleElement, titleText);
-    setLabel(this.titleElement, titleText);
-    setExpanded(this.titleElement, false);
-    this.titleElement.tabIndex = 0;
-    self.onInvokeElement(this.titleElement, this.toggleExpanded.bind(this));
-    this.titleElement.addEventListener("keydown", this.onTitleKeyDown.bind(this), false);
-    this.contentElement.insertBefore(this.titleElement, this.contentElement.firstChild);
-    setControls(this.titleElement, this.contentElement.createChild("slot"));
-    this.view = view;
-    expandableContainerForView.set(view, this);
-  }
-  createToolbar;
-  setWidgetForView;
-  onVisibilityChanged;
-  titleElement;
-  titleExpandIcon;
-  view;
-  widget;
-  materializePromise;
-  isExpanded() {
-    return this.titleElement.classList.contains("expanded");
-  }
-  wasShown() {
-    super.wasShown();
-    if (this.widget && this.materializePromise) {
-      void this.materializePromise.then(() => {
-        if (this.isExpanded() && this.widget) {
-          this.widget.show(this.element);
-        }
-      });
-    }
-  }
-  materialize() {
-    if (this.materializePromise) {
-      return this.materializePromise;
-    }
-    const promises = [];
-    promises.push(this.view.toolbarItems().then((toolbarItems) => {
-      const toolbarElement = this.createToolbar(toolbarItems);
-      if (toolbarElement) {
-        this.titleElement.appendChild(toolbarElement);
-      }
-    }));
-    promises.push(this.view.widget().then((widget2) => {
-      this.widget = widget2;
-      this.setWidgetForView(this.view, widget2);
-    }));
-    this.materializePromise = Promise.all(promises).then(() => {
-    });
-    return this.materializePromise;
-  }
-  expand() {
-    if (this.isExpanded()) {
-      return this.materialize();
-    }
-    this.titleElement.classList.add("expanded");
-    setExpanded(this.titleElement, true);
-    this.titleExpandIcon.name = "triangle-down";
-    this.onVisibilityChanged?.(true);
-    return this.materialize().then(() => {
-      if (this.isExpanded() && this.widget) {
-        this.widget.show(this.element);
-      }
-    });
-  }
-  collapse() {
-    if (!this.isExpanded()) {
-      return;
-    }
-    this.titleElement.classList.remove("expanded");
-    setExpanded(this.titleElement, false);
-    this.titleExpandIcon.name = "triangle-right";
-    this.onVisibilityChanged?.(false);
-    void this.materialize().then(() => {
-      if (this.widget) {
-        this.widget.detach();
-      }
-    });
-  }
-  toggleExpanded(event) {
-    if (event.type === "keydown" && event.target !== this.titleElement) {
-      return;
-    }
-    if (this.isExpanded()) {
-      this.collapse();
-    } else {
-      void this.expand();
-    }
-  }
-  onTitleKeyDown(event) {
-    if (event.target !== this.titleElement) {
-      return;
-    }
-    const keyEvent = event;
-    if (keyEvent.key === "ArrowLeft") {
-      this.collapse();
-    } else if (keyEvent.key === "ArrowRight") {
-      if (!this.isExpanded()) {
-        void this.expand();
-      } else if (this.widget) {
-        this.widget.focus();
-      }
-    }
-  }
-};
-var expandableContainerForView = /* @__PURE__ */ new WeakMap();
+import { ExpandableSection } from "../kit/kit.js";
 var StackedPane = class extends VBox {
   constructor(createToolbar, setWidgetForView, onViewVisibilityChanged) {
     super();
     this.createToolbar = createToolbar;
     this.setWidgetForView = setWidgetForView;
     this.onViewVisibilityChanged = onViewVisibilityChanged;
-    this.createToolbar = createToolbar;
-    this.onViewVisibilityChanged = onViewVisibilityChanged;
     markAsTree(this.element);
   }
   createToolbar;
   setWidgetForView;
   onViewVisibilityChanged;
+  // Blink test(s) rely on this
   expandableContainers = /* @__PURE__ */ new Map();
+  #viewStates = /* @__PURE__ */ new WeakMap();
   appendView(view, insertBefore) {
-    let container = this.expandableContainers.get(view.viewId());
-    if (!container) {
-      container = new ExpandableContainerWidget(
-        view,
-        this.createToolbar,
-        this.setWidgetForView,
-        (isExpanded) => this.onViewVisibilityChanged?.(view.viewId(), isExpanded)
-      );
-      let beforeElement = null;
-      if (insertBefore) {
-        const beforeContainer = expandableContainerForView.get(insertBefore);
-        beforeElement = beforeContainer ? beforeContainer.element : null;
-      }
-      container.show(this.contentElement, beforeElement);
-      this.expandableContainers.set(view.viewId(), container);
+    if (this.expandableContainers.has(view.viewId())) {
+      return;
     }
+    const section4 = new ExpandableSection();
+    section4.heading = view.title();
+    section4.jslogContext = view.viewId();
+    section4.addEventListener("toggle", () => this.#onOpenChanged(section4));
+    section4.addEventListener("focuscontent", () => this.#viewStates.get(section4)?.widget?.focus());
+    this.#viewStates.set(section4, { view });
+    const beforeElement = insertBefore ? this.expandableContainers.get(insertBefore.viewId()) ?? null : null;
+    this.contentElement.insertBefore(section4, beforeElement);
+    this.expandableContainers.set(view.viewId(), section4);
   }
   wasShown() {
     super.wasShown();
-    for (const [viewId, container] of this.expandableContainers) {
-      if (container.isExpanded()) {
+    for (const [viewId, section4] of this.expandableContainers) {
+      if (section4.open) {
         this.onViewVisibilityChanged?.(viewId, true);
       }
     }
   }
   willHide() {
     super.willHide();
-    for (const [viewId, container] of this.expandableContainers) {
-      if (container.isExpanded()) {
+    for (const [viewId, section4] of this.expandableContainers) {
+      if (section4.open) {
         this.onViewVisibilityChanged?.(viewId, false);
       }
     }
   }
   removeView(view) {
-    const container = this.expandableContainers.get(view.viewId());
-    if (container) {
-      container.detach();
+    const section4 = this.expandableContainers.get(view.viewId());
+    if (section4) {
+      this.#viewStates.get(section4)?.widget?.detach();
+      section4.remove();
       this.expandableContainers.delete(view.viewId());
     }
   }
   async expandView(view) {
-    const container = this.expandableContainers.get(view.viewId());
-    if (container) {
-      await container.expand();
+    const section4 = this.expandableContainers.get(view.viewId());
+    if (!section4) {
+      return;
     }
+    if (section4.open) {
+      await this.#materialize(section4);
+      return;
+    }
+    section4.open = true;
+    await this.#onOpenChanged(section4);
   }
   isViewExpanded(viewId) {
-    const container = this.expandableContainers.get(viewId);
-    return container ? container.isExpanded() : false;
+    return this.expandableContainers.get(viewId)?.open ?? false;
   }
   getContainerForView(view) {
     return this.expandableContainers.get(view.viewId());
+  }
+  #materialize(section4) {
+    const state = this.#viewStates.get(section4);
+    if (!state) {
+      return Promise.resolve();
+    }
+    if (!state.materializePromise) {
+      const toolbarPromise = state.view.toolbarItems().then((toolbarItems) => {
+        const toolbarElement = this.createToolbar(toolbarItems);
+        if (toolbarElement) {
+          toolbarElement.slot = "actions";
+          section4.appendChild(toolbarElement);
+        }
+      });
+      const widgetPromise = state.view.widget().then((widget2) => {
+        state.widget = widget2;
+        this.setWidgetForView(state.view, widget2);
+      });
+      state.materializePromise = Promise.all([toolbarPromise, widgetPromise]).then(() => {
+      });
+    }
+    return state.materializePromise;
+  }
+  /** Shows or detaches the widget of the view after `section.open` changed. */
+  async #onOpenChanged(section4) {
+    const state = this.#viewStates.get(section4);
+    if (!state) {
+      return;
+    }
+    const open = section4.open;
+    this.onViewVisibilityChanged?.(state.view.viewId(), open);
+    await this.#materialize(section4);
+    if (!state.widget || this.expandableContainers.get(state.view.viewId()) !== section4) {
+      return;
+    }
+    if (!open) {
+      state.widget.detach();
+    } else if (section4.open) {
+      state.widget.show(section4);
+    }
   }
 };
 
@@ -8414,7 +8289,7 @@ var TabbedLocation = class _TabbedLocation extends Location {
     );
     const iconName = view.iconName();
     if (iconName) {
-      const icon = createIcon3(iconName);
+      const icon = createIcon2(iconName);
       this.#tabbedPane.setTabIcon(view.viewId(), icon);
     }
   }
@@ -8552,7 +8427,7 @@ var StackLocation = class extends Location {
         });
       }
     });
-    stackedPane.element.setAttribute("jslog", `${VisualLogging7.pane(jslogContext || "sidebar").track({ resize: true })}`);
+    stackedPane.element.setAttribute("jslog", `${VisualLogging6.pane(jslogContext || "sidebar").track({ resize: true })}`);
     super(manager, stackedPane, revealCallback);
     this.location = location || "";
     this.stackedPane = stackedPane;
@@ -8561,9 +8436,25 @@ var StackLocation = class extends Location {
       this.appendApplicableItems(location);
     }
   }
-  // Blink test(s) rely on this
+  /**
+   * Blink web tests read this map. It keeps the API of the former container
+   * widgets. Do not use it in DevTools code.
+   */
   get expandableContainers() {
-    return this.stackedPane.expandableContainers;
+    const containers2 = /* @__PURE__ */ new Map();
+    for (const [viewId, section4] of this.stackedPane.expandableContainers) {
+      containers2.set(viewId, {
+        element: section4,
+        contentElement: section4.shadowRoot?.getElementById("container") ?? section4,
+        expand: async () => {
+          const view = this.manager.views.get(viewId);
+          if (view) {
+            await this.stackedPane.expandView(view);
+          }
+        }
+      });
+    }
+    return containers2;
   }
   notifyVisibilityChanged(isVisible) {
     if (this.#isVisible === isVisible) {
@@ -8571,7 +8462,7 @@ var StackLocation = class extends Location {
     }
     this.#isVisible = isVisible;
     for (const [viewId, container] of this.stackedPane.expandableContainers) {
-      if (container.isExpanded()) {
+      if (container.open) {
         this.manager.dispatchEventToListeners("ViewVisibilityChanged" /* VIEW_VISIBILITY_CHANGED */, {
           location: this.location,
           revealedViewId: isVisible ? viewId : void 0,
@@ -8623,7 +8514,7 @@ var DEFAULT_DRAWER_TABBED_PANE_VIEW = (input, _output, target) => {
         attributes: {
           role: "complementary",
           "aria-label": input.label,
-          jslog: `${VisualLogging8.drawer()}`
+          jslog: `${VisualLogging7.drawer()}`
         }
       }
     }
@@ -8704,7 +8595,7 @@ var DEFAULT_TOOLBAR_VIEW = (input, _output, target) => {
           .variant=${Buttons3.Button.Variant.ICON}
           .accessibleLabel=${orientationLabel}
           .title=${orientationLabel}
-          jslog=${VisualLogging8.toggle("toggle-drawer-orientation").track({ click: true })}
+          jslog=${VisualLogging7.toggle("toggle-drawer-orientation").track({ click: true })}
           @click=${() => input.onToggleOrientation()}></devtools-button>` : nothing5}
     <devtools-button
         class="toolbar-button"
@@ -8712,7 +8603,7 @@ var DEFAULT_TOOLBAR_VIEW = (input, _output, target) => {
         .variant=${Buttons3.Button.Variant.ICON}
         .accessibleLabel=${minimizeExpandLabel}
         .title=${minimizeExpandLabel}
-        jslog=${VisualLogging8.toggle("minimize-drawer").track({ click: true })}
+        jslog=${VisualLogging7.toggle("minimize-drawer").track({ click: true })}
         @click=${() => input.onToggleMinimized()}></devtools-button>
     <devtools-button
         class="toolbar-button"
@@ -8720,7 +8611,7 @@ var DEFAULT_TOOLBAR_VIEW = (input, _output, target) => {
         .variant=${Buttons3.Button.Variant.ICON}
         .accessibleLabel=${closeLabel}
         .title=${closeLabel}
-        jslog=${VisualLogging8.close("close-drawer").track({ click: true })}
+        jslog=${VisualLogging7.close("close-drawer").track({ click: true })}
         @click=${() => input.onClose()}></devtools-button>
   `, target);
 };
@@ -8780,7 +8671,7 @@ var InspectorDrawerView = class {
     this.tabbedPane.addEventListener("TabInvoked" /* TabInvoked */, this.#drawerTabInvoked, this);
     this.tabbedPane.addEventListener("TabSelected" /* TabSelected */, this.#drawerTabSelected, this);
     this.tabbedPane.setTabDelegate(options.tabDelegate);
-    this.tabbedPane.headerElement().setAttribute("jslog", `${VisualLogging8.toolbar("drawer").track({
+    this.tabbedPane.headerElement().setAttribute("jslog", `${VisualLogging7.toolbar("drawer").track({
       drag: true,
       keydown: "ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space"
     })}`);
@@ -9547,7 +9438,7 @@ var InspectorView = class _InspectorView extends VBox {
     const mainHeaderElement = tabbedPane.headerElement();
     markAsNavigation(mainHeaderElement);
     setLabel(mainHeaderElement, i18nString9(UIStrings9.mainToolbar));
-    mainHeaderElement.setAttribute("jslog", `${VisualLogging9.toolbar("main").track({
+    mainHeaderElement.setAttribute("jslog", `${VisualLogging8.toolbar("main").track({
       drag: true,
       keydown: "ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space"
     })}`);
@@ -9731,7 +9622,7 @@ var InspectorView = class _InspectorView extends VBox {
       let icon = null;
       if (warnings.length !== 0) {
         const warning = warnings.length === 1 ? warnings[0] : "\xB7 " + warnings.join("\n\xB7 ");
-        icon = createIcon4("warning-filled", "small");
+        icon = createIcon3("warning-filled", "small");
         icon.classList.add("warning");
         Tooltip.install(icon, warning);
       }
@@ -9926,7 +9817,7 @@ var InspectorView = class _InspectorView extends VBox {
         if (panelName) {
           if (!Dialog.hasInstance() && !this.#currentPanelLocked) {
             void this.showPanel(panelName);
-            void VisualLogging9.logKeyDown(null, event, `panel-by-index-${panelName}`);
+            void VisualLogging8.logKeyDown(null, event, `panel-by-index-${panelName}`);
           }
           event.consume(true);
         }
@@ -10450,11 +10341,11 @@ var SoftContextMenu = class _SoftContextMenu {
     this.glassPane.setMarginBehavior("NoMargin" /* NO_MARGIN */);
     this.glassPane.setAnchorBehavior(this.parentMenu ? "PreferRight" /* PREFER_RIGHT */ : "PreferBottom" /* PREFER_BOTTOM */);
     this.contextMenuElement = this.glassPane.contentElement.createChild("div", "soft-context-menu");
-    this.contextMenuElement.setAttribute("jslog", `${VisualLogging10.menu().track({ resize: true }).parent("mapped").track({
+    this.contextMenuElement.setAttribute("jslog", `${VisualLogging9.menu().track({ resize: true }).parent("mapped").track({
       keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space|Escape"
     })}`);
     if (this.loggableParent) {
-      VisualLogging10.setMappedParent(this.contextMenuElement, this.loggableParent);
+      VisualLogging9.setMappedParent(this.contextMenuElement, this.loggableParent);
     }
     this.contextMenuElement.tabIndex = -1;
     markAsMenu(this.contextMenuElement);
@@ -10553,7 +10444,7 @@ var SoftContextMenu = class _SoftContextMenu {
       menuItemElement.setAttribute("data-action-id", item8.id.toString());
     }
     if (menuContainsCheckbox) {
-      const checkMarkElement = createIcon5("checkmark", "checkmark");
+      const checkMarkElement = createIcon4("checkmark", "checkmark");
       menuItemElement.appendChild(checkMarkElement);
     }
     if (item8.tooltip) {
@@ -10564,12 +10455,12 @@ var SoftContextMenu = class _SoftContextMenu {
       if (item8.type === "checkbox") {
         menuItemElement.setAttribute(
           "jslog",
-          `${VisualLogging10.toggle().track({ click: true }).context(item8.jslogContext)}`
+          `${VisualLogging9.toggle().track({ click: true }).context(item8.jslogContext)}`
         );
       } else {
         menuItemElement.setAttribute(
           "jslog",
-          `${VisualLogging10.action().track({ click: true }).context(item8.jslogContext)}`
+          `${VisualLogging9.action().track({ click: true }).context(item8.jslogContext)}`
         );
       }
     }
@@ -10628,7 +10519,7 @@ var SoftContextMenu = class _SoftContextMenu {
     }
     setLabel(menuItemElement, accessibleName);
     if (item8.isExperimentalFeature) {
-      const experimentIcon = createIcon5("experiment");
+      const experimentIcon = createIcon4("experiment");
       menuItemElement.appendChild(experimentIcon);
     }
     this.detailsForElementMap.set(menuItemElement, detailsForElement);
@@ -10643,12 +10534,12 @@ var SoftContextMenu = class _SoftContextMenu {
       subItems: item8.subItems
     });
     if (menuContainsCheckbox) {
-      const checkMarkElement = createIcon5("checkmark", "checkmark soft-context-menu-item-checkmark");
+      const checkMarkElement = createIcon4("checkmark", "checkmark soft-context-menu-item-checkmark");
       menuItemElement.appendChild(checkMarkElement);
     }
     createTextChild(menuItemElement, item8.label || "");
     setExpanded(menuItemElement, false);
-    const subMenuArrowElement = createIcon5("keyboard-arrow-right", "soft-context-menu-item-submenu-arrow");
+    const subMenuArrowElement = createIcon4("keyboard-arrow-right", "soft-context-menu-item-submenu-arrow");
     menuItemElement.appendChild(subMenuArrowElement);
     menuItemElement.addEventListener("mousedown", this.menuItemMouseDown.bind(this), false);
     menuItemElement.addEventListener("mouseup", this.menuItemMouseUp.bind(this), false);
@@ -10657,7 +10548,7 @@ var SoftContextMenu = class _SoftContextMenu {
     if (item8.jslogContext) {
       menuItemElement.setAttribute(
         "jslog",
-        `${VisualLogging10.item(item8.jslogContext).track({ click: true, resize: true })}`
+        `${VisualLogging9.item(item8.jslogContext).track({ click: true, resize: true })}`
       );
     }
     return menuItemElement;
@@ -10676,7 +10567,7 @@ var SoftContextMenu = class _SoftContextMenu {
   }
   menuItemMouseUp(event) {
     this.triggerAction(event.target, event);
-    void VisualLogging10.logClick(event.target, event);
+    void VisualLogging9.logClick(event.target, event);
     event.consume();
   }
   root() {
@@ -10830,7 +10721,7 @@ var SoftContextMenu = class _SoftContextMenu {
       if (!detailsForElement || detailsForElement.customElement) {
         return;
       }
-      VisualLogging10.logClick(this.highlightedMenuItemElement, keyboardEvent);
+      VisualLogging9.logClick(this.highlightedMenuItemElement, keyboardEvent);
       this.triggerAction(this.highlightedMenuItemElement, keyboardEvent);
       if (detailsForElement.subItems && this.subMenu) {
         this.subMenu.highlightNext();
@@ -11570,23 +11461,23 @@ var ContextMenu = class _ContextMenu extends SubMenu {
     for (const descriptor of descriptors) {
       if (descriptor.jslogContext) {
         if (descriptor.type === "checkbox") {
-          VisualLogging11.registerLoggable(
+          VisualLogging10.registerLoggable(
             descriptor,
-            `${VisualLogging11.toggle().track({ click: true }).context(descriptor.jslogContext)}`,
+            `${VisualLogging10.toggle().track({ click: true }).context(descriptor.jslogContext)}`,
             parent || descriptors,
             new DOMRect(0, 0, MENU_ITEM_WIDTH_FOR_LOGGING, MENU_ITEM_HEIGHT_FOR_LOGGING)
           );
         } else if (descriptor.type === "item") {
-          VisualLogging11.registerLoggable(
+          VisualLogging10.registerLoggable(
             descriptor,
-            `${VisualLogging11.action().track({ click: true }).context(descriptor.jslogContext)}`,
+            `${VisualLogging10.action().track({ click: true }).context(descriptor.jslogContext)}`,
             parent || descriptors,
             new DOMRect(0, 0, MENU_ITEM_WIDTH_FOR_LOGGING, MENU_ITEM_HEIGHT_FOR_LOGGING)
           );
         } else if (descriptor.type === "subMenu") {
-          VisualLogging11.registerLoggable(
+          VisualLogging10.registerLoggable(
             descriptor,
-            `${VisualLogging11.item().context(descriptor.jslogContext)}`,
+            `${VisualLogging10.item().context(descriptor.jslogContext)}`,
             parent || descriptors,
             new DOMRect(0, 0, MENU_ITEM_WIDTH_FOR_LOGGING, MENU_ITEM_HEIGHT_FOR_LOGGING)
           );
@@ -11642,9 +11533,9 @@ var ContextMenu = class _ContextMenu extends SubMenu {
         ownerDocument
       );
       if (menuObject.length > 0) {
-        VisualLogging11.registerLoggable(
+        VisualLogging10.registerLoggable(
           menuObject,
-          `${VisualLogging11.menu()}`,
+          `${VisualLogging10.menu()}`,
           this.loggableParent,
           new DOMRect(0, 0, MENU_ITEM_WIDTH_FOR_LOGGING, MENU_ITEM_HEIGHT_FOR_LOGGING * menuObject.length)
         );
@@ -11718,7 +11609,7 @@ var ContextMenu = class _ContextMenu extends SubMenu {
       };
       const item8 = itemWithId(this.openHostedMenu, id2);
       if (item8?.jslogContext) {
-        void VisualLogging11.logClick(item8, new MouseEvent("click"));
+        void VisualLogging10.logClick(item8, new MouseEvent("click"));
       }
       if (item8 && featuresUsed.length > 0) {
         featuresUsed.map(
@@ -11740,7 +11631,7 @@ var ContextMenu = class _ContextMenu extends SubMenu {
       this
     );
     if (this.openHostedMenu && this.openHostedMenu.length > 0) {
-      void VisualLogging11.logResize(this.openHostedMenu, new DOMRect(0, 0, 0, 0));
+      void VisualLogging10.logResize(this.openHostedMenu, new DOMRect(0, 0, 0, 0));
     }
     this.openHostedMenu = null;
     if (!this.keepOpen) {
@@ -11839,7 +11730,7 @@ var MenuButton = class extends HTMLElement {
    * Reflects the `jslogContext` attribute. Sets the visual logging context for the button.
    */
   set jslogContext(jslogContext) {
-    this.setAttribute("jslog", VisualLogging11.dropDown(jslogContext).track({ click: true }).toString());
+    this.setAttribute("jslog", VisualLogging10.dropDown(jslogContext).track({ click: true }).toString());
   }
   get jslogContext() {
     return this.getAttribute("jslogContext");
@@ -11978,7 +11869,7 @@ __export(TextPrompt_exports, {
 import * as Common13 from "../../core/common/common.js";
 import * as Platform13 from "../../core/platform/platform.js";
 import * as TextUtils from "../../core/text_utils/text_utils.js";
-import * as VisualLogging14 from "../visual_logging/visual_logging.js";
+import * as VisualLogging13 from "../visual_logging/visual_logging.js";
 
 // ../../front_end/ui/legacy/SuggestBox.ts
 var SuggestBox_exports = {};
@@ -11989,7 +11880,7 @@ import * as i18n21 from "../../core/i18n/i18n.js";
 import * as Platform12 from "../../core/platform/platform.js";
 import * as Geometry4 from "../geometry/geometry.js";
 import { html as html8, nothing as nothing7, render as render10 } from "../lit/lit.js";
-import * as VisualLogging13 from "../visual_logging/visual_logging.js";
+import * as VisualLogging12 from "../visual_logging/visual_logging.js";
 
 // ../../front_end/ui/legacy/ListControl.ts
 var ListControl_exports = {};
@@ -11998,7 +11889,7 @@ __export(ListControl_exports, {
   ListMode: () => ListMode
 });
 import * as Platform11 from "../../core/platform/platform.js";
-import * as VisualLogging12 from "../visual_logging/visual_logging.js";
+import * as VisualLogging11 from "../visual_logging/visual_logging.js";
 
 // ../../front_end/ui/legacy/ListModel.ts
 var ListModel_exports = {};
@@ -12432,7 +12323,7 @@ var ListControl = class {
     if (!element) {
       element = this.delegate.createElementForItem(item8);
       if (!element.hasAttribute("jslog")) {
-        element.setAttribute("jslog", `${VisualLogging12.item().track({
+        element.setAttribute("jslog", `${VisualLogging11.item().track({
           click: true,
           resize: true,
           keydown: "ArrowUp|ArrowDown|PageUp|PageDown|Home|End"
@@ -12809,7 +12700,7 @@ var SuggestBox = class {
     this.element.addEventListener("click", this.onClick.bind(this), false);
     this.element.setAttribute(
       "jslog",
-      `${VisualLogging13.menu().parent("mapped").track({ resize: true, keydown: "ArrowUp|ArrowDown|PageUp|PageDown" })}`
+      `${VisualLogging12.menu().parent("mapped").track({ resize: true, keydown: "ArrowUp|ArrowDown|PageUp|PageDown" })}`
     );
     this.glassPane = new GlassPane();
     this.glassPane.setAnchorBehavior("PreferBottom" /* PREFER_BOTTOM */);
@@ -12857,7 +12748,7 @@ var SuggestBox = class {
     if (this.visible()) {
       return;
     }
-    VisualLogging13.setMappedParent(this.element, this.suggestBoxDelegate.ownerElement());
+    VisualLogging12.setMappedParent(this.element, this.suggestBoxDelegate.ownerElement());
     this.glassPane.show(document);
     const suggestion = { text: "1", subtitle: "12" };
     this.rowHeight = measurePreferredSize(this.createElementForItem(suggestion), this.element).height;
@@ -13493,7 +13384,7 @@ var TextPrompt = class extends Common13.ObjectWrapper.ObjectWrapper {
       element.parentElement.insertBefore(this.proxyElement, element);
     }
     this.contentElement.appendChild(element);
-    let jslog = VisualLogging14.textField().track({
+    let jslog = VisualLogging13.textField().track({
       keydown: "ArrowLeft|ArrowUp|PageUp|Home|PageDown|ArrowRight|ArrowDown|End|Space|Tab|Enter|Escape",
       change: true
     });
@@ -13694,7 +13585,7 @@ var TextPrompt = class extends Common13.ObjectWrapper.ObjectWrapper {
   onKeyDown(event) {
     let handled = false;
     if (this.isSuggestBoxVisible() && this.suggestBox?.keyPressed(event)) {
-      void VisualLogging14.logKeyDown(this.suggestBox.element, event);
+      void VisualLogging13.logKeyDown(this.suggestBox.element, event);
       event.consume(true);
       return;
     }
@@ -14693,8 +14584,8 @@ var ToolbarInput = class _ToolbarInput extends ToolbarItem {
       title: clearButtonText
     };
     clearButton.className = "toolbar-input-clear-button";
-    clearButton.setAttribute("jslog", `${VisualLogging15.action("clear").track({ click: true }).parent("mapped")}`);
-    VisualLogging15.setMappedParent(clearButton, internalPromptElement);
+    clearButton.setAttribute("jslog", `${VisualLogging14.action("clear").track({ click: true }).parent("mapped")}`);
+    VisualLogging14.setMappedParent(clearButton, internalPromptElement);
     clearButton.variant = Buttons6.Button.Variant.ICON;
     clearButton.size = Buttons6.Button.Size.SMALL;
     clearButton.iconName = "cross-circle-filled";
@@ -14771,7 +14662,7 @@ var ToolbarFilter = class extends ToolbarInput {
       jslogContext || "filter",
       element
     );
-    const filterIcon = createIcon6("filter");
+    const filterIcon = createIcon5("filter");
     this.element.prepend(filterIcon);
     this.element.classList.add("toolbar-filter");
     if (showRegexToggle) {
@@ -14942,7 +14833,7 @@ var ToolbarToggle = class extends ToolbarButton {
     this.setToggleType(Buttons6.Button.ToggleType.PRIMARY);
     this.toggled(false);
     if (jslogContext) {
-      this.element.setAttribute("jslog", `${VisualLogging15.toggle().track({ click: true }).context(jslogContext)}`);
+      this.element.setAttribute("jslog", `${VisualLogging14.toggle().track({ click: true }).context(jslogContext)}`);
     }
     if (toggleOnClick !== void 0) {
       this.setToggleOnClick(toggleOnClick);
@@ -14988,11 +14879,11 @@ var ToolbarMenuButton = class extends ToolbarItem {
     this.title = "";
     if (!isIconDropdown) {
       this.element.classList.add("toolbar-has-dropdown");
-      const dropdownArrowIcon = createIcon6("triangle-down", "toolbar-dropdown-arrow");
+      const dropdownArrowIcon = createIcon5("triangle-down", "toolbar-dropdown-arrow");
       this.element.appendChild(dropdownArrowIcon);
     }
     if (jslogContext) {
-      this.element.setAttribute("jslog", `${VisualLogging15.dropDown().track({ click: true }).context(jslogContext)}`);
+      this.element.setAttribute("jslog", `${VisualLogging14.dropDown().track({ click: true }).context(jslogContext)}`);
     }
     this.element.addEventListener("mousedown", this.mouseDown.bind(this), false);
     this.contextMenuHandler = contextMenuHandler;
@@ -15122,7 +15013,7 @@ var ToolbarComboBox = class extends ToolbarItem {
       this.element.classList.add(className);
     }
     if (jslogContext) {
-      this.element.setAttribute("jslog", `${VisualLogging15.dropDown().track({ change: true }).context(jslogContext)}`);
+      this.element.setAttribute("jslog", `${VisualLogging14.dropDown().track({ change: true }).context(jslogContext)}`);
     }
   }
   turnShrinkable() {
@@ -15146,7 +15037,7 @@ var ToolbarComboBox = class extends ToolbarItem {
     if (!jslogContext) {
       jslogContext = value ? Platform14.StringUtilities.toKebabCase(value) : void 0;
     }
-    option.setAttribute("jslog", `${VisualLogging15.item(jslogContext).track({ click: true })}`);
+    option.setAttribute("jslog", `${VisualLogging14.item(jslogContext).track({ click: true })}`);
     return option;
   }
   applyEnabledState(enabled) {
@@ -15311,7 +15202,7 @@ import * as Buttons7 from "../components/buttons/buttons.js";
 import * as Geometry5 from "../geometry/geometry.js";
 import { Icon as Icon2 } from "../kit/kit.js";
 import * as Lit4 from "../lit/lit.js";
-import * as VisualLogging16 from "../visual_logging/visual_logging.js";
+import * as VisualLogging15 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/checkboxTextLabel.css.js
 var checkboxTextLabel_css_default = `/*
@@ -17138,7 +17029,7 @@ function handleElementValueModifications(event, element, finishHandler, suggesti
   if (!isElementValueModification(event)) {
     return false;
   }
-  void VisualLogging16.logKeyDown(event.currentTarget, event, "element-value-modification");
+  void VisualLogging15.logKeyDown(event.currentTarget, event, "element-value-modification");
   const selection = element.getComponentSelection();
   if (!selection?.rangeCount) {
     return false;
@@ -17463,7 +17354,7 @@ function createTextButton(text, clickHandler, opts) {
     });
   }
   if (opts?.jslogContext) {
-    button.setAttribute("jslog", `${VisualLogging16.action().track({ click: true }).context(opts.jslogContext)}`);
+    button.setAttribute("jslog", `${VisualLogging15.action().track({ click: true }).context(opts.jslogContext)}`);
   }
   if (opts?.title) {
     button.setAttribute("title", opts.title);
@@ -17484,7 +17375,7 @@ function createInput(className, type, jslogContext) {
   if (jslogContext) {
     element.setAttribute(
       "jslog",
-      `${VisualLogging16.textField().track({ keydown: "Enter", change: true }).context(jslogContext)}`
+      `${VisualLogging15.textField().track({ keydown: "Enter", change: true }).context(jslogContext)}`
     );
   }
   return element;
@@ -17512,7 +17403,7 @@ function createSelect(name, options) {
 function createOption(title, value, jslogContext) {
   const result = new Option(title, value || title);
   if (jslogContext) {
-    result.setAttribute("jslog", `${VisualLogging16.item(jslogContext).track({ click: true })}`);
+    result.setAttribute("jslog", `${VisualLogging15.item(jslogContext).track({ click: true })}`);
   }
   return result;
 }
@@ -17545,7 +17436,7 @@ function createRadioButton(name, title, jslogContext) {
   const radio = label.createChild("input");
   radio.type = "radio";
   radio.name = name;
-  radio.setAttribute("jslog", `${VisualLogging16.toggle().track({ change: true }).context(jslogContext)}`);
+  radio.setAttribute("jslog", `${VisualLogging15.toggle().track({ change: true }).context(jslogContext)}`);
   createTextChild(label, title);
   return { label, radio };
 }
@@ -17624,7 +17515,7 @@ var CheckboxLabel = class _CheckboxLabel extends HTMLElement {
       newCheckbox.disabled = oldCheckbox.disabled;
       newCheckbox.indeterminate = oldCheckbox.indeterminate;
       if (newValue) {
-        newCheckbox.setAttribute("jslog", `${VisualLogging16.toggle().track({ change: true }).context(newValue)}`);
+        newCheckbox.setAttribute("jslog", `${VisualLogging15.toggle().track({ change: true }).context(newValue)}`);
       } else {
         newCheckbox.removeAttribute("jslog");
       }
@@ -17750,7 +17641,7 @@ var DevToolsCloseButton = class extends HTMLElement {
     this.#button = new Buttons7.Button.Button();
     this.#button.data = { variant: Buttons7.Button.Variant.ICON, iconName: "cross" };
     this.#button.classList.add("close-button");
-    this.#button.setAttribute("jslog", `${VisualLogging16.close().track({ click: true })}`);
+    this.#button.setAttribute("jslog", `${VisualLogging15.close().track({ click: true })}`);
     Tooltip.install(this.#button, i18nString13(UIStrings13.close));
     setLabel(this.#button, i18nString13(UIStrings13.close));
     root.appendChild(this.#button);
@@ -18166,7 +18057,7 @@ var PromotionManager = class _PromotionManager {
 function maybeCreateNewBadge(promotionId) {
   const promotionManager = PromotionManager.instance();
   if (promotionManager.maybeShowPromotion(promotionId)) {
-    return html10`<div class="new-badge" jslog=${VisualLogging16.badge("new-badge")}>${i18nString13(UIStrings13.new)}</div>`;
+    return html10`<div class="new-badge" jslog=${VisualLogging15.badge("new-badge")}>${i18nString13(UIStrings13.new)}</div>`;
   }
   return void 0;
 }
@@ -18746,7 +18637,7 @@ var bindToSetting = (setting, optionsOrValidator) => {
       }
       if (jslog) {
         const isButton = e instanceof Buttons7.Button.Button;
-        const jslogBuilder2 = VisualLogging16.toggle(setting.name).track(isButton ? { click: true } : { change: true });
+        const jslogBuilder2 = VisualLogging15.toggle(setting.name).track(isButton ? { click: true } : { change: true });
         e.setAttribute("jslog", jslogBuilder2.toString());
       }
       setting.addChangeListener(settingChanged);
@@ -18767,7 +18658,7 @@ var bindToSetting = (setting, optionsOrValidator) => {
       setValue(setting.get());
     });
   }
-  const jslogBuilder = jslog ? VisualLogging16.toggle(setting.name).track({ change: true }) : null;
+  const jslogBuilder = jslog ? VisualLogging15.toggle(setting.name).track({ change: true }) : null;
   if (setting.type() === Common15.Settings.SettingType.REGEX || setting instanceof Common15.Settings.RegExpSetting) {
     return Directives6.ref((e) => {
       if (e === void 0) {
@@ -19186,7 +19077,7 @@ var Dialog = class _Dialog extends DialogBase {
     if (jslogContext) {
       this.contentElement.setAttribute(
         "jslog",
-        `${VisualLogging17.dialog(jslogContext).track({ resize: true, keydown: "Escape" })}`
+        `${VisualLogging16.dialog(jslogContext).track({ resize: true, keydown: "Escape" })}`
       );
     } else {
       this.contentElement.removeAttribute("jslog");
@@ -19897,7 +19788,7 @@ __export(EmptyWidget_exports, {
 import "../kit/kit.js";
 import * as i18n29 from "../../core/i18n/i18n.js";
 import { html as html11, render as render15 } from "../lit/lit.js";
-import * as VisualLogging18 from "../visual_logging/visual_logging.js";
+import * as VisualLogging17 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/emptyWidget.css.js
 var emptyWidget_css_default = `/*
@@ -19932,7 +19823,7 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
   render15(html11`
     <style>${inspectorCommon_css_default}</style>
     <style>${emptyWidget_css_default}</style>
-    <div class="empty-state" jslog=${VisualLogging18.section("empty-view")}>
+    <div class="empty-state" jslog=${VisualLogging17.section("empty-view")}>
       <div class="empty-state-header">${input.header}</div>
       <div class="empty-state-description">
         <span>${input.text}</span>
@@ -20000,7 +19891,7 @@ import * as Common17 from "../../core/common/common.js";
 import * as Host10 from "../../core/host/host.js";
 import * as i18n31 from "../../core/i18n/i18n.js";
 import * as Platform19 from "../../core/platform/platform.js";
-import * as VisualLogging19 from "../visual_logging/visual_logging.js";
+import * as VisualLogging18 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/filter.css.js
 var filter_css_default = `/*
@@ -20228,7 +20119,7 @@ var FilterBar = class extends FilterBarBase {
     this.registerRequiredCSS(filter_css_default);
     this.enabled = true;
     this.element.classList.add("filter-bar");
-    this.element.setAttribute("jslog", `${VisualLogging19.toolbar("filter-bar")}`);
+    this.element.setAttribute("jslog", `${VisualLogging18.toolbar("filter-bar")}`);
     this.stateSetting = Common17.Settings.Settings.instance().createSetting("filter-bar-" + name + "-toggled", Boolean(visibleByDefault));
     this.#filterButton = new ToolbarSettingToggle(this.stateSetting, "filter", i18nString16(UIStrings16.filter), "filter-filled", "filter");
     this.#filterButton.element.style.setProperty("--dot-toggle-top", "13px");
@@ -20407,7 +20298,7 @@ var NamedBitSetFilterUI = class _NamedBitSetFilterUI extends Common17.ObjectWrap
     super();
     this.filtersElement = document.createElement("div");
     this.filtersElement.classList.add("filter-bitset-filter");
-    this.filtersElement.setAttribute("jslog", `${VisualLogging19.section("filter-bitset")}`);
+    this.filtersElement.setAttribute("jslog", `${VisualLogging18.section("filter-bitset")}`);
     markAsListBox(this.filtersElement);
     markAsMultiSelectable(this.filtersElement);
     Tooltip.install(this.filtersElement, i18nString16(UIStrings16.sclickToSelectMultipleTypes, {
@@ -20482,7 +20373,7 @@ var NamedBitSetFilterUI = class _NamedBitSetFilterUI extends Common17.ObjectWrap
     }
     typeFilterElement.addEventListener("click", this.onTypeFilterClicked.bind(this), false);
     typeFilterElement.addEventListener("keydown", this.onTypeFilterKeydown.bind(this), false);
-    typeFilterElement.setAttribute("jslog", `${VisualLogging19.item(jslogContext).track({ click: true })}`);
+    typeFilterElement.setAttribute("jslog", `${VisualLogging18.item(jslogContext).track({ click: true })}`);
     this.typeFilterElements.push(typeFilterElement);
   }
   onTypeFilterClicked(event) {
@@ -20911,7 +20802,7 @@ import * as i18n33 from "../../core/i18n/i18n.js";
 import * as Platform22 from "../../core/platform/platform.js";
 import * as Buttons9 from "../components/buttons/buttons.js";
 import { html as html12, nothing as nothing11, render as render16 } from "../lit/lit.js";
-import * as VisualLogging20 from "../visual_logging/visual_logging.js";
+import * as VisualLogging19 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/listWidget.css.js
 var listWidget_css_default = `/*
@@ -21181,7 +21072,7 @@ var ListWidget = class extends VBox {
     }
     const content = this.delegate.renderItem(item8, editable, this.#items.length - 1);
     if (!content.hasAttribute("jslog")) {
-      element.setAttribute("jslog", `${VisualLogging20.item().track({ resize: true })}`);
+      element.setAttribute("jslog", `${VisualLogging19.item().track({ resize: true })}`);
     }
     element.appendChild(content);
     if (editable) {
@@ -21350,7 +21241,7 @@ var Editor = class {
   constructor() {
     this.element = document.createElement("div");
     this.element.classList.add("editor-container");
-    this.element.setAttribute("jslog", `${VisualLogging20.pane("editor").track({ resize: true })}`);
+    this.element.setAttribute("jslog", `${VisualLogging19.pane("editor").track({ resize: true })}`);
     this.element.addEventListener(
       "keydown",
       onKeyDown.bind(null, Platform22.KeyboardUtilities.isEscKey, this.cancelClicked.bind(this)),
@@ -21371,7 +21262,7 @@ var Editor = class {
       jslogContext: "cancel",
       variant: Buttons9.Button.Variant.OUTLINED
     });
-    this.cancelButton.setAttribute("jslog", `${VisualLogging20.action("cancel").track({ click: true })}`);
+    this.cancelButton.setAttribute("jslog", `${VisualLogging19.action("cancel").track({ click: true })}`);
     buttonsRow.appendChild(this.cancelButton);
     this.commitButton = createTextButton("", this.commitClicked.bind(this), {
       jslogContext: "commit",
@@ -21394,7 +21285,7 @@ var Editor = class {
     const input = createInput("", type);
     input.placeholder = title;
     input.addEventListener("input", this.validateControls.bind(this, false), false);
-    input.setAttribute("jslog", `${VisualLogging20.textField().track({ change: true, keydown: "Enter" }).context(name)}`);
+    input.setAttribute("jslog", `${VisualLogging19.textField().track({ change: true, keydown: "Enter" }).context(name)}`);
     setLabel(input, title);
     this.controlByName.set(name, input);
     this.controls.push(input);
@@ -21403,14 +21294,14 @@ var Editor = class {
   }
   createSelect(name, options, validator, title) {
     const select = document.createElement("select");
-    select.setAttribute("jslog", `${VisualLogging20.dropDown().track({ change: true }).context(name)}`);
+    select.setAttribute("jslog", `${VisualLogging19.dropDown().track({ change: true }).context(name)}`);
     for (let index = 0; index < options.length; ++index) {
       const option = select.createChild("option");
       option.value = options[index];
       option.textContent = options[index];
       option.setAttribute(
         "jslog",
-        `${VisualLogging20.item(Platform22.StringUtilities.toKebabCase(options[index])).track({ click: true })}`
+        `${VisualLogging19.item(Platform22.StringUtilities.toKebabCase(options[index])).track({ click: true })}`
       );
     }
     if (title) {
@@ -21510,12 +21401,12 @@ __export(Panel_exports, {
   Panel: () => Panel,
   PanelWithSidebar: () => PanelWithSidebar
 });
-import * as VisualLogging21 from "../visual_logging/visual_logging.js";
+import * as VisualLogging20 from "../visual_logging/visual_logging.js";
 var Panel = class extends VBox {
   panelName;
   constructor(name, useShadowDom) {
     super({ useShadowDom });
-    this.element.setAttribute("jslog", `${VisualLogging21.panel().context(name).track({ resize: true })}`);
+    this.element.setAttribute("jslog", `${VisualLogging20.panel().context(name).track({ resize: true })}`);
     this.element.classList.add("panel");
     this.element.setAttribute("aria-label", name);
     this.element.classList.add(name);
@@ -21548,7 +21439,7 @@ var PanelWithSidebar = class extends Panel {
     this.sidebarWidget.setMinimumSize(100, 25);
     this.panelSplitWidget.setSidebarWidget(this.sidebarWidget);
     this.sidebarWidget.element.classList.add("panel-sidebar");
-    this.sidebarWidget.element.setAttribute("jslog", `${VisualLogging21.pane("sidebar").track({ resize: true })}`);
+    this.sidebarWidget.element.setAttribute("jslog", `${VisualLogging20.pane("sidebar").track({ resize: true })}`);
   }
   panelSidebarElement() {
     return this.sidebarWidget.element;
@@ -21566,7 +21457,7 @@ var PopoverHelper_exports = {};
 __export(PopoverHelper_exports, {
   PopoverHelper: () => PopoverHelper
 });
-import * as VisualLogging22 from "../visual_logging/visual_logging.js";
+import * as VisualLogging21 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/popover.css.js
 var popover_css_default = `/*
@@ -21609,7 +21500,7 @@ var popover_css_default = `/*
 // ../../front_end/ui/legacy/PopoverHelper.ts
 var PopoverHelper = class _PopoverHelper {
   static createPopover = (jslogContext) => {
-    const popover2 = new GlassPane(`${VisualLogging22.popover(jslogContext).parent("mapped")}`);
+    const popover2 = new GlassPane(`${VisualLogging21.popover(jslogContext).parent("mapped")}`);
     popover2.registerRequiredCSS(popover_css_default);
     popover2.setSizeBehavior("MeasureContent" /* MEASURE_CONTENT */);
     popover2.setMarginBehavior("DefaultMargin" /* DEFAULT_MARGIN */);
@@ -21788,7 +21679,7 @@ var PopoverHelper = class _PopoverHelper {
         popoverHelperInstance.hidePopover();
       }
       popoverHelperInstance = this;
-      VisualLogging22.setMappedParent(popover2.contentElement, this.container);
+      VisualLogging21.setMappedParent(popover2.contentElement, this.container);
       popover2.contentElement.style.scrollbarGutter = "stable";
       popover2.contentElement.addEventListener("mousemove", this.popoverMouseMove.bind(this), true);
       popover2.contentElement.addEventListener("mouseout", this.popoverMouseOut.bind(this, popover2), true);
@@ -22066,7 +21957,7 @@ __export(ReportView_exports, {
   ReportView: () => ReportView,
   Section: () => Section2
 });
-import * as VisualLogging23 from "../visual_logging/visual_logging.js";
+import * as VisualLogging22 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/reportView.css.js
 var reportView_css_default = `/*
@@ -22258,7 +22149,7 @@ var ReportView = class extends VBox {
     if (link2) {
       this.urlElement.appendChild(link2);
     }
-    this.urlElement.setAttribute("jslog", `${VisualLogging23.link("source-location").track({ click: true })}`);
+    this.urlElement.setAttribute("jslog", `${VisualLogging22.link("source-location").track({ click: true })}`);
   }
   createToolbar() {
     return this.headerElement.createChild("devtools-toolbar");
@@ -22296,7 +22187,7 @@ var Section2 = class extends VBox {
       this.element.classList.add(className);
     }
     if (jslogContext) {
-      this.element.setAttribute("jslog", `${VisualLogging23.section(jslogContext)}`);
+      this.element.setAttribute("jslog", `${VisualLogging22.section(jslogContext)}`);
     }
     this.jslogContext = jslogContext;
     this.headerElement = this.element.createChild("div", "report-section-header");
@@ -22472,7 +22363,7 @@ __export(SearchableView_exports, {
 import * as Common18 from "../../core/common/common.js";
 import * as i18n37 from "../../core/i18n/i18n.js";
 import * as Platform23 from "../../core/platform/platform.js";
-import * as VisualLogging24 from "../visual_logging/visual_logging.js";
+import * as VisualLogging23 from "../visual_logging/visual_logging.js";
 import * as Buttons11 from "../components/buttons/buttons.js";
 import * as Lit5 from "../lit/lit.js";
 import * as Settings11 from "../settings/settings.js";
@@ -22756,7 +22647,7 @@ var DEFAULT_VIEW6 = (input, output, target) => {
         ${Directives7.ref((el) => {
     output.footerElementContainer = el;
   })}>
-      <div class="toolbar-search" jslog=${VisualLogging24.toolbar("search").track({ resize: true })}>
+      <div class="toolbar-search" jslog=${VisualLogging23.toolbar("search").track({ resize: true })}>
         <devtools-toolbar class="replace-toggle-toolbar">
           <devtools-button class="toolbar-item" ?hidden=${!input.replaceable} aria-label=${replaceLabel}
               .data=${{
@@ -22777,7 +22668,7 @@ var DEFAULT_VIEW6 = (input, output, target) => {
             <input type="search" id="search-input-field" class="search-replace search" autocomplete="off"
                 placeholder=${input.placeholder}
                 aria-label=${input.searchAriaLabel ?? nothing12}
-                jslog=${VisualLogging24.textField("search").track({ change: true, keydown: "ArrowUp|ArrowDown|Enter|Escape" })}
+                jslog=${VisualLogging23.textField("search").track({ change: true, keydown: "ArrowUp|ArrowDown|Enter|Escape" })}
                 @keydown=${input.onSearchKeyDown}
                 @input=${input.onSearchInput}
                 ${Directives7.ref((el) => {
@@ -22786,7 +22677,7 @@ var DEFAULT_VIEW6 = (input, output, target) => {
           </div>
           <div class="replace-element input-line">
             <input class="search-replace" placeholder=${i18nString19(UIStrings19.replace)}
-                jslog=${VisualLogging24.textField("replace").track({ change: true, keydown: "Enter" })}
+                jslog=${VisualLogging23.textField("replace").track({ change: true, keydown: "Enter" })}
                 @keydown=${input.onReplaceKeyDown}
                 ${Directives7.ref((el) => {
     output.replaceInputElement = el;
@@ -23386,8 +23277,8 @@ __export(SoftDropDown_exports, {
 });
 import * as i18n39 from "../../core/i18n/i18n.js";
 import * as Geometry6 from "../geometry/geometry.js";
-import { createIcon as createIcon7 } from "../kit/kit.js";
-import * as VisualLogging25 from "../visual_logging/visual_logging.js";
+import { createIcon as createIcon6 } from "../kit/kit.js";
+import * as VisualLogging24 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/softDropDown.css.js
 var softDropDown_css_default = `/*
@@ -23518,13 +23409,13 @@ var SoftDropDown = class {
     if (jslogContext) {
       this.element.setAttribute(
         "jslog",
-        `${VisualLogging25.dropDown().track({ click: true, keydown: "ArrowUp|ArrowDown|Enter" }).context(jslogContext)}`
+        `${VisualLogging24.dropDown().track({ click: true, keydown: "ArrowUp|ArrowDown|Enter" }).context(jslogContext)}`
       );
     }
     this.element.classList.add("soft-dropdown");
     appendStyle(this.element, softDropDownButton_css_default);
     this.titleElement = this.element.createChild("span", "title");
-    const dropdownArrowIcon = createIcon7("triangle-down");
+    const dropdownArrowIcon = createIcon6("triangle-down");
     this.element.appendChild(dropdownArrowIcon);
     setExpanded(this.element, false);
     this.glassPane = new GlassPane();
@@ -23540,10 +23431,10 @@ var SoftDropDown = class {
       cssFile: softDropDown_css_default
     }).appendChild(this.list.element);
     markAsMenu(this.list.element);
-    VisualLogging25.setMappedParent(this.list.element, this.element);
+    VisualLogging24.setMappedParent(this.list.element, this.element);
     this.list.element.setAttribute(
       "jslog",
-      `${VisualLogging25.menu().parent("mapped").track({ resize: true, keydown: "ArrowUp|ArrowDown|PageUp|PageDown" })}`
+      `${VisualLogging24.menu().parent("mapped").track({ resize: true, keydown: "ArrowUp|ArrowDown|PageUp|PageDown" })}`
     );
     this.element.addEventListener("mousedown", (event) => {
       if (this.glassPane.isShowing()) {
@@ -23568,7 +23459,7 @@ var SoftDropDown = class {
       if (event.target instanceof Element) {
         const loggable = event.target.closest("[jslog]") ?? event.target.closest(".item")?.querySelector("[jslog]") ?? event.target.parentElement;
         if (loggable) {
-          void VisualLogging25.logClick(loggable, event);
+          void VisualLogging24.logClick(loggable, event);
         }
       }
       this.hide(event);
@@ -24008,7 +23899,7 @@ import * as Platform26 from "../../core/platform/platform.js";
 import * as SDK2 from "../../core/sdk/sdk.js";
 import * as Highlighting from "../components/highlighting/highlighting.js";
 import * as Lit7 from "../lit/lit.js";
-import * as VisualLogging26 from "../visual_logging/visual_logging.js";
+import * as VisualLogging25 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/treeoutline.css.js
 var treeoutline_css_default = `/*
@@ -24390,7 +24281,7 @@ var TreeOutline = class extends Common19.ObjectWrapper.ObjectWrapper {
     this.focusable = true;
     this.setFocusable(true);
     this.element = this.contentElement;
-    this.element.setAttribute("jslog", `${VisualLogging26.tree()}`);
+    this.element.setAttribute("jslog", `${VisualLogging25.tree()}`);
     markAsTree(this.element);
     this.useLightSelectionColor = false;
     this.treeElementToScrollIntoView = null;
@@ -24731,7 +24622,7 @@ var TreeElement = class {
     this.listItemNode.addEventListener("dblclick", this.handleDoubleClick.bind(this), false);
     this.listItemNode.setAttribute(
       "jslog",
-      `${VisualLogging26.treeItem().parent("parentTreeItem").context(jslogContext).track({
+      `${VisualLogging25.treeItem().parent("parentTreeItem").context(jslogContext).track({
         click: true,
         resize: true,
         keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Backspace|Delete|Enter|Space|Home|End"
@@ -25049,9 +24940,9 @@ var TreeElement = class {
       this.collapse();
       unsetExpandable(this.listItemNode);
     } else {
-      VisualLogging26.registerLoggable(
+      VisualLogging25.registerLoggable(
         this.expandLoggable,
-        `${VisualLogging26.expand()}`,
+        `${VisualLogging25.expand()}`,
         this.listItemNode,
         new DOMRect(0, 0, 16, 16)
       );
@@ -25126,7 +25017,7 @@ var TreeElement = class {
       return;
     }
     void this.#setExpandedFromUser(!this.expanded, event.altKey);
-    void VisualLogging26.logClick(this.expandLoggable, event);
+    void VisualLogging25.logClick(this.expandLoggable, event);
     event.consume();
   }
   handleMouseDown(event) {
@@ -25695,6 +25586,7 @@ var TreeViewTreeElement = class _TreeViewTreeElement extends TreeElement {
     }
     this.hidden = hasBooleanAttribute(this.configElement, "hidden");
     this.selectable = !this.configElement.hasAttribute("selectable") || hasBooleanAttribute(this.configElement, "selectable");
+    this.setCollapsible(!this.configElement.hasAttribute("collapsible") || hasBooleanAttribute(this.configElement, "collapsible"));
     this.updateExpansionFromAttribute();
   }
   refresh() {
@@ -25789,7 +25681,7 @@ var TreeViewElement = class _TreeViewElement extends HTMLElementWithLightDOMTemp
     super();
     this.#treeOutline.contentElement.removeAttribute("jslog");
     if (!this.hasAttribute("jslog")) {
-      this.setAttribute("jslog", `${VisualLogging26.tree()}`);
+      this.setAttribute("jslog", `${VisualLogging25.tree()}`);
     }
     if (this.hasAttribute("disclosure-class")) {
       this.#treeOutline.setDisclosureClass(this.getAttribute("disclosure-class") ?? "");
@@ -25907,6 +25799,9 @@ var TreeViewElement = class _TreeViewElement extends HTMLElementWithLightDOMTemp
     let current = node;
     while (current?.parentNode && !(current instanceof HTMLElement)) {
       current = current.parentNode;
+    }
+    if (current instanceof HTMLUListElement && current.role === "group") {
+      return;
     }
     const treeNode = current instanceof HTMLElement ? current.closest('li[role="treeitem"]') : null;
     if (!treeNode) {
@@ -26102,7 +25997,7 @@ function loggingParentProvider(e) {
   const parentElement = treeElement?.parent?.listItemElement;
   return parentElement?.isConnected && parentElement || treeElement?.treeOutline?.contentElement;
 }
-VisualLogging26.registerParentProvider("parentTreeItem", loggingParentProvider);
+VisualLogging25.registerParentProvider("parentTreeItem", loggingParentProvider);
 export {
   ARIAUtils_exports as ARIAUtils,
   ActionRegistration_exports as ActionRegistration,

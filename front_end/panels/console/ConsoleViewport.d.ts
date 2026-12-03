@@ -64,6 +64,7 @@ export declare class ConsoleViewport {
     private onKeyDown;
     private updateFocusedItem;
     contentElement(): Element;
+    footerElement(): HTMLElement;
     invalidate(): void;
     private providerElement;
     private rebuildCumulativeHeights;

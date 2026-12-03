@@ -29,9 +29,10 @@ export declare class ConsolePrompt extends ConsolePromptBase {
     private readonly eagerEvalSetting;
     protected previewRequestForTest: Promise<void> | null;
     private highlightingNode;
-    private aiCodeCompletionConfig?;
     private aiCodeCompletionProvider?;
-    constructor(aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig, view?: View);
+    constructor(configOrElement?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig | HTMLElement, view?: View);
+    set aiCodeCompletionConfig(config: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig | undefined);
+    set addCompletionsFromHistoryEnabled(value: boolean);
     performUpdate(): void;
     private eagerSettingChanged;
     belowEditorHeight(): number;
@@ -63,7 +64,7 @@ export declare class ConsolePrompt extends ConsolePromptBase {
     private editorSetForTest;
 }
 export declare const enum Events {
-    TEXT_CHANGED = "TextChanged"
+    TEXT_CHANGED = "text-changed"
 }
 export interface EventTypes {
     [Events.TEXT_CHANGED]: void;

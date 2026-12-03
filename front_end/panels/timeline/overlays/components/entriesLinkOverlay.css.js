@@ -9,47 +9,55 @@ export default `/*
  * found in the LICENSE file.
  */
 
-.connectorContainer {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-
-.entry-wrapper {
-  pointer-events: none;
-  position: absolute;
-  display: block;
-  border: var(--sys-size-2) solid var(--sys-color-on-surface);
-  box-sizing: border-box;
-
-  &.cut-off-top {
-    border-top: none;
+@scope to (devtools-widget > *) {
+  :scope {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
-  &.cut-off-bottom {
-    border-bottom: none;
+  .connectorContainer {
+    display: flex;
+    width: 100%;
+    height: 100%;
   }
 
-  &.cut-off-right {
-    border-right: none;
+  .entry-wrapper {
+    pointer-events: none;
+    position: absolute;
+    display: block;
+    border: var(--sys-size-2) solid var(--sys-color-on-surface);
+    box-sizing: border-box;
+
+    &.cut-off-top {
+      border-top: none;
+    }
+
+    &.cut-off-bottom {
+      border-bottom: none;
+    }
+
+    &.cut-off-right {
+      border-right: none;
+    }
+
+    &.cut-off-left {
+      border-left: none;
+    }
   }
 
-  &.cut-off-left {
-    border-left: none;
+  .entry-is-not-source {
+    border: var(--sys-size-2) dashed var(--sys-color-on-surface);
   }
-}
 
-.entry-is-not-source {
-  border: var(--sys-size-2) dashed var(--sys-color-on-surface);
-}
-
-.create-link-icon {
-  pointer-events: auto;
-  cursor: pointer;
-  color: var(--sys-color-on-surface);
-  width: var(--sys-size-8);
-  height: var(--sys-size-8);
-  position: absolute;
+  .create-link-icon {
+    pointer-events: auto;
+    cursor: pointer;
+    color: var(--sys-color-on-surface);
+    width: var(--sys-size-8);
+    height: var(--sys-size-8);
+    position: absolute;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./entriesLinkOverlay.css')} */`;

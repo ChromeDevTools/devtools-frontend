@@ -21,6 +21,18 @@ import { WebCustomData } from './WebCustomData.js';
 export declare const REGISTERED_PROPERTY_SECTION_NAME = "@property";
 /** Title of the function section **/
 export declare const FUNCTION_SECTION_NAME = "@function";
+export interface SectionViewInput {
+    key: object;
+    mount: (renderElement: (element: HTMLElement) => void) => () => void;
+}
+export interface SectionBlockViewInput {
+    key: object;
+    title: SectionBlockTitle | null;
+    expandable: boolean;
+    expanded: boolean;
+    hidden: boolean;
+    sections: SectionViewInput[];
+}
 export interface HeaderViewInput {
     showNoMatches: boolean;
     toolbarItems: readonly UI.Toolbar.ToolbarItem[];
@@ -31,9 +43,23 @@ export interface HeaderViewInput {
     onRegexToggled: (toggled: boolean) => void;
     onToolbarPaneAnimationEnd: (animationName: string) => void;
 }
-export type HeaderView = (input: HeaderViewInput, output: undefined, target: HTMLElement) => void;
-export declare const DEFAULT_HEADER_VIEW: HeaderView;
-declare const StylesSidebarPaneBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof ElementsSidebarPane>;
+export interface ViewInput extends HeaderViewInput {
+    isEditingStyle: boolean;
+    showSpinner: boolean;
+    sectionBlocks: SectionBlockViewInput[];
+    onNavigateSection: (key: string) => boolean;
+    onSectionsFocusChanged: () => void;
+    onCopy: () => void;
+    onToggleSectionBlock: (blockKey: object) => void;
+    onRevealLayer: (layerName: string) => void;
+}
+export interface ViewOutput {
+    sectionsHaveFocus?: () => boolean;
+    highlightSectionBlock?: (blockKey: object) => void;
+}
+export declare const DEFAULT_VIEW: (input: ViewInput, output: ViewOutput, target: HTMLElement | DocumentFragment) => void;
+export type View = typeof DEFAULT_VIEW;
+declare const StylesSidebarPaneBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof ElementsSidebarPane<ShadowRoot>>;
 export declare class StylesSidebarPane extends StylesSidebarPaneBase implements StylesContainer {
     #private;
     private matchedStyles;
@@ -43,7 +69,6 @@ export declare class StylesSidebarPane extends StylesSidebarPaneBase implements 
     private pendingWidgetToggle;
     private lastFilterChange;
     private visibleSections;
-    private sectionsContainer;
     sectionByElement: WeakMap<Node, StylePropertiesSection>;
     readonly linkifier: Components.Linkifier.Linkifier;
     private readonly decorator;
@@ -66,7 +91,8 @@ export declare class StylesSidebarPane extends StylesSidebarPaneBase implements 
     activeCSSAngle: InlineEditor.CSSAngle.CSSAngle | null;
     aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
     aiCodeCompletionProvider?: StylesAiCodeCompletionProvider.StylesAiCodeCompletionProvider;
-    constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel, changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker, headerView?: HeaderView);
+    constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel, changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker, view?: View);
+    requestUpdate(): void;
     get webCustomData(): WebCustomData | undefined;
     get changeTracker(): ChangeTracker.ChangeTracker.ChangeTracker | undefined;
     private onScroll;

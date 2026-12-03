@@ -1,7 +1,6 @@
 // Copyright 2022 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
 import * as i18n from '../../../core/i18n/i18n.js';
@@ -76,6 +75,16 @@ class ResponseHeaderSectionBase extends HTMLElement {
         }
     }
 }
+export const EARLY_HINTS_VIEW = (input, _output, target) => {
+    // clang-format off
+    render(html `
+    <style>${responseHeaderSectionStyles}</style>
+    ${input.headers.map(header => html `
+      <devtools-header-section-row .data=${{ header }}></devtools-header-section-row>
+    `)}
+  `, target);
+    // clang-format on
+};
 export class EarlyHintsHeaderSection extends ResponseHeaderSectionBase {
     #request;
     set data(data) {
@@ -88,20 +97,36 @@ export class EarlyHintsHeaderSection extends ResponseHeaderSectionBase {
         if (!this.#request) {
             return;
         }
-        // Disabled until https://crbug.com/1079231 is fixed.
-        // clang-format off
-        render(html `
-      <style>${responseHeaderSectionStyles}</style>
-      ${this.headerDetails.map(header => html `
-        <devtools-header-section-row .data=${{
-            header,
-        }}></devtools-header-section-row>
-      `)}
-    `, this.shadow, { host: this });
-        // clang-format on
+        EARLY_HINTS_VIEW({ headers: this.headerDetails }, undefined, this.shadow);
     }
 }
 customElements.define('devtools-early-hints-header-section', EarlyHintsHeaderSection);
+export const DEFAULT_VIEW = (input, _output, target) => {
+    // clang-format off
+    render(html `
+    <style>${responseHeaderSectionStyles}</style>
+    ${input.headers.map((header, index) => html `
+      <devtools-header-section-row
+          .data=${{ header }}
+          @headeredited=${(event) => input.onHeaderEdited(index, event.headerName, event.headerValue)}
+          @headerremoved=${(event) => input.onHeaderRemoved(index, event.headerName, event.headerValue)}
+          @enableheaderediting=${input.onEnableHeaderEditing}
+          jslog=${VisualLogging.item('response-header')}
+      ></devtools-header-section-row>
+    `)}
+    ${input.showAddHeaderButton ? html `
+      <devtools-button
+        class="add-header-button"
+        .variant=${"outlined" /* Buttons.Button.Variant.OUTLINED */}
+        .iconName=${'plus'}
+        @click=${input.onAddHeader}
+        jslog=${VisualLogging.action('add-header').track({ click: true })}>
+        ${i18nString(UIStrings.addHeader)}
+      </devtools-button>
+    ` : nothing}
+  `, target);
+    // clang-format on
+};
 export class ResponseHeaderSection extends ResponseHeaderSectionBase {
     #request;
     #headerEditors = [];
@@ -293,14 +318,9 @@ export class ResponseHeaderSection extends ResponseHeaderSectionBase {
             }
         });
     }
-    #onHeaderEdited(event) {
-        const target = event.target;
-        if (target.dataset.index === undefined) {
-            return;
-        }
-        const index = Number(target.dataset.index);
-        if (isValidHeaderName(event.headerName)) {
-            this.#updateOverrides(event.headerName, event.headerValue, index);
+    #onHeaderEdited(index, headerName, headerValue) {
+        if (isValidHeaderName(headerName)) {
+            this.#updateOverrides(headerName, headerValue, index);
             Host.userMetrics.actionTaken(Host.UserMetrics.Action.HeaderOverrideHeaderEdited);
         }
     }
@@ -330,14 +350,12 @@ export class ResponseHeaderSection extends ResponseHeaderSectionBase {
             return;
         }
     }
-    #onHeaderRemoved(event) {
-        const target = event.target;
-        if (target.dataset.index === undefined || !this.#request) {
+    #onHeaderRemoved(index, headerName, headerValue) {
+        if (!this.#request) {
             return;
         }
-        const index = Number(target.dataset.index);
         const rawFileName = this.#fileNameFromUrl(this.#request.url());
-        this.#removeEntryFromOverrides(rawFileName, event.headerName, event.headerValue);
+        this.#removeEntryFromOverrides(rawFileName, headerName, headerValue);
         this.#commitOverrides();
         this.#headerEditors[index].isDeleted = true;
         this.#render();
@@ -442,32 +460,14 @@ export class ResponseHeaderSection extends ResponseHeaderSectionBase {
             return;
         }
         const headerDescriptors = this.#headerEditors.map((headerEditor, index) => ({ ...this.headerDetails[index], ...headerEditor, isResponseHeader: true }));
-        // Disabled until https://crbug.com/1079231 is fixed.
-        // clang-format off
-        render(html `
-      <style>${responseHeaderSectionStyles}</style>
-      ${headerDescriptors.map((header, index) => html `
-        <devtools-header-section-row
-            .data=${{ header }}
-            @headeredited=${this.#onHeaderEdited}
-            @headerremoved=${this.#onHeaderRemoved}
-            @enableheaderediting=${this.#onEnableHeaderEditingClick}
-            data-index=${index}
-            jslog=${VisualLogging.item('response-header')}
-        ></devtools-header-section-row>
-      `)}
-      ${this.#isEditingAllowed === 1 /* EditingAllowedStatus.ENABLED */ ? html `
-        <devtools-button
-          class="add-header-button"
-          .variant=${"outlined" /* Buttons.Button.Variant.OUTLINED */}
-          .iconName=${'plus'}
-          @click=${this.#onAddHeaderClick}
-          jslog=${VisualLogging.action('add-header').track({ click: true })}>
-          ${i18nString(UIStrings.addHeader)}
-        </devtools-button>
-      ` : nothing}
-    `, this.shadow, { host: this });
-        // clang-format on
+        DEFAULT_VIEW({
+            headers: headerDescriptors,
+            showAddHeaderButton: this.#isEditingAllowed === 1 /* EditingAllowedStatus.ENABLED */,
+            onHeaderEdited: (index, headerName, headerValue) => this.#onHeaderEdited(index, headerName, headerValue),
+            onHeaderRemoved: (index, headerName, headerValue) => this.#onHeaderRemoved(index, headerName, headerValue),
+            onEnableHeaderEditing: () => void this.#onEnableHeaderEditingClick(),
+            onAddHeader: () => this.#onAddHeaderClick(),
+        }, undefined, this.shadow);
     }
     async #onEnableHeaderEditingClick() {
         if (!this.#request) {

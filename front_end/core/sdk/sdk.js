@@ -25299,17 +25299,14 @@ var SourceMapCache = class _SourceMapCache {
       return;
     }
     const cache = await this.#cache();
-    await cache?.put(
-      _SourceMapCache.#urlForDebugId(debugId, scriptOrigin, loaderOrigin),
-      new Response(JSON.stringify(sourceMap))
-    );
+    await cache?.put(urlForDebugId(debugId, scriptOrigin, loaderOrigin), new Response(JSON.stringify(sourceMap)));
   }
   async get(debugId, scriptOrigin, loaderOrigin) {
     if (scriptOrigin.isOpaque() || loaderOrigin.isOpaque()) {
       return null;
     }
     const cache = await this.#cache();
-    const response = await cache?.match(_SourceMapCache.#urlForDebugId(debugId, scriptOrigin, loaderOrigin));
+    const response = await cache?.match(urlForDebugId(debugId, scriptOrigin, loaderOrigin));
     return await response?.json() ?? null;
   }
   async #cache() {
@@ -25323,27 +25320,26 @@ var SourceMapCache = class _SourceMapCache {
     this.#cachePromise = cacheStorage.open(this.#name);
     return await this.#cachePromise;
   }
-  /** The Cache API only allows URL as keys, so we construct a simple one. Given that we have our own cache, we have no risk of conflicting URLs */
-  static #urlForDebugId(debugId, scriptOrigin, loaderOrigin) {
-    return `http://debug.id/${encodeURIComponent(debugId)}?origin=${encodeURIComponent(scriptOrigin.siteId())}&loader=${encodeURIComponent(loaderOrigin.siteId())}`;
-  }
   async disposeForTest() {
     await Platform9.HostRuntime.HOST_RUNTIME.getCacheStorage()?.delete(this.#name);
   }
 };
+function urlForDebugId(debugId, scriptOrigin, loaderOrigin) {
+  return `http://debug.id/${encodeURIComponent(debugId)}?origin=${encodeURIComponent(scriptOrigin.siteId())}&loader=${encodeURIComponent(loaderOrigin.siteId())}`;
+}
 var IN_MEMORY_INSTANCE = new class {
   #cache = /* @__PURE__ */ new Map();
   async set(debugId, scriptOrigin, loaderOrigin, sourceMap) {
     if (scriptOrigin.isOpaque() || loaderOrigin.isOpaque()) {
       return;
     }
-    this.#cache.set(`${debugId}|${scriptOrigin.siteId()}|${loaderOrigin.siteId()}`, sourceMap);
+    this.#cache.set(urlForDebugId(debugId, scriptOrigin, loaderOrigin), sourceMap);
   }
   async get(debugId, scriptOrigin, loaderOrigin) {
     if (scriptOrigin.isOpaque() || loaderOrigin.isOpaque()) {
       return null;
     }
-    return this.#cache.get(`${debugId}|${scriptOrigin.siteId()}|${loaderOrigin.siteId()}`) ?? null;
+    return this.#cache.get(urlForDebugId(debugId, scriptOrigin, loaderOrigin)) ?? null;
   }
   async disposeForTest() {
     this.#cache.clear();
@@ -25451,7 +25447,14 @@ var SourceMapManager = class _SourceMapManager extends Common13.ObjectWrapper.Ob
               this.#attachingClient = null;
               const initiator = client.createPageResourceLoadInitiator();
               const resourceLoader = this.#target.targetManager().context.get(PageResourceLoader);
-              sourceMapPromise = loadSourceMap(resourceLoader, this.#sourceMapCache, sourceMapURL, client.debugId(), initiator).then(
+              sourceMapPromise = loadSourceMap(
+                resourceLoader,
+                this.#sourceMapCache,
+                sourceMapURL,
+                client.debugId(),
+                initiator,
+                provenance
+              ).then(
                 (payload) => {
                   const sourceMap = this.#factory(sourceURL, sourceMapURL, payload, client, provenance);
                   if (this.#clientData.get(client) === clientData) {
@@ -25544,11 +25547,12 @@ function getLoaderOrigin(initiator) {
   const origin = SecurityOrigin.create(targetUrl);
   return origin.isOpaque() ? null : origin;
 }
-async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initiator) {
+async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initiator, provenance) {
   try {
-    const scriptOrigin = debugId ? getScriptOrigin(initiator) : null;
-    const loaderOrigin = debugId ? getLoaderOrigin(initiator) : null;
-    if (debugId && scriptOrigin && loaderOrigin) {
+    const canUseCache = provenance === "cdp" /* CDP */;
+    const scriptOrigin = canUseCache && debugId ? getScriptOrigin(initiator) : null;
+    const loaderOrigin = canUseCache && debugId ? getLoaderOrigin(initiator) : null;
+    if (canUseCache && debugId && scriptOrigin && loaderOrigin) {
       const cachedSourceMap = await sourceMapCache.get(debugId, scriptOrigin, loaderOrigin);
       if (cachedSourceMap) {
         return cachedSourceMap;
@@ -25556,7 +25560,7 @@ async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initi
     }
     const { content } = await resourceLoader.loadResource(url, initiator);
     const sourceMap = parseSourceMap(content);
-    if (debugId && scriptOrigin && loaderOrigin && "debugId" in sourceMap && sourceMap.debugId === debugId) {
+    if (canUseCache && debugId && scriptOrigin && loaderOrigin && "debugId" in sourceMap && sourceMap.debugId === debugId) {
       await sourceMapCache.set(sourceMap.debugId, scriptOrigin, loaderOrigin, sourceMap).catch(() => {
       });
     }
@@ -25567,7 +25571,7 @@ async function loadSourceMap(resourceLoader, sourceMapCache, url, debugId, initi
 }
 async function tryLoadSourceMap(resourceLoader, url, initiator) {
   try {
-    return await loadSourceMap(resourceLoader, SourceMapCache.create(), url, null, initiator);
+    return await loadSourceMap(resourceLoader, SourceMapCache.create(), url, null, initiator, "cdp" /* CDP */);
   } catch (cause) {
     console.error(cause);
     return null;
@@ -29630,7 +29634,11 @@ var Script = class _Script {
     return this.debuggerModel.sourceMapManager().sourceMapForClient(this);
   }
   createPageResourceLoadInitiator() {
-    return { target: this.target(), frameId: this.frameId, initiatorUrl: this.embedderName() };
+    return {
+      target: this.target(),
+      frameId: this.executionContext()?.frameId || null,
+      initiatorUrl: this.embedderName()
+    };
   }
   debugId() {
     return this.buildId;
@@ -35578,12 +35586,15 @@ var NetworkManager = class _NetworkManager extends SDKModel {
     const method = request.requestMethod;
     const url = request.url();
     const headers = [];
-    for (const { name, value } of request.requestHeaders()) {
+    const extraHeaderNames = new Set(
+      Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders()).map((name) => name.toLowerCase())
+    );
+    for (const { name, value } of request.provisionalRequestHeaders()) {
       if (name.startsWith(":")) {
         continue;
       }
       const lower = name.toLowerCase();
-      if (lower === "host" || lower === "connection" || lower === "content-length" || lower === "cookie" || lower === "origin" || lower === "referer") {
+      if (lower === "host" || lower === "connection" || lower === "content-length" || lower === "cookie" || lower === "origin" || lower === "referer" || extraHeaderNames.has(lower)) {
         continue;
       }
       headers.push([name, value]);
@@ -36022,7 +36033,9 @@ var NetworkDispatcher = class {
   }
   updateNetworkRequestWithRequest(networkRequest, request) {
     networkRequest.requestMethod = request.method;
-    networkRequest.setRequestHeaders(this.headersMapToHeadersArray(request.headers));
+    const headers = this.headersMapToHeadersArray(request.headers);
+    networkRequest.setProvisionalRequestHeaders(headers);
+    networkRequest.setRequestHeaders(headers);
     const isCompressed = Boolean(networkRequest.requestContentEncoding());
     networkRequest.setRequestFormData(Boolean(request.hasPostData), isCompressed ? null : request.postData || null);
     networkRequest.setInitialPriority(request.initialPriority);
@@ -37411,6 +37424,9 @@ var MultitargetNetworkManager = class _MultitargetNetworkManager extends Common2
     for (const agent of this.#networkAgents) {
       void agent.invoke_setExtraHTTPHeaders({ headers: this.#extraHeaders });
     }
+  }
+  extraHTTPHeaders() {
+    return this.#extraHeaders ?? {};
   }
   customUserAgent() {
     return this.#customUserAgent.agent;
@@ -38815,6 +38831,7 @@ var NetworkRequest = class _NetworkRequest extends Common31.ObjectWrapper.Object
   // in that case 'this.responseHeaders' does not contain 'set-cookie' headers.
   #setCookieHeaders = [];
   #requestHeaders = [];
+  #provisionalRequestHeaders = [];
   #requestHeaderValues = {};
   #remoteAddress = "";
   #remoteAddressSpace = Network.IPAddressSpace.Unknown;
@@ -39462,6 +39479,20 @@ var NetworkRequest = class _NetworkRequest extends Common31.ObjectWrapper.Object
   setRequestHeaders(headers) {
     this.#requestHeaders = headers;
     this.dispatchEventToListeners("RequestHeadersChanged" /* REQUEST_HEADERS_CHANGED */);
+  }
+  /**
+   * The headers reported by `Network.requestWillBeSent`, i.e. before the
+   * network stack. Unlike `requestHeaders()`, these are not replaced by the
+   * headers the network stack actually sent, which can include headers the
+   * page never set (for example cached HTTP authentication credentials).
+   * They can still include headers a CDP client injected with
+   * `Network.setExtraHTTPHeaders`.
+   */
+  provisionalRequestHeaders() {
+    return this.#provisionalRequestHeaders;
+  }
+  setProvisionalRequestHeaders(headers) {
+    this.#provisionalRequestHeaders = headers;
   }
   requestHeadersText() {
     return this.#requestHeadersText;

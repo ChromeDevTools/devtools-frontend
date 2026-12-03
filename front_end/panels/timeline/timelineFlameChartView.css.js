@@ -14,8 +14,7 @@ export default `/*
     overflow: hidden;
   }
 
-  devtools-split-view,
-  .timeline-details-split {
+  devtools-split-view {
     flex: auto;
   }
 

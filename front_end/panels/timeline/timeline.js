@@ -20522,8 +20522,7 @@ var timelineFlameChartView_css_default = `/*
     overflow: hidden;
   }
 
-  devtools-split-view,
-  .timeline-details-split {
+  devtools-split-view {
     flex: auto;
   }
 
@@ -20786,17 +20785,6 @@ var SORT_ORDER_PAGE_LOAD_MARKERS = {
 };
 var TIMESTAMP_THRESHOLD_MS = Trace34.Types.Timing.Micro(10);
 var { widget: widget7, widgetRef: widgetRef4 } = UI18.Widget;
-function configureNetworkSplit(split, resizer, output) {
-  split.hideDefaultResizer(true);
-  split.installResizer(resizer);
-  output.setNetworkSidebarSize = (size) => {
-    if (!split.isShowing() || !split.sidebarIsShowing()) {
-      return false;
-    }
-    split.setSidebarSize(size + resizer.clientHeight);
-    return true;
-  };
-}
 var DEFAULT_VIEW9 = (input, output, target) => {
   let detailsSplit;
   let networkSplit;
@@ -20825,7 +20813,7 @@ var DEFAULT_VIEW9 = (input, output, target) => {
   };
   render14(
     html15`<style>${timelineFlameChartView_css_default}</style>
-    <devtools-split-view class="timeline-details-split" direction="row" sidebar-position="second"
+    <devtools-split-view direction="row" sidebar-position="second"
         name="timeline-panel-details-split-view-state"
         ${widgetRef4(UI18.SplitWidget.SplitWidget, (split) => {
       detailsSplit = split;
@@ -20836,6 +20824,7 @@ var DEFAULT_VIEW9 = (input, output, target) => {
         <div slot="main" class="flame-charts-container vbox flex-auto">
           <devtools-split-view direction="row" sidebar-position="first"
               name="timeline-flamechart-main-view" sidebar-initial-size="150"
+              resizer="timeline-flamechart-resizer" no-splitter
               show=${input.showNetworkChart ? "both" : "main"}
               ${widgetRef4(UI18.SplitWidget.SplitWidget, (split) => {
       networkSplit = split;
@@ -20844,11 +20833,17 @@ var DEFAULT_VIEW9 = (input, output, target) => {
             <div slot="sidebar" class="vbox flex-auto"
                 ${widgetRef4(UI18.Widget.Widget, (sidebar) => sidebar.setMinimumSize(23, 23))}>
               <div ${widget7(UI18.Widget.WrapperWidget, { widget: input.networkFlameChart })}></div>
-              <div class="timeline-flamechart-resizer" ?hidden=${!input.isNetworkExpanded}
+              <div id="timeline-flamechart-resizer" class="timeline-flamechart-resizer"
+                  ?hidden=${!input.isNetworkExpanded}
                   ${Directives10.ref((el) => {
-      if (networkSplit && el instanceof HTMLElement) {
-        configureNetworkSplit(networkSplit, el, output);
-      }
+      const split = networkSplit;
+      output.setNetworkSidebarSize = split && el instanceof HTMLElement ? (size) => {
+        if (!split.isShowing() || !split.sidebarIsShowing()) {
+          return false;
+        }
+        split.setSidebarSize(size + el.clientHeight);
+        return true;
+      } : void 0;
     })}></div>
             </div>
           </devtools-split-view>

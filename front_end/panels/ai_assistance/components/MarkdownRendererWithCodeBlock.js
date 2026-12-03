@@ -9,20 +9,8 @@ import * as MarkdownView from '../../../ui/components/markdown_view/markdown_vie
 import * as Lit from '../../../ui/lit/lit.js';
 const { html } = Lit;
 /**
- * Markdown renderer for AI assistance conversations.
- *
- * The model returns multiline code blocks in an erroneous way with the language being in new line.
- * This renderer takes that into account and correctly updates the parsed multiline token with the language
- * correctly identified and stripped from the content.
- * Example:
- * ```
- * css <-- This should have been on the first line.
- * * {
- * color: red;
- * }
- * ```
- *
- * Also handles linkifying DevTools internal resource links (#req- and origin-locked #file-).
+ * Markdown renderer for AI assistance conversations that linkifies DevTools
+ * internal resource links (`#req-` and origin-locked `#file-`).
  */
 export class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
     options;
@@ -61,13 +49,6 @@ export class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.Mar
             const link = this.#renderLink(token.href, token.text);
             if (link) {
                 return link;
-            }
-        }
-        if (token.type === 'code') {
-            const lines = (token.text).split('\n');
-            if (lines[0]?.trim() === 'css') {
-                token.lang = 'css';
-                token.text = lines.slice(1).join('\n');
             }
         }
         if (token.type === 'codespan') {

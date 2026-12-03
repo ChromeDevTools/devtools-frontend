@@ -103,6 +103,72 @@ const BLOCK_TOKEN_TYPES = new Set([
     'blockquote',
 ]);
 /**
+ * Lowercase language tags recognized on line 1 of untagged fenced code blocks
+ * in `Marked.Marked.Tokens.Code.text` (for example, `js` or `css`). Kept as a
+ * curated allowlist of web/DevTools tags to avoid stripping ambiguous words
+ * that appear as real first-line commands or text (such as `less`).
+ */
+const BARE_CODE_BLOCK_LANGUAGES = new Set([
+    'css',
+    'html',
+    'javascript',
+    'js',
+    'json',
+    'jsx',
+    'php',
+    'plaintext',
+    'sass',
+    'scss',
+    'text',
+    'ts',
+    'tsx',
+    'typescript',
+    'xml',
+]);
+/**
+ * Works around LLMs placing a code block's language tag on line 1 inside an
+ * untagged fence instead of on the opening fence line:
+ *
+ * ```
+ * js
+ * console.log(1);
+ * ```
+ *
+ * Promotes an allowlisted lowercase line-1 tag from `token.text` to
+ * `token.lang` on a shallow copy so the original Marked token is not mutated.
+ */
+function normalizeCodeToken(token) {
+    // Only fenced blocks without an opening-fence language tag can suffer from
+    // this quirk; 4-space indented blocks and already-tagged fences must keep
+    // line 1 verbatim.
+    if (token.codeBlockStyle === 'indented' || token.lang?.trim()) {
+        return token;
+    }
+    const newlineIndex = token.text.indexOf('\n');
+    if (newlineIndex === -1) {
+        return token;
+    }
+    // Use `trimEnd()` so indented first lines (such as `  js`) are not mistaken
+    // for a misplaced fence language tag.
+    const firstLine = token.text.slice(0, newlineIndex).trimEnd();
+    if (!BARE_CODE_BLOCK_LANGUAGES.has(firstLine)) {
+        return token;
+    }
+    const remainingCode = token.text.slice(newlineIndex + 1);
+    const trimmedStart = remainingCode.trimStart();
+    // Keep line 1 when there is no non-whitespace body after it (for example,
+    // mid-stream before line 2 arrives) so we never render an empty code block.
+    if (!trimmedStart) {
+        return token;
+    }
+    // Require leading markup so non-HTML/XML snippets (such as a CSS selector
+    // `html\nbody { ... }` or an indented DOM tree) keep their first line.
+    if ((firstLine === 'html' || firstLine === 'xml') && !trimmedStart.startsWith('<')) {
+        return token;
+    }
+    return { ...token, lang: firstLine, text: remainingCode };
+}
+/**
  * Identifies block-level tokens (such as nested lists, headings, or tables)
  * that should be rendered outside of the inline typing animation spans.
  */
@@ -367,14 +433,16 @@ export class MarkdownInsightRenderer extends MarkdownLitRenderer {
                 // Render plain text instead of <img> to avoid fetching untrusted external images.
                 return html `${token.text || token.href}`;
             }
-            case 'code':
+            case 'code': {
+                const normalizedToken = normalizeCodeToken(token);
                 return html `<devtools-code-block
           class=${this.customClassMapForToken('code')}
-          .code=${this.unescape(token.text)}
-          .codeLang=${this.detectCodeLanguage(token)}
+          .code=${this.unescape(normalizedToken.text)}
+          .codeLang=${this.detectCodeLanguage(normalizedToken)}
           .citations=${token.citations || []}
           .displayNotice=${true}>
         </devtools-code-block>`;
+            }
             case 'citation':
                 // clang-format off
                 return html `<sup><button

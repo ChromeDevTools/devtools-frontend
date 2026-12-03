@@ -1351,6 +1351,7 @@ function registerCommands(inspectorBackend2) {
   inspectorBackend2.registerEvent("Target.targetCrashed", ["targetId", "status", "errorCode"]);
   inspectorBackend2.registerEvent("Target.targetInfoChanged", ["targetInfo"]);
   inspectorBackend2.registerCommand("Target.activateTarget", [{ "name": "targetId", "type": "string", "optional": false, "description": "", "typeRef": "Target.TargetID" }], [], "Activates (focuses) the target.");
+  inspectorBackend2.registerCommand("Target.loadTarget", [{ "name": "targetId", "type": "string", "optional": false, "description": "", "typeRef": "Target.TargetID" }], [], "Starts loading an unloaded tab target without focusing it and returns without waiting for the load to finish. Does nothing if the tab is already loaded, is loading, or crashed.");
   inspectorBackend2.registerCommand("Target.attachToTarget", [{ "name": "targetId", "type": "string", "optional": false, "description": "", "typeRef": "Target.TargetID" }, { "name": "flatten", "type": "boolean", "optional": true, "description": 'Enables \\"flat\\" access to the session via specifying sessionId attribute in the commands. We plan to make this the default, deprecate non-flattened mode, and eventually retire it. See crbug.com/991325.', "typeRef": null }], ["sessionId"], "Attaches to the target with given id.");
   inspectorBackend2.registerCommand("Target.attachToBrowserTarget", [], ["sessionId"], "Attaches to the browser target, only uses flat sessionId mode.");
   inspectorBackend2.registerCommand("Target.closeTarget", [{ "name": "targetId", "type": "string", "optional": false, "description": "", "typeRef": "Target.TargetID" }], ["success"], "Closes the target. If the target is a page that gets closed too.");
@@ -1384,7 +1385,9 @@ function registerCommands(inspectorBackend2) {
   inspectorBackend2.registerEvent("Tracing.bufferUsage", ["percentFull", "eventCount", "value"]);
   inspectorBackend2.registerEvent("Tracing.dataCollected", ["value"]);
   inspectorBackend2.registerEvent("Tracing.tracingComplete", ["dataLossOccurred", "stream", "traceFormat", "streamCompression"]);
+  inspectorBackend2.registerCommand("Tracing.clone", [], ["stream"], "Returns a snapshot of the trace data recorded so far by the active tracing session, without stopping it. Data sources are flushed before the snapshot is taken.");
   inspectorBackend2.registerCommand("Tracing.end", [], [], "Stop trace events collection.");
+  inspectorBackend2.registerCommand("Tracing.flush", [], ["success"], "Flushes the data sources of the active tracing session into its trace buffer, e.g. to make data sources that only emit data when flushed (such as heap profilers) take a snapshot. The flushed data is part of the trace returned by `end` or `clone`.");
   inspectorBackend2.registerCommand("Tracing.getCategories", [], ["categories"], "Gets supported tracing categories.");
   inspectorBackend2.registerCommand("Tracing.getTrackEventDescriptor", [], ["descriptor"], "Return a descriptor for all available tracing categories.");
   inspectorBackend2.registerCommand("Tracing.recordClockSyncMarker", [{ "name": "syncId", "type": "string", "optional": false, "description": "The ID of this clock sync marker", "typeRef": null }], [], "Record a clock sync marker in the trace.");

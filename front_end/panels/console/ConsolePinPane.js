@@ -92,12 +92,18 @@ export class ConsolePinPane extends UI.Widget.VBox {
     /** When creating a new pin, we'll focus it after rendering the editor */
     #newPin;
     #pinModel;
-    #focusOut;
-    constructor(focusOut, view = DEFAULT_PANE_VIEW) {
-        super({ useShadowDom: true });
-        this.#focusOut = focusOut;
+    #focusOut = () => { };
+    constructor(element, view = DEFAULT_PANE_VIEW) {
+        super(element, { useShadowDom: true });
         this.#view = view;
         this.#pinModel = new ConsolePinModel(Common.Settings.Settings.instance());
+    }
+    set focusOut(focusOut) {
+        if (this.#focusOut === focusOut) {
+            return;
+        }
+        this.#focusOut = focusOut;
+        this.requestUpdate();
     }
     willHide() {
         super.willHide();
@@ -159,7 +165,6 @@ export class ConsolePinPane extends UI.Widget.VBox {
 export const DEFAULT_VIEW = (input, output, target) => {
     const deleteIconLabel = input.expression ? i18nString(UIStrings.removeExpressionS, { PH1: input.expression }) :
         i18nString(UIStrings.removeBlankExpression);
-    const deleteRef = createRef();
     const editorRef = createRef();
     const isError = input.result && !('error' in input.result) && input.result?.exceptionDetails &&
         !SDK.RuntimeModel.RuntimeModel.isSideEffectFailure(input.result);
@@ -184,7 +189,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
             event.consume(true);
         }
     }}
-          ${ref(deleteRef)}
+          ${ref(e => { output.focusDeleteButton = e instanceof HTMLElement ? () => e.focus() : undefined; })}
       ></devtools-button>
       <div class='console-pin-name'
           title=${input.expression}
@@ -209,10 +214,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
     </div>
     `, target);
     // clang-format on
-    Object.assign(output, {
-        deletePinIcon: deleteRef.value,
-        editor: editorRef.value,
-    });
+    output.editor = editorRef.value;
 };
 // RemoteObjectPreviewFormatter is stateless, so we can just keep a global copy around.
 const FORMATTER = new ObjectUI.RemoteObjectPreviewFormatter.RemoteObjectPreviewFormatter();
@@ -238,7 +240,7 @@ export class ConsolePinPresenter extends UI.Widget.Widget {
     #editor;
     #hovered = false;
     #lastNode = null;
-    #deletePinIcon;
+    #focusDeleteButton;
     #selfXssWarningDisabledSetting;
     constructor(element, view = DEFAULT_VIEW) {
         super(element);
@@ -331,7 +333,7 @@ export class ConsolePinPresenter extends UI.Widget.Widget {
                         // User should be able to tab out of edit field after auto complete is done
                         view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: this.#pin?.expression ?? '' } });
                         this.#editor?.blur();
-                        this.#deletePinIcon.focus();
+                        this.#focusDeleteButton?.();
                         return true;
                     },
                 },
@@ -433,11 +435,11 @@ export class ConsolePinPresenter extends UI.Widget.Widget {
                 }
             },
         }, output, this.contentElement);
-        const { deletePinIcon, editor } = output;
-        if (!deletePinIcon || !editor) {
+        const { focusDeleteButton, editor } = output;
+        if (!editor) {
             throw new Error('Broken view function, expected output');
         }
-        this.#deletePinIcon = deletePinIcon;
+        this.#focusDeleteButton = focusDeleteButton;
         this.#editor = editor;
         const node = this.#pin.lastNode;
         if (this.#hovered) {

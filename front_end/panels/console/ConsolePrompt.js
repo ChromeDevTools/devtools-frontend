@@ -106,7 +106,8 @@ export class ConsolePrompt extends ConsolePromptBase {
     #editorHistory;
     #selfXssWarningShown = false;
     #javaScriptCompletionCompartment = new CodeMirror.Compartment();
-    aiCodeCompletionConfig;
+    #aiCodeCompletionCompartment = new CodeMirror.Compartment();
+    #aiCodeCompletionConfig;
     aiCodeCompletionProvider;
     #getJavaScriptCompletionExtensions() {
         if (this.#selfXssWarningShown) {
@@ -126,8 +127,9 @@ export class ConsolePrompt extends ConsolePromptBase {
         const effects = this.#javaScriptCompletionCompartment.reconfigure(extensions);
         this.editor?.dispatch({ effects });
     }
-    constructor(aiCodeCompletionConfig, view = DEFAULT_VIEW) {
-        super();
+    constructor(configOrElement, view = DEFAULT_VIEW) {
+        super(configOrElement instanceof HTMLElement ? configOrElement : undefined);
+        const aiCodeCompletionConfig = configOrElement instanceof HTMLElement ? undefined : configOrElement;
         this.#view = view;
         this.addCompletionsFromHistory = true;
         this.#history = new TextEditor.AutocompleteHistory.AutocompleteHistory(Common.Settings.Settings.instance().createLocalSetting('console-history', []));
@@ -143,6 +145,11 @@ export class ConsolePrompt extends ConsolePromptBase {
         const argumentHints = TextEditor.JavaScript.argumentHints();
         this.#argumentHintsState = argumentHints[0];
         const autocompleteOnEnter = TextEditor.Config.DynamicSetting.bool(Settings.ConsoleSettings.consoleAutocompleteOnEnterSettingDescriptor, [], TextEditor.Config.conservativeCompletion);
+        this.#aiCodeCompletionConfig = aiCodeCompletionConfig;
+        if (this.#aiCodeCompletionConfig) {
+            this.aiCodeCompletionProvider =
+                TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider.createInstance(this.#aiCodeCompletionConfig);
+        }
         const extensions = [
             CodeMirror.keymap.of(this.editorKeymap()),
             CodeMirror.EditorView.updateListener.of(update => this.editorUpdate(update)),
@@ -158,13 +165,9 @@ export class ConsolePrompt extends ConsolePromptBase {
             CodeMirror.EditorView.lineWrapping,
             CodeMirror.autocompletion({ aboveCursor: true }),
             this.#javaScriptCompletionCompartment.of(this.#getJavaScriptCompletionExtensions()),
+            this.#aiCodeCompletionCompartment.of(this.aiCodeCompletionProvider ? this.aiCodeCompletionProvider.extension() :
+                []),
         ];
-        this.aiCodeCompletionConfig = aiCodeCompletionConfig;
-        if (this.aiCodeCompletionConfig) {
-            this.aiCodeCompletionProvider =
-                TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider.createInstance(this.aiCodeCompletionConfig);
-            extensions.push(...this.aiCodeCompletionProvider.extension());
-        }
         const doc = this.initialText;
         this.#editorState = CodeMirror.EditorState.create({ doc, extensions });
         this.performUpdate();
@@ -174,6 +177,32 @@ export class ConsolePrompt extends ConsolePromptBase {
         // Record the console tool load time after the console prompt constructor is
         // complete.
         UI.UIUserMetrics.UIUserMetrics.instance().panelLoaded('console', 'DevTools.Launch.Console');
+    }
+    set aiCodeCompletionConfig(config) {
+        if (this.#aiCodeCompletionConfig === config) {
+            return;
+        }
+        this.#aiCodeCompletionConfig = config;
+        this.aiCodeCompletionProvider?.dispose();
+        this.aiCodeCompletionProvider =
+            config ? TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider.createInstance(config) : undefined;
+        const extension = this.aiCodeCompletionProvider ? this.aiCodeCompletionProvider.extension() : [];
+        const effects = this.#aiCodeCompletionCompartment.reconfigure(extension);
+        if (this.editor) {
+            this.editor.dispatch({ effects });
+            if (this.aiCodeCompletionProvider) {
+                this.aiCodeCompletionProvider.editorInitialized(this.editor);
+                this.editor.editor.dispatch({
+                    effects: TextEditor.AiCodeCompletionProvider.setAiCodeCompletionTeaserMode.of(TextEditor.AiCodeCompletionProvider.AiCodeCompletionTeaserMode.ONLY_SHOW_ON_EMPTY),
+                });
+            }
+        }
+        else {
+            this.#editorState = this.#editorState.update({ effects }).state;
+        }
+    }
+    set addCompletionsFromHistoryEnabled(value) {
+        this.setAddCompletionsFromHistory(value);
     }
     performUpdate() {
         this.#view({
@@ -218,7 +247,7 @@ export class ConsolePrompt extends ConsolePromptBase {
             this.previewRequestForTest = this.textChangeThrottler.schedule(this.requestPreviewBound, asSoonAsPossible ? "AsSoonAsPossible" /* Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE */ : "Default" /* Common.Throttler.Scheduling.DEFAULT */);
         }
         this.updatePromptIcon();
-        this.dispatchEventToListeners("TextChanged" /* Events.TEXT_CHANGED */);
+        this.dispatchEventToListeners("text-changed" /* Events.TEXT_CHANGED */);
     }
     async requestPreview() {
         if (!this.editor) {
@@ -479,6 +508,6 @@ export class ConsolePrompt extends ConsolePromptBase {
 }
 export var Events;
 (function (Events) {
-    Events["TEXT_CHANGED"] = "TextChanged";
+    Events["TEXT_CHANGED"] = "text-changed";
 })(Events || (Events = {}));
 //# sourceMappingURL=ConsolePrompt.js.map

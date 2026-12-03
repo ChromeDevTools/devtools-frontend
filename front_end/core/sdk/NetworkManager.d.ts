@@ -285,6 +285,7 @@ export declare class MultitargetNetworkManager extends Common.ObjectWrapper.Obje
     networkConditions(): Conditions;
     private updateNetworkConditions;
     setExtraHTTPHeaders(headers: Protocol.Network.Headers): void;
+    extraHTTPHeaders(): Protocol.Network.Headers;
     customUserAgent(): string;
     customUserAgentEnabled(): boolean;
     setCustomUserAgentEnabled(enabled: boolean): void;

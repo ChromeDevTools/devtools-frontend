@@ -868,6 +868,45 @@ var BLOCK_TOKEN_TYPES = /* @__PURE__ */ new Set([
   "paragraph",
   "blockquote"
 ]);
+var BARE_CODE_BLOCK_LANGUAGES = /* @__PURE__ */ new Set([
+  "css",
+  "html",
+  "javascript",
+  "js",
+  "json",
+  "jsx",
+  "php",
+  "plaintext",
+  "sass",
+  "scss",
+  "text",
+  "ts",
+  "tsx",
+  "typescript",
+  "xml"
+]);
+function normalizeCodeToken(token) {
+  if (token.codeBlockStyle === "indented" || token.lang?.trim()) {
+    return token;
+  }
+  const newlineIndex = token.text.indexOf("\n");
+  if (newlineIndex === -1) {
+    return token;
+  }
+  const firstLine = token.text.slice(0, newlineIndex).trimEnd();
+  if (!BARE_CODE_BLOCK_LANGUAGES.has(firstLine)) {
+    return token;
+  }
+  const remainingCode = token.text.slice(newlineIndex + 1);
+  const trimmedStart = remainingCode.trimStart();
+  if (!trimmedStart) {
+    return token;
+  }
+  if ((firstLine === "html" || firstLine === "xml") && !trimmedStart.startsWith("<")) {
+    return token;
+  }
+  return { ...token, lang: firstLine, text: remainingCode };
+}
 function isBlockToken(token) {
   return BLOCK_TOKEN_TYPES.has(token.type);
 }
@@ -1107,14 +1146,16 @@ var MarkdownInsightRenderer = class extends MarkdownLitRenderer {
         }
         return html5`${token.text || token.href}`;
       }
-      case "code":
+      case "code": {
+        const normalizedToken = normalizeCodeToken(token);
         return html5`<devtools-code-block
           class=${this.customClassMapForToken("code")}
-          .code=${this.unescape(token.text)}
-          .codeLang=${this.detectCodeLanguage(token)}
+          .code=${this.unescape(normalizedToken.text)}
+          .codeLang=${this.detectCodeLanguage(normalizedToken)}
           .citations=${token.citations || []}
           .displayNotice=${true}>
         </devtools-code-block>`;
+      }
       case "citation":
         return html5`<sup><button
             class="citation"

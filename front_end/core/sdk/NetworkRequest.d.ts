@@ -192,6 +192,16 @@ export declare class NetworkRequest extends Common.ObjectWrapper.ObjectWrapper<E
     setRedirectDestination(redirectDestination: NetworkRequest | null): void;
     requestHeaders(): NameValue[];
     setRequestHeaders(headers: NameValue[]): void;
+    /**
+     * The headers reported by `Network.requestWillBeSent`, i.e. before the
+     * network stack. Unlike `requestHeaders()`, these are not replaced by the
+     * headers the network stack actually sent, which can include headers the
+     * page never set (for example cached HTTP authentication credentials).
+     * They can still include headers a CDP client injected with
+     * `Network.setExtraHTTPHeaders`.
+     */
+    provisionalRequestHeaders(): NameValue[];
+    setProvisionalRequestHeaders(headers: NameValue[]): void;
     requestHeadersText(): string | undefined;
     setRequestHeadersText(text: string): void;
     requestHeaderValue(headerName: string): string | undefined;

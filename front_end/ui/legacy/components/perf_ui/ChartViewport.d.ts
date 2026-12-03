@@ -20,6 +20,29 @@ export interface MouseMoveInput {
     shiftKey: boolean;
     metaKey: boolean;
 }
+/**
+ * The parts of a `wheel` event over the viewport that the presenter needs.
+ */
+export interface WheelInput {
+    deltaX: number;
+    deltaY: number;
+    shiftKey: boolean;
+    /**
+     * True if the platform's Ctrl equivalent (Cmd on Mac) is pressed.
+     */
+    ctrlOrCmd: boolean;
+}
+/**
+ * The parts of a `keydown` event in the viewport that the presenter needs.
+ */
+export interface KeyInput {
+    code: string;
+    shiftKey: boolean;
+    /**
+     * True if any of Ctrl, Shift, Alt or Meta is pressed.
+     */
+    hasModifier: boolean;
+}
 export interface ViewInput {
     alwaysShowVerticalScroll: boolean;
     verticalScrollVisible: boolean;
@@ -28,6 +51,13 @@ export interface ViewInput {
     cursorPosition: number | null;
     onMouseMove: (move: MouseMoveInput) => void;
     onMouseOut: () => void;
+    onWheel: (wheel: WheelInput) => void;
+    /**
+     * Returns `true` if the key was handled, in which case the view consumes the
+     * event.
+     */
+    onKeyDown: (key: KeyInput) => boolean;
+    onKeyUp: (shiftKey: boolean) => void;
     onScroll: (scrollTop: number) => void;
 }
 export interface ViewOutput {
@@ -88,21 +118,6 @@ export declare class ChartViewport extends UI.Widget.VBox {
     scrollOffset(): number;
     chartHeight(): number;
     setBoundaries(zeroTime: number, totalTime: number): void;
-    /**
-     * The mouse wheel can results in flamechart zoom, scroll and pan actions, depending on the scroll deltas and the selected navigation:
-     *
-     * Classic navigation:
-     * 1. Mouse Wheel --> Zoom
-     * 2. Mouse Wheel + Shift --> Scroll
-     * 3. Trackpad: Mouse Wheel AND horizontal scroll (deltaX > deltaY): --> Pan left/right
-     *
-     * Modern navigation:
-     * 1. Mouse Wheel -> Scroll
-     * 2. Mouse Wheel + Shift -> Pan left/right
-     * 3. Mouse Wheel + Ctrl/Cmd -> Zoom
-     * 4. Trackpad: Mouse Wheel AND horizontal scroll (deltaX > deltaY): --> Zoom
-     */
-    private onMouseWheel;
     private startDragging;
     private dragging;
     private endDragging;
@@ -121,8 +136,9 @@ export declare class ChartViewport extends UI.Widget.VBox {
     pixelToTimeOffset(x: number): number;
     timeToPosition(time: number): number;
     timeToPixel(): number;
-    private onChartKeyDown;
-    private onChartKeyUp;
+    /**
+     * @returns `true` if the key was handled.
+     */
     private handleZoomPanScrollKeys;
     private handleZoomGesture;
     private handleHorizontalPanGesture;

@@ -130,13 +130,6 @@ var MarkdownRendererWithCodeBlock = class extends MarkdownView.MarkdownView.Mark
         return link4;
       }
     }
-    if (token.type === "code") {
-      const lines = token.text.split("\n");
-      if (lines[0]?.trim() === "css") {
-        token.lang = "css";
-        token.text = lines.slice(1).join("\n");
-      }
-    }
     if (token.type === "codespan") {
       const matches = token.text.match(/^\[(.*)\]\((.+)\)$/);
       if (matches?.[2]) {
@@ -401,13 +394,6 @@ var AIv2MarkdownRenderer = class extends MarkdownView3.MarkdownView.MarkdownInsi
         return link4;
       }
     }
-    if (token.type === "code") {
-      const lines = token.text.split("\n");
-      if (lines[0]?.trim() === "css") {
-        token.lang = "css";
-        token.text = lines.slice(1).join("\n");
-      }
-    }
     if (token.type === "codespan") {
       const matches = token.text.match(/^\[(.*)\]\((.+)\)$/);
       if (matches?.[2]) {
@@ -477,44 +463,61 @@ var chatMessage_css_default = `/*
  */
 
 @scope to (devtools-widget > *) {
-  .ai-assistance-feedback-row {
-    font-family: var(--default-font-family);
-    width: 100%;
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    margin-block: calc(-1 * var(--sys-size-3));
-    margin-top: var(--sys-size-5);
-    overflow: hidden;
-    mask-image: linear-gradient(to right, var(--ref-palette-neutral0) calc(100% - var(--sys-size-15)), transparent 100%);
-
-    .action-buttons {
+    .ai-assistance-feedback-row {
+      font-family: var(--default-font-family);
+      width: 100%;
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
       align-items: center;
-      gap: var(--sys-size-2);
-      padding: var(--sys-size-4) 0;
-    }
-
-    .vertical-separator {
-      height: var(--sys-size-8);
-      width: var(--sys-size-1);
-      vertical-align: top;
-      margin: 0 var(--sys-size-2);
-      background: var(--sys-color-divider);
-      display: inline-block;
-    }
-
-    .suggestions-container {
+      margin-block: calc(-1 * var(--sys-size-3));
+      margin-top: var(--sys-size-5);
       overflow: hidden;
-      position: relative;
-      display: flex;
+
+      .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: var(--sys-size-2);
+        padding: var(--sys-size-4) 0;
+        flex-shrink: 0;
+      }
+
+      .vertical-separator {
+        display: none;
+      }
+
+      .suggestions-container {
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex: 1 1 200px;
+        min-width: 0;
+        margin-left: calc(-1 * (var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2)));
+        padding-left: calc(var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2));
+        mask-image: linear-gradient(to right, var(--ref-palette-neutral0) calc(100% - var(--sys-size-8)), transparent 100%);
+
+        &::before {
+          content: '';
+          position: absolute;
+          left: var(--sys-size-4);
+          height: var(--sys-size-8);
+          width: var(--sys-size-1);
+          background: var(--sys-color-divider);
+        }
 
       .suggestions-scroll-container {
         display: flex;
+        flex: 1 1 auto;
         overflow: auto hidden;
+        min-width: 0;
         scrollbar-width: none;
         gap: var(--sys-size-3);
         padding: var(--sys-size-3);
+
+        .suggestion {
+          flex: 0 0 auto;
+        }
       }
 
       .scroll-button-container {
@@ -2615,6 +2618,14 @@ async function makeBottomUpTimelineTreeWidget(widgetData) {
     jslogContext: "bottom-up"
   };
 }
+function revealWithSnackbar(revealable) {
+  Common3.Revealer.reveal(revealable).catch((error) => {
+    if (!(error instanceof Error) || !error.message) {
+      return;
+    }
+    Snackbars.Snackbar.Snackbar.show({ message: error.message });
+  });
+}
 function renderWidgetResponse(response) {
   if (response === null) {
     return Lit5.nothing;
@@ -2623,12 +2634,7 @@ function renderWidgetResponse(response) {
     if (response === null) {
       return;
     }
-    Common3.Revealer.reveal(response?.revealable).catch((error) => {
-      if (!error.message) {
-        return;
-      }
-      Snackbars.Snackbar.Snackbar.show({ message: error.message });
-    });
+    revealWithSnackbar(response.revealable);
   }
   const classes = Lit5.Directives.classMap({
     "widget-and-revealer-container": true,
@@ -2680,7 +2686,7 @@ async function makePerformanceTraceWidget(widgetData) {
 }
 async function makeSourceFileWidget(widgetData) {
   const file = widgetData.data.uiSourceCode;
-  const customRevealTitle = i18n3.i18n.lockedString(`Show ${file.name()}`);
+  const customRevealTitle = i18n3.i18n.lockedString(`Show ${file.displayName()}`);
   return {
     renderedWidget: null,
     title: null,
@@ -2725,7 +2731,7 @@ async function makeSourceCodeWidget(widgetData) {
 }
 function renderFileRevealButton(file, collapsed) {
   const onReveal = () => {
-    void Common3.Revealer.reveal(file);
+    revealWithSnackbar(file);
   };
   const accessibleLabel = i18n3.i18n.lockedString(`Show ${file.fullDisplayName()}`);
   const className = `widget-reveal-button ${collapsed ? "collapsed-file" : "visible-file"}`;
@@ -2916,7 +2922,7 @@ function getWidgetSignature(widget5) {
     case "NETWORK_TRACK":
       return `${widget5.name}:${widget5.data.bounds.min}-${widget5.data.bounds.max}`;
     case "SOURCE_FILE":
-      return `${widget5.name}:${widget5.data.uiSourceCode.url()}`;
+      return `${widget5.name}:${widget5.data.uiSourceCode.project().id()}:${widget5.data.uiSourceCode.canonicalScriptId()}`;
     case "SOURCE_FILES_LIST":
       return `${widget5.name}:${widget5.data.uiSourceCodes.map((f) => f.url()).join(",")}`;
     case "LIGHTHOUSE_REPORT":

@@ -1,4 +1,5 @@
 import '../../ui/legacy/legacy.js';
+import '../../ui/components/tooltips/tooltips.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
@@ -20,6 +21,55 @@ export interface ActiveAiSuggestion {
     clearCachedRequest?: () => void;
     cssProperty: SDK.CSSProperty.CSSProperty;
 }
+/**
+ * An at-rule, such as `@media` or `@container`, that contains the rule that a
+ * section shows.
+ */
+/**
+ * A simple selector of a rule, or of the parent rule of a nested rule.
+ */
+export interface SelectorData {
+    text: string;
+    matches: boolean;
+    filterMatch: boolean;
+    specificity?: Protocol.CSS.Specificity;
+    tooltipId?: string;
+}
+export declare const renderSelectors: (selectors: SelectorData[]) => LitTemplate;
+export declare const renderSpecificityTooltips: (selectors: SelectorData[]) => LitTemplate;
+export interface AncestorQuery {
+    type: 'query';
+    data: ElementsComponents.CSSQuery.CSSQueryData;
+    styleQueryContext?: ElementsComponents.CSSQuery.StyleQueryContext;
+}
+/**
+ * A parent style rule of a nested rule, which is shown with its selectors.
+ */
+export interface AncestorParentRule {
+    type: 'parent-rule';
+    selectors: SelectorData[];
+    onMouseEnter: () => void;
+}
+/**
+ * A parent style rule of a nested rule, which is shown with its nesting
+ * selector text when the parent rule is not available.
+ */
+export interface AncestorNestingRule {
+    type: 'nesting';
+    text: string;
+    onMouseEnter: () => void;
+}
+export interface FunctionConditionViewInput {
+    condition: AncestorQuery | null;
+    indent: string;
+    nestingLevel: number;
+}
+/**
+ * Renders a condition block of a `@function` rule, or the closing brace of
+ * the block when `condition` is `null`, into a tree element of the section.
+ */
+export declare const FUNCTION_CONDITION_VIEW: (input: FunctionConditionViewInput, _output: undefined, target: HTMLElement) => void;
+export type FunctionConditionView = typeof FUNCTION_CONDITION_VIEW;
 export declare class StylePropertiesSection {
     #private;
     protected stylesContainer: StylesContainer;
@@ -40,7 +90,6 @@ export declare class StylePropertiesSection {
     protected selectorElement: HTMLSpanElement;
     private readonly newStyleRuleToolbar;
     private selectedSinceMouseDown;
-    private readonly elementToSelectorIndex;
     navigable: boolean | null | undefined;
     protected readonly selectorRefElement: HTMLElement;
     private hoverableSelectorsMode;
@@ -103,12 +152,19 @@ export declare class StylePropertiesSection {
     protected maybeCreateAncestorRules(style: SDK.CSSStyleDeclaration.CSSStyleDeclaration): void;
     protected createClosingBrace(): HTMLElement;
     protected indentElement(element: HTMLElement, nestingLevel: number, clipboardOnly?: boolean): HTMLElement;
+    protected createMediaQuery(media: SDK.CSSMedia.CSSMedia): AncestorQuery | undefined;
+    protected createContainerQuery(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery): AncestorQuery;
+    protected createSupportsQuery(supports: SDK.CSSSupports.CSSSupports): AncestorQuery | undefined;
+    protected createNavigationQuery(navigation: SDK.CSSNavigation.CSSNavigation): AncestorQuery | undefined;
     protected createMediaElement(media: SDK.CSSMedia.CSSMedia): ElementsComponents.CSSQuery.CSSQuery | undefined;
-    protected createContainerQueryElement(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery, style?: SDK.CSSStyleDeclaration.CSSStyleDeclaration): ElementsComponents.CSSQuery.CSSQuery | undefined;
+    protected createContainerQueryElement(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery, style?: SDK.CSSStyleDeclaration.CSSStyleDeclaration): ElementsComponents.CSSQuery.CSSQuery;
+    protected createScopeQuery(scope: SDK.CSSScope.CSSScope): AncestorQuery;
+    protected createStartingStyleQuery(): AncestorQuery;
     protected createScopeElement(scope: SDK.CSSScope.CSSScope): ElementsComponents.CSSQuery.CSSQuery | undefined;
     protected createStartingStyleElement(): ElementsComponents.CSSQuery.CSSQuery | undefined;
     protected createSupportsElement(supports: SDK.CSSSupports.CSSSupports): ElementsComponents.CSSQuery.CSSQuery | undefined;
     protected createNavigationElement(navigation: SDK.CSSNavigation.CSSNavigation): ElementsComponents.CSSQuery.CSSQuery | undefined;
+    protected createNestingRule(rule: SDK.CSSRule.CSSStyleRule, nestingIndex: number): AncestorParentRule | AncestorNestingRule | undefined;
     protected createNestingElement(rule: SDK.CSSRule.CSSStyleRule, nestingIndex: number): HTMLElement | undefined;
     private addContainerForContainerQuery;
     private updateAncestorRuleList;
@@ -136,8 +192,7 @@ export declare class StylePropertiesSection {
     renderSelectors(selectors: Array<{
         text: string;
         specificity?: Protocol.CSS.Specificity;
-    }>, matchingSelectors: boolean[], elementToSelectorIndex: WeakMap<Element, number>): void;
-    private renderSelectorsToElement;
+    }>, matchingSelectors: boolean[]): void;
     markSelectorHighlights(): void;
     addNewBlankProperty(index?: number | undefined): StylePropertyTreeElement;
     private handleEmptySpaceMouseDown;
@@ -200,13 +255,11 @@ export declare class RegisteredPropertiesSection extends StylePropertiesSection 
     createRuleOriginNode(matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles, linkifier: Components.Linkifier.Linkifier, rule: SDK.CSSRule.CSSRule | null): LitTemplate;
 }
 export declare class FunctionRuleSection extends StylePropertiesSection {
-    private conditionWidgets?;
-    constructor(stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles, style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, children: SDK.CSSRule.CSSNestedStyle[], sectionIdx: number, functionName: string, expandedByDefault: boolean);
-    onpopulate(): void;
+    #private;
+    constructor(stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles, style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, children: SDK.CSSRule.CSSNestedStyle[], sectionIdx: number, functionName: string, expandedByDefault: boolean, conditionView?: FunctionConditionView);
     isHeaderEditable(): boolean;
     moveEditorFromSelector(moveDirection: string): void;
-    createConditionElement(condition: SDK.CSSRule.CSSNestedStyleCondition): ElementsComponents.CSSQuery.CSSQuery | undefined;
-    positionNestingElement(element: HTMLElement): HTMLElement;
+    createConditionQuery(condition: SDK.CSSRule.CSSNestedStyleCondition): AncestorQuery | undefined;
     addChildren(children: SDK.CSSRule.CSSNestedStyle[], parent: TreeElementParent): void;
 }
 export declare class AtRuleSection extends StylePropertiesSection {

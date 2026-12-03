@@ -1448,6 +1448,8 @@ class TreeViewTreeElement extends TreeElement {
         this.hidden = hasBooleanAttribute(this.configElement, 'hidden');
         this.selectable =
             !this.configElement.hasAttribute('selectable') || hasBooleanAttribute(this.configElement, 'selectable');
+        this.setCollapsible(!this.configElement.hasAttribute('collapsible') ||
+            hasBooleanAttribute(this.configElement, 'collapsible'));
         this.updateExpansionFromAttribute();
     }
     refresh() {
@@ -1729,6 +1731,9 @@ export class TreeViewElement extends HTMLElementWithLightDOMTemplate {
         let current = node;
         while (current?.parentNode && !(current instanceof HTMLElement)) {
             current = current.parentNode;
+        }
+        if (current instanceof HTMLUListElement && current.role === 'group') {
+            return;
         }
         const treeNode = current instanceof HTMLElement ? current.closest('li[role="treeitem"]') : null;
         if (!treeNode) {

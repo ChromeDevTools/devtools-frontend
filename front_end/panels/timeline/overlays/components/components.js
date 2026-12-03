@@ -14,6 +14,7 @@ __export(EntriesLinkOverlay_exports, {
 import "../../../../ui/kit/kit.js";
 import * as i18n from "../../../../core/i18n/i18n.js";
 import * as Trace from "../../../../models/trace/trace.js";
+import * as UI from "../../../../ui/legacy/legacy.js";
 import * as ThemeSupport from "../../../../ui/legacy/theme_support/theme_support.js";
 import { Directives, html, render } from "../../../../ui/lit/lit.js";
 import * as VisualLogging from "../../../../ui/visual_logging/visual_logging.js";
@@ -25,47 +26,55 @@ var entriesLinkOverlay_css_default = `/*
  * found in the LICENSE file.
  */
 
-.connectorContainer {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-
-.entry-wrapper {
-  pointer-events: none;
-  position: absolute;
-  display: block;
-  border: var(--sys-size-2) solid var(--sys-color-on-surface);
-  box-sizing: border-box;
-
-  &.cut-off-top {
-    border-top: none;
+@scope to (devtools-widget > *) {
+  :scope {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
-  &.cut-off-bottom {
-    border-bottom: none;
+  .connectorContainer {
+    display: flex;
+    width: 100%;
+    height: 100%;
   }
 
-  &.cut-off-right {
-    border-right: none;
+  .entry-wrapper {
+    pointer-events: none;
+    position: absolute;
+    display: block;
+    border: var(--sys-size-2) solid var(--sys-color-on-surface);
+    box-sizing: border-box;
+
+    &.cut-off-top {
+      border-top: none;
+    }
+
+    &.cut-off-bottom {
+      border-bottom: none;
+    }
+
+    &.cut-off-right {
+      border-right: none;
+    }
+
+    &.cut-off-left {
+      border-left: none;
+    }
   }
 
-  &.cut-off-left {
-    border-left: none;
+  .entry-is-not-source {
+    border: var(--sys-size-2) dashed var(--sys-color-on-surface);
   }
-}
 
-.entry-is-not-source {
-  border: var(--sys-size-2) dashed var(--sys-color-on-surface);
-}
-
-.create-link-icon {
-  pointer-events: auto;
-  cursor: pointer;
-  color: var(--sys-color-on-surface);
-  width: var(--sys-size-8);
-  height: var(--sys-size-8);
-  position: absolute;
+  .create-link-icon {
+    pointer-events: auto;
+    cursor: pointer;
+    color: var(--sys-color-on-surface);
+    width: var(--sys-size-8);
+    height: var(--sys-size-8);
+    position: absolute;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./entriesLinkOverlay.css")} */`;
@@ -213,13 +222,11 @@ var DEFAULT_VIEW = (input, _output, target) => {
     target
   );
 };
-var EntriesLinkOverlay = class extends HTMLElement {
-  #shadow = this.attachShadow({ mode: "open" });
-  #view;
-  #coordinateFrom;
-  #fromEntryDimensions;
+var EntriesLinkOverlay = class extends UI.Widget.Widget {
+  #coordinateFrom = { x: 0, y: 0 };
+  #fromEntryDimensions = { width: 0, height: 0 };
   #fromEntryCutOff = { cutOffTop: false, cutOffBottom: false, cutOffRight: false };
-  #coordinateTo;
+  #coordinateTo = { x: 0, y: 0 };
   #toEntryDimensions = null;
   #toEntryCutOff = { cutOffTop: false, cutOffBottom: false, cutOffRight: false };
   #entryFromVisible = true;
@@ -232,18 +239,24 @@ var EntriesLinkOverlay = class extends HTMLElement {
   #fromEntryIsSource = true;
   #toEntryIsSource = true;
   #arrowHidden = false;
-  #linkState;
-  constructor(initialFromEntryCoordinateAndDimensions, linkCreationNotStartedState, view = DEFAULT_VIEW) {
-    super();
+  #linkState = Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED;
+  onStartCreating = () => {
+  };
+  #view;
+  constructor(element, view = DEFAULT_VIEW) {
+    super(element);
     this.#view = view;
-    this.#coordinateFrom = { x: initialFromEntryCoordinateAndDimensions.x, y: initialFromEntryCoordinateAndDimensions.y };
-    this.#fromEntryDimensions = {
-      width: initialFromEntryCoordinateAndDimensions.width,
-      height: initialFromEntryCoordinateAndDimensions.height
-    };
-    this.#coordinateTo = { x: initialFromEntryCoordinateAndDimensions.x, y: initialFromEntryCoordinateAndDimensions.y };
-    this.#linkState = linkCreationNotStartedState;
-    this.#render();
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  set linkState(state) {
+    if (this.#linkState === state) {
+      return;
+    }
+    this.#linkState = state;
+    this.requestUpdate();
   }
   set canvasRect(rect) {
     if (rect === null) {
@@ -253,7 +266,7 @@ var EntriesLinkOverlay = class extends HTMLElement {
       return;
     }
     this.#canvasRect = rect;
-    this.#render();
+    this.requestUpdate();
   }
   /**
    * If one entry that is linked is in a collapsed track, we show the outlines
@@ -264,7 +277,7 @@ var EntriesLinkOverlay = class extends HTMLElement {
       return;
     }
     this.#arrowHidden = shouldHide;
-    this.#render();
+    this.requestUpdate();
   }
   set fromEntryCoordinateAndDimensions(fromEntryParams) {
     const cutOffTop = Boolean(fromEntryParams.cutOffTop);
@@ -276,12 +289,15 @@ var EntriesLinkOverlay = class extends HTMLElement {
     this.#coordinateFrom = { x: fromEntryParams.x, y: fromEntryParams.y };
     this.#fromEntryDimensions = { width: fromEntryParams.length, height: fromEntryParams.height };
     this.#fromEntryCutOff = { cutOffTop, cutOffBottom, cutOffRight };
-    this.#render();
+    this.requestUpdate();
   }
   set entriesVisibility(entriesVisibility) {
+    if (this.#entryFromVisible === entriesVisibility.fromEntryVisibility && this.#entryToVisible === entriesVisibility.toEntryVisibility) {
+      return;
+    }
     this.#entryFromVisible = entriesVisibility.fromEntryVisibility;
     this.#entryToVisible = entriesVisibility.toEntryVisibility;
-    this.#render();
+    this.requestUpdate();
   }
   // The arrow might be pointing either to an entry or an empty space.
   // If the dimensions are not passed, it is pointing at an empty space.
@@ -296,21 +312,21 @@ var EntriesLinkOverlay = class extends HTMLElement {
     this.#coordinateTo = { x: toEntryParams.x, y: toEntryParams.y };
     this.#toEntryDimensions = newDimensions;
     this.#toEntryCutOff = { cutOffTop, cutOffBottom, cutOffRight };
-    this.#render();
+    this.requestUpdate();
   }
   set fromEntryIsSource(x) {
     if (x === this.#fromEntryIsSource) {
       return;
     }
     this.#fromEntryIsSource = x;
-    this.#render();
+    this.requestUpdate();
   }
   set toEntryIsSource(x) {
     if (x === this.#toEntryIsSource) {
       return;
     }
     this.#toEntryIsSource = x;
-    this.#render();
+    this.requestUpdate();
   }
   /*
    * Calculates the gradient stop percentage when only one entry is visible.
@@ -334,8 +350,8 @@ var EntriesLinkOverlay = class extends HTMLElement {
   }
   #startCreatingConnection() {
     this.#linkState = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
-    this.#render();
-    this.dispatchEvent(new EntryLinkStartCreating());
+    this.onStartCreating();
+    this.requestUpdate();
   }
   /*
       The entries link overlay is an arrow connecting 2 entries.
@@ -345,7 +361,7 @@ var EntriesLinkOverlay = class extends HTMLElement {
                     \    <-- Arrow Connector
                       ➘ o|_____entry______|  <-- 'to' entry wrapper and the circle connector next to it
     */
-  #render() {
+  performUpdate() {
     const arrowColor = ThemeSupport.ThemeSupport.instance().getComputedValue("--color-text-primary");
     this.#view(
       {
@@ -366,11 +382,10 @@ var EntriesLinkOverlay = class extends HTMLElement {
         onStartCreating: this.#startCreatingConnection.bind(this)
       },
       void 0,
-      this.#shadow
+      this.contentElement
     );
   }
 };
-customElements.define("devtools-entries-link-overlay", EntriesLinkOverlay);
 
 // ../../front_end/panels/timeline/overlays/components/EntryLabelOverlay.ts
 var EntryLabelOverlay_exports = {};
@@ -393,7 +408,7 @@ import * as Buttons from "../../../../ui/components/buttons/buttons.js";
 import * as Dialogs from "../../../../ui/components/dialogs/dialogs.js";
 import * as ComponentHelpers from "../../../../ui/components/helpers/helpers.js";
 import * as UIHelpers from "../../../../ui/helpers/helpers.js";
-import * as UI from "../../../../ui/legacy/legacy.js";
+import * as UI2 from "../../../../ui/legacy/legacy.js";
 import * as ThemeSupport3 from "../../../../ui/legacy/theme_support/theme_support.js";
 import * as Lit from "../../../../ui/lit/lit.js";
 import * as VisualLogging2 from "../../../../ui/visual_logging/visual_logging.js";
@@ -961,7 +976,7 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
       }
       try {
         this.#currAIButtonState = "generating_label" /* GENERATING_LABEL */;
-        UI.ARIAUtils.LiveAnnouncer.alert(UIStringsNotTranslate.generatingLabel);
+        UI2.ARIAUtils.LiveAnnouncer.alert(UIStringsNotTranslate.generatingLabel);
         this.#render();
         this.#focusInputBox();
         void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
@@ -1108,7 +1123,7 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
   }
   #onTooltipLearnMoreClick() {
     this.#richTooltip?.value?.hidePopover();
-    void UI.ViewManager.ViewManager.instance().showView("chrome-ai");
+    void UI2.ViewManager.ViewManager.instance().showView("chrome-ai");
   }
   // The disabled button rendered when the `generate AI label` feature is not available
   // because of the geolocation, age or if they are not logged in into the google account.
@@ -1222,7 +1237,7 @@ __export(TimeRangeOverlay_exports, {
 });
 import * as i18n5 from "../../../../core/i18n/i18n.js";
 import * as Platform2 from "../../../../core/platform/platform.js";
-import * as UI2 from "../../../../ui/legacy/legacy.js";
+import * as UI3 from "../../../../ui/legacy/legacy.js";
 import { Directives as Directives4, html as html3, render as render3 } from "../../../../ui/lit/lit.js";
 import * as VisualLogging3 from "../../../../ui/visual_logging/visual_logging.js";
 
@@ -1430,7 +1445,7 @@ var DEFAULT_VIEW2 = (input, output, target) => {
     output.positionLabel = () => false;
   }
 };
-var TimeRangeOverlay = class extends UI2.Widget.Widget {
+var TimeRangeOverlay = class extends UI3.Widget.Widget {
   #duration = null;
   #canvasRect = null;
   #label = "";
@@ -1574,7 +1589,7 @@ __export(TimespanBreakdownOverlay_exports, {
   TimespanBreakdownOverlay: () => TimespanBreakdownOverlay
 });
 import * as i18n7 from "../../../../core/i18n/i18n.js";
-import * as UI3 from "../../../../ui/legacy/legacy.js";
+import * as UI4 from "../../../../ui/legacy/legacy.js";
 import { Directives as Directives5, html as html4, nothing as nothing2, render as render4 } from "../../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/overlays/components/timespanBreakdownOverlay.css.js
@@ -1756,7 +1771,7 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
     { container: { classes: ["devtools-timespan-breakdown-overlay"] } }
   );
 };
-var TimespanBreakdownOverlay = class extends UI3.Widget.Widget {
+var TimespanBreakdownOverlay = class extends UI4.Widget.Widget {
   #canvasRect = null;
   #sections = null;
   #sectionsPositions = [];

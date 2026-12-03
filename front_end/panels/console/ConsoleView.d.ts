@@ -8,7 +8,7 @@ import type * as TextEditor from '../../ui/components/text_editor/text_editor.js
 import * as UI from '../../ui/legacy/legacy.js';
 import { type LitTemplate } from '../../ui/lit/lit.js';
 import { ConsoleFilter, type LevelsMask } from './ConsoleFilter.js';
-import { ConsolePinPane } from './ConsolePinPane.js';
+import { ConsolePrompt } from './ConsolePrompt.js';
 import { ConsoleViewMessage } from './ConsoleViewMessage.js';
 import { type ConsoleViewportElement, type ConsoleViewportProvider } from './ConsoleViewport.js';
 export interface SettingsPaneInput {
@@ -23,7 +23,13 @@ export interface SettingsPaneInput {
     userActivationEvalSetting: Common.Settings.Setting<boolean>;
     showCorsErrorsSetting: Common.Settings.Setting<boolean>;
 }
-export type SettingsPaneView = (input: SettingsPaneInput, output: undefined, target: HTMLElement) => void;
+export interface SettingsAndPinPaneInput extends SettingsPaneInput {
+    onPinFocusOut: () => void;
+}
+export interface SettingsAndPinPaneOutput {
+    addPin?: (expression: string, userGesture?: boolean) => void;
+}
+export type SettingsPaneView = (input: SettingsAndPinPaneInput, output: SettingsAndPinPaneOutput, target: HTMLElement) => void;
 export declare const SETTINGS_PANE_VIEW: SettingsPaneView;
 export interface ProgressViewInput {
     title: string;
@@ -49,6 +55,32 @@ export interface ToolbarViewInput {
 }
 export type ToolbarView = (input: ToolbarViewInput, output: undefined, target: HTMLElement) => void;
 export declare const TOOLBAR_VIEW: ToolbarView;
+export interface ViewportFooterInput {
+    aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
+    addCompletionsFromHistory: boolean;
+    onPromptPageUp: () => void;
+    onPromptShortcut: (shortcut: number) => boolean;
+    onPromptFocusIn: () => void;
+    onPromptTextChanged: () => void;
+}
+export interface ViewportFooterOutput {
+    focusPrompt?: () => void;
+    hasPromptFocus?: () => boolean;
+    insertPromptText?: (text: string) => void;
+    clearPrompt?: () => void;
+    clearPromptAutocomplete?: () => void;
+    clearPromptHistory?: () => void;
+    pushPromptHistoryItem?: (item: string) => void;
+    getPromptHistoryLength?: () => number;
+    clearAiCodeCompletionCache?: () => void;
+    moveCaretToEndOfPrompt?: () => void;
+    showSelfXssWarning?: () => void;
+    getBelowEditorHeight?: () => number;
+    scrollPromptIntoView?: () => void;
+    isTargetInPrompt?: (node: Node) => boolean;
+}
+export type ViewportFooterView = (input: ViewportFooterInput, output: ViewportFooterOutput, target: HTMLElement) => void;
+export declare const VIEWPORT_FOOTER_VIEW: ViewportFooterView;
 export declare class ConsoleView extends UI.Widget.VBox implements UI.SearchableView.Searchable, ConsoleViewportProvider, SDK.TargetManager.SDKModelObserver<SDK.ConsoleModel.ConsoleModel> {
     #private;
     private readonly sidebar;
@@ -74,17 +106,14 @@ export declare class ConsoleView extends UI.Widget.VBox implements UI.Searchable
     private readonly timestampsSetting;
     private readonly consoleHistoryAutocompleteSetting;
     private selfXssWarningDisabledSetting;
-    readonly pinPane: ConsolePinPane;
     private viewport;
     private messagesElement;
     private viewportThrottler;
     private pendingBatchResize;
     private readonly onMessageResizedBound;
-    private readonly promptElement;
     private readonly linkifier;
     private consoleMessages;
     private consoleGroupStarts;
-    private prompt;
     private immediatelyFilterMessagesForTest?;
     private maybeDirtyWhileMuted?;
     private scheduledRefreshPromiseForTest?;
@@ -102,22 +131,25 @@ export declare class ConsoleView extends UI.Widget.VBox implements UI.Searchable
     aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
     private aiCodeCompletionSummaryToolbarContainer?;
     private aiCodeCompletionSummaryToolbar?;
-    constructor(viewportThrottlerTimeout: number, settingsPaneView?: SettingsPaneView, toolbarView?: ToolbarView);
+    constructor(viewportThrottlerTimeout: number, settingsPaneView?: SettingsPaneView, toolbarView?: ToolbarView, viewportFooterView?: ViewportFooterView);
     performUpdate(): void;
     static clearConsoleViewInstanceForTest(): void;
     static instance(opts?: {
         forceNew: boolean;
         viewportThrottlerTimeout?: number;
     }): ConsoleView;
+    addPin(expression: string, userGesture?: boolean): void;
     createAiCodeCompletionSummaryToolbar(): void;
     clearConsole(): void;
     collapseAll(): void;
     expandAll(): void;
+    getScheduledIssueToolbarUpdatePromiseForTest(): Promise<void> | undefined;
     issuesCountUpdatedForTest(): void;
     modelAdded(model: SDK.ConsoleModel.ConsoleModel): void;
     modelRemoved(model: SDK.ConsoleModel.ConsoleModel): void;
     private onFilterChanged;
     protected setImmediatelyFilterMessagesForTest(): void;
+    get prompt(): ConsolePrompt;
     searchableView(): UI.SearchableView.SearchableView;
     clearHistory(): void;
     private consoleHistoryAutocompleteChanged;
@@ -175,7 +207,6 @@ export declare class ConsoleView extends UI.Widget.VBox implements UI.Searchable
     private messagesPasted;
     private registerShortcuts;
     private clearPromptBackwards;
-    private promptKeyDown;
     private printResult;
     private commandEvaluated;
     elementsToRestoreScrollPositionsFor(): Element[];

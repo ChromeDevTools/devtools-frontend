@@ -11,6 +11,7 @@
 'Switch': () => import('../../front_end/ui/components/switch/Switch.docs.js'),
 'Tooltip': () => import('../../front_end/ui/components/tooltips/Tooltip.docs.js'),
 'Card': () => import('../../front_end/ui/kit/cards/Card.docs.js'),
+'ExpandableSection': () => import('../../front_end/ui/kit/expandable_section/ExpandableSection.docs.js'),
 'Icon': () => import('../../front_end/ui/kit/icons/Icon.docs.js'),
 'Link': () => import('../../front_end/ui/kit/link/Link.docs.js'),
 'ContextMenu': () => import('../../front_end/ui/legacy/ContextMenu.docs.js'),

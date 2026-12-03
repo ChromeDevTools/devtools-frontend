@@ -703,9 +703,25 @@ export class StackLocation extends Location {
             this.appendApplicableItems(location);
         }
     }
-    // Blink test(s) rely on this
+    /**
+     * Blink web tests read this map. It keeps the API of the former container
+     * widgets. Do not use it in DevTools code.
+     */
     get expandableContainers() {
-        return this.stackedPane.expandableContainers;
+        const containers = new Map();
+        for (const [viewId, section] of this.stackedPane.expandableContainers) {
+            containers.set(viewId, {
+                element: section,
+                contentElement: section.shadowRoot?.getElementById('container') ?? section,
+                expand: async () => {
+                    const view = this.manager.views.get(viewId);
+                    if (view) {
+                        await this.stackedPane.expandView(view);
+                    }
+                },
+            });
+        }
+        return containers;
     }
     notifyVisibilityChanged(isVisible) {
         if (this.#isVisible === isVisible) {
@@ -713,7 +729,7 @@ export class StackLocation extends Location {
         }
         this.#isVisible = isVisible;
         for (const [viewId, container] of this.stackedPane.expandableContainers) {
-            if (container.isExpanded()) {
+            if (container.open) {
                 this.manager.dispatchEventToListeners("ViewVisibilityChanged" /* Events.VIEW_VISIBILITY_CHANGED */, {
                     location: this.location,
                     revealedViewId: isVisible ? viewId : undefined,

@@ -881,6 +881,7 @@ ui/geometry/Geometry.test.js
 ui/helpers/OpenInNewTab.test.js
 ui/i18n/i18n.test.js
 ui/kit/cards/Card.test.js
+ui/kit/expandable_section/ExpandableSection.test.js
 ui/kit/icons/Icon.test.js
 ui/kit/link/Link.test.js
 ui/legacy/ARIAUtils.test.js

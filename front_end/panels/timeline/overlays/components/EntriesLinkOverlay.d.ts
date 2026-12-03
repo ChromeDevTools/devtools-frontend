@@ -1,5 +1,6 @@
 import '../../../../ui/kit/kit.js';
 import * as Trace from '../../../../models/trace/trace.js';
+import * as UI from '../../../../ui/legacy/legacy.js';
 export declare class EntryLinkStartCreating extends Event {
     static readonly eventName = "entrylinkstartcreating";
     constructor();
@@ -58,14 +59,12 @@ export interface ViewInput {
 }
 export type View = (input: ViewInput, output: undefined, target: HTMLElement | DocumentFragment) => void;
 export declare const DEFAULT_VIEW: View;
-export declare class EntriesLinkOverlay extends HTMLElement {
+export declare class EntriesLinkOverlay extends UI.Widget.Widget {
     #private;
-    constructor(initialFromEntryCoordinateAndDimensions: {
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-    }, linkCreationNotStartedState: Trace.Types.File.EntriesLinkState, view?: View);
+    onStartCreating: () => void;
+    constructor(element?: HTMLElement, view?: View);
+    wasShown(): void;
+    set linkState(state: Trace.Types.File.EntriesLinkState);
     set canvasRect(rect: DOMRect | null);
     /**
      * If one entry that is linked is in a collapsed track, we show the outlines
@@ -80,9 +79,5 @@ export declare class EntriesLinkOverlay extends HTMLElement {
     set toEntryCoordinateAndDimensions(toEntryParams: ToEntryDimensionAndCoordinates);
     set fromEntryIsSource(x: boolean);
     set toEntryIsSource(x: boolean);
-}
-declare global {
-    interface HTMLElementTagNameMap {
-        'devtools-entries-link-overlay': EntriesLinkOverlay;
-    }
+    performUpdate(): void;
 }

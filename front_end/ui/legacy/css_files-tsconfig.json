@@ -32,7 +32,6 @@
     "targetCrashedScreen.css.js",
     "textPrompt.css.js",
     "toolbar.css.js",
-    "treeoutline.css.js",
-    "viewContainers.css.js"
+    "treeoutline.css.js"
   ]
 }

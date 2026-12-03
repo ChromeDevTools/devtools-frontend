@@ -4,124 +4,120 @@
  * found in the LICENSE file.
  */
 
-.device-card-content {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.device-group-container {
-  margin-bottom: var(--sys-size-5);
-}
-
-.device-group-title {
-  font-weight: 600;
-  color: var(--sys-color-on-surface-subtle);
-  font-size: var(--sys-typescale-body5-size);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin: var(--sys-size-6) 0 var(--sys-size-3);
-}
-
-.list {
-  &:has(div) {
-    border: none;
+@scope to (devtools-widget > *) {
+  .device-card-content {
+    padding-left: 0;
+    padding-right: 0;
   }
-}
 
-#custom-device-add-button {
-  padding: var(--sys-size-5) var(--sys-size-6);
-}
+  .device-group-container {
+    margin-bottom: var(--sys-size-5);
+  }
 
-.devices-list-item {
-  padding: var(--sys-size-3) var(--sys-size-6);
-  height: var(--sys-size-13);
-  display: flex;
-  align-items: center;
-  flex: auto 1 1;
-  overflow: hidden;
-  color: var(--sys-color-on-surface);
-  user-select: none;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+  .device-group-title {
+    font-weight: 600;
+    color: var(--sys-color-on-surface-subtle);
+    font-size: var(--sys-typescale-body5-size);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: var(--sys-size-6) 0 var(--sys-size-3);
+  }
 
-.devices-list-checkbox {
-  max-width: 100%;
-}
+  #custom-device-add-button {
+    padding: var(--sys-size-5) var(--sys-size-6);
+  }
 
-.device-name {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
+  .devices-list-item {
+    padding: var(--sys-size-3) var(--sys-size-6);
+    height: var(--sys-size-13);
+    display: flex;
+    align-items: center;
+    flex: auto 1 1;
+    overflow: hidden;
+    color: var(--sys-color-on-surface);
+    user-select: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 
-.devices-edit-fields {
-  flex: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding-left: var(--sys-size-3);
-  margin-bottom: 5px;
-}
+  .devices-list-checkbox {
+    max-width: 100%;
+  }
 
-.devices-edit-safe-area-group {
-  display: flex;
-  flex-direction: column;
-}
+  .device-name {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
 
-.devices-edit-fields b {
-  margin-top: var(--sys-size-5);
-  margin-bottom: 0;
-}
+  .devices-edit-fields {
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-left: var(--sys-size-3);
+    margin-bottom: 5px;
+  }
 
-.devices-edit-fields input {
-  flex: auto;
-  margin: var(--sys-size-5) 5px 0;
-}
+  .devices-edit-safe-area-group {
+    display: flex;
+    flex-direction: column;
+  }
 
-.devices-edit-fields .device-edit-fixed {
-  flex: 0 0 140px;
-}
+  .devices-edit-fields b {
+    margin-top: var(--sys-size-5);
+    margin-bottom: 0;
+  }
 
-.devices-edit-fields select {
-  margin: var(--sys-size-5) 5px 0;
-}
+  .devices-edit-fields input {
+    flex: auto;
+    margin: var(--sys-size-5) 5px 0;
+  }
 
-.editor-container {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  flex: none;
-  background: var(--sys-color-surface3);
-  overflow: hidden;
-}
+  .devices-edit-fields .device-edit-fixed {
+    flex: 0 0 140px;
+  }
 
-.editor-container[hidden] {
-  display: none;
-}
+  .devices-edit-fields select {
+    margin: var(--sys-size-5) 5px 0;
+  }
 
-.editor-content {
-  flex: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
+  .editor-container {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: none;
+    background: var(--sys-color-surface3);
+    overflow: hidden;
+  }
 
-.editor-content input.error-input {
-  background-color: var(--sys-color-cdt-base-container);
-}
+  .editor-container[hidden] {
+    display: none;
+  }
 
-.editor-buttons {
-  flex: none;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 5px;
-  gap: var(--sys-size-6);
-}
+  .editor-content {
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-.list-widget-input-validation-error {
-  color: var(--sys-color-error);
-  margin: 0 5px;
+  .editor-content input.error-input {
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  .editor-buttons {
+    flex: none;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 5px;
+    gap: var(--sys-size-6);
+  }
+
+  .list-widget-input-validation-error {
+    color: var(--sys-color-error);
+    margin: 0 5px;
+  }
 }

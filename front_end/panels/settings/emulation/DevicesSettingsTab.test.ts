@@ -9,6 +9,7 @@ import * as EmulationModel from '../../../models/emulation/emulation.js';
 import {getAxeViolations} from '../../../testing/AxeHelpers.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as Emulation from './emulation.js';
@@ -921,5 +922,72 @@ describeWithEnvironment('DevicesSettingsTab', () => {
       assert.strictEqual(input(bothAxesTab, 'cutout-width').getAttribute('aria-invalid'), 'true');
       assert.strictEqual(input(bothAxesTab, 'cutout-height').getAttribute('aria-invalid'), 'true');
     });
+  });
+});
+
+describe('DevicesSettingsTab.DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+
+  it('renders the custom device editor', async () => {
+    const customDevice = createCustomDevice();
+    customDevice.title = 'Custom Phone';
+    customDevice.setShow(true);
+    const target = document.createElement('div');
+    renderElementIntoDOM(target, {includeCommonStyles: true, width: 450});
+
+    Emulation.DevicesSettingsTab.DEFAULT_VIEW({
+      customDevices: [customDevice],
+      defaultDeviceGroups: [],
+      editorState: {
+        index: 0,
+        isNew: false,
+        values: {
+          title: '',
+          width: '390',
+          height: '844',
+          scale: '3',
+          'user-agent': 'Mozilla/5.0',
+          'ua-type': EmulationModel.DeviceModeModel.UA.MOBILE,
+          'safe-area-left': '',
+          'safe-area-top': '',
+          'safe-area-right': '',
+          'safe-area-bottom': '',
+          'landscape-safe-area-left': '',
+          'landscape-safe-area-top': '',
+          'landscape-safe-area-right': '',
+          'landscape-safe-area-bottom': '',
+          'cutout-shape': 'none',
+          'cutout-x': '',
+          'cutout-y': '',
+          'cutout-width': '',
+          'cutout-height': '',
+          'cutout-border-radius': '',
+          'cutout-upper-radius': '',
+          'cutout-lower-radius': '',
+          'cutout-cx': '',
+          'cutout-cy': '',
+          'cutout-radius': '',
+        },
+        showSafeAreaAndCutout: false,
+        clientHintsValue: {},
+        invalidFields: new Set(['title']),
+        isClientHintsInvalid: true,
+        errorMessages: ['Device name can’t be empty'],
+        hasErrors: true,
+        showValidationErrors: true,
+      },
+      successMessage: '',
+      onAddCustomDevice: () => {},
+      onToggleDevice: () => {},
+      onBeginEdit: () => {},
+      onRemoveDevice: () => {},
+      onEditorInput: () => {},
+      onClientHintsChange: () => {},
+      onCommitEdit: () => {},
+      onCancelEdit: () => {},
+    },
+                                              {}, target);
+
+    await assertScreenshot('settings/devices_settings_tab_editor.png');
   });
 });

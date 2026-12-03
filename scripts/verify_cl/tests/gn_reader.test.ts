@@ -207,6 +207,43 @@ group("prod_group") {
     assert.strictEqual(unresolved.size, 0);
   });
 
+  it('strips toolchain suffixes when resolving dependencies and targets', async () => {
+    const gn = await createReader({
+      'front_end/BUILD.gn': `
+generated_file("test_inputs") {
+  testonly = true
+  deps = [
+    "panels/a:unittests(//build/toolchain:host)",
+    "panels/b(//build/toolchain:host)",
+  ]
+}
+`,
+      'front_end/panels/a/BUILD.gn': `
+devtools_ui_module("unittests") {
+  testonly = true
+  sources = [ "A.test.ts" ]
+}
+`,
+      'front_end/panels/b/BUILD.gn': `
+devtools_ui_module("b") {
+  testonly = true
+  sources = [ "B.test.ts" ]
+}
+`,
+    });
+
+    const direct = await gn.getTarget('//front_end/panels/a:unittests(//build/toolchain:host)');
+    assert.strictEqual(direct?.label, '//front_end/panels/a:unittests');
+
+    const {targets, unresolved} = await gn.getReachableTargets('//front_end:test_inputs(//build/toolchain:host)');
+    assert.sameMembers(Array.from(targets.keys()), [
+      '//front_end:test_inputs',
+      '//front_end/panels/a:unittests',
+      '//front_end/panels/b:b',
+    ]);
+    assert.strictEqual(unresolved.size, 0);
+  });
+
   it('records unresolved dependency labels during reachability traversal', async () => {
     const gn = await createReader({
       'front_end/BUILD.gn': `
@@ -215,7 +252,6 @@ generated_file("test_inputs") {
   deps = [
     ":unittests",
     "missing:target",
-    "panels/a:target(//build/toolchain:host)",
   ]
 }
 group("unittests") {
@@ -232,7 +268,6 @@ group("unittests") {
     ]);
     assert.sameMembers(Array.from(unresolved), [
       '//front_end/missing:target',
-      '//front_end/panels/a:target(//build/toolchain:host)',
       '//front_end:nonexistent',
     ]);
   });

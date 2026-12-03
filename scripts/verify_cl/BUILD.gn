@@ -16,17 +16,20 @@ ts_type_check("verify_cl") {
   rootdir = ".."
 
   sources = [
+    "checks/orphan_test_manifest.ts",
+    "cli.ts",
     "gn_reader.ts",
     "tests/gn_reader.test.ts",
+    "tests/orphan_test_manifest.test.ts",
   ]
 
-  inputs = [
-    "../gn_deps_verifier/gn_ast/gn_ast.ts",
-    "../gn_deps_verifier/gn_ast/gn_ast_factory.ts",
-    "../gn_deps_verifier/gn_ast/gn_ast_types.ts",
-    "../gn_deps_verifier/gn_ast/gn_ast_visitor.ts",
-    "../gn_deps_verifier/utils/error.ts",
-    "../gn_deps_verifier/utils/gn_label.ts",
-    "../package.json",
-  ]
+  inputs = typescript_yargs_types_inputs + [
+             "../gn_deps_verifier/gn_ast/gn_ast.ts",
+             "../gn_deps_verifier/gn_ast/gn_ast_factory.ts",
+             "../gn_deps_verifier/gn_ast/gn_ast_types.ts",
+             "../gn_deps_verifier/gn_ast/gn_ast_visitor.ts",
+             "../gn_deps_verifier/utils/error.ts",
+             "../gn_deps_verifier/utils/gn_label.ts",
+             "../package.json",
+           ]
 }

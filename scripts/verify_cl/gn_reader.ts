@@ -64,6 +64,21 @@ function isGnAstNode(value: unknown): value is GnAstNode {
 }
 
 /**
+ * Strips a trailing GN toolchain suffix from a label string (for example,
+ * `//front_end/panels/a:unittests(//build/toolchain:host)` -> `//front_end/panels/a:unittests`).
+ *
+ * `GnLabel` does not parse toolchain suffixes, and `GnBuildReader` indexes targets by `BUILD.gn`
+ * label regardless of toolchain.
+ */
+function stripToolchainSuffix(label: string): string {
+  const parenIndex = label.indexOf('(');
+  if (parenIndex !== -1 && label.endsWith(')')) {
+    return label.slice(0, parenIndex);
+  }
+  return label;
+}
+
+/**
  * Determines whether BFS traversal continues through `target`'s dependencies.
  *
  * Always expands `isEntryTarget` (so traversal starts even if the root is a production target),
@@ -185,7 +200,7 @@ export class GnBuildReader {
         const allDeps = Array.from(new Set(
             DEP_ATTRIBUTES.flatMap(attr => scopedVariables.get(attr) ?? [])
                 .filter(Boolean)
-                .map(dep => GnLabel.resolveDeclaredDep(dep, absDir, this.#rootDir)),
+                .map(dep => GnLabel.resolveDeclaredDep(stripToolchainSuffix(dep), absDir, this.#rootDir)),
             ));
 
         const lastTestonly = scopedVariables.get('testonly')?.at(-1);
@@ -215,7 +230,7 @@ export class GnBuildReader {
   }
 
   async getTarget(label: string): Promise<GnTarget|undefined> {
-    const parsed = GnLabel.parse(label);
+    const parsed = GnLabel.parse(stripToolchainSuffix(label));
     if (!parsed?.name) {
       return undefined;
     }
@@ -232,7 +247,7 @@ export class GnBuildReader {
    * recorded in `targets` without expanding their dependencies.
    */
   getReachableTargets(rootLabel: string): Promise<ReachableTargetsResult> {
-    const parsed = GnLabel.parse(rootLabel);
+    const parsed = GnLabel.parse(stripToolchainSuffix(rootLabel));
     if (!parsed?.name) {
       return Promise.resolve({targets: new Map(), unresolved: new Set()});
     }

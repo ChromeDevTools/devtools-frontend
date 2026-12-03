@@ -15,6 +15,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
+import eventListenersTreeStyles from './eventListenersTree.css.js';
 import {frameworkEventListeners} from './EventListenersUtils.js';
 import eventListenersViewStyles from './eventListenersView.css.js';
 const {widget, widgetRef} = UI.Widget;
@@ -152,7 +153,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
     </div>` : html`
     <devtools-tree autofocus class="event-listener-tree monospace" show-selection-on-keyboard-focus .template=${html`
       <ul role=tree>
-        <style>${eventListenersViewStyles}</style>
+        <style>${eventListenersTreeStyles}</style>
         <style>${objectValueStyles}</style>
         <style>${objectPropertiesSectionStyles}</style>
         ${repeat(types, type => type, type => html`

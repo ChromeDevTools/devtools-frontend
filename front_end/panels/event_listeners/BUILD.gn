@@ -8,7 +8,10 @@ import("../../../scripts/build/ninja/generate_css.gni")
 import("../visibility.gni")
 
 generate_css("css_files") {
-  sources = [ "eventListenersView.css" ]
+  sources = [
+    "eventListenersTree.css",
+    "eventListenersView.css",
+  ]
 }
 
 devtools_ui_module("event_listeners") {

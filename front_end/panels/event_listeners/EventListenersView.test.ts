@@ -519,4 +519,74 @@ describeWithEnvironment('EventListenersView', () => {
     eventListenersView.detach();
     container.remove();
   });
+
+  it('applies tree item truncation styles inside the shadow tree', async () => {
+    const target = createTarget();
+    const domDebuggerModel = target.model(SDK.DOMDebuggerModel.DOMDebuggerModel);
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(domDebuggerModel);
+    assert.exists(runtimeModel);
+
+    const {eventTarget} = createMockEventTarget(target, '1');
+    const nodeTarget = runtimeModel.createRemoteObject({
+      type: Protocol.Runtime.RemoteObjectType.Object,
+      subtype: Protocol.Runtime.RemoteObjectSubtype.Node,
+      description: 'div#target',
+      objectId: '2' as Protocol.Runtime.RemoteObjectId,
+    });
+    const nodeResultObject = runtimeModel.createRemoteObject({
+      type: Protocol.Runtime.RemoteObjectType.Object,
+      objectId: '2-result' as Protocol.Runtime.RemoteObjectId,
+    });
+    sinon.stub(nodeResultObject, 'getOwnProperties').resolves({properties: [], internalProperties: []});
+    sinon.stub(nodeTarget, 'callFunction').resolves({object: nodeResultObject});
+
+    const objectListener = createMockListener({
+      domDebuggerModel,
+      eventTarget,
+      type: 'click',
+    });
+    const nodeListener = createMockListener({
+      domDebuggerModel,
+      eventTarget: nodeTarget,
+      type: 'click',
+    });
+    const eventListenersStub = sinon.stub(domDebuggerModel, 'eventListeners');
+    eventListenersStub.withArgs(eventTarget).resolves([objectListener]);
+    eventListenersStub.withArgs(nodeTarget).resolves([nodeListener]);
+
+    const eventListenersView = new EventListeners.EventListenersView.EventListenersView();
+    renderElementIntoDOM(eventListenersView, {includeCommonStyles: true});
+
+    eventListenersView.objects = [eventTarget, nodeTarget];
+    await eventListenersView.performUpdate();
+
+    const tree = eventListenersView.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    for (const child of tree.getInternalTreeOutlineForTest().rootElement().children()) {
+      child.expand();
+      for (const bar of child.children()) {
+        bar.expand();
+      }
+    }
+    await UI.Widget.Widget.allUpdatesComplete;
+    tree.flushPendingUpdatesForTesting();
+
+    const shadowRoot = tree.shadowRoot;
+    assert.exists(shadowRoot);
+
+    const objectValue = shadowRoot.querySelector('.tree-outline-disclosure .object-value-object');
+    assert.exists(objectValue);
+    assert.strictEqual(window.getComputedStyle(objectValue).overflow, 'hidden');
+    assert.strictEqual(window.getComputedStyle(objectValue).textOverflow, 'ellipsis');
+
+    const nodeValue = shadowRoot.querySelector('.tree-outline-disclosure .object-value-node');
+    assert.exists(nodeValue);
+    assert.strictEqual(window.getComputedStyle(nodeValue).overflow, 'hidden');
+    assert.strictEqual(window.getComputedStyle(nodeValue).textOverflow, 'ellipsis');
+
+    const propertyName = shadowRoot.querySelector('.tree-outline-disclosure .name');
+    assert.exists(propertyName);
+    assert.notStrictEqual(window.getComputedStyle(propertyName).color, window.getComputedStyle(document.body).color);
+  });
 });

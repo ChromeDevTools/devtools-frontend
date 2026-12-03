@@ -1670,7 +1670,6 @@ export default defineConfig([
             'front_end/panels/console/ConsoleView.ts',
             'front_end/panels/css_overview/CSSOverviewProcessingView.ts',
             'front_end/panels/elements/ElementsPanel.ts',
-            'front_end/panels/event_listeners/EventListenersView.ts',
             'front_end/panels/layer_viewer/Layers3DView.ts',
             'front_end/panels/lighthouse/LighthousePanel.ts',
             'front_end/panels/media/PlayerMessagesView.ts',

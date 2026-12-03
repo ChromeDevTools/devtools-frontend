@@ -6,11 +6,44 @@ import {assert} from 'chai';
 
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
+  CONSOLE_SETTINGS_SELECTOR,
   CONSOLE_TAB_SELECTOR,
   focusConsolePrompt,
+  getCurrentConsoleMessages,
+  navigateToConsoleTab,
   typeIntoConsole,
   typeIntoConsoleAndWaitForResult,
+  waitForConsoleMessagesToBeNonEmpty,
+  waitForLastConsoleMessageToHaveContent,
 } from '../helpers/console-helpers.js';
+import type {DevToolsPage} from '../shared/DevToolsPage.js';
+import type {InspectedPage} from '../shared/InspectedPage.js';
+
+const KEEP_LOG_CHECKBOX_SELECTOR = 'devtools-checkbox[jslog*="preserve-console-log"]';
+
+async function logMessages(devToolsPage: DevToolsPage, inspectedPage: InspectedPage): Promise<void> {
+  await inspectedPage.evaluate(() => {
+    // eslint-disable-next-line no-console
+    console.log('one');
+    // eslint-disable-next-line no-console
+    console.log('two');
+    // eslint-disable-next-line no-console
+    console.log('three');
+  });
+  await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 3);
+  assert.deepEqual(await getCurrentConsoleMessages(devToolsPage), ['one', 'two', 'three']);
+}
+
+async function enableKeepLog(devToolsPage: DevToolsPage): Promise<void> {
+  await devToolsPage.click(CONSOLE_SETTINGS_SELECTOR);
+  const settingsPane = await devToolsPage.waitFor('.console-settings-pane:not([hidden])');
+  const preserveLogCheckbox = await devToolsPage.waitFor(KEEP_LOG_CHECKBOX_SELECTOR, settingsPane);
+  const checkbox = await devToolsPage.waitFor<HTMLInputElement>('input[type="checkbox"]', preserveLogCheckbox);
+  if (!(await checkbox.evaluate(el => el.checked))) {
+    await devToolsPage.click('input[type="checkbox"]', {root: preserveLogCheckbox});
+  }
+  await devToolsPage.waitFor('input[type="checkbox"]:checked', preserveLogCheckbox);
+}
 
 describe('The Console Tab', function() {
   it('is cleared via the console.clear() method', async ({devToolsPage, inspectedPage}) => {
@@ -75,6 +108,35 @@ describe('The Console Tab', function() {
       '1 info',
       '<other> 1',
       'No verbose',
+    ]);
+  });
+
+  it('is cleared when calling console.clear() from the inspected page', async ({devToolsPage, inspectedPage}) => {
+    await navigateToConsoleTab(devToolsPage);
+    await logMessages(devToolsPage, inspectedPage);
+
+    // eslint-disable-next-line no-console
+    await inspectedPage.evaluate(() => console.clear());
+
+    await waitForLastConsoleMessageToHaveContent(devToolsPage, 'Console was cleared');
+    assert.deepEqual(await getCurrentConsoleMessages(devToolsPage), ['Console was cleared']);
+  });
+
+  it('does not clear messages when Keep log is enabled', async ({devToolsPage, inspectedPage}) => {
+    await navigateToConsoleTab(devToolsPage);
+    await logMessages(devToolsPage, inspectedPage);
+
+    await enableKeepLog(devToolsPage);
+
+    // eslint-disable-next-line no-console
+    await inspectedPage.evaluate(() => console.clear());
+
+    await waitForLastConsoleMessageToHaveContent(devToolsPage, 'console.clear() was prevented due to \'Keep log\'');
+    assert.deepEqual(await getCurrentConsoleMessages(devToolsPage), [
+      'one',
+      'two',
+      'three',
+      'console.clear() was prevented due to \'Keep log\'',
     ]);
   });
 });

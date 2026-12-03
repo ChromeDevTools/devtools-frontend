@@ -40,6 +40,7 @@ import * as TimelineUtils from '../../timeline/utils/utils.js';
 import {PanelUtils} from '../../utils/utils.js';
 
 import chatMessageStyles from './chatMessage.css.js';
+import {renderApprovalDescription} from './PermissionPrompt.js';
 import {getButtonLabel} from './WalkthroughUtils.js';
 import {walkthroughCloseTitle, walkthroughTitle, WalkthroughView} from './WalkthroughView.js';
 
@@ -1916,7 +1917,7 @@ function renderSideEffectConfirmationUi(step: Step): Lit.LitTemplate {
     class="side-effect-confirmation"
     jslog=${VisualLogging.section('side-effect-confirmation')}
   >
-    ${dialog.description ? html`<p>${dialog.description}</p>` : Lit.nothing}
+    ${dialog.description ? html`<p>${renderApprovalDescription(dialog.description)}</p>` : Lit.nothing}
     <div class="side-effect-buttons-container">
       <devtools-button
         .data=${

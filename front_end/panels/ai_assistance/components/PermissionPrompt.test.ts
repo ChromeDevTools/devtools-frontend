@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../../core/common/common.js';
@@ -21,6 +21,55 @@ import * as AiAssistance from '../ai_assistance.js';
 import permissionPromptStyles from './permissionPrompt.css.js';
 
 const {html} = Lit;
+
+describe('renderApprovalDescription', () => {
+  function renderDescription(description: string): HTMLElement {
+    const target = document.createElement('div');
+    Lit.render(AiAssistance.PermissionPrompt.renderApprovalDescription(description), target);
+    return target;
+  }
+
+  it('leaves plain text without backticks unchanged', () => {
+    const input = 'This code may modify page content.';
+    const target = renderDescription(input);
+
+    assert.lengthOf(target.querySelectorAll('code'), 0);
+    assert.strictEqual(target.textContent, input);
+  });
+
+  it('renders multiple backtick spans as code elements', () => {
+    const target = renderDescription('Read keys `fieldstone:theme`, `auth_token` on http://localhost:4321.');
+
+    const codeElements = Array.from(target.querySelectorAll('code'));
+    assert.deepEqual(codeElements.map(el => el.textContent), ['fieldstone:theme', 'auth_token']);
+    assert.strictEqual(target.textContent, 'Read keys fieldstone:theme, auth_token on http://localhost:4321.');
+  });
+
+  it('escapes HTML inside backtick spans as literal text', () => {
+    const target = renderDescription('Read key `<img src=x onerror=alert(1)>` on https://example.com.');
+
+    const codeElements = Array.from(target.querySelectorAll('code'));
+    assert.lengthOf(codeElements, 1);
+    assert.strictEqual(codeElements[0].textContent, '<img src=x onerror=alert(1)>');
+    assert.lengthOf(target.querySelectorAll('img'), 0);
+  });
+
+  it('renders non-codespan Markdown and raw HTML verbatim as plain text', () => {
+    const input = 'Allow **bold** [click](https://evil.com) <b>raw</b> and\n\n# heading';
+    const target = renderDescription(input);
+
+    assert.isNull(target.querySelector('strong, a, devtools-link, b, h1'));
+    assert.strictEqual(target.textContent, input);
+  });
+
+  it('degrades unmatched backticks inside a key to plain text', () => {
+    const target = renderDescription('Read key `foo`bar` on https://example.com.');
+
+    const codeElements = Array.from(target.querySelectorAll('code'));
+    assert.deepEqual(codeElements.map(el => el.textContent), ['foo']);
+    assert.strictEqual(target.textContent, 'Read key foobar` on https://example.com.');
+  });
+});
 
 describeWithEnvironment('PermissionPrompt', () => {
   function createStep(dialog: Partial<AiAssistance.ChatMessage.ConfirmSideEffectDialog> = {}):
@@ -64,6 +113,15 @@ describeWithEnvironment('PermissionPrompt', () => {
     assert.strictEqual(prompt.querySelector('.permission-prompt-title')?.textContent, 'Allow reading cookie values?');
     assert.include(prompt.querySelector('.permission-prompt-description')?.textContent,
                    'The AI wants to read the cookie "session"');
+  });
+
+  it('renders inline code elements inside the permission prompt description', () => {
+    const target = renderPrompt(createStep({description: 'Read `session` on https://example.com.'}));
+
+    const description = querySelectorErrorOnMissing(target, '.permission-prompt-description');
+    const codeElements = Array.from(description.querySelectorAll('code'));
+    assert.deepEqual(codeElements.map(el => el.textContent), ['session']);
+    assert.notInclude(description.textContent ?? '', '`');
   });
 
   it('does not render a code block for tools that do not execute JavaScript', () => {

@@ -1313,7 +1313,9 @@ describeWithEnvironment('ChatMessage', () => {
     });
 
     describe('permission prompt', () => {
-      function createPermissionPromptMessage(): AiAssistance.ChatMessage.ModelChatMessage {
+      function createPermissionPromptMessage(
+          dialog: Partial<AiAssistance.ChatMessage.ConfirmSideEffectDialog> = {},
+          ): AiAssistance.ChatMessage.ModelChatMessage {
         return {
           entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
           parts: [
@@ -1327,6 +1329,7 @@ describeWithEnvironment('ChatMessage', () => {
                     permissionTitle: 'Allow reading cookie values?',
                     permissionPrompt: AIAssistanceModel.Tool.PermissionPrompt.ALLOW_ONCE,
                     onAnswer: () => {},
+                    ...dialog,
                   },
                 },
                 title: 'Reading cookie values and metadata',
@@ -1349,6 +1352,22 @@ describeWithEnvironment('ChatMessage', () => {
 
         assert.isNull(target.querySelector('.permission-prompt'));
         assert.isNotNull(target.querySelector('.side-effect-confirmation'));
+      });
+
+      it('renders backtick spans as code elements in the legacy confirmation UI', () => {
+        updateHostConfig({devToolsAiNaturalLanguageInterface: {enabled: false}});
+        const target = renderView({
+          message: createPermissionPromptMessage({
+            description: 'Read cookie `session_id` on https://example.com.',
+          }),
+        });
+
+        const description = querySelectorErrorOnMissing(target, '.side-effect-confirmation p');
+        assert.deepEqual(
+            Array.from(description.querySelectorAll('code')).map(el => el.textContent),
+            ['session_id'],
+        );
+        assert.notInclude(description.textContent ?? '', '`');
       });
 
       it('renders neither UI when the flag is on because ChatView renders the prompt', () => {

@@ -8,6 +8,7 @@ import '../../../ui/kit/kit.js';
 import * as Common from '../../../core/common/common.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
+import * as Marked from '../../../third_party/marked/marked.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
@@ -82,6 +83,19 @@ function focusOnFirstRender(element: Element|undefined): void {
 }
 
 /**
+ * Renders backtick-delimited spans as inline `<code>` elements and leaves all
+ * other tokens as plain text so page-controlled keys cannot inject Markdown.
+ */
+export function renderApprovalDescription(description: string): Lit.LitTemplate {
+  const tokens = Marked.Marked.Lexer.lexInline(description);
+  return html`${
+      tokens.map(
+          token => token.type === 'codespan' && typeof token.text === 'string' ? html`<code>${token.text}</code>` :
+                                                                                 token.raw,
+          )}`;
+}
+
+/**
  * Renders the permission prompt for a step that needs approval.
  *
  * Used only with the natural language interface
@@ -103,8 +117,9 @@ export function renderPermissionPrompt(step: Step, disclaimerText: string): Lit.
   const dialog = step.state.sideEffectDialog;
   const title = dialog.permissionTitle ?? lockedString(UIStringsNotTranslate.allowThisAction);
 
-  const description =
-      dialog.description ? html`<p class="permission-prompt-description">${dialog.description}</p>` : Lit.nothing;
+  const description = dialog.description ?
+      html`<p class="permission-prompt-description">${renderApprovalDescription(dialog.description)}</p>` :
+      Lit.nothing;
 
   const code = step.javascriptCode ? html`<devtools-code-block
       class="permission-prompt-code"

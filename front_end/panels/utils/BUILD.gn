@@ -28,6 +28,7 @@ devtools_entrypoint("bundle") {
 
   visibility = [
     "../*",
+    "../../entrypoints/inspector_main:*",
     "../../models/ai_assistance",
   ]
 

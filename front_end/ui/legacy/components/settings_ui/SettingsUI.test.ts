@@ -168,7 +168,26 @@ describeWithEnvironment('SettingsUI', () => {
       renderElementIntoDOM(container);
 
       const checkbox = container.querySelector('setting-checkbox');
-      assert.isNotNull(checkbox);
+      assert.isOk(checkbox);
+    });
+
+    it('forwards controlRef to the rendered checkbox', () => {
+      const setting = Common.Settings.Settings.instance().resolve({
+        name: 'test-boolean-setting',
+        type: Common.Settings.SettingType.BOOLEAN,
+        defaultValue: false,
+      });
+      let control: Element|undefined;
+      const container = document.createElement('div');
+      Lit.render(SettingsUI.SettingsUI.renderControlForSetting(setting, {
+        controlRef: el => {
+          control = el;
+        },
+      }),
+                 container);
+      renderElementIntoDOM(container);
+
+      assert.strictEqual(control, container.querySelector('setting-checkbox'));
     });
 
     it('forwards disabled option for a boolean setting', () => {
@@ -209,7 +228,22 @@ describeWithEnvironment('SettingsUI', () => {
       renderElementIntoDOM(container);
 
       const select = container.querySelector('select');
-      assert.isNotNull(select);
+      assert.isOk(select);
+    });
+
+    it('forwards controlRef to the rendered select', () => {
+      const setting = setup();
+      let control: Element|undefined;
+      const container = document.createElement('div');
+      Lit.render(SettingsUI.SettingsUI.renderControlForSetting(setting, {
+        controlRef: el => {
+          control = el;
+        },
+      }),
+                 container);
+      renderElementIntoDOM(container);
+
+      assert.strictEqual(control, container.querySelector('select'));
     });
 
     it('forwards disabled option for an enum setting', () => {

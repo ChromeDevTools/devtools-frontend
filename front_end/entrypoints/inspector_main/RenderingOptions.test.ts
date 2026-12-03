@@ -10,6 +10,7 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as PanelUtils from '../../panels/utils/utils.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createFakeSetting, describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
@@ -292,6 +293,88 @@ describeWithEnvironment('RenderingOptions', () => {
 
       widget.detach();
     });
+
+    it('highlights a select setting control on highlightObject', async () => {
+      const highlightStub = sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
+      const widget = new InspectorMain.RenderingOptions.RenderingOptionsView();
+      widget.markAsRoot();
+      renderElementIntoDOM(widget);
+      const setting = Common.Settings.Settings.instance().resolve(
+          SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor);
+
+      widget.highlightObject(setting);
+      await widget.updateComplete;
+
+      const select = widget.contentElement.querySelector<HTMLSelectElement>(`select[jslog*="context: ${
+          SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor.name}"]`);
+      assert.isOk(select);
+      sinon.assert.calledOnceWithExactly(highlightStub, select);
+      widget.detach();
+    });
+
+    it('focuses the select element on highlightObject', async () => {
+      sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
+      const widget = new InspectorMain.RenderingOptions.RenderingOptionsView();
+      widget.markAsRoot();
+      renderElementIntoDOM(widget);
+      const setting = Common.Settings.Settings.instance().resolve(
+          SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor);
+
+      widget.highlightObject(setting);
+      await widget.updateComplete;
+
+      const select = widget.contentElement.querySelector<HTMLSelectElement>(
+          `select[jslog*="context: ${SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor.name}"]`);
+      assert.isOk(select);
+      assert.strictEqual(widget.contentElement.activeElement, select);
+      widget.detach();
+    });
+
+    it('highlights a checkbox setting control on highlightObject', async () => {
+      const highlightStub = sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
+      const widget = new InspectorMain.RenderingOptions.RenderingOptionsView();
+      widget.markAsRoot();
+      renderElementIntoDOM(widget);
+      const setting = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.showPaintRectsSettingDescriptor);
+
+      widget.highlightObject(setting);
+      await widget.updateComplete;
+
+      const checkbox = widget.contentElement.querySelector<HTMLElement>('devtools-checkbox[title="Paint flashing"]');
+      assert.isOk(checkbox);
+      sinon.assert.calledOnceWithExactly(highlightStub, checkbox);
+      widget.detach();
+    });
+
+    it('focuses a checkbox setting control on highlightObject', async () => {
+      sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
+      const widget = new InspectorMain.RenderingOptions.RenderingOptionsView();
+      widget.markAsRoot();
+      renderElementIntoDOM(widget);
+      const setting = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.showPaintRectsSettingDescriptor);
+
+      widget.highlightObject(setting);
+      await widget.updateComplete;
+
+      const checkbox = widget.contentElement.querySelector<HTMLElement>('devtools-checkbox[title="Paint flashing"]');
+      assert.isOk(checkbox);
+      assert.strictEqual(widget.contentElement.activeElement, checkbox);
+      widget.detach();
+    });
+
+    it('ignores non-setting objects on highlightObject', async () => {
+      const highlightStub = sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
+      const widget = new InspectorMain.RenderingOptions.RenderingOptionsView();
+      widget.markAsRoot();
+      renderElementIntoDOM(widget);
+      await widget.updateComplete;
+
+      widget.highlightObject({});
+      await widget.updateComplete;
+
+      sinon.assert.notCalled(highlightStub);
+      widget.detach();
+    });
   });
 
   describe('DEFAULT_VIEW', () => {
@@ -338,7 +421,7 @@ describeWithEnvironment('RenderingOptions', () => {
       const onEmulatePageFocusChange = sinon.spy();
       const input = createViewInput({onEmulatePageFocusChange, prefersColorSchemeDisabled: true});
 
-      InspectorMain.RenderingOptions.DEFAULT_VIEW(input, undefined, target);
+      InspectorMain.RenderingOptions.DEFAULT_VIEW(input, {}, target);
 
       assert.include(target.getAttribute('jslog') ?? '', 'Panel; context: rendering; track: resize');
 
@@ -369,7 +452,7 @@ describeWithEnvironment('RenderingOptions', () => {
         jpegXlFormatDisabledSetting: null,
       });
 
-      InspectorMain.RenderingOptions.DEFAULT_VIEW(input, undefined, target);
+      InspectorMain.RenderingOptions.DEFAULT_VIEW(input, {}, target);
 
       const checkboxes = Array.from(target.querySelectorAll('devtools-checkbox'));
       assert.lengthOf(checkboxes, 10);
@@ -378,6 +461,18 @@ describeWithEnvironment('RenderingOptions', () => {
 
       const selects = target.querySelectorAll('select');
       assert.lengthOf(selects, 8);
+    });
+
+    it('renders select controls as direct non-shrinking children', () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true, height: 200});
+
+      InspectorMain.RenderingOptions.DEFAULT_VIEW(createViewInput(), {}, target);
+
+      const control = target.querySelector<HTMLElement>('.chrome-select-label');
+      assert.isOk(control);
+      assert.strictEqual(control.parentNode, target);
+      assert.strictEqual(getComputedStyle(control).flexShrink, '0');
     });
   });
 

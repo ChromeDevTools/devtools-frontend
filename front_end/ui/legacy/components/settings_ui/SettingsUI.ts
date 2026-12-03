@@ -51,11 +51,13 @@ export interface SettingControlOptions {
    * Applies only to enum settings.
    */
   optionTextOverrides?: ReadonlyMap<string, string>;
+  /** Lit ref attached to the rendered interactive control. */
+  controlRef?: Directives.RefOrCallback;
 }
 
 export function renderSettingSelect(setting: Common.Settings.Setting<unknown>,
                                     options: SettingControlOptions = {}): TemplateResult {
-  const {subtitle, disabled, optionTextOverrides} = options;
+  const {subtitle, disabled, controlRef, optionTextOverrides} = options;
   const uiDescriptor = SettingUIRegistration.SettingUIRegistration.resolve(setting.descriptor());
   const name = uiDescriptor.title;
   const descriptorOptions = uiDescriptor.options;
@@ -89,6 +91,7 @@ export function renderSettingSelect(setting: Common.Settings.Setting<unknown>,
           .disabled=${Boolean(disabled)}
           @change=${onSelectChange}
           jslog=${VisualLogging.dropDown().track({change: true}).context(setting.name)}
+          ${controlRef ? ref(controlRef) : nothing}
         >
           ${descriptorOptions.map(option => {
             if (option.text && typeof option.value === 'string') {
@@ -126,7 +129,7 @@ export const renderControlForSetting = function(setting: Common.Settings.Setting
               i18nString(UIStrings.settingsChangedReloadDevTools));
         }
       };
-      return html`<setting-checkbox .data=${{
+      return html`<setting-checkbox ${options.controlRef ? ref(options.controlRef) : nothing} .data=${{
         setting: setting as Common.Settings.Setting<boolean>,
         disabled: options.disabled,
       } as Settings.SettingCheckbox.SettingCheckboxData} @change=${onchange}></setting-checkbox>`;

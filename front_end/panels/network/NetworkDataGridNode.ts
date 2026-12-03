@@ -32,9 +32,6 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-/* eslint-disable @typescript-eslint/naming-convention */
-
 import '../../ui/components/buttons/buttons.js';
 import '../../ui/kit/kit.js';
 
@@ -383,6 +380,7 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/network/NetworkDataGridNode.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
+/* eslint-disable @typescript-eslint/naming-convention */
 export const enum Events {
   // RequestSelected might fire twice for the same "activation"
   RequestSelected = 'RequestSelected',
@@ -394,6 +392,7 @@ export const enum RequestPanelBehavior {
   HidePanel = 'HidePanel',
   Unchanged = 'Unchanged',
 }
+/* eslint-enable @typescript-eslint/naming-convention */
 
 type ComparableRequestProperty = {
   [K in keyof SDK.NetworkRequest.NetworkRequest] -?: SDK.NetworkRequest.NetworkRequest[K] extends string|number ? K :
@@ -485,7 +484,7 @@ export class NetworkNode extends DataGrid.SortableDataGrid.SortableDataGridNode<
   }
 
   backgroundColor(): string {
-    const bgColors = _backgroundColors;
+    const bgColors = backgroundColors;
     const hasFocus = document.hasFocus();
     const isSelected = this.dataGrid && this.dataGrid.element === document.activeElement;
     const isWarning = this.isWarning();
@@ -625,7 +624,7 @@ export class NetworkNode extends DataGrid.SortableDataGrid.SortableDataGridNode<
   }
 }
 
-export const _backgroundColors: Record<string, string> = {
+export const backgroundColors: Record<string, string> = {
   Default: '--color-grid-default',
   Stripe: '--color-grid-stripe',
   Navigation: '--network-grid-navigation-color',
@@ -935,6 +934,7 @@ export class NetworkRequestNode extends NetworkNode {
     return 0;
   }
 
+  /* eslint-disable @typescript-eslint/naming-convention */
   static NameComparator(a: NetworkNode, b: NetworkNode): number {
     const aName = a.displayName().toLowerCase();
     const bName = b.displayName().toLowerCase();
@@ -1315,6 +1315,7 @@ export class NetworkRequestNode extends NetworkNode {
     const bValue = bRequest.overrideTypes.join(', ');
     return aValue.localeCompare(bValue) || aRequest.identityCompare(bRequest);
   }
+  /* eslint-enable @typescript-eslint/naming-convention */
 
   static isConsoleOriginated(request: SDK.NetworkRequest.NetworkRequest): boolean {
     const resourceType = request.resourceType();

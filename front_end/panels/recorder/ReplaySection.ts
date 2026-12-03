@@ -101,9 +101,7 @@ interface ViewInput {
   onItemSelected: (item: string) => void;
 }
 
-export type ViewOutput = undefined;
-
-export const DEFAULT_VIEW = (input: ViewInput, _output: ViewOutput, target: HTMLElement): void => {
+export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   const {disabled, groups, selectedItem, actionTitle, onButtonClick, onItemSelected} = input;
   const buttonVariant = Buttons.Button.Variant.PRIMARY;
 

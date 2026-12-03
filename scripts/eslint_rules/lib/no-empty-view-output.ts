@@ -2,9 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 /**
- * @file Rule to forbid typing a stateless UI.Widget view function's `output`
- * parameter as `object` / `{}` or passing an empty object literal `{}` as the
- * `output` argument to `this.#view(...)` / `DEFAULT_VIEW(...)`.
+ * @file Rule to forbid declaring empty or `undefined` `ViewOutput`/`Output`
+ * type aliases or interfaces, typing a stateless UI.Widget view function's
+ * `output` parameter as `object` / `{}` / an empty output type, or passing an
+ * empty object literal `{}` as the `output` argument to `this.#view(...)` /
+ * `DEFAULT_VIEW(...)`.
  */
 import type {TSESTree} from '@typescript-eslint/utils';
 
@@ -15,8 +17,12 @@ import {
 } from './utils/lit.ts';
 import {createRule} from './utils/ruleCreator.ts';
 
-type MessageIds = 'noEmptyViewOutputType'|'noEmptyViewOutputArgument';
+type MessageIds = 'noEmptyViewOutputType'|'noEmptyViewOutputArgument'|'noEmptyViewOutputDeclaration';
 type RuleOptions = [];
+
+function isViewOutputTypeName(name: string): boolean {
+  return name.endsWith('ViewOutput') || name === 'Output';
+}
 
 function isEmptyOutputTypeNode(node: TSESTree.TypeNode, emptyViewOutputNames: ReadonlySet<string>): boolean {
   if (node.type === 'TSObjectKeyword') {
@@ -45,14 +51,16 @@ export default createRule<RuleOptions, MessageIds>({
     type: 'problem',
     docs: {
       description:
-          'Forbid typing a stateless UI.Widget view function\'s `output` parameter as `object` / `{}` or passing `{}` as the `output` argument to a view call; use `undefined` instead.',
+          'Forbid declaring empty or `undefined` `ViewOutput`/`Output` types, typing a stateless UI.Widget view function\'s `output` parameter as an empty object or alias type, or passing `{}` as the `output` argument; inline `output: undefined` instead.',
       category: 'Possible Errors',
     },
     messages: {
       noEmptyViewOutputType:
-          'Stateless view functions with no outputs must type their `output` parameter as `undefined` instead of an empty object type.',
+          'Stateless view functions with no outputs must inline `undefined` as the `output` parameter type instead of an empty or aliased output type.',
       noEmptyViewOutputArgument:
           'Pass `undefined` instead of an empty object literal `{}` as the `output` argument to a view function.',
+      noEmptyViewOutputDeclaration:
+          'Do not declare an empty or `undefined` `{{name}}` type; inline `output: undefined` directly in the view function signature (`type View = (input: ViewInput, output: undefined, target: HTMLElement) => void`).',
     },
     fixable: 'code',
     schema: [],
@@ -110,16 +118,27 @@ export default createRule<RuleOptions, MessageIds>({
           if (!decl) {
             continue;
           }
-          if (decl.type === 'TSInterfaceDeclaration' && decl.id.name.endsWith('ViewOutput')) {
+          if (decl.type === 'TSInterfaceDeclaration' && isViewOutputTypeName(decl.id.name)) {
             if (decl.body.body.length === 0 && (!decl.extends || decl.extends.length === 0)) {
               emptyViewOutputNames.add(decl.id.name);
+              context.report({
+                node: decl,
+                messageId: 'noEmptyViewOutputDeclaration',
+                data: {name: decl.id.name},
+              });
             } else {
               nonEmptyViewOutputNames.add(decl.id.name);
             }
-          } else if (decl.type === 'TSTypeAliasDeclaration' && decl.id.name.endsWith('ViewOutput')) {
-            if (isEmptyOutputTypeNode(decl.typeAnnotation, emptyViewOutputNames)) {
+          } else if (decl.type === 'TSTypeAliasDeclaration' && isViewOutputTypeName(decl.id.name)) {
+            if (decl.typeAnnotation.type === 'TSUndefinedKeyword' ||
+                isEmptyOutputTypeNode(decl.typeAnnotation, emptyViewOutputNames)) {
               emptyViewOutputNames.add(decl.id.name);
-            } else if (decl.typeAnnotation.type !== 'TSUndefinedKeyword') {
+              context.report({
+                node: decl,
+                messageId: 'noEmptyViewOutputDeclaration',
+                data: {name: decl.id.name},
+              });
+            } else {
               nonEmptyViewOutputNames.add(decl.id.name);
             }
           }

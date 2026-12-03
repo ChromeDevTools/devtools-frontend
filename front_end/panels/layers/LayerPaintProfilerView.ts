@@ -20,11 +20,9 @@ export interface ViewInput {
   onWindowChanged: (window: {left: number, right: number}|null) => void;
 }
 
-export type ViewOutput = undefined;
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 
-export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
-
-export const DEFAULT_VIEW = (input: ViewInput, _output: ViewOutput, target: HTMLElement): void => {
+export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   // clang-format off
   render(html`
     <devtools-split-view direction="column" jslog=${VisualLogging.pane('layers.paint-profiler').track({resize: true})}>

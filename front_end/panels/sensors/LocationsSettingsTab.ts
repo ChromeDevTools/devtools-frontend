@@ -345,9 +345,7 @@ interface LocationsViewInput {
   activeDialog?: LocationDialogInput;
 }
 
-export type ViewOutput = undefined;
-
-export const DEFAULT_VIEW = (input: LocationsViewInput, _output: ViewOutput, target: HTMLElement): void => {
+export const DEFAULT_VIEW = (input: LocationsViewInput, _output: undefined, target: HTMLElement): void => {
   // clang-format off
   render(html`
     <style>${locationsSettingsTabStyles}</style>
@@ -404,8 +402,8 @@ export class LocationsSettingsTab extends UI.Widget.VBox {
     const list =
         this.customSetting.get().map(location => replaceLocationTitles(location, this.customSetting.defaultValue));
 
-    function replaceLocationTitles(
-        location: LocationDescription, defaultValues: LocationDescription[]): LocationDescription {
+    function replaceLocationTitles(location: LocationDescription,
+                                   defaultValues: LocationDescription[]): LocationDescription {
       // This check is done for locations that might had been cached wrongly due to crbug.com/1171670.
       // Each of the default values would have been stored without a title if the user had added a new location
       // while the bug was present in the application. This means that getting the setting's default value with the `get`
@@ -456,8 +454,7 @@ export class LocationsSettingsTab extends UI.Widget.VBox {
       activeDialog: activeDialogInput,
     };
     this.#view(viewInput, undefined, this.contentElement as HTMLElement);
-
-    }
+  }
   private locationsUpdated(): void {
     this.requestUpdate();
   }

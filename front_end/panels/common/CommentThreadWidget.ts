@@ -144,9 +144,7 @@ export interface ViewInput {
   onQueueModifierChange: (pressed: boolean) => void;
 }
 
-export type ViewOutput = undefined;
-
-export const DEFAULT_VIEW = (input: ViewInput, _output: ViewOutput, target: HTMLElement): void => {
+export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   const hasComment = input.comments.length > 0;
   const showCommentInput = !hasComment || input.isEditing;
   let buttonText;

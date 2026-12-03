@@ -67,9 +67,7 @@ export interface ViewInput {
   parsedElements: ParsedElement[];
 }
 
-export type ViewOutput = undefined;
-
-export const DEFAULT_VIEW = (input: ViewInput, _output: ViewOutput, target: HTMLElement): void => {
+export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   // clang-format off
   render(html`
     <devtools-data-grid striped class="flex-auto" name=${i18nString(UIStrings.detachedElementsList)}>
@@ -191,9 +189,8 @@ const DetachedElementsProfileTypeBase:
 
 export class DetachedElementsProfileType extends DetachedElementsProfileTypeBase {
   constructor(typeId?: string, description?: string) {
-    super(
-        typeId || i18nString(UIStrings.detachedElementsTitle),
-        description || i18nString(UIStrings.detachedElementsTitle));
+    super(typeId || i18nString(UIStrings.detachedElementsTitle),
+          description || i18nString(UIStrings.detachedElementsTitle));
   }
 
   override profileBeingRecorded(): DetachedElementsProfileHeader|null {

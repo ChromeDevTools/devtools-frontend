@@ -173,8 +173,6 @@ export interface ViewInput {
   onContextAdd: (() => void)|null;
 }
 
-export type ViewOutput = undefined;
-
 function getContextRemoveLabel(context: AiAssistanceModel.AiAgent.ConversationContext<unknown>):
     Platform.UIString.LocalizedString {
   if (context instanceof AiAssistanceModel.FileContext.FileContext) {
@@ -195,7 +193,7 @@ function getContextRemoveLabel(context: AiAssistanceModel.AiAgent.ConversationCo
   return lockedString(UIStringsNotTranslate.removeContext);
 }
 
-export const DEFAULT_VIEW = (input: ViewInput, _output: ViewOutput, target: HTMLElement): void => {
+export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   const chatInputContainerCls = Lit.Directives.classMap({
     'chat-input-container': true,
     'single-line-layout': !input.context,
@@ -708,16 +706,16 @@ export class ChatInput extends UI.Widget.Widget implements SDK.TargetManager.Obs
 
   override wasShown(): void {
     super.wasShown();
-    SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged,
-        this.#onPrimaryPageChanged, this);
+    SDK.TargetManager.TargetManager.instance().addModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
+                                                                SDK.ResourceTreeModel.Events.PrimaryPageChanged,
+                                                                this.#onPrimaryPageChanged, this);
   }
 
   override willHide(): void {
     super.willHide();
-    SDK.TargetManager.TargetManager.instance().removeModelListener(
-        SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged,
-        this.#onPrimaryPageChanged, this);
+    SDK.TargetManager.TargetManager.instance().removeModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
+                                                                   SDK.ResourceTreeModel.Events.PrimaryPageChanged,
+                                                                   this.#onPrimaryPageChanged, this);
   }
 
   #onPrimaryPageChanged(): void {

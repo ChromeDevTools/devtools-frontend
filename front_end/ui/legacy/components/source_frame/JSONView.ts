@@ -26,9 +26,7 @@ export interface ViewInput {
   parsedJSON: ParsedJSON;
 }
 
-export type ViewOutput = undefined;
-
-const DEFAULT_VIEW = (input: ViewInput, _output: ViewOutput, target: HTMLElement): void => {
+const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   const obj = SDK.RemoteObject.RemoteObject.fromLocalObject(input.parsedJSON.data);
   const titleText = input.parsedJSON.prefix + obj.description + input.parsedJSON.suffix;
   const title = html`<span>${titleText}</span>`;

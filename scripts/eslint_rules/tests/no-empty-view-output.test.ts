@@ -72,6 +72,15 @@ class MyWidget extends UI.Widget.Widget {
       name: 'ignores non-void function types that happen to have view-like parameter names',
       code: 'export type Formatter = (input: string, output: object, target: HTMLElement) => string;',
     },
+    {
+      name: 'allows non-empty Output type alias',
+      code: 'type Output = {value: string};',
+    },
+    {
+      name: 'allows empty ViewOutput interface that extends another interface',
+      code: `interface BaseViewOutput { focus: () => void; }
+interface SubViewOutput extends BaseViewOutput {}`,
+    },
   ],
   invalid: [
     {
@@ -103,10 +112,50 @@ class MyWidget extends UI.Widget.Widget {
       code: `interface ViewOutput {}
 export type View = (input: ViewInput, _output: ViewOutput, target: HTMLElement) => void;`,
       errors: [
+        {messageId: 'noEmptyViewOutputDeclaration'},
         {messageId: 'noEmptyViewOutputType'},
       ],
       output: `interface ViewOutput {}
 export type View = (input: ViewInput, _output: undefined, target: HTMLElement) => void;`,
+    },
+    {
+      name: 'disallows declaring ViewOutput = undefined and referencing it in View',
+      code: `export type ViewOutput = undefined;
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;`,
+      errors: [
+        {messageId: 'noEmptyViewOutputDeclaration'},
+        {messageId: 'noEmptyViewOutputType'},
+      ],
+      output: `export type ViewOutput = undefined;
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;`,
+    },
+    {
+      name: 'disallows dangling ViewOutput = undefined declaration',
+      code: 'export type ViewOutput = undefined;',
+      errors: [
+        {messageId: 'noEmptyViewOutputDeclaration'},
+      ],
+    },
+    {
+      name: 'disallows Output = undefined declaration',
+      code: 'type Output = undefined;',
+      errors: [
+        {messageId: 'noEmptyViewOutputDeclaration'},
+      ],
+    },
+    {
+      name: 'disallows ViewOutput = Record<string, never> declaration',
+      code: 'type ViewOutput = Record<string, never>;',
+      errors: [
+        {messageId: 'noEmptyViewOutputDeclaration'},
+      ],
+    },
+    {
+      name: 'disallows prefixed *ViewOutput = undefined declaration',
+      code: 'type CustomViewOutput = undefined;',
+      errors: [
+        {messageId: 'noEmptyViewOutputDeclaration'},
+      ],
     },
     {
       name: 'disallows passing {} as output argument to this.#view(...)',

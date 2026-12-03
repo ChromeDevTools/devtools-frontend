@@ -150,9 +150,7 @@ export interface ViewInput {
   onPaintProfilerRequested: () => void;
 }
 
-export type ViewOutput = undefined;
-
-export const DEFAULT_VIEW = (input: ViewInput, _output: ViewOutput, target: DocumentFragment): void => {
+export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: DocumentFragment): void => {
   const {layer, snapshotSelection, compositingReasons, onScrollRectClick, onPaintProfilerRequested} = input;
 
   if (!layer) {

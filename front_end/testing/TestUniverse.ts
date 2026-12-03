@@ -357,6 +357,51 @@ export class TestUniverse implements Foundation.Universe.Universe {
     throw new Error(`Class ${ctor.name} not set-up in TestUniverse.`);
   }
 
+  #globalContext?: Root.DevToolsContext.WritableDevToolsContext;
+
+  /**
+   * A context that resolves, and creates on demand, all instances through this universe. Install it
+   * with `Root.DevToolsContext.setGlobalInstance()` so that legacy `Foo.instance()` accessors return
+   * this universe's instances. Prefer `setupGlobalTestUniverseHooks()`, which also cleans up.
+   */
+  // eslint-disable-next-line @devtools/enforce-test-universe-return-types
+  get globalContextForTest(): Root.DevToolsContext.WritableDevToolsContext {
+    if (!this.#globalContext) {
+      const universe = this;
+      this.#globalContext = new (class GlobalContext extends Root.DevToolsContext.WritableDevToolsContext {
+        // eslint-disable-next-line @devtools/enforce-test-universe-return-types
+        override get<T>(ctor: Root.DevToolsContext.ConstructorT<T>): T {
+          if (super.has(ctor)) {
+            return super.get(ctor);
+          }
+          return universe.get(ctor);
+        }
+        // eslint-disable-next-line @devtools/enforce-test-universe-return-types
+        override has<T>(ctor: Root.DevToolsContext.ConstructorT<T>): boolean {
+          return super.has(ctor) || universe.#context.has(ctor) || universe.#producers.has(ctor);
+        }
+        // eslint-disable-next-line @devtools/enforce-test-universe-return-types
+        override set<T>(ctor: Root.DevToolsContext.ConstructorT<T>, instance: T): void {
+          if (universe.#producers.has(ctor)) {
+            throw new Error(
+                `${ctor.name} is managed by TestUniverse and cannot be overridden via global DevToolsContext. ` +
+                `Configure it through TestUniverse creation options instead.`);
+          }
+          super.set(ctor, instance);
+        }
+        // eslint-disable-next-line @devtools/enforce-test-universe-return-types
+        override delete<T>(ctor: Root.DevToolsContext.ConstructorT<T>): void {
+          if (universe.#producers.has(ctor)) {
+            throw new Error(
+                `${ctor.name} is managed by TestUniverse and cannot be removed via global DevToolsContext.`);
+          }
+          super.delete(ctor);
+        }
+      })();
+    }
+    return this.#globalContext;
+  }
+
   /**
    * Convenience shortcut for `createTarget({targetManager: testUniverse.targetManager})`
    */

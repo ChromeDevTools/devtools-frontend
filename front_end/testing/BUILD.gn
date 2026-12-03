@@ -23,6 +23,7 @@ ts_library("testing") {
     "ExpectStubCall.ts",
     "ExtensionHelpers.ts",
     "FileManagerHelpers.ts",
+    "GlobalUniverseHelpers.ts",
     "InsightHelpers.ts",
     "LanguagePluginHelpers.ts",
     "LocaleHelpers.ts",
@@ -172,6 +173,7 @@ ts_library("unittests") {
   sources = [
     "ConsoleHelpers.test.ts",
     "DOMHelpers.test.ts",
+    "GlobalUniverseHelpers.test.ts",
     "MockCDPConnection.test.ts",
     "MockScopeChain.test.ts",
     "MutationHelpers.test.ts",
@@ -184,8 +186,12 @@ ts_library("unittests") {
 
   ts_deps = [
     ":testing",
+    "../core/common:bundle",
+    "../core/platform:bundle",
     "../core/protocol_client:bundle",
+    "../core/sdk:bundle",
     "../generated",
+    "../ui/legacy:bundle",
     "../ui/lit:bundle",
   ]
 }

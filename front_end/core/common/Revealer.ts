@@ -82,7 +82,7 @@ let revealerRegistry: RevealerRegistry|undefined;
  * @see Revealer
  */
 export class RevealerRegistry {
-  private readonly registeredRevealers: Array<RevealerRegistration<unknown>> = [];
+  readonly #registeredRevealers: Array<RevealerRegistration<unknown>> = [];
 
   /**
    * Yields the singleton instance, creating it on-demand when necessary.
@@ -109,7 +109,7 @@ export class RevealerRegistry {
    * @param registration the description.
    */
   register(registration: RevealerRegistration<unknown>): void {
-    this.registeredRevealers.push(registration);
+    this.#registeredRevealers.push(registration);
   }
 
   /**
@@ -131,7 +131,7 @@ export class RevealerRegistry {
   }
 
   getApplicableRegisteredRevealers(revealable: unknown): Array<RevealerRegistration<unknown>> {
-    return this.registeredRevealers.filter(registration => {
+    return this.#registeredRevealers.filter(registration => {
       for (const contextType of registration.contextTypes()) {
         if (revealable instanceof contextType) {
           return true;

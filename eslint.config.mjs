@@ -1376,7 +1376,6 @@ export default defineConfig([
           // violations left, the rule reports `staleBurndownEntry` so it must
           // be removed from this list.
           burndown: [
-            'front_end/core/common/Revealer.ts',
             'front_end/core/common/Settings.ts',
             'front_end/core/platform/MapUtilities.ts',
             'front_end/core/protocol_client/InspectorBackend.ts',

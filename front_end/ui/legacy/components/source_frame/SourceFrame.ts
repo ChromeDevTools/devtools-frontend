@@ -775,7 +775,7 @@ export class SourceFrameImpl extends SourceFrameImplBase implements UI.Searchabl
       return;
     }
 
-    if (!this.loaded || !this.isShowing() || this.#updatingPrettyIndent) {
+    if (!this.loaded || this.isHidden() || this.#updatingPrettyIndent) {
       return;
     }
 

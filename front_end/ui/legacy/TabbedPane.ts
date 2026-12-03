@@ -665,7 +665,7 @@ export class TabbedPane extends TabbedPaneBase {
   }
 
   override performUpdate(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 

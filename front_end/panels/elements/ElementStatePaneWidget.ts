@@ -435,7 +435,7 @@ export class ButtonProvider implements UI.Toolbar.Provider {
     return buttonProviderInstance;
   }
   private clicked(): void {
-    ElementsPanel.instance().showToolbarPane(!this.view.isShowing() ? this.view : null, this.button);
+    ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
   }
   showPane(): void {
     ElementsPanel.instance().showToolbarPane(this.view, this.button);

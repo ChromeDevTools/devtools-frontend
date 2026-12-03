@@ -278,7 +278,7 @@ export class AdvancedApp implements UI.App.App {
     if (!window.innerWidth || !window.innerHeight) {
       return;
     }
-    if (!this.#inspectedPagePlaceholder.isShowing()) {
+    if (this.#inspectedPagePlaceholder.isHidden()) {
       return;
     }
     const bounds = event.data;

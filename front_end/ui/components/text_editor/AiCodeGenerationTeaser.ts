@@ -396,7 +396,7 @@ export class AiCodeGenerationTeaser extends UI.Widget.Widget {
   }
 
   #startLoadingAnimation(): void {
-    if (this.#displayState !== AiCodeGenerationTeaserDisplayState.LOADING || !this.isShowing()) {
+    if (this.#displayState !== AiCodeGenerationTeaserDisplayState.LOADING || this.isHidden()) {
       return;
     }
     this.#stopLoadingAnimation();

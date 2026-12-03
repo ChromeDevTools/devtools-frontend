@@ -409,7 +409,7 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
   }
 
   update(start?: Trace.Types.Timing.Milli, end?: Trace.Types.Timing.Milli): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.overviewCalculator.setDisplayWidth(this.overviewGrid.clientWidth());
@@ -686,7 +686,7 @@ export class OverviewInfo {
 
   show(anchorBox: AnchorBox|null): void {
     this.#glassPane.setContentAnchorBox(anchorBox);
-    if (!this.#glassPane.isShowing()) {
+    if (this.#glassPane.isHidden()) {
       this.#glassPane.show(window.document);
     }
   }

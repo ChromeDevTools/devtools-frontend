@@ -284,7 +284,7 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
     if (data.root) {
       this.root = data.root;
     }
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     if (!data.root) {

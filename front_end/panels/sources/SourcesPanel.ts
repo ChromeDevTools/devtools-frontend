@@ -743,7 +743,7 @@ export class SourcesPanel extends UI.Panel.Panel implements
   async showUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode,
                          location?: SourceFrame.SourceFrame.RevealPosition, omitFocus?: boolean): Promise<void> {
     if (omitFocus) {
-      if (!this.isShowing() && !UI.Context.Context.instance().flavor(QuickSourceView)) {
+      if (this.isHidden() && !UI.Context.Context.instance().flavor(QuickSourceView)) {
         return;
       }
     } else {
@@ -1593,7 +1593,7 @@ export class QuickSourceView extends UI.Widget.VBox {
   override wasShown(): void {
     UI.Context.Context.instance().setFlavor(QuickSourceView, this);
     super.wasShown();
-    if (!SourcesPanel.instance().isShowing()) {
+    if (SourcesPanel.instance().isHidden()) {
       this.showViewInWrapper();
     } else {
       UI.InspectorView.InspectorView.instance().setDrawerMinimized(true);

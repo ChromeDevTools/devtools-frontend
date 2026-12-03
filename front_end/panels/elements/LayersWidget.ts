@@ -141,7 +141,7 @@ export class LayersWidget extends UI.Widget.Widget {
   }
 
   async revealLayer(layerName: string): Promise<void> {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       ElementsPanel.instance().showToolbarPane(this, ButtonProvider.instance().item());
     }
     this.#layerToReveal = `implicit outer layer.${layerName}`;
@@ -186,7 +186,7 @@ export class ButtonProvider implements UI.Toolbar.Provider {
 
   private clicked(): void {
     const view = LayersWidget.instance();
-    ElementsPanel.instance().showToolbarPane(!view.isShowing() ? view : null, this.button);
+    ElementsPanel.instance().showToolbarPane(view.isHidden() ? view : null, this.button);
   }
 
   item(): UI.Toolbar.ToolbarToggle {

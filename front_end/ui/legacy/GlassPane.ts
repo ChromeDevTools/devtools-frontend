@@ -46,6 +46,10 @@ export class GlassPane {
     return this.#widget.isShowing();
   }
 
+  isHidden(): boolean {
+    return this.#widget.isHidden();
+  }
+
   registerRequiredCSS(...cssFiles: Array<string&{_tag: 'CSS-in-JS'}>): void {
     this.#widget.registerRequiredCSS(...cssFiles);
   }
@@ -126,7 +130,7 @@ export class GlassPane {
   }
 
   hide(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.#widget.detach(/* overrideHideOnDetach= */ true);
@@ -161,7 +165,7 @@ export class GlassPane {
   }
 
   positionContent(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 

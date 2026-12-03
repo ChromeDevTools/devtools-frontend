@@ -129,7 +129,7 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
   }
 
   scheduleUpdate(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     void RenderCoordinator.write('NetworkOverview.render', this.update.bind(this));

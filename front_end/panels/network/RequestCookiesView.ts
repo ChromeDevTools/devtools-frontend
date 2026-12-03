@@ -283,7 +283,7 @@ export class RequestCookiesView extends UI.Widget.Widget {
   }
 
   override performUpdate(): void {
-    if (!this.isShowing() || !this.#request) {
+    if (this.isHidden() || !this.#request) {
       return;
     }
     const {requestCookies, requestCookieToBlockedReasons, requestCookieToExemptionReason} = this.getRequestCookies();

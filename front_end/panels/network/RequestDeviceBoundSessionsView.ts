@@ -149,7 +149,7 @@ export class RequestDeviceBoundSessionsView extends UI.Widget.VBox {
   }
 
   override performUpdate(): void {
-    if (!this.isShowing() || !this.#request) {
+    if (this.isHidden() || !this.#request) {
       return;
     }
     this.#view({deviceBoundSessionUsages: this.#request.getDeviceBoundSessionUsages()}, undefined, this.contentElement);

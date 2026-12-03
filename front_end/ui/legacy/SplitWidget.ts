@@ -464,7 +464,7 @@ export class SplitWidget extends SplitWidgetBase {
   }
 
   #setSidebarSizeDIP(sizeDIP: number, animate: boolean, userAction?: boolean): void {
-    if (this.#showMode !== ShowMode.BOTH || !this.isShowing()) {
+    if (this.#showMode !== ShowMode.BOTH || this.isHidden()) {
       return;
     }
 

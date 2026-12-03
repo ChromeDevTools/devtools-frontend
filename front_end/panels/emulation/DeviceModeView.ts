@@ -496,7 +496,7 @@ export class DeviceModeView extends UI.Widget.VBox {
   }
 
   private updateUI(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 
@@ -728,7 +728,7 @@ export class Ruler extends RulerBase {
   };
 
   override performUpdate(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     const viewInput: RulerViewInput = {

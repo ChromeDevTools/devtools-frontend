@@ -387,7 +387,7 @@ export class NetworkLogViewColumns {
   }
 
   private syncScrollers(): void {
-    if (!this.waterfallColumn.isShowing()) {
+    if (this.waterfallColumn.isHidden()) {
       return;
     }
     this.waterfallScrollerContent.style.height =

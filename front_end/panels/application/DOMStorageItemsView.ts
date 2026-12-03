@@ -112,7 +112,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
   }
 
   private domStorageItemsCleared(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 
@@ -126,7 +126,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
 
   private domStorageItemRemoved(
       event: Common.EventTarget.EventTargetEvent<SDK.DOMStorageModel.DOMStorage.DOMStorageItemRemovedEvent>): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 
@@ -140,7 +140,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
 
   private domStorageItemAdded(
       event: Common.EventTarget.EventTargetEvent<SDK.DOMStorageModel.DOMStorage.DOMStorageItemAddedEvent>): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 
@@ -149,7 +149,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
 
   private domStorageItemUpdated(
       event: Common.EventTarget.EventTargetEvent<SDK.DOMStorageModel.DOMStorage.DOMStorageItemUpdatedEvent>): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 

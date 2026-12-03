@@ -389,7 +389,7 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
   }
 
   override performUpdate(): void {
-    if (!this.isShowing() || !this.#request) {
+    if (this.isHidden() || !this.#request) {
       return;
     }
     let chunks = this.getRequestChunks();

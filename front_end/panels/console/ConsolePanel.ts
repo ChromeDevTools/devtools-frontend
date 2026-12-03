@@ -177,7 +177,7 @@ export class WrapperView extends UI.Widget.VBox {
 
   override wasShown(): void {
     super.wasShown();
-    if (!ConsolePanel.instance().isShowing()) {
+    if (ConsolePanel.instance().isHidden()) {
       this.showViewInWrapper();
     } else {
       // Render with showConsoleView: false so the container jslog attribute is

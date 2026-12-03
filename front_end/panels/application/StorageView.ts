@@ -663,7 +663,7 @@ export class StorageView extends UI.Widget.VBox {
   }
 
   private async refreshUsageAndQuota(): Promise<void> {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     if (!this.securityOrigin || !this.target) {

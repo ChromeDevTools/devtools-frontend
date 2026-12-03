@@ -1605,4 +1605,29 @@ describeWithEnvironment('Widget', () => {
       }, /No Universe found for widget DependentWidget requesting dependencies via INJECT\./);
     });
   });
+
+  describe('isHidden', () => {
+    it('returns the opposite of isShowing across show, hide, and detach', () => {
+      const widget = new Widget();
+
+      assert.isTrue(widget.isHidden());
+      assert.isFalse(widget.isShowing());
+
+      renderElementIntoDOM(widget);
+      assert.isFalse(widget.isHidden());
+      assert.isTrue(widget.isShowing());
+
+      widget.hideWidget();
+      assert.isTrue(widget.isHidden());
+      assert.isFalse(widget.isShowing());
+
+      widget.showWidget();
+      assert.isFalse(widget.isHidden());
+      assert.isTrue(widget.isShowing());
+
+      widget.detach();
+      assert.isTrue(widget.isHidden());
+      assert.isFalse(widget.isShowing());
+    });
+  });
 });

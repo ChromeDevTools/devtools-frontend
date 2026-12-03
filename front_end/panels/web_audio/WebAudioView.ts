@@ -343,7 +343,7 @@ export class WebAudioView extends UI.Widget.VBox<ShadowRoot> implements
   }
 
   private async pollRealtimeData(): Promise<void> {
-    if (this.#suspended || !this.isShowing()) {
+    if (this.#suspended || this.isHidden()) {
       return;
     }
     if (this.selectedContextIndex < 0) {
@@ -364,7 +364,7 @@ export class WebAudioView extends UI.Widget.VBox<ShadowRoot> implements
           continue;
         }
         const realtimeData = await model.requestRealtimeData(context.contextId);
-        if (this.#suspended || !this.isShowing()) {
+        if (this.#suspended || this.isHidden()) {
           return;
         }
         if (realtimeData) {

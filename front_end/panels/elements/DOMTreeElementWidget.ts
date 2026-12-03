@@ -2672,7 +2672,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
     }
 
     const updateDecorationsUI = (): void => {
-      if (!this.isShowing()) {
+      if (this.isHidden()) {
         return;
       }
 

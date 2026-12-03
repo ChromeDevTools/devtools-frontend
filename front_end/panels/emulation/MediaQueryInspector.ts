@@ -286,14 +286,14 @@ export class MediaQueryInspector extends UI.Widget.Widget<ShadowRoot> implements
   }
 
   #scheduleMediaQueriesUpdate(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     void this.mediaThrottler.schedule(this.#refetchMediaQueries.bind(this));
   }
 
   #refetchMediaQueries(): Promise<void> {
-    if (!this.isShowing() || !this.#cssModel) {
+    if (this.isHidden() || !this.#cssModel) {
       return Promise.resolve();
     }
 
@@ -396,7 +396,7 @@ export class MediaQueryInspector extends UI.Widget.Widget<ShadowRoot> implements
   }
 
   override performUpdate(): void {
-    if (!this.isShowing() || !this.getWidthCallback || !this.setWidthCallback) {
+    if (this.isHidden() || !this.getWidthCallback || !this.setWidthCallback) {
       return;
     }
     const markers = Map.groupBy(this.#buildMediaQueryMarkers(), marker => marker.model.section());

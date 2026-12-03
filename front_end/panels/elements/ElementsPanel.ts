@@ -894,7 +894,7 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
 
     this.sidebarPaneView.tabbedPane().selectTab(tabId);
 
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       void UI.ViewManager.ViewManager.instance().showView('elements');
     }
   }

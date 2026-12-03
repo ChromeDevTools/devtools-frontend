@@ -135,7 +135,7 @@ export class ExtensionStorageItemsView extends KeyValueStorageItemsView {
   }
 
   #extensionStorageItemsCleared(): void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 

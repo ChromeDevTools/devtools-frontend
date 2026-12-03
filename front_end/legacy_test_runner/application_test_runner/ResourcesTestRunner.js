@@ -129,7 +129,7 @@ export const dumpCookieDomains = function() {
 };
 
 export const dumpCookies = function() {
-  if (!Application.ResourcesPanel.ResourcesPanel.instance().cookieView || !UI.panels.resources.cookieView.isShowing()) {
+  if (!Application.ResourcesPanel.ResourcesPanel.instance().cookieView || UI.panels.resources.cookieView.isHidden()) {
     TestRunner.addResult('No cookies visible');
     return;
   }

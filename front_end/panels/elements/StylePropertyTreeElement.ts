@@ -3450,7 +3450,7 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement impleme
   private async viewComputedValue(): Promise<void> {
     const computedStyleWidget = ElementsPanel.instance().getComputedStyleWidget();
 
-    if (!computedStyleWidget.isShowing()) {
+    if (computedStyleWidget.isHidden()) {
       await UI.ViewManager.ViewManager.instance().showView('computed');
     }
 

@@ -589,7 +589,7 @@ function aiCodeCompletionTeaserExtension(teaser: AiCodeCompletionTeaser): CodeMi
         return (event.target instanceof Node && teaser.contentElement.contains(event.target));
       },
       keydown(event: KeyboardEvent): boolean {
-        if (!UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) || !teaser.isShowing()) {
+        if (!UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) || teaser.isHidden()) {
           return false;
         }
         if (event.key === 'i') {

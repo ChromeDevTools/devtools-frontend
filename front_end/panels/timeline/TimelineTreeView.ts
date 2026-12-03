@@ -973,7 +973,7 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
    * refresh regardless.
    */
   refreshTree(forceRefresh = false): void {
-    if (!this.isShowing() && !forceRefresh) {
+    if (this.isHidden() && !forceRefresh) {
       // This function can be called in different views (Bottom-Up and
       // Call Tree) by the same single event whenever the group-by
       // dropdown changes value. Thus, we bail out whenever the view is

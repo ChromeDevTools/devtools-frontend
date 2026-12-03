@@ -339,7 +339,7 @@ export class DialogWidget extends DialogWidgetBase {
     if (this.open) {
       // eslint-disable-next-line @devtools/no-lit-render-outside-of-view
       render(this.#content ?? nothing, this.#dialog.contentElement);
-      if (!this.#dialog.isShowing()) {
+      if (this.#dialog.isHidden()) {
         this.#dialog.show(this.contentElement.ownerDocument, this.#dialogStack);
         this.#dialog.contentElement.focus();
       } else {

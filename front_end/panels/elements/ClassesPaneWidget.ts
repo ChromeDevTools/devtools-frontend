@@ -333,7 +333,7 @@ export class ButtonProvider implements UI.Toolbar.Provider {
   }
 
   private clicked(): void {
-    ElementsPanel.instance().showToolbarPane(!this.view.isShowing() ? this.view : null, this.button);
+    ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
   }
 
   item(): UI.Toolbar.ToolbarToggle {

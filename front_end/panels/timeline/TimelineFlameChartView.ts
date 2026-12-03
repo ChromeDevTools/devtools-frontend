@@ -171,7 +171,7 @@ export const DEFAULT_VIEW: View = (input, output, target): void => {
                   ${Directives.ref(el => {
                     const split = networkSplit;
                     output.setNetworkSidebarSize = split && el instanceof HTMLElement ? size => {
-                      if (!split.isShowing() || !split.sidebarIsShowing()) {
+                      if (split.isHidden() || !split.sidebarIsShowing()) {
                         return false;
                       }
                       split.setSidebarSize(size + el.clientHeight);
@@ -2023,7 +2023,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
   }
 
   resizeToPreferredHeights(): void {
-    if (!this.isShowing() || this.#networkDataProvider.isEmpty()) {
+    if (this.isHidden() || this.#networkDataProvider.isEmpty()) {
       this.#needsResizeToPreferredHeights = !this.#networkDataProvider.isEmpty();
       return;
     }

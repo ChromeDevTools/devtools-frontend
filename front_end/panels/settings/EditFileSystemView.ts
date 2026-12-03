@@ -197,7 +197,7 @@ export class EditFileSystemView extends UI.Widget.VBox {
   }
 
   #onCancel(): void {
-    if (!this.isShowing() || this.#editingIndex === null) {
+    if (this.isHidden() || this.#editingIndex === null) {
       return;
     }
     this.#editingIndex = null;
@@ -205,7 +205,7 @@ export class EditFileSystemView extends UI.Widget.VBox {
   }
 
   #onCommit(index: number, rawValue: string): void {
-    if (!this.isShowing() || this.#editingIndex === null) {
+    if (this.isHidden() || this.#editingIndex === null) {
       return;
     }
     const isNew = index === this.#excludedFolders.length;

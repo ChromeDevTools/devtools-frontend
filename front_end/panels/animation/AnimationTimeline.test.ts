@@ -792,7 +792,7 @@ describeWithEnvironment('AnimationTimeline', () => {
       view.detach();
       view = Animation.AnimationTimeline.AnimationTimeline.instance({forceNew: true});
       sinon.stub(UI.ViewManager.ViewManager.instance(), 'moveView').callsFake(() => {
-        if (!view.isShowing()) {
+        if (view.isHidden()) {
           view.markAsRoot();
           renderElementIntoDOM(view);
         }

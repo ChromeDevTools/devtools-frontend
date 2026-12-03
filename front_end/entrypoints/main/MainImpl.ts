@@ -629,7 +629,7 @@ export class MainImpl {
   async #lateInitialization(): Promise<void> {
     MainImpl.time('Main._lateInitialization');
     const extensionServer = PanelCommon.ExtensionServer.ExtensionServer.instance();
-    if (!extensionServer.framesWidget().isShowing()) {
+    if (extensionServer.framesWidget().isHidden()) {
       extensionServer.framesWidget().markAsRoot();
       extensionServer.framesWidget().show(document.body);
     }

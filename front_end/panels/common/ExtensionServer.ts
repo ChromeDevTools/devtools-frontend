@@ -1769,7 +1769,7 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper<EventTyp
   }
 
   addExtensionFrame(extensionInfo: Host.InspectorFrontendHostAPI.ExtensionDescriptor): void {
-    if (!this.#framesWidget.isShowing()) {
+    if (this.#framesWidget.isHidden()) {
       this.#framesWidget.markAsRoot();
       this.#framesWidget.show(document.body);  // Only for main window.
     }

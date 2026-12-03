@@ -184,7 +184,7 @@ export class FontView extends UI.View.SimpleView {
     width: number,
     height: number,
   }): string {
-    if (!this.#previewVisible || !this.isShowing()) {
+    if (!this.#previewVisible || this.isHidden()) {
       return '';
     }
 

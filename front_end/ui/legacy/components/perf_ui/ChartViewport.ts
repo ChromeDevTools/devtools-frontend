@@ -790,7 +790,7 @@ export class ChartViewport extends UI.Widget.VBox {
 
     const win = this.element.window();
     const animationStep = (rafClockMs: DOMHighResTimeStamp): void => {
-      if (this.#animState !== state || !this.isShowing()) {
+      if (this.#animState !== state || this.isHidden()) {
         this.#animState = null;
         return;
       }

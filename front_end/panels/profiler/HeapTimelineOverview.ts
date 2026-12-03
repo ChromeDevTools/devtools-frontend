@@ -334,7 +334,7 @@ export class HeapTimelineOverview extends HeapTimelineOverviewBase {
 
   update(): void {
     this.updateTimerId = null;
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.updateBoundaries();

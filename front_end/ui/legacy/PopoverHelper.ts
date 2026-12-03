@@ -126,7 +126,7 @@ export class PopoverHelper {
   }
 
   private popoverMouseOut(popover: GlassPane, event: MouseEvent): void {
-    if (!popover.isShowing()) {
+    if (popover.isHidden()) {
       return;
     }
     const node = (event.relatedTarget as Node | null);

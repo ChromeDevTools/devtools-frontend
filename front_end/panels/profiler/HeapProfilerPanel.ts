@@ -34,7 +34,7 @@ export class HeapProfilerPanel extends ProfilesPanel implements UI.ContextMenu.P
 
   appendApplicableItems(_event: Event, contextMenu: UI.ContextMenu.ContextMenu, object: SDK.RemoteObject.RemoteObject):
       void {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
 

@@ -7,14 +7,14 @@ import type * as SDK from '../core/sdk/sdk.js';
 import type * as IssuesManager from '../models/issues_manager/issues_manager.js';
 
 export class MockIssuesModel extends Common.ObjectWrapper.ObjectWrapper<SDK.IssuesModel.EventTypes> {
-  private mockIssues: Iterable<IssuesManager.Issue.Issue>;
+  #mockIssues: Iterable<IssuesManager.Issue.Issue>;
 
   constructor(issues: Iterable<IssuesManager.Issue.Issue>) {
     super();
-    this.mockIssues = issues;
+    this.#mockIssues = issues;
   }
   issues(): Iterable<IssuesManager.Issue.Issue> {
-    return this.mockIssues;
+    return this.#mockIssues;
   }
   target() {
     return {id: () => 'fake-id'};

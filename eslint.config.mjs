@@ -1561,7 +1561,6 @@ export default defineConfig([
             'front_end/panels/timeline/TracingLayerTree.ts',
             'front_end/panels/web_audio/WebAudioModel.ts',
             'front_end/panels/web_audio/WebAudioView.ts',
-            'front_end/testing/MockIssuesModel.ts',
             'front_end/testing/MockNetworkLog.ts',
             'front_end/testing/StubIssue.ts',
             'front_end/ui/legacy/ActionRegistration.ts',

@@ -8,7 +8,7 @@ import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -112,6 +112,60 @@ describeWithEnvironment('HeapSnapshotView', () => {
     await view.updateComplete;
     assert.isFalse(statsElement.hasAttribute('hidden'));
     assert.isTrue(splitElement.hasAttribute('hidden'));
+    view.detach();
+    view.dispose();
+  });
+
+  it('detaches constructorsWidget in Statistics and resolves changePerspectiveAndWait to Summary', async () => {
+    const profileType = new HeapSnapshotProfileType();
+    const profile = new HeapProfileHeader(null, profileType, 'Snap');
+    const snapshot = sinon.createStubInstance(HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy);
+    snapshot.aggregatesWithFilter.resolves({});
+    snapshot.getNativeContextSizes.resolves({nativeContexts: [], sharedSize: 0, noAttributionSize: 0});
+    snapshot.getStatistics.resolves({
+      total: 100,
+      v8heap: {total: 100, code: 20, jsArrays: 20, strings: 20, system: 40},
+      native: {total: 0, typedArrays: 0},
+    });
+    profile.fulfillLoad(snapshot);
+
+    const view = createView(profile);
+    renderElementIntoDOM(view);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+
+    const constructorsWidgetElement =
+        view.contentElement.querySelector('[slot="main"] .data-grid')?.parentElement ?? null;
+    assert.isNotNull(constructorsWidgetElement);
+    const constructorsWidget = UI.Widget.Widget.get(constructorsWidgetElement);
+    assert.exists(constructorsWidget);
+    assert.isTrue(constructorsWidget.isShowing());
+
+    const containmentIdx = view.perspectives.findIndex(p => p.type === PerspectiveType.CONTAINMENT);
+    view.changePerspective(containmentIdx);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    assert.isFalse(constructorsWidget.isShowing());
+
+    await view.changePerspectiveAndWait('Summary');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isTrue(constructorsWidget.isShowing());
+
+    const statsIdx = view.perspectives.findIndex(p => p.type === PerspectiveType.STATISTICS);
+    view.changePerspective(statsIdx);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    const showingDuringStatistics = constructorsWidget.isShowing();
+
+    let resolved = false;
+    void view.changePerspectiveAndWait('Summary').then(() => {
+      resolved = true;
+    });
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+
+    assert.isTrue(resolved, 'expected changePerspectiveAndWait("Summary") to resolve after leaving Statistics');
+    assert.isFalse(showingDuringStatistics, 'expected constructorsWidget to be detached during Statistics perspective');
     view.detach();
     view.dispose();
   });

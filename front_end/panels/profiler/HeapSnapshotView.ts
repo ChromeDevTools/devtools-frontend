@@ -568,10 +568,12 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
     currentState.allocationDataGrid?.dispose();
   };
 
-  const mainWidget = input.perspectiveType === PerspectiveType.COMPARISON ?
-      currentState.diffWidget :
-      (input.perspectiveType === PerspectiveType.CONTAINMENT ? currentState.containmentWidget :
-                                                               currentState.constructorsWidget);
+  const mainWidget = input.perspectiveType === PerspectiveType.STATISTICS ?
+      null :
+      (input.perspectiveType === PerspectiveType.COMPARISON ?
+           currentState.diffWidget :
+           (input.perspectiveType === PerspectiveType.CONTAINMENT ? currentState.containmentWidget :
+                                                                    currentState.constructorsWidget));
 
   // clang-format off
   const constructorsLog = mainWidget === currentState.constructorsWidget ?

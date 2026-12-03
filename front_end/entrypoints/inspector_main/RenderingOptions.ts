@@ -280,37 +280,36 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
         <div class="panel-section-separator"></div>
         ${renderControlForSetting(
             input.prefersColorSchemeSetting,
-            i18nString(UIStrings.forcesCssPreferscolorschemeMedia),
-            input.prefersColorSchemeDisabled)}
+            {subtitle: i18nString(UIStrings.forcesCssPreferscolorschemeMedia), disabled: input.prefersColorSchemeDisabled})}
         ${renderControlForSetting(
             input.emulatedCSSMediaSetting,
-            i18nString(UIStrings.forcesMediaTypeForTestingPrint))}
+            {subtitle: i18nString(UIStrings.forcesMediaTypeForTestingPrint)})}
         ${renderControlForSetting(
             input.forcedColorsSetting,
-            i18nString(UIStrings.forcesCssForcedColors))}
+            {subtitle: i18nString(UIStrings.forcesCssForcedColors)})}
         ${input.prefersContrastSetting ? renderControlForSetting(
             input.prefersContrastSetting,
-            i18nString(UIStrings.forcesCssPreferscontrastMedia)) : nothing}
+            {subtitle: i18nString(UIStrings.forcesCssPreferscontrastMedia)}) : nothing}
         ${renderControlForSetting(
             input.prefersReducedMotionSetting,
-            i18nString(UIStrings.forcesCssPrefersreducedmotion))}
+            {subtitle: i18nString(UIStrings.forcesCssPrefersreducedmotion)})}
         ${input.prefersReducedDataSetting ? renderControlForSetting(
             input.prefersReducedDataSetting,
-            i18nString(UIStrings.forcesCssPrefersreduceddataMedia)) : nothing}
+            {subtitle: i18nString(UIStrings.forcesCssPrefersreduceddataMedia)}) : nothing}
         ${renderControlForSetting(
             input.prefersReducedTransparencySetting,
-            i18nString(UIStrings.forcesCssPrefersreducedtransparencyMedia))}
+            {subtitle: i18nString(UIStrings.forcesCssPrefersreducedtransparencyMedia)})}
         ${renderControlForSetting(
             input.colorGamutSetting,
-            i18nString(UIStrings.forcesCssColorgamutMediaFeature))}
+            {subtitle: i18nString(UIStrings.forcesCssColorgamutMediaFeature)})}
         <div class="panel-section-separator"></div>
         ${renderControlForSetting(
             input.visionDeficiencySetting,
-            i18nString(UIStrings.forcesVisionDeficiencyEmulation))}
+            {subtitle: i18nString(UIStrings.forcesVisionDeficiencyEmulation)})}
         <div class="panel-section-separator"></div>
         ${renderControlForSetting(
             input.osTextScaleSetting,
-            i18nString(UIStrings.forcesOsTextScaleEmulation))}
+            {subtitle: i18nString(UIStrings.forcesOsTextScaleEmulation)})}
         <div class="panel-section-separator"></div>
         ${renderCheckbox(
             i18nString(UIStrings.disableAvifImageFormat),

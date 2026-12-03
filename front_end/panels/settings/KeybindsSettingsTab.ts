@@ -307,7 +307,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
             <devtools-card heading=${i18nString(UIStrings.shortcuts)}>
               <div class="keybinds-set-select">
                 ${SettingsUI.SettingsUI.renderControlForSetting(
-                    input.keybindsSetSetting, i18nString(UIStrings.matchShortcutsFromPreset))}
+                    input.keybindsSetSetting, {subtitle: i18nString(UIStrings.matchShortcutsFromPreset)})}
               </div>
               <div
                 class="shortcut-list"

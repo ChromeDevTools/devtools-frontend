@@ -42,21 +42,30 @@ export function createSettingCheckbox(
   return label;
 }
 
-/**
- * @param optionTextOverrides maps option values to the text that is shown instead of the registered option text.
- */
-export function renderSettingSelect(setting: Common.Settings.Setting<unknown>, subtitle?: string, disabled?: boolean,
-                                    optionTextOverrides?: ReadonlyMap<string, string>): TemplateResult {
+export interface SettingControlOptions {
+  /** Applies only to enum settings. */
+  subtitle?: string;
+  disabled?: boolean;
+  /**
+   * Maps option values to the text shown instead of the registered option text.
+   * Applies only to enum settings.
+   */
+  optionTextOverrides?: ReadonlyMap<string, string>;
+}
+
+export function renderSettingSelect(setting: Common.Settings.Setting<unknown>,
+                                    options: SettingControlOptions = {}): TemplateResult {
+  const {subtitle, disabled, optionTextOverrides} = options;
   const uiDescriptor = SettingUIRegistration.SettingUIRegistration.resolve(setting.descriptor());
   const name = uiDescriptor.title;
-  const options = uiDescriptor.options;
+  const descriptorOptions = uiDescriptor.options;
   const requiresReload = uiDescriptor.reloadRequired;
   const controlId = UI.ARIAUtils.nextId('labelledControl');
   const reloadWarningRef = createRef<HTMLParagraphElement>();
 
   const onSelectChange = (e: Event): void => {
     const select = e.target as HTMLSelectElement;
-    setting.set(options[select.selectedIndex].value);
+    setting.set(descriptorOptions[select.selectedIndex].value);
     if (requiresReload) {
       UI.InspectorView.InspectorView.instance().displayReloadRequiredWarning(
           i18nString(UIStrings.settingsChangedReloadDevTools));
@@ -81,7 +90,7 @@ export function renderSettingSelect(setting: Common.Settings.Setting<unknown>, s
           @change=${onSelectChange}
           jslog=${VisualLogging.dropDown().track({change: true}).context(setting.name)}
         >
-          ${options.map(option => {
+          ${descriptorOptions.map(option => {
             if (option.text && typeof option.value === 'string') {
               return html`
                 <option
@@ -106,8 +115,8 @@ export function renderSettingSelect(setting: Common.Settings.Setting<unknown>, s
   // clang-format on
 }
 
-export const renderControlForSetting = function(setting: Common.Settings.Setting<unknown>, subtitle?: string,
-                                                disabled?: boolean): TemplateResult|typeof nothing {
+export const renderControlForSetting = function(setting: Common.Settings.Setting<unknown>,
+                                                options: SettingControlOptions = {}): TemplateResult|typeof nothing {
   switch (setting.type()) {
     case Common.Settings.SettingType.BOOLEAN: {
       const onchange = (): void => {
@@ -119,11 +128,11 @@ export const renderControlForSetting = function(setting: Common.Settings.Setting
       };
       return html`<setting-checkbox .data=${{
         setting: setting as Common.Settings.Setting<boolean>,
-        disabled,
+        disabled: options.disabled,
       } as Settings.SettingCheckbox.SettingCheckboxData} @change=${onchange}></setting-checkbox>`;
     }
     case Common.Settings.SettingType.ENUM: {
-      return renderSettingSelect(setting, subtitle, disabled);
+      return renderSettingSelect(setting, options);
     }
     default:
       console.error('Invalid setting type: ' + setting.type());

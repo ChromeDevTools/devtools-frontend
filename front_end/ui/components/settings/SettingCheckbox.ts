@@ -130,6 +130,10 @@ export class SettingCheckbox extends HTMLElement {
     return this.#setting.get();
   }
 
+  get disabled(): boolean {
+    return Boolean(this.#disabled);
+  }
+
   #render(): void {
     if (!this.#setting) {
       throw new Error('No "Setting" object provided for rendering');

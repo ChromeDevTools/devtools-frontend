@@ -11,19 +11,19 @@ interface MockNetworkRequest {
 }
 
 export class MockNetworkLog extends Common.ObjectWrapper.ObjectWrapper<Logs.NetworkLog.EventTypes> {
-  private mockRequests: MockNetworkRequest[];
+  #mockRequests: MockNetworkRequest[];
 
   constructor(mockRequests: MockNetworkRequest[]) {
     super();
-    this.mockRequests = mockRequests;
+    this.#mockRequests = mockRequests;
   }
 
   requestsForId(requestId: string): MockNetworkRequest[] {
-    return this.mockRequests.filter(x => x.requestId() === requestId);
+    return this.#mockRequests.filter(x => x.requestId() === requestId);
   }
 
   addRequest(mockRequest: MockNetworkRequest): void {
-    this.mockRequests.push(mockRequest);
+    this.#mockRequests.push(mockRequest);
     this.dispatchEventToListeners(
         Logs.NetworkLog.Events.RequestAdded, {request: mockRequest as SDK.NetworkRequest.NetworkRequest});
   }

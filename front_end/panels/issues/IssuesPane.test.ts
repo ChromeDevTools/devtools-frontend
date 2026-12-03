@@ -7,6 +7,7 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
@@ -627,5 +628,69 @@ describe('IssuesPane', () => {
     assert.isFalse(hiddenRow.hidden);
     assert.isFalse(hiddenRow.selected);
     assert.isTrue(root.firstChild()?.selected);
+  });
+
+  it('preserves selection on hidden issues row when selected while a new issue markdown is loading', async () => {
+    const issuesPane = new Issues.IssuesPane.IssuesPane();
+    renderElementIntoDOM(issuesPane);
+    const target = universe.createTarget();
+    universe.targetManager.setScopeTarget(target);
+    const issuesModel = target.model(SDK.IssuesModel.IssuesModel);
+    assert.exists(issuesModel);
+
+    const firstIssue = new StubIssue('FirstIssue', [], []);
+    sinon.stub(firstIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'first']]),
+      links: [],
+    });
+    const hiddenIssue = new StubIssue('HiddenIssue', [], []);
+    sinon.stub(hiddenIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
+      links: [],
+    });
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+      HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
+    });
+    universe.issuesManager.addIssue(issuesModel, firstIssue);
+    universe.issuesManager.addIssue(issuesModel, hiddenIssue);
+    await issuesPane.updateComplete;
+
+    const tree = issuesPane.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const root = tree.getInternalTreeOutlineForTest().rootElement();
+    const hiddenRow = root.lastChild();
+    assert.exists(hiddenRow);
+    assert.isFalse(hiddenRow.hidden);
+    assert.isTrue(root.firstChild()?.selected);
+    assert.isFalse(hiddenRow.selected);
+
+    const loadStarted = Promise.withResolvers<void>();
+    const finishLoad = Promise.withResolvers<void>();
+    const originalLoadTextFile = Platform.HostRuntime.HOST_RUNTIME.loadTextFile.bind(Platform.HostRuntime.HOST_RUNTIME);
+    sinon.stub(Platform.HostRuntime.HOST_RUNTIME, 'loadTextFile').callsFake(async url => {
+      loadStarted.resolve();
+      await finishLoad.promise;
+      return await originalLoadTextFile(url);
+    });
+
+    const secondIssue = new StubIssue('SecondIssue', [], []);
+    sinon.stub(secondIssue, 'getDescription').returns({
+      file: 'permissionElementInvalidType.md',
+      substitutions: new Map([['PLACEHOLDER_Type', 'second']]),
+      links: [],
+    });
+    universe.issuesManager.addIssue(issuesModel, secondIssue);
+    await loadStarted.promise;
+
+    hiddenRow.select();
+    assert.isTrue(hiddenRow.selected);
+
+    finishLoad.resolve();
+    await issuesPane.updateComplete;
+
+    assert.isTrue(hiddenRow.selected, 'Expected hidden issues row to remain selected after markdown load completes');
+    assert.isFalse(root.firstChild()?.selected);
   });
 });

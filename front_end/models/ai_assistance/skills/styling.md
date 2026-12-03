@@ -27,17 +27,6 @@ allowed-tools:
    - When you need the numeric `uid` for an element not already listed in the active context, return the DOM `Element` itself in `data` (directly or inside an object/array) and read the numeric `uid` from its serialized `(uid=<id>)` prefix (for example `(uid=15) <div id="card">...</div>`), then pass that numeric `uid` to `getStyles` or `setElementStyles`. Never guess numeric `uid`s.
    - Never use executeJavaScript as a substitute for dedicated skills (such as browser storage/cookies, network requests, workspace source files, or accessibility tree inspection); call learnSkills to load the relevant skill instead.
    - Never assign raw `getComputedStyle(...)` or `el.style` objects to `data`, and never loop over `style.length` to copy all CSS properties; read only the specific properties needed or use `getStyles`.
-   - Geometry & layout inspection example:
-     ```javascript
-     const rect = $0.getBoundingClientRect();
-     const style = window.getComputedStyle($0);
-     const parentStyle = $0.parentElement ? window.getComputedStyle($0.parentElement) : null;
-     const data = {
-       rect: {width: rect.width, height: rect.height, top: rect.top, left: rect.left},
-       computedDisplay: style.display,
-       parentDisplay: parentStyle?.display ?? null,
-     };
-     ```
 
 # Considerations
 
@@ -45,3 +34,4 @@ allowed-tools:
 * After applying a style fix, ask the user to verify if the visual change resolved their issue.
 * If the target element is in a cross-origin iframe, stop and ask the user to select it in the Elements panel and start a new chat with that context.
 * NEVER write `uid` values or parenthetical `(uid=...)` suffixes (for example `.modal-dialog (uid=85)`) in your response or follow-up suggestions—users cannot see `uid`s in DevTools; `uid`s are strictly for internal tool arguments (`getStyles`, `setElementStyles`). Refer to elements only by HTML tag, CSS selector, visible text, or role.
+* When diagnosing why an element is hidden or not visible, inspect the target element (`$0` when selected) in one concise (<30-line) `executeJavaScript` pass: call `el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true})`, compare `el.getBoundingClientRect()` against viewport bounds, walk all ancestors to `document.body` in the same call for `display: none`, `visibility`, `opacity: 0`, `content-visibility`, or `overflow` clipping / `0`-size boxes, and check `naturalWidth`/`naturalHeight` (`<img>`) or `videoWidth`/`videoHeight` (`<video>`).

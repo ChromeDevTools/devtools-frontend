@@ -3,7 +3,7 @@ Short Name: i18n
 URL: https://github.com/GoogleChrome/lighthouse
 Revision: f3d0e3459d8fd15b055148dec0ae4e430df6495b
 Version: N/A
-Update Mechanism: Manual
+Update Mechanism: Static.HardFork (https://crbug.com/590341431)
 License: Apache-2.0
 License File: LICENSE
 Security Critical: no

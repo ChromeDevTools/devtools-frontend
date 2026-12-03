@@ -24,6 +24,7 @@ import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createStubbedDomNodeWithModels, getMatchedStyles, ruleMatch} from '../../testing/StyleHelpers.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
 import type {Icon} from '../../ui/kit/kit.js';
@@ -330,6 +331,315 @@ describe('StylesSidebarPane', () => {
         target.querySelector<HTMLElement>('[role="list"]')
             ?.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}));
         sinon.assert.calledOnceWithExactly(onNavigateSection, 'ArrowDown');
+      });
+
+      it('toggles expandable section block on separator keydown', () => {
+        const target = host.contentElement;
+        const mainKey = {};
+        const pseudoKey = {};
+        const atRuleKey = {};
+        const onToggleSectionBlock = sinon.spy();
+        Elements.StylesSidebarPane.DEFAULT_VIEW(
+            createViewInput({
+              sectionBlocks: [
+                {key: mainKey, title: null, expandable: false, expanded: false, hidden: false, sections: []},
+                {
+                  key: pseudoKey,
+                  title: {text: 'Pseudo ::before element', jslogContext: 'pseudotype'},
+                  expandable: false,
+                  expanded: false,
+                  hidden: false,
+                  sections: [],
+                },
+                {
+                  key: atRuleKey,
+                  title: {text: 'At-rules'},
+                  expandable: true,
+                  expanded: false,
+                  hidden: false,
+                  sections: [],
+                },
+              ],
+              onToggleSectionBlock,
+            }),
+            {},
+            target,
+        );
+        const separators = target.querySelectorAll<HTMLElement>('.sidebar-separator');
+        assert.lengthOf(separators, 2);
+        assert.strictEqual(separators[0].textContent, 'Pseudo ::before element');
+        separators[1].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+        sinon.assert.calledOnceWithExactly(onToggleSectionBlock, atRuleKey);
+      });
+
+      it('triggers layer reveal when clicking layer separator link', () => {
+        const target = host.contentElement;
+        const onRevealLayer = sinon.spy();
+        Elements.StylesSidebarPane.DEFAULT_VIEW(
+            createViewInput({
+              sectionBlocks: [
+                {
+                  key: {},
+                  title: {text: 'Layer', jslogContext: 'layer', layerName: 'base', canRevealLayer: true},
+                  expandable: false,
+                  expanded: false,
+                  hidden: true,
+                  sections: [],
+                },
+              ],
+              onRevealLayer,
+            }),
+            {},
+            target,
+        );
+        const separator = target.querySelector<HTMLElement>('.sidebar-separator');
+        assert.exists(separator);
+        assert.isTrue(separator.hidden);
+        separator.querySelector<HTMLElement>('button.link')?.click();
+        sinon.assert.calledOnceWithExactly(onRevealLayer, 'base');
+      });
+    });
+
+    describe('presenter', () => {
+      let mountedPane: Elements.StylesSidebarPane.StylesSidebarPane|null = null;
+
+      afterEach(() => {
+        mountedPane?.detach();
+        mountedPane = null;
+      });
+
+      async function createPaneWithViewStub() {
+        const sectionsHaveFocus = sinon.stub<[], boolean>().returns(false);
+        const highlightSectionBlock = sinon.stub<[object], void>();
+        const view = createViewFunctionStub(Elements.StylesSidebarPane.StylesSidebarPane, {
+          sectionsHaveFocus,
+          highlightSectionBlock,
+        });
+        const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(
+            new ComputedStyle.ComputedStyleModel.ComputedStyleModel(), undefined, view);
+        mountedPane = stylesSidebarPane;
+        renderElementIntoDOM(stylesSidebarPane);
+        await view.nextInput;
+        return {stylesSidebarPane, view};
+      }
+
+      function createSection(): sinon.SinonStubbedInstance<Elements.StylePropertiesSection.StylePropertiesSection> {
+        const section = sinon.createStubInstance(Elements.StylePropertiesSection.StylePropertiesSection);
+        section.element = document.createElement('div');
+        section.propertiesTreeOutline = new UI.TreeOutline.TreeOutlineInShadow();
+        section.updateFilter.returns(true);
+        return section;
+      }
+
+      it('renders initial state and populates toolbar location', async () => {
+        const {view} = await createPaneWithViewStub();
+        assert.isFalse(view.input.isEditingStyle);
+        assert.isFalse(view.input.showNoMatches);
+        assert.isFalse(view.input.showSpinner);
+        assert.isEmpty(view.input.sectionBlocks);
+        assert.isEmpty(view.input.toolbarItems);
+        assert.strictEqual(view.input.toolbarItemsLocation, 'styles-sidebarpane-toolbar');
+        assert.isNull(view.input.toolbarPane);
+        assert.isNull(view.input.toolbarPaneAnimation);
+      });
+
+      it('forwards appended toolbar items to view input', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        const item = new UI.Toolbar.ToolbarItem(document.createElement('div'));
+        const nextInput = view.nextInput;
+        stylesSidebarPane.appendToolbarItem(item);
+        const updated = await nextInput;
+        assert.deepEqual(updated.toolbarItems, [item]);
+      });
+
+      it('reflects editing state without re-entering view during render', async () => {
+        let depth = 0;
+        let maxDepth = 0;
+        const renderedEditingStates: boolean[] = [];
+        let stylesSidebarPane: Elements.StylesSidebarPane.StylesSidebarPane|null = null;
+        const view = (input: Elements.StylesSidebarPane.ViewInput): void => {
+          depth++;
+          maxDepth = Math.max(maxDepth, depth);
+          renderedEditingStates.push(input.isEditingStyle);
+          if (input.isEditingStyle) {
+            stylesSidebarPane?.setEditingStyle(false);
+          }
+          depth--;
+        };
+        stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(
+            new ComputedStyle.ComputedStyleModel.ComputedStyleModel(), undefined, view);
+        mountedPane = stylesSidebarPane;
+        renderElementIntoDOM(stylesSidebarPane);
+        await stylesSidebarPane.updateComplete;
+
+        stylesSidebarPane.setEditingStyle(true);
+        await stylesSidebarPane.updateComplete;
+        await stylesSidebarPane.updateComplete;
+
+        assert.strictEqual(maxDepth, 1);
+        assert.deepEqual(renderedEditingStates, [false, true, false]);
+        assert.isFalse(stylesSidebarPane.isEditingStyle);
+      });
+
+      it('filters sections by plain text', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        const block = new Elements.StylesSidebarPane.SectionBlock(null);
+        const section = createSection();
+        block.sections = [section];
+        stylesSidebarPane.sectionBlocks = [block];
+
+        let nextInput = view.nextInput;
+        view.input.onFilterChanged('color');
+        await nextInput;
+        assert.strictEqual(stylesSidebarPane.filterRegex()?.source, 'color');
+        assert.isFalse(view.input.showNoMatches);
+
+        section.updateFilter.returns(false);
+        nextInput = view.nextInput;
+        view.input.onFilterChanged('a.b');
+        await nextInput;
+        assert.strictEqual(stylesSidebarPane.filterRegex()?.source, 'a\\.b');
+        assert.isTrue(view.input.showNoMatches);
+      });
+
+      it('compiles filter as regular expression when regex mode is toggled', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        let nextInput = view.nextInput;
+        view.input.onFilterChanged('a.b');
+        await nextInput;
+        assert.strictEqual(stylesSidebarPane.filterRegex()?.source, 'a\\.b');
+
+        nextInput = view.nextInput;
+        view.input.onRegexToggled(true);
+        await nextInput;
+        assert.strictEqual(stylesSidebarPane.filterRegex()?.source, 'a.b');
+      });
+
+      it('shows no-matches state when selected node has no matched styles', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        stylesSidebarPane.sectionBlocks = [new Elements.StylesSidebarPane.SectionBlock(null)];
+
+        await stylesSidebarPane.performUpdate();
+
+        assert.isTrue(view.input.showNoMatches);
+        assert.isFalse(view.input.showSpinner);
+        assert.isEmpty(view.input.sectionBlocks);
+        assert.lengthOf(view.input.toolbarItems, 1);
+      });
+
+      it('removes sections from section blocks and updates view input', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        const block = Elements.StylesSidebarPane.SectionBlock.createAtRuleBlock(false);
+        const [first, second] = [createSection(), createSection()];
+        block.sections = [first, second];
+        stylesSidebarPane.sectionBlocks = [block];
+
+        const nextInput = view.nextInput;
+        stylesSidebarPane.removeSection(first);
+        const updated = await nextInput;
+
+        assert.deepEqual(updated.sectionBlocks[0].sections.map(s => s.key), [second]);
+      });
+
+      it('expands section block and triggers re-render on toggle', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        const block = Elements.StylesSidebarPane.SectionBlock.createAtRuleBlock(false);
+        stylesSidebarPane.sectionBlocks = [block];
+
+        const countBeforeToggle = view.callCount;
+        const nextInput = view.nextInput;
+        view.input.onToggleSectionBlock(block);
+        const updated = await nextInput;
+
+        assert.isTrue(block.expanded);
+        assert.isTrue(updated.sectionBlocks[0].expanded);
+        sinon.assert.callCount(view, countBeforeToggle + 1);
+      });
+
+      it('slides toolbar pane in and out on animation completion', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        const pane = new UI.Widget.Widget();
+        const focusSpy = sinon.spy(pane, 'focus');
+        const toggle = new UI.Toolbar.ToolbarToggle('Toggle');
+
+        stylesSidebarPane.showToolbarPane(pane, toggle);
+        await stylesSidebarPane.updateComplete;
+        assert.strictEqual(view.input.toolbarPane, pane);
+        assert.strictEqual(view.input.toolbarPaneAnimation, 'styles-element-state-pane-slidein');
+
+        view.input.onToolbarPaneAnimationEnd('other');
+        await stylesSidebarPane.updateComplete;
+        assert.strictEqual(view.input.toolbarPaneAnimation, 'styles-element-state-pane-slidein');
+
+        view.input.onToolbarPaneAnimationEnd('styles-element-state-pane-slidein');
+        await stylesSidebarPane.updateComplete;
+        assert.strictEqual(view.input.toolbarPane, pane);
+        assert.isNull(view.input.toolbarPaneAnimation);
+        sinon.assert.calledOnce(focusSpy);
+
+        stylesSidebarPane.showToolbarPane(null, null);
+        await stylesSidebarPane.updateComplete;
+        assert.strictEqual(view.input.toolbarPane, pane);
+        assert.strictEqual(view.input.toolbarPaneAnimation, 'styles-element-state-pane-slideout');
+
+        view.input.onToolbarPaneAnimationEnd('styles-element-state-pane-slideout');
+        await stylesSidebarPane.updateComplete;
+        assert.isNull(view.input.toolbarPane);
+      });
+
+      it('switches between open toolbar panes without animation', async () => {
+        const {stylesSidebarPane, view} = await createPaneWithViewStub();
+        const firstPane = new UI.Widget.Widget();
+        const secondPane = new UI.Widget.Widget();
+        const focusSpy = sinon.spy(secondPane, 'focus');
+        const firstToggle = new UI.Toolbar.ToolbarToggle('First');
+        const secondToggle = new UI.Toolbar.ToolbarToggle('Second');
+
+        stylesSidebarPane.showToolbarPane(firstPane, firstToggle);
+        await stylesSidebarPane.updateComplete;
+        view.input.onToolbarPaneAnimationEnd('styles-element-state-pane-slidein');
+        await stylesSidebarPane.updateComplete;
+
+        stylesSidebarPane.showToolbarPane(secondPane, secondToggle);
+        await stylesSidebarPane.updateComplete;
+
+        assert.strictEqual(view.input.toolbarPane, secondPane);
+        assert.isNull(view.input.toolbarPaneAnimation);
+        assert.isFalse(firstToggle.isToggled());
+        assert.isTrue(secondToggle.isToggled());
+        sinon.assert.calledOnce(focusSpy);
+      });
+
+      it('preserves pending cascade rebuild when a view-only update interrupts an in-flight update', async () => {
+        const computedStyleModel = new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
+        computedStyleModel.node = node;
+        const firstCascadeEntered = Promise.withResolvers<void>();
+        const firstCascade = Promise.withResolvers<SDK.CSSMatchedStyles.CSSMatchedStyles|null>();
+        const cssModel = computedStyleModel.cssModel();
+        assert.exists(cssModel);
+        const cachedCascadeStub = sinon.stub(cssModel, 'cachedMatchedCascadeForNode');
+        cachedCascadeStub.onFirstCall().callsFake(() => {
+          firstCascadeEntered.resolve();
+          return firstCascade.promise;
+        });
+        cachedCascadeStub.returns(Promise.resolve(null));
+
+        const view = createViewFunctionStub(Elements.StylesSidebarPane.StylesSidebarPane);
+        const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel, undefined, view);
+        mountedPane = stylesSidebarPane;
+        renderElementIntoDOM(stylesSidebarPane);
+        await stylesSidebarPane.updateComplete;
+        assert.isFalse(view.input.showNoMatches);
+
+        stylesSidebarPane.requestUpdate();
+        await firstCascadeEntered.promise;
+        // Trigger a view-only update while the first cascade fetch is in flight, aborting its signal.
+        stylesSidebarPane.showToolbarPane(new UI.Widget.Widget(), null);
+        firstCascade.resolve(null);
+        await stylesSidebarPane.updateComplete;
+
+        assert.isTrue(view.input.showNoMatches);
+        sinon.assert.calledTwice(cachedCascadeStub);
       });
     });
 

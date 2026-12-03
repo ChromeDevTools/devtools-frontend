@@ -1090,6 +1090,59 @@ describeWithEnvironment('AnimationTimeline', () => {
       });
     });
   });
+
+  describe('presenter', () => {
+    let viewStub: ViewFunctionStub<typeof Animation.AnimationTimeline.AnimationTimeline>;
+    let focusClearButton: sinon.SinonSpy;
+
+    beforeEach(async () => {
+      sinon.stub(SDK.DOMModel.DeferredDOMNode.prototype, 'resolvePromise').resolves(null);
+      focusClearButton = sinon.spy();
+      viewStub = createViewFunctionStub(Animation.AnimationTimeline.AnimationTimeline, {focusClearButton});
+      view = new Animation.AnimationTimeline.AnimationTimeline(undefined, viewStub);
+      renderElementIntoDOM(view);
+      await viewStub.nextInput;
+
+      const previewInput = viewStub.nextInput;
+      const animationModel = target.model(SDK.AnimationModel.AnimationModel);
+      assert.exists(animationModel);
+      void animationModel.animationStarted(TIME_ANIMATION_PAYLOAD);
+      await previewInput;
+    });
+
+    it('passes a focusable preview for a started animation group to the view', () => {
+      assert.lengthOf(viewStub.input.previews, 1);
+      assert.strictEqual(viewStub.input.previews[0].label, 'Animation preview 1');
+      assert.isTrue(viewStub.input.previews[0].focusable);
+      assert.isFalse(viewStub.input.previews[0].selected);
+      assert.isFalse(viewStub.input.previews[0].paused);
+    });
+
+    it('marks the preview as selected when its animation group is selected', async () => {
+      const selected = expectCall(sinon.stub(view, 'animationGroupSelectedForTest'));
+
+      viewStub.input.previews[0].onSelectAnimationGroup();
+      await selected;
+      await view.updateComplete;
+
+      assert.lengthOf(viewStub.input.previews, 1);
+      assert.isTrue(viewStub.input.previews[0].selected);
+      assert.lengthOf(viewStub.input.nodeRows, 1);
+      assert.isNull(viewStub.input.nodeRows[0].node);
+      assert.isFalse(viewStub.input.controlButtonEnabled);
+      assert.isFalse(viewStub.input.scrubberEnabled);
+    });
+
+    it('removes the preview and focuses the clear button when the last animation group is removed', async () => {
+      const removedInput = viewStub.nextInput;
+
+      viewStub.input.previews[0].onRemoveAnimationGroup();
+
+      sinon.assert.calledOnce(focusClearButton);
+      assert.lengthOf((await removedInput).previews, 0);
+      assert.isEmpty(view.groupBuffer);
+    });
+  });
 });
 
 describeWithEnvironment('AnimationTimeline', () => {

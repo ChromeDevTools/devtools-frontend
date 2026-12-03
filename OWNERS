@@ -1,32 +1,32 @@
-file://config/owner/ENG_REVIEW_OWNERS
+file:config/owner/ENG_REVIEW_OWNERS
 
-per-file .*=file://config/owner/INFRA_OWNERS
-per-file AUTHORS=file://config/owner/COMMON_OWNERS
-per-file BUILD.gn=file://config/owner/INFRA_OWNERS
-per-file DEPS=file://config/owner/INFRA_OWNERS
+per-file .*=file:config/owner/INFRA_OWNERS
+per-file AUTHORS=file:config/owner/COMMON_OWNERS
+per-file BUILD.gn=file:config/owner/INFRA_OWNERS
+per-file DEPS=file:config/owner/INFRA_OWNERS
 per-file DEPS=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file PRESUBMIT.py=file://config/owner/INFRA_OWNERS
-per-file PRESUBMIT_test.py=file://config/owner/INFRA_OWNERS
-per-file README.md=file://config/owner/COMMON_OWNERS
-per-file WATCHLISTS=file://config/owner/INFRA_OWNERS
-per-file htaccess=file://config/owner/INFRA_OWNERS
-per-file package-lock.json=file://config/owner/INFRA_OWNERS
-per-file package.json=file://config/owner/INFRA_OWNERS
-per-file tsconfig.json=file://config/owner/INFRA_OWNERS
-per-file eslint.config.mjs=file://config/owner/COMMON_OWNERS
+per-file PRESUBMIT.py=file:config/owner/INFRA_OWNERS
+per-file PRESUBMIT_test.py=file:config/owner/INFRA_OWNERS
+per-file README.md=file:config/owner/COMMON_OWNERS
+per-file WATCHLISTS=file:config/owner/INFRA_OWNERS
+per-file htaccess=file:config/owner/INFRA_OWNERS
+per-file package-lock.json=file:config/owner/INFRA_OWNERS
+per-file package.json=file:config/owner/INFRA_OWNERS
+per-file tsconfig.json=file:config/owner/INFRA_OWNERS
+per-file eslint.config.mjs=file:config/owner/COMMON_OWNERS
 
 # git submodules
 per-file build=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file build=file://config/owner/INFRA_OWNERS
+per-file build=file:config/owner/INFRA_OWNERS
 per-file buildtools=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file buildtools=file://config/owner/INFRA_OWNERS
+per-file buildtools=file:config/owner/INFRA_OWNERS
 per-file extensions/cxx_debugging/third_party/lldb-eval/src=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file extensions/cxx_debugging/third_party/lldb-eval/src=file://config/owner/INFRA_OWNERS
+per-file extensions/cxx_debugging/third_party/lldb-eval/src=file:config/owner/INFRA_OWNERS
 per-file extensions/cxx_debugging/third_party/llvm/src=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file extensions/cxx_debugging/third_party/llvm/src=file://config/owner/INFRA_OWNERS
+per-file extensions/cxx_debugging/third_party/llvm/src=file:config/owner/INFRA_OWNERS
 per-file third_party/clang-format/script=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file third_party/clang-format/script=file://config/owner/INFRA_OWNERS
+per-file third_party/clang-format/script=file:config/owner/INFRA_OWNERS
 per-file third_party/depot_tools=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file third_party/depot_tools=file://config/owner/INFRA_OWNERS
+per-file third_party/depot_tools=file:config/owner/INFRA_OWNERS
 per-file third_party/inspector_protocol=devtools-ci-autoroll-builder@chops-service-accounts.iam.gserviceaccount.com
-per-file third_party/inspector_protocol=file://config/owner/INFRA_OWNERS
+per-file third_party/inspector_protocol=file:config/owner/INFRA_OWNERS

@@ -1395,7 +1395,6 @@ export default defineConfig([
             'front_end/core/sdk/ServiceWorkerCacheModel.ts',
             'front_end/core/sdk/ServiceWorkerManager.ts',
             'front_end/core/sdk/StorageBucketsModel.ts',
-            'front_end/core/text_utils/TextUtils.ts',
             'front_end/models/bindings/CompilerScriptMapping.ts',
             'front_end/models/bindings/ResourceMapping.ts',
             'front_end/models/bindings/SASSSourceMapping.ts',

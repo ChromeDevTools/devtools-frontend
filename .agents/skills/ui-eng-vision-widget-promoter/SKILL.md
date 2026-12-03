@@ -135,7 +135,7 @@ clean `UI.Widget` classes that use native update rendering delegates.
     *   **`UI.Toolbar.Provider` Visibility Sync**: When promoting a `UI.Toolbar.Provider` to `UI.Widget` with `new UI.Toolbar.ToolbarItem(this.element)`, remember that `Widget.#showWidget()` strips `'hidden'` from `this.element` on mount. Re-apply `this.#toolbarItem.setVisible(...)` in `override show(...)` and `override wasShown()`, and test mounting into a `<devtools-toolbar>` while initially hidden.
     *   Verify that no legacy `UI.TreeOutline`, `extends UI.TreeOutline.TreeElement` subclasses, `UI.ListControl`, `UI.ListWidget`, or `UI.InplaceEditor` remain before marking `Fixed: <id>`. If any remain, use `Bug: <id>`.
     *   Verify that Light DOM stylesheets satisfy `@devtools/no-unscoped-light-dom-styles` (removed from the `eslint.config.mjs` `burndown` list) and pass `plugin/check_scope_selectors` (`:scope` instead of `:host`, theme-aware tokens instead of ancestor theme/platform classes) before marking `Fixed: <id>`.
-    *   Convert internal `private` members to `#private` and remove the file from the `@devtools/prefer-private-class-members` ignore list in `eslint.config.mjs` (verifying with `./dt lint <file>`) before marking `Fixed: <id>`.
+    *   Convert internal `private` members to `#private` and remove the file from the `@devtools/prefer-private-class-members` `burndown` list in `eslint.config.mjs` (verifying with `./dt lint <file>`) before marking `Fixed: <id>`.
 
 --------------------------------------------------------------------------------
 
@@ -156,4 +156,4 @@ clean `UI.Widget` classes that use native update rendering delegates.
 5.  ❓ **No Legacy Controls**: Are all `TreeOutline`/`TreeElement` subclasses, `ListControl`, and `InplaceEditor` instances eliminated before using `Fixed: <id>`?
 6.  ❓ **Build**: Does the code compile and do tests pass?
 7.  ❓ **CSS @scope Completeness**: Does the Light DOM widget satisfy `@devtools/no-unscoped-light-dom-styles` (removed from the `eslint.config.mjs` burndown list) and `plugin/check_scope_selectors` (`:scope` instead of `:host`, theme-aware tokens) before marking `Fixed: <id>`?
-8.  ❓ **ES Private Fields Cleanup**: Are internal `private` members migrated to `#private` and is the file removed from the `@devtools/prefer-private-class-members` ignore list in `eslint.config.mjs` before marking `Fixed: <id>`?
+8.  ❓ **ES Private Fields Cleanup**: Are internal `private` members migrated to `#private` and is the file removed from the `@devtools/prefer-private-class-members` `burndown` list in `eslint.config.mjs` before marking `Fixed: <id>`?

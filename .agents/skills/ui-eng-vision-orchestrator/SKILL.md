@@ -189,7 +189,7 @@ The plan you generate **MUST** follow this structure:
 *   **Actions**:
     1.  Perform the **Cross-Repo Runtime Coupling Check** against `legacy_test_runner` and `blink_web_tests` first.
     2.  Convert internal TypeScript `private` fields/methods to ES `#private` (except those reflectively accessed by web tests).
-        *   Remove the target file from the `@devtools/prefer-private-class-members` ignore list in `eslint.config.mjs` (never combine a top-level inline `/* eslint-disable @devtools/prefer-private-class-members */` with an `eslint.config.mjs` ignore entry, because `eslint --fix` strips the inline disable while the rule is off in `eslint.config.mjs`).
+        *   Remove the target file from the `@devtools/prefer-private-class-members` `burndown` list in `eslint.config.mjs`.
         *   Run `./dt lint <file>` to apply the AST autofixer, then manually convert cross-instance `other.m()` calls and rewrite `this.#fn = this.#fn.bind(this)` to arrow properties (`#fn = (): void => { ... }`). Preserve TypeScript `private` with `// eslint-disable-next-line @devtools/prefer-private-class-members` only for `Object.create` prototypes or legacy `*TestRunner.js` / `blink/web_tests` hooks.
     3.  Identify and remove unused dead code, redundant containers, or obsolete split widgets in a dedicated prefactor CL so mechanical renames don't clutter logic and view CLs.
     4.  Verify that all tests and lints pass and stage this prefactor CL before proceeding to logic consolidation.
@@ -342,5 +342,5 @@ it in a follow-up CL:
 6.  **ES Private Fields & Config Cleanup**: Uses ECMAScript `#private` fields and
     methods for all internal members not on `Object.create` prototypes or
     accessed by `legacy_test_runner` / `blink/web_tests`, removes the file from
-    the `@devtools/prefer-private-class-members` ignore list in
+    the `@devtools/prefer-private-class-members` `burndown` list in
     `eslint.config.mjs`, and passes `./dt lint <file>`.

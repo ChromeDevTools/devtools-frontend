@@ -81,6 +81,16 @@ new RuleTester().run('prefer-private-class-members', rule, {
       `,
       filename: 'front_end/panels/sources/Foo.ts',
     },
+    {
+      name: 'suppresses errors for burndown-listed file with private members',
+      code: `class Foo {
+        private field = 1;
+        private method() {}
+      }
+      `,
+      filename: 'front_end/core/common/Foo.ts',
+      options: [{burndown: ['front_end/core/common/Foo.ts']}],
+    },
   ],
 
   invalid: [
@@ -200,6 +210,49 @@ new RuleTester().run('prefer-private-class-members', rule, {
       `,
       filename: 'front_end/core/common/Foo.ts',
       errors: [{messageId: 'doNotUsePrivate'}],
+    },
+    {
+      name: 'reports without autofix when private method is reassigned via bind(this)',
+      code: `class Foo {
+        private onMove() {}
+        constructor() {
+          this.onMove = this.onMove.bind(this);
+        }
+      }
+      `,
+      filename: 'front_end/core/common/Foo.ts',
+      errors: [{messageId: 'doNotUsePrivate'}],
+    },
+    {
+      name: 'reports staleBurndownEntry when burndown-listed file has no private members',
+      code: `class Clean {
+        #field = 1;
+        #method() {}
+      }
+      `,
+      filename: 'front_end/core/common/Clean.ts',
+      options: [{burndown: ['front_end/core/common/Clean.ts']}],
+      errors: [
+        {
+          messageId: 'staleBurndownEntry',
+          data: {file: 'front_end/core/common/Clean.ts'},
+        },
+      ],
+    },
+    {
+      name: 'reports staleBurndownEntry when burndown-listed file only has exempted *ForTest members',
+      code: `class Clean {
+        private updatedForTest(): void {}
+      }
+      `,
+      filename: 'front_end/core/common/Clean.ts',
+      options: [{burndown: ['front_end/core/common/Clean.ts']}],
+      errors: [
+        {
+          messageId: 'staleBurndownEntry',
+          data: {file: 'front_end/core/common/Clean.ts'},
+        },
+      ],
     },
   ],
 });

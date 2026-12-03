@@ -31,6 +31,8 @@ import {
 export interface FinalizeTaskOptions {
   runId: string;
   taskId: string;
+  /** Logical benchmark task name without any `__attempt_<N>` suffix. Defaults to `taskId`. */
+  taskName?: string;
   label: string;
   /** Eval target domain (e.g. 'elements', 'network'), used for logs and agent_type tags. */
   target: string;
@@ -53,6 +55,8 @@ export interface FinalizeTaskOptions {
 export interface HandleTaskFailureOptions {
   runId: string;
   taskId: string;
+  /** Logical benchmark task name without any `__attempt_<N>` suffix. Defaults to `taskId`. */
+  taskName?: string;
   /** Eval target domain (e.g. 'elements', 'network'), used for logs and agent_type tags. */
   target: string;
   phase: 'Preparation'|'Execution'|'Finalization';
@@ -66,6 +70,8 @@ export interface HandleTaskFailureOptions {
 
 export interface RecordTaskFailureOptions {
   taskId: string;
+  /** Logical benchmark task name without any `__attempt_<N>` suffix. Defaults to `taskId`. */
+  taskName?: string;
   runId: string;
   target: string;
   phase: 'Preparation'|'Execution'|'Finalization';
@@ -88,6 +94,8 @@ export interface UploadTaskArtifactsOptions {
 
 export interface RecordTaskCompletionOptions {
   taskId: string;
+  /** Logical benchmark task name without any `__attempt_<N>` suffix. Defaults to `taskId`. */
+  taskName?: string;
   runId: string;
   target: string;
   durationSeconds: number;
@@ -108,6 +116,7 @@ export interface RecordTaskCompletionOptions {
 export function recordTaskFailure(options: RecordTaskFailureOptions): void {
   const {
     taskId,
+    taskName,
     runId,
     target,
     phase,
@@ -118,6 +127,7 @@ export function recordTaskFailure(options: RecordTaskFailureOptions): void {
   } = options;
   uploadTaskCompleted({
     taskId,
+    taskName,
     runId,
     status: 'FAILED',
     // Failed tasks receive null as they encountered an error or timeout prior to completing or grading.
@@ -153,6 +163,7 @@ export function handleTaskFailure(options: HandleTaskFailureOptions): void {
   const {
     runId,
     taskId,
+    taskName,
     target,
     phase,
     durationSeconds,
@@ -169,6 +180,7 @@ export function handleTaskFailure(options: HandleTaskFailureOptions): void {
   uploadTaskContent(runId, taskId, TaskOutputFile.VERIFICATION_STDERR, formatVerificationStderr(errorMessage));
   recordTaskFailure({
     taskId,
+    taskName,
     runId,
     target,
     phase,
@@ -220,6 +232,7 @@ export function uploadTaskArtifacts(options: UploadTaskArtifactsOptions): boolea
 export function recordTaskCompletion(options: RecordTaskCompletionOptions): void {
   const {
     taskId,
+    taskName,
     runId,
     target,
     durationSeconds,
@@ -245,6 +258,7 @@ export function recordTaskCompletion(options: RecordTaskCompletionOptions): void
 
   uploadTaskCompleted({
     taskId,
+    taskName,
     runId,
     status,
     score,
@@ -312,6 +326,7 @@ export function finalizeEvalTask(options: FinalizeTaskOptions): string {
   const {
     runId,
     taskId,
+    taskName,
     label,
     target,
     trajectory,
@@ -353,6 +368,7 @@ export function finalizeEvalTask(options: FinalizeTaskOptions): string {
   }
   recordTaskCompletion({
     taskId,
+    taskName,
     runId,
     target,
     durationSeconds,

@@ -12,6 +12,7 @@ import {
   buildChromeVersionTags,
   buildRunTags,
   buildTaskTags,
+  formatAttemptTaskId,
   formatError,
   formatProtoDuration,
   formatProtoTaskStatus,
@@ -151,6 +152,22 @@ describe('report-helpers', () => {
         'agent_type:devtools-network',
       ]);
       assert.deepEqual(buildRunTags([]), []);
+    });
+  });
+
+  describe('formatAttemptTaskId', () => {
+    it('keeps the bare task ID when repetitions is 1 or less', () => {
+      assert.strictEqual(formatAttemptTaskId('cls-unsized-image', 1, 1), 'cls-unsized-image');
+      assert.strictEqual(formatAttemptTaskId('cls-unsized-image', 1, 0), 'cls-unsized-image');
+    });
+
+    it('appends __attempt_<N> when repetitions is greater than 1', () => {
+      assert.strictEqual(formatAttemptTaskId('cls-unsized-image', 1, 3), 'cls-unsized-image__attempt_1');
+      assert.strictEqual(formatAttemptTaskId('cls-unsized-image', 3, 3), 'cls-unsized-image__attempt_3');
+      assert.deepEqual(
+          buildTaskTags('performance', formatAttemptTaskId('cls-unsized-image', 2, 3)),
+          ['attempt:2', 'agent_type:devtools-performance'],
+      );
     });
   });
 

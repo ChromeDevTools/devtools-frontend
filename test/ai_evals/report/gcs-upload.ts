@@ -83,6 +83,8 @@ export interface RunStartedPayload {
 
 export interface TaskCompletedPayload {
   taskId: string;
+  /** Logical benchmark task name without any `__attempt_<N>` suffix. Defaults to `taskId`. */
+  taskName?: string;
   runId: string;
   /** Execution status: 'PASSED' on success, 'FAILED' on error or timeout. */
   status: TaskOutcomeStatus;
@@ -293,6 +295,7 @@ export function uploadTaskContent(
 export function uploadTaskCompleted(payload: TaskCompletedPayload): boolean {
   const jsonContent = {
     task_id: payload.taskId,
+    task_name: payload.taskName ?? payload.taskId,
     run_id: payload.runId,
     status: payload.status,
     score: payload.score,

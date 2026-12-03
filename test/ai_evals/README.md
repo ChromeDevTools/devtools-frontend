@@ -42,6 +42,14 @@ AI Evals tests (uses the default team OTA account from `eval_data/ota_account.tx
 ./dt test test/ai_evals
 ```
 
+To run each eval multiple times in a single run (useful for checking flakiness):
+
+```bash
+./dt test test/ai_evals/performance/cls-unsized-image.test.ts --repeat=3
+```
+
+When `--repeat=N` is greater than `1`, each attempt is recorded under `<taskId>__attempt_<N>` (with an `attempt:<N>` tag and `task_name` set to the base `<taskId>`) so attempts do not overwrite each other.
+
 To print per-eval step logs and grading tables to the terminal (always uploaded to GCS regardless):
 
 ```bash

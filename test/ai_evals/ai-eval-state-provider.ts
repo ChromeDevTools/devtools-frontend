@@ -27,7 +27,13 @@ import {
 } from './report/gcs-upload.js';
 import {judgeExpectations} from './report/grading-judge.js';
 import {type GradingItem, loadTaskGrading, type TaskGrading} from './report/grading-loader.js';
-import {aggregateRunMetrics, buildRunTags, formatError, generateRunId} from './report/report-helpers.js';
+import {
+  aggregateRunMetrics,
+  buildRunTags,
+  formatAttemptTaskId,
+  formatError,
+  generateRunId,
+} from './report/report-helpers.js';
 import {CheckSource, formatCheckTable, type GradingCheckRow, scoreChecks, type ScoreResult} from './report/scorer.js';
 import {
   calculateTrajectoryTokens,
@@ -61,6 +67,8 @@ export interface ExecutePromptOptions {
 export class EvalTaskHandle {
   readonly type: string;
   readonly taskId: string;
+  /** Logical benchmark task name without any `__attempt_<N>` suffix. */
+  readonly baseTaskId: string;
   readonly label: string;
   readonly isConfigured: boolean;
   readonly trajectoryBuilder: TrajectoryBuilder;
@@ -72,9 +80,16 @@ export class EvalTaskHandle {
   hasFailed = false;
   failureError?: string;
 
-  constructor(config: AiEvalConfig, devToolsPage: DevToolsPage, logger: EvalLogger, isConfigured = true) {
+  constructor(
+      config: AiEvalConfig,
+      devToolsPage: DevToolsPage,
+      logger: EvalLogger,
+      isConfigured = true,
+      baseTaskId?: string,
+  ) {
     this.type = config.type ?? DEFAULT_EVAL_TYPE;
     this.taskId = config.taskId;
+    this.baseTaskId = baseTaskId ?? config.taskId;
     this.label = config.label;
     this.isConfigured = isConfigured;
     this.trajectoryBuilder = new TrajectoryBuilder({taskId: this.taskId});
@@ -171,6 +186,7 @@ export class AiEvalStateProvider extends StateProvider {
   #tempOutputDir = '';
   #logger = new EvalLogger({verbose: TestConfig.verbose > 0});
   #taskStatuses: TaskStatus[] = [];
+  #taskAttemptCounts = new Map<string, number>();
   #taskToolCallStats = new Map<string, ToolCallStats>();
   #taskTokens = new Map<string, TurnTokens>();
   #resolvedModel: string|null = null;
@@ -213,6 +229,7 @@ export class AiEvalStateProvider extends StateProvider {
     this.#tempOutputDir = createTempEvalDir();
     this.#logger = new EvalLogger({verbose: TestConfig.verbose > 0});
     this.#taskStatuses = [];
+    this.#taskAttemptCounts = new Map();
     this.#taskToolCallStats = new Map();
     this.#taskTokens = new Map();
     this.#resolvedModel = null;
@@ -326,13 +343,22 @@ export class AiEvalStateProvider extends StateProvider {
     return undefined;
   }
 
-  #recordPreparationFailure(evalConfig: AiEvalConfig, error: unknown): void {
+  #allocateAttempt(baseTaskId: string, baseLabel: string): {taskId: string, label: string} {
+    const attemptNumber = (this.#taskAttemptCounts.get(baseTaskId) ?? 0) + 1;
+    this.#taskAttemptCounts.set(baseTaskId, attemptNumber);
+    const taskId = formatAttemptTaskId(baseTaskId, attemptNumber, TestConfig.repetitions);
+    const label = TestConfig.repetitions > 1 ? `${baseLabel}-attempt-${attemptNumber}` : baseLabel;
+    return {taskId, label};
+  }
+
+  #recordPreparationFailure(evalConfig: AiEvalConfig, error: unknown, taskId: string): void {
     this.#ensureRunStarted();
     const errorMessage = formatError(error);
-    this.#logger.taskError(evalConfig.taskId, `Preparation failed.\n${errorMessage}`);
+    this.#logger.taskError(taskId, `Preparation failed.\n${errorMessage}`);
     handleTaskFailure({
       runId: this.#runId,
-      taskId: evalConfig.taskId,
+      taskId,
+      taskName: evalConfig.taskId,
       target: evalConfig.type ?? DEFAULT_EVAL_TYPE,
       phase: 'Preparation',
       // No prompt was executed yet.
@@ -355,7 +381,8 @@ export class AiEvalStateProvider extends StateProvider {
     } catch (error) {
       const evalConfig = this.#resolveEvalConfig(suite);
       if (evalConfig) {
-        this.#recordPreparationFailure(evalConfig, error);
+        const {taskId} = this.#allocateAttempt(evalConfig.taskId, evalConfig.label);
+        this.#recordPreparationFailure(evalConfig, error, taskId);
       }
       throw error;
     }
@@ -363,21 +390,25 @@ export class AiEvalStateProvider extends StateProvider {
 
   override async createState(suite: Mocha.Suite): Promise<AiEvalState> {
     const evalConfig = this.#resolveEvalConfig(suite);
+    const baseConfig = evalConfig ?? {label: suite.title, taskId: suite.title};
+    const attempt = evalConfig ? this.#allocateAttempt(evalConfig.taskId, evalConfig.label) :
+                                 {taskId: baseConfig.taskId, label: baseConfig.label};
     let baseState: E2EState;
     try {
       baseState = await super.createState(suite);
       await baseState.inspectedPage.bringToFront();
     } catch (error) {
       if (evalConfig) {
-        this.#recordPreparationFailure(evalConfig, error);
+        this.#recordPreparationFailure(evalConfig, error, attempt.taskId);
       }
       throw error;
     }
     const evalTask = new EvalTaskHandle(
-        evalConfig ?? {label: suite.title, taskId: suite.title},
+        {...baseConfig, taskId: attempt.taskId, label: attempt.label},
         baseState.devToolsPage,
         this.#logger,
         Boolean(evalConfig),
+        baseConfig.taskId,
     );
     if (evalTask.isConfigured) {
       this.#logger.append(`[Task ${evalTask.taskId}] Starting task (target: ${evalTask.type})`);
@@ -422,7 +453,7 @@ export class AiEvalStateProvider extends StateProvider {
     let taskGrading: TaskGrading|null = null;
     let configError: string|undefined;
     try {
-      taskGrading = loadTaskGrading(EVALS_DIR, evalTask.taskId, evalTask.type);
+      taskGrading = loadTaskGrading(EVALS_DIR, evalTask.baseTaskId, evalTask.type);
     } catch (error) {
       configError = formatError(error);
     }
@@ -449,6 +480,7 @@ export class AiEvalStateProvider extends StateProvider {
       handleTaskFailure({
         runId: this.#runId,
         taskId: evalTask.taskId,
+        taskName: evalTask.baseTaskId,
         target: evalTask.type,
         phase: 'Execution',
         durationSeconds,
@@ -477,6 +509,7 @@ export class AiEvalStateProvider extends StateProvider {
       finalizeEvalTask({
         runId: this.#runId,
         taskId: evalTask.taskId,
+        taskName: evalTask.baseTaskId,
         label: evalTask.label,
         target: evalTask.type,
         trajectory,
@@ -499,6 +532,7 @@ export class AiEvalStateProvider extends StateProvider {
       handleTaskFailure({
         runId: this.#runId,
         taskId: evalTask.taskId,
+        taskName: evalTask.baseTaskId,
         target: evalTask.type,
         phase: 'Finalization',
         durationSeconds,

@@ -129,6 +129,23 @@ export function buildRunTags(evalTargets: Iterable<string>, browserVersion?: str
 }
 
 /**
+ * Reserved separator between a logical task name and its 1-based attempt index
+ * on multi-attempt runs (e.g. `cls-unsized-image__attempt_2`).
+ */
+export const ATTEMPT_SEPARATOR = '__attempt_';
+
+const ATTEMPT_SUFFIX_RE = new RegExp(`${ATTEMPT_SEPARATOR}(\\d+)$`);
+
+/**
+ * Formats the task identifier for a single execution attempt.
+ * Single-attempt runs (`repetitions <= 1`) keep the bare `baseTaskId`;
+ * multi-attempt runs (`repetitions > 1`) append `__attempt_<attemptNumber>`.
+ */
+export function formatAttemptTaskId(baseTaskId: string, attemptNumber: number, repetitions: number): string {
+  return repetitions > 1 ? `${baseTaskId}${ATTEMPT_SEPARATOR}${attemptNumber}` : baseTaskId;
+}
+
+/**
  * Builds the Gleam Eval Dashboard filter tags (`attempt:<N>` and
  * `agent_type:devtools-<evalTarget>`) for a completed or failed task.
  *
@@ -143,7 +160,7 @@ export function buildTaskTags(evalTarget: string, taskId: string): string[] {
   // `<taskId>__attempt_<N>` suffix (per the Gleam Eval persistence contract),
   // defaulting to `'1'` for single-attempt runs so the dashboard's `Attempt`
   // filter chip is populated as `attempt:1`.
-  const attemptMatch = /__attempt_(\d+)$/.exec(taskId);
+  const attemptMatch = ATTEMPT_SUFFIX_RE.exec(taskId);
   const attempt = attemptMatch ? attemptMatch[1] : '1';
   return [`attempt:${attempt}`, `agent_type:devtools-${evalTarget}`];
 }

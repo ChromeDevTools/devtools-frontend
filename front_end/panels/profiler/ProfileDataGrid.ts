@@ -38,7 +38,6 @@ export class ProfileEntry {
   profileNode: CPUProfile.ProfileTreeModel.ProfileNode;
   tree: ProfileDataGridTree;
   childrenByCallUID: Map<string, ProfileEntry>;
-  lastComparator: unknown;
   callUID: string;
   self: number;
   total: number;
@@ -69,7 +68,6 @@ export class ProfileEntry {
     this.profileNode = profileNode;
     this.tree = owningTree;
     this.childrenByCallUID = new Map();
-    this.lastComparator = null;
 
     this.callUID = profileNode.callUID;
     this.self = profileNode.self;
@@ -80,34 +78,6 @@ export class ProfileEntry {
 
     this.populated = false;
     this.hasChildrenInternal = hasChildren;
-  }
-
-  static sort<T>(gridNodeGroups: ProfileEntry[][], comparator: (arg0: T, arg1: T) => number, force: boolean): void {
-    for (let gridNodeGroupIndex = 0; gridNodeGroupIndex < gridNodeGroups.length; ++gridNodeGroupIndex) {
-      const gridNodes = gridNodeGroups[gridNodeGroupIndex];
-      const count = gridNodes.length;
-
-      for (let index = 0; index < count; ++index) {
-        const gridNode = gridNodes[index];
-
-        if (!force && (!gridNode.expanded || gridNode.lastComparator === comparator)) {
-          continue;
-        }
-
-        gridNode.lastComparator = comparator;
-
-        const children = gridNode.children;
-        const childCount = children.length;
-
-        if (childCount) {
-          // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-          // @ts-expect-error
-          children.sort(comparator);
-
-          gridNodeGroups.push((children as ProfileEntry[]));
-        }
-      }
-    }
   }
 
   static merge(container: ProfileDataGridTree|ProfileEntry, child: ProfileEntry, shouldAbsorb: boolean): void {
@@ -151,12 +121,6 @@ export class ProfileEntry {
     container.populated = true;
 
     container.populateChildren();
-
-    const currentComparator = container.tree.lastComparator;
-
-    if (currentComparator) {
-      container.sort(currentComparator, true);
-    }
   }
 
   hasChildren(): boolean {
@@ -282,10 +246,6 @@ export class ProfileEntry {
 
     this.savedPosition = null;
   }
-
-  sort(comparator: (arg0: ProfileEntry, arg1: ProfileEntry) => number, force: boolean): void {
-    return ProfileEntry.sort([[this]], comparator, force);
-  }
 }
 
 export class ProfileDataGridTree implements UI.SearchableView.Searchable {
@@ -295,7 +255,6 @@ export class ProfileDataGridTree implements UI.SearchableView.Searchable {
   readonly formatter: Formatter;
   readonly searchableView: UI.SearchableView.SearchableView;
   total: number;
-  lastComparator: ((arg0: ProfileEntry, arg1: ProfileEntry) => number)|null;
   childrenByCallUID: Map<string, ProfileEntry>;
   deepSearch: boolean;
   populated: boolean;
@@ -314,51 +273,9 @@ export class ProfileDataGridTree implements UI.SearchableView.Searchable {
     this.searchableView = searchableView;
     this.total = total;
 
-    this.lastComparator = null;
     this.childrenByCallUID = new Map();
     this.deepSearch = true;
     this.populated = false;
-  }
-
-  static propertyComparator(property: string, isAscending: boolean):
-      (arg0: Record<string, unknown>, arg1: Record<string, unknown>) => number {
-    let comparator = propertyComparators[(isAscending ? 1 : 0)][property];
-
-    if (!comparator) {
-      if (isAscending) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        comparator = function(lhs: Record<string, any>, rhs: Record<string, any>): number {
-          if (lhs[property] < rhs[property]) {
-            return -1;
-          }
-
-          if (lhs[property] > rhs[property]) {
-            return 1;
-          }
-
-          return 0;
-        };
-      } else {
-        comparator = function(
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            lhs: Record<string, any>, rhs: Record<string, any>): number {
-          if (lhs[property] > rhs[property]) {
-            return -1;
-          }
-
-          if (lhs[property] < rhs[property]) {
-            return 1;
-          }
-
-          return 0;
-        };
-      }
-
-      propertyComparators[(isAscending ? 1 : 0)][property] = comparator;
-    }
-
-    return comparator as (arg0: Record<string, unknown>, arg1: Record<string, unknown>) => number;
   }
 
   get expanded(): boolean {
@@ -414,12 +331,6 @@ export class ProfileDataGridTree implements UI.SearchableView.Searchable {
       return null;
     }
     return this.childrenByCallUID.get(node.callUID) || null;
-  }
-
-  sort<T>(comparator: (arg0: T, arg1: T) => number, force: boolean): void {
-    // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-    // @ts-expect-error
-    return ProfileEntry.sort([[this]], comparator, force);
   }
 
   save(): void {
@@ -635,8 +546,6 @@ export class ProfileDataGridTree implements UI.SearchableView.Searchable {
     this.searchableView.updateCurrentMatchIndex(index);
   }
 }
-
-const propertyComparators: Array<Record<string, unknown>> = [{}, {}];
 
 export interface Formatter {
   formatValue(value: number, node: ProfileEntry): string;

@@ -25,7 +25,7 @@ import {
   uploadRunLog,
   uploadRunStarted,
 } from './report/gcs-upload.js';
-import {judgeExpectations} from './report/grading-judge.js';
+import {judgeExpectations, MISSING_GEMINI_API_KEY_MESSAGE} from './report/grading-judge.js';
 import {type GradingItem, loadTaskGrading, type TaskGrading} from './report/grading-loader.js';
 import {
   aggregateRunMetrics,
@@ -241,6 +241,9 @@ export class AiEvalStateProvider extends StateProvider {
     this.#logger.append(`Evaluation run started for ${this.#runId} at ${this.#runStartTimestamp}`);
     this.#logger.append(`Target: ${targets.join(', ')}, Agent: ${agent}`);
     this.#logger.head(`Running examples sequentially... (run: ${this.#runId})`);
+    if (!process.env.GEMINI_API_KEY) {
+      this.#logger.warn(MISSING_GEMINI_API_KEY_MESSAGE);
+    }
   }
 
   finishEvalRun(): void {

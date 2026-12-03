@@ -176,6 +176,12 @@ function parseVerdicts(responseText: string, ids: string[]): JudgeVerdict[] {
   return ids.map(id => verdictsById.get(id) as JudgeVerdict);
 }
 
+export const GEMINI_API_KEY_URL = 'https://aistudio.google.com/apikey';
+
+export const MISSING_GEMINI_API_KEY_MESSAGE: string =
+    'GEMINI_API_KEY is not set, so the LLM judge cannot run and graded tasks will be marked failed. ' +
+    `Get a key at ${GEMINI_API_KEY_URL} and set it with: export GEMINI_API_KEY="your-api-key"`;
+
 /**
  * Calls the LLM judge for all expectations of a task. Retries once if the call
  * fails or the response is invalid. Never throws: a failure is returned as a
@@ -187,7 +193,7 @@ export async function judgeExpectations(options: JudgeExpectationsOptions): Prom
     return {verdicts: []};
   }
   if (!process.env.GEMINI_API_KEY) {
-    return {gradingError: 'GEMINI_API_KEY is not set, so the LLM judge cannot run.'};
+    return {gradingError: MISSING_GEMINI_API_KEY_MESSAGE};
   }
   const promptPath = path.join(evalsDir, GRADING_DIR, JUDGE_PROMPT_FILE);
   if (!fs.existsSync(promptPath)) {

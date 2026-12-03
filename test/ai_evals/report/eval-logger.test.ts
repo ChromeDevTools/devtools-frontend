@@ -57,6 +57,25 @@ describe('EvalLogger', () => {
     });
   });
 
+  describe('warn', () => {
+    it('always records in the run log and prints in yellow to console.warn', () => {
+      const warnStub = sinon.stub(console, 'warn');
+      try {
+        const logger = new EvalLogger({verbose: false});
+
+        logger.warn('GEMINI_API_KEY is not set');
+
+        sinon.assert.calledOnce(warnStub);
+        assert.include(String(warnStub.firstCall.args[0]), '\x1b[33m');
+        assert.include(String(warnStub.firstCall.args[0]), 'GEMINI_API_KEY is not set');
+        assert.include(logger.getRunLogContent(), 'GEMINI_API_KEY is not set');
+        assert.notInclude(logger.getRunLogContent(), '\x1b[');
+      } finally {
+        warnStub.restore();
+      }
+    });
+  });
+
   describe('append', () => {
     it('records in the run log without printing to the console even when verbose is enabled', () => {
       const logStub = sinon.stub(console, 'log');

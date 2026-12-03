@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import {buildEvalResult} from './eval-task-recorder.js';
+import {GEMINI_API_KEY_URL, judgeExpectations, MISSING_GEMINI_API_KEY_MESSAGE} from './grading-judge.js';
 import {CheckSource, formatCheckTable, scoreChecks} from './scorer.js';
 
 describe('eval-task-recorder', () => {
@@ -97,6 +98,38 @@ describe('eval-task-recorder', () => {
             gradingOutput: 'Score: null',
           },
       );
+    });
+  });
+
+  describe('judgeExpectations', () => {
+    it('returns an actionable gradingError when GEMINI_API_KEY is unset', async () => {
+      const previousKey = process.env.GEMINI_API_KEY;
+      delete process.env.GEMINI_API_KEY;
+      try {
+        const result = await judgeExpectations({
+          evalsDir: '/nonexistent',
+          trajectory: {
+            metadata: {
+              session_id: 's1',
+              task_id: 't1',
+              model: 'test-model',
+              chrome_version: '1.0',
+              start_time: '2026-01-01T00:00:00.000Z',
+              last_updated: '2026-01-01T00:00:00.000Z',
+            },
+            data: [],
+          },
+          expectations: [{id: 'check_1', expectation: 'Explains CLS.'}],
+        });
+
+        assert.deepEqual(result, {gradingError: MISSING_GEMINI_API_KEY_MESSAGE});
+        assert.include(MISSING_GEMINI_API_KEY_MESSAGE, GEMINI_API_KEY_URL);
+        assert.include(MISSING_GEMINI_API_KEY_MESSAGE, 'export GEMINI_API_KEY=');
+      } finally {
+        if (previousKey !== undefined) {
+          process.env.GEMINI_API_KEY = previousKey;
+        }
+      }
     });
   });
 });

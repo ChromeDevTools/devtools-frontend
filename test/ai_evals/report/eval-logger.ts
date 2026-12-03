@@ -108,6 +108,14 @@ export class EvalLogger {
     console.log(text);
   }
 
+  /**
+   * Prints a yellow warning to stderr and records it in the run log (`eval_run.log`).
+   */
+  warn(text: string): void {
+    this.#recordRunLog(text);
+    console.warn(`${ANSI_YELLOW}${text}${ANSI_RESET}`);
+  }
+
   append(text: string): void {
     this.#recordRunLog(text);
   }

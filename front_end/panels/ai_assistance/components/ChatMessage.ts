@@ -1840,11 +1840,18 @@ export function getDeduplicatedWidgetsMessage(message: ModelChatMessage): ModelC
   };
 }
 
-async function renderWidgets(widgets: AiAssistanceModel.AiAgent.AiWidget[]|undefined,
-                             options: {wrapperClass?: string} = {}): Promise<Lit.LitTemplate> {
+function renderWidgets(widgets: AiAssistanceModel.AiAgent.AiWidget[]|undefined,
+                       options: {wrapperClass?: string} = {}): Lit.LitTemplate|Promise<Lit.LitTemplate> {
+  // Return synchronously when there is nothing to render, so `until` renders
+  // the final result right away instead of waiting on a promise.
   if (!widgets || widgets.length === 0) {
     return Lit.nothing;
   }
+  return renderNonEmptyWidgets(widgets, options);
+}
+
+async function renderNonEmptyWidgets(widgets: AiAssistanceModel.AiAgent.AiWidget[],
+                                     options: {wrapperClass?: string}): Promise<Lit.LitTemplate> {
   const ui = await Promise.all(widgets.map(async widgetData => {
     let response: WidgetMakerResponse|null = null;
     switch (widgetData.name) {

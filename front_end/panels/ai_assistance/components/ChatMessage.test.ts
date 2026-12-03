@@ -43,6 +43,7 @@ import {
 } from '../../../testing/ViewFunctionHelpers.js';
 import * as Snackbars from '../../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../../ui/legacy/legacy.js';
+import * as Lit from '../../../ui/lit/lit.js';
 import * as Lighthouse from '../../lighthouse/lighthouse.js';
 import * as AiAssistance from '../ai_assistance.js';
 
@@ -2173,28 +2174,24 @@ describeWithEnvironment('ChatMessage', () => {
       assert.strictEqual((revealedObject as Lighthouse.LighthousePanel.ActiveLighthouseReport).report, mockReport);
     });
 
-    it('does not render empty step-widgets-wrapper when step widgets return nothing', async () => {
-      const message: AiAssistance.ChatMessage.ModelChatMessage = {
-        entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
-        parts: [
-          {
-            type: 'step',
-            step: {
-              title: 'Investigating',
-              state: {type: 'completed'},
-              output: 'result',
-              widgets: [],
-            },
-          },
-        ],
-        rpcId: 99,
-        id: '1',
+    it('does not render empty step-widgets-wrapper when step widgets return nothing', () => {
+      const step: AiAssistance.ChatMessage.Step = {
+        title: 'Investigating',
+        state: {type: 'completed'},
+        output: 'result',
+        widgets: [],
       };
-
-      const targetElement = renderView({message});
-      await new Promise(resolve => setTimeout(resolve, 0));
-      const wrapper = targetElement.querySelector('.step-widgets-wrapper');
-      assert.isNull(wrapper);
+      const container = document.createElement('div');
+      // Steps are rendered by WalkthroughView, so call renderStep directly.
+      // An empty widget list renders synchronously, so no wait is needed.
+      Lit.render(AiAssistance.ChatMessage.renderStep({
+        step,
+        markdownRenderer: new AiAssistance.MarkdownRendererWithCodeBlock(),
+        isLast: true,
+      }),
+                 container);
+      assert.isNotNull(container.querySelector('details'));
+      assert.isNull(container.querySelector('.step-widgets-wrapper'));
     });
 
     it('renders SOURCE_FILE widget using displayName for root document URLs and reveals the file on click',

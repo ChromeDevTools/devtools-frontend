@@ -2184,6 +2184,137 @@ describe('Runtime hosts policy', () => {
        assert.strictEqual(requests[0].request.url, requestUrlFromAllowed);
      });
 
+  it('includes same-origin service worker and dedicated worker requests in HAR and onRequestFinished', async () => {
+    Logs.NetworkLog.NetworkLog.instance();
+    const frameId = 'frame-id' as Protocol.Page.FrameId;
+    const pageTarget = getBackend(context).createTarget({id: 'page-target' as Protocol.Target.TargetID});
+    pageTarget.setInspectedURL(allowedUrl);
+
+    const serviceWorkerTarget = getBackend(context).createTarget({
+      id: 'sw-target' as Protocol.Target.TargetID,
+      type: SDK.Target.Type.ServiceWorker,
+      parentTarget: pageTarget,
+      url: urlString`${allowedUrl}sw.js`,
+    });
+    const dedicatedWorkerTarget = getBackend(context).createTarget({
+      id: 'worker-target' as Protocol.Target.TargetID,
+      type: SDK.Target.Type.Worker,
+      parentTarget: pageTarget,
+      url: urlString`${allowedUrl}worker.js`,
+    });
+
+    const swRequestUrl = urlString`${allowedUrl}?fromServiceWorker`;
+    const workerRequestUrl = urlString`${allowedUrl}?fromDedicatedWorker`;
+
+    const requests: HAR.Log.EntryDTO[] = [];
+    context.chrome.devtools?.network.onRequestFinished.addListener(r =>
+                                                                       requests.push(r as unknown as HAR.Log.EntryDTO));
+    await waitForFunction(() => PanelCommon.ExtensionServer.ExtensionServer.instance().hasSubscribers(
+                              Extensions.ExtensionAPI.PrivateAPI.Events.NetworkRequestFinished));
+
+    const swNetworkManager = serviceWorkerTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(swNetworkManager);
+    createRequest(swNetworkManager, frameId, 'sw-request' as Protocol.Network.RequestId, swRequestUrl);
+
+    const workerNetworkManager = dedicatedWorkerTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(workerNetworkManager);
+    createRequest(workerNetworkManager, frameId, 'worker-request' as Protocol.Network.RequestId, workerRequestUrl);
+
+    await waitForFunction(() => requests.length >= 2);
+
+    assert.deepEqual(requests.map(e => e.request.url).sort(), [workerRequestUrl, swRequestUrl].sort());
+    const harLog = await context.chrome.devtools!.network.getHAR() as TestHARLog;
+    assert.deepEqual(harLog.entries.map(e => e.request.url).sort(), [workerRequestUrl, swRequestUrl].sort());
+    assert.deepEqual(await harLog.entries[0].getContent(), {content: 'content', encoding: ''});
+    assert.deepEqual(await harLog.entries[1].getContent(), {content: 'content', encoding: ''});
+  });
+
+  it('does not include requests from another extension worker in HAR or onRequestFinished', async () => {
+    Logs.NetworkLog.NetworkLog.instance();
+    const frameId = 'frame-id' as Protocol.Page.FrameId;
+    const pageTarget = getBackend(context).createTarget({id: 'page-target' as Protocol.Target.TargetID});
+    pageTarget.setInspectedURL(allowedUrl);
+
+    const otherExtWorkerTarget = getBackend(context).createTarget({
+      id: 'other-ext-worker' as Protocol.Target.TargetID,
+      type: SDK.Target.Type.Worker,
+      parentTarget: pageTarget,
+      url: 'chrome-extension://other-extension/worker.js',
+    });
+    const otherExtSwTarget = getBackend(context).createTarget({
+      id: 'other-ext-sw' as Protocol.Target.TargetID,
+      type: SDK.Target.Type.ServiceWorker,
+      parentTarget: pageTarget,
+      url: 'chrome-extension://other-extension/sw.js',
+    });
+
+    const otherExtWorkerUrl = urlString`${allowedUrl}?fromOtherExtWorker`;
+    const otherExtSwUrl = urlString`${allowedUrl}?fromOtherExtSw`;
+    const pageRequestUrl = urlString`${allowedUrl}?fromPage`;
+
+    const requests: HAR.Log.EntryDTO[] = [];
+    context.chrome.devtools?.network.onRequestFinished.addListener(r =>
+                                                                       requests.push(r as unknown as HAR.Log.EntryDTO));
+    await waitForFunction(() => PanelCommon.ExtensionServer.ExtensionServer.instance().hasSubscribers(
+                              Extensions.ExtensionAPI.PrivateAPI.Events.NetworkRequestFinished));
+
+    const otherWorkerNetworkManager = otherExtWorkerTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(otherWorkerNetworkManager);
+    createRequest(otherWorkerNetworkManager, frameId, 'other-worker-request' as Protocol.Network.RequestId,
+                  otherExtWorkerUrl);
+
+    const otherSwNetworkManager = otherExtSwTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(otherSwNetworkManager);
+    createRequest(otherSwNetworkManager, frameId, 'other-sw-request' as Protocol.Network.RequestId, otherExtSwUrl);
+
+    const pageNetworkManager = pageTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(pageNetworkManager);
+    createRequest(pageNetworkManager, frameId, 'page-request' as Protocol.Network.RequestId, pageRequestUrl);
+
+    await waitForFunction(() => requests.length >= 1);
+
+    assert.deepEqual(requests.map(e => e.request.url), [pageRequestUrl]);
+    const harLog = await context.chrome.devtools!.network.getHAR() as TestHARLog;
+    assert.deepEqual(harLog.entries.map(e => e.request.url), [pageRequestUrl]);
+  });
+
+  it('refuses targets with empty URLs but allows targets with targetInfo url before inspectedURL is set', async () => {
+    Logs.NetworkLog.NetworkLog.instance();
+    const frameId = 'frame-id' as Protocol.Page.FrameId;
+    const pageTarget =
+        getBackend(context).createTarget({id: 'page-target' as Protocol.Target.TargetID, url: allowedUrl});
+    pageTarget.setInspectedURL(allowedUrl);
+
+    const emptyTarget = getBackend(context).createTarget(
+        {id: 'empty-target' as Protocol.Target.TargetID, parentTarget: pageTarget, url: ''});
+    const navigatingTarget = getBackend(context).createTarget(
+        {id: 'navigating-target' as Protocol.Target.TargetID, parentTarget: pageTarget, url: allowedUrl});
+
+    const emptyTargetUrl = urlString`${allowedUrl}?fromEmptyTarget`;
+    const navigatingTargetUrl = urlString`${allowedUrl}?fromNavigatingTarget`;
+
+    const requests: HAR.Log.EntryDTO[] = [];
+    context.chrome.devtools?.network.onRequestFinished.addListener(r =>
+                                                                       requests.push(r as unknown as HAR.Log.EntryDTO));
+    await waitForFunction(() => PanelCommon.ExtensionServer.ExtensionServer.instance().hasSubscribers(
+                              Extensions.ExtensionAPI.PrivateAPI.Events.NetworkRequestFinished));
+
+    const emptyNetworkManager = emptyTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(emptyNetworkManager);
+    createRequest(emptyNetworkManager, frameId, 'empty-request' as Protocol.Network.RequestId, emptyTargetUrl);
+
+    const navigatingNetworkManager = navigatingTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(navigatingNetworkManager);
+    createRequest(navigatingNetworkManager, frameId, 'navigating-request' as Protocol.Network.RequestId,
+                  navigatingTargetUrl);
+
+    await waitForFunction(() => requests.length >= 1);
+
+    assert.deepEqual(requests.map(e => e.request.url), [navigatingTargetUrl]);
+    const harLog = await context.chrome.devtools!.network.getHAR() as TestHARLog;
+    assert.deepEqual(harLog.entries.map(e => e.request.url), [navigatingTargetUrl]);
+  });
+
   it('blocks setting resource contents on blocked urls', async () => {
     const target = getBackend(context).createTarget({id: 'target' as Protocol.Target.TargetID});
     target.setInspectedURL(allowedUrl);

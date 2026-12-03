@@ -1243,7 +1243,13 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     if (!target) {
       return false;
     }
-    return this.extensionAllowedOnURL(target.inspectedURL(), portOrExtension);
+    // Worker targets have no inspected URL; fall back to the target's own URL and
+    // fail closed rather than letting isAllowedOnTarget() substitute the primary page URL.
+    const url = target.inspectedURL() || (target.targetInfo()?.url as Platform.DevToolsPath.UrlString | undefined);
+    if (!url) {
+      return false;
+    }
+    return this.extensionAllowedOnURL(url, portOrExtension);
   }
 
   /**
@@ -1733,11 +1739,10 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     const request = event.data;
     const entry = await HAR.Log.Entry.build(request, {sanitize: false});
     const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
-    const targetUrl = networkManager?.target()?.inspectedURL();
     this.postNotification(
         Extensions.ExtensionAPI.PrivateAPI.Events.NetworkRequestFinished, [this.requestId(request), entry],
         extension => extension.isAllowedOnTarget(entry.request.url as Platform.DevToolsPath.UrlString) &&
-            (!targetUrl || extension.isAllowedOnTarget(targetUrl)),
+            this.extensionAllowedOnTarget(networkManager?.target(), extension),
         extension => [this.requestId(request), this.sanitizeHarEntry(entry, extension)]);
   }
 

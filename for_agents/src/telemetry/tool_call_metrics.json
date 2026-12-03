@@ -1,0 +1,1484 @@
+[
+  {
+    "name": "click",
+    "args": [
+      {
+        "name": "dbl_click",
+        "argType": "boolean"
+      },
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "click_at",
+    "args": [
+      {
+        "name": "x",
+        "argType": "number"
+      },
+      {
+        "name": "y",
+        "argType": "number"
+      },
+      {
+        "name": "dbl_click",
+        "argType": "boolean"
+      },
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "close_page",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "drag",
+    "args": [
+      {
+        "name": "from_uid_length",
+        "argType": "number"
+      },
+      {
+        "name": "to_uid_length",
+        "argType": "number"
+      },
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "emulate",
+    "args": [
+      {
+        "name": "network_conditions",
+        "argType": "string"
+      },
+      {
+        "name": "cpu_throttling_rate",
+        "argType": "number"
+      },
+      {
+        "name": "geolocation_length",
+        "argType": "number"
+      },
+      {
+        "name": "user_agent_length",
+        "argType": "number"
+      },
+      {
+        "name": "color_scheme",
+        "argType": "string"
+      },
+      {
+        "name": "viewport_length",
+        "argType": "number"
+      },
+      {
+        "name": "extra_http_headers_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "forced_colors",
+        "argType": "string"
+      },
+      {
+        "name": "prefers_contrast",
+        "argType": "string"
+      },
+      {
+        "name": "prefers_reduced_motion",
+        "argType": "string"
+      }
+    ]
+  },
+  {
+    "name": "evaluate",
+    "args": [
+      {
+        "name": "script_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "evaluate_script",
+    "args": [
+      {
+        "name": "function_length",
+        "argType": "number"
+      },
+      {
+        "name": "args_count",
+        "argType": "number"
+      },
+      {
+        "name": "dialog_action_length",
+        "argType": "number"
+      },
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "wait_for_stable_dom",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "source_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "format",
+        "argType": "string"
+      }
+    ]
+  },
+  {
+    "name": "execute_in_page_tool",
+    "args": [
+      {
+        "name": "tool_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "params_length",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "fill",
+    "args": [
+      {
+        "name": "value_length",
+        "argType": "number"
+      },
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "fill_form",
+    "args": [
+      {
+        "name": "elements_count",
+        "argType": "number"
+      },
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_console_message",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_network_request",
+    "args": [
+      {
+        "name": "request_file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "response_file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_tab_id",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "handle_dialog",
+    "args": [
+      {
+        "name": "action",
+        "argType": "string"
+      },
+      {
+        "name": "prompt_text_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "hover",
+    "args": [
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "install_extension",
+    "args": [
+      {
+        "name": "path_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "lighthouse_audit",
+    "args": [
+      {
+        "name": "mode",
+        "argType": "string"
+      },
+      {
+        "name": "device",
+        "argType": "string"
+      },
+      {
+        "name": "output_dir_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "list_console_messages",
+    "args": [
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "types_count",
+        "argType": "number"
+      },
+      {
+        "name": "include_preserved_messages",
+        "argType": "boolean"
+      },
+      {
+        "name": "service_worker_id_length",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "include_stack_traces",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "list_extensions",
+    "args": []
+  },
+  {
+    "name": "list_in_page_tools",
+    "args": [],
+    "isDeprecated": true
+  },
+  {
+    "name": "list_network_requests",
+    "args": [
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "resource_types_count",
+        "argType": "number"
+      },
+      {
+        "name": "include_preserved_requests",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "list_pages",
+    "args": []
+  },
+  {
+    "name": "navigate",
+    "args": [
+      {
+        "name": "url_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "navigate_page",
+    "args": [
+      {
+        "name": "type",
+        "argType": "string"
+      },
+      {
+        "name": "url_length",
+        "argType": "number"
+      },
+      {
+        "name": "ignore_cache",
+        "argType": "boolean"
+      },
+      {
+        "name": "handle_before_unload",
+        "argType": "string"
+      },
+      {
+        "name": "init_script_length",
+        "argType": "number"
+      },
+      {
+        "name": "timeout",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "new_page",
+    "args": [
+      {
+        "name": "url_length",
+        "argType": "number"
+      },
+      {
+        "name": "background",
+        "argType": "boolean"
+      },
+      {
+        "name": "isolated_context_length",
+        "argType": "number"
+      },
+      {
+        "name": "timeout",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "performance_analyze_insight",
+    "args": [
+      {
+        "name": "insight_set_id_length",
+        "argType": "number"
+      },
+      {
+        "name": "insight_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "performance_start_trace",
+    "args": [
+      {
+        "name": "reload",
+        "argType": "boolean"
+      },
+      {
+        "name": "auto_stop",
+        "argType": "boolean"
+      },
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "ignore_cache",
+        "argType": "boolean"
+      }
+    ]
+  },
+  {
+    "name": "performance_stop_trace",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "press_key",
+    "args": [
+      {
+        "name": "key_length",
+        "argType": "number"
+      },
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "reload_extension",
+    "args": [
+      {
+        "name": "id_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "resize_page",
+    "args": [
+      {
+        "name": "width",
+        "argType": "number"
+      },
+      {
+        "name": "height",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "screencast_start",
+    "args": [
+      {
+        "name": "path_length",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "screencast_stop",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "screenshot",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "select_page",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "bring_to_front",
+        "argType": "boolean"
+      }
+    ]
+  },
+  {
+    "name": "take_memory_snapshot",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "take_screenshot",
+    "args": [
+      {
+        "name": "format",
+        "argType": "string"
+      },
+      {
+        "name": "quality",
+        "argType": "number"
+      },
+      {
+        "name": "full_page",
+        "argType": "boolean"
+      },
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "omit_background",
+        "argType": "boolean"
+      }
+    ]
+  },
+  {
+    "name": "take_snapshot",
+    "args": [
+      {
+        "name": "verbose",
+        "argType": "boolean"
+      },
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "selector_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "trigger_extension_action",
+    "args": [
+      {
+        "name": "id_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "type_text",
+    "args": [
+      {
+        "name": "text_length",
+        "argType": "number"
+      },
+      {
+        "name": "submit_key_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "uninstall_extension",
+    "args": [
+      {
+        "name": "id_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "upload_file",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "include_snapshot",
+        "argType": "boolean"
+      },
+      {
+        "name": "file_paths_count",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "wait_for",
+    "args": [
+      {
+        "name": "text_count",
+        "argType": "number"
+      },
+      {
+        "name": "timeout",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "visible",
+        "argType": "boolean"
+      }
+    ]
+  },
+  {
+    "name": "list_webmcp_tools",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "execute_webmcp_tool",
+    "args": [
+      {
+        "name": "tool_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "input_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "load_memory_snapshot",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "get_memory_snapshot_details",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "get_nodes_by_class",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "execute3p_developer_tool",
+    "args": [
+      {
+        "name": "tool_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "params_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "list3p_developer_tools",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_node_retainers",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "node_id",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "get_heapsnapshot_class_nodes",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "id",
+        "argType": "number"
+      },
+      {
+        "name": "filter_name",
+        "argType": "string"
+      },
+      {
+        "name": "object_id",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_details",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "filter_name",
+        "argType": "string"
+      },
+      {
+        "name": "object_id",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_retainers",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "node_id",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_summary",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "take_heapsnapshot",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "close_heapsnapshot",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_retaining_paths",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "node_id",
+        "argType": "number"
+      },
+      {
+        "name": "max_depth",
+        "argType": "number"
+      },
+      {
+        "name": "max_nodes",
+        "argType": "number"
+      },
+      {
+        "name": "max_siblings",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_edges",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "node_id",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "sort_by",
+        "argType": "string"
+      },
+      {
+        "name": "min_retained_size",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "exclude_primitives",
+        "argType": "boolean"
+      },
+      {
+        "name": "retained_size_length",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_dominators",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "node_id",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "compare_heapsnapshots_class_nodes",
+    "args": [
+      {
+        "name": "base_file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "current_file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "class_index",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "compare_heapsnapshots_summary",
+    "args": [
+      {
+        "name": "base_file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "current_file_path_length",
+        "argType": "number"
+      }
+    ],
+    "isDeprecated": true
+  },
+  {
+    "name": "compare_heapsnapshots",
+    "args": [
+      {
+        "name": "base_file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "current_file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "class_index",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_duplicate_strings",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "max_node_ids",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_heapsnapshot_object_details",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "node_id",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_os_app_state",
+    "args": [
+      {
+        "name": "manifest_id_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "install_pwa",
+    "args": [
+      {
+        "name": "manifest_id_length",
+        "argType": "number"
+      },
+      {
+        "name": "install_url_or_bundle_url_length",
+        "argType": "number"
+      },
+      {
+        "name": "display_mode",
+        "argType": "string"
+      }
+    ]
+  },
+  {
+    "name": "launch_pwa",
+    "args": [
+      {
+        "name": "manifest_id_length",
+        "argType": "number"
+      },
+      {
+        "name": "url_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "uninstall_pwa",
+    "args": [
+      {
+        "name": "manifest_id_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "query_heapsnapshot_objects",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "class_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "property_name_length",
+        "argType": "number"
+      },
+      {
+        "name": "node_type_length",
+        "argType": "number"
+      },
+      {
+        "name": "min_retained_size",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "max_retained_size",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "min_self_size",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "max_self_size",
+        "argType": "number",
+        "isDeprecated": true
+      },
+      {
+        "name": "is_detached",
+        "argType": "boolean"
+      },
+      {
+        "name": "sort_by",
+        "argType": "string"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "retained_size_length",
+        "argType": "number"
+      },
+      {
+        "name": "self_size_length",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_css_styles",
+    "args": [
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "computed_properties_count",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "analyze_heapsnapshot_contexts",
+    "args": [
+      {
+        "name": "file_path_length",
+        "argType": "number"
+      },
+      {
+        "name": "retained_size_length",
+        "argType": "number"
+      },
+      {
+        "name": "scope_info_node_id",
+        "argType": "number"
+      },
+      {
+        "name": "page_idx",
+        "argType": "number"
+      },
+      {
+        "name": "page_size",
+        "argType": "number"
+      },
+      {
+        "name": "max_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "get_devtools_comments",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "timeout",
+        "argType": "number"
+      },
+      {
+        "name": "include_transmitted",
+        "argType": "boolean"
+      }
+    ]
+  },
+  {
+    "name": "open_devtools",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "resolve_devtools_comment",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "thread_id_length",
+        "argType": "number"
+      },
+      {
+        "name": "reply_text_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "reveal_in_devtools",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "panel_name_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "configure_webauthn",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "enabled",
+        "argType": "boolean"
+      },
+      {
+        "name": "protocol",
+        "argType": "string"
+      },
+      {
+        "name": "transport",
+        "argType": "string"
+      },
+      {
+        "name": "has_resident_key",
+        "argType": "boolean"
+      },
+      {
+        "name": "has_user_verification",
+        "argType": "boolean"
+      },
+      {
+        "name": "is_user_verified",
+        "argType": "boolean"
+      }
+    ]
+  },
+  {
+    "name": "set_logpoints",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "logpoints_count",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "mock_network",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "route_length",
+        "argType": "number"
+      },
+      {
+        "name": "resource_type",
+        "argType": "string"
+      },
+      {
+        "name": "body_length",
+        "argType": "number"
+      },
+      {
+        "name": "upstream_length",
+        "argType": "number"
+      },
+      {
+        "name": "abort",
+        "argType": "boolean"
+      },
+      {
+        "name": "allow_origin_length",
+        "argType": "number"
+      }
+    ]
+  },
+  {
+    "name": "remove_network_mock",
+    "args": [
+      {
+        "name": "page_id",
+        "argType": "number"
+      },
+      {
+        "name": "route_length",
+        "argType": "number"
+      },
+      {
+        "name": "resource_type",
+        "argType": "string"
+      }
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "name": "chrome-devtools-mcp",
+  "version": "1.15.0",
+  "description": "Reliable automation, in-depth debugging, and performance analysis in Chrome using Chrome DevTools and Puppeteer",
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": [
+        "--prefix",
+        "${CLAUDE_PLUGIN_DATA}",
+        "chrome-devtools-mcp@1.15.0"
+      ]
+    }
+  }
+}

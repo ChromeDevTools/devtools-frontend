@@ -246,6 +246,38 @@ describe('AidaClient', () => {
     return chunkRequest(chunkRequestsAwaited++).promise;
   }
 
+  interface ReadableOutputStream extends Common.StringOutputStream.OutputStream {
+    read: () => Promise<string|null>;
+  }
+
+  function isReadableOutputStream(
+      stream: Common.StringOutputStream.OutputStream|undefined,
+      ): stream is ReadableOutputStream {
+    return Boolean(stream && 'read' in stream && typeof stream.read === 'function');
+  }
+
+  /**
+   * Writes each chunk only once AidaClient calls `stream.read()`, so chunks are not dropped
+   * even when a chunk (such as `'['`) does not yield a result to `getAllResults`.
+   */
+  async function writeChunks(streamId: number, chunks: string[]): Promise<void> {
+    const stream = Host.ResourceLoader.getBoundStreamForTest(streamId);
+    if (!isReadableOutputStream(stream)) {
+      assert.fail(`Expected bound stream ${streamId} to have a read() method`);
+    }
+    const read = stream.read;
+    let readRequested = Promise.withResolvers<void>();
+    stream.read = () => {
+      readRequested.resolve();
+      return read();
+    };
+    for (const chunk of chunks) {
+      await readRequested.promise;
+      readRequested = Promise.withResolvers<void>();
+      Host.ResourceLoader.streamWrite(streamId, chunk);
+    }
+  }
+
   async function getAllResults(
       provider: Host.AidaClient.AidaClient,
       ): Promise<Host.AidaClient.DoConversationResponse[]> {
@@ -339,10 +371,7 @@ describe('AidaClient', () => {
             }),
             ']',
           ];
-          for (const chunk of response) {
-            await new Promise(resolve => setTimeout(resolve, 0));
-            Host.ResourceLoader.streamWrite(streamId, chunk);
-          }
+          await writeChunks(streamId, response);
           callback({statusCode: 200, response: ''});
         });
 

@@ -85,6 +85,10 @@ export const discardOutputStream = function(id: number): void {
   }
 };
 
+export function getBoundStreamForTest(id: number): Common.StringOutputStream.OutputStream|undefined {
+  return _boundStreams[id];
+}
+
 export const streamWrite = function(id: number, chunk: string): void {
   void _boundStreams[id].write(chunk);
 };

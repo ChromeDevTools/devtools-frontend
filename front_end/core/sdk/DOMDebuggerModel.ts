@@ -35,13 +35,13 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
     this.agent = target.domdebuggerAgent();
     this.#runtimeModel = (target.model(RuntimeModel) as RuntimeModel);
     this.#domModel = (target.model(DOMModel) as DOMModel);
-    this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, this.documentUpdated, this);
-    this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, this.nodeRemoved, this);
+    this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, this.#documentUpdated, this);
+    this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, this.#nodeRemoved, this);
 
     this.#domBreakpoints = [];
     this.#domBreakpointsSetting = this.target().targetManager().settings.createLocalSetting('dom-breakpoints', []);
     if (this.#domModel.existingDocument()) {
-      void this.documentUpdated();
+      void this.#documentUpdated();
     }
   }
 
@@ -101,18 +101,18 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
     }
     const breakpoint = new DOMBreakpoint(this, node, type, true);
     this.#domBreakpoints.push(breakpoint);
-    this.enableDOMBreakpoint(breakpoint);
-    this.saveDOMBreakpoints();
+    this.#enableDOMBreakpoint(breakpoint);
+    this.#saveDOMBreakpoints();
     this.dispatchEventToListeners(Events.DOM_BREAKPOINT_ADDED, breakpoint);
     return breakpoint;
   }
 
   removeDOMBreakpoint(node: DOMNode, type: Protocol.DOMDebugger.DOMBreakpointType): void {
-    this.removeDOMBreakpoints(breakpoint => breakpoint.node === node && breakpoint.type === type);
+    this.#removeDOMBreakpoints(breakpoint => breakpoint.node === node && breakpoint.type === type);
   }
 
   removeAllDOMBreakpoints(): void {
-    this.removeDOMBreakpoints(_breakpoint => true);
+    this.#removeDOMBreakpoints(_breakpoint => true);
   }
 
   toggleDOMBreakpoint(breakpoint: DOMBreakpoint, enabled: boolean): void {
@@ -121,29 +121,29 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
     }
     breakpoint.enabled = enabled;
     if (enabled) {
-      this.enableDOMBreakpoint(breakpoint);
+      this.#enableDOMBreakpoint(breakpoint);
     } else {
-      this.disableDOMBreakpoint(breakpoint);
+      this.#disableDOMBreakpoint(breakpoint);
     }
-    this.saveDOMBreakpoints();
+    this.#saveDOMBreakpoints();
     this.dispatchEventToListeners(Events.DOM_BREAKPOINT_TOGGLED, breakpoint);
   }
 
-  private enableDOMBreakpoint(breakpoint: DOMBreakpoint): void {
+  #enableDOMBreakpoint(breakpoint: DOMBreakpoint): void {
     if (breakpoint.node.id) {
       void this.agent.invoke_setDOMBreakpoint({nodeId: breakpoint.node.id, type: breakpoint.type});
       breakpoint.node.setMarker(Marker, true);
     }
   }
 
-  private disableDOMBreakpoint(breakpoint: DOMBreakpoint): void {
+  #disableDOMBreakpoint(breakpoint: DOMBreakpoint): void {
     if (breakpoint.node.id) {
       void this.agent.invoke_removeDOMBreakpoint({nodeId: breakpoint.node.id, type: breakpoint.type});
-      breakpoint.node.setMarker(Marker, this.nodeHasBreakpoints(breakpoint.node) ? true : null);
+      breakpoint.node.setMarker(Marker, this.#nodeHasBreakpoints(breakpoint.node) ? true : null);
     }
   }
 
-  private nodeHasBreakpoints(node: DOMNode): boolean {
+  #nodeHasBreakpoints(node: DOMNode): boolean {
     for (const breakpoint of this.#domBreakpoints) {
       if (breakpoint.node === node && breakpoint.enabled) {
         return true;
@@ -177,12 +177,12 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
     return {type, node, targetNode, insertion};
   }
 
-  private currentURL(): Platform.DevToolsPath.UrlString {
+  #currentURL(): Platform.DevToolsPath.UrlString {
     const domDocument = this.#domModel.existingDocument();
     return domDocument ? domDocument.documentURL : Platform.DevToolsPath.EmptyUrlString;
   }
 
-  private async documentUpdated(): Promise<void> {
+  async #documentUpdated(): Promise<void> {
     if (this.suspended) {
       return;
     }
@@ -226,13 +226,13 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
       const domBreakpoint = new DOMBreakpoint(this, node, breakpoint.type, breakpoint.enabled);
       this.#domBreakpoints.push(domBreakpoint);
       if (breakpoint.enabled) {
-        this.enableDOMBreakpoint(domBreakpoint);
+        this.#enableDOMBreakpoint(domBreakpoint);
       }
       this.dispatchEventToListeners(Events.DOM_BREAKPOINT_ADDED, domBreakpoint);
     }
   }
 
-  private removeDOMBreakpoints(filter: (arg0: DOMBreakpoint) => boolean): void {
+  #removeDOMBreakpoints(filter: (arg0: DOMBreakpoint) => boolean): void {
     const removed = [];
     const left = [];
     for (const breakpoint of this.#domBreakpoints) {
@@ -240,7 +240,7 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
         removed.push(breakpoint);
         if (breakpoint.enabled) {
           breakpoint.enabled = false;
-          this.disableDOMBreakpoint(breakpoint);
+          this.#disableDOMBreakpoint(breakpoint);
         }
       } else {
         left.push(breakpoint);
@@ -251,21 +251,21 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
       return;
     }
     this.#domBreakpoints = left;
-    this.saveDOMBreakpoints();
+    this.#saveDOMBreakpoints();
     this.dispatchEventToListeners(Events.DOM_BREAKPOINTS_REMOVED, removed);
   }
 
-  private nodeRemoved(event: Common.EventTarget.EventTargetEvent<{node: DOMNode, parent: DOMNode}>): void {
+  #nodeRemoved(event: Common.EventTarget.EventTargetEvent<{node: DOMNode, parent: DOMNode}>): void {
     if (this.suspended) {
       return;
     }
     const {node} = event.data;
     const children = node.children() || [];
-    this.removeDOMBreakpoints(breakpoint => breakpoint.node === node || children.indexOf(breakpoint.node) !== -1);
+    this.#removeDOMBreakpoints(breakpoint => breakpoint.node === node || children.indexOf(breakpoint.node) !== -1);
   }
 
-  private saveDOMBreakpoints(): void {
-    const currentURL = this.currentURL();
+  #saveDOMBreakpoints(): void {
+    const currentURL = this.#currentURL();
     const breakpoints = this.#domBreakpointsSetting.get().filter((breakpoint: {
                                                                    url: Platform.DevToolsPath.UrlString,
                                                                  }) => breakpoint.url !== currentURL);
@@ -549,7 +549,7 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
     this.#cspViolationsToBreakOn.push(new CSPViolationBreakpoint(
         Category.TRUSTED_TYPE_VIOLATION, Protocol.DOMDebugger.CSPViolationType.TrustedtypePolicyViolation));
 
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(
         Category.MEDIA,
         [
           'play',      'pause',          'playing',    'canplay',    'canplaythrough', 'seeking',
@@ -558,107 +558,102 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
           'stalled',   'loadedmetadata', 'loadeddata', 'waiting',
         ],
         ['audio', 'video']);
-    this.createEventListenerBreakpoints(
-        Category.PICTURE_IN_PICTURE, ['enterpictureinpicture', 'leavepictureinpicture'], ['video']);
-    this.createEventListenerBreakpoints(Category.PICTURE_IN_PICTURE, ['resize'], ['PictureInPictureWindow']);
-    this.createEventListenerBreakpoints(Category.PICTURE_IN_PICTURE, ['enter'], ['documentPictureInPicture']);
-    this.createEventListenerBreakpoints(
-        Category.CLIPBOARD, ['copy', 'cut', 'paste', 'beforecopy', 'beforecut', 'beforepaste'], ['*']);
-    this.createEventListenerBreakpoints(
-        Category.CONTROL,
-        [
-          'resize',
-          'scroll',
-          'scrollend',
-          'scrollsnapchange',
-          'scrollsnapchanging',
-          'zoom',
-          'focus',
-          'blur',
-          'select',
-          'change',
-          'submit',
-          'reset',
-        ],
-        ['*']);
-    this.createEventListenerBreakpoints(Category.DEVICE, ['deviceorientation', 'devicemotion'], ['*']);
-    this.createEventListenerBreakpoints(
-        Category.DOM_MUTATION,
-        [
-          'DOMActivate',
-          'DOMFocusIn',
-          'DOMFocusOut',
-          'DOMAttrModified',
-          'DOMCharacterDataModified',
-          'DOMNodeInserted',
-          'DOMNodeInsertedIntoDocument',
-          'DOMNodeRemoved',
-          'DOMNodeRemovedFromDocument',
-          'DOMSubtreeModified',
-          'DOMContentLoaded',
-        ],
-        ['*']);
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(Category.PICTURE_IN_PICTURE,
+                                         ['enterpictureinpicture', 'leavepictureinpicture'], ['video']);
+    this.#createEventListenerBreakpoints(Category.PICTURE_IN_PICTURE, ['resize'], ['PictureInPictureWindow']);
+    this.#createEventListenerBreakpoints(Category.PICTURE_IN_PICTURE, ['enter'], ['documentPictureInPicture']);
+    this.#createEventListenerBreakpoints(Category.CLIPBOARD,
+                                         ['copy', 'cut', 'paste', 'beforecopy', 'beforecut', 'beforepaste'], ['*']);
+    this.#createEventListenerBreakpoints(Category.CONTROL,
+                                         [
+                                           'resize',
+                                           'scroll',
+                                           'scrollend',
+                                           'scrollsnapchange',
+                                           'scrollsnapchanging',
+                                           'zoom',
+                                           'focus',
+                                           'blur',
+                                           'select',
+                                           'change',
+                                           'submit',
+                                           'reset',
+                                         ],
+                                         ['*']);
+    this.#createEventListenerBreakpoints(Category.DEVICE, ['deviceorientation', 'devicemotion'], ['*']);
+    this.#createEventListenerBreakpoints(Category.DOM_MUTATION,
+                                         [
+                                           'DOMActivate',
+                                           'DOMFocusIn',
+                                           'DOMFocusOut',
+                                           'DOMAttrModified',
+                                           'DOMCharacterDataModified',
+                                           'DOMNodeInserted',
+                                           'DOMNodeInsertedIntoDocument',
+                                           'DOMNodeRemoved',
+                                           'DOMNodeRemovedFromDocument',
+                                           'DOMSubtreeModified',
+                                           'DOMContentLoaded',
+                                         ],
+                                         ['*']);
+    this.#createEventListenerBreakpoints(
         Category.DRAG_DROP, ['drag', 'dragstart', 'dragend', 'dragenter', 'dragover', 'dragleave', 'drop'], ['*']);
 
-    this.createEventListenerBreakpoints(Category.KEYBOARD, ['keydown', 'keyup', 'keypress', 'input'], ['*']);
-    this.createEventListenerBreakpoints(
-        Category.LOAD,
-        [
-          'load',
-          'beforeunload',
-          'unload',
-          'abort',
-          'error',
-          'hashchange',
-          'popstate',
-          'navigate',
-          'navigatesuccess',
-          'navigateerror',
-          'currentchange',
-          'navigateto',
-          'navigatefrom',
-          'finish',
-          'dispose',
-        ],
-        ['*']);
-    this.createEventListenerBreakpoints(
-        Category.MOUSE,
-        [
-          'auxclick',
-          'click',
-          'dblclick',
-          'mousedown',
-          'mouseup',
-          'mouseover',
-          'mousemove',
-          'mouseout',
-          'mouseenter',
-          'mouseleave',
-          'mousewheel',
-          'wheel',
-          'contextmenu',
-        ],
-        ['*']);
-    this.createEventListenerBreakpoints(
-        Category.POINTER,
-        [
-          'pointerover',
-          'pointerout',
-          'pointerenter',
-          'pointerleave',
-          'pointerdown',
-          'pointerup',
-          'pointermove',
-          'pointercancel',
-          'gotpointercapture',
-          'lostpointercapture',
-          'pointerrawupdate',
-        ],
-        ['*']);
-    this.createEventListenerBreakpoints(Category.TOUCH, ['touchstart', 'touchmove', 'touchend', 'touchcancel'], ['*']);
-    this.createEventListenerBreakpoints(Category.WORKER, ['message', 'messageerror'], ['*']);
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(Category.KEYBOARD, ['keydown', 'keyup', 'keypress', 'input'], ['*']);
+    this.#createEventListenerBreakpoints(Category.LOAD,
+                                         [
+                                           'load',
+                                           'beforeunload',
+                                           'unload',
+                                           'abort',
+                                           'error',
+                                           'hashchange',
+                                           'popstate',
+                                           'navigate',
+                                           'navigatesuccess',
+                                           'navigateerror',
+                                           'currentchange',
+                                           'navigateto',
+                                           'navigatefrom',
+                                           'finish',
+                                           'dispose',
+                                         ],
+                                         ['*']);
+    this.#createEventListenerBreakpoints(Category.MOUSE,
+                                         [
+                                           'auxclick',
+                                           'click',
+                                           'dblclick',
+                                           'mousedown',
+                                           'mouseup',
+                                           'mouseover',
+                                           'mousemove',
+                                           'mouseout',
+                                           'mouseenter',
+                                           'mouseleave',
+                                           'mousewheel',
+                                           'wheel',
+                                           'contextmenu',
+                                         ],
+                                         ['*']);
+    this.#createEventListenerBreakpoints(Category.POINTER,
+                                         [
+                                           'pointerover',
+                                           'pointerout',
+                                           'pointerenter',
+                                           'pointerleave',
+                                           'pointerdown',
+                                           'pointerup',
+                                           'pointermove',
+                                           'pointercancel',
+                                           'gotpointercapture',
+                                           'lostpointercapture',
+                                           'pointerrawupdate',
+                                         ],
+                                         ['*']);
+    this.#createEventListenerBreakpoints(Category.TOUCH, ['touchstart', 'touchmove', 'touchend', 'touchcancel'], ['*']);
+    this.#createEventListenerBreakpoints(Category.WORKER, ['message', 'messageerror'], ['*']);
+    this.#createEventListenerBreakpoints(
         Category.XHR, ['readystatechange', 'load', 'loadstart', 'loadend', 'abort', 'error', 'progress', 'timeout'],
         ['xmlhttprequest', 'xmlhttprequestupload']);
   }
@@ -693,7 +688,7 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
     return this.#cspViolationsToBreakOn.slice();
   }
 
-  private createEventListenerBreakpoints(category: Category, eventNames: string[], eventTargetNames: string[]): void {
+  #createEventListenerBreakpoints(category: Category, eventNames: string[], eventTargetNames: string[]): void {
     for (const eventName of eventNames) {
       this.#eventListenerBreakpoints.push(
           new DOMEventListenerBreakpoint(eventName, eventTargetNames, category, this.#targetManager));
@@ -728,12 +723,12 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
   updateCSPViolationBreakpoints(): void {
     const violationTypes = this.#cspViolationsToBreakOn.filter(v => v.enabled()).map(v => v.type());
     for (const model of this.#targetManager.models(DOMDebuggerModel)) {
-      this.updateCSPViolationBreakpointsForModel(model, violationTypes);
+      this.#updateCSPViolationBreakpointsForModel(model, violationTypes);
     }
   }
 
-  private updateCSPViolationBreakpointsForModel(
-      model: DOMDebuggerModel, violationTypes: Protocol.DOMDebugger.CSPViolationType[]): void {
+  #updateCSPViolationBreakpointsForModel(model: DOMDebuggerModel,
+                                         violationTypes: Protocol.DOMDebugger.CSPViolationType[]): void {
     void model.agent.invoke_setBreakOnCSPViolation({violationTypes});
   }
 
@@ -741,7 +736,7 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
     return this.#xhrBreakpoints;
   }
 
-  private saveXHRBreakpoints(): void {
+  #saveXHRBreakpoints(): void {
     const breakpoints = [];
     for (const url of this.#xhrBreakpoints.keys()) {
       breakpoints.push({url, enabled: this.#xhrBreakpoints.get(url) || false});
@@ -756,7 +751,7 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
         void model.agent.invoke_setXHRBreakpoint({url});
       }
     }
-    this.saveXHRBreakpoints();
+    this.#saveXHRBreakpoints();
   }
 
   removeXHRBreakpoint(url: string): void {
@@ -767,7 +762,7 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
         void model.agent.invoke_removeXHRBreakpoint({url});
       }
     }
-    this.saveXHRBreakpoints();
+    this.#saveXHRBreakpoints();
   }
 
   toggleXHRBreakpoint(url: string, enabled: boolean): void {
@@ -779,7 +774,7 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
         void model.agent.invoke_removeXHRBreakpoint({url});
       }
     }
-    this.saveXHRBreakpoints();
+    this.#saveXHRBreakpoints();
   }
 
   modelAdded(domDebuggerModel: DOMDebuggerModel): void {
@@ -794,7 +789,7 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
       }
     }
     const violationTypes = this.#cspViolationsToBreakOn.filter(v => v.enabled()).map(v => v.type());
-    this.updateCSPViolationBreakpointsForModel(domDebuggerModel, violationTypes);
+    this.#updateCSPViolationBreakpointsForModel(domDebuggerModel, violationTypes);
   }
 
   modelRemoved(_domDebuggerModel: DOMDebuggerModel): void {

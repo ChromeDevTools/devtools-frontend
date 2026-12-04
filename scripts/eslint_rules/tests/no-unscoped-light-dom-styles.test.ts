@@ -653,7 +653,17 @@ new RuleTester(typeCheckingOptions).run('no-unscoped-light-dom-styles (typed bas
 });
 
 describe('no-unscoped-light-dom-styles (project reference .d.ts resolution)', () => {
-  async function lintWithTsconfig(tsconfigPath: string, cwd: string, files: string[]) {
+  async function lintWithTsconfig(
+      tsconfigPath: string,
+      cwd: string,
+      files: string[],
+      sharedDtsCache?: {
+        files: Map<string, ts.SourceFile>,
+        hits: Set<string>,
+        parsedConfigs?: Map<string, ts.ParsedCommandLine>,
+        parsedConfigHits?: Set<string>,
+      },
+  ) {
     const parsed = ts.getParsedCommandLineOfConfigFile(tsconfigPath, undefined, {
       ...ts.sys,
       onUnRecoverableConfigFileDiagnostic(d) {
@@ -661,10 +671,52 @@ describe('no-unscoped-light-dom-styles (project reference .d.ts resolution)', ()
       },
     });
     assert.isDefined(parsed);
+    let host: ts.CompilerHost|undefined;
+    if (sharedDtsCache) {
+      const compilerHost = ts.createCompilerHost(parsed.options);
+      const origGetSourceFile = compilerHost.getSourceFile.bind(compilerHost);
+      compilerHost.getSourceFile = (fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile) => {
+        if (!shouldCreateNewSourceFile && fileName.endsWith('.d.ts')) {
+          const key = compilerHost.getCanonicalFileName(fileName);
+          const cached = sharedDtsCache.files.get(key);
+          if (cached) {
+            sharedDtsCache.hits.add(key);
+            return cached;
+          }
+          const sf = origGetSourceFile(fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile);
+          if (sf) {
+            sharedDtsCache.files.set(key, sf);
+          }
+          return sf;
+        }
+        return origGetSourceFile(fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile);
+      };
+      if (sharedDtsCache.parsedConfigs) {
+        const parsedConfigs = sharedDtsCache.parsedConfigs;
+        const parsedConfigHits = sharedDtsCache.parsedConfigHits;
+        compilerHost.getParsedCommandLine = fileName => {
+          const key = compilerHost.getCanonicalFileName(fileName);
+          if (parsedConfigs.has(key)) {
+            parsedConfigHits?.add(key);
+            return parsedConfigs.get(key);
+          }
+          const refParsed = ts.getParsedCommandLineOfConfigFile(fileName, undefined, {
+            ...ts.sys,
+            onUnRecoverableConfigFileDiagnostic() {},
+          });
+          if (refParsed) {
+            parsedConfigs.set(key, refParsed);
+          }
+          return refParsed;
+        };
+      }
+      host = compilerHost;
+    }
     const program = ts.createProgram({
       rootNames: parsed.fileNames,
       options: parsed.options,
       projectReferences: parsed.projectReferences,
+      host,
     });
 
     const eslint = new ESLint({
@@ -924,4 +976,468 @@ describe('no-unscoped-light-dom-styles (project reference .d.ts resolution)', ()
          fs.rmSync(tmpRoot, {recursive: true, force: true});
        }
      });
+
+  function createProjectReferenceSourceFixture() {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-light-dom-projrefs-'));
+    // Nest gen/ inside repoRoot (matching standalone out/Default/gen inside the checkout).
+    const repoRoot = path.join(tmpRoot, 'repo');
+    const genDir = path.join(repoRoot, 'out', 'Default', 'gen');
+    fs.mkdirSync(path.join(repoRoot, 'base'), {recursive: true});
+    fs.mkdirSync(path.join(repoRoot, 'sub'), {recursive: true});
+    fs.mkdirSync(path.join(genDir, 'base'), {recursive: true});
+    fs.mkdirSync(path.join(genDir, 'gen_base'), {recursive: true});
+    fs.mkdirSync(path.join(genDir, 'sub'), {recursive: true});
+
+    fs.writeFileSync(path.join(repoRoot, 'sub', 'unscoped.css'), '.foo { color: red; }\n');
+
+    // Upstream .ts sources on disk (constructor / attachShadow bodies exist only here).
+    fs.writeFileSync(
+        path.join(repoRoot, 'base', 'Widget.ts'),
+        'export class Widget {\n  constructor(_opts?: {useShadowDom?: boolean}) {}\n  registerRequiredCSS(_s: unknown): void {}\n}\n',
+    );
+    fs.writeFileSync(
+        path.join(repoRoot, 'base', 'custom_shadow_base.ts'),
+        [
+          `import {Widget} from './Widget.js';`,
+          'export class CustomShadowBase extends Widget {',
+          '  constructor() {',
+          '    super({useShadowDom: true});',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+    fs.writeFileSync(
+        path.join(repoRoot, 'base', 'custom_shadow_mid.ts'),
+        [
+          `import {CustomShadowBase} from './custom_shadow_base.js';`,
+          'export class CustomShadowMid extends CustomShadowBase {',
+          '  constructor() {',
+          '    super();',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+    fs.writeFileSync(
+        path.join(repoRoot, 'base', 'custom_element_shadow_base.ts'),
+        [
+          'export class CustomElementShadowBase {',
+          '  readonly #shadow = this.attachShadow({mode: \'open\'});',
+          '  attachShadow(_init: {mode: string}): unknown { return null; }',
+          '  registerRequiredCSS(_s: unknown): void {}',
+          '}',
+        ].join('\n'),
+    );
+    fs.writeFileSync(
+        path.join(repoRoot, 'base', 'custom_light_base.ts'),
+        [
+          `import {Widget} from './Widget.js';`,
+          'export class CustomLightBase extends Widget {',
+          '  constructor() {',
+          '    super();',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+
+    // Emitted .d.ts files in gen/base/ (constructor bodies and field initializers stripped).
+    fs.writeFileSync(
+        path.join(genDir, 'base', 'Widget.d.ts'),
+        'export declare class Widget {\n  constructor(opts?: {useShadowDom?: boolean});\n  registerRequiredCSS(s: unknown): void;\n}\n',
+    );
+    fs.writeFileSync(
+        path.join(genDir, 'base', 'custom_shadow_base.d.ts'),
+        `import {Widget} from './Widget.js';\nexport declare class CustomShadowBase extends Widget {\n  constructor();\n}\n`,
+    );
+    fs.writeFileSync(
+        path.join(genDir, 'base', 'custom_shadow_mid.d.ts'),
+        `import {CustomShadowBase} from './custom_shadow_base.js';\nexport declare class CustomShadowMid extends CustomShadowBase {\n  constructor();\n}\n`,
+    );
+    fs.writeFileSync(
+        path.join(genDir, 'base', 'custom_element_shadow_base.d.ts'),
+        'export declare class CustomElementShadowBase {\n  attachShadow(init: {mode: string}): unknown;\n  registerRequiredCSS(s: unknown): void;\n}\n',
+    );
+    fs.writeFileSync(
+        path.join(genDir, 'base', 'custom_light_base.d.ts'),
+        `import {Widget} from './Widget.js';\nexport declare class CustomLightBase extends Widget {\n  constructor();\n}\n`,
+    );
+    fs.writeFileSync(
+        path.join(genDir, 'base', 'base-tsconfig.ref.json'),
+        JSON.stringify({
+          compilerOptions: {
+            composite: true,
+            declaration: true,
+            emitDeclarationOnly: true,
+            rootDir: '../../../../base',
+            outDir: '.',
+            declarationDir: '.',
+          },
+          files: [
+            '../../../../base/Widget.ts',
+            '../../../../base/custom_shadow_base.ts',
+            '../../../../base/custom_shadow_mid.ts',
+            '../../../../base/custom_element_shadow_base.ts',
+            '../../../../base/custom_light_base.ts',
+          ],
+        }),
+    );
+
+    // Generated source target with rootDir = target_gen_dir (sibling .ts and .d.ts in gen/).
+    fs.writeFileSync(
+        path.join(genDir, 'gen_base', 'generated_shadow_base.ts'),
+        [
+          `import {Widget} from '../base/Widget.js';`,
+          'export class GeneratedShadowBase extends Widget {',
+          '  constructor() {',
+          '    super({useShadowDom: true});',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+    fs.writeFileSync(
+        path.join(genDir, 'gen_base', 'generated_shadow_base.d.ts'),
+        `import {Widget} from '../base/Widget.js';\nexport declare class GeneratedShadowBase extends Widget {\n  constructor();\n}\n`,
+    );
+    fs.writeFileSync(
+        path.join(genDir, 'gen_base', 'gen_base-tsconfig.ref.json'),
+        JSON.stringify({
+          compilerOptions: {
+            composite: true,
+            declaration: true,
+            emitDeclarationOnly: true,
+            rootDir: '.',
+            outDir: '.',
+            declarationDir: '.',
+          },
+          files: ['generated_shadow_base.ts'],
+          references: [{path: '../base/base-tsconfig.ref.json'}],
+        }),
+    );
+
+    const shadowSubPath = path.join(repoRoot, 'sub', 'custom_shadow_sub.ts');
+    const elementSubPath = path.join(repoRoot, 'sub', 'custom_element_sub.ts');
+    const generatedSubPath = path.join(repoRoot, 'sub', 'generated_shadow_sub.ts');
+    const lightSubPath = path.join(repoRoot, 'sub', 'custom_light_sub.ts');
+    fs.writeFileSync(
+        shadowSubPath,
+        [
+          `import unscopedStyles from './unscoped.css.js';`,
+          `import {CustomShadowMid} from '../base/custom_shadow_mid.js';`,
+          'export class CustomShadowSub extends CustomShadowMid {',
+          '  constructor() {',
+          '    super();',
+          '    this.registerRequiredCSS(unscopedStyles);',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+    fs.writeFileSync(
+        elementSubPath,
+        [
+          `import unscopedStyles from './unscoped.css.js';`,
+          `import {CustomElementShadowBase} from '../base/custom_element_shadow_base.js';`,
+          'export class CustomElementSub extends CustomElementShadowBase {',
+          '  constructor() {',
+          '    super();',
+          '    this.registerRequiredCSS(unscopedStyles);',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+    fs.writeFileSync(
+        generatedSubPath,
+        [
+          `import unscopedStyles from './unscoped.css.js';`,
+          `import {GeneratedShadowBase} from '../gen_base/generated_shadow_base.js';`,
+          'export class GeneratedShadowSub extends GeneratedShadowBase {',
+          '  constructor() {',
+          '    super();',
+          '    this.registerRequiredCSS(unscopedStyles);',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+    fs.writeFileSync(
+        lightSubPath,
+        [
+          `import unscopedStyles from './unscoped.css.js';`,
+          `import {CustomLightBase} from '../base/custom_light_base.js';`,
+          'export class CustomLightSub extends CustomLightBase {',
+          '  constructor() {',
+          '    super();',
+          '    this.registerRequiredCSS(unscopedStyles);',
+          '  }',
+          '}',
+        ].join('\n'),
+    );
+
+    const subTsconfigPath = path.join(genDir, 'sub', 'sub-tsconfig.json');
+    fs.writeFileSync(
+        subTsconfigPath,
+        JSON.stringify({
+          compilerOptions: {
+            module: 'esnext',
+            moduleResolution: 'bundler',
+            disableSourceOfProjectReferenceRedirect: true,
+            rootDir: '../../../../sub',
+            rootDirs: ['../../../..', '..'],
+            outDir: '.',
+          },
+          files: [
+            '../../../../sub/custom_shadow_sub.ts',
+            '../../../../sub/custom_element_sub.ts',
+            '../../../../sub/generated_shadow_sub.ts',
+            '../../../../sub/custom_light_sub.ts',
+          ],
+          references: [
+            {path: '../base/base-tsconfig.ref.json'},
+            {path: '../gen_base/gen_base-tsconfig.ref.json'},
+          ],
+        }),
+    );
+
+    return {
+      repoRoot,
+      genDir,
+      subTsconfigPath,
+      shadowSubPath,
+      elementSubPath,
+      generatedSubPath,
+      lightSubPath,
+      cleanup: () => fs.rmSync(tmpRoot, {recursive: true, force: true}),
+    };
+  }
+
+  it('resolves non-Dialog and generated-sibling cross-library Shadow DOM bases back to .ts via project references',
+     async () => {
+       const fixture = createProjectReferenceSourceFixture();
+       try {
+         const dtsCache = {files: new Map<string, ts.SourceFile>(), hits: new Set<string>()};
+         const results = await lintWithTsconfig(
+             fixture.subTsconfigPath,
+             fixture.repoRoot,
+             [fixture.shadowSubPath, fixture.elementSubPath, fixture.generatedSubPath, fixture.lightSubPath],
+             dtsCache,
+         );
+         assert.isTrue(
+             [...dtsCache.files.keys()].some(f => f.replaceAll('\\', '/').endsWith('/base/custom_shadow_base.d.ts')),
+             'Expected program to resolve referenced base class via .d.ts',
+         );
+         assert.isTrue(
+             [...dtsCache.files.keys()].some(
+                 f => f.replaceAll('\\', '/').endsWith('/gen_base/generated_shadow_base.d.ts')),
+             'Expected program to resolve generated sibling base class via .d.ts',
+         );
+         const shadowResult = results.find(r => r.filePath === fixture.shadowSubPath);
+         const elementResult = results.find(r => r.filePath === fixture.elementSubPath);
+         const generatedResult = results.find(r => r.filePath === fixture.generatedSubPath);
+         const lightResult = results.find(r => r.filePath === fixture.lightSubPath);
+         assert.isDefined(shadowResult);
+         assert.isDefined(elementResult);
+         assert.isDefined(generatedResult);
+         assert.isDefined(lightResult);
+         assert.isEmpty(shadowResult.messages);
+         assert.isEmpty(elementResult.messages);
+         assert.isEmpty(generatedResult.messages);
+         assert.lengthOf(lightResult.messages, 1);
+         assert.strictEqual(lightResult.messages[0].messageId, 'unscopedSheet');
+       } finally {
+         fixture.cleanup();
+       }
+     });
+
+  it('isolates per-program .d.ts shadow caches across programs sharing SourceFiles', async () => {
+    const fixture = createProjectReferenceSourceFixture();
+    try {
+      const noRefSubPath = path.join(fixture.repoRoot, 'sub', 'no_ref_sub.ts');
+      fs.writeFileSync(
+          noRefSubPath,
+          `import unscopedStyles from './unscoped.css.js';\nimport {CustomShadowMid} from '../out/Default/gen/base/custom_shadow_mid.js';\nexport class NoRefSub extends CustomShadowMid {\n  constructor() { super(); this.registerRequiredCSS(unscopedStyles); }\n}\n`,
+      );
+      const noRefTsconfig = path.join(fixture.genDir, 'sub', 'no-ref-tsconfig.json');
+      fs.writeFileSync(
+          noRefTsconfig,
+          JSON.stringify({
+            compilerOptions: {
+              module: 'esnext',
+              moduleResolution: 'bundler',
+              disableSourceOfProjectReferenceRedirect: true,
+              outDir: '.',
+            },
+            files: ['../../../../sub/no_ref_sub.ts'],
+          }),
+      );
+
+      // Share .d.ts SourceFiles across both programs (as type_aware_lint_worker does).
+      const sharedDtsCache = {files: new Map<string, ts.SourceFile>(), hits: new Set<string>()};
+
+      // Program 1 has no project reference for base/, so custom_shadow_base.d.ts cannot map to .ts and reports an error.
+      const firstResults = await lintWithTsconfig(noRefTsconfig, fixture.repoRoot, [noRefSubPath], sharedDtsCache);
+      assert.lengthOf(firstResults[0].messages, 1);
+      assert.strictEqual(firstResults[0].messages[0].messageId, 'unscopedSheet');
+
+      // Program 2 reuses the exact same custom_shadow_mid.d.ts and custom_shadow_base.d.ts SourceFiles
+      // with project references configured and resolves the Shadow DOM base cleanly.
+      const secondResults =
+          await lintWithTsconfig(fixture.subTsconfigPath, fixture.repoRoot, [fixture.shadowSubPath], sharedDtsCache);
+      assert.isTrue(
+          [...sharedDtsCache.hits].some(hit => hit.replaceAll('\\', '/').endsWith('/base/custom_shadow_base.d.ts')),
+          'Expected second program to reuse the cached custom_shadow_base.d.ts SourceFile',
+      );
+      assert.isEmpty(secondResults[0].messages);
+    } finally {
+      fixture.cleanup();
+    }
+  });
+
+  it('resolves .d.ts base classes across transitive project references and shared ParsedCommandLines', async () => {
+    const fixture = createProjectReferenceSourceFixture();
+    try {
+      fs.mkdirSync(path.join(fixture.repoRoot, 'mid'), {recursive: true});
+      fs.mkdirSync(path.join(fixture.genDir, 'mid'), {recursive: true});
+
+      // mid/ references base/, and its classes inherit from base/ without calling super({useShadowDom: true}) themselves.
+      fs.writeFileSync(
+          path.join(fixture.repoRoot, 'mid', 'transitive_shadow_mid.ts'),
+          [
+            `import {CustomShadowBase} from '../base/custom_shadow_base.js';`,
+            'export class TransitiveShadowMid extends CustomShadowBase {',
+            '  constructor() {',
+            '    super();',
+            '  }',
+            '}',
+          ].join('\n'),
+      );
+      fs.writeFileSync(
+          path.join(fixture.repoRoot, 'mid', 'transitive_light_mid.ts'),
+          [
+            `import {CustomLightBase} from '../base/custom_light_base.js';`,
+            'export class TransitiveLightMid extends CustomLightBase {',
+            '  constructor() {',
+            '    super();',
+            '  }',
+            '}',
+          ].join('\n'),
+      );
+      fs.writeFileSync(
+          path.join(fixture.genDir, 'mid', 'transitive_shadow_mid.d.ts'),
+          `import {CustomShadowBase} from '../base/custom_shadow_base.js';\nexport declare class TransitiveShadowMid extends CustomShadowBase {\n  constructor();\n}\n`,
+      );
+      fs.writeFileSync(
+          path.join(fixture.genDir, 'mid', 'transitive_light_mid.d.ts'),
+          `import {CustomLightBase} from '../base/custom_light_base.js';\nexport declare class TransitiveLightMid extends CustomLightBase {\n  constructor();\n}\n`,
+      );
+      fs.writeFileSync(
+          path.join(fixture.genDir, 'mid', 'mid-tsconfig.ref.json'),
+          JSON.stringify({
+            compilerOptions: {
+              composite: true,
+              declaration: true,
+              emitDeclarationOnly: true,
+              rootDir: '../../../../mid',
+              outDir: '.',
+              declarationDir: '.',
+            },
+            files: [
+              '../../../../mid/transitive_shadow_mid.ts',
+              '../../../../mid/transitive_light_mid.ts',
+            ],
+            references: [{path: '../base/base-tsconfig.ref.json'}],
+          }),
+      );
+
+      const transitiveShadowSubPath = path.join(fixture.repoRoot, 'sub', 'transitive_shadow_sub.ts');
+      const transitiveLightSubPath = path.join(fixture.repoRoot, 'sub', 'transitive_light_sub.ts');
+      fs.writeFileSync(
+          transitiveShadowSubPath,
+          [
+            `import unscopedStyles from './unscoped.css.js';`,
+            `import {TransitiveShadowMid} from '../mid/transitive_shadow_mid.js';`,
+            'export class TransitiveShadowSub extends TransitiveShadowMid {',
+            '  constructor() {',
+            '    super();',
+            '    this.registerRequiredCSS(unscopedStyles);',
+            '  }',
+            '}',
+          ].join('\n'),
+      );
+      fs.writeFileSync(
+          transitiveLightSubPath,
+          [
+            `import unscopedStyles from './unscoped.css.js';`,
+            `import {TransitiveLightMid} from '../mid/transitive_light_mid.js';`,
+            'export class TransitiveLightSub extends TransitiveLightMid {',
+            '  constructor() {',
+            '    super();',
+            '    this.registerRequiredCSS(unscopedStyles);',
+            '  }',
+            '}',
+          ].join('\n'),
+      );
+
+      // sub references ONLY mid/ (not base/ directly); reaching base/'s .ts source requires traversing ref.references.
+      const transitiveSubTsconfig = path.join(fixture.genDir, 'sub', 'transitive-sub-tsconfig.json');
+      fs.writeFileSync(
+          transitiveSubTsconfig,
+          JSON.stringify({
+            compilerOptions: {
+              module: 'esnext',
+              moduleResolution: 'bundler',
+              disableSourceOfProjectReferenceRedirect: true,
+              rootDir: '../../../../sub',
+              rootDirs: ['../../../..', '..'],
+              outDir: '.',
+            },
+            files: [
+              '../../../../sub/transitive_shadow_sub.ts',
+              '../../../../sub/transitive_light_sub.ts',
+            ],
+            references: [{path: '../mid/mid-tsconfig.ref.json'}],
+          }),
+      );
+
+      const sharedCache = {
+        files: new Map<string, ts.SourceFile>(),
+        hits: new Set<string>(),
+        parsedConfigs: new Map<string, ts.ParsedCommandLine>(),
+        parsedConfigHits: new Set<string>(),
+      };
+      const transitiveResults = await lintWithTsconfig(
+          transitiveSubTsconfig,
+          fixture.repoRoot,
+          [transitiveShadowSubPath, transitiveLightSubPath],
+          sharedCache,
+      );
+      assert.isTrue(
+          [...sharedCache.files.keys()].some(f => f.replaceAll('\\', '/').endsWith('/mid/transitive_shadow_mid.d.ts')),
+          'Expected program to resolve intermediate base class via .d.ts',
+      );
+      assert.isTrue(
+          [...sharedCache.files.keys()].some(f => f.replaceAll('\\', '/').endsWith('/base/custom_shadow_base.d.ts')),
+          'Expected program to resolve transitive base class via .d.ts',
+      );
+      assert.isTrue(
+          [...sharedCache.parsedConfigs.keys()].some(
+              f => f.replaceAll('\\', '/').endsWith('/base/base-tsconfig.ref.json')),
+          'Expected transitive base project reference config to be parsed via host.getParsedCommandLine',
+      );
+      const transitiveShadowResult = transitiveResults.find(r => r.filePath === transitiveShadowSubPath);
+      const transitiveLightResult = transitiveResults.find(r => r.filePath === transitiveLightSubPath);
+      assert.isDefined(transitiveShadowResult);
+      assert.isDefined(transitiveLightResult);
+      assert.isEmpty(transitiveShadowResult.messages);
+      assert.lengthOf(transitiveLightResult.messages, 1);
+      assert.strictEqual(transitiveLightResult.messages[0].messageId, 'unscopedSheet');
+
+      // A second program sharing the same cached ParsedCommandLine for base/ reuses its cached .d.ts -> .ts map.
+      const directResults =
+          await lintWithTsconfig(fixture.subTsconfigPath, fixture.repoRoot, [fixture.shadowSubPath], sharedCache);
+      assert.isTrue(
+          [...sharedCache.parsedConfigHits].some(f => f.replaceAll('\\', '/').endsWith('/base/base-tsconfig.ref.json')),
+          'Expected second program to reuse the cached base ParsedCommandLine',
+      );
+      assert.isEmpty(directResults[0].messages);
+    } finally {
+      fixture.cleanup();
+    }
+  });
 });

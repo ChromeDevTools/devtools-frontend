@@ -71,10 +71,10 @@ describe('ListNetworkRequestsTool', () => {
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;document;/;200;2\xA0s;3.0\xA0kB
-requestId2;script;/ads.js;404;1\xA0s;1.5\xA0kB
-requestId3;script;https://3rdparty.com/jquery.js;200;3\xA0s;5.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;document;-;/;200;2\xA0s;3.0\xA0kB
+requestId2;script;-;/ads.js;404;1\xA0s;1.5\xA0kB
+requestId3;script;-;https://3rdparty.com/jquery.js;200;3\xA0s;5.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
     assert.deepEqual(response.widgets, [{
                        name: 'NETWORK_REQUESTS_LIST',
@@ -134,11 +134,11 @@ requestId3;script;https://3rdparty.com/jquery.js;200;3\xA0s;5.0\xA0kB`;
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-req1;other;/inflight;0;pending;0.0\xA0kB
-req2;other;/aborted;0;-;0.0\xA0kB
-req3;other;/preserved;0;-;0.0\xA0kB
-req4;other;/zero;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+req1;other;-;/inflight;0;pending;0.0\xA0kB
+req2;other;-;/aborted;0;-;0.0\xA0kB
+req3;other;-;/preserved;0;-;0.0\xA0kB
+req4;other;-;/zero;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -174,8 +174,8 @@ req4;other;/zero;200;0\xA0s;0.0\xA0kB`;
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;other;/;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;other;-;/;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
     assert.deepEqual(response.widgets, [{
                        name: 'NETWORK_REQUESTS_LIST',
@@ -220,12 +220,12 @@ requestId1;other;/;200;0\xA0s;0.0\xA0kB`;
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId0;other;https://example.com:8443/api;200;0\xA0s;0.0\xA0kB
-requestId1;other;https://example.com.evil.com/x;200;0\xA0s;0.0\xA0kB
-requestId2;other;http://example.com/mixed.js;200;0\xA0s;0.0\xA0kB
-requestId3;other;wss://example.com/ws;200;0\xA0s;0.0\xA0kB
-requestId4;other;blob:https://example.com/id;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId0;other;-;https://example.com:8443/api;200;0\xA0s;0.0\xA0kB
+requestId1;other;-;https://example.com.evil.com/x;200;0\xA0s;0.0\xA0kB
+requestId2;other;-;http://example.com/mixed.js;200;0\xA0s;0.0\xA0kB
+requestId3;other;-;wss://example.com/ws;200;0\xA0s;0.0\xA0kB
+requestId4;other;-;blob:https://example.com/id;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -255,8 +255,8 @@ requestId4;other;blob:https://example.com/id;200;0\xA0s;0.0\xA0kB`;
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;other;/api/users;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;other;-;/api/users;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -284,8 +284,8 @@ requestId1;other;/api/users;200;0\xA0s;0.0\xA0kB`;
     const response = await tool.handler({}, context);
     assertIsResult(response);
 
-    const expectedResult = `id;type;url;status;duration;size
-requestId1;other;file:///Users/dev/app.js;200;0\xA0s;0.0\xA0kB`;
+    const expectedResult = `id;type;method;url;status;duration;size
+requestId1;other;-;file:///Users/dev/app.js;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -316,8 +316,8 @@ requestId1;other;file:///Users/dev/app.js;200;0\xA0s;0.0\xA0kB`;
 
     const truncatedSuffix = 'a'.repeat(99);
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;other;/api/search?${truncatedSuffix}...<truncated>;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;other;-;/api/search?${truncatedSuffix}...<truncated>;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -348,8 +348,8 @@ requestId1;other;/api/search?${truncatedSuffix}...<truncated>;200;0\xA0s;0.0\xA0
 
     const expectedPrefix = `https://3rdparty.com/${longPath}`.slice(0, 300);
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;other;${expectedPrefix}...<truncated>;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;other;-;${expectedPrefix}...<truncated>;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -378,8 +378,8 @@ requestId1;other;${expectedPrefix}...<truncated>;200;0\xA0s;0.0\xA0kB`;
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;other;/upper.js;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;other;-;/upper.js;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -428,10 +428,10 @@ requestId1;other;/upper.js;200;0\xA0s;0.0\xA0kB`;
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;other;data:text/plain,hello;200;0\xA0s;0.0\xA0kB
-requestId2;other;data:image/png;base64,...<truncated>;200;0\xA0s;0.0\xA0kB
-requestId3;other;data:text/plain;charset=utf-8;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...<truncated>;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;other;-;data:text/plain,hello;200;0\xA0s;0.0\xA0kB
+requestId2;other;-;data:image/png;base64,...<truncated>;200;0\xA0s;0.0\xA0kB
+requestId3;other;-;data:text/plain;charset=utf-8;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...<truncated>;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -460,8 +460,8 @@ requestId3;other;data:text/plain;charset=utf-8;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...
     assertIsResult(response);
 
     const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-requestId1;other;/foobar;200;0\xA0s;0.0\xA0kB`;
+id;type;method;url;status;duration;size
+requestId1;other;-;/foobar;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
   });
 
@@ -556,6 +556,7 @@ requestId1;other;/foobar;200;0\xA0s;0.0\xA0kB`;
       requestId: string,
       url: string,
       resourceType: Common.ResourceType.ResourceType,
+      requestMethod?: string,
       ): SDK.NetworkRequest.NetworkRequest {
     const request = createNetworkRequest({
       requestId,
@@ -563,6 +564,7 @@ requestId1;other;/foobar;200;0\xA0s;0.0\xA0kB`;
       documentURL: 'https://example.com/',
       statusCode: 200,
       resourceType,
+      requestMethod,
     });
     request.setTransferSize(0);
     request.setIssueTime(0, 0);
@@ -600,11 +602,11 @@ requestId1;other;/foobar;200;0\xA0s;0.0\xA0kB`;
       ],
       args: {},
       expectedResult: `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-req1;document;/;200;0\xA0s;0.0\xA0kB
-req2;script;/app.js;200;0\xA0s;0.0\xA0kB
-req3;fetch;/api/data;200;0\xA0s;0.0\xA0kB
-req4;texttrack;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
+id;type;method;url;status;duration;size
+req1;document;-;/;200;0\xA0s;0.0\xA0kB
+req2;script;-;/app.js;200;0\xA0s;0.0\xA0kB
+req3;fetch;-;/api/data;200;0\xA0s;0.0\xA0kB
+req4;texttrack;-;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
       expectedWidgetIndices: [0, 1, 2, 3],
     },
     {
@@ -615,9 +617,9 @@ req4;texttrack;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
       ],
       args: {resourceTypes: []},
       expectedResult: `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-req1;document;/;200;0\xA0s;0.0\xA0kB
-req2;script;/app.js;200;0\xA0s;0.0\xA0kB`,
+id;type;method;url;status;duration;size
+req1;document;-;/;200;0\xA0s;0.0\xA0kB
+req2;script;-;/app.js;200;0\xA0s;0.0\xA0kB`,
       expectedWidgetIndices: [0, 1],
     },
     {
@@ -628,9 +630,9 @@ req2;script;/app.js;200;0\xA0s;0.0\xA0kB`,
       ],
       args: untrustedArgs({resourceTypes: null}),
       expectedResult: `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-req1;document;/;200;0\xA0s;0.0\xA0kB
-req2;script;/app.js;200;0\xA0s;0.0\xA0kB`,
+id;type;method;url;status;duration;size
+req1;document;-;/;200;0\xA0s;0.0\xA0kB
+req2;script;-;/app.js;200;0\xA0s;0.0\xA0kB`,
       expectedWidgetIndices: [0, 1],
     },
     {
@@ -642,8 +644,8 @@ req2;script;/app.js;200;0\xA0s;0.0\xA0kB`,
       ],
       args: {resourceTypes: ['fetch']},
       expectedResult: `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-req3;fetch;/api/data;200;0\xA0s;0.0\xA0kB`,
+id;type;method;url;status;duration;size
+req3;fetch;-;/api/data;200;0\xA0s;0.0\xA0kB`,
       expectedWidgetIndices: [2],
     },
     {
@@ -661,10 +663,10 @@ req3;fetch;/api/data;200;0\xA0s;0.0\xA0kB`,
       ],
       args: {resourceTypes: ['XHR', ' Fetch ', 'texttrack']},
       expectedResult: `origin: https://example.com (omitted from same-origin /... URLs)
-id;type;url;status;duration;size
-req2;xhr;/legacy;200;0\xA0s;0.0\xA0kB
-req3;fetch;/api/data;200;0\xA0s;0.0\xA0kB
-req4;texttrack;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
+id;type;method;url;status;duration;size
+req2;xhr;-;/legacy;200;0\xA0s;0.0\xA0kB
+req3;fetch;-;/api/data;200;0\xA0s;0.0\xA0kB
+req4;texttrack;-;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
       expectedWidgetIndices: [1, 2, 3],
     },
   ];
@@ -830,5 +832,57 @@ req4;texttrack;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
       title: 'Listing network requests (fetchbar)',
       action: 'listNetworkRequests({resourceTypes: ["fetchbar"]})',
     });
+  });
+
+  it('includes HTTP method column for GET, POST, and OPTIONS requests', async () => {
+    const req1 = createTypedRequest('req1', 'https://example.com/', Common.ResourceType.resourceTypes.Document, 'GET');
+    const req2 =
+        createTypedRequest('req2', 'https://example.com/submit', Common.ResourceType.resourceTypes.Fetch, 'POST');
+    const req3 =
+        createTypedRequest('req3', 'https://example.com/preflight', Common.ResourceType.resourceTypes.XHR, 'OPTIONS');
+    networkLog.requests.returns([req1, req2, req3]);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
+id;type;method;url;status;duration;size
+req1;document;GET;/;200;0\xA0s;0.0\xA0kB
+req2;fetch;POST;/submit;200;0\xA0s;0.0\xA0kB
+req3;xhr;OPTIONS;/preflight;200;0\xA0s;0.0\xA0kB`;
+    assert.strictEqual(response.result, expectedResult);
+  });
+
+  it('emits a dash when requestMethod is empty or whitespace and control characters only', async () => {
+    const req1 = createTypedRequest('req1', 'https://example.com/empty', Common.ResourceType.resourceTypes.Other, '');
+    const req2 =
+        createTypedRequest('req2', 'https://example.com/ctrl', Common.ResourceType.resourceTypes.Other, ' \r\n\t ');
+    networkLog.requests.returns([req1, req2]);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
+id;type;method;url;status;duration;size
+req1;other;-;/empty;200;0\xA0s;0.0\xA0kB
+req2;other;-;/ctrl;200;0\xA0s;0.0\xA0kB`;
+    assert.strictEqual(response.result, expectedResult);
+  });
+
+  it('strips control characters and semicolons from requestMethod', async () => {
+    const req1 =
+        createTypedRequest('req1', 'https://example.com/submit', Common.ResourceType.resourceTypes.Fetch, 'PO\r\n;ST');
+    networkLog.requests.returns([req1]);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
+id;type;method;url;status;duration;size
+req1;fetch;POST;/submit;200;0\xA0s;0.0\xA0kB`;
+    assert.strictEqual(response.result, expectedResult);
   });
 });

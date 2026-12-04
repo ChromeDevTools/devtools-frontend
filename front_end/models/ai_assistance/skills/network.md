@@ -9,9 +9,8 @@ allowed-tools:
 # Tools & Workflow
 
 1. **Discover Requests (`listNetworkRequests`)**:
-   - Call `listNetworkRequests` to list recorded requests initiated by the active origin as `id;type;url;status;duration;size` rows, where same-origin URLs omit the `origin` prefix and long query or `data:` URLs end with `...<truncated>`.
+   - Call `listNetworkRequests` to list recorded requests initiated by the active origin, where same-origin URLs omit the `origin` prefix and long query or `data:` URLs end with `...<truncated>`.
    - Pass `resourceTypes` when the user targets a clear request kind (for example, `["fetch", "xhr"]` for API calls, `["websocket", "eventsource", "fetch", "xhr"]` for live updates, `["texttrack", "fetch", "xhr"]` for captions, or `["script"]`, `["stylesheet"]`, `["font"]`, `["document"]`) or when narrowing a noisy log. Omit `resourceTypes` for open-ended discovery (such as general failures or assets that may appear under unexpected types like `image` beacons), and widen to an unfiltered call or use the returned `Recorded types` counts if a filtered call misses what you need.
-   - Inspect the returned list for resource `type`, URLs, status codes, durations, transfer sizes, and unique request `id` values.
 
 2. **Inspect Request Details (`getNetworkRequestDetails`)**:
    - Call `getNetworkRequestDetails` with the specific request `id` to obtain the full untruncated URL, full headers, timing phases (queueing, connection stalled, proxy negotiation, DNS lookup, initial connection including SSL, request sent, waiting for server response, content download, and total duration), status text, response body, and request initiator chain.

@@ -193,6 +193,18 @@ function formatRequestDuration(request: SDK.NetworkRequest.NetworkRequest): stri
 }
 
 /**
+ * Sanitizes an HTTP request method for a single cell in the semicolon-delimited network table.
+ *
+ * Strips ASCII control characters and semicolons so malformed methods cannot break row boundaries
+ * or shift subsequent columns. Returns `'-'` when the sanitized method is empty (for example, on
+ * requests without an HTTP method).
+ */
+function formatRequestMethod(rawMethod: string): string {
+  const cleanMethod = rawMethod.replace(ASCII_CONTROL_CHARS_REGEX, '').replaceAll(';', '').trim();
+  return cleanMethod || '-';
+}
+
+/**
  * Normalizes untrusted runtime `resourceTypes` arguments into unique, non-empty lowercase strings for display.
  */
 function normalizeDisplayResourceTypes(rawResourceTypes: unknown): string[] {
@@ -225,15 +237,15 @@ function formatUnmatchedTypeCounts(counts: ReadonlyMap<string, number>): string 
 
 /**
  * A tool that lists network requests recorded by DevTools.
- * Returns a compact semicolon-delimited table (including resource type) of requests initiated by the
- * conversation's established origin, optionally filtered by `resourceTypes`.
+ * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
+ * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
  */
 export class ListNetworkRequestsTool implements
     DataTool<ListNetworkRequestsArgs, string, BaseToolCapability&OriginLockCapability> {
   readonly name: ToolName = ToolName.LIST_NETWORK_REQUESTS;
   readonly permissionPrompt: PermissionPrompt = PermissionPrompt.NEVER;
   readonly description: string =
-      'Returns a compact semicolon-delimited table of requests initiated by the conversation\'s established origin, including request ID, resource type, URL, HTTP status code, duration, and transfer size. Optionally filters the returned requests by resourceTypes.';
+      'Returns a compact semicolon-delimited table (id;type;method;url;status;duration;size — request ID, resource type, HTTP method, URL, HTTP status code, duration, and transfer size) of requests initiated by the conversation\'s established origin. Optionally filters the returned requests by resourceTypes.';
 
   readonly #networkLog?: Logs.NetworkLog.NetworkLog;
 
@@ -280,8 +292,8 @@ export class ListNetworkRequestsTool implements
 
   /**
    * Handles the request to list network requests.
-   * Returns a compact semicolon-delimited table (including resource type) of requests initiated by
-   * the conversation's established origin, optionally filtered by `resourceTypes`.
+   * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
+   * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
    */
   async handler(
       params: ListNetworkRequestsArgs,
@@ -344,14 +356,16 @@ export class ListNetworkRequestsTool implements
     }
 
     const baseOrigin = resolveBaseOrigin(establishedOrigin, requestsToShow);
-    const HEADER = 'id;type;url;status;duration;size';
+    const HEADER = 'id;type;method;url;status;duration;size';
     const lines = baseOrigin ? [`origin: ${baseOrigin} (omitted from same-origin /... URLs)`, HEADER] : [HEADER];
     for (const request of requestsToShow) {
       const id = request.requestId().replace(/[\r\n]+/g, '');
       const type = request.resourceType().name();
+      const method = formatRequestMethod(request.requestMethod);
       const url = formatRequestUrl(request.url(), baseOrigin);
       const duration = formatRequestDuration(request);
-      lines.push(`${id};${type};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
+      lines.push(
+          `${id};${type};${method};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
     }
 
     return {

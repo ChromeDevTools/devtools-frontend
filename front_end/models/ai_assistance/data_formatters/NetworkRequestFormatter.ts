@@ -12,6 +12,8 @@ import {seconds} from './UnitFormatters.js';
 
 const MAX_HEADERS_SIZE = 1000;
 const MAX_BODY_SIZE = 10000;
+// Matches ASCII control characters 0-31 and 127 so raw request methods cannot inject line breaks.
+const ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
 
 /**
  * Sanitizes headers by replacing unapproved header values with '<redacted>'.
@@ -232,8 +234,11 @@ export class NetworkRequestFormatter {
       responseBody = `\n\n${responseBody}`;
     }
 
+    const requestMethod = this.#request.requestMethod.replace(ASCII_CONTROL_CHARS_REGEX, '').trim();
+    const requestMethodLine = requestMethod ? `Request method: ${requestMethod}\n` : '';
+
     return `Request: ${this.#request.url()}
-${this.formatRequestHeaders()}
+${requestMethodLine}${this.formatRequestHeaders()}
 
 ${this.formatResponseHeaders()}${responseBody}
 

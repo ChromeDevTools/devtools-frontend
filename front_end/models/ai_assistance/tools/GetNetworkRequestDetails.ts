@@ -38,14 +38,14 @@ export interface GetNetworkRequestDetailsArgs extends ToolArgs {
 
 /**
  * A tool that retrieves detailed information about a specific network request.
- * The details include request/response headers, status code, timings, the response body, and the request initiator chain.
+ * The details include the request method, request/response headers, status code, timings, the response body, and the request initiator chain.
  */
 export class GetNetworkRequestDetailsTool implements
     DataTool<GetNetworkRequestDetailsArgs, unknown, BaseToolCapability&OriginLockCapability> {
   readonly name: ToolName = ToolName.GET_NETWORK_REQUEST_DETAILS;
   readonly permissionPrompt: PermissionPrompt = PermissionPrompt.NEVER;
   readonly description: string =
-      'Retrieves the full headers, timing, status, body, and initiator chain details of a specific network request by ID.';
+      'Retrieves the request method, full headers, timing, status, body, and initiator chain details of a specific network request by ID.';
 
   readonly #networkLog?: Logs.NetworkLog.NetworkLog;
 

@@ -203,4 +203,24 @@ describe('RequestContext', function() {
     assert.include(promptDetails!, SDK.NetworkRequestAccess.REDACTED_RESPONSE_BODY);
     assert.notInclude(promptDetails!, '{"secret":"leak"}');
   });
+
+  it('includes request method in getPromptDetails when set', async () => {
+    const request = createNetworkRequest({
+      requestId: 'requestId',
+      url: 'https://www.example.com/api/users',
+      documentURL: 'https://www.example.com/',
+      requestMethod: 'POST',
+      statusCode: 200,
+      finished: true,
+      contentData: () =>
+          Promise.resolve(new TextUtils.ContentData.ContentData('{}', false, 'application/json', 'utf-8')),
+    });
+
+    const calculator = new NetworkTimeCalculator.NetworkTransferTimeCalculator();
+    const context = new AiAssistance.RequestContext.RequestContext(request, calculator);
+    const promptDetails = await context.getPromptDetails();
+
+    assert.isString(promptDetails);
+    assert.include(promptDetails, 'Request method: POST');
+  });
 });

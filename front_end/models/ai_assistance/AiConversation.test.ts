@@ -103,7 +103,8 @@ describe('AiConversation', () => {
 
     const listNetworkRequestsTool = AiAssistance.ToolRegistry.ToolRegistry.get('listNetworkRequests');
     assert.exists(listNetworkRequestsTool);
-    const stub = sinon.stub(listNetworkRequestsTool, 'handler').resolves({result: 'id;type;url;status;duration;size'});
+    const stub =
+        sinon.stub(listNetworkRequestsTool, 'handler').resolves({result: 'id;type;method;url;status;duration;size'});
 
     const aidaClient = mockAidaClient([
       // Turn 1: Model automatically has network skill loaded and executes listNetworkRequests.

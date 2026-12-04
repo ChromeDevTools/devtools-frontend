@@ -938,4 +938,55 @@ describe('NetworkRequestFormatter', () => {
       );
     });
   });
+
+  describe('formatNetworkRequest', () => {
+    const calculator = new NetworkTimeCalculator.NetworkTransferTimeCalculator();
+
+    async function formatRequest(request: SDK.NetworkRequest.NetworkRequest): Promise<string> {
+      const stubNetworkLog = sinon.createStubInstance(Logs.NetworkLog.NetworkLog);
+      stubNetworkLog.initiatorGraphForRequest.returns({
+        initiators: new Set(),
+        initiated: new Map(),
+      });
+      const formatter = new NetworkRequestFormatter.NetworkRequestFormatter(request, calculator, {
+        accessingSecurityOrigin: request.initiatorSecurityOrigin(),
+        networkLog: stubNetworkLog,
+      });
+      return await formatter.formatNetworkRequest();
+    }
+
+    it('includes Request method line when requestMethod is non-empty', async () => {
+      const request = createNetworkRequest({url: 'https://example.com/api', requestMethod: 'POST'});
+
+      const formatted = await formatRequest(request);
+
+      assert.isTrue(formatted.startsWith('Request: https://example.com/api\nRequest method: POST\n'));
+    });
+
+    it('omits Request method line when requestMethod is empty', async () => {
+      const request = createNetworkRequest({url: 'https://example.com/api', requestMethod: ''});
+
+      const formatted = await formatRequest(request);
+
+      assert.isTrue(formatted.startsWith('Request: https://example.com/api\n'));
+      assert.notInclude(formatted, 'Request method:');
+    });
+
+    it('omits Request method line when requestMethod contains only whitespace and control characters', async () => {
+      const request = createNetworkRequest({url: 'https://example.com/api', requestMethod: ' \r\n '});
+
+      const formatted = await formatRequest(request);
+
+      assert.isTrue(formatted.startsWith('Request: https://example.com/api\n'));
+      assert.notInclude(formatted, 'Request method:');
+    });
+
+    it('strips control characters from requestMethod', async () => {
+      const request = createNetworkRequest({url: 'https://example.com/api', requestMethod: 'PO\r\nST'});
+
+      const formatted = await formatRequest(request);
+
+      assert.isTrue(formatted.startsWith('Request: https://example.com/api\nRequest method: POST\n'));
+    });
+  });
 });

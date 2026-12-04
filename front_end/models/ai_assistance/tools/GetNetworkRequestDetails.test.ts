@@ -43,6 +43,7 @@ describe('GetNetworkRequestDetailsTool', () => {
     const request = createNetworkRequest({
       url: 'https://example.com/api/users',
       documentURL: 'https://example.com/',
+      requestMethod: 'POST',
       statusCode: 200,
       responseHeaders: [{name: 'Content-Type', value: 'application/json'}],
       requestHeaders: [{name: 'Accept', value: 'application/json'}],
@@ -66,6 +67,7 @@ describe('GetNetworkRequestDetailsTool', () => {
     assert.strictEqual(response.widgets![0].name, 'NETWORK_REQUEST_GENERAL_HEADERS');
 
     assert.include(response.result as string, 'Request: https://example.com/api/users');
+    assert.include(response.result as string, 'Request method: POST');
     assert.include(response.result as string, 'Response status: 200');
   });
 

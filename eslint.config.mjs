@@ -1380,7 +1380,6 @@ export default defineConfig([
             'front_end/core/sdk/NetworkManager.ts',
             'front_end/core/sdk/NetworkRequest.ts',
             'front_end/core/sdk/ServiceWorkerCacheModel.ts',
-            'front_end/models/bindings/CompilerScriptMapping.ts',
             'front_end/models/bindings/ResourceMapping.ts',
             'front_end/models/bindings/SASSSourceMapping.ts',
             'front_end/models/bindings/StylesSourceMapping.ts',

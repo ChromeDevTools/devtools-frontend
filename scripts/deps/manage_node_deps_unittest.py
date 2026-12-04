@@ -89,14 +89,21 @@ class PostProcessTest(unittest.TestCase):
             'devDependencies': {
                 '@typescript/tsc': 'npm:typescript@6.0.2',
                 'typescript': 'npm:@typescript/typescript6@6.0.2',
+                'eslint': '10.7.0',
+                'puppeteer': '26.0.0',
             },
             'optionalDependencies': {
                 'fsevents': '2.3.3',
             },
+            'peerDependencies': {
+                'zod': '^4.0.0',
+            },
             'overrides': {
                 'foo': '1.0.0',
+                'puppeteer-core': '$puppeteer',
                 'bar': {
                     'baz': '2.0.0',
+                    'eslint': '$eslint',
                 },
             },
         }
@@ -114,6 +121,7 @@ class PostProcessTest(unittest.TestCase):
                 'or': '1.0.0 || 2.0.0',
                 'hyphen': '1.0.0 - 2.0.0',
                 'xrange': '1.2.x',
+                'ref_not_allowed': '$caret',
             },
             'devDependencies': {
                 'alias_caret': 'npm:typescript@^6.0.2',
@@ -122,10 +130,8 @@ class PostProcessTest(unittest.TestCase):
             'optionalDependencies': {
                 'opt': '<2.0.0',
             },
-            'peerDependencies': {
-                'peer': '^4.0.0',
-            },
             'overrides': {
+                'dangling': '$missing',
                 'nested': {
                     'sub': '^3.0.0',
                 },
@@ -143,10 +149,11 @@ class PostProcessTest(unittest.TestCase):
                 ('dependencies', 'or'),
                 ('dependencies', 'hyphen'),
                 ('dependencies', 'xrange'),
+                ('dependencies', 'ref_not_allowed'),
                 ('devDependencies', 'alias_caret'),
                 ('devDependencies', 'alias_tilde'),
                 ('optionalDependencies', 'opt'),
-                ('peerDependencies', 'peer'),
+                ('overrides', 'dangling'),
                 ('overrides.nested', 'sub'),
             ],
         )

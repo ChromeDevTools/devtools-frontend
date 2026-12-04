@@ -189,9 +189,14 @@ def load_json_file(location):
 
 
 # The parts of package.json that affect node_modules (not `scripts` etc.).
-PACKAGE_JSON_DEPENDENCY_KEYS = ('dependencies', 'devDependencies',
-                                'optionalDependencies', 'peerDependencies',
-                                'overrides')
+DIRECT_DEPENDENCY_KEYS = ('dependencies', 'devDependencies',
+                          'optionalDependencies')
+PACKAGE_JSON_DEPENDENCY_KEYS = DIRECT_DEPENDENCY_KEYS + ('peerDependencies',
+                                                         'overrides')
+# peerDependencies intentionally use semver ranges for published npm packages
+# (such as for_agents / chrome-devtools-mcp) and are excluded from exact-pin
+# enforcement.
+PINNED_DEPENDENCY_KEYS = DIRECT_DEPENDENCY_KEYS + ('overrides', )
 
 _SEMVER_EXACT = r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?'
 _NPM_PACKAGE_NAME = r'(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*'
@@ -199,10 +204,18 @@ EXACT_VERSION_PATTERN = re.compile(
     rf'^(?:npm:{_NPM_PACKAGE_NAME}@)?{_SEMVER_EXACT}$')
 
 
-def _collect_unpinned(section, mapping, unpinned):
+def _is_pinned_override_ref(section, value, direct_deps):
+    return (section.startswith('overrides') and isinstance(value, str)
+            and value.startswith('$') and value[1:] in direct_deps)
+
+
+def _collect_unpinned(section, mapping, unpinned, direct_deps=frozenset()):
     for name, value in mapping.items():
         if isinstance(value, dict):
-            _collect_unpinned(f'{section}.{name}', value, unpinned)
+            _collect_unpinned(f'{section}.{name}', value, unpinned,
+                              direct_deps)
+        elif _is_pinned_override_ref(section, value, direct_deps):
+            continue
         elif not isinstance(value,
                             str) or not EXACT_VERSION_PATTERN.match(value):
             unpinned.append((section, name, value))
@@ -210,11 +223,16 @@ def _collect_unpinned(section, mapping, unpinned):
 
 def find_unpinned_dependencies(pkg_data):
     """Returns [(section, name, value)] for non-exact version specs."""
-    unpinned = []
-    for section in PACKAGE_JSON_DEPENDENCY_KEYS:
+    direct_deps = set()
+    for section in DIRECT_DEPENDENCY_KEYS:
         entries = pkg_data.get(section)
         if isinstance(entries, dict):
-            _collect_unpinned(section, entries, unpinned)
+            direct_deps.update(entries.keys())
+    unpinned = []
+    for section in PINNED_DEPENDENCY_KEYS:
+        entries = pkg_data.get(section)
+        if isinstance(entries, dict):
+            _collect_unpinned(section, entries, unpinned, direct_deps)
     return unpinned
 
 

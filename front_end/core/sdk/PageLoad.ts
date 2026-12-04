@@ -15,7 +15,7 @@ export class PageLoad {
   mainRequest: NetworkRequest;
 
   constructor(mainRequest: NetworkRequest) {
-    this.id = ++PageLoad.lastIdentifier;
+    this.id = ++PageLoad.#lastIdentifier;
     this.url = mainRequest.url();
     this.startTime = mainRequest.startTime;
     this.mainRequest = mainRequest;
@@ -29,7 +29,7 @@ export class PageLoad {
     pageLoadForRequest.set(request, this);
   }
 
-  private static lastIdentifier = 0;
+  static #lastIdentifier = 0;
 }
 
 const pageLoadForRequest = new WeakMap<NetworkRequest, PageLoad>();

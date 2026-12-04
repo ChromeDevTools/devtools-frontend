@@ -1379,7 +1379,6 @@ export default defineConfig([
             'front_end/core/sdk/DebuggerModel.ts',
             'front_end/core/sdk/NetworkManager.ts',
             'front_end/core/sdk/NetworkRequest.ts',
-            'front_end/core/sdk/PageLoad.ts',
             'front_end/core/sdk/PreloadingModel.ts',
             'front_end/core/sdk/RehydratingConnection.ts',
             'front_end/core/sdk/ResourceTreeModel.ts',

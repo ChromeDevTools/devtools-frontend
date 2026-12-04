@@ -501,65 +501,132 @@ def _ImportManageNodeDeps(input_api):
         sys.path = original_sys_path
 
 
-def CheckNodeModules(input_api, output_api):
-    """node_modules/ is the archive pinned in DEPS, extracted by gclient sync.
+def _IsChromiumCheckout(input_api, local_root):
+    original_sys_path = sys.path
+    try:
+        sys.path = sys.path + [input_api.os_path.join(local_root, 'scripts')]
+        import find_chromium_root
+        return find_chromium_root.find_chromium_root(local_root) is not None
+    finally:
+        sys.path = original_sys_path
 
-    Checks that it is present, that the DEPS object is content-addressed and
-    that the files the archive is built from change together with DEPS.
+
+def _HasDepsEntry(deps_text, entry_name):
+    return bool(
+        re.search(r'^\s*[\'"]%s[\'"]\s*:\s*{' % re.escape(entry_name),
+                  deps_text, re.MULTILINE))
+
+
+def CheckNodeModules(input_api, output_api):
+    """node_modules/ and for_agents/node_modules/ are the archives pinned in
+    DEPS, extracted by gclient sync.
+
+    Checks that they are present, that the DEPS objects are content-addressed
+    and that the files each archive is built from change together with DEPS.
     """
     if input_api.is_committing:
         report = output_api.PresubmitError
     else:
         report = output_api.PresubmitPromptWarning
 
-    node_modules = input_api.os_path.join(input_api.PresubmitLocalPath(),
-                                          'node_modules')
-    if not input_api.os_path.isdir(node_modules):
-        return [
-            report('node_modules/ is missing. Run `gclient sync` to '
-                   'download it.')
-        ]
-
     manage_node_deps = _ImportManageNodeDeps(input_api)
+    local_root = input_api.PresubmitLocalPath()
     affected = {
         f.LocalPath().replace(input_api.os_path.sep, '/'): f
         for f in input_api.AffectedFiles()
     }
-    package_json = affected.get('package.json')
-    inputs = manage_node_deps.archive_inputs_changed(
-        affected.keys(),
-        '\n'.join(package_json.OldContents()) if package_json else None,
-        '\n'.join(package_json.NewContents()) if package_json else None)
+    deps = affected.get('DEPS')
+    old_deps = '\n'.join(deps.OldContents()) if deps else None
+    new_deps = '\n'.join(deps.NewContents()) if deps else None
+    if deps:
+        effective_deps = new_deps
+    else:
+        deps_path = input_api.os_path.join(local_root, 'DEPS')
+        if input_api.os_path.isfile(deps_path):
+            with open(deps_path, encoding='utf-8') as f:
+                effective_deps = f.read()
+        else:
+            effective_deps = ''
+
+    def _IsTargetActive(target):
+        return (not target.rel_dir
+                or _HasDepsEntry(effective_deps, target.deps_entry))
+
+    active_targets = [
+        t for t in manage_node_deps.TARGETS.values() if _IsTargetActive(t)
+    ]
+    is_chromium_checkout = None
+    for target in active_targets:
+        is_new_target = bool(
+            deps and not _HasDepsEntry(old_deps, target.deps_entry))
+        if is_new_target:
+            continue
+        if 'build_with_chromium == False' in target.deps_condition:
+            if is_chromium_checkout is None:
+                is_chromium_checkout = _IsChromiumCheckout(
+                    input_api, local_root)
+            if is_chromium_checkout:
+                continue
+        node_modules = input_api.os_path.join(local_root,
+                                              *target.deps_entry.split('/'))
+        if not input_api.os_path.isdir(node_modules):
+            return [
+                report('%s/ is missing. Run `gclient sync` to download it.' %
+                       target.deps_entry)
+            ]
 
     results = []
-    archive_changed = False
-    deps = affected.get('DEPS')
     if deps:
-        old_deps = '\n'.join(deps.OldContents())
-        new_deps = '\n'.join(deps.NewContents())
-        results.extend(
-            output_api.PresubmitError(problem)
-            for problem in manage_node_deps.check_deps_entry(new_deps))
-        archive_changed = manage_node_deps.deps_entry_changed(
-            old_deps, new_deps)
+        for target in active_targets:
+            results.extend(
+                output_api.PresubmitError(problem)
+                for problem in manage_node_deps.check_deps_entry(
+                    new_deps, target.deps_entry, target.gcs_prefix))
 
     if input_api.change.GitFootersFromDescription().get(
             _SKIP_NODE_MODULES_CHECK_FOOTER):
         return results
 
-    if inputs and not archive_changed:
+    shared_inputs = [
+        f for f in manage_node_deps.SHARED_ARCHIVE_INPUT_FILES if f in affected
+    ]
+    any_archive_changed = False
+    for target in active_targets:
+        pkg_rel = target.package_json_relpath()
+        package_json = affected.get(pkg_rel)
+        inputs = manage_node_deps.archive_inputs_changed(
+            affected.keys(),
+            '\n'.join(package_json.OldContents()) if package_json else None,
+            '\n'.join(package_json.NewContents()) if package_json else None,
+            target=target,
+            include_shared=False)
+        archive_changed = bool(deps and manage_node_deps.deps_entry_changed(
+            old_deps, new_deps, target.deps_entry))
+        any_archive_changed = any_archive_changed or archive_changed
+
+        if inputs and not archive_changed:
+            results.append(
+                report('%s changed but the %s archive in DEPS did not. Run '
+                       '`./dt install-deps --upload`, or add a "%s: <reason>" '
+                       'footer if no new archive is needed.' %
+                       (', '.join(inputs), target.deps_entry,
+                        _SKIP_NODE_MODULES_CHECK_FOOTER)))
+        elif (archive_changed and not inputs and not shared_inputs
+              and 'scripts/deps/manage_node_deps.py' not in affected):
+            results.append(
+                output_api.PresubmitPromptWarning(
+                    'The %s archive in DEPS changed, but none of %s, %s, '
+                    'npm_exclude.txt or the patches did. Was this '
+                    'intentional?' %
+                    (target.deps_entry, pkg_rel, target.lockfile_relpath())))
+
+    if shared_inputs and not any_archive_changed:
         results.append(
-            report('%s changed but the node_modules archive in DEPS did '
-                   'not. Run `./dt install-deps --upload`, or add a '
-                   '"%s: <reason>" footer if no new archive is needed.' %
-                   (', '.join(inputs), _SKIP_NODE_MODULES_CHECK_FOOTER)))
-    elif (archive_changed and not inputs
-          and 'scripts/deps/manage_node_deps.py' not in affected):
-        results.append(
-            output_api.PresubmitPromptWarning(
-                'The node_modules archive in DEPS changed, but none of '
-                'package.json, package-lock.json, npm_exclude.txt or the '
-                'patches did. Was this intentional?'))
+            report(
+                '%s changed but no node_modules archive in DEPS did. Run '
+                '`./dt install-deps --upload`, or add a "%s: <reason>" '
+                'footer if no new archive is needed.' %
+                (', '.join(shared_inputs), _SKIP_NODE_MODULES_CHECK_FOOTER)))
     return results
 
 

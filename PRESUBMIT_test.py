@@ -3,6 +3,8 @@
 # found in the LICENSE file.
 
 import os
+import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -11,20 +13,31 @@ import PRESUBMIT
 
 class MockAffectedFile:
 
-    def __init__(self, abs_path, action='M'):
-        self._abs_path = abs_path
+    def __init__(self, path, action='M', old_contents=None, new_contents=None):
+        self._path = path
         self._action = action
+        self._old_contents = old_contents or []
+        self._new_contents = new_contents or []
 
     def AbsoluteLocalPath(self):
-        return self._abs_path
+        return self._path
+
+    def LocalPath(self):
+        return self._path
 
     def Action(self):
         return self._action
 
+    def OldContents(self):
+        return self._old_contents
+
+    def NewContents(self):
+        return self._new_contents
+
 
 class MockChange:
 
-    def __init__(self, description, footers=None):
+    def __init__(self, description='', footers=None):
         self._description = description
         self._footers = footers or {}
 
@@ -41,10 +54,12 @@ class MockInputApi:
                  description='',
                  affected_files=None,
                  root='/repo',
+                 is_committing=True,
                  footers=None):
         self.change = MockChange(description, footers=footers)
         self._affected_files = affected_files or []
         self._root = root
+        self.is_committing = is_committing
         self.os_path = os.path
 
     def AffectedFiles(self):
@@ -67,6 +82,9 @@ class MockOutputApi:
             return f'{self.__class__.__name__}({self.message!r})'
 
     class PresubmitError(PresubmitResult):
+        pass
+
+    class PresubmitPromptWarning(PresubmitResult):
         pass
 
 
@@ -333,6 +351,217 @@ class OrphanTestManifestPresubmitTest(unittest.TestCase):
 
         check_mock.assert_called_once()
         self.assertEqual(errors, expected)
+
+
+class NodeModulesPresubmitTest(unittest.TestCase):
+
+    ROOT_ONLY_DEPS_TEMPLATE = """deps = {{
+  'node_modules': {{
+    'dep_type': 'gcs',
+    'bucket': 'chromium-nodejs',
+    'condition': 'non_git_source',
+    'objects': [{{
+      'object_name': 'devtools-frontend/{root_hash}',
+      'sha256sum': '{root_hash}',
+      'size_bytes': 100,
+      'generation': 1,
+      'output_file': 'node_modules.tar.gz',
+    }}],
+  }},
+}}"""
+
+    DEPS_TEMPLATE = """deps = {{
+  'node_modules': {{
+    'dep_type': 'gcs',
+    'bucket': 'chromium-nodejs',
+    'condition': 'non_git_source',
+    'objects': [{{
+      'object_name': 'devtools-frontend/{root_hash}',
+      'sha256sum': '{root_hash}',
+      'size_bytes': 100,
+      'generation': 1,
+      'output_file': 'node_modules.tar.gz',
+    }}],
+  }},
+  'for_agents/node_modules': {{
+    'dep_type': 'gcs',
+    'bucket': 'chromium-nodejs',
+    'condition': 'build_with_chromium == False and non_git_source',
+    'objects': [{{
+      'object_name': 'devtools-frontend/for_agents/{agents_hash}',
+      'sha256sum': '{agents_hash}',
+      'size_bytes': 200,
+      'generation': 2,
+      'output_file': 'node_modules.tar.gz',
+    }}],
+  }},
+}}"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        repo_root = os.path.dirname(os.path.abspath(__file__))
+        for rel in (('scripts', ), ('scripts', 'deps')):
+            extra_dir = os.path.join(repo_root, *rel)
+            if extra_dir not in sys.path:
+                sys.path.append(extra_dir)
+
+    def setUp(self):
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        self.root = tmpdir.name
+        os.makedirs(os.path.join(self.root, 'node_modules'))
+        os.makedirs(os.path.join(self.root, 'for_agents', 'node_modules'))
+        with open(os.path.join(self.root, 'for_agents', 'package.json'),
+                  'w',
+                  encoding='utf-8') as f:
+            f.write('{}')
+        self.write_deps(self.deps_lines())
+
+    def write_deps(self, lines, root=None):
+        with open(os.path.join(root or self.root, 'DEPS'),
+                  'w',
+                  encoding='utf-8') as f:
+            f.write('\n'.join(lines) + '\n')
+
+    def root_only_deps_lines(self, root_char='a'):
+        return self.ROOT_ONLY_DEPS_TEMPLATE.format(root_hash=root_char *
+                                                   64).splitlines()
+
+    def deps_lines(self, root_char='a', agents_char='b'):
+        return self.DEPS_TEMPLATE.format(root_hash=root_char * 64,
+                                         agents_hash=agents_char *
+                                         64).splitlines()
+
+    def run_check(self, affected_files, root=None):
+        input_api = MockInputApi(root=root or self.root,
+                                 affected_files=affected_files)
+        return PRESUBMIT.CheckNodeModules(input_api, MockOutputApi())
+
+    def testSkipsForAgentsWhenNotInDeps(self):
+        self.write_deps(self.root_only_deps_lines())
+        os.rmdir(os.path.join(self.root, 'for_agents', 'node_modules'))
+        self.assertEqual(self.run_check([]), [])
+        # Modifying DEPS without adding for_agents/node_modules also passes.
+        self.assertEqual(
+            self.run_check([
+                MockAffectedFile('DEPS',
+                                 old_contents=self.root_only_deps_lines('a'),
+                                 new_contents=self.root_only_deps_lines('a')),
+            ]), [])
+
+    def testReportsMissingForAgentsNodeModules(self):
+        os.rmdir(os.path.join(self.root, 'for_agents', 'node_modules'))
+        errors = self.run_check([])
+        self.assertEqual(len(errors), 1)
+        self.assertIn('for_agents/node_modules/ is missing', errors[0].message)
+
+    def testSkipsMissingForAgentsNodeModulesInChromiumCheckout(self):
+        chromium_root = tempfile.TemporaryDirectory()
+        self.addCleanup(chromium_root.cleanup)
+        os.makedirs(os.path.join(chromium_root.name, 'chrome'))
+        with open(os.path.join(chromium_root.name, 'chrome', 'VERSION'),
+                  'w',
+                  encoding='utf-8') as f:
+            f.write('MAJOR=1\n')
+        devtools_root = os.path.join(chromium_root.name, 'third_party',
+                                     'devtools-frontend', 'src')
+        os.makedirs(os.path.join(devtools_root, 'node_modules'))
+        os.makedirs(os.path.join(devtools_root, 'for_agents'))
+        self.write_deps(self.deps_lines(), root=devtools_root)
+
+        self.assertEqual(self.run_check([], root=devtools_root), [])
+
+        old_pkg = ['{"devDependencies": {"zod": "4.0.0"}}']
+        new_pkg = ['{"devDependencies": {"zod": "4.6.7"}}']
+        errors = self.run_check([
+            MockAffectedFile('for_agents/package.json',
+                             old_contents=old_pkg,
+                             new_contents=new_pkg),
+        ],
+                                root=devtools_root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn('for_agents/node_modules archive in DEPS',
+                      errors[0].message)
+
+    def testAllowsMissingForAgentsNodeModulesWhenDepsEntryAdded(self):
+        self.write_deps(self.root_only_deps_lines())
+        os.rmdir(os.path.join(self.root, 'for_agents', 'node_modules'))
+        errors = self.run_check([
+            MockAffectedFile(
+                'for_agents/package.json',
+                old_contents=[],
+                new_contents=['{"devDependencies": {"zod": "4.6.7"}}']),
+            MockAffectedFile('for_agents/package-lock.json',
+                             old_contents=[],
+                             new_contents=['{}']),
+            MockAffectedFile('DEPS',
+                             old_contents=self.root_only_deps_lines('a'),
+                             new_contents=self.deps_lines('a', 'b')),
+        ])
+        self.assertEqual(errors, [])
+
+    def testForAgentsChangeRequiresForAgentsDepsUpdate(self):
+        old_pkg = ['{"devDependencies": {"zod": "4.0.0"}}']
+        new_pkg = ['{"devDependencies": {"zod": "4.6.7"}}']
+        errors = self.run_check([
+            MockAffectedFile('for_agents/package.json',
+                             old_contents=old_pkg,
+                             new_contents=new_pkg),
+        ])
+        self.assertEqual(len(errors), 1)
+        self.assertIn('for_agents/package.json', errors[0].message)
+        self.assertIn('for_agents/node_modules archive in DEPS',
+                      errors[0].message)
+
+    def testForAgentsChangePassesWithMatchingDepsUpdate(self):
+        new_pkg = ['{"devDependencies": {"zod": "4.6.7"}}']
+        errors = self.run_check([
+            MockAffectedFile('for_agents/package.json',
+                             old_contents=[],
+                             new_contents=new_pkg),
+            MockAffectedFile('for_agents/package-lock.json',
+                             old_contents=[],
+                             new_contents=['{}']),
+            MockAffectedFile('scripts/deps/npm_exclude.txt',
+                             old_contents=['a'],
+                             new_contents=['b']),
+            MockAffectedFile('DEPS',
+                             old_contents=self.deps_lines('a', 'b'),
+                             new_contents=self.deps_lines('a', 'c')),
+        ])
+        self.assertEqual(errors, [])
+
+    def testMalformedForAgentsDepsEntryReportsError(self):
+        malformed_deps = [
+            *self.root_only_deps_lines('a')[:-1],
+            "  'for_agents/node_modules': {",
+            "    'dep_type': 'gcs',",
+            "    'bucket': 'chromium-nodejs',",
+            "    'objects': [{",
+            "      'object_name': 'devtools-frontend/for_agents/not-a-sha',",
+            "      'sha256sum': 'not-a-sha',",
+            "    }],",
+            "  },",
+            "}",
+        ]
+        errors = self.run_check([
+            MockAffectedFile('DEPS',
+                             old_contents=self.deps_lines('a', 'b'),
+                             new_contents=malformed_deps),
+        ])
+        self.assertTrue(
+            any('for_agents/node_modules' in e.message for e in errors),
+            errors)
+
+    def testSharedExcludeChangeWithoutAnyDepsUpdateFails(self):
+        errors = self.run_check([
+            MockAffectedFile('scripts/deps/npm_exclude.txt',
+                             old_contents=['a'],
+                             new_contents=['b']),
+        ])
+        self.assertEqual(len(errors), 1)
+        self.assertIn('scripts/deps/npm_exclude.txt', errors[0].message)
 
 
 if __name__ == '__main__':

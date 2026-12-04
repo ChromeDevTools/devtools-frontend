@@ -7,7 +7,26 @@ import * as path from 'node:path';
 
 import {createRule} from './utils/ruleCreator.ts';
 
-type PrivateMemberNode =|TSESTree.MethodDefinition|TSESTree.PropertyDefinition|TSESTree.AccessorProperty;
+type PrivateMemberNode =
+    |TSESTree.MethodDefinition|TSESTree.PropertyDefinition|TSESTree.AccessorProperty|TSESTree.TSParameterProperty;
+
+function getMemberName(node: PrivateMemberNode): string|null {
+  if (node.type === AST_NODE_TYPES.TSParameterProperty) {
+    if (node.parameter.type === AST_NODE_TYPES.Identifier) {
+      return node.parameter.name;
+    }
+    if (node.parameter.type === AST_NODE_TYPES.AssignmentPattern &&
+        node.parameter.left.type === AST_NODE_TYPES.Identifier) {
+      return node.parameter.left.name;
+    }
+    return null;
+  }
+  return node.key.type === AST_NODE_TYPES.Identifier ? node.key.name : null;
+}
+
+function getReportNode(node: PrivateMemberNode): TSESTree.Node {
+  return node.type === AST_NODE_TYPES.TSParameterProperty ? node : node.key;
+}
 
 export type MessageIds = 'doNotUsePrivate'|'staleBurndownEntry';
 
@@ -55,6 +74,9 @@ export default createRule<Options, MessageIds>({
     const findings: PrivateMemberNode[] = [];
 
     function buildAutofix(node: PrivateMemberNode): TSESLint.ReportFixFunction|undefined {
+      if (node.type === AST_NODE_TYPES.TSParameterProperty) {
+        return undefined;
+      }
       if (node.computed || node.key.type !== AST_NODE_TYPES.Identifier || node.override || node.decorators.length > 0) {
         return undefined;
       }
@@ -224,7 +246,8 @@ export default createRule<Options, MessageIds>({
       // Legacy layout tests hook into `*ForTest` / `*ForTests` members via
       // `TestRunner.addSniffer(Class.prototype, 'fooForTest')`, which requires
       // the member to stay accessible by name on the prototype.
-      if (node.key.type === AST_NODE_TYPES.Identifier && /ForTests?$/.test(node.key.name)) {
+      const name = getMemberName(node);
+      if (name && /ForTests?$/.test(name)) {
         return;
       }
       if (node.accessibility === 'private') {
@@ -242,6 +265,9 @@ export default createRule<Options, MessageIds>({
       AccessorProperty(node) {
         checkMember(node);
       },
+      TSParameterProperty(node) {
+        checkMember(node);
+      },
       'Program:exit'(program) {
         if (isBurndownFile) {
           if (findings.length === 0) {
@@ -251,7 +277,7 @@ export default createRule<Options, MessageIds>({
         }
         for (const node of findings) {
           context.report({
-            node: node.key,
+            node: getReportNode(node),
             messageId: 'doNotUsePrivate',
             fix: buildAutofix(node),
           });

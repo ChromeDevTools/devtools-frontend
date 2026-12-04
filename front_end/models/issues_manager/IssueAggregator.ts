@@ -313,11 +313,13 @@ export class AggregatedIssue extends Issue {
 export class IssueAggregator extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
   readonly #aggregatedIssuesByKey = new Map<AggregationKey, AggregatedIssue>();
   readonly #hiddenAggregatedIssuesByKey = new Map<AggregationKey, AggregatedIssue>();
-  constructor(private readonly issuesManager: IssuesProvider) {
+  readonly #issuesManager: IssuesProvider;
+  constructor(issuesManager: IssuesProvider) {
     super();
-    this.issuesManager.addEventListener(IssuesManagerEvents.ISSUE_ADDED, this.#onIssueAdded, this);
-    this.issuesManager.addEventListener(IssuesManagerEvents.FULL_UPDATE_REQUIRED, this.#onFullUpdateRequired, this);
-    for (const issue of this.issuesManager.issues()) {
+    this.#issuesManager = issuesManager;
+    this.#issuesManager.addEventListener(IssuesManagerEvents.ISSUE_ADDED, this.#onIssueAdded, this);
+    this.#issuesManager.addEventListener(IssuesManagerEvents.FULL_UPDATE_REQUIRED, this.#onFullUpdateRequired, this);
+    for (const issue of this.#issuesManager.issues()) {
       this.#aggregateIssue(issue);
     }
   }
@@ -329,7 +331,7 @@ export class IssueAggregator extends Common.ObjectWrapper.ObjectWrapper<EventTyp
   #onFullUpdateRequired(): void {
     this.#aggregatedIssuesByKey.clear();
     this.#hiddenAggregatedIssuesByKey.clear();
-    for (const issue of this.issuesManager.issues()) {
+    for (const issue of this.#issuesManager.issues()) {
       this.#aggregateIssue(issue);
     }
     this.dispatchEventToListeners(Events.FULL_UPDATE_REQUIRED);

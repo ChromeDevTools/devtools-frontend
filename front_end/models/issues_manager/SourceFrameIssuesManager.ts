@@ -20,20 +20,22 @@ import {PropertyRuleIssue} from './PropertyRuleIssue.js';
 import {lateImportStylesheetLoadingCode, type StylesheetLoadingIssue} from './StylesheetLoadingIssue.js';
 
 export class SourceFrameIssuesManager {
+  readonly #issuesManager: IssuesManager;
   #sourceFrameMessageManager: Bindings.PresentationConsoleMessageHelper.PresentationSourceFrameMessageManager;
   constructor(
-      private readonly issuesManager: IssuesManager,
+      issuesManager: IssuesManager,
       targetManager: SDK.TargetManager.TargetManager,
       workspace: Workspace.Workspace.WorkspaceImpl,
       debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding,
       cssWorkspaceBinding: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding,
   ) {
+    this.#issuesManager = issuesManager;
     this.#sourceFrameMessageManager =
         new Bindings.PresentationConsoleMessageHelper.PresentationSourceFrameMessageManager(
             targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding);
     this.#sourceFrameMessageManager.enable();
-    this.issuesManager.addEventListener(Events.ISSUE_ADDED, this.#onIssueAdded, this);
-    this.issuesManager.addEventListener(Events.FULL_UPDATE_REQUIRED, this.#onFullUpdateRequired, this);
+    this.#issuesManager.addEventListener(Events.ISSUE_ADDED, this.#onIssueAdded, this);
+    this.#issuesManager.addEventListener(Events.FULL_UPDATE_REQUIRED, this.#onFullUpdateRequired, this);
   }
 
   #onIssueAdded(event: Common.EventTarget.EventTargetEvent<IssueAddedEvent>): void {
@@ -73,7 +75,7 @@ export class SourceFrameIssuesManager {
 
   #onFullUpdateRequired(): void {
     this.#resetMessages();
-    const issues = this.issuesManager.issues();
+    const issues = this.#issuesManager.issues();
     for (const issue of issues) {
       void this.#addIssue(issue);
     }

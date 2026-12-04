@@ -51,12 +51,14 @@ export const dynamicSetting: CM.Facet<DynamicSetting<unknown>, ReadonlyArray<Dyn
 export class DynamicSetting<T> {
   compartment: CM.Compartment = new CM.Compartment();
   readonly setting: Common.Settings.SettingDescriptor<T>;
+  readonly #getExtension: (value: T) => CM.Extension;
 
   constructor(
       setting: Common.Settings.SettingDescriptor<T>,
-      private readonly getExtension: (value: T) => CM.Extension,
+      getExtension: (value: T) => CM.Extension,
   ) {
     this.setting = setting;
+    this.#getExtension = getExtension;
   }
 
   get settingName(): string {
@@ -69,14 +71,14 @@ export class DynamicSetting<T> {
 
   instance(): CM.Extension {
     return [
-      this.compartment.of(this.getExtension(this.settingValue())),
+      this.compartment.of(this.#getExtension(this.settingValue())),
       dynamicSetting.of(this as DynamicSetting<unknown>),
     ];
   }
 
   sync(state: CM.EditorState, value: T): CM.StateEffect<unknown>|null {
     const cur = this.compartment.get(state);
-    const needed = this.getExtension(value);
+    const needed = this.#getExtension(value);
     return cur === needed ? null : this.compartment.reconfigure(needed);
   }
 

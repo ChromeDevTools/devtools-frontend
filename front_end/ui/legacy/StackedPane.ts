@@ -23,13 +23,19 @@ export class StackedPane extends VBox {
   // Blink test(s) rely on this
   readonly expandableContainers: Map<string, ExpandableSection> = new Map<string, ExpandableSection>();
   readonly #viewStates = new WeakMap<ExpandableSection, ViewState>();
+  readonly #createToolbar: CreateToolbarFn;
+  readonly #setWidgetForView: SetWidgetForViewFn;
+  readonly #onViewVisibilityChanged?: (viewId: string, isExpanded: boolean) => void;
 
   constructor(
-      private readonly createToolbar: CreateToolbarFn,
-      private readonly setWidgetForView: SetWidgetForViewFn,
-      private readonly onViewVisibilityChanged?: (viewId: string, isExpanded: boolean) => void,
+      createToolbar: CreateToolbarFn,
+      setWidgetForView: SetWidgetForViewFn,
+      onViewVisibilityChanged?: (viewId: string, isExpanded: boolean) => void,
   ) {
     super();
+    this.#createToolbar = createToolbar;
+    this.#setWidgetForView = setWidgetForView;
+    this.#onViewVisibilityChanged = onViewVisibilityChanged;
     ARIAUtils.markAsTree(this.element);
   }
 
@@ -53,7 +59,7 @@ export class StackedPane extends VBox {
     super.wasShown();
     for (const [viewId, section] of this.expandableContainers) {
       if (section.open) {
-        this.onViewVisibilityChanged?.(viewId, true);
+        this.#onViewVisibilityChanged?.(viewId, true);
       }
     }
   }
@@ -62,7 +68,7 @@ export class StackedPane extends VBox {
     super.willHide();
     for (const [viewId, section] of this.expandableContainers) {
       if (section.open) {
-        this.onViewVisibilityChanged?.(viewId, false);
+        this.#onViewVisibilityChanged?.(viewId, false);
       }
     }
   }
@@ -104,7 +110,7 @@ export class StackedPane extends VBox {
     }
     if (!state.materializePromise) {
       const toolbarPromise = state.view.toolbarItems().then(toolbarItems => {
-        const toolbarElement = this.createToolbar(toolbarItems);
+        const toolbarElement = this.#createToolbar(toolbarItems);
         if (toolbarElement) {
           toolbarElement.slot = 'actions';
           section.appendChild(toolbarElement);
@@ -112,7 +118,7 @@ export class StackedPane extends VBox {
       });
       const widgetPromise = state.view.widget().then(widget => {
         state.widget = widget;
-        this.setWidgetForView(state.view, widget);
+        this.#setWidgetForView(state.view, widget);
       });
       state.materializePromise = Promise.all([toolbarPromise, widgetPromise]).then(() => {});
     }
@@ -126,7 +132,7 @@ export class StackedPane extends VBox {
       return;
     }
     const open = section.open;
-    this.onViewVisibilityChanged?.(state.view.viewId(), open);
+    this.#onViewVisibilityChanged?.(state.view.viewId(), open);
     await this.#materialize(section);
     // The view can be removed while the widget loads.
     if (!state.widget || this.expandableContainers.get(state.view.viewId()) !== section) {

@@ -27,8 +27,10 @@ export interface MarkdownRendererWithCodeBlockOptions {
  * internal resource links (`#req-` and origin-locked `#file-`).
  */
 export class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
-  constructor(private readonly options: MarkdownRendererWithCodeBlockOptions = {}) {
+  readonly #options: MarkdownRendererWithCodeBlockOptions;
+  constructor(options: MarkdownRendererWithCodeBlockOptions = {}) {
     super();
+    this.#options = options;
   }
   #revealableLink(revealable: unknown, label: string): Lit.LitTemplate {
     return html`<devtools-link @click=${(e: Event) => {
@@ -56,7 +58,7 @@ export class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.Mar
       const fileId = Number(href.substring(6));
       const file = AiAssistanceModel.ContextSelectionAgent.ContextSelectionAgent.getSourceById(
           fileId,
-          this.options.getEstablishedOrigin?.(),
+          this.#options.getEstablishedOrigin?.(),
       );
 
       if (file) {

@@ -27,14 +27,16 @@ type ParsedLink = {
 };
 
 export class AccessibilityAgentMarkdownRenderer extends MarkdownRendererWithCodeBlock {
+  #mainDocumentURL: Platform.DevToolsPath.UrlString;
   constructor(
-      private mainDocumentURL: Platform.DevToolsPath.UrlString = '' as Platform.DevToolsPath.UrlString,
+      mainDocumentURL: Platform.DevToolsPath.UrlString = '' as Platform.DevToolsPath.UrlString,
   ) {
     super();
+    this.#mainDocumentURL = mainDocumentURL;
   }
 
   #isSameOrigin(node: SDK.DOMModel.DOMNode): boolean {
-    return SDK.SecurityOrigin.SecurityOrigin.create(this.mainDocumentURL).isSameOriginWith(node.securityOrigin());
+    return SDK.SecurityOrigin.SecurityOrigin.create(this.#mainDocumentURL).isSameOriginWith(node.securityOrigin());
   }
 
   override templateForToken(token: Marked.Marked.MarkedToken): Lit.LitTemplate|null {

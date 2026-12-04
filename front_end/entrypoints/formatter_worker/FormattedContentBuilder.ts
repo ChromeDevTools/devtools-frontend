@@ -16,10 +16,12 @@ export class FormattedContentBuilder {
   #hardSpaces = 0;
   #cachedIndents = new Map<number, string>();
   #canBeIdentifierOrNumber = /[$\u200C\u200D\p{ID_Continue}]/u;
+  #indentString: string;
 
   mapping: FormatMapping = {original: [0], formatted: [0]};
 
-  constructor(private indentString: string) {
+  constructor(indentString: string) {
+    this.#indentString = indentString;
   }
 
   setEnforceSpaceBetweenWords(value: boolean): boolean {
@@ -111,7 +113,7 @@ export class FormattedContentBuilder {
 
     let fullIndent = '';
     for (let i = 0; i < this.#nestingLevel; ++i) {
-      fullIndent += this.indentString;
+      fullIndent += this.#indentString;
     }
 
     // Cache a maximum of 20 nesting level indents.

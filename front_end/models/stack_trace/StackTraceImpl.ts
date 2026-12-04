@@ -323,8 +323,10 @@ export class DebuggableFragmentImpl implements StackTrace.StackTrace.DebuggableF
    * identical `sdkFrame`s. A new DebuggableFragmentImpl is created per pause, so this lives as long as `callFrames`.
    */
   readonly #virtualCallFrames = new Map<string, SDK.DebuggerModel.CallFrame>();
+  readonly #callFrames: SDK.DebuggerModel.CallFrame[];
 
-  constructor(readonly fragment: FragmentImpl, private readonly callFrames: SDK.DebuggerModel.CallFrame[]) {
+  constructor(readonly fragment: FragmentImpl, callFrames: SDK.DebuggerModel.CallFrame[]) {
+    this.#callFrames = callFrames;
   }
 
   get frames(): DebuggableFrameImpl[] {
@@ -338,7 +340,7 @@ export class DebuggableFragmentImpl implements StackTrace.StackTrace.DebuggableF
   }
 
   #sdkFrameFor(nodeIndex: number, inlineIndex: number, name: string): SDK.DebuggerModel.CallFrame {
-    const physical = this.callFrames[nodeIndex];
+    const physical = this.#callFrames[nodeIndex];
     if (inlineIndex === 0) {
       return physical;
     }

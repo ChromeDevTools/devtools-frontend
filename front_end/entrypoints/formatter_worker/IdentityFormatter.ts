@@ -5,11 +5,14 @@
 import type {FormattedContentBuilder} from './FormattedContentBuilder.js';
 
 export class IdentityFormatter {
-  constructor(private builder: FormattedContentBuilder) {
+  #builder: FormattedContentBuilder;
+
+  constructor(builder: FormattedContentBuilder) {
+    this.#builder = builder;
   }
 
   format(text: string, _lineEndings: number[], fromOffset: number, toOffset: number): void {
     const content = text.substring(fromOffset, toOffset);
-    this.builder.addToken(content, fromOffset);
+    this.#builder.addToken(content, fromOffset);
   }
 }

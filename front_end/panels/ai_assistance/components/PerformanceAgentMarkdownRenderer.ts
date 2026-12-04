@@ -16,9 +16,12 @@ const {html} = Lit.StaticHtml;
 const {until} = Lit.Directives;
 
 export class PerformanceAgentMarkdownRenderer extends MarkdownRendererWithCodeBlock {
-  constructor(
-      private mainFrameId = '', private lookupEvent: (key: string) => Trace.Types.Events.Event | null = () => null) {
+  #mainFrameId: string;
+  #lookupEvent: (key: string) => Trace.Types.Events.Event | null;
+  constructor(mainFrameId = '', lookupEvent: (key: string) => Trace.Types.Events.Event | null = () => null) {
     super();
+    this.#mainFrameId = mainFrameId;
+    this.#lookupEvent = lookupEvent;
   }
 
   override templateForToken(token: Marked.Marked.MarkedToken): Lit.LitTemplate|null {
@@ -30,7 +33,7 @@ export class PerformanceAgentMarkdownRenderer extends MarkdownRendererWithCodeBl
             until(this.#linkifyNode(nodeId, token.text).then(node => node || token.text), token.text)}</span>`;
       }
 
-      const event = this.lookupEvent(token.href.slice(1));
+      const event = this.#lookupEvent(token.href.slice(1));
       if (!event) {
         return html`${token.text}`;
       }
@@ -72,7 +75,7 @@ export class PerformanceAgentMarkdownRenderer extends MarkdownRendererWithCodeBl
       return;
     }
 
-    if (node.frameId() !== this.mainFrameId) {
+    if (node.frameId() !== this.#mainFrameId) {
       return;
     }
 

@@ -50,12 +50,29 @@ new RuleTester().run('prefer-private-class-members', rule, {
       filename: 'front_end/core/common/Foo.ts',
     },
     {
-      name: 'allows constructor parameter properties',
+      name: 'allows public, protected, and readonly constructor parameter properties',
+      code: `class Foo {
+        constructor(public a: string, protected b: string, readonly c: string) {}
+      }
+      `,
+      filename: 'front_end/models/issues_manager/Foo.ts',
+    },
+    {
+      name: 'allows private *ForTest constructor parameter properties',
+      code: `class Foo {
+        constructor(private readonly barForTest: string) {}
+      }
+      `,
+      filename: 'front_end/models/issues_manager/Foo.ts',
+    },
+    {
+      name: 'suppresses private constructor parameter properties for burndown-listed file',
       code: `class Foo {
         constructor(private readonly bar: string) {}
       }
       `,
-      filename: 'front_end/models/issues_manager/Foo.ts',
+      filename: 'front_end/core/sdk/Foo.ts',
+      options: [{burndown: ['front_end/core/sdk/Foo.ts']}],
     },
     {
       name: 'allows private *ForTest methods used by layout test sniffers',
@@ -221,6 +238,24 @@ new RuleTester().run('prefer-private-class-members', rule, {
       }
       `,
       filename: 'front_end/core/common/Foo.ts',
+      errors: [{messageId: 'doNotUsePrivate'}],
+    },
+    {
+      name: 'disallows private constructor parameter property',
+      code: `class Foo {
+        constructor(private readonly bar: string) {}
+      }
+      `,
+      filename: 'front_end/models/issues_manager/Foo.ts',
+      errors: [{messageId: 'doNotUsePrivate'}],
+    },
+    {
+      name: 'disallows private constructor parameter property with default value',
+      code: `class Foo {
+        constructor(private bar = 'x') {}
+      }
+      `,
+      filename: 'front_end/models/issues_manager/Foo.ts',
       errors: [{messageId: 'doNotUsePrivate'}],
     },
     {

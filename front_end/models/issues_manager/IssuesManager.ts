@@ -243,9 +243,11 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
   #issuesByOutermostTarget: WeakMap<SDK.Target.Target, Set<Issue>> = new Map();
   #frameManager: SDK.FrameManager.FrameManager;
   #targetManager: SDK.TargetManager.TargetManager;
+  readonly #showThirdPartyIssuesSetting?: Common.Settings.Setting<boolean>;
+  readonly #hideIssueSetting?: Common.Settings.Setting<HideIssueMenuSetting>;
   constructor(
-      private readonly showThirdPartyIssuesSetting?: Common.Settings.Setting<boolean>,
-      private readonly hideIssueSetting?: Common.Settings.Setting<HideIssueMenuSetting>,
+      showThirdPartyIssuesSetting?: Common.Settings.Setting<boolean>,
+      hideIssueSetting?: Common.Settings.Setting<HideIssueMenuSetting>,
       // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
       frameManager: SDK.FrameManager.FrameManager = SDK.FrameManager.FrameManager.instance(),
       // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
@@ -260,6 +262,8 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
       Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance(),
   ) {
     super();
+    this.#showThirdPartyIssuesSetting = showThirdPartyIssuesSetting;
+    this.#hideIssueSetting = hideIssueSetting;
     this.#frameManager = frameManager;
     this.#targetManager = targetManager;
     new SourceFrameIssuesManager(this, targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding);
@@ -272,8 +276,8 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
 
     // issueFilter uses the 'show-third-party-issues' setting. Clients of IssuesManager need
     // a full update when the setting changes to get an up-to-date issues list.
-    this.showThirdPartyIssuesSetting?.addChangeListener(() => this.#updateFilteredIssues());
-    this.hideIssueSetting?.addChangeListener(() => this.#updateFilteredIssues());
+    this.#showThirdPartyIssuesSetting?.addChangeListener(() => this.#updateFilteredIssues());
+    this.#hideIssueSetting?.addChangeListener(() => this.#updateFilteredIssues());
     this.#targetManager.observeTargets({
       targetAdded: (target: SDK.Target.Target) => {
         if (target.outermostTarget() === target) {
@@ -398,7 +402,7 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
       if (issueId) {
         this.#issuesById.set(issueId, issue);
       }
-      const values = this.hideIssueSetting?.get();
+      const values = this.#hideIssueSetting?.get();
       this.#updateIssueHiddenStatus(issue, values);
 
       if (CookieIssue.isThirdPartyCookiePhaseoutRelatedIssue(issue)) {
@@ -461,7 +465,7 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     if (!this.#issuesByOutermostTarget.get(scopeTarget)?.has(issue)) {
       return false;
     }
-    return this.showThirdPartyIssuesSetting?.get() || !issue.isCausedByThirdParty();
+    return this.#showThirdPartyIssuesSetting?.get() || !issue.isCausedByThirdParty();
   }
 
   #updateIssueHiddenStatus(issue: Issue, values: HideIssueMenuSetting|undefined): void {
@@ -487,7 +491,7 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     this.#issuesById.clear();
     this.#hiddenIssueCount.clear();
     this.#thirdPartyCookiePhaseoutIssueCount.clear();
-    const values = this.hideIssueSetting?.get();
+    const values = this.#hideIssueSetting?.get();
     for (const [key, issue] of this.#allIssues) {
       if (this.#issueFilter(issue)) {
         this.#updateIssueHiddenStatus(issue, values);
@@ -513,7 +517,7 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
         this.dispatchEventToListeners(Events.ISSUE_HIDDEN_STATUS_UPDATED, {issue});
       }
     }
-    this.hideIssueSetting?.set(defaultHideIssueByCodeSetting());
+    this.#hideIssueSetting?.set(defaultHideIssueByCodeSetting());
   }
 
   getIssueById(id: string): Issue|undefined {

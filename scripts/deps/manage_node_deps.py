@@ -6,22 +6,24 @@
 """
 Use this script to update node_modules instead of running npm install
 manually. To upgrade a dependency, change the version number in package.json
-and run `./dt install-deps`.
+(or for_agents/package.json) and run `./dt install-deps`.
 
-node_modules is not checked into git: `gclient sync` extracts it from the
-archive pinned by the `node_modules` entry in DEPS
-(gs://chromium-nodejs/devtools-frontend/<sha256>). This script produces that
-archive. Without options it runs `npm install`, post-processes the tree,
-checks licenses, applies scripts/deps/npm_exclude.txt (rsync filter rules
-that drop files the build and tests don't need), verifies that every
+node_modules and for_agents/node_modules are not checked into git:
+`gclient sync` extracts them from the archives pinned in DEPS
+(gs://chromium-nodejs/devtools-frontend/<sha256> and
+gs://chromium-nodejs/devtools-frontend/for_agents/<sha256>). This script
+produces those archives. Without options it runs `npm install`, post-processes
+each tree, checks licenses, applies scripts/deps/npm_exclude.txt (rsync filter
+rules that drop files the build and tests don't need), verifies that every
 node_modules/ path referenced from GN or Python build files still exists and
-writes a deterministic out/node_modules.tar.gz.
+writes deterministic out/*node_modules.tar.gz archives.
 
-  --upload        Also upload the archive to GCS (a no-op when it already
-                  exists) and point the `node_modules` entry in DEPS at it.
-  --check         Only rebuild the archive from node_modules and compare it
-                  with the `node_modules` entry in DEPS.
-  --skip-install  Don't run `npm install`; operate on the existing tree.
+  --target        Which tree to manage: `all` (default), `root` or `for_agents`.
+  --upload        Also upload the archive(s) to GCS (a no-op when an object
+                  already exists) and point the DEPS entries at them.
+  --check         Only rebuild the archive(s) from node_modules and compare
+                  them with DEPS.
+  --skip-install  Don't run `npm install`; operate on the existing tree(s).
 
 A typical dependency bump is:
 
@@ -138,6 +140,14 @@ ROOT_TARGET = NodeDepsTarget('root',
                              remove_dependencies=True,
                              reference_skip_dirs=REFERENCE_SKIP_DIRS
                              | {'for_agents'})
+FOR_AGENTS_TARGET = NodeDepsTarget(
+    'for_agents',
+    'for_agents',
+    'for_agents/node_modules',
+    'devtools-frontend/for_agents',
+    'for_agents_node_modules.tar.gz',
+    deps_condition='build_with_chromium == False and non_git_source')
+TARGETS = {t.name: t for t in (ROOT_TARGET, FOR_AGENTS_TARGET)}
 
 # Files inside node_modules/ that gclient writes when it manages the directory
 # as a gcs dependency, plus the archive itself. They must never end up inside
@@ -957,6 +967,11 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        '--target',
+        choices=['all', *TARGETS.keys()],
+        default='all',
+        help='Which node_modules tree to manage (default: all).')
     parser.add_argument('--skip-install',
                         action='store_true',
                         help="Don't run npm install; use the existing tree.")
@@ -967,7 +982,7 @@ def parse_args(argv):
     parser.add_argument('--archive-path',
                         default=None,
                         help='Where to write the archive '
-                        '(default: out/node_modules.tar.gz).')
+                        '(requires a single --target).')
     parser.add_argument('--upload',
                         action='store_true',
                         help='Upload the archive to GCS and update DEPS.')
@@ -977,33 +992,72 @@ def parse_args(argv):
     parser.add_argument('--deps-file',
                         default=None,
                         help='DEPS file to read/update (default: ./DEPS).')
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.archive_path and args.target == 'all':
+        parser.error('--archive-path requires --target root or --target '
+                     'for_agents')
+    return args
+
+
+def _run_target(target, args):
+    archive_path = args.archive_path or target.default_archive_path()
+    try:
+        if args.check:
+            return not check_archive(
+                archive_path, args.deps_file, target=target)
+
+        if not args.skip_install and run_npm_command(target):
+            print('npm command failed')
+            return False
+        if filter_node_modules(args.exclude_file, target.node_modules_path()):
+            return False
+        if verify_references(target=target):
+            return False
+        archive_node_modules(archive_path, target.node_modules_path(),
+                             target.gcs_prefix)
+    except ValueError as error:
+        # Raised by create_archive() for a missing/empty tree or a symlink
+        # that gclient would refuse; never upload such an archive.
+        print(f'Cannot archive {target.deps_entry}: {error}')
+        return False
+
+    if args.upload and upload_archive(archive_path, args.deps_file, target):
+        return False
+    return True
+
+
+def _read_deps_text(deps_file=None):
+    deps_path = deps_file or deps_file_path()
+    if not path.isfile(deps_path):
+        return ''
+    with open(deps_path, encoding='utf-8') as f:
+        return f.read()
+
+
+def _is_active_target(target, deps_text):
+    if not target.exists():
+        return False
+    return (not target.rel_dir
+            or parse_deps_entry(deps_text, target.deps_entry) is not None)
 
 
 def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
-    archive_path = args.archive_path or default_archive_path()
-
-    try:
-        if args.check:
-            return 1 if check_archive(archive_path, args.deps_file) else 0
-
-        if not args.skip_install and run_npm_command():
-            print('npm command failed')
+    if args.target == 'all':
+        deps_text = _read_deps_text(args.deps_file)
+        targets = [
+            t for t in TARGETS.values() if _is_active_target(t, deps_text)
+        ]
+    else:
+        target = TARGETS[args.target]
+        if not target.exists():
+            print(f'Target {args.target} does not exist '
+                  f'(missing {target.package_json_relpath()})')
             return 1
-        if filter_node_modules(args.exclude_file):
+        targets = [target]
+    for target in targets:
+        if not _run_target(target, args):
             return 1
-        if verify_references():
-            return 1
-        archive_node_modules(archive_path)
-    except ValueError as error:
-        # Raised by create_archive() for a missing/empty tree or a symlink
-        # that gclient would refuse; never upload such an archive.
-        print(f'Cannot archive node_modules: {error}')
-        return 1
-
-    if args.upload and upload_archive(archive_path, args.deps_file):
-        return 1
     return 0
 
 

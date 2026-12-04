@@ -297,7 +297,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     }
 
     if (payload.adoptedStyleSheets) {
-      this.#adoptedStyleSheets = this.toAdoptedStyleSheets(payload.adoptedStyleSheets);
+      this.#adoptedStyleSheets = this.#toAdoptedStyleSheets(payload.adoptedStyleSheets);
     }
 
     this.childNodeCountInternal = payload.childNodeCount || 0;
@@ -324,7 +324,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
       this.childrenInternal = [];
     } else if (payload.frameId && frameOwnerTags.has(payload.nodeName)) {
       // At this point we know we are in an OOPIF, otherwise `payload.contentDocument` would have been set.
-      this.childDocumentPromiseForTesting = this.requestChildDocument(payload.frameId, this.#domModel.target());
+      this.childDocumentPromiseForTesting = this.#requestChildDocument(payload.frameId, this.#domModel.target());
       this.childrenInternal = [];
     }
 
@@ -347,7 +347,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
       this.setChildrenPayload(payload.children);
     }
 
-    this.setPseudoElements(payload.pseudoElements);
+    this.#setPseudoElements(payload.pseudoElements);
 
     if (payload.adProvenance) {
       this.#adProvenance = payload.adProvenance;
@@ -371,7 +371,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     }
   }
 
-  private async requestChildDocument(frameId: Protocol.Page.FrameId, notInTarget: Target): Promise<DOMDocument|null> {
+  async #requestChildDocument(frameId: Protocol.Page.FrameId, notInTarget: Target): Promise<DOMDocument|null> {
     const frame = await this.#frameManager.getOrWaitForFrame(frameId, notInTarget);
     const childModel = frame.resourceTreeModel()?.target().model(DOMModel);
     return await (childModel?.requestDocument() || null);
@@ -887,7 +887,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     for (let i = 0; i < attrs.length; i += 2) {
       const name = attrs[i];
       const value = attrs[i + 1];
-      this.addAttribute(name, value);
+      this.#addAttribute(name, value);
 
       if (attributesChanged) {
         continue;
@@ -907,7 +907,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     }
     const node = DOMNode.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
     this.childrenInternal.splice(prev ? this.childrenInternal.indexOf(prev) + 1 : 0, 0, node);
-    this.renumber();
+    this.#renumber();
     return node;
   }
 
@@ -939,7 +939,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     if (node.#subtreeMarkerCount) {
       this.#domModel.dispatchEventToListeners(Events.MarkersChanged, this);
     }
-    this.renumber();
+    this.#renumber();
   }
 
   setChildrenPayload(payloads: Protocol.DOM.Node[]): void {
@@ -950,10 +950,10 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
           DOMNode.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
       this.childrenInternal.push(node);
     }
-    this.renumber();
+    this.#renumber();
   }
 
-  private setPseudoElements(payloads: Protocol.DOM.Node[]|undefined): void {
+  #setPseudoElements(payloads: Protocol.DOM.Node[]|undefined): void {
     if (!payloads) {
       return;
     }
@@ -975,12 +975,12 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     }
   }
 
-  private toAdoptedStyleSheets(ids: Protocol.DOM.StyleSheetId[]): AdoptedStyleSheet[] {
+  #toAdoptedStyleSheets(ids: Protocol.DOM.StyleSheetId[]): AdoptedStyleSheet[] {
     return ids.map(id => (new AdoptedStyleSheet(id, this)));
   }
 
   setAdoptedStyleSheets(ids: Protocol.DOM.StyleSheetId[]): void {
-    this.#adoptedStyleSheets = this.toAdoptedStyleSheets(ids);
+    this.#adoptedStyleSheets = this.#toAdoptedStyleSheets(ids);
     this.#domModel.dispatchEventToListeners(Events.AdoptedStyleSheetsModified, this);
   }
 
@@ -1001,7 +1001,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
         new DOMNodeShortcut(this.#domModel.target(), payload.backendNodeId, payload.nodeType, payload.nodeName);
   }
 
-  private renumber(): void {
+  #renumber(): void {
     if (!this.childrenInternal) {
       throw new Error('DOMNode._children is expected to not be null.');
     }
@@ -1022,7 +1022,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     }
   }
 
-  private addAttribute(name: string, value: string): void {
+  #addAttribute(name: string, value: string): void {
     const attr = {name, value, _node: this};
     this.#attributes.set(name, attr);
   }
@@ -1032,7 +1032,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeEventType
     if (attr) {
       attr.value = value;
     } else {
-      this.addAttribute(name, value);
+      this.#addAttribute(name, value);
     }
   }
 
@@ -1689,7 +1689,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     this.runtimeModelInternal = (target.model(RuntimeModel) as RuntimeModel);
 
     this.#resourceTreeModel = target.model(ResourceTreeModel);
-    this.#resourceTreeModel?.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.onDocumentOpened, this);
+    this.#resourceTreeModel?.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
 
     if (!target.suspended()) {
       void this.agent.invoke_enable({});
@@ -1710,11 +1710,11 @@ export class DOMModel extends SDKModel<EventTypes> {
 
   static cancelSearch(targetManager: TargetManager): void {
     for (const domModel of targetManager.models(DOMModel)) {
-      domModel.cancelSearch();
+      domModel.#cancelSearch();
     }
   }
 
-  private scheduleMutationEvent(node: DOMNode): void {
+  #scheduleMutationEvent(node: DOMNode): void {
     if (!this.hasEventListeners(Events.DOMMutated)) {
       return;
     }
@@ -1731,7 +1731,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     }
   }
 
-  private onDocumentOpened(event: Common.EventTarget.EventTargetEvent<ResourceTreeFrame>): void {
+  #onDocumentOpened(event: Common.EventTarget.EventTargetEvent<ResourceTreeFrame>): void {
     const frame = event.data;
     const node = this.frameIdToOwnerNode.get(frame.id);
     if (node) {
@@ -1748,7 +1748,7 @@ export class DOMModel extends SDKModel<EventTypes> {
       return Promise.resolve(this.#document);
     }
     if (!this.#pendingDocumentRequestPromise) {
-      this.#pendingDocumentRequestPromise = this.requestDocumentInternal();
+      this.#pendingDocumentRequestPromise = this.#requestDocumentInternal();
     }
     return this.#pendingDocumentRequestPromise;
   }
@@ -1762,7 +1762,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     return new DeferredDOMNode(this.target(), response.backendNodeId);
   }
 
-  private async requestDocumentInternal(): Promise<DOMDocument|null> {
+  async #requestDocumentInternal(): Promise<DOMDocument|null> {
     const response = await this.agent.invoke_getDocument({});
     if (response.getError()) {
       return null;
@@ -1771,7 +1771,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     this.#pendingDocumentRequestPromise = null;
 
     if (documentPayload) {
-      this.setDocument(documentPayload);
+      this.#setDocument(documentPayload);
     }
     if (!this.#document) {
       console.error('No document');
@@ -1846,7 +1846,7 @@ export class DOMModel extends SDKModel<EventTypes> {
 
     node.setAttributeInternal(name, value);
     this.dispatchEventToListeners(Events.AttrModified, {node, name});
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   attributeRemoved(nodeId: Protocol.DOM.NodeId, name: string): void {
@@ -1856,17 +1856,17 @@ export class DOMModel extends SDKModel<EventTypes> {
     }
     node.removeAttributeInternal(name);
     this.dispatchEventToListeners(Events.AttrRemoved, {node, name});
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   inlineStyleInvalidated(nodeIds: Protocol.DOM.NodeId[]): void {
     nodeIds.forEach(nodeId => this.#attributeLoadNodeIds.add(nodeId));
     if (!this.#loadNodeAttributesTimeout) {
-      this.#loadNodeAttributesTimeout = globalThis.setTimeout(this.loadNodeAttributes.bind(this), 20);
+      this.#loadNodeAttributesTimeout = globalThis.setTimeout(this.#loadNodeAttributes.bind(this), 20);
     }
   }
 
-  private loadNodeAttributes(): void {
+  #loadNodeAttributes(): void {
     this.#loadNodeAttributesTimeout = undefined;
     for (const nodeId of this.#attributeLoadNodeIds) {
       void this.agent.invoke_getAttributes({nodeId}).then(({attributes}) => {
@@ -1880,7 +1880,7 @@ export class DOMModel extends SDKModel<EventTypes> {
         }
         if (node.setAttributesPayload(attributes)) {
           this.dispatchEventToListeners(Events.AttrModified, {node, name: 'style'});
-          this.scheduleMutationEvent(node);
+          this.#scheduleMutationEvent(node);
         }
       });
     }
@@ -1895,7 +1895,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     }
     node.setNodeValueInternal(newValue);
     this.dispatchEventToListeners(Events.CharacterDataModified, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   nodeForId(nodeId: Protocol.DOM.NodeId|null): DOMNode|null {
@@ -1909,7 +1909,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     // So, we don't need to request the document if we don't
     // already have a document.
     const alreadyHasDocument = Boolean(this.#document);
-    this.setDocument(null);
+    this.#setDocument(null);
     // If we have this.#pendingDocumentRequestPromise in flight,
     // it will contain most recent result.
     if (this.parentModel() && alreadyHasDocument && !this.#pendingDocumentRequestPromise) {
@@ -1917,7 +1917,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     }
   }
 
-  private setDocument(payload: Protocol.DOM.Node|null): void {
+  #setDocument(payload: Protocol.DOM.Node|null): void {
     this.idToDOMNode = new Map();
     this.frameIdToOwnerNode = new Map();
     if (payload && 'nodeId' in payload) {
@@ -1934,10 +1934,10 @@ export class DOMModel extends SDKModel<EventTypes> {
   }
 
   setDocumentForTest(document: Protocol.DOM.Node|null): void {
-    this.setDocument(document);
+    this.#setDocument(document);
   }
 
-  private setDetachedRoot(payload: Protocol.DOM.Node): void {
+  #setDetachedRoot(payload: Protocol.DOM.Node): void {
     if (payload.nodeName === '#document') {
       new DOMDocument(this, payload);
     } else {
@@ -1947,7 +1947,7 @@ export class DOMModel extends SDKModel<EventTypes> {
 
   setChildNodes(parentId: Protocol.DOM.NodeId, payloads: Protocol.DOM.Node[]): void {
     if (!parentId && payloads.length) {
-      this.setDetachedRoot(payloads[0]);
+      this.#setDetachedRoot(payloads[0]);
       return;
     }
 
@@ -1963,7 +1963,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     }
     node.setChildNodeCount(newValue);
     this.dispatchEventToListeners(Events.ChildNodeCountUpdated, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   childNodeInserted(parentId: Protocol.DOM.NodeId, prevId: Protocol.DOM.NodeId, payload: Protocol.DOM.Node): void {
@@ -1976,7 +1976,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     const node = parent.insertChild(prev, payload);
     this.idToDOMNode.set(node.id, node);
     this.dispatchEventToListeners(Events.NodeInserted, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   childNodeRemoved(parentId: Protocol.DOM.NodeId, nodeId: Protocol.DOM.NodeId): void {
@@ -1987,9 +1987,9 @@ export class DOMModel extends SDKModel<EventTypes> {
       return;
     }
     parent.removeChild(node);
-    this.unbind(node);
+    this.#unbind(node);
     this.dispatchEventToListeners(Events.NodeRemoved, {node, parent});
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   shadowRootPushed(hostId: Protocol.DOM.NodeId, root: Protocol.DOM.Node): void {
@@ -2002,7 +2002,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     this.idToDOMNode.set(node.id, node);
     host.shadowRootsInternal.unshift(node);
     this.dispatchEventToListeners(Events.NodeInserted, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   shadowRootPopped(hostId: Protocol.DOM.NodeId, rootId: Protocol.DOM.NodeId): void {
@@ -2015,9 +2015,9 @@ export class DOMModel extends SDKModel<EventTypes> {
       return;
     }
     host.removeChild(root);
-    this.unbind(root);
+    this.#unbind(root);
     this.dispatchEventToListeners(Events.NodeRemoved, {node: root, parent: host});
-    this.scheduleMutationEvent(root);
+    this.#scheduleMutationEvent(root);
   }
 
   pseudoElementAdded(parentId: Protocol.DOM.NodeId, pseudoElement: Protocol.DOM.Node): void {
@@ -2044,7 +2044,7 @@ export class DOMModel extends SDKModel<EventTypes> {
       parent.pseudoElements().set(pseudoType, [node]);
     }
     this.dispatchEventToListeners(Events.NodeInserted, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
 
   adoptedStyleSheetsModified(parentId: Protocol.DOM.NodeId, styleSheets: Protocol.DOM.StyleSheetId[]): void {
@@ -2090,9 +2090,9 @@ export class DOMModel extends SDKModel<EventTypes> {
       return;
     }
     parent.removeChild(pseudoElement);
-    this.unbind(pseudoElement);
+    this.#unbind(pseudoElement);
     this.dispatchEventToListeners(Events.NodeRemoved, {node: pseudoElement, parent});
-    this.scheduleMutationEvent(pseudoElement);
+    this.#scheduleMutationEvent(pseudoElement);
   }
 
   distributedNodesUpdated(insertionPointId: Protocol.DOM.NodeId, distributedNodes: Protocol.DOM.BackendNode[]): void {
@@ -2102,10 +2102,10 @@ export class DOMModel extends SDKModel<EventTypes> {
     }
     insertionPoint.setDistributedNodePayloads(distributedNodes);
     this.dispatchEventToListeners(Events.DistributedNodesChanged, insertionPoint);
-    this.scheduleMutationEvent(insertionPoint);
+    this.#scheduleMutationEvent(insertionPoint);
   }
 
-  private unbind(node: DOMNode): void {
+  #unbind(node: DOMNode): void {
     this.idToDOMNode.delete(node.id);
     const frameId = node.frameOwnerFrameId();
     if (frameId) {
@@ -2113,20 +2113,20 @@ export class DOMModel extends SDKModel<EventTypes> {
     }
     const children = node.children();
     for (let i = 0; children && i < children.length; ++i) {
-      this.unbind(children[i]);
+      this.#unbind(children[i]);
     }
     for (let i = 0; i < node.shadowRootsInternal.length; ++i) {
-      this.unbind(node.shadowRootsInternal[i]);
+      this.#unbind(node.shadowRootsInternal[i]);
     }
     const pseudoElements = node.pseudoElements();
     for (const value of pseudoElements.values()) {
       for (const pseudoElement of value) {
-        this.unbind(pseudoElement);
+        this.#unbind(pseudoElement);
       }
     }
     const templateContent = node.templateContent();
     if (templateContent) {
-      this.unbind(templateContent);
+      this.#unbind(templateContent);
     }
   }
 
@@ -2165,7 +2165,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     return nodeIds?.length === 1 ? this.nodeForId(nodeIds[0]) : null;
   }
 
-  private cancelSearch(): void {
+  #cancelSearch(): void {
     if (!this.#searchId) {
       return;
     }
@@ -2290,7 +2290,7 @@ export class DOMModel extends SDKModel<EventTypes> {
   }
 
   override suspendModel(): Promise<void> {
-    return this.agent.invoke_disable().then(() => this.setDocument(null));
+    return this.agent.invoke_disable().then(() => this.#setDocument(null));
   }
 
   override async resumeModel(): Promise<void> {
@@ -2298,7 +2298,7 @@ export class DOMModel extends SDKModel<EventTypes> {
   }
 
   override dispose(): void {
-    this.#resourceTreeModel?.removeEventListener(ResourceTreeModelEvents.DocumentOpened, this.onDocumentOpened, this);
+    this.#resourceTreeModel?.removeEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
     this.#undoStack().dispose(this);
   }
 

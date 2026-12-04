@@ -422,22 +422,68 @@ class MochaAiEvalsTests extends MochaTests {
 class ForAgentsTests extends Tests {
   override readonly cwd = path.join(SOURCE_ROOT, 'for_agents');
 
+  #getWrapper(): string|undefined {
+    if (options['debug'] || options['debug-driver']) {
+      return undefined;
+    }
+    const wrapper = path.join(BUILD_ROOT, 'bin', 'run_chrome_devtools_mcp_tests');
+    return fs.existsSync(wrapper) ? wrapper : undefined;
+  }
+
+  override get executable() {
+    return this.#getWrapper() ?? super.executable;
+  }
+
   override run(tests: TestId[]) {
-    const scriptPath = path.join(SOURCE_ROOT, 'for_agents', 'scripts', 'test.js');
-    const args = [scriptPath, '--build-dir', BUILD_ROOT];
-    const shardCount = Number(options['shard-count'] ?? 1);
-    const shardNumber = Number(options['shard-number'] ?? 1);
-    if (shardCount > 1) {
-      args.push(`--test-shard=${shardNumber}/${shardCount}`);
+    const args: string[] = [];
+    if (!this.#getWrapper()) {
+      if (options['debug-driver']) {
+        args.push('--inspect-brk');
+      } else if (options['debug']) {
+        args.push('--inspect');
+      }
+      args.push(path.join(this.suite.buildPath, 'run-tests.js'));
     }
     const isWholeSuite =
         tests.length === 1 && path.normalize(tests[0].pathPair.buildPath) === path.normalize(this.suite.buildPath);
     if (!isWholeSuite) {
-      for (const test of tests) {
-        args.push(test.pathPair.buildPath);
+      if (tests.some(test => test.subTestId)) {
+        args.push(`--isolated-script-test-filter=${tests.map(test => test.toBuildTestId()).join('::')}`);
+      } else {
+        for (const test of tests) {
+          args.push(test.pathPair.buildPath);
+        }
       }
     }
+    const rawGrep = options['grep'] ? String(options['grep']) :
+        options['fgrep']            ? String(options['fgrep']).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') :
+                                      undefined;
+    if (rawGrep) {
+      args.push(`${options['invert-grep'] ? '--test-skip-pattern' : '--test-name-pattern'}=${rawGrep}`);
+    }
+    if (typeof options['jobs'] === 'number' && options['jobs'] > 0) {
+      args.push(`--test-concurrency=${options['jobs']}`);
+    }
+    if (options['isolated-script-test-output']) {
+      args.push(`--isolated-script-test-output=${path.resolve(String(options['isolated-script-test-output']))}`);
+    }
+    const filterOption = options['isolated-script-test-filter'];
+    const filters = Array.isArray(filterOption) ? filterOption : filterOption ? [filterOption] : [];
+    for (const filter of filters) {
+      args.push(`--isolated-script-test-filter=${String(filter)}`);
+    }
+    const filterFileOption = options['isolated-script-test-filter-file'];
+    const filterFiles = Array.isArray(filterFileOption) ? filterFileOption : filterFileOption ? [filterFileOption] : [];
+    for (const filterFile of filterFiles) {
+      args.push(`--isolated-script-test-filter-file=${path.resolve(String(filterFile))}`);
+    }
     const env: NodeJS.ProcessEnv = {...process.env};
+    const shardCount = Number(options['shard-count'] ?? 1);
+    const shardNumber = Number(options['shard-number'] ?? 1);
+    if (shardCount > 1) {
+      env['GTEST_TOTAL_SHARDS'] = String(shardCount);
+      env['GTEST_SHARD_INDEX'] = String(shardNumber - 1);
+    }
     if (options['chrome-binary']) {
       env['PUPPETEER_EXECUTABLE_PATH'] = String(options['chrome-binary']);
     }
@@ -457,13 +503,12 @@ class ForAgentsTests extends Tests {
  **/
 function main() {
   const tests: string[] = typeof options['tests'] === 'string' ? [options['tests']] : options['tests'];
-  const forAgentsTestsScript = path.join(SOURCE_ROOT, 'for_agents', 'scripts', 'test.js');
   const testKinds = [
     new MochaApiTests(path.join(GEN_DIR, 'front_end')),
     new (options['node-unit-tests'] ? MochaFrontendTests : KarmaTests)(
         path.join(GEN_DIR, 'front_end'), path.join(GEN_DIR, 'inspector_overlay'), path.join(GEN_DIR, 'mcp')),
     new MochaTests(path.join(GEN_DIR, 'test/e2e'), 'run_devtools_e2e_tests'),
-    ...(fs.existsSync(forAgentsTestsScript) ? [new ForAgentsTests(path.join(GEN_DIR, 'for_agents/tests'))] : []),
+    ...(!BUILD_WITH_CHROMIUM ? [new ForAgentsTests(path.join(GEN_DIR, 'for_agents/tests'))] : []),
     new MochaAiEvalsTests(path.join(GEN_DIR, 'test/ai_evals')),
     new MochaTests(path.join(GEN_DIR, 'test/perf')),
     new ScriptTests(path.join(SOURCE_ROOT, 'scripts/eslint_rules/tests')),

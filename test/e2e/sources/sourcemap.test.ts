@@ -700,13 +700,13 @@ describe('The Sources Tab', function() {
   });
 });
 
+async function readSourcesTreeExcludingPuppeteer(devToolsPage: DevToolsPage): Promise<string[]> {
+  const tree = await readSourcesTreeView(devToolsPage);
+  return tree.filter(item => !item.startsWith('pptr:'));
+}
+
 describe('The Sources Tab', () => {
   setup({devToolsSettings: {'css-source-maps-enabled': true}});
-
-  async function readSourcesTreeExcludingPuppeteer(devToolsPage: DevToolsPage): Promise<string[]> {
-    const tree = await readSourcesTreeView(devToolsPage);
-    return tree.filter(item => !item.startsWith('pptr:'));
-  }
 
   it('adds and removes CSS sourcemap sources when toggling CSS source maps setting',
      async ({devToolsPage, inspectedPage}) => {
@@ -786,6 +786,82 @@ describe('The Sources Tab', () => {
          return tree.includes('sourcemap-origin.scss') && tree.includes('sourcemap-style-2.scss');
        });
        assert.deepEqual(await readSourcesTreeExcludingPuppeteer(devToolsPage), expectedTreeWithSourceMaps);
+     });
+});
+
+describe('JavaScript source maps setting', () => {
+  setup({devToolsSettings: {'js-source-maps-enabled': true}});
+
+  async function waitForSourcesTreeExcludingPuppeteer(devToolsPage: DevToolsPage, expectedTree: string[]) {
+    await devToolsPage.waitForFunction(async () => {
+      const tree = await readSourcesTreeExcludingPuppeteer(devToolsPage);
+      if (tree.length !== expectedTree.length) {
+        return false;
+      }
+      return tree.every((item, index) => item === expectedTree[index]);
+    });
+    assert.deepEqual(await readSourcesTreeExcludingPuppeteer(devToolsPage), expectedTree);
+  }
+
+  it('adds and removes JavaScript sourcemap sources when toggling JavaScript source maps setting',
+     async ({devToolsPage, inspectedPage}) => {
+       await inspectedPage.goToResource('empty.html');
+       await openSourcesPanel(devToolsPage);
+
+       await waitForSourceFiles(
+           devToolsPage,
+           SourceFileEvents.ADDED_TO_SOURCE_TREE,
+           files => files.some(file => file.endsWith('sourcemap-script.js')) &&
+               files.some(file => file.endsWith('sourcemap-typescript.ts')),
+           async () => {
+             await inspectedPage.evaluate(() => {
+               const sourceMap = JSON.stringify({
+                 version: 3,
+                 file: 'sourcemap-script.js',
+                 sourceRoot: '',
+                 sources: ['sourcemap-typescript.ts'],
+                 names: [],
+                 mappings: 'AAAA',
+               });
+               const script = document.createElement('script');
+               script.textContent = 'window.foo = console.log.bind(console, \'foo\');\n' +
+                   `//# sourceURL=${location.origin}/test/e2e/resources/sources/sourcemap-script.js\n` +
+                   `//# sourceMappingURL=data:application/json;charset=utf-8,${encodeURIComponent(sourceMap)}`;
+               document.head.appendChild(script);
+             });
+           },
+       );
+
+       await expandSourceTreeItem(devToolsPage, '[aria-label="top, frame"]');
+       await expandSourceTreeItem(devToolsPage, `[aria-label="localhost:${inspectedPage.serverPort}, domain"]`);
+       await expandSourceTreeItem(devToolsPage, '[aria-label="test/e2e/resources, nw-folder"]');
+       await expandSourceTreeItem(devToolsPage, '[aria-label="sources, nw-folder"]');
+
+       const expectedTreeWithSourceMaps = [
+         'top',
+         'localhost:XXXX',
+         'test/e2e/resources',
+         'sources',
+         'sourcemap-script.js',
+         'sourcemap-typescript.ts',
+         'empty.html',
+       ];
+       const expectedTreeWithoutSourceMaps = [
+         'top',
+         'localhost:XXXX',
+         'test/e2e/resources',
+         'sources',
+         'sourcemap-script.js',
+         'empty.html',
+       ];
+
+       await waitForSourcesTreeExcludingPuppeteer(devToolsPage, expectedTreeWithSourceMaps);
+
+       await togglePreferenceInSettingsTab(devToolsPage, 'JavaScript source maps', false);
+       await waitForSourcesTreeExcludingPuppeteer(devToolsPage, expectedTreeWithoutSourceMaps);
+
+       await togglePreferenceInSettingsTab(devToolsPage, 'JavaScript source maps', true);
+       await waitForSourcesTreeExcludingPuppeteer(devToolsPage, expectedTreeWithSourceMaps);
      });
 });
 

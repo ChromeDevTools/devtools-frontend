@@ -380,6 +380,7 @@ export class StylePropertiesSection {
   #manuallyCollapsed = false;
   #statusElement: Icon|undefined;
   #lastInheritedNode: SDK.DOMModel.DOMNode|null = null;
+  #selectorEditor: UI.InplaceEditor.Controller|null = null;
 
   constructor(stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,
               style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, sectionIdx: number,
@@ -1763,8 +1764,8 @@ export class StylePropertiesSection {
   }
 
   #renderSelectorElements(): void {
+    render(nothing, this.#specificityTooltips);
     if (!this.#selectors) {
-      render(nothing, this.#specificityTooltips);
       return;
     }
     const selectors = this.#withFilterMatches(this.#selectors);
@@ -2130,7 +2131,7 @@ export class StylePropertiesSection {
 
     const config = new UI.InplaceEditor.Config(
         this.editingSelectorCommitted.bind(this), this.editingSelectorCancelled.bind(this), undefined);
-    UI.InplaceEditor.InplaceEditor.startEditing(this.selectorElement, config);
+    this.#selectorEditor = UI.InplaceEditor.InplaceEditor.startEditing(this.selectorElement, config);
 
     const selection = element.getComponentSelection();
     if (selection) {
@@ -2270,6 +2271,7 @@ export class StylePropertiesSection {
   }
 
   protected editingSelectorEnded(): void {
+    this.#selectorEditor = null;
     this.stylesContainer.setEditingStyle(false);
     if (this.styleInternal.parentRule instanceof SDK.CSSRule.CSSStyleRule &&
         this.selectorElement.firstChild?.nodeType !== Node.COMMENT_NODE) {
@@ -2283,6 +2285,12 @@ export class StylePropertiesSection {
   }
 
   editingSelectorCancelled(): void {
+    if (this.#selectorEditor && UI.UIUtils.isBeingEdited(this.selectorElement)) {
+      const editor = this.#selectorEditor;
+      this.#selectorEditor = null;
+      editor.cancel();
+      return;
+    }
     this.editingSelectorEnded();
 
     // Mark the selectors in group if necessary.

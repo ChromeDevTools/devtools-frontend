@@ -2726,4 +2726,71 @@ describeWithEnvironment('StylesPropertySection', () => {
       await assertScreenshot('elements/function_rule_section_nested.png');
     });
   });
+
+  it('opens specificity tooltip on hover after re-rendering selectors on a connected section', async () => {
+    const clock = sinon.useFakeTimers();
+    const cssModel = createTarget({connection}).model(SDK.CSSModel.CSSModel);
+    assert.exists(cssModel);
+    const origin = Protocol.CSS.StyleSheetOrigin.Regular;
+    const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+    const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 6};
+    const matchedStyles = await getMatchedStylesWithStylesheet({
+      cssModel,
+      origin,
+      styleSheetId,
+      ...range,
+      matchedPayload: [{
+        rule: {
+          selectorList: {
+            selectors: [{text: '.child', specificity: {a: 0, b: 1, c: 0}}],
+            text: '.child',
+          },
+          origin,
+          styleSheetId,
+          style: {styleSheetId, cssProperties: [{name: 'color', value: 'red', range}], shorthandEntries: [], range},
+        },
+        matchingSelectors: [0],
+      }],
+      connection,
+    });
+
+    const section = new Elements.StylePropertiesSection.StylePropertiesSection(
+        new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel), matchedStyles,
+        matchedStyles.nodeStyles()[0], 0, null, null, null);
+    renderElementIntoDOM(section.element);
+
+    let selectorSpan = section.element.querySelector<HTMLElement>('.selector .simple-selector');
+    let tooltip = section.element.querySelector('devtools-tooltip');
+    assert.exists(selectorSpan);
+    assert.exists(tooltip);
+    selectorSpan.dispatchEvent(new MouseEvent('mouseenter'));
+    clock.tick(tooltip.hoverDelay);
+    assert.isTrue(tooltip.open, 'Expected specificity tooltip to open on initial selector hover');
+    selectorSpan.dispatchEvent(new MouseEvent('mouseleave'));
+    assert.isFalse(tooltip.open);
+
+    section.markSelectorMatches();
+
+    selectorSpan = section.element.querySelector<HTMLElement>('.selector .simple-selector');
+    tooltip = section.element.querySelector('devtools-tooltip');
+    assert.exists(selectorSpan);
+    assert.exists(tooltip);
+    selectorSpan.dispatchEvent(new MouseEvent('mouseenter'));
+    clock.tick(tooltip.hoverDelay);
+    assert.isTrue(tooltip.open, 'Expected specificity tooltip to open on selector hover after markSelectorMatches');
+    selectorSpan.dispatchEvent(new MouseEvent('mouseleave'));
+
+    section.startEditingSelector();
+    section.editingSelectorCancelled();
+
+    selectorSpan = section.element.querySelector<HTMLElement>('.selector .simple-selector');
+    tooltip = section.element.querySelector('devtools-tooltip');
+    assert.exists(selectorSpan);
+    assert.exists(tooltip);
+    assert.strictEqual(tooltip.anchor, selectorSpan,
+                       'Expected specificity tooltip to re-attach to selector span after editing');
+    selectorSpan.dispatchEvent(new MouseEvent('mouseenter'));
+    clock.tick(tooltip.hoverDelay);
+    assert.isTrue(tooltip.open, 'Expected specificity tooltip to open on selector hover after editing');
+  });
 });

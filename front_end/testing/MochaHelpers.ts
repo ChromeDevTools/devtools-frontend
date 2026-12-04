@@ -4,6 +4,7 @@
 
 import type * as Mocha from 'mocha';
 
+import {createSeededRandom, deriveSuiteSeed, shuffleInPlace} from './Shuffle.js';
 import {
   checkForDuplicateTestIds,
   computeBuildTestId,
@@ -86,4 +87,27 @@ export function duplicateTests(suite: Mocha.Suite, repetitions: number): void {
   for (const subSuite of suite.suites) {
     duplicateTests(subSuite, repetitions);
   }
+}
+
+/**
+ * Recursively shuffles nested suites and tests within `suite` using a single
+ * deterministic PRNG stream derived from `seed`.
+ */
+export function shuffleSuite(suite: Mocha.Suite, seed: number): void {
+  const random = createSeededRandom(deriveSuiteSeed(seed));
+  function shuffle(s: Mocha.Suite): void {
+    shuffleInPlace(s.suites, random);
+    shuffleInPlace(s.tests, random);
+    // @ts-expect-error _onlyTests is internal.
+    if (s._onlyTests.length > 0) {
+      // @ts-expect-error _onlyTests is internal.
+      const onlySet = new Set<Mocha.Test>(s._onlyTests);
+      // @ts-expect-error _onlyTests is internal.
+      s._onlyTests = s.tests.filter(test => onlySet.has(test));
+    }
+    for (const subSuite of s.suites) {
+      shuffle(subSuite);
+    }
+  }
+  shuffle(suite);
 }

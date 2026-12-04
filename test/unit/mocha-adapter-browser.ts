@@ -9,6 +9,7 @@ import {
   createTestIdMap,
   duplicateTests,
   pruneSuite,
+  shuffleSuite,
 } from '../../front_end/testing/MochaHelpers.js';
 
 import {karmaWindow} from './browser-globals.js';
@@ -135,6 +136,9 @@ karma.start = () => {
   checkForDuplicateTests(testIdMap);
   pruneSuite(mocha.suite, testIdMap, {testIds, skippedTests});
   duplicateTests(mocha.suite, karma.config.repetitions);
+  if (karma.config.shuffleSeed !== undefined) {
+    shuffleSuite(mocha.suite, karma.config.shuffleSeed);
+  }
 
   const runner = mocha.run(() => {
     karma.complete({coverage: karmaWindow.__coverage__});

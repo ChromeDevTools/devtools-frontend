@@ -18,6 +18,7 @@ export interface KarmaConfig {
   testIds: string[];
   skippedTests: string[];
   repetitions: number;
+  shuffleSeed?: number;
 }
 
 export interface Karma {

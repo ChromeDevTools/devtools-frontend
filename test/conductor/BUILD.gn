@@ -27,7 +27,10 @@ node_ts_library("core") {
 
   deps = [ "../:build_config" ]
   data = [ "../../scripts/deps/set_lpac_acls.py" ]
-  ts_deps = [ ":expectations_parser" ]
+  ts_deps = [
+    ":expectations_parser",
+    "../../front_end/testing:shuffle",
+  ]
 
   sources = [
     "commandline.ts",

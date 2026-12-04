@@ -91,6 +91,7 @@ export interface CommandLineOptions {
   'on-diff'?: string[];
   verbose: number;
   shuffle: boolean;
+  'shuffle-seed'?: number;
   repeat: number;
   bail: boolean;
   retries: number;
@@ -165,6 +166,10 @@ export function commandLineArgs<T = Record<string, unknown>>(yargs: Yargs.Argv<T
         type: 'boolean',
         desc: 'Execute tests in random order',
         default: false,
+      })
+      .option('shuffle-seed', {
+        type: 'number',
+        desc: 'Seed (uint32) for deterministic test shuffling; implies --shuffle',
       })
       .option('repeat', {
         alias: ['isolated-script-test-repeat'],

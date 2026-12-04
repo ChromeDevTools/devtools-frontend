@@ -42,20 +42,34 @@ describe('conductor CLI configuration', () => {
   });
 
   describe('TestConfig and paths', () => {
-    function evaluateTestConfig(cliArgs: string[]): {
-      mochaGrep: {fgrep?: string, invert?: boolean},
-      artifactsDir: string,
-      jobs?: number,
-    } {
+    interface EvaluatedTestConfig {
+      mochaGrep: {fgrep?: string, invert?: boolean};
+      artifactsDir: string;
+      jobs?: number;
+      shuffleSeed?: number;
+      shuffledTests: string[];
+    }
+
+    function runTestConfigProcess(
+        cliArgs: string[],
+        shuffleInput: string[] = [],
+        ): childProcess.SpawnSyncReturns<string> {
       const testConfigUrl = pathToFileURL(path.join(DEVTOOLS_SOURCE_ROOT, 'test', 'conductor', 'test_config.ts')).href;
       const script = [
         `import {register} from 'node:module';`,
         `register(${JSON.stringify(resolverUrl)});`,
-        `const {TestConfig} = await import(${JSON.stringify(testConfigUrl)});`,
-        `process.stdout.write(JSON.stringify({mochaGrep: TestConfig.mochaGrep, artifactsDir: TestConfig.artifactsDir, jobs: TestConfig.jobs}));`,
+        `const {TestConfig, shuffleTests} = await import(${JSON.stringify(testConfigUrl)});`,
+        `const shuffledTests = shuffleTests(${JSON.stringify(shuffleInput)});`,
+        `process.stdout.write(JSON.stringify({`,
+        `  mochaGrep: TestConfig.mochaGrep,`,
+        `  artifactsDir: TestConfig.artifactsDir,`,
+        `  jobs: TestConfig.jobs,`,
+        `  shuffleSeed: TestConfig.shuffleSeed,`,
+        `  shuffledTests,`,
+        `}));`,
       ].join('\n');
 
-      const result = childProcess.spawnSync(
+      return childProcess.spawnSync(
           process.execPath,
           ['--no-warnings=ExperimentalWarning', '--input-type=module', '-e', script, 'eval.mjs', '--', ...cliArgs],
           {
@@ -63,13 +77,12 @@ describe('conductor CLI configuration', () => {
             encoding: 'utf-8',
           },
       );
+    }
 
+    function evaluateTestConfig(cliArgs: string[], shuffleInput: string[] = []): EvaluatedTestConfig {
+      const result = runTestConfigProcess(cliArgs, shuffleInput);
       assert.strictEqual(result.status, 0, result.stderr);
-      return JSON.parse(result.stdout) as {
-        mochaGrep: {fgrep?: string, invert?: boolean},
-        artifactsDir: string,
-        jobs?: number,
-      };
+      return JSON.parse(result.stdout) as EvaluatedTestConfig;
     }
 
     it('sets mochaGrep.invert from --invert-grep', () => {
@@ -85,6 +98,53 @@ describe('conductor CLI configuration', () => {
     it('parses --jobs into TestConfig.jobs', () => {
       const parsed = evaluateTestConfig(['--jobs=4']);
       assert.strictEqual(parsed.jobs, 4);
+    });
+
+    it('leaves shuffleSeed undefined when --shuffle and --shuffle-seed are omitted', () => {
+      const parsed = evaluateTestConfig([]);
+      assert.isUndefined(parsed.shuffleSeed);
+    });
+
+    it('enables shuffle and uses the explicit seed from --shuffle-seed', () => {
+      const withNonZero = evaluateTestConfig(['--shuffle-seed=42']);
+      assert.strictEqual(withNonZero.shuffleSeed, 42);
+
+      const withZero = evaluateTestConfig(['--shuffle-seed=0']);
+      assert.strictEqual(withZero.shuffleSeed, 0);
+    });
+
+    it('generates a uint32 shuffleSeed when --shuffle is set without --shuffle-seed', () => {
+      const parsed = evaluateTestConfig(['--shuffle']);
+      const seed = parsed.shuffleSeed;
+      assert.exists(seed);
+      assert.isTrue(Number.isInteger(seed));
+      assert.isAtLeast(seed, 0);
+      assert.isAtMost(seed, 0xffffffff);
+    });
+
+    it('rejects non-integer or out-of-range --shuffle-seed values', () => {
+      const nonInteger = runTestConfigProcess(['--shuffle-seed=abc']);
+      assert.notStrictEqual(nonInteger.status, 0);
+      assert.include(nonInteger.stderr, 'Invalid value for --shuffle-seed');
+
+      const outOfRange = runTestConfigProcess(['--shuffle-seed=-1']);
+      assert.notStrictEqual(outOfRange.status, 0);
+      assert.include(outOfRange.stderr, 'Invalid value for --shuffle-seed');
+    });
+
+    it('rejects non-positive --repeat values', () => {
+      const result = runTestConfigProcess(['--repeat=0']);
+      assert.notStrictEqual(result.status, 0);
+      assert.include(result.stderr, 'Invalid value for --repeat');
+    });
+
+    it('shuffles test paths deterministically with --shuffle-seed', () => {
+      const inputPaths = ['a.test.js', 'b.test.js', 'c.test.js', 'd.test.js', 'e.test.js', 'f.test.js'];
+      const run1 = evaluateTestConfig(['--shuffle-seed=123'], inputPaths);
+      const run2 = evaluateTestConfig(['--shuffle-seed=123'], inputPaths);
+      assert.deepEqual(run1.shuffledTests, run2.shuffledTests);
+      assert.notDeepEqual(run1.shuffledTests, inputPaths);
+      assert.sameMembers(run1.shuffledTests, inputPaths);
     });
 
     it('resolves host checkout SOURCE_ROOT and GEN_DIR from build.json', () => {

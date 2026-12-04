@@ -133,6 +133,10 @@ ts_library("testing") {
   ]
 }
 
+devtools_foundation_module("shuffle") {
+  sources = [ "Shuffle.ts" ]
+}
+
 devtools_foundation_module("test_id_generation") {
   sources = [ "TestIdGeneration.ts" ]
 }
@@ -141,7 +145,10 @@ devtools_foundation_module("mocha_helpers") {
   testonly = true
   sources = [ "MochaHelpers.ts" ]
 
-  ts_deps = [ ":test_id_generation" ]
+  ts_deps = [
+    ":shuffle",
+    ":test_id_generation",
+  ]
 }
 
 devtools_foundation_module("foundation_unittests") {
@@ -154,6 +161,7 @@ devtools_foundation_module("foundation_unittests") {
 
   ts_deps = [
     ":mocha_helpers",
+    ":shuffle",
     ":test_id_generation",
   ]
 }

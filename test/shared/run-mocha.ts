@@ -11,9 +11,10 @@ import {
   createTestIdMap,
   duplicateTests,
   pruneSuite,
+  shuffleSuite,
 } from '../../front_end/testing/MochaHelpers.js';
 import {TEST_ID_REGEX} from '../conductor/paths.js';
-import {TestConfig} from '../conductor/test_config.js';
+import {logShuffleSeed, TestConfig} from '../conductor/test_config.js';
 import {getSkippedTests} from '../conductor/test_expectations.js';
 
 import {ResultsDbReporter} from './mocha-resultsdb-reporter.js';
@@ -102,6 +103,8 @@ export async function run(options: Omit<Options, OmitOptions>): Promise<void> {
     return emit(event, ...args);
   };
 
+  logShuffleSeed();
+
   // Errors thrown while importing a test file (or any of its transitive
   // dependencies) don't mention the test file, which makes them hard to
   // track down. Remember which file Mocha is loading and report it.
@@ -130,6 +133,9 @@ export async function run(options: Omit<Options, OmitOptions>): Promise<void> {
   checkForDuplicateTests(testIdMap);
   pruneSuite(mocha.suite, testIdMap, {testIds, skippedTests});
   duplicateTests(mocha.suite, TestConfig.repetitions);
+  if (TestConfig.shuffleSeed !== undefined) {
+    shuffleSuite(mocha.suite, TestConfig.shuffleSeed);
+  }
 
   mocha.enableGlobalSetup(!TestConfig.dryRun);
   mocha.enableGlobalTeardown(!TestConfig.dryRun);

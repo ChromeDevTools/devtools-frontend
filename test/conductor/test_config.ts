@@ -9,6 +9,8 @@ import * as path from 'node:path';
 import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
 
+import {createSeededRandom, shuffleInPlace} from '../../front_end/testing/Shuffle.js';
+
 import {
   asArray,
   commandLineArgs,
@@ -47,7 +49,7 @@ interface Config {
   coverage: boolean;
   repetitions: number;
   onDiff: {update: boolean|string[], throw: boolean};
-  shuffle: boolean;
+  shuffleSeed?: number;
   mochaGrep:|{invert?: boolean, grep?: string}|{invert?: boolean, fgrep?: string};
   copyScreenshotGoldens: boolean;
   retries: number;
@@ -199,6 +201,19 @@ const getDefaultArtifactDir = () => {
 
 const {tests: parsedTests, excludedTests: parsedExcludedTests} = getTestsFromOptions();
 
+const repetitions = options['repeat'];
+if (!Number.isInteger(repetitions) || repetitions < 1) {
+  throw new Error(`Invalid value for --repeat: ${repetitions}. Expected a positive integer.`);
+}
+
+const rawSeed = options['shuffle-seed'];
+if (rawSeed !== undefined && (!Number.isInteger(rawSeed) || rawSeed < 0 || rawSeed > 0xffffffff)) {
+  throw new Error(`Invalid value for --shuffle-seed: ${rawSeed}. Expected an integer in [0, 4294967295].`);
+}
+
+const shuffleSeed =
+    (options['shuffle'] || rawSeed !== undefined) ? (rawSeed ?? Math.floor(Math.random() * 0x100000000)) : undefined;
+
 export const TestConfig: Config = {
   tests: parsedTests,
   excludedTests: parsedExcludedTests,
@@ -210,12 +225,12 @@ export const TestConfig: Config = {
   debug: options['debug'],
   headless: options['headless'] === undefined ? !options['debug'] : options['headless'],
   coverage: options['coverage'],
-  repetitions: options['repeat'],
+  repetitions,
   onDiff: {
     update: onDiffUpdateAll || onDiffUpdateSelected,
     throw: onDiffThrow,
   },
-  shuffle: options['shuffle'],
+  shuffleSeed,
   mochaGrep: mochaGrep(),
   copyScreenshotGoldens: false,
   retries: options['retries'],
@@ -239,12 +254,20 @@ export const TestConfig: Config = {
   jobs: options['jobs'],
 };
 
+/**
+ * Logs the active shuffle seed to stderr unless running in dry-run mode.
+ */
+export function logShuffleSeed(): void {
+  if (TestConfig.shuffleSeed !== undefined && !TestConfig.dryRun) {
+    process.stderr.write(
+        `Shuffling tests with seed ${TestConfig.shuffleSeed} (re-run with --shuffle-seed=${TestConfig.shuffleSeed})\n`,
+    );
+  }
+}
+
 export function shuffleTests(tests: string[]): string[] {
-  if (TestConfig.shuffle) {
-    for (let i = tests.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [tests[i], tests[j]] = [tests[j], tests[i]];
-    }
+  if (TestConfig.shuffleSeed !== undefined) {
+    shuffleInPlace(tests, createSeededRandom(TestConfig.shuffleSeed));
   }
   return tests;
 }

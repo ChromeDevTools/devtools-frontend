@@ -5,6 +5,7 @@
 # found in the LICENSE file.
 
 import argparse
+from collections import Counter
 import contextlib
 import json
 import os
@@ -83,12 +84,13 @@ class DevToolsTestHarness(unittest.TestCase):
 
         return results, process.returncode
 
-    def run_test_with_output(self, cmd_args):
+    def run_test_with_output(self, cmd_args, env=None):
         cmd = ["vpython3", "third_party/node/node.py", "--output"] + cmd_args
         process = subprocess.run(cmd,
                                  stdout=subprocess.PIPE,
                                  stderr=subprocess.PIPE,
-                                 text=True)
+                                 text=True,
+                                 env=env)
         if getattr(self, 'debug_mode', False):
             sys.stdout.write(process.stdout)
             sys.stdout.write(process.stderr)
@@ -1007,6 +1009,71 @@ class DevToolsTestHarness(unittest.TestCase):
         ])
         self.assertEqual(exit_code, 0)
         self.assertIn("passing", stdout)
+
+    def test_unit_shuffle_and_repeat(self):
+        abs_test_file = self._resolve_test_file(
+            "test/harness/unit/shuffle_order.test.ts")
+        agent_env_vars = (
+            'GEMINI_CLI',
+            'CLAUDECODE',
+            'CODEX_SANDBOX',
+            'CURSOR_AGENT',
+            'AI_AGENT',
+            'ANTIGRAVITY_AGENT',
+        )
+        clean_env = {
+            k: v
+            for k, v in os.environ.items() if k not in agent_env_vars
+        }
+        runners = [
+            ("karma", [
+                "node_modules/karma/bin/karma", "start",
+                os.path.join(self.gen_dir,
+                             "test/unit/karma.conf.js"), "--", abs_test_file,
+                "--verbose", "--repeat=3", "--shuffle", "--shuffle-seed=42"
+            ]),
+            ("node", [
+                os.path.join(self.gen_dir, "test/unit/run-mocha.js"),
+                abs_test_file, "--repeat=3", "--shuffle", "--shuffle-seed=42"
+            ]),
+        ]
+        base_ids = [
+            "test/harness/unit/shuffle_order.test.ts:shuffle_order:test_alpha",
+            "test/harness/unit/shuffle_order.test.ts:shuffle_order:test_beta",
+            "test/harness/unit/shuffle_order.test.ts:shuffle_order:test_gamma",
+            "test/harness/unit/shuffle_order.test.ts:shuffle_order:test_delta",
+        ]
+        back_to_back = [tid for tid in base_ids for _ in range(3)]
+        round_robin = base_ids * 3
+        pattern = re.compile(
+            r'^\[PASS\] (test/harness/unit/shuffle_order\.test\.ts:\S+)',
+            re.MULTILINE)
+        expected_seed_msg = (
+            "Shuffling tests with seed 42 (re-run with --shuffle-seed=42)")
+
+        for runner_name, cmd in runners:
+            with self.subTest(runner=runner_name):
+                stdout1, stderr1, code1 = self.run_test_with_output(
+                    cmd, env=clean_env)
+                stdout2, stderr2, code2 = self.run_test_with_output(
+                    cmd, env=clean_env)
+                self.assertEqual(
+                    code1, 0,
+                    f"{runner_name} run 1 failed:\n{stdout1}\n{stderr1}")
+                self.assertEqual(
+                    code2, 0,
+                    f"{runner_name} run 2 failed:\n{stdout2}\n{stderr2}")
+                self.assertIn(expected_seed_msg, stderr1)
+                self.assertIn(expected_seed_msg, stderr2)
+                order1 = pattern.findall(stdout1)
+                order2 = pattern.findall(stdout2)
+                self.assertEqual(
+                    len(order1), 12,
+                    f"{runner_name} expected 12 results, got {order1}")
+                self.assertEqual(order1, order2)
+                self.assertEqual(Counter(order1), {tid: 3 for tid in base_ids})
+                self.assertNotEqual(order1, back_to_back)
+                self.assertNotEqual(order1, round_robin)
 
 
 if __name__ == '__main__':

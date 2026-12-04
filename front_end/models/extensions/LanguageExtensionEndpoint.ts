@@ -81,19 +81,19 @@ const isGetFunctionInfoResult =
     };
 
 class LanguageExtensionEndpointImpl extends ExtensionEndpoint {
-  private plugin: LanguageExtensionEndpoint;
+  #plugin: LanguageExtensionEndpoint;
   #pluginManager: Bindings.DebuggerLanguagePlugins.DebuggerLanguagePluginManager;
   constructor(plugin: LanguageExtensionEndpoint, port: Platform.HostRuntime.WorkerMessagePort,
               pluginManager: Bindings.DebuggerLanguagePlugins.DebuggerLanguagePluginManager) {
     super(port);
-    this.plugin = plugin;
+    this.#plugin = plugin;
     this.#pluginManager = pluginManager;
   }
   protected override handleEvent({event}: {event: string}): void {
     switch (event) {
       case PrivateAPI.LanguageExtensionPluginEvents.UnregisteredLanguageExtensionPlugin: {
         this.disconnect();
-        this.#pluginManager.removePlugin(this.plugin);
+        this.#pluginManager.removePlugin(this.#plugin);
         break;
       }
     }
@@ -106,13 +106,13 @@ export interface LanguageExtensionPolicy {
 }
 
 export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugins.DebuggerLanguagePlugin {
-  private readonly supportedScriptTypes: {
+  readonly #supportedScriptTypes: {
     language: string,
     // eslint-disable-next-line @typescript-eslint/naming-convention
     symbol_types: string[],
   };
-  private readonly endpoint: LanguageExtensionEndpointImpl;
-  private readonly extensionOrigin: string;
+  readonly #endpoint: LanguageExtensionEndpointImpl;
+  readonly #extensionOrigin: string;
   readonly #canInspectScript: (script: SDK.Script.Script) => boolean;
   readonly allowFileAccess: boolean;
   readonly name: string;
@@ -126,9 +126,9 @@ export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugi
               pluginManager: Bindings.DebuggerLanguagePlugins.DebuggerLanguagePluginManager,
               policy: LanguageExtensionPolicy) {
     this.name = name;
-    this.extensionOrigin = extensionOrigin;
-    this.supportedScriptTypes = supportedScriptTypes;
-    this.endpoint = new LanguageExtensionEndpointImpl(this, port, pluginManager);
+    this.#extensionOrigin = extensionOrigin;
+    this.#supportedScriptTypes = supportedScriptTypes;
+    this.#endpoint = new LanguageExtensionEndpointImpl(this, port, pluginManager);
     this.allowFileAccess = policy.allowFileAccess;
     this.#canInspectScript = policy.canInspectScript;
   }
@@ -155,16 +155,16 @@ export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugi
       return false;
     }
     const language = script.scriptLanguage();
-    return language !== null && script.debugSymbols !== null && language === this.supportedScriptTypes.language &&
-        this.supportedScriptTypes.symbol_types.includes(script.debugSymbols.type);
+    return language !== null && script.debugSymbols !== null && language === this.#supportedScriptTypes.language &&
+        this.#supportedScriptTypes.symbol_types.includes(script.debugSymbols.type);
   }
 
   createPageResourceLoadInitiator(): SDK.PageResourceLoader.PageResourceLoadInitiator {
     return {
       target: null,
       frameId: null,
-      extensionId: this.extensionOrigin,
-      initiatorUrl: this.extensionOrigin as Platform.DevToolsPath.UrlString,
+      extensionId: this.#extensionOrigin,
+      initiatorUrl: this.#extensionOrigin as Platform.DevToolsPath.UrlString,
     };
   }
 
@@ -173,15 +173,15 @@ export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugi
    */
   addRawModule(rawModuleId: string, symbolsURL: string,
                rawModule: Chrome.DevTools.RawModule): Promise<string[]|{missingSymbolFiles: string[]}> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.AddRawModule,
-                                     {rawModuleId, symbolsURL, rawModule}, isAddRawModuleResult);
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.AddRawModule,
+                                      {rawModuleId, symbolsURL, rawModule}, isAddRawModuleResult);
   }
 
   /**
    * Notifies the plugin that a script is removed.
    */
   removeRawModule(rawModuleId: string): Promise<void> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.RemoveRawModule, {rawModuleId});
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.RemoveRawModule, {rawModuleId});
   }
 
   /**
@@ -189,30 +189,30 @@ export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugi
    */
   sourceLocationToRawLocation(sourceLocation: Chrome.DevTools.SourceLocation):
       Promise<Chrome.DevTools.RawLocationRange[]> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.SourceLocationToRawLocation,
-                                     {sourceLocation},
-                                     (value): value is Chrome.DevTools.RawLocationRange[] =>
-                                         Array.isArray(value) && value.every(isRawLocationRange));
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.SourceLocationToRawLocation,
+                                      {sourceLocation},
+                                      (value): value is Chrome.DevTools.RawLocationRange[] =>
+                                          Array.isArray(value) && value.every(isRawLocationRange));
   }
 
   /**
    * Find locations in source files from a location in a raw module
    */
   rawLocationToSourceLocation(rawLocation: Chrome.DevTools.RawLocation): Promise<Chrome.DevTools.SourceLocation[]> {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
         PrivateAPI.LanguageExtensionPluginCommands.RawLocationToSourceLocation, {rawLocation},
         (value): value is Chrome.DevTools.SourceLocation[] => Array.isArray(value) && value.every(isSourceLocation));
   }
 
   getScopeInfo(type: string): Promise<Chrome.DevTools.ScopeInfo> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetScopeInfo, {type}, isScopeInfo);
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetScopeInfo, {type}, isScopeInfo);
   }
 
   /**
    * List all variables in lexical scope at a given location in a raw module
    */
   listVariablesInScope(rawLocation: Chrome.DevTools.RawLocation): Promise<Chrome.DevTools.Variable[]> {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
         PrivateAPI.LanguageExtensionPluginCommands.ListVariablesInScope, {rawLocation},
         (value): value is Chrome.DevTools.Variable[] => Array.isArray(value) && value.every(isVariable));
   }
@@ -223,8 +223,8 @@ export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugi
   getFunctionInfo(rawLocation: Chrome.DevTools.RawLocation):
       Promise<{frames: Chrome.DevTools.FunctionInfo[], missingSymbolFiles: string[]}|{missingSymbolFiles: string[]}|
               {frames: Chrome.DevTools.FunctionInfo[]}> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetFunctionInfo, {rawLocation},
-                                     isGetFunctionInfoResult);
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetFunctionInfo, {rawLocation},
+                                      isGetFunctionInfoResult);
   }
 
   /**
@@ -232,9 +232,10 @@ export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugi
    *  that rawLocation is in.
    */
   getInlinedFunctionRanges(rawLocation: Chrome.DevTools.RawLocation): Promise<Chrome.DevTools.RawLocationRange[]> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetInlinedFunctionRanges, {rawLocation},
-                                     (value): value is Chrome.DevTools.RawLocationRange[] =>
-                                         Array.isArray(value) && value.every(isRawLocationRange));
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetInlinedFunctionRanges,
+                                      {rawLocation},
+                                      (value): value is Chrome.DevTools.RawLocationRange[] =>
+                                          Array.isArray(value) && value.every(isRawLocationRange));
   }
 
   /**
@@ -242,32 +243,32 @@ export class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugi
    *  called by the function or inline frame that rawLocation is in.
    */
   getInlinedCalleesRanges(rawLocation: Chrome.DevTools.RawLocation): Promise<Chrome.DevTools.RawLocationRange[]> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetInlinedCalleesRanges, {rawLocation},
-                                     (value): value is Chrome.DevTools.RawLocationRange[] =>
-                                         Array.isArray(value) && value.every(isRawLocationRange));
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetInlinedCalleesRanges, {rawLocation},
+                                      (value): value is Chrome.DevTools.RawLocationRange[] =>
+                                          Array.isArray(value) && value.every(isRawLocationRange));
   }
 
   async getMappedLines(rawModuleId: string, sourceFileURL: string): Promise<number[]|undefined> {
-    return await this.endpoint.sendRequest(
+    return await this.#endpoint.sendRequest(
         PrivateAPI.LanguageExtensionPluginCommands.GetMappedLines, {rawModuleId, sourceFileURL},
         (value): value is number[]|undefined => value === undefined || isNumberArray(value));
   }
 
   async evaluate(expression: string, context: Chrome.DevTools.RawLocation,
                  stopId: number): Promise<Chrome.DevTools.RemoteObject|Chrome.DevTools.ForeignObject|null> {
-    return await this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.FormatValue,
-                                           {expression, context, stopId},
-                                           (value): value is Chrome.DevTools.RemoteObject|Chrome.DevTools.ForeignObject|
-                                           null => value === null || isRemoteObject(value) || isForeignObject(value));
+    return await this.#endpoint.sendRequest(
+        PrivateAPI.LanguageExtensionPluginCommands.FormatValue, {expression, context, stopId},
+        (value): value is Chrome.DevTools.RemoteObject|Chrome.DevTools.ForeignObject|null =>
+            value === null || isRemoteObject(value) || isForeignObject(value));
   }
 
   getProperties(objectId: Chrome.DevTools.RemoteObjectId): Promise<Chrome.DevTools.PropertyDescriptor[]> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetProperties, {objectId},
-                                     (value): value is Chrome.DevTools.PropertyDescriptor[] =>
-                                         Array.isArray(value) && value.every(isPropertyDescriptor));
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetProperties, {objectId},
+                                      (value): value is Chrome.DevTools.PropertyDescriptor[] =>
+                                          Array.isArray(value) && value.every(isPropertyDescriptor));
   }
 
   releaseObject(objectId: Chrome.DevTools.RemoteObjectId): Promise<void> {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.ReleaseObject, {objectId});
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.ReleaseObject, {objectId});
   }
 }

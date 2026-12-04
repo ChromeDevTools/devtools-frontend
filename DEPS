@@ -30,7 +30,7 @@ vars = {
   'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
 
   # GN CIPD package version.
-  'gn_version': 'git_revision:8ef21ed093fb0e0d589233e887dc6e14f28a8d36',
+  'gn_version': 'git_revision:7a47910abe409c182157155f733ce531710787b0',
 
   'cmake_version': 'version:2@3.21.3',
 

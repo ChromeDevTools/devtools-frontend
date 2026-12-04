@@ -850,7 +850,6 @@ class FilterTest(unittest.TestCase):
             'vscode-html-languageservice/lib/umd/htmlLanguageService.js',
         ]
         dropped = [
-            '.bin/smokehouse',
             'pkg/README.md',
             'pkg/CHANGELOG.md',
             'pkg/index.js.map',

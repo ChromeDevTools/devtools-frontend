@@ -470,7 +470,7 @@ def filter_node_modules(exclude_file=None, node_modules=None, staging=None):
 # A node_modules/ path, optionally preceded by a GN root-relative prefix
 # (`//.../`) or relative path segments (`../../`, `extensions/e2e/`, ...) so
 # that references to *other* node_modules directories can be distinguished from
-# references to our node_modules/.
+# references to the target's own node_modules/.
 REFERENCE_PATTERN = re.compile(
     r'(?P<prefix>(?://(?:[\w.\-]+/)*|(?:[\w.\-]+/)+))?'
     r'node_modules/(?P<reference>[A-Za-z0-9@._\-/]+)')
@@ -915,47 +915,68 @@ def check_archive(archive_path,
 
 # Files whose content determines what ends up in the archive. PRESUBMIT.py
 # requires the DEPS entry to change together with them.
-ARCHIVE_INPUT_FILES = ('package-lock.json', 'scripts/deps/npm_exclude.txt')
+SHARED_ARCHIVE_INPUT_FILES = ('scripts/deps/npm_exclude.txt', )
 ARCHIVE_INPUT_DIRS = ('scripts/deps/node_module_patches/', )
+FOR_AGENTS_PATCH_PREFIX = 'scripts/deps/node_module_patches/for_agents'
 
 
 def package_json_dependencies(text):
-    data = json.loads(text)
+    data = json.loads(text) if (text and text.strip()) else {}
     return {key: data.get(key) for key in PACKAGE_JSON_DEPENDENCY_KEYS}
+
+
+def _is_target_patch(file_path, target):
+    if file_path in target.patches:
+        return True
+    if not file_path.startswith(ARCHIVE_INPUT_DIRS):
+        return False
+    is_for_agents = file_path.startswith(FOR_AGENTS_PATCH_PREFIX)
+    return is_for_agents if target == FOR_AGENTS_TARGET else not is_for_agents
 
 
 def archive_inputs_changed(changed_files,
                            old_package_json=None,
-                           new_package_json=None):
+                           new_package_json=None,
+                           target=ROOT_TARGET,
+                           include_shared=True):
     """Returns the changed repo-relative paths that require a new archive.
 
-    old/new_package_json are the file contents when package.json changed.
+    old/new_package_json are the file contents when the target's package.json
+    changed.
     """
+    input_files = {target.lockfile_relpath()}
+    if include_shared:
+        input_files.update(SHARED_ARCHIVE_INPUT_FILES)
     hits = [
         f for f in changed_files
-        if f in ARCHIVE_INPUT_FILES or f.startswith(ARCHIVE_INPUT_DIRS)
+        if f in input_files or _is_target_patch(f, target)
     ]
-    if old_package_json is not None and (
-            package_json_dependencies(old_package_json)
-            != package_json_dependencies(new_package_json)):
-        hits.append('package.json')
+    if (old_package_json is not None or new_package_json
+            is not None) and (package_json_dependencies(old_package_json)
+                              != package_json_dependencies(new_package_json)):
+        hits.append(target.package_json_relpath())
     return sorted(hits)
 
 
-def deps_entry_changed(old_deps_text, new_deps_text):
-    return parse_deps_entry(old_deps_text) != parse_deps_entry(new_deps_text)
+def deps_entry_changed(old_deps_text,
+                       new_deps_text,
+                       entry_name=DEPS_ENTRY_NAME):
+    return (parse_deps_entry(old_deps_text, entry_name)
+            != parse_deps_entry(new_deps_text, entry_name))
 
 
-def check_deps_entry(deps_text):
+def check_deps_entry(deps_text,
+                     entry_name=DEPS_ENTRY_NAME,
+                     gcs_prefix=GCS_PREFIX):
     """Returns problems with the node_modules entry, as strings."""
-    entry = parse_deps_entry(deps_text)
+    entry = parse_deps_entry(deps_text, entry_name)
     if entry is None:
-        return ['DEPS has no gcs entry named %r.' % DEPS_ENTRY_NAME]
-    expected = '%s/%s' % (GCS_PREFIX, entry['sha256sum'])
+        return ['DEPS has no gcs entry named %r.' % entry_name]
+    expected = '%s/%s' % (gcs_prefix, entry['sha256sum'])
     if entry['object_name'] != expected:
         return [
             'DEPS: %r object_name must be %s (objects are named by their '
-            'sha256).' % (DEPS_ENTRY_NAME, expected)
+            'sha256).' % (entry_name, expected)
         ]
     return []
 

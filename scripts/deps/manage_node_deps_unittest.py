@@ -466,6 +466,27 @@ class DepsTest(unittest.TestCase):
                 'generation': 7,
             })
 
+    def test_format_for_agents_deps_entry_round_trips(self):
+        target = manage_node_deps.FOR_AGENTS_TARGET
+        snippet = manage_node_deps.format_deps_entry(
+            f'{target.gcs_prefix}/' + 'f' * 64,
+            'f' * 64,
+            99,
+            12,
+            entry_name=target.deps_entry,
+            condition=target.deps_condition)
+        deps_text = 'deps = {\n%s\n}\n' % snippet
+        self.assertEqual(
+            manage_node_deps.parse_deps_entry(deps_text, target.deps_entry), {
+                'object_name': 'devtools-frontend/for_agents/' + 'f' * 64,
+                'sha256sum': 'f' * 64,
+                'size_bytes': 99,
+                'generation': 12,
+            })
+        self.assertEqual(
+            manage_node_deps.check_deps_entry(deps_text, target.deps_entry,
+                                              target.gcs_prefix), [])
+
     def test_extract_json_blob(self):
         output = ('Uploading out/node_modules.tar.gz as gs://x/y\n'
                   '{\n  "path": {"objects": [{"generation": 5}]}\n}\n')
@@ -537,14 +558,44 @@ class PresubmitSupportTest(unittest.TestCase):
     def test_lockfile_exclude_list_and_patches_are_archive_inputs(self):
         changed = [
             'DEPS', 'front_end/a.ts', 'package-lock.json',
-            'scripts/deps/npm_exclude.txt',
-            'scripts/deps/node_module_patches/karma-mocha.patch'
+            'for_agents/package-lock.json', 'scripts/deps/npm_exclude.txt',
+            'scripts/deps/node_module_patches/karma-mocha.patch',
+            'scripts/deps/node_module_patches/for_agents-foo.patch'
         ]
         self.assertEqual(manage_node_deps.archive_inputs_changed(changed), [
             'package-lock.json',
             'scripts/deps/node_module_patches/karma-mocha.patch',
             'scripts/deps/npm_exclude.txt'
         ])
+        self.assertEqual(
+            manage_node_deps.archive_inputs_changed(
+                changed,
+                target=manage_node_deps.FOR_AGENTS_TARGET,
+                include_shared=False), [
+                    'for_agents/package-lock.json',
+                    'scripts/deps/node_module_patches/for_agents-foo.patch',
+                ])
+
+    def test_for_agents_package_json_dependency_change(self):
+        new = self.PKG.replace('6.0.2', '6.0.3')
+        self.assertEqual(
+            manage_node_deps.archive_inputs_changed(
+                ['for_agents/package.json'],
+                self.PKG,
+                new,
+                target=manage_node_deps.FOR_AGENTS_TARGET,
+                include_shared=False), ['for_agents/package.json'])
+        # Newly added package.json may have empty or None OldContents();
+        # removed package.json may have None NewContents().
+        for old_pkg, new_pkg in (('', self.PKG), (None, self.PKG), (self.PKG,
+                                                                    None)):
+            self.assertEqual(
+                manage_node_deps.archive_inputs_changed(
+                    ['for_agents/package.json'],
+                    old_pkg,
+                    new_pkg,
+                    target=manage_node_deps.FOR_AGENTS_TARGET,
+                    include_shared=False), ['for_agents/package.json'])
 
     def test_deps_entry_changed(self):
         old = DepsTest.DEPS
@@ -866,7 +917,7 @@ class MainTest(unittest.TestCase):
         return write(tmpdir.name, 'DEPS',
                      'deps = {\n%s\n}\n' % '\n'.join(entries))
 
-    def test_default_installs_filters_and_archives_existing_targets(self):
+    def test_default_installs_filters_and_archives_all_existing_targets(self):
         deps_file = self._write_deps(include_for_agents=True)
         with mock.patch.object(manage_node_deps.NodeDepsTarget,
                                'exists',

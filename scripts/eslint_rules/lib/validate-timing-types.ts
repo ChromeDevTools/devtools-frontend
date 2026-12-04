@@ -48,6 +48,7 @@ export default createRule({
     docs: {
       description: 'Enforce that operations on Trace.Types.Timing numeric values are type-safe.',
       category: 'Possible Errors',
+      requiresTypeChecking: true,
     },
     messages: {
       genericMessage: '{{message}}',

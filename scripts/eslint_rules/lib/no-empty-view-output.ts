@@ -53,6 +53,7 @@ export default createRule<RuleOptions, MessageIds>({
       description:
           'Forbid declaring empty or `undefined` `ViewOutput`/`Output` types, typing a stateless UI.Widget view function\'s `output` parameter as an empty object or alias type, or passing `{}` as the `output` argument; inline `output: undefined` instead.',
       category: 'Possible Errors',
+      requiresTypeChecking: true,
     },
     messages: {
       noEmptyViewOutputType:

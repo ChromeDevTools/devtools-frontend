@@ -274,6 +274,7 @@ export default createRule<Options, MessageIds>({
     docs: {
       description: 'Enforce that Light DOM widgets wrap stylesheets in @scope',
       category: 'Possible Errors',
+      requiresTypeChecking: true,
     },
     schema: [
       {

@@ -32,6 +32,7 @@ export default createRule({
       description:
           'Prefer explicit `assert.strictEqual(x, y)` or `assert.strictNotEqual(x, y)` over generic `assert(x === y)` or `assert.isFalse(x === y)',
       category: 'Best Practices',
+      requiresTypeChecking: true,
     },
     messages: {
       useAssertStrictEqual: 'Use `assert.strictEqual` to assert that two values are strictly equal',

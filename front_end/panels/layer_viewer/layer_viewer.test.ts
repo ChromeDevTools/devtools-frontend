@@ -2,12 +2,15 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {it} from 'mocha';
+import {assert} from 'chai';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {describeWithEnvironment, setupActionRegistry} from '../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as LayerViewer from './layer_viewer.js';
@@ -80,5 +83,42 @@ describeWithEnvironment('LayerViewer', () => {
     showInternalLayersSetting.set(!showInternalLayersSetting.get());
     sinon.assert.notCalled(updateData);
     sinon.assert.notCalled(resetTextures);
+  });
+});
+
+describe('Layers3DView.DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+
+  it('renders missing-root state with toolbar and canvas', async () => {
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {
+      includeCommonStyles: true,
+      width: 600,
+      height: 400,
+    });
+    const panelToolbar = new UI.Toolbar.Toolbar();
+    panelToolbar.appendToolbarItem(new UI.Toolbar.ToolbarText('Paints'));
+    const output: LayerViewer.Layers3DView.ViewOutput = {};
+
+    LayerViewer.Layers3DView.DEFAULT_VIEW({
+      panelToolbar,
+      onDoubleClick: () => {},
+      onMouseDown: () => {},
+      onMouseUp: () => {},
+      onMouseMove: () => {},
+      onContextMenu: () => {},
+      error: 'missing-root',
+    },
+                                          output, widget.contentElement);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.strictEqual(getComputedStyle(widget.contentElement).overflow, 'visible');
+    const emptyWidget = widget.contentElement.querySelector('devtools-widget.empty-view-scroller');
+    assert.exists(emptyWidget);
+    assert.strictEqual(getComputedStyle(emptyWidget).position, 'relative');
+    assert.exists(output.canvasElement);
+    assert.strictEqual(getComputedStyle(output.canvasElement).flexGrow, '1');
+    assert.notStrictEqual(getComputedStyle(panelToolbar).borderBottomWidth, '0px');
+
+    await assertScreenshot('layer_viewer/layers_3d_view.png');
   });
 });

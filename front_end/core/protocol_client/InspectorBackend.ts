@@ -80,7 +80,7 @@ export class InspectorBackend implements InspectorBackendCommands.InspectorBacke
     InspectorBackendCommands.registerCommands(this);
   }
 
-  private getOrCreateEventParameterNamesForDomain(domain: ProtocolDomainName): EventParameterNames {
+  #getOrCreateEventParameterNamesForDomain(domain: ProtocolDomainName): EventParameterNames {
     let map = this.#eventParameterNamesForDomain.get(domain);
     if (!map) {
       map = new Map();
@@ -90,7 +90,7 @@ export class InspectorBackend implements InspectorBackendCommands.InspectorBacke
   }
 
   getOrCreateEventParameterNamesForDomainForTesting(domain: ProtocolDomainName): EventParameterNames {
-    return this.getOrCreateEventParameterNamesForDomain(domain);
+    return this.#getOrCreateEventParameterNamesForDomain(domain);
   }
 
   getEventParameterNames(): ReadonlyMap<ProtocolDomainName, ReadonlyEventParameterNames> {
@@ -105,7 +105,7 @@ export class InspectorBackend implements InspectorBackendCommands.InspectorBacke
     console.warn(error + ': ' + JSON.stringify(messageObject));
   }
 
-  private agentPrototype(domain: ProtocolDomainName): AgentPrototype {
+  #agentPrototype(domain: ProtocolDomainName): AgentPrototype {
     let prototype = this.agentPrototypes.get(domain);
     if (!prototype) {
       prototype = new AgentPrototype(domain);
@@ -117,7 +117,7 @@ export class InspectorBackend implements InspectorBackendCommands.InspectorBacke
   registerCommand(method: QualifiedName, parameters: CommandParameter[], replyArgs: string[], description: string):
       void {
     const [domain, command] = splitQualifiedName(method);
-    this.agentPrototype(domain as ProtocolDomainName).registerCommand(command, parameters, replyArgs, description);
+    this.#agentPrototype(domain as ProtocolDomainName).registerCommand(command, parameters, replyArgs, description);
   }
 
   registerEnum(type: QualifiedName, values: Record<string, string>): void {
@@ -139,7 +139,7 @@ export class InspectorBackend implements InspectorBackendCommands.InspectorBacke
 
   registerEvent(eventName: QualifiedName, params: string[]): void {
     const domain = eventName.split('.')[0];
-    const eventParameterNames = this.getOrCreateEventParameterNamesForDomain(domain as ProtocolDomainName);
+    const eventParameterNames = this.#getOrCreateEventParameterNamesForDomain(domain as ProtocolDomainName);
     eventParameterNames.set(eventName, params);
   }
 }
@@ -316,7 +316,7 @@ export class TargetBase {
    * Make sure that `Domain` is only ever instantiated with one protocol domain
    * name, because if `Domain` allows multiple domains, the type is unsound.
    */
-  private getAgent<Domain extends ProtocolDomainName>(domain: Domain): ProtocolProxyApi.ProtocolApi[Domain] {
+  #getAgent<Domain extends ProtocolDomainName>(domain: Domain): ProtocolProxyApi.ProtocolApi[Domain] {
     const agent = this.#agents.get<Domain>(domain);
     if (!agent) {
       throw new Error('Accessing undefined agent');
@@ -325,183 +325,183 @@ export class TargetBase {
   }
 
   accessibilityAgent(): ProtocolProxyApi.AccessibilityApi {
-    return this.getAgent('Accessibility');
+    return this.#getAgent('Accessibility');
   }
 
   animationAgent(): ProtocolProxyApi.AnimationApi {
-    return this.getAgent('Animation');
+    return this.#getAgent('Animation');
   }
 
   auditsAgent(): ProtocolProxyApi.AuditsApi {
-    return this.getAgent('Audits');
+    return this.#getAgent('Audits');
   }
 
   autofillAgent(): ProtocolProxyApi.AutofillApi {
-    return this.getAgent('Autofill');
+    return this.#getAgent('Autofill');
   }
 
   adsAgent(): ProtocolProxyApi.AdsApi {
-    return this.getAgent('Ads');
+    return this.#getAgent('Ads');
   }
 
   browserAgent(): ProtocolProxyApi.BrowserApi {
-    return this.getAgent('Browser');
+    return this.#getAgent('Browser');
   }
 
   backgroundServiceAgent(): ProtocolProxyApi.BackgroundServiceApi {
-    return this.getAgent('BackgroundService');
+    return this.#getAgent('BackgroundService');
   }
 
   cacheStorageAgent(): ProtocolProxyApi.CacheStorageApi {
-    return this.getAgent('CacheStorage');
+    return this.#getAgent('CacheStorage');
   }
 
   crashReportContextAgent(): ProtocolProxyApi.CrashReportContextApi {
-    return this.getAgent('CrashReportContext');
+    return this.#getAgent('CrashReportContext');
   }
 
   cssAgent(): ProtocolProxyApi.CSSApi {
-    return this.getAgent('CSS');
+    return this.#getAgent('CSS');
   }
 
   debuggerAgent(): ProtocolProxyApi.DebuggerApi {
-    return this.getAgent('Debugger');
+    return this.#getAgent('Debugger');
   }
 
   deviceOrientationAgent(): ProtocolProxyApi.DeviceOrientationApi {
-    return this.getAgent('DeviceOrientation');
+    return this.#getAgent('DeviceOrientation');
   }
 
   domAgent(): ProtocolProxyApi.DOMApi {
-    return this.getAgent('DOM');
+    return this.#getAgent('DOM');
   }
 
   domdebuggerAgent(): ProtocolProxyApi.DOMDebuggerApi {
-    return this.getAgent('DOMDebugger');
+    return this.#getAgent('DOMDebugger');
   }
 
   domsnapshotAgent(): ProtocolProxyApi.DOMSnapshotApi {
-    return this.getAgent('DOMSnapshot');
+    return this.#getAgent('DOMSnapshot');
   }
 
   domstorageAgent(): ProtocolProxyApi.DOMStorageApi {
-    return this.getAgent('DOMStorage');
+    return this.#getAgent('DOMStorage');
   }
 
   emulationAgent(): ProtocolProxyApi.EmulationApi {
-    return this.getAgent('Emulation');
+    return this.#getAgent('Emulation');
   }
 
   eventBreakpointsAgent(): ProtocolProxyApi.EventBreakpointsApi {
-    return this.getAgent('EventBreakpoints');
+    return this.#getAgent('EventBreakpoints');
   }
 
   extensionsAgent(): ProtocolProxyApi.ExtensionsApi {
-    return this.getAgent('Extensions');
+    return this.#getAgent('Extensions');
   }
 
   fetchAgent(): ProtocolProxyApi.FetchApi {
-    return this.getAgent('Fetch');
+    return this.#getAgent('Fetch');
   }
 
   heapProfilerAgent(): ProtocolProxyApi.HeapProfilerApi {
-    return this.getAgent('HeapProfiler');
+    return this.#getAgent('HeapProfiler');
   }
 
   indexedDBAgent(): ProtocolProxyApi.IndexedDBApi {
-    return this.getAgent('IndexedDB');
+    return this.#getAgent('IndexedDB');
   }
 
   inputAgent(): ProtocolProxyApi.InputApi {
-    return this.getAgent('Input');
+    return this.#getAgent('Input');
   }
 
   ioAgent(): ProtocolProxyApi.IOApi {
-    return this.getAgent('IO');
+    return this.#getAgent('IO');
   }
 
   inspectorAgent(): ProtocolProxyApi.InspectorApi {
-    return this.getAgent('Inspector');
+    return this.#getAgent('Inspector');
   }
 
   layerTreeAgent(): ProtocolProxyApi.LayerTreeApi {
-    return this.getAgent('LayerTree');
+    return this.#getAgent('LayerTree');
   }
 
   logAgent(): ProtocolProxyApi.LogApi {
-    return this.getAgent('Log');
+    return this.#getAgent('Log');
   }
 
   mediaAgent(): ProtocolProxyApi.MediaApi {
-    return this.getAgent('Media');
+    return this.#getAgent('Media');
   }
 
   memoryAgent(): ProtocolProxyApi.MemoryApi {
-    return this.getAgent('Memory');
+    return this.#getAgent('Memory');
   }
 
   networkAgent(): ProtocolProxyApi.NetworkApi {
-    return this.getAgent('Network');
+    return this.#getAgent('Network');
   }
 
   overlayAgent(): ProtocolProxyApi.OverlayApi {
-    return this.getAgent('Overlay');
+    return this.#getAgent('Overlay');
   }
 
   pageAgent(): ProtocolProxyApi.PageApi {
-    return this.getAgent('Page');
+    return this.#getAgent('Page');
   }
 
   preloadAgent(): ProtocolProxyApi.PreloadApi {
-    return this.getAgent('Preload');
+    return this.#getAgent('Preload');
   }
 
   profilerAgent(): ProtocolProxyApi.ProfilerApi {
-    return this.getAgent('Profiler');
+    return this.#getAgent('Profiler');
   }
 
   performanceAgent(): ProtocolProxyApi.PerformanceApi {
-    return this.getAgent('Performance');
+    return this.#getAgent('Performance');
   }
 
   runtimeAgent(): ProtocolProxyApi.RuntimeApi {
-    return this.getAgent('Runtime');
+    return this.#getAgent('Runtime');
   }
 
   securityAgent(): ProtocolProxyApi.SecurityApi {
-    return this.getAgent('Security');
+    return this.#getAgent('Security');
   }
 
   serviceWorkerAgent(): ProtocolProxyApi.ServiceWorkerApi {
-    return this.getAgent('ServiceWorker');
+    return this.#getAgent('ServiceWorker');
   }
 
   storageAgent(): ProtocolProxyApi.StorageApi {
-    return this.getAgent('Storage');
+    return this.#getAgent('Storage');
   }
 
   systemInfo(): ProtocolProxyApi.SystemInfoApi {
-    return this.getAgent('SystemInfo');
+    return this.#getAgent('SystemInfo');
   }
 
   targetAgent(): ProtocolProxyApi.TargetApi {
-    return this.getAgent('Target');
+    return this.#getAgent('Target');
   }
 
   tracingAgent(): ProtocolProxyApi.TracingApi {
-    return this.getAgent('Tracing');
+    return this.#getAgent('Tracing');
   }
 
   webAudioAgent(): ProtocolProxyApi.WebAudioApi {
-    return this.getAgent('WebAudio');
+    return this.#getAgent('WebAudio');
   }
 
   webAuthnAgent(): ProtocolProxyApi.WebAuthnApi {
-    return this.getAgent('WebAuthn');
+    return this.#getAgent('WebAuthn');
   }
 
   webMCPAgent(): ProtocolProxyApi.WebMCPApi {
-    return this.getAgent('WebMCP');
+    return this.#getAgent('WebMCP');
   }
 
   // Dispatcher registration and de-registration, keep alphabetically sorted.
@@ -510,8 +510,9 @@ export class TargetBase {
    * Make sure that `Domain` is only ever instantiated with one protocol domain
    * name, because if `Domain` allows multiple domains, the type is unsound.
    */
-  private registerDispatcher<Domain extends ProtocolDomainName>(
-      domain: Domain, dispatcher: ProtocolProxyApi.ProtocolDispatchers[Domain]): void {
+  #registerDispatcher<Domain extends ProtocolDomainName>(domain: Domain,
+                                                         dispatcher: ProtocolProxyApi.ProtocolDispatchers[Domain]):
+      void {
     const manager = this.#dispatchers.get(domain);
     if (!manager) {
       return;
@@ -523,8 +524,9 @@ export class TargetBase {
    * Make sure that `Domain` is only ever instantiated with one protocol domain
    * name, because if `Domain` allows multiple domains, the type is unsound.
    */
-  private unregisterDispatcher<Domain extends ProtocolDomainName>(
-      domain: Domain, dispatcher: ProtocolProxyApi.ProtocolDispatchers[Domain]): void {
+  #unregisterDispatcher<Domain extends ProtocolDomainName>(domain: Domain,
+                                                           dispatcher: ProtocolProxyApi.ProtocolDispatchers[Domain]):
+      void {
     const manager = this.#dispatchers.get(domain);
     if (!manager) {
       return;
@@ -533,127 +535,127 @@ export class TargetBase {
   }
 
   registerAccessibilityDispatcher(dispatcher: ProtocolProxyApi.AccessibilityDispatcher): void {
-    this.registerDispatcher('Accessibility', dispatcher);
+    this.#registerDispatcher('Accessibility', dispatcher);
   }
 
   registerAutofillDispatcher(dispatcher: ProtocolProxyApi.AutofillDispatcher): void {
-    this.registerDispatcher('Autofill', dispatcher);
+    this.#registerDispatcher('Autofill', dispatcher);
   }
 
   registerAnimationDispatcher(dispatcher: ProtocolProxyApi.AnimationDispatcher): void {
-    this.registerDispatcher('Animation', dispatcher);
+    this.#registerDispatcher('Animation', dispatcher);
   }
 
   registerAuditsDispatcher(dispatcher: ProtocolProxyApi.AuditsDispatcher): void {
-    this.registerDispatcher('Audits', dispatcher);
+    this.#registerDispatcher('Audits', dispatcher);
   }
 
   registerCSSDispatcher(dispatcher: ProtocolProxyApi.CSSDispatcher): void {
-    this.registerDispatcher('CSS', dispatcher);
+    this.#registerDispatcher('CSS', dispatcher);
   }
 
   registerBackgroundServiceDispatcher(dispatcher: ProtocolProxyApi.BackgroundServiceDispatcher): void {
-    this.registerDispatcher('BackgroundService', dispatcher);
+    this.#registerDispatcher('BackgroundService', dispatcher);
   }
 
   registerDebuggerDispatcher(dispatcher: ProtocolProxyApi.DebuggerDispatcher): void {
-    this.registerDispatcher('Debugger', dispatcher);
+    this.#registerDispatcher('Debugger', dispatcher);
   }
 
   unregisterDebuggerDispatcher(dispatcher: ProtocolProxyApi.DebuggerDispatcher): void {
-    this.unregisterDispatcher('Debugger', dispatcher);
+    this.#unregisterDispatcher('Debugger', dispatcher);
   }
 
   registerDOMDispatcher(dispatcher: ProtocolProxyApi.DOMDispatcher): void {
-    this.registerDispatcher('DOM', dispatcher);
+    this.#registerDispatcher('DOM', dispatcher);
   }
 
   registerDOMStorageDispatcher(dispatcher: ProtocolProxyApi.DOMStorageDispatcher): void {
-    this.registerDispatcher('DOMStorage', dispatcher);
+    this.#registerDispatcher('DOMStorage', dispatcher);
   }
 
   registerEmulationDispatcher(dispatcher: ProtocolProxyApi.EmulationDispatcher): void {
-    this.registerDispatcher('Emulation', dispatcher);
+    this.#registerDispatcher('Emulation', dispatcher);
   }
 
   registerFetchDispatcher(dispatcher: ProtocolProxyApi.FetchDispatcher): void {
-    this.registerDispatcher('Fetch', dispatcher);
+    this.#registerDispatcher('Fetch', dispatcher);
   }
 
   registerHeapProfilerDispatcher(dispatcher: ProtocolProxyApi.HeapProfilerDispatcher): void {
-    this.registerDispatcher('HeapProfiler', dispatcher);
+    this.#registerDispatcher('HeapProfiler', dispatcher);
   }
 
   registerInspectorDispatcher(dispatcher: ProtocolProxyApi.InspectorDispatcher): void {
-    this.registerDispatcher('Inspector', dispatcher);
+    this.#registerDispatcher('Inspector', dispatcher);
   }
 
   registerLayerTreeDispatcher(dispatcher: ProtocolProxyApi.LayerTreeDispatcher): void {
-    this.registerDispatcher('LayerTree', dispatcher);
+    this.#registerDispatcher('LayerTree', dispatcher);
   }
 
   registerLogDispatcher(dispatcher: ProtocolProxyApi.LogDispatcher): void {
-    this.registerDispatcher('Log', dispatcher);
+    this.#registerDispatcher('Log', dispatcher);
   }
 
   registerMediaDispatcher(dispatcher: ProtocolProxyApi.MediaDispatcher): void {
-    this.registerDispatcher('Media', dispatcher);
+    this.#registerDispatcher('Media', dispatcher);
   }
 
   registerNetworkDispatcher(dispatcher: ProtocolProxyApi.NetworkDispatcher): void {
-    this.registerDispatcher('Network', dispatcher);
+    this.#registerDispatcher('Network', dispatcher);
   }
 
   registerOverlayDispatcher(dispatcher: ProtocolProxyApi.OverlayDispatcher): void {
-    this.registerDispatcher('Overlay', dispatcher);
+    this.#registerDispatcher('Overlay', dispatcher);
   }
 
   registerPageDispatcher(dispatcher: ProtocolProxyApi.PageDispatcher): void {
-    this.registerDispatcher('Page', dispatcher);
+    this.#registerDispatcher('Page', dispatcher);
   }
 
   registerPreloadDispatcher(dispatcher: ProtocolProxyApi.PreloadDispatcher): void {
-    this.registerDispatcher('Preload', dispatcher);
+    this.#registerDispatcher('Preload', dispatcher);
   }
 
   registerProfilerDispatcher(dispatcher: ProtocolProxyApi.ProfilerDispatcher): void {
-    this.registerDispatcher('Profiler', dispatcher);
+    this.#registerDispatcher('Profiler', dispatcher);
   }
 
   registerRuntimeDispatcher(dispatcher: ProtocolProxyApi.RuntimeDispatcher): void {
-    this.registerDispatcher('Runtime', dispatcher);
+    this.#registerDispatcher('Runtime', dispatcher);
   }
 
   registerSecurityDispatcher(dispatcher: ProtocolProxyApi.SecurityDispatcher): void {
-    this.registerDispatcher('Security', dispatcher);
+    this.#registerDispatcher('Security', dispatcher);
   }
 
   registerServiceWorkerDispatcher(dispatcher: ProtocolProxyApi.ServiceWorkerDispatcher): void {
-    this.registerDispatcher('ServiceWorker', dispatcher);
+    this.#registerDispatcher('ServiceWorker', dispatcher);
   }
 
   registerStorageDispatcher(dispatcher: ProtocolProxyApi.StorageDispatcher): void {
-    this.registerDispatcher('Storage', dispatcher);
+    this.#registerDispatcher('Storage', dispatcher);
   }
 
   registerTargetDispatcher(dispatcher: ProtocolProxyApi.TargetDispatcher): void {
-    this.registerDispatcher('Target', dispatcher);
+    this.#registerDispatcher('Target', dispatcher);
   }
 
   registerTracingDispatcher(dispatcher: ProtocolProxyApi.TracingDispatcher): void {
-    this.registerDispatcher('Tracing', dispatcher);
+    this.#registerDispatcher('Tracing', dispatcher);
   }
 
   registerWebAudioDispatcher(dispatcher: ProtocolProxyApi.WebAudioDispatcher): void {
-    this.registerDispatcher('WebAudio', dispatcher);
+    this.#registerDispatcher('WebAudio', dispatcher);
   }
 
   registerWebAuthnDispatcher(dispatcher: ProtocolProxyApi.WebAuthnDispatcher): void {
-    this.registerDispatcher('WebAuthn', dispatcher);
+    this.#registerDispatcher('WebAuthn', dispatcher);
   }
 
   registerWebMCPDispatcher(dispatcher: ProtocolProxyApi.WebMCPDispatcher): void {
-    this.registerDispatcher('WebMCP', dispatcher);
+    this.#registerDispatcher('WebMCP', dispatcher);
   }
 }
 
@@ -690,38 +692,38 @@ export class AgentPrototype {
     this.metadata[domainAndMethod] = {parameters, description, replyArgs};
 
     function invoke(this: AgentPrototype, request: Object|undefined = {}): Promise<Protocol.ProtocolResponseWithError> {
-      return this.invoke(domainAndMethod, request);
+      return invokeCommand(this.target, domainAndMethod, request);
     }
 
     // @ts-expect-error Method code generation
     this['invoke_' + methodName] = invoke;
   }
+}
 
-  private invoke(method: QualifiedName, request: Object|null): Promise<Protocol.ProtocolResponseWithError> {
-    const connection = this.target.router()?.connection;
-    if (!connection) {
-      return Promise.resolve(
-          {result: null, getError: () => `Connection is closed, can\'t dispatch pending call to ${method}`});
+function invokeCommand(target: TargetBase, method: QualifiedName,
+                       request: Object|null): Promise<Protocol.ProtocolResponseWithError> {
+  const connection = target.router()?.connection;
+  if (!connection) {
+    return Promise.resolve(
+        {result: null, getError: () => `Connection is closed, can\'t dispatch pending call to ${method}`});
+  }
+
+  return connection.send(method as Command, request as CommandParams<Command>, target.sessionId).then(response => {
+    if ('error' in response && response.error) {
+      if (!test.suppressRequestErrors && !IGNORED_ERRORS.has(response.error.code)) {
+        console.error('Request ' + method + ' failed. ' + JSON.stringify(response.error));
+      }
+      return {getError: () => response.error.message};
     }
 
-    return connection.send(method as Command, request as CommandParams<Command>, this.target.sessionId)
-        .then(response => {
-          if ('error' in response && response.error) {
-            if (!test.suppressRequestErrors && !IGNORED_ERRORS.has(response.error.code)) {
-              console.error('Request ' + method + ' failed. ' + JSON.stringify(response.error));
-            }
-            return {getError: () => response.error.message};
-          }
-
-          if ('result' in response) {
-            return {...response.result, getError: () => undefined};
-          }
-          return {
-            getError: () => `Command ${method} returned neither result nor an error, params: ${
-                JSON.stringify(request, undefined, 2)}`,
-          };
-        });
-  }
+    if ('result' in response) {
+      return {...response.result, getError: () => undefined};
+    }
+    return {
+      getError: () =>
+          `Command ${method} returned neither result nor an error, params: ${JSON.stringify(request, undefined, 2)}`,
+    };
+  });
 }
 
 /**

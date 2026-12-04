@@ -1376,7 +1376,6 @@ export default defineConfig([
           // violations left, the rule reports `staleBurndownEntry` so it must
           // be removed from this list.
           burndown: [
-            'front_end/core/protocol_client/InspectorBackend.ts',
             'front_end/core/sdk/CSSMatchedStyles.ts',
             'front_end/core/sdk/CSSPropertyParserMatchers.ts',
             'front_end/core/sdk/ChildTargetManager.ts',

@@ -159,7 +159,51 @@ function getSuperClassDecl(decl: ts.ClassLikeDeclaration, checker: ts.TypeChecke
   return expr ? getSuperClassDeclFromExpr(expr, checker) : null;
 }
 
-const baseClassShadowCache = new Map<ts.ClassLikeDeclaration, boolean>();
+const baseClassShadowCache = new WeakMap<ts.ClassLikeDeclaration, boolean>();
+
+function isWidgetRootClass(decl: ts.ClassLikeDeclaration): boolean {
+  const name = decl.name?.text ?? '';
+  const fileName = decl.getSourceFile().fileName;
+  return (name === 'Widget' || name === 'VBox' || name === 'HBox') &&
+      (fileName.endsWith('Widget.ts') || fileName.endsWith('Widget.d.ts'));
+}
+
+function extendsWidgetClass(decl: ts.ClassLikeDeclaration, checker: ts.TypeChecker): boolean {
+  const visited = new Set<ts.ClassLikeDeclaration>();
+  let curr: ts.ClassLikeDeclaration|null = decl;
+  while (curr && !visited.has(curr)) {
+    visited.add(curr);
+    if (isWidgetRootClass(curr)) {
+      return true;
+    }
+    curr = getSuperClassDecl(curr, checker);
+  }
+  return false;
+}
+
+function isTypeNodeAssignableToDocumentFragment(typeNode: ts.TypeNode, checker: ts.TypeChecker): boolean {
+  const docFragSymbol = checker.resolveName('DocumentFragment', typeNode, ts.SymbolFlags.Type, false);
+  if (docFragSymbol) {
+    const docFragType = checker.getDeclaredTypeOfSymbol(docFragSymbol);
+    const argType = checker.getTypeFromTypeNode(typeNode);
+    if (argType.flags &
+        (ts.TypeFlags.Any | ts.TypeFlags.Never | ts.TypeFlags.Unknown | ts.TypeFlags.Null | ts.TypeFlags.Undefined)) {
+      return false;
+    }
+    return checker.isTypeAssignableTo(argType, docFragType);
+  }
+  return ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName) &&
+      (typeNode.typeName.text === 'ShadowRoot' || typeNode.typeName.text === 'DocumentFragment');
+}
+
+function hasDocumentFragmentHeritageTypeArg(decl: ts.ClassLikeDeclaration, checker: ts.TypeChecker): boolean {
+  const heritage = decl.heritageClauses?.find(h => h.token === ts.SyntaxKind.ExtendsKeyword);
+  const typeArgs = heritage?.types[0]?.typeArguments;
+  if (!typeArgs || !extendsWidgetClass(decl, checker)) {
+    return false;
+  }
+  return typeArgs.some(arg => isTypeNodeAssignableToDocumentFragment(arg, checker));
+}
 
 function isShadowDomBaseClass(decl: ts.ClassLikeDeclaration|null, checker: ts.TypeChecker,
                               seen = new Set<ts.ClassLikeDeclaration>()): boolean {
@@ -176,50 +220,50 @@ function isShadowDomBaseClass(decl: ts.ClassLikeDeclaration|null, checker: ts.Ty
   seen.add(decl);
 
   const name = decl.name?.text ?? '';
+  const sourceFile = decl.getSourceFile();
 
   // Stop at UI.Widget.Widget / VBox / HBox (Light unless options say otherwise).
-  if ((name === 'Widget' || name === 'VBox' || name === 'HBox') &&
-      decl.getSourceFile().fileName.endsWith('Widget.ts')) {
+  if (isWidgetRootClass(decl)) {
     baseClassShadowCache.set(decl, false);
     return false;
   }
 
-  // Stop at non-widget bases (e.g. declaration files / external libraries).
-  if (decl.getSourceFile().isDeclarationFile) {
-    baseClassShadowCache.set(decl, false);
-    return false;
-  }
-
-  if (/^(GlassPane|DialogBase|Dialog|TreeOutlineInShadow)$/.test(name)) {
+  // Check known Shadow DOM base classes and Widget heritage type arguments
+  // assignable to DocumentFragment before inspecting declaration bodies so pure
+  // .d.ts chains resolve directly.
+  if (/^(GlassPane|DialogBase|Dialog|TreeOutlineInShadow)$/.test(name) ||
+      hasDocumentFragmentHeritageTypeArg(decl, checker)) {
     baseClassShadowCache.set(decl, true);
     return true;
   }
 
-  const text = decl.getText();
-  if (/this\.attachShadow\(|createShadowRootWithCoreStyles\(this\b/.test(text)) {
-    baseClassShadowCache.set(decl, true);
-    return true;
-  }
+  if (!sourceFile.isDeclarationFile) {
+    const text = decl.getText();
+    if (/this\.attachShadow\(|createShadowRootWithCoreStyles\(this\b/.test(text)) {
+      baseClassShadowCache.set(decl, true);
+      return true;
+    }
 
-  const ctor = decl.members.find(m => ts.isConstructorDeclaration(m) && Boolean(m.body));
-  if (ctor && ts.isConstructorDeclaration(ctor) && ctor.body) {
-    for (const stmt of ctor.body.statements) {
-      if (ts.isExpressionStatement(stmt) && ts.isCallExpression(stmt.expression) &&
-          stmt.expression.expression.kind === ts.SyntaxKind.SuperKeyword) {
-        const superArgs = stmt.expression.arguments;
-        const superArgsText = superArgs.map(a => a.getText()).join(', ');
-        if (/useShadowDom:\s*(true|'pure')/.test(superArgsText)) {
-          baseClassShadowCache.set(decl, true);
-          return true;
-        }
-        if (superArgs.length > 0 && superArgs[superArgs.length - 1].getText() === 'true') {
-          const superDecl = getSuperClassDecl(decl, checker);
-          if (superDecl && /Panel$/.test(superDecl.name?.text ?? '')) {
+    const ctor = decl.members.find(m => ts.isConstructorDeclaration(m) && Boolean(m.body));
+    if (ctor && ts.isConstructorDeclaration(ctor) && ctor.body) {
+      for (const stmt of ctor.body.statements) {
+        if (ts.isExpressionStatement(stmt) && ts.isCallExpression(stmt.expression) &&
+            stmt.expression.expression.kind === ts.SyntaxKind.SuperKeyword) {
+          const superArgs = stmt.expression.arguments;
+          const superArgsText = superArgs.map(a => a.getText()).join(', ');
+          if (/useShadowDom:\s*(true|'pure')/.test(superArgsText)) {
             baseClassShadowCache.set(decl, true);
             return true;
           }
+          if (superArgs.length > 0 && superArgs[superArgs.length - 1].getText() === 'true') {
+            const superDecl = getSuperClassDecl(decl, checker);
+            if (superDecl && /Panel$/.test(superDecl.name?.text ?? '')) {
+              baseClassShadowCache.set(decl, true);
+              return true;
+            }
+          }
+          break;
         }
-        break;
       }
     }
   }
@@ -466,9 +510,23 @@ export default createRule<Options, MessageIds>({
           hasBaseInChainShadow = isShadowDomBaseClass(baseDecl, checker);
         }
 
+        let hasDocumentFragmentSuperTypeArg = false;
+        if (checker && parserServices?.esTreeNodeToTSNodeMap?.has(node)) {
+          const tsClassNode = parserServices.esTreeNodeToTSNodeMap.get(node) as ts.ClassLikeDeclaration;
+          hasDocumentFragmentSuperTypeArg = hasDocumentFragmentHeritageTypeArg(tsClassNode, checker);
+        } else {
+          hasDocumentFragmentSuperTypeArg = Boolean(
+              node.superTypeArguments?.params.some(
+                  p => p.type === 'TSTypeReference' && p.typeName.type === 'Identifier' &&
+                      (p.typeName.name === 'ShadowRoot' || p.typeName.name === 'DocumentFragment'),
+                  ),
+          );
+        }
+
         if ((node.id?.name && /^(GlassPane|DialogBase|Dialog|TreeOutlineInShadow)$/.test(node.id.name)) ||
             (node.superClass &&
-             /(GlassPane|DialogBase|Dialog|TreeOutlineInShadow)$/.test(sourceText(context, node.superClass)))) {
+             /(GlassPane|DialogBase|Dialog|TreeOutlineInShadow)$/.test(sourceText(context, node.superClass))) ||
+            hasDocumentFragmentSuperTypeArg) {
           mode = 'shadow';
         } else if (superCall && /useShadowDom:\s*(true|'pure')/.test(sourceText(context, superCall))) {
           mode = 'shadow';

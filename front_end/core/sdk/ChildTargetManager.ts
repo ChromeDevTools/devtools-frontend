@@ -64,7 +64,7 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
                                      target: Target,
                                      waitingForDebugger: boolean,
                                    }) => Promise<void>)): void {
-    ChildTargetManager.attachCallback = attachCallback;
+    ChildTargetManager.#attachCallback = attachCallback;
     SDKModel.register(ChildTargetManager, {capabilities: Capability.TARGET, autostart: true});
   }
 
@@ -88,7 +88,7 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
 
   targetCreated({targetInfo}: Protocol.Target.TargetCreatedEvent): void {
     this.#targetInfos.set(targetInfo.targetId, targetInfo);
-    this.fireAvailableTargetsChanged();
+    this.#fireAvailableTargetsChanged();
     this.dispatchEventToListeners(Events.TARGET_CREATED, targetInfo);
   }
 
@@ -108,13 +108,13 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
         target.updateTargetInfo(targetInfo);
       }
     }
-    this.fireAvailableTargetsChanged();
+    this.#fireAvailableTargetsChanged();
     this.dispatchEventToListeners(Events.TARGET_INFO_CHANGED, targetInfo);
   }
 
   targetDestroyed({targetId}: Protocol.Target.TargetDestroyedEvent): void {
     this.#targetInfos.delete(targetId);
-    this.fireAvailableTargetsChanged();
+    this.#fireAvailableTargetsChanged();
     this.dispatchEventToListeners(Events.TARGET_DESTROYED, targetId);
   }
 
@@ -125,7 +125,7 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
     }
   }
 
-  private fireAvailableTargetsChanged(): void {
+  #fireAvailableTargetsChanged(): void {
     this.#targetManager.dispatchEventToListeners(
         TargetManagerEvents.AVAILABLE_TARGETS_CHANGED, [...this.#targetInfos.values()]);
   }
@@ -164,7 +164,7 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
       } else {
         const parsedURL = Common.ParsedURL.ParsedURL.fromString(targetInfo.url);
         targetName =
-            parsedURL ? parsedURL.lastPathComponentWithFragment() : '#' + (++ChildTargetManager.lastAnonymousTargetId);
+            parsedURL ? parsedURL.lastPathComponentWithFragment() : '#' + (++ChildTargetManager.#lastAnonymousTargetId);
       }
     }
 
@@ -194,8 +194,8 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
     this.#childTargetsBySessionId.set(sessionId, target);
     this.#childTargetsById.set(target.id(), target);
 
-    if (ChildTargetManager.attachCallback) {
-      await ChildTargetManager.attachCallback({target, waitingForDebugger});
+    if (ChildTargetManager.#attachCallback) {
+      await ChildTargetManager.#attachCallback({target, waitingForDebugger});
     }
 
     // [crbug/1423096] Invoking this on a worker session that is not waiting for the debugger can force the worker
@@ -210,11 +210,11 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
     // which makes this check safe. Frame-associated workers have their storage
     // managed by ResourceTreeModel.
     if (type !== Type.FRAME && target.hasAllCapabilities(Capability.STORAGE)) {
-      await this.initializeStorage(target);
+      await this.#initializeStorage(target);
     }
   }
 
-  private async initializeStorage(target: Target): Promise<void> {
+  async #initializeStorage(target: Target): Promise<void> {
     const storageAgent = target.storageAgent();
     const response = await storageAgent.invoke_getStorageKey({});
 
@@ -255,12 +255,12 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
     return Array.from(this.#targetInfos.values());
   }
 
-  private static lastAnonymousTargetId = 0;
+  static #lastAnonymousTargetId = 0;
 
-  private static attachCallback?: ((arg0: {
-                                     target: Target,
-                                     waitingForDebugger: boolean,
-                                   }) => Promise<void>);
+  static #attachCallback?: ((arg0: {
+                              target: Target,
+                              waitingForDebugger: boolean,
+                            }) => Promise<void>);
 }
 
 export const enum Events {

@@ -309,8 +309,10 @@ describe('ChildTargetManager', () => {
     it('should NOT initialize storage for a frame target', async () => {
       const parentTarget = universe.createTarget();
       const childTargetManager = new SDK.ChildTargetManager.ChildTargetManager(parentTarget);
-      const initializeStorageSpy =
-          sinon.spy(childTargetManager, 'initializeStorage' as keyof typeof childTargetManager);
+      const getStorageKeyStub = sinon.stub();
+      sinon.stub(SDK.Target.Target.prototype, 'storageAgent').returns({
+        invoke_getStorageKey: getStorageKeyStub,
+      } as sinon.SinonStubbedInstance<ProtocolProxyApi.StorageApi>);
 
       await childTargetManager.attachedToTarget({
         sessionId: createSessionId(),
@@ -318,14 +320,16 @@ describe('ChildTargetManager', () => {
         waitingForDebugger: false,
       });
 
-      sinon.assert.notCalled(initializeStorageSpy);
+      sinon.assert.notCalled(getStorageKeyStub);
     });
 
     it('should NOT initialize storage for a worker without STORAGE capability', async () => {
       const parentTarget = universe.createTarget();
       const childTargetManager = new SDK.ChildTargetManager.ChildTargetManager(parentTarget);
-      const initializeStorageSpy =
-          sinon.spy(childTargetManager, 'initializeStorage' as keyof typeof childTargetManager);
+      const getStorageKeyStub = sinon.stub();
+      sinon.stub(SDK.Target.Target.prototype, 'storageAgent').returns({
+        invoke_getStorageKey: getStorageKeyStub,
+      } as sinon.SinonStubbedInstance<ProtocolProxyApi.StorageApi>);
 
       await childTargetManager.attachedToTarget({
         sessionId: createSessionId(),
@@ -333,7 +337,7 @@ describe('ChildTargetManager', () => {
         waitingForDebugger: false,
       });
 
-      sinon.assert.notCalled(initializeStorageSpy);
+      sinon.assert.notCalled(getStorageKeyStub);
     });
   });
 });

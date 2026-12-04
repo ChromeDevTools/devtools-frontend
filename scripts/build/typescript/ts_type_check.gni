@@ -183,6 +183,10 @@ template("ts_type_check") {
 
     args = [ "@{{response_file_name}}" ]
 
+    metadata = {
+      lint_tsconfigs = [ _tsconfig_file ]
+    }
+
     if (defined(invoker.visibility)) {
       visibility = invoker.visibility
     }

@@ -1,0 +1,41 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+group("lint") {
+  testonly = true
+  deps = [ ":tsconfigs" ]
+}
+
+generated_file("tsconfigs") {
+  testonly = true
+  outputs = [ "$target_gen_dir/tsconfigs.json" ]
+  data = outputs
+  data_keys = [ "lint_tsconfigs" ]
+  output_conversion = "json"
+  rebase = target_gen_dir
+
+  deps = [
+    "../:run",
+    "../../front_end",
+    "../../front_end:api_tests",
+    "../../front_end:docs",
+    "../../front_end:unittests",
+    "../../front_end:web_test_resources",
+    "../../inspector_overlay",
+    "../../inspector_overlay:unittests",
+    "../../mcp",
+    "../../mcp:foundation_unittests",
+    "../../scripts/component_docs:docs_environment",
+    "../../scripts/gn_deps_verifier",
+    "../ai_evals",
+    "../api",
+    "../conductor:unittests",
+    "../e2e:tests",
+    "../harness",
+    "../perf:tests",
+    "../shared",
+    "../unit:karma",
+    "../unit:mocha",
+  ]
+}

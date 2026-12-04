@@ -17,6 +17,7 @@ group("test") {
     "ai_evals",
     "api",
     "e2e",
+    "lint",
     "perf",
     "scripts",
     "shared",

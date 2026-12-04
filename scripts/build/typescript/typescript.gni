@@ -516,6 +516,7 @@ template("ts_library") {
 
     metadata = {
       typescript_files = rebase_path(invoker.sources, root_build_dir)
+      lint_tsconfigs = [ _tsconfig_file ]
       if (!_no_js_emit) {
         tests = filter_include(_js_outputs,
                                [

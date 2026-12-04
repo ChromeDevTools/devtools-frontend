@@ -29,11 +29,11 @@ export interface WithId<I, V> {
  * - Relationship between rule sets and preloading attempts
  **/
 export class PreloadingModel extends SDKModel<EventTypes> {
-  private agent: ProtocolProxyApi.PreloadApi;
-  private loaderIds: Protocol.Network.LoaderId[] = [];
-  private targetJustAttached = true;
-  private lastPrimaryPageModel: PreloadingModel|null = null;
-  private documents: Map<Protocol.Network.LoaderId, DocumentPreloadingData> =
+  #agent: ProtocolProxyApi.PreloadApi;
+  #loaderIds: Protocol.Network.LoaderId[] = [];
+  #targetJustAttached = true;
+  #lastPrimaryPageModel: PreloadingModel|null = null;
+  #documents: Map<Protocol.Network.LoaderId, DocumentPreloadingData> =
       new Map<Protocol.Network.LoaderId, DocumentPreloadingData>();
 
   constructor(target: Target) {
@@ -41,63 +41,63 @@ export class PreloadingModel extends SDKModel<EventTypes> {
 
     target.registerPreloadDispatcher(new PreloadDispatcher(this));
 
-    this.agent = target.preloadAgent();
-    void this.agent.invoke_enable();
+    this.#agent = target.preloadAgent();
+    void this.#agent.invoke_enable();
 
     const targetInfo = target.targetInfo();
     if (targetInfo?.subtype === 'prerender') {
-      this.lastPrimaryPageModel = target.targetManager().primaryPageTarget()?.model(PreloadingModel) || null;
+      this.#lastPrimaryPageModel = target.targetManager().primaryPageTarget()?.model(PreloadingModel) || null;
     }
 
-    target.targetManager().addModelListener(
-        ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.onPrimaryPageChanged, this);
+    target.targetManager().addModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged,
+                                            this.#onPrimaryPageChanged, this);
   }
 
   override dispose(): void {
     super.dispose();
 
-    this.target().targetManager().removeModelListener(
-        ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.onPrimaryPageChanged, this);
+    this.target().targetManager().removeModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged,
+                                                      this.#onPrimaryPageChanged, this);
 
-    void this.agent.invoke_disable();
+    void this.#agent.invoke_disable();
   }
 
   reset(): void {
-    this.documents.clear();
-    this.loaderIds = [];
-    this.targetJustAttached = true;
+    this.#documents.clear();
+    this.#loaderIds = [];
+    this.#targetJustAttached = true;
     this.dispatchEventToListeners(Events.MODEL_UPDATED);
   }
 
-  private maybeInferLoaderId(loaderId: Protocol.Network.LoaderId): void {
-    if (this.currentLoaderId() === null) {
-      this.loaderIds = [loaderId];
-      this.targetJustAttached = false;
+  #maybeInferLoaderId(loaderId: Protocol.Network.LoaderId): void {
+    if (this.#currentLoaderId() === null) {
+      this.#loaderIds = [loaderId];
+      this.#targetJustAttached = false;
     }
   }
 
-  private ensureDocumentPreloadingData(loaderId: Protocol.Network.LoaderId): void {
-    if (this.documents.get(loaderId) === undefined) {
-      this.documents.set(loaderId, new DocumentPreloadingData());
+  #ensureDocumentPreloadingData(loaderId: Protocol.Network.LoaderId): void {
+    if (this.#documents.get(loaderId) === undefined) {
+      this.#documents.set(loaderId, new DocumentPreloadingData());
     }
   }
 
-  private currentLoaderId(): Protocol.Network.LoaderId|null {
+  #currentLoaderId(): Protocol.Network.LoaderId|null {
     // Target is just attached and didn't received CDP events that we can infer loaderId.
-    if (this.targetJustAttached) {
+    if (this.#targetJustAttached) {
       return null;
     }
 
-    if (this.loaderIds.length === 0) {
+    if (this.#loaderIds.length === 0) {
       throw new Error('unreachable');
     }
 
-    return this.loaderIds[this.loaderIds.length - 1];
+    return this.#loaderIds[this.#loaderIds.length - 1];
   }
 
-  private currentDocument(): DocumentPreloadingData|null {
-    const loaderId = this.currentLoaderId();
-    return loaderId === null ? null : this.documents.get(loaderId) || null;
+  #currentDocument(): DocumentPreloadingData|null {
+    const loaderId = this.#currentLoaderId();
+    return loaderId === null ? null : this.#documents.get(loaderId) || null;
   }
 
   // Returns a rule set of the current page.
@@ -105,7 +105,7 @@ export class PreloadingModel extends SDKModel<EventTypes> {
   // Returns reference. Don't save returned values.
   // Returned value may or may not be updated as the time grows.
   getRuleSetById(id: Protocol.Preload.RuleSetId): Protocol.Preload.RuleSet|null {
-    return this.currentDocument()?.ruleSets.getById(id) || null;
+    return this.#currentDocument()?.ruleSets.getById(id) || null;
   }
 
   // Returns rule sets of the current page.
@@ -113,7 +113,7 @@ export class PreloadingModel extends SDKModel<EventTypes> {
   // Returns array of pairs of id and reference. Don't save returned references.
   // Returned values may or may not be updated as the time grows.
   getAllRuleSets(): Array<WithId<Protocol.Preload.RuleSetId, Protocol.Preload.RuleSet>> {
-    return this.currentDocument()?.ruleSets.getAll() || [];
+    return this.#currentDocument()?.ruleSets.getAll() || [];
   }
 
   getPreloadCountsByRuleSetId(): Map<Protocol.Preload.RuleSetId|null, Map<PreloadingStatus, number>> {
@@ -140,7 +140,7 @@ export class PreloadingModel extends SDKModel<EventTypes> {
   // Returns reference. Don't save returned values.
   // Returned value may or may not be updated as the time grows.
   getPreloadingAttemptById(id: PreloadingAttemptId): PreloadingAttempt|null {
-    const document = this.currentDocument();
+    const document = this.#currentDocument();
     if (document === null) {
       return null;
     }
@@ -155,7 +155,7 @@ export class PreloadingModel extends SDKModel<EventTypes> {
   // Returned values may or may not be updated as the time grows.
   getRepresentativePreloadingAttempts(ruleSetId: Protocol.Preload.RuleSetId|null):
       Array<WithId<PreloadingAttemptId, PreloadingAttempt>> {
-    const document = this.currentDocument();
+    const document = this.#currentDocument();
     if (document === null) {
       return [];
     }
@@ -168,11 +168,11 @@ export class PreloadingModel extends SDKModel<EventTypes> {
   // Returns array of pairs of id and reference. Don't save returned references.
   // Returned values may or may not be updated as the time grows.
   getRepresentativePreloadingAttemptsOfPreviousPage(): Array<WithId<PreloadingAttemptId, PreloadingAttempt>> {
-    if (this.loaderIds.length <= 1) {
+    if (this.#loaderIds.length <= 1) {
       return [];
     }
 
-    const document = this.documents.get(this.loaderIds[this.loaderIds.length - 2]);
+    const document = this.#documents.get(this.#loaderIds[this.#loaderIds.length - 2]);
     if (document === undefined) {
       return [];
     }
@@ -182,9 +182,9 @@ export class PreloadingModel extends SDKModel<EventTypes> {
 
   // Precondition: `pipelineId` should exists.
   // Postcondition: The return value is not empty.
-  private getPipelineById(pipelineId: Protocol.Preload.PreloadPipelineId):
+  #getPipelineById(pipelineId: Protocol.Preload.PreloadPipelineId):
       Map<Protocol.Preload.SpeculationAction, PreloadingAttempt>|null {
-    const document = this.currentDocument();
+    const document = this.#currentDocument();
     if (document === null) {
       return null;
     }
@@ -196,7 +196,7 @@ export class PreloadingModel extends SDKModel<EventTypes> {
   getPipeline(attempt: PreloadingAttempt): PreloadPipeline {
     let pipelineNullable = null;
     if (attempt.pipelineId !== null) {
-      pipelineNullable = this.getPipelineById(attempt.pipelineId);
+      pipelineNullable = this.#getPipelineById(attempt.pipelineId);
     }
     if (pipelineNullable === null) {
       const pipeline = new Map();
@@ -206,29 +206,29 @@ export class PreloadingModel extends SDKModel<EventTypes> {
     return new PreloadPipeline(pipelineNullable);
   }
 
-  private onPrimaryPageChanged(
+  #onPrimaryPageChanged(
       event: Common.EventTarget.EventTargetEvent<{frame: ResourceTreeFrame, type: PrimaryPageChangeType}>): void {
     const {frame, type} = event.data;
 
     // Model of prerendered page's target will hands over. Do nothing for the initiator page.
-    if (this.lastPrimaryPageModel === null && type === PrimaryPageChangeType.ACTIVATION) {
+    if (this.#lastPrimaryPageModel === null && type === PrimaryPageChangeType.ACTIVATION) {
       return;
     }
 
-    if (this.lastPrimaryPageModel !== null && type !== PrimaryPageChangeType.ACTIVATION) {
+    if (this.#lastPrimaryPageModel !== null && type !== PrimaryPageChangeType.ACTIVATION) {
       return;
     }
 
-    if (this.lastPrimaryPageModel !== null && type === PrimaryPageChangeType.ACTIVATION) {
+    if (this.#lastPrimaryPageModel !== null && type === PrimaryPageChangeType.ACTIVATION) {
       // Hand over from the model of the last primary page.
-      this.loaderIds = this.lastPrimaryPageModel.loaderIds;
-      for (const [loaderId, prev] of this.lastPrimaryPageModel.documents.entries()) {
-        this.ensureDocumentPreloadingData(loaderId);
-        this.documents.get(loaderId)?.mergePrevious(prev);
+      this.#loaderIds = this.#lastPrimaryPageModel.#loaderIds;
+      for (const [loaderId, prev] of this.#lastPrimaryPageModel.#documents.entries()) {
+        this.#ensureDocumentPreloadingData(loaderId);
+        this.#documents.get(loaderId)?.mergePrevious(prev);
       }
     }
 
-    this.lastPrimaryPageModel = null;
+    this.#lastPrimaryPageModel = null;
 
     // Note that at this timing ResourceTreeFrame.loaderId is ensured to
     // be non empty and Protocol.Network.LoaderId because it is filled
@@ -236,12 +236,12 @@ export class PreloadingModel extends SDKModel<EventTypes> {
     const currentLoaderId = frame.loaderId;
 
     // Holds histories for two pages at most.
-    this.loaderIds.push(currentLoaderId);
-    this.loaderIds = this.loaderIds.slice(-2);
-    this.ensureDocumentPreloadingData(currentLoaderId);
-    for (const loaderId of this.documents.keys()) {
-      if (!this.loaderIds.includes(loaderId)) {
-        this.documents.delete(loaderId);
+    this.#loaderIds.push(currentLoaderId);
+    this.#loaderIds = this.#loaderIds.slice(-2);
+    this.#ensureDocumentPreloadingData(currentLoaderId);
+    for (const loaderId of this.#documents.keys()) {
+      if (!this.#loaderIds.includes(loaderId)) {
+        this.#documents.delete(loaderId);
       }
     }
 
@@ -253,16 +253,16 @@ export class PreloadingModel extends SDKModel<EventTypes> {
 
     const loaderId = ruleSet.loaderId;
 
-    this.maybeInferLoaderId(loaderId);
-    this.ensureDocumentPreloadingData(loaderId);
-    this.documents.get(loaderId)?.ruleSets.upsert(ruleSet);
+    this.#maybeInferLoaderId(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
+    this.#documents.get(loaderId)?.ruleSets.upsert(ruleSet);
     this.dispatchEventToListeners(Events.MODEL_UPDATED);
   }
 
   onRuleSetRemoved(event: Protocol.Preload.RuleSetRemovedEvent): void {
     const id = event.id;
 
-    for (const document of this.documents.values()) {
+    for (const document of this.#documents.values()) {
       document.ruleSets.delete(id);
     }
     this.dispatchEventToListeners(Events.MODEL_UPDATED);
@@ -270,9 +270,9 @@ export class PreloadingModel extends SDKModel<EventTypes> {
 
   onPreloadingAttemptSourcesUpdated(event: Protocol.Preload.PreloadingAttemptSourcesUpdatedEvent): void {
     const loaderId = event.loaderId;
-    this.ensureDocumentPreloadingData(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
 
-    const document = this.documents.get(loaderId);
+    const document = this.#documents.get(loaderId);
     if (document === undefined) {
       return;
     }
@@ -291,7 +291,7 @@ export class PreloadingModel extends SDKModel<EventTypes> {
     }
 
     const loaderId = event.key.loaderId;
-    this.ensureDocumentPreloadingData(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
     const attempt: PrefetchAttemptInternal = {
       action: Protocol.Preload.SpeculationAction.Prefetch,
       key: event.key,
@@ -300,13 +300,13 @@ export class PreloadingModel extends SDKModel<EventTypes> {
       prefetchStatus: event.prefetchStatus || null,
       requestId: event.requestId,
     };
-    this.documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
+    this.#documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
     this.dispatchEventToListeners(Events.MODEL_UPDATED);
   }
 
   onPrerenderStatusUpdated(event: Protocol.Preload.PrerenderStatusUpdatedEvent): void {
     const loaderId = event.key.loaderId;
-    this.ensureDocumentPreloadingData(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
     let attempt: PrerenderAttemptInternal|PrerenderUntilScriptAttemptInternal;
     switch (event.key.action) {
       case Protocol.Preload.SpeculationAction.Prerender:
@@ -334,7 +334,7 @@ export class PreloadingModel extends SDKModel<EventTypes> {
       default:
         throw new Error(`unreachable: event.key.action: ${event.key.action}`);
     }
-    this.documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
+    this.#documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
     this.dispatchEventToListeners(Events.MODEL_UPDATED);
   }
 
@@ -356,34 +356,34 @@ export interface EventTypes {
 }
 
 class PreloadDispatcher implements ProtocolProxyApi.PreloadDispatcher {
-  private model: PreloadingModel;
+  #model: PreloadingModel;
 
   constructor(model: PreloadingModel) {
-    this.model = model;
+    this.#model = model;
   }
 
   ruleSetUpdated(event: Protocol.Preload.RuleSetUpdatedEvent): void {
-    this.model.onRuleSetUpdated(event);
+    this.#model.onRuleSetUpdated(event);
   }
 
   ruleSetRemoved(event: Protocol.Preload.RuleSetRemovedEvent): void {
-    this.model.onRuleSetRemoved(event);
+    this.#model.onRuleSetRemoved(event);
   }
 
   preloadingAttemptSourcesUpdated(event: Protocol.Preload.PreloadingAttemptSourcesUpdatedEvent): void {
-    this.model.onPreloadingAttemptSourcesUpdated(event);
+    this.#model.onPreloadingAttemptSourcesUpdated(event);
   }
 
   prefetchStatusUpdated(event: Protocol.Preload.PrefetchStatusUpdatedEvent): void {
-    this.model.onPrefetchStatusUpdated(event);
+    this.#model.onPrefetchStatusUpdated(event);
   }
 
   prerenderStatusUpdated(event: Protocol.Preload.PrerenderStatusUpdatedEvent): void {
-    this.model.onPrerenderStatusUpdated(event);
+    this.#model.onPrerenderStatusUpdated(event);
   }
 
   preloadEnabledStateUpdated(event: Protocol.Preload.PreloadEnabledStateUpdatedEvent): void {
-    void this.model.onPreloadEnabledStateUpdated(event);
+    void this.#model.onPreloadEnabledStateUpdated(event);
   }
 }
 
@@ -409,31 +409,31 @@ class DocumentPreloadingData {
 }
 
 class RuleSetRegistry {
-  private map: Map<Protocol.Preload.RuleSetId, Protocol.Preload.RuleSet> =
+  #map: Map<Protocol.Preload.RuleSetId, Protocol.Preload.RuleSet> =
       new Map<Protocol.Preload.RuleSetId, Protocol.Preload.RuleSet>();
 
   isEmpty(): boolean {
-    return this.map.size === 0;
+    return this.#map.size === 0;
   }
 
   // Returns reference. Don't save returned values.
   // Returned values may or may not be updated as the time grows.
   getById(id: Protocol.Preload.RuleSetId): Protocol.Preload.RuleSet|null {
-    return this.map.get(id) || null;
+    return this.#map.get(id) || null;
   }
 
   // Returns reference. Don't save returned values.
   // Returned values may or may not be updated as the time grows.
   getAll(): Array<WithId<Protocol.Preload.RuleSetId, Protocol.Preload.RuleSet>> {
-    return Array.from(this.map.entries()).map(([id, value]) => ({id, value}));
+    return Array.from(this.#map.entries()).map(([id, value]) => ({id, value}));
   }
 
   upsert(ruleSet: Protocol.Preload.RuleSet): void {
-    this.map.set(ruleSet.id, ruleSet);
+    this.#map.set(ruleSet.id, ruleSet);
   }
 
   delete(id: Protocol.Preload.RuleSetId): void {
-    this.map.delete(id);
+    this.#map.delete(id);
   }
 }
 
@@ -593,14 +593,14 @@ function makePreloadingAttemptId(key: Protocol.Preload.PreloadingAttemptKey,
 }
 
 export class PreloadPipeline {
-  private inner: Map<Protocol.Preload.SpeculationAction, PreloadingAttempt>;
+  #inner: Map<Protocol.Preload.SpeculationAction, PreloadingAttempt>;
 
   constructor(inner: Map<Protocol.Preload.SpeculationAction, PreloadingAttempt>) {
     if (inner.size === 0) {
       throw new Error('unreachable');
     }
 
-    this.inner = inner;
+    this.#inner = inner;
   }
 
   static newFromAttemptsForTesting(attempts: PreloadingAttempt[]): PreloadPipeline {
@@ -618,15 +618,15 @@ export class PreloadPipeline {
   }
 
   getPrefetch(): PreloadingAttempt|null {
-    return this.inner.get(Protocol.Preload.SpeculationAction.Prefetch) || null;
+    return this.#inner.get(Protocol.Preload.SpeculationAction.Prefetch) || null;
   }
 
   getPrerender(): PreloadingAttempt|null {
-    return this.inner.get(Protocol.Preload.SpeculationAction.Prerender) || null;
+    return this.#inner.get(Protocol.Preload.SpeculationAction.Prerender) || null;
   }
 
   getPrerenderUntilScript(): PreloadingAttempt|null {
-    return this.inner.get(Protocol.Preload.SpeculationAction.PrerenderUntilScript) || null;
+    return this.#inner.get(Protocol.Preload.SpeculationAction.PrerenderUntilScript) || null;
   }
 
   // Returns attempts in the order: prefetch < prerender_until_script < prerender.
@@ -658,15 +658,13 @@ export class PreloadPipeline {
 }
 
 class PreloadingAttemptRegistry {
-  private map: Map<PreloadingAttemptId, PreloadingAttemptInternal> =
-      new Map<PreloadingAttemptId, PreloadingAttemptInternal>();
-  private pipelines:
-      Common.MapWithDefault.MapWithDefault<Protocol.Preload.PreloadPipelineId,
-                                           Map<Protocol.Preload.SpeculationAction, PreloadingAttemptId>> =
+  #map: Map<PreloadingAttemptId, PreloadingAttemptInternal> = new Map<PreloadingAttemptId, PreloadingAttemptInternal>();
+  #pipelines: Common.MapWithDefault.MapWithDefault<Protocol.Preload.PreloadPipelineId,
+                                                   Map<Protocol.Preload.SpeculationAction, PreloadingAttemptId>> =
       new Common.MapWithDefault.MapWithDefault<Protocol.Preload.PreloadPipelineId,
                                                Map<Protocol.Preload.SpeculationAction, PreloadingAttemptId>>();
 
-  private enrich(
+  #enrich(
       attempt: PreloadingAttemptInternal,
       source: Protocol.Preload.PreloadingAttemptSource|null,
       ): PreloadingAttempt {
@@ -694,7 +692,7 @@ class PreloadingAttemptRegistry {
   //
   // We regard them as not representative and only show the representative ones to represent
   // pipelines.
-  private isAttemptRepresentative(attempt: PreloadingAttempt): boolean {
+  #isAttemptRepresentative(attempt: PreloadingAttempt): boolean {
     function getSortKey(action: Protocol.Preload.SpeculationAction): number {
       switch (action) {
         case Protocol.Preload.SpeculationAction.Prefetch:
@@ -713,7 +711,7 @@ class PreloadingAttemptRegistry {
 
     // Attempt with the strongest action in pipeline is a representative of a pipeline.
     // Order: prefetch < prerender.
-    const pipeline = this.pipelines.get(attempt.pipelineId);
+    const pipeline = this.#pipelines.get(attempt.pipelineId);
     assertNotNullOrUndefined(pipeline);
     if (pipeline.size === 0) {
       throw new Error('unreachable');
@@ -729,12 +727,12 @@ class PreloadingAttemptRegistry {
       id: PreloadingAttemptId,
       sources: SourceRegistry,
       ): PreloadingAttempt|null {
-    const attempt = this.map.get(id) || null;
+    const attempt = this.#map.get(id) || null;
     if (attempt === null) {
       return null;
     }
 
-    return this.enrich(attempt, sources.getByKey(attempt.key));
+    return this.#enrich(attempt, sources.getByKey(attempt.key));
   }
 
   // Returns representative preloading attempts that triggered by the rule set with `ruleSetId`.
@@ -746,27 +744,27 @@ class PreloadingAttemptRegistry {
       ruleSetId: Protocol.Preload.RuleSetId|null,
       sources: SourceRegistry,
       ): Array<WithId<PreloadingAttemptId, PreloadingAttempt>> {
-    return [...this.map.entries()]
+    return [...this.#map.entries()]
         .map(([id, value]) => ({
                id,
-               value: this.enrich(value, sources.getByKey(value.key)),
+               value: this.#enrich(value, sources.getByKey(value.key)),
              }))
         .filter(({value}) => !ruleSetId || value.ruleSetIds.includes(ruleSetId))
-        .filter(({value}) => this.isAttemptRepresentative(value));
+        .filter(({value}) => this.#isAttemptRepresentative(value));
   }
 
   getPipeline(
       pipelineId: Protocol.Preload.PreloadPipelineId,
       sources: SourceRegistry,
       ): Map<Protocol.Preload.SpeculationAction, PreloadingAttempt>|null {
-    const pipeline = this.pipelines.get(pipelineId);
+    const pipeline = this.#pipelines.get(pipelineId);
 
     if (pipeline === undefined || pipeline.size === 0) {
       return null;
     }
 
     const map: Record<PreloadingAttemptId, PreloadingAttemptInternal> = {};
-    for (const [id, attempt] of this.map.entries()) {
+    for (const [id, attempt] of this.#map.entries()) {
       map[id] = attempt;
     }
     return new Map(
@@ -781,27 +779,27 @@ class PreloadingAttemptRegistry {
   upsert(attempt: PreloadingAttemptInternal): void {
     const baseId = makePreloadingSourceId(attempt.key);
     let id: PreloadingAttemptId = baseId;
-    const existing = this.map.get(baseId);
+    const existing = this.#map.get(baseId);
     if (existing?.pipelineId && attempt.pipelineId && existing.pipelineId !== attempt.pipelineId) {
       id = makePreloadingAttemptId(attempt.key, attempt.pipelineId);
     }
 
-    this.map.set(id, attempt);
+    this.#map.set(id, attempt);
 
     if (attempt.pipelineId !== null) {
-      this.pipelines.getOrInsertComputed(attempt.pipelineId, () => new Map()).set(attempt.action, id);
+      this.#pipelines.getOrInsertComputed(attempt.pipelineId, () => new Map()).set(attempt.action, id);
     }
   }
 
-  private reconstructPipelines(): void {
-    this.pipelines.clear();
+  #reconstructPipelines(): void {
+    this.#pipelines.clear();
 
-    for (const [id, attempt] of this.map.entries()) {
+    for (const [id, attempt] of this.#map.entries()) {
       if (attempt.pipelineId === null) {
         continue;
       }
 
-      const pipeline = this.pipelines.getOrInsertComputed(
+      const pipeline = this.#pipelines.getOrInsertComputed(
           attempt.pipelineId,
           () => new Map(),
       );
@@ -817,7 +815,7 @@ class PreloadingAttemptRegistry {
   // "Not triggered" preload attempts and show them.
   maybeRegisterNotTriggered(sources: SourceRegistry): void {
     for (const [id, {key}] of sources.entries()) {
-      if (this.map.get(id) !== undefined) {
+      if (this.#map.get(id) !== undefined) {
         continue;
       }
 
@@ -857,7 +855,7 @@ class PreloadingAttemptRegistry {
           };
           break;
       }
-      this.map.set(id, attempt);
+      this.#map.set(id, attempt);
     }
   }
 
@@ -865,39 +863,39 @@ class PreloadingAttemptRegistry {
   // remove attempts that no longer have a matching speculation rule.
   cleanUpRemovedAttempts(sources: SourceRegistry): void {
     const keysToRemove =
-        Array.from(this.map.entries()).filter(([, attempt]) => !sources.getByKey(attempt.key)).map(([id]) => id);
+        Array.from(this.#map.entries()).filter(([, attempt]) => !sources.getByKey(attempt.key)).map(([id]) => id);
     for (const key of keysToRemove) {
-      this.map.delete(key);
+      this.#map.delete(key);
     }
 
-    this.reconstructPipelines();
+    this.#reconstructPipelines();
   }
 
   mergePrevious(prev: PreloadingAttemptRegistry): void {
-    for (const attempt of this.map.values()) {
+    for (const attempt of this.#map.values()) {
       prev.upsert(attempt);
     }
 
-    this.map = prev.map;
+    this.#map = prev.#map;
 
-    this.reconstructPipelines();
+    this.#reconstructPipelines();
   }
 }
 
 class SourceRegistry {
-  private map: Map<PreloadingSourceId, Protocol.Preload.PreloadingAttemptSource> =
+  #map: Map<PreloadingSourceId, Protocol.Preload.PreloadingAttemptSource> =
       new Map<PreloadingSourceId, Protocol.Preload.PreloadingAttemptSource>();
 
   entries(): IterableIterator<[PreloadingSourceId, Protocol.Preload.PreloadingAttemptSource]> {
-    return this.map.entries();
+    return this.#map.entries();
   }
 
   isEmpty(): boolean {
-    return this.map.size === 0;
+    return this.#map.size === 0;
   }
 
   getById(id: PreloadingSourceId): Protocol.Preload.PreloadingAttemptSource|null {
-    return this.map.get(id) || null;
+    return this.#map.get(id) || null;
   }
 
   getByKey(key: Protocol.Preload.PreloadingAttemptKey): Protocol.Preload.PreloadingAttemptSource|null {
@@ -905,6 +903,6 @@ class SourceRegistry {
   }
 
   update(sources: Protocol.Preload.PreloadingAttemptSource[]): void {
-    this.map = new Map(sources.map(s => [makePreloadingSourceId(s.key), s]));
+    this.#map = new Map(sources.map(s => [makePreloadingSourceId(s.key), s]));
   }
 }

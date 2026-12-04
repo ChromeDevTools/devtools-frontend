@@ -36,6 +36,7 @@ export interface RecordFailInput {
   hookName?: string;
   hookTitle?: string;
   runAttempt: number;
+  willRetry?: boolean;
 }
 
 export interface RecordSkipInput {
@@ -93,7 +94,6 @@ export class ResultsDbCollector {
       return;
     }
 
-    this.#failedTestIds.delete(exactTestId);
     const isExpected = isExpectedResult({exactTestId, success: true, skipped: false});
     if (!isExpected) {
       this.#unexpectedPassesCount++;
@@ -120,7 +120,8 @@ export class ResultsDbCollector {
     if (isExpected) {
       this.#expectedFailuresCount++;
       process.stdout.write(`\n[TestExpectations] Expected failure: ${exactTestId}\n`);
-    } else {
+    } else if (!input.willRetry) {
+      // Intermediate attempts that will be retried are not final failures.
       this.#failedTestIds.add(exactTestId);
     }
 

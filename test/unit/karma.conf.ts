@@ -499,17 +499,11 @@ const FailureSummaryReporter = function(this: any, baseReporterDecorator: any) {
     }
   };
 
-  this.specSuccess = function(_browser: any, result: any) {
-    const file = result.mocha?.file;
-    if (!file) {
-      return;
-    }
-    const {exactTestId} = generateExactTestId(GEN_DIR, file, [...(result.suite || []), result.description]);
-    failedTestIds.delete(exactTestId);
-  };
-
   this.onRunComplete = function(_browsers: any, _results: any) {
     const summary = formatFailedTestsSummary(failedTestIds);
+    // Karma reuses this reporter across runs in --debug mode, so clear stale
+    // failures after formatting the summary for the completed run.
+    failedTestIds.clear();
     if (summary) {
       this.write(summary);
     }

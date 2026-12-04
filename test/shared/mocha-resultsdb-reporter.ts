@@ -53,7 +53,9 @@ export class ResultsDbReporter extends Mocha.reporters.Base {
 
     runner.on(EVENT_TEST_PASS, this.onTestPass.bind(this));
     runner.on(EVENT_TEST_FAIL, this.onTestFail.bind(this));
-    runner.on(EVENT_TEST_RETRY, this.onTestFail.bind(this));
+    runner.on(EVENT_TEST_RETRY, (test, error) => {
+      this.onTestFail(test, error, /* willRetry= */ true);
+    });
     runner.on(EVENT_TEST_PENDING, this.onTestSkip.bind(this));
 
     runner.once(EVENT_RUN_END, this.epilogue.bind(this));
@@ -73,7 +75,7 @@ export class ResultsDbReporter extends Mocha.reporters.Base {
     });
   }
 
-  private onTestFail(test: Mocha.Test|Mocha.Hook, error: Error|ScreenshotError|unknown): void {
+  private onTestFail(test: Mocha.Test|Mocha.Hook, error: Error|ScreenshotError|unknown, willRetry = false): void {
     let targetTest: Mocha.Test;
     const isHook = test.type === 'hook';
     if (isHook) {
@@ -94,6 +96,7 @@ export class ResultsDbReporter extends Mocha.reporters.Base {
       hookName: this.maybeHook(test),
       hookTitle: isHook ? test.title : undefined,
       runAttempt: testRetry.currentRetry() + 1,
+      willRetry,
     });
   }
 

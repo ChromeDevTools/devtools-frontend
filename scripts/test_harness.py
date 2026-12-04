@@ -985,6 +985,45 @@ class DevToolsTestHarness(unittest.TestCase):
             "scripts/tools/dt.py test "
             "test/harness/unit/errors.test.ts:block_2:run_3", stdout)
 
+    def test_unit_flaky_repeat_failure_summary(self):
+        abs_test_file = self._resolve_test_file(
+            "test/harness/unit/flaky_repeat.test.ts")
+        expected_test_id = (
+            "test/harness/unit/flaky_repeat.test.ts:"
+            "flaky_repeat_harness:fails_on_first_run_and_passes_on_second")
+        karma_conf = os.path.join(self.gen_dir, "test/unit/karma.conf.js")
+        node_runner = os.path.join(self.gen_dir, "test/unit/run-mocha.js")
+
+        with self.subTest(runner="karma", flag="--repeat=2"):
+            stdout, _, exit_code = self.run_test_with_output([
+                "node_modules/karma/bin/karma", "start", karma_conf, "--",
+                abs_test_file, "--repeat=2"
+            ])
+            self.assertEqual(exit_code, 1)
+            self.assertIn("Failed tests (1):", stdout)
+            self.assertIn(expected_test_id, stdout)
+
+        with self.subTest(runner="karma", flag="--retries=1"):
+            stdout, _, exit_code = self.run_test_with_output([
+                "node_modules/karma/bin/karma", "start", karma_conf, "--",
+                abs_test_file, "--retries=1"
+            ])
+            self.assertEqual(exit_code, 0)
+            self.assertNotIn("Failed tests", stdout)
+
+        with self.subTest(runner="node", flag="--repeat=2"):
+            stdout, _, exit_code = self.run_test_with_output(
+                [node_runner, abs_test_file, "--repeat=2"])
+            self.assertEqual(exit_code, 1)
+            self.assertIn("Failed tests (1):", stdout)
+            self.assertIn(expected_test_id, stdout)
+
+        with self.subTest(runner="node", flag="--retries=1"):
+            stdout, _, exit_code = self.run_test_with_output(
+                [node_runner, abs_test_file, "--retries=1"])
+            self.assertEqual(exit_code, 0)
+            self.assertNotIn("Failed tests", stdout)
+
     def test_e2e_failure_summary(self):
         abs_test_file = self._resolve_test_file(
             "test/harness/e2e/errors.test.ts")

@@ -3,13 +3,13 @@
 // found in the LICENSE file.
 import * as Common from '../core/common/common.js';
 export class MockIssuesModel extends Common.ObjectWrapper.ObjectWrapper {
-    mockIssues;
+    #mockIssues;
     constructor(issues) {
         super();
-        this.mockIssues = issues;
+        this.#mockIssues = issues;
     }
     issues() {
-        return this.mockIssues;
+        return this.#mockIssues;
     }
     target() {
         return { id: () => 'fake-id' };

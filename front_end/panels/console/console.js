@@ -8266,9 +8266,6 @@ var DEFAULT_VIEW4 = (input, output, target) => {
       event.consume(true);
     }
   }}
-          ${ref2((e) => {
-    output.focusDeleteButton = e instanceof HTMLElement ? () => e.focus() : void 0;
-  })}
       ></devtools-button>
       <div class='console-pin-name'
           title=${input.expression}
@@ -8279,7 +8276,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
     }
   }}
       >
-        <devtools-text-editor .state=${input.editorState} ${ref2(editorRef)} tabindex=0
+        <devtools-text-editor .state=${input.editorState} ${ref2(editorRef)}
         ></devtools-text-editor>
       </div>
       <div class='console-pin-preview'
@@ -8316,7 +8313,6 @@ var ConsolePinPresenter = class extends UI6.Widget.Widget {
   #editor;
   #hovered = false;
   #lastNode = null;
-  #focusDeleteButton;
   #selfXssWarningDisabledSetting;
   constructor(element, view = DEFAULT_VIEW4) {
     super(element);
@@ -8388,29 +8384,6 @@ var ConsolePinPresenter = class extends UI6.Widget.Widget {
             this.#focusOut?.();
             return true;
           }
-        },
-        {
-          key: "Tab",
-          run: (view) => {
-            if (CodeMirror.completionStatus(view.state) !== null) {
-              return false;
-            }
-            view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: this.#pin?.expression ?? "" } });
-            this.#focusOut?.();
-            return true;
-          }
-        },
-        {
-          key: "Shift-Tab",
-          run: (view) => {
-            if (CodeMirror.completionStatus(view.state) !== null) {
-              return false;
-            }
-            view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: this.#pin?.expression ?? "" } });
-            this.#editor?.blur();
-            this.#focusDeleteButton?.();
-            return true;
-          }
         }
       ]),
       CodeMirror.EditorView.domEventHandlers({
@@ -8418,7 +8391,7 @@ var ConsolePinPresenter = class extends UI6.Widget.Widget {
         paste: () => this.#onPaste(),
         drop: (event) => event.preventDefault()
       }),
-      TextEditor.Config.baseConfiguration(doc),
+      TextEditor.Config.baseConfiguration(doc, { tabMovesFocus: true }),
       TextEditor.Config.closeBrackets.instance(),
       TextEditor.Config.autocompletion.instance()
     ];
@@ -8432,9 +8405,15 @@ var ConsolePinPresenter = class extends UI6.Widget.Widget {
       return;
     }
     const commitedAsIs = this.#pin.commit();
-    editor.dispatch({
-      selection: { anchor: this.#pin.expression.length },
-      changes: !commitedAsIs ? { from: 0, to: editor.state.doc.length, insert: this.#pin.expression } : void 0
+    const expression = this.#pin.expression;
+    queueMicrotask(() => {
+      if (!this.#editor?.isConnected || this.#editor.editor !== editor) {
+        return;
+      }
+      editor.dispatch({
+        selection: { anchor: expression.length },
+        changes: !commitedAsIs ? { from: 0, to: editor.state.doc.length, insert: expression } : void 0
+      });
     });
     this.requestUpdate();
   }
@@ -8510,11 +8489,10 @@ var ConsolePinPresenter = class extends UI6.Widget.Widget {
       output,
       this.contentElement
     );
-    const { focusDeleteButton, editor } = output;
+    const { editor } = output;
     if (!editor) {
       throw new Error("Broken view function, expected output");
     }
-    this.#focusDeleteButton = focusDeleteButton;
     this.#editor = editor;
     const node = this.#pin.lastNode;
     if (this.#hovered) {
@@ -12107,7 +12085,7 @@ var WrapperView = class _WrapperView extends UI10.Widget.VBox {
   }
   wasShown() {
     super.wasShown();
-    if (!ConsolePanel.instance().isShowing()) {
+    if (ConsolePanel.instance().isHidden()) {
       this.showViewInWrapper();
     } else {
       this.performUpdate();

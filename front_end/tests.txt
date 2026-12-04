@@ -272,6 +272,7 @@ models/issues_manager/UnencodedDigestIssue.test.js
 models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.test.js
 models/issues_manager/WebInstallIssue.test.js
 models/javascript_metadata/JavaScriptMetadata.test.js
+models/lighthouse/ReportOriginTracker.test.js
 models/live-metrics/LiveMetrics.test.js
 models/logs/NetworkLog.test.js
 models/logs/RequestResolver.test.js

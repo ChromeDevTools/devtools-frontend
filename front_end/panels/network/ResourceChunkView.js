@@ -317,7 +317,7 @@ export class ResourceChunkView extends UI.Widget.VBox {
         this.requestUpdate();
     }
     performUpdate() {
-        if (!this.isShowing() || !this.#request) {
+        if (this.isHidden() || !this.#request) {
             return;
         }
         let chunks = this.getRequestChunks();

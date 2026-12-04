@@ -48,6 +48,7 @@
   },
   "files": [
     "../../../../../../front_end/models/lighthouse/LighthouseReporterTypes.ts",
+    "../../../../../../front_end/models/lighthouse/ReportOriginTracker.ts",
     "../../../../../../front_end/models/lighthouse/RunTypes.ts"
   ],
   "references": [
@@ -59,6 +60,9 @@
     },
     {
       "path": "../../core/platform/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/sdk/bundle-tsconfig.ref.json"
     },
     {
       "path": "../trace/bundle-tsconfig.ref.json"

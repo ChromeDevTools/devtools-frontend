@@ -14,22 +14,12 @@ export class CPUProfileNode extends ProfileNode {
     positionTicks;
     deoptReason;
     constructor(node, samplingInterval /* milliseconds */) {
-        const callFrame = node.callFrame || {
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-            // @ts-expect-error
-            functionName: node['functionName'],
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-            // @ts-expect-error
-            scriptId: node['scriptId'],
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-            // @ts-expect-error
-            url: node['url'],
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-            // @ts-expect-error
-            lineNumber: node['lineNumber'] - 1,
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-            // @ts-expect-error
-            columnNumber: node['columnNumber'] - 1,
+        const callFrame = node.callFrame ? node.callFrame : {
+            functionName: node.functionName,
+            scriptId: node.scriptId,
+            url: node.url,
+            lineNumber: node.lineNumber - 1,
+            columnNumber: node.columnNumber - 1,
         };
         super(callFrame);
         this.id = node.id;

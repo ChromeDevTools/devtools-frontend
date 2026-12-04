@@ -37,6 +37,15 @@ export default `/*
 
   .permission-prompt-description {
     margin: 0;
+
+    code {
+      font-family: var(--monospace-font-family);
+      font-size: var(--sys-typescale-monospace-size);
+      background-color: var(--sys-color-surface4);
+      border-radius: var(--sys-size-2);
+      padding: var(--sys-size-1) var(--sys-size-3);
+      overflow-wrap: anywhere;
+    }
   }
 
   .permission-prompt-code {

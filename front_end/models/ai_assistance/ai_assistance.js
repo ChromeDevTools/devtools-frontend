@@ -8779,7 +8779,12 @@ var ListSourcesTool = class _ListSourcesTool {
     if (omittedBinaryCount > 0) {
       lines.push(`(Omitted ${omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`);
     }
-    return { result: lines.join("\n") };
+    const result = lines.join("\n");
+    if (files.length === 0) {
+      return { result };
+    }
+    const widget = files.length === 1 ? { name: "SOURCE_FILE", data: { uiSourceCode: files[0] } } : { name: "SOURCE_FILES_LIST", data: { uiSourceCodes: files } };
+    return { result, widgets: [widget] };
   }
 };
 function formatSourceName(file, establishedOrigin) {
@@ -11831,7 +11836,7 @@ __export(RunLighthouse_exports, {
 });
 import * as Host26 from "../../core/host/host.js";
 import * as SDK24 from "../../core/sdk/sdk.js";
-import * as LHModel from "../lighthouse/lighthouse.js";
+import * as LHModel2 from "../lighthouse/lighthouse.js";
 
 // ../../front_end/models/ai_assistance/contexts/LighthouseContext.ts
 var LighthouseContext_exports = {};
@@ -11840,16 +11845,19 @@ __export(LighthouseContext_exports, {
 });
 import * as Root5 from "../../core/root/root.js";
 import * as SDK23 from "../../core/sdk/sdk.js";
+import * as LHModel from "../lighthouse/lighthouse.js";
 var LighthouseContext = class extends ConversationContext {
   // This context was previously named AccessibilityContext. The VE context
   // keeps its original value so that logged metrics stay comparable.
   jslogContext = "ai-context-accessibility";
   #lh;
+  #reportOriginTracker;
   #origin;
   #cachedPayload = null;
-  constructor(report) {
+  constructor(report, reportOriginTracker = LHModel.ReportOriginTracker.ReportOriginTracker.instance()) {
     super();
     this.#lh = report;
+    this.#reportOriginTracker = reportOriginTracker;
   }
   #url() {
     return this.#lh.finalUrl ?? this.#lh.finalDisplayedUrl;
@@ -11859,8 +11867,12 @@ var LighthouseContext = class extends ConversationContext {
    *
    * - Imported reports (`isImported: true`) isolate to `imported-lighthouse://${authority}`
    *   (or a unique opaque origin when the URL is missing, invalid, or hostless).
-   * - Live reports derive the origin from the report URL (`finalUrl` or `finalDisplayedUrl`).
-   *   If the report does not contain a valid URL, returns a cached unique opaque origin.
+   * - Live reports require a browser-authoritative verified origin registered in
+   *   `ReportOriginTracker`, and every defined report URL field (`requestedUrl`,
+   *   `mainDocumentUrl`, `finalUrl`, `finalDisplayedUrl`) must resolve to a non-opaque
+   *   origin matching that verified origin (`requestedUrl` is additionally required in
+   *   `navigation` mode). Any missing provenance or mismatch fails closed with a cached
+   *   unique opaque origin.
    *
    * @returns The security origin of the audited page.
    */
@@ -11874,7 +11886,35 @@ var LighthouseContext = class extends ConversationContext {
     if (this.#lh.isImported) {
       return SDK23.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(this.#url());
     }
-    return SDK23.SecurityOrigin.SecurityOrigin.create(this.#url());
+    const verifiedOrigin = this.#reportOriginTracker.getVerifiedOrigin(this.#lh);
+    if (!verifiedOrigin || verifiedOrigin.isOpaque()) {
+      return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+    if (!this.#lh.finalDisplayedUrl) {
+      return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+    if (this.#lh.gatherMode === "navigation" && !this.#lh.requestedUrl) {
+      return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+    const reportUrls = [
+      this.#lh.requestedUrl,
+      this.#lh.mainDocumentUrl,
+      this.#lh.finalUrl,
+      this.#lh.finalDisplayedUrl
+    ];
+    for (const url of reportUrls) {
+      if (url === void 0) {
+        continue;
+      }
+      if (typeof url !== "string" || !url) {
+        return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      }
+      const urlOrigin = SDK23.SecurityOrigin.SecurityOrigin.create(url);
+      if (urlOrigin.isOpaque() || !verifiedOrigin.isSameOriginWith(urlOrigin)) {
+        return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      }
+    }
+    return verifiedOrigin;
   }
   getItem() {
     return this.#lh;
@@ -11981,7 +12021,7 @@ var RunLighthouseTool = class {
     }
     const mode = resolveMode(params);
     if (params.categoryId !== "all") {
-      const supportedModes = LHModel.RunTypes.CATEGORY_SUPPORTED_MODES[params.categoryId];
+      const supportedModes = LHModel2.RunTypes.CATEGORY_SUPPORTED_MODES[params.categoryId];
       if (!supportedModes?.includes(mode)) {
         return {
           error: `Error: Category "${params.categoryId}" does not support "${mode}" mode. Supported modes: ${supportedModes ? supportedModes.join(", ") : "none"}.`

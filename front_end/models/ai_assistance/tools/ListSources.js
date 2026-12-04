@@ -132,7 +132,13 @@ export class ListSourcesTool {
         if (omittedBinaryCount > 0) {
             lines.push(`(Omitted ${omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`);
         }
-        return { result: lines.join('\n') };
+        const result = lines.join('\n');
+        if (files.length === 0) {
+            return { result };
+        }
+        const widget = files.length === 1 ? { name: 'SOURCE_FILE', data: { uiSourceCode: files[0] } } :
+            { name: 'SOURCE_FILES_LIST', data: { uiSourceCodes: files } };
+        return { result, widgets: [widget] };
     }
 }
 /**

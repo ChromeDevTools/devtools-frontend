@@ -12,22 +12,15 @@ export declare const Utils: {
     }>;
 };
 export declare class FilterParser {
-    private readonly keys;
+    #private;
     constructor(keys: string[]);
     static cloneFilter(filter: ParsedFilter): ParsedFilter;
     parse(query: string): ParsedFilter[];
 }
 export declare class BalancedJSONTokenizer {
-    private readonly callback;
-    private index;
-    private balance;
-    private buffer;
-    private findMultiple;
-    private closingDoubleQuoteRegex;
-    private lastBalancedIndex?;
+    #private;
     constructor(callback: (arg0: string) => void, findMultiple?: boolean);
     write(chunk: string): boolean;
-    private reportBalanced;
     remainder(): string;
 }
 /**

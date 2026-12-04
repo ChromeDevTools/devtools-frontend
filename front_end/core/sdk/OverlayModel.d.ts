@@ -70,6 +70,7 @@ export declare class OverlayModel extends SDKModel<EventTypes> implements Protoc
     getDOMModel(): DOMModel;
     highlightRect({ x, y, width, height, color, outlineColor }: HighlightRect): Promise<Protocol.ProtocolResponseWithError>;
     clearHighlight(): Promise<Protocol.ProtocolResponseWithError>;
+    wireAgentToSettingsPromiseForTest(): Promise<void>;
     suspendModel(): Promise<void>;
     resumeModel(): Promise<void>;
     setShowViewportSizeOnResize(show: boolean): void;

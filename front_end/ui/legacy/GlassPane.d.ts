@@ -16,6 +16,7 @@ export declare class GlassPane {
     constructor(jslog?: string);
     setJsLog(jslog: string): void;
     isShowing(): boolean;
+    isHidden(): boolean;
     registerRequiredCSS(...cssFiles: Array<string & {
         _tag: 'CSS-in-JS';
     }>): void;

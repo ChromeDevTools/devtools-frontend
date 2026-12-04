@@ -4679,7 +4679,7 @@ var ChartViewport = class extends UI3.Widget.VBox {
     this.#animState = state;
     const win = this.element.window();
     const animationStep = (rafClockMs) => {
-      if (this.#animState !== state || !this.isShowing()) {
+      if (this.#animState !== state || this.isHidden()) {
         this.#animState = null;
         return;
       }
@@ -9699,7 +9699,7 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
     });
   }
   update(start, end) {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.overviewCalculator.setDisplayWidth(this.overviewGrid.clientWidth());
@@ -9908,7 +9908,7 @@ var OverviewInfo = class {
   }
   show(anchorBox) {
     this.#glassPane.setContentAnchorBox(anchorBox);
-    if (!this.#glassPane.isShowing()) {
+    if (this.#glassPane.isHidden()) {
       this.#glassPane.show(window.document);
     }
   }

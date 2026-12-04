@@ -1,0 +1,61 @@
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "allowJs": false,
+    "allowSyntheticDefaultImports": true,
+    "checkJs": false,
+    "composite": false,
+    "declaration": false,
+    "disableSourceOfProjectReferenceRedirect": true,
+    "erasableSyntaxOnly": true,
+    "experimentalDecorators": true,
+    "forceConsistentCasingInFileNames": true,
+    "incremental": false,
+    "inlineSources": true,
+    "lib": [
+      "ES2023",
+      "ES2024.Promise",
+      "ESNext.Iterator",
+      "ESNext.Collection",
+      "ESNext.Array",
+      "ESNext.Disposable"
+    ],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noEmit": true,
+    "noEmitOnError": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "outDir": ".",
+    "preserveConstEnums": true,
+    "rootDir": "../../../../../scripts",
+    "rootDirs": [
+      "../../../../../",
+      "../../"
+    ],
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": true,
+    "target": "esnext",
+    "typeRoots": [
+      "../../../../../node_modules/@types",
+      "../../../../../node_modules"
+    ],
+    "types": [
+      "node",
+      "undici-types"
+    ],
+    "useUnknownInCatchVariables": false
+  },
+  "files": [
+    "../../../../../scripts/verify_cl/checks/orphan_test_manifest.ts",
+    "../../../../../scripts/verify_cl/cli.ts",
+    "../../../../../scripts/verify_cl/gn_reader.ts",
+    "../../../../../scripts/verify_cl/tests/gn_reader.test.ts",
+    "../../../../../scripts/verify_cl/tests/orphan_test_manifest.test.ts"
+  ],
+  "references": [
+
+  ]
+}

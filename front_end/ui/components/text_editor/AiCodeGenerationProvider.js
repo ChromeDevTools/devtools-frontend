@@ -165,7 +165,7 @@ export class AiCodeGenerationProvider {
             },
             {
                 any: (_view, event) => {
-                    if (!this.#editor || !this.#aiCodeGeneration || !this.#generationTeaser.isShowing()) {
+                    if (!this.#editor || !this.#aiCodeGeneration || this.#generationTeaser.isHidden()) {
                         return false;
                     }
                     if (UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)) {

@@ -235,13 +235,13 @@ export class MediaQueryInspector extends UI.Widget.Widget {
         void Common.Revealer.reveal(location);
     }
     #scheduleMediaQueriesUpdate() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         void this.mediaThrottler.schedule(this.#refetchMediaQueries.bind(this));
     }
     #refetchMediaQueries() {
-        if (!this.isShowing() || !this.#cssModel) {
+        if (this.isHidden() || !this.#cssModel) {
             return Promise.resolve();
         }
         return this.#cssModel.getMediaQueries().then(this.#rebuildMediaQueries.bind(this));
@@ -332,7 +332,7 @@ export class MediaQueryInspector extends UI.Widget.Widget {
         this.#zoomManager.removeEventListener("ZoomChanged" /* UI.ZoomManager.Events.ZOOM_CHANGED */, this.requestUpdate, this);
     }
     performUpdate() {
-        if (!this.isShowing() || !this.getWidthCallback || !this.setWidthCallback) {
+        if (this.isHidden() || !this.getWidthCallback || !this.setWidthCallback) {
             return;
         }
         const markers = Map.groupBy(this.#buildMediaQueryMarkers(), marker => marker.model.section());

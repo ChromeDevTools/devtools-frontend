@@ -1,11 +1,23 @@
 import type * as Protocol from '../../generated/protocol.js';
 import { ProfileNode, ProfileTreeModel } from './ProfileTreeModel.js';
+interface LegacyProfileNode {
+    id: number;
+    callFrame?: undefined;
+    functionName: string;
+    scriptId: Protocol.Runtime.ScriptId;
+    url: string;
+    lineNumber: number;
+    columnNumber: number;
+    hitCount?: number;
+    positionTicks?: Protocol.Profiler.PositionTickInfo[];
+    deoptReason?: string;
+}
 export declare class CPUProfileNode extends ProfileNode {
     id: number;
     self: number;
     positionTicks: Protocol.Profiler.PositionTickInfo[] | undefined;
     deoptReason: string | null;
-    constructor(node: Protocol.Profiler.ProfileNode, samplingInterval: number);
+    constructor(node: Protocol.Profiler.ProfileNode | LegacyProfileNode, samplingInterval: number);
 }
 export declare class CPUProfileDataModel extends ProfileTreeModel {
     #private;
@@ -69,3 +81,4 @@ export type ExtendedProfile = Protocol.Profiler.Profile & {
      */
     traceIds?: Record<string, number>;
 };
+export {};

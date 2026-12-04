@@ -106,7 +106,7 @@ export class WrapperView extends UI.Widget.VBox {
     }
     wasShown() {
         super.wasShown();
-        if (!ConsolePanel.instance().isShowing()) {
+        if (ConsolePanel.instance().isHidden()) {
             this.showViewInWrapper();
         }
         else {

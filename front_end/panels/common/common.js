@@ -2760,7 +2760,11 @@ var ExtensionServer = class _ExtensionServer extends Common4.ObjectWrapper.Objec
     if (!target) {
       return false;
     }
-    return this.extensionAllowedOnURL(target.inspectedURL(), portOrExtension);
+    const url = target.inspectedURL() || target.targetInfo()?.url;
+    if (!url) {
+      return false;
+    }
+    return this.extensionAllowedOnURL(url, portOrExtension);
   }
   /**
    * Checks whether the extension associated with the port is registered and has
@@ -3205,11 +3209,10 @@ var ExtensionServer = class _ExtensionServer extends Common4.ObjectWrapper.Objec
     const request = event.data;
     const entry = await HAR.Log.Entry.build(request, { sanitize: false });
     const networkManager = SDK3.NetworkManager.NetworkManager.forRequest(request);
-    const targetUrl = networkManager?.target()?.inspectedURL();
     this.postNotification(
       Extensions2.ExtensionAPI.PrivateAPI.Events.NetworkRequestFinished,
       [this.requestId(request), entry],
-      (extension) => extension.isAllowedOnTarget(entry.request.url) && (!targetUrl || extension.isAllowedOnTarget(targetUrl)),
+      (extension) => extension.isAllowedOnTarget(entry.request.url) && this.extensionAllowedOnTarget(networkManager?.target(), extension),
       (extension) => [this.requestId(request), this.sanitizeHarEntry(entry, extension)]
     );
   }
@@ -3237,7 +3240,7 @@ var ExtensionServer = class _ExtensionServer extends Common4.ObjectWrapper.Objec
     }
   }
   addExtensionFrame(extensionInfo) {
-    if (!this.#framesWidget.isShowing()) {
+    if (this.#framesWidget.isHidden()) {
       this.#framesWidget.markAsRoot();
       this.#framesWidget.show(document.body);
     }

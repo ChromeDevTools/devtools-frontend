@@ -3,6 +3,11 @@ import '../../../ui/kit/kit.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import type { Step } from './ChatMessage.js';
 /**
+ * Renders backtick-delimited spans as inline `<code>` elements and leaves all
+ * other tokens as plain text so page-controlled keys cannot inject Markdown.
+ */
+export declare function renderApprovalDescription(description: string): Lit.LitTemplate;
+/**
  * Renders the permission prompt for a step that needs approval.
  *
  * Used only with the natural language interface

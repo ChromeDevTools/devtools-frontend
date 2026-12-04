@@ -112,7 +112,7 @@ export class PopoverHelper {
         this.stopHidePopoverTimer();
     }
     popoverMouseOut(popover, event) {
-        if (!popover.isShowing()) {
+        if (popover.isHidden()) {
             return;
         }
         const node = event.relatedTarget;

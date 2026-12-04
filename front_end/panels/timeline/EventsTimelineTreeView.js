@@ -5,8 +5,7 @@ import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
-import * as UI from '../../ui/legacy/legacy.js';
-import { Directives, html, nothing, render } from '../../ui/lit/lit.js';
+import { Directives, html, nothing } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { Category, IsLong } from './TimelineFilters.js';
 import { selectionIsEvent } from './TimelineSelection.js';
@@ -15,9 +14,9 @@ import { TimelineUIUtils } from './TimelineUIUtils.js';
 function renderNodeDetails(details) {
     return html `${Directives.until(details, nothing)}`;
 }
-function renderFilterToolbar(input, _output, target) {
+function renderFilterToolbar(input) {
     // clang-format off
-    render(html `
+    return html `
     <select title=${i18nString(UIStrings.durationFilter)}
         aria-label=${i18nString(UIStrings.durationFilter)}
         jslog=${VisualLogging.dropDown('duration').track({ change: true })}
@@ -43,7 +42,7 @@ function renderFilterToolbar(input, _output, target) {
         ${category.title}
       </devtools-checkbox>
     ` : nothing)}
-  `, target);
+  `;
     // clang-format on
 }
 const UIStrings = {
@@ -71,13 +70,13 @@ export class EventsTimelineTreeView extends TimelineTreeView {
     currentTree;
     #eventToTreeNode = new WeakMap();
     constructor(delegate, element) {
-        super(element, { jslog: `${VisualLogging.pane('event-log').track({ resize: true })}` });
+        super(element, `${VisualLogging.pane('event-log').track({ resize: true })}`);
         this.filtersControl = new Filters();
         this.filtersControl.addEventListener("FilterChanged" /* Events.FILTER_CHANGED */, this.onFilterChanged, this);
         this.init();
         this.delegate = delegate;
         this.dataGrid.markColumnAsSortedBy('start-time', DataGrid.DataGrid.Order.Ascending);
-        this.splitWidget.showBoth();
+        this.detailsSidebarVisible = true;
     }
     filters() {
         return [...super.filters(), ...this.filtersControl.filters()];
@@ -133,9 +132,8 @@ export class EventsTimelineTreeView extends TimelineTreeView {
             c.width = '80px';
         });
     }
-    populateToolbar(toolbar) {
-        super.populateToolbar(toolbar);
-        this.filtersControl.populateToolbar(toolbar);
+    toolbarItems() {
+        return this.filtersControl.toolbarItems();
     }
     detailsForNode(node) {
         const parsedTrace = this.parsedTrace;
@@ -165,20 +163,14 @@ export class Filters extends Common.ObjectWrapper.ObjectWrapper {
     filters() {
         return this.#filters;
     }
-    populateToolbar(toolbar) {
+    toolbarItems() {
         const categories = Trace.Styles.getCategoryStyles();
-        const fragment = document.createDocumentFragment();
-        renderFilterToolbar({
+        return renderFilterToolbar({
             durationPresetsMs: Filters.durationFilterPresetsMs,
             onDurationChange: durationFilterChanged.bind(this),
             categories,
             onCategoryChange: categoriesFilterChanged.bind(this),
-        }, undefined, fragment);
-        for (const child of Array.from(fragment.children)) {
-            if (child instanceof HTMLElement) {
-                toolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(child));
-            }
-        }
+        });
         function durationFilterChanged(minimumRecordDuration) {
             this.durationFilter.setMinimumRecordDuration(Trace.Types.Timing.Milli(minimumRecordDuration));
             this.notifyFiltersChanged();

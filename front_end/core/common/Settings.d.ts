@@ -112,7 +112,6 @@ export declare class Settings {
     createLocalSetting<T>(key: string, defaultValue: T): Setting<T>;
     createRegExpSetting(key: string, defaultValue: string, regexFlags?: string, storageType?: SettingStorageType): RegExpSetting;
     clearAll(): void;
-    private storageFromType;
     getRegistry(): Map<string, Setting<unknown>>;
     /**
      * Resolves a setting descriptor to a concrete {@link Setting} instance.
@@ -160,9 +159,7 @@ export declare class InMemoryStorage implements SettingsBackingStore {
     clear(): void;
 }
 export declare class SettingsStorage {
-    private object;
-    private readonly backingStore;
-    private readonly storagePrefix;
+    #private;
     constructor(object: Record<string, string>, backingStore?: SettingsBackingStore, storagePrefix?: string);
     register(name: string): void;
     set(name: string, value: string): void;
@@ -178,7 +175,6 @@ export declare class Setting<V> {
     #private;
     readonly name: string;
     readonly defaultValue: V;
-    private readonly eventSupport;
     readonly storage: SettingsStorage;
     constructor(name: string, defaultValue: V, eventSupport: ObjectWrapper<GenericEvents>, storage: SettingsStorage, console: Console, logSettingAccess?: (name: string, value: number | string | boolean) => Promise<void>);
     descriptor(): SettingDescriptor<V>;
@@ -190,7 +186,6 @@ export declare class Setting<V> {
     set(value: V): void;
     setSettingType(type: SettingType): void;
     type(): SettingType | null;
-    private printSettingsSavingError;
 }
 export declare class RegExpSetting extends Setting<any> {
     #private;

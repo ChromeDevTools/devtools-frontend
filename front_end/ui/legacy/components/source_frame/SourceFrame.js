@@ -655,7 +655,7 @@ export class SourceFrameImpl extends SourceFrameImplBase {
         if (!this.positionToReveal) {
             return;
         }
-        if (!this.loaded || !this.isShowing() || this.#updatingPrettyIndent) {
+        if (!this.loaded || this.isHidden() || this.#updatingPrettyIndent) {
             return;
         }
         const { from, to, shouldHighlight } = this.positionToReveal;

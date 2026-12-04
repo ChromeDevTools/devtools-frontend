@@ -272,7 +272,7 @@ export class ButtonProvider {
         return buttonProviderInstance;
     }
     clicked() {
-        ElementsPanel.instance().showToolbarPane(!this.view.isShowing() ? this.view : null, this.button);
+        ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
     }
     item() {
         return this.button;

@@ -393,7 +393,7 @@ export class SplitWidget extends SplitWidgetBase {
         this.invalidateConstraints();
     }
     #setSidebarSizeDIP(sizeDIP, animate, userAction) {
-        if (this.#showMode !== "Both" /* ShowMode.BOTH */ || !this.isShowing()) {
+        if (this.#showMode !== "Both" /* ShowMode.BOTH */ || this.isHidden()) {
             return;
         }
         sizeDIP = this.#applyConstraints(sizeDIP, userAction);

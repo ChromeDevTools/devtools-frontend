@@ -47,6 +47,7 @@
   },
   "files": [
     "../../../../../../front_end/models/lighthouse/LighthouseReporterTypes.ts",
+    "../../../../../../front_end/models/lighthouse/ReportOriginTracker.ts",
     "../../../../../../front_end/models/lighthouse/RunTypes.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
@@ -62,6 +63,9 @@
     },
     {
       "path": "../../core/platform/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/sdk/bundle-tsconfig.ref.json"
     },
     {
       "path": "../trace/bundle-tsconfig.ref.json"

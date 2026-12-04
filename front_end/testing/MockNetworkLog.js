@@ -4,16 +4,16 @@
 import * as Common from '../core/common/common.js';
 import * as Logs from '../models/logs/logs.js';
 export class MockNetworkLog extends Common.ObjectWrapper.ObjectWrapper {
-    mockRequests;
+    #mockRequests;
     constructor(mockRequests) {
         super();
-        this.mockRequests = mockRequests;
+        this.#mockRequests = mockRequests;
     }
     requestsForId(requestId) {
-        return this.mockRequests.filter(x => x.requestId() === requestId);
+        return this.#mockRequests.filter(x => x.requestId() === requestId);
     }
     addRequest(mockRequest) {
-        this.mockRequests.push(mockRequest);
+        this.#mockRequests.push(mockRequest);
         this.dispatchEventToListeners(Logs.NetworkLog.Events.RequestAdded, { request: mockRequest });
     }
 }

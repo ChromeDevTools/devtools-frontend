@@ -847,7 +847,7 @@ var AdsView = class extends UI.Widget.Widget {
     this.#urlToLinkElement.clear();
     this.#reconstructedProvenance.clear();
     this.requestUpdate();
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       this.#isListeningForPrimaryPageChanges = false;
       SDK.TargetManager.TargetManager.instance().removeModelListener(
         SDK.ResourceTreeModel.ResourceTreeModel,

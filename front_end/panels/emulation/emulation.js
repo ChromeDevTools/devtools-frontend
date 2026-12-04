@@ -1944,13 +1944,13 @@ var MediaQueryInspector = class extends UI3.Widget.Widget {
     void Common3.Revealer.reveal(location);
   }
   #scheduleMediaQueriesUpdate() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     void this.mediaThrottler.schedule(this.#refetchMediaQueries.bind(this));
   }
   #refetchMediaQueries() {
-    if (!this.isShowing() || !this.#cssModel) {
+    if (this.isHidden() || !this.#cssModel) {
       return Promise.resolve();
     }
     return this.#cssModel.getMediaQueries().then(this.#rebuildMediaQueries.bind(this));
@@ -2038,7 +2038,7 @@ var MediaQueryInspector = class extends UI3.Widget.Widget {
     this.#zoomManager.removeEventListener(UI3.ZoomManager.Events.ZOOM_CHANGED, this.requestUpdate, this);
   }
   performUpdate() {
-    if (!this.isShowing() || !this.getWidthCallback || !this.setWidthCallback) {
+    if (this.isHidden() || !this.getWidthCallback || !this.setWidthCallback) {
       return;
     }
     const markers = Map.groupBy(this.#buildMediaQueryMarkers(), (marker) => marker.model.section());
@@ -2594,7 +2594,7 @@ var DeviceModeView = class _DeviceModeView extends UI4.Widget.VBox {
     Host2.userMetrics.actionTaken(Host2.UserMetrics.Action.ResizedViewInResponsiveMode);
   }
   updateUI() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     const zoomFactor = UI4.ZoomManager.ZoomManager.instance().zoomFactor();
@@ -2783,7 +2783,7 @@ var Ruler = class extends RulerBase {
     this.dispatchEventToListeners("device-mode-ruler-marker-selected" /* MARKER_SELECTED */, size);
   };
   performUpdate() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     const viewInput = {
@@ -3122,7 +3122,7 @@ var AdvancedApp = class _AdvancedApp {
     if (!window2.innerWidth || !window2.innerHeight) {
       return;
     }
-    if (!this.#inspectedPagePlaceholder.isShowing()) {
+    if (this.#inspectedPagePlaceholder.isHidden()) {
       return;
     }
     const bounds = event.data;

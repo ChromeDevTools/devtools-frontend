@@ -30,7 +30,6 @@ export interface ViewInput {
     onPreviewClick: (event: MouseEvent) => void;
 }
 export interface ViewOutput {
-    focusDeleteButton?: () => void;
     editor?: TextEditor.TextEditor.TextEditor;
 }
 export declare const DEFAULT_VIEW: (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;

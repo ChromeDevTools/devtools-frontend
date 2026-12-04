@@ -36,7 +36,9 @@ export declare const drawSelectionCompartment: CM.Compartment;
 export declare function getDrawSelectionExtension(caretBlinkInterval?: number): CM.Extension;
 export declare function getConfiguredDrawSelectionExtension(): CM.Extension;
 export declare function theme(): CM.Extension;
-export declare function baseConfiguration(text: string | CM.Text): CM.Extension;
+export declare function baseConfiguration(text: string | CM.Text, options?: {
+    tabMovesFocus?: boolean;
+}): CM.Extension;
 export declare const closeBrackets: DynamicSetting<boolean>;
 export declare function removeTooltipHost(): void;
 export declare class CompletionHintPlugin {

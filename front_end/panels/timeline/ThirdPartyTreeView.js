@@ -38,7 +38,7 @@ export class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineTreeView 
     #onRowClicked;
     #isInAIWidget = false;
     constructor(element) {
-        super(element, { jslog: `${VisualLogging.pane('third-party-tree').track({ hover: true })}` });
+        super(element, `${VisualLogging.pane('third-party-tree').track({ hover: true })}`);
         this.init();
         this.dataGrid.markColumnAsSortedBy('self', DataGrid.DataGrid.Order.Descending);
         this.dataGrid.setResizeMethod("nearest" /* DataGrid.DataGrid.ResizeMethod.NEAREST */);
@@ -124,8 +124,8 @@ export class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineTreeView 
             sortable: true,
         });
     }
-    populateToolbar() {
-        return;
+    showsFilterControls() {
+        return false;
     }
     #compareTransferSize(a, b) {
         const nodeA = a;

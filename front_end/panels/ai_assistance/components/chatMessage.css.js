@@ -388,6 +388,15 @@ export default `/*
     flex-direction: column;
     gap: var(--sys-size-5);
     padding-bottom: var(--sys-size-4);
+
+    code {
+      font-family: var(--monospace-font-family);
+      font-size: var(--sys-typescale-monospace-size);
+      background-color: var(--sys-color-surface1);
+      border-radius: var(--sys-size-2);
+      padding: var(--sys-size-1) var(--sys-size-3);
+      overflow-wrap: anywhere;
+    }
   }
 
   .side-effect-buttons-container {
@@ -585,26 +594,8 @@ export default `/*
   }
 
 
-  .source-files-details {
-    display: contents;
-
-    summary {
-      list-style: none;
-      cursor: pointer;
-      padding: var(--sys-size-3) var(--sys-size-6);
-      border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-      border-radius: var(--sys-shape-corner-small);
-      color: var(--sys-color-primary);
-      width: fit-content;
-
-      &:hover {
-        background-color: var(--sys-color-state-hover-on-subtle);
-      }
-    }
-
-    &[open] summary {
-      display: none;
-    }
+  .source-files-widget .show-all-container {
+    margin-top: var(--sys-size-3);
   }
 
   .network-requests-widget {

@@ -1,6 +1,6 @@
 export declare const inverse: <K, V>(map: Map<K, V>) => Multimap<V, K>;
 export declare class Multimap<K, V> {
-    private map;
+    #private;
     set(key: K, value: V): void;
     get(key: K): Set<V>;
     has(key: K): boolean;

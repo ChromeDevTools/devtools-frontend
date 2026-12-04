@@ -2259,7 +2259,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
             (n === node ? decorations : descendantDecorations).push(decoration);
         }
         const updateDecorationsUI = () => {
-            if (!this.isShowing()) {
+            if (this.isHidden()) {
                 return;
             }
             if (!decorations.length && !descendantDecorations.length) {

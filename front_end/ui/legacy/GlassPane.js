@@ -32,6 +32,9 @@ export class GlassPane {
     isShowing() {
         return this.#widget.isShowing();
     }
+    isHidden() {
+        return this.#widget.isHidden();
+    }
     registerRequiredCSS(...cssFiles) {
         this.#widget.registerRequiredCSS(...cssFiles);
     }
@@ -92,7 +95,7 @@ export class GlassPane {
         this.positionContent();
     }
     hide() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.#widget.detach(/* overrideHideOnDetach= */ true);
@@ -116,7 +119,7 @@ export class GlassPane {
         this.onClickOutsideCallback.call(null, event);
     }
     positionContent() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         const gutterSize = this.marginBehavior === "NoMargin" /* MarginBehavior.NO_MARGIN */ ? 0 : 3;

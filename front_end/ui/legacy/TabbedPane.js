@@ -564,7 +564,7 @@ export class TabbedPane extends TabbedPaneBase {
         this.performUpdate();
     }
     performUpdate() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         if (!this.#tabs.length) {

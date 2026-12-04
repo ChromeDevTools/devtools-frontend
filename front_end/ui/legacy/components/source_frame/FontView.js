@@ -145,7 +145,7 @@ export class FontView extends UI.View.SimpleView {
         this.requestUpdate();
     }
     #calculateFontPreviewSize(dimension) {
-        if (!this.#previewVisible || !this.isShowing()) {
+        if (!this.#previewVisible || this.isHidden()) {
             return '';
         }
         const height = dimension.height;

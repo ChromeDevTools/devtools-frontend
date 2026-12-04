@@ -15535,7 +15535,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     this.refreshItems();
   }
   domStorageItemsCleared() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.itemsCleared();
@@ -15545,7 +15545,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.domStorageItemsCleared));
   }
   domStorageItemRemoved(event) {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.itemRemoved(event.data.key);
@@ -15555,13 +15555,13 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.domStorageItemDeleted));
   }
   domStorageItemAdded(event) {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.itemAdded(event.data.key, event.data.value);
   }
   domStorageItemUpdated(event) {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.itemUpdated(event.data.key, event.data.value);
@@ -15727,7 +15727,7 @@ var ExtensionStorageItemsView = class extends KeyValueStorageItemsView {
     this.refreshItems();
   }
   #extensionStorageItemsCleared() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.itemsCleared();
@@ -16728,7 +16728,7 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     }
   }
   async refreshUsageAndQuota() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     if (!this.securityOrigin || !this.target) {

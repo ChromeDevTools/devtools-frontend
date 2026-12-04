@@ -18,14 +18,13 @@ export declare class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineT
      */
     selectProfileNode(): void;
     populateColumns(columns: DataGrid.DataGrid.ColumnDescriptor[]): void;
-    populateToolbar(): void;
+    protected showsFilterControls(): boolean;
     sortingChanged(): void;
     onHover(node: Trace.Extras.TraceTree.Node | null): void;
     onClick(node: Trace.Extras.TraceTree.Node | null): void;
     displayInfoForGroupNode(node: Trace.Extras.TraceTree.Node): {
         name: string;
         color: string;
-        icon?: Element;
     };
     nodeIsFirstParty(node: Trace.Extras.TraceTree.Node): boolean;
     nodeIsExtension(node: Trace.Extras.TraceTree.Node): boolean;

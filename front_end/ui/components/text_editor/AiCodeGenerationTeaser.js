@@ -344,7 +344,7 @@ export class AiCodeGenerationTeaser extends UI.Widget.Widget {
         }
     }
     #startLoadingAnimation() {
-        if (this.#displayState !== AiCodeGenerationTeaserDisplayState.LOADING || !this.isShowing()) {
+        if (this.#displayState !== AiCodeGenerationTeaserDisplayState.LOADING || this.isHidden()) {
             return;
         }
         this.#stopLoadingAnimation();

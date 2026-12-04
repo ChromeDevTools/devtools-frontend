@@ -630,7 +630,7 @@ export class SourcesPanel extends UI.Panel.Panel {
     }
     async showUISourceCode(uiSourceCode, location, omitFocus) {
         if (omitFocus) {
-            if (!this.isShowing() && !UI.Context.Context.instance().flavor(QuickSourceView)) {
+            if (this.isHidden() && !UI.Context.Context.instance().flavor(QuickSourceView)) {
                 return;
             }
         }
@@ -1342,7 +1342,7 @@ export class QuickSourceView extends UI.Widget.VBox {
     wasShown() {
         UI.Context.Context.instance().setFlavor(QuickSourceView, this);
         super.wasShown();
-        if (!SourcesPanel.instance().isShowing()) {
+        if (SourcesPanel.instance().isHidden()) {
             this.showViewInWrapper();
         }
         else {

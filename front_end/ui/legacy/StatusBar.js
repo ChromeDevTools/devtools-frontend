@@ -31,7 +31,7 @@ export class StatusBarWidget extends Widget {
             return;
         }
         for (const widget of this.#widgets) {
-            if (!widget.isShowing()) {
+            if (widget.isHidden()) {
                 widget.show(this.#containerElement);
             }
         }

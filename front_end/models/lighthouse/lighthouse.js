@@ -15,6 +15,31 @@ var LighthouseReportGenerator = class {
   }
 };
 
+// ../../front_end/models/lighthouse/ReportOriginTracker.ts
+var ReportOriginTracker_exports = {};
+__export(ReportOriginTracker_exports, {
+  ReportOriginTracker: () => ReportOriginTracker
+});
+var instance = null;
+var ReportOriginTracker = class _ReportOriginTracker {
+  #verifiedOrigins = /* @__PURE__ */ new WeakMap();
+  static instance(opts = { forceNew: false }) {
+    if (!instance || opts.forceNew) {
+      instance = new _ReportOriginTracker();
+    }
+    return instance;
+  }
+  static removeInstance() {
+    instance = null;
+  }
+  registerReportOrigin(report, origin) {
+    this.#verifiedOrigins.set(report, origin);
+  }
+  getVerifiedOrigin(report) {
+    return this.#verifiedOrigins.get(report);
+  }
+};
+
 // ../../front_end/models/lighthouse/RunTypes.ts
 var RunTypes_exports = {};
 __export(RunTypes_exports, {
@@ -28,6 +53,7 @@ var CATEGORY_SUPPORTED_MODES = {
   "agentic-browsing": ["navigation", "snapshot"]
 };
 export {
+  ReportOriginTracker_exports as ReportOriginTracker,
   LighthouseReporterTypes_exports as ReporterTypes,
   RunTypes_exports as RunTypes
 };

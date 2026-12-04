@@ -4037,7 +4037,7 @@ var RequestDeviceBoundSessionsView = class extends UI3.Widget.VBox {
     this.#request?.removeEventListener(SDK2.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
   }
   performUpdate() {
-    if (!this.isShowing() || !this.#request) {
+    if (this.isHidden() || !this.#request) {
       return;
     }
     this.#view({ deviceBoundSessionUsages: this.#request.getDeviceBoundSessionUsages() }, void 0, this.contentElement);
@@ -6846,7 +6846,7 @@ var RequestCookiesView = class extends UI7.Widget.Widget {
     return { responseCookies, responseCookieToBlockedReasons, responseCookieToExemptionReason, malformedResponseCookies };
   }
   performUpdate() {
-    if (!this.isShowing() || !this.#request) {
+    if (this.isHidden() || !this.#request) {
       return;
     }
     const { requestCookies, requestCookieToBlockedReasons, requestCookieToExemptionReason } = this.getRequestCookies();
@@ -8514,7 +8514,7 @@ var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOvervie
     this.resetCanvas();
   }
   scheduleUpdate() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     void RenderCoordinator.write("NetworkOverview.render", this.update.bind(this));
@@ -10834,7 +10834,7 @@ var NetworkLogViewColumns = class _NetworkLogViewColumns {
     this.hasScrollerTouchStarted = false;
   }
   syncScrollers() {
-    if (!this.waterfallColumn.isShowing()) {
+    if (this.waterfallColumn.isHidden()) {
       return;
     }
     this.waterfallScrollerContent.style.height = this.dataGridScroller.scrollHeight - this.#dataGrid.headerHeight() + "px";
@@ -18376,7 +18376,7 @@ var ResourceChunkView = class extends UI23.Widget.VBox {
     this.requestUpdate();
   }
   performUpdate() {
-    if (!this.isShowing() || !this.#request) {
+    if (this.isHidden() || !this.#request) {
       return;
     }
     let chunks = this.getRequestChunks();

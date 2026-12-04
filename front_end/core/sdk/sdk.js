@@ -27068,6 +27068,7 @@ var OverlayModel = class _OverlayModel extends SDKModel {
   #sourceOrderHighlighter;
   #sourceOrderModeActive = false;
   #windowControls;
+  #wireAgentToSettingsPromise = Promise.resolve();
   constructor(target) {
     super(target);
     this.#domModel = target.model(DOMModel);
@@ -27103,7 +27104,7 @@ var OverlayModel = class _OverlayModel extends SDKModel {
     this.#showScrollBottleneckRectsSetting = settings.resolve(showScrollBottleneckRectsSettingDescriptor);
     if (!target.suspended()) {
       void this.overlayAgent.invoke_enable();
-      void this.#wireAgentToSettings();
+      this.#wireAgentToSettingsPromise = this.#wireAgentToSettings();
     }
     this.#persistentHighlighter = new OverlayPersistentHighlighter(this, settings, {
       onGridOverlayStateChanged: ({ nodeId, enabled }) => {
@@ -27236,6 +27237,9 @@ var OverlayModel = class _OverlayModel extends SDKModel {
     }
     await this.overlayAgent.invoke_setShowViewportSizeOnResize({ show: this.#showViewportSizeOnResize });
     this.#persistentHighlighter?.resetOverlay();
+  }
+  wireAgentToSettingsPromiseForTest() {
+    return this.#wireAgentToSettingsPromise;
   }
   async suspendModel() {
     Common17.EventTarget.removeEventListeners(this.#registeredListeners);

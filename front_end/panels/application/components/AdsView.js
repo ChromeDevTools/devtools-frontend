@@ -699,7 +699,7 @@ export class AdsView extends UI.Widget.Widget {
         this.#urlToLinkElement.clear();
         this.#reconstructedProvenance.clear();
         this.requestUpdate();
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             // A hidden view without data has nothing left to keep in sync.
             this.#isListeningForPrimaryPageChanges = false;
             SDK.TargetManager.TargetManager.instance().removeModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged, this);

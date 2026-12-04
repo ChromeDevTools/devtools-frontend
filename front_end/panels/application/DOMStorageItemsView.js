@@ -89,7 +89,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
         this.refreshItems();
     }
     domStorageItemsCleared() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.itemsCleared();
@@ -99,7 +99,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
         UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.domStorageItemsCleared));
     }
     domStorageItemRemoved(event) {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.itemRemoved(event.data.key);
@@ -109,13 +109,13 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
         UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.domStorageItemDeleted));
     }
     domStorageItemAdded(event) {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.itemAdded(event.data.key, event.data.value);
     }
     domStorageItemUpdated(event) {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.itemUpdated(event.data.key, event.data.value);

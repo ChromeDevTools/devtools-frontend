@@ -1007,7 +1007,13 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper {
         if (!target) {
             return false;
         }
-        return this.extensionAllowedOnURL(target.inspectedURL(), portOrExtension);
+        // Worker targets have no inspected URL; fall back to the target's own URL and
+        // fail closed rather than letting isAllowedOnTarget() substitute the primary page URL.
+        const url = target.inspectedURL() || target.targetInfo()?.url;
+        if (!url) {
+            return false;
+        }
+        return this.extensionAllowedOnURL(url, portOrExtension);
     }
     /**
      * Checks whether the extension associated with the port is registered and has
@@ -1406,9 +1412,8 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper {
         const request = event.data;
         const entry = await HAR.Log.Entry.build(request, { sanitize: false });
         const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
-        const targetUrl = networkManager?.target()?.inspectedURL();
         this.postNotification("network-request-finished" /* Extensions.ExtensionAPI.PrivateAPI.Events.NetworkRequestFinished */, [this.requestId(request), entry], extension => extension.isAllowedOnTarget(entry.request.url) &&
-            (!targetUrl || extension.isAllowedOnTarget(targetUrl)), extension => [this.requestId(request), this.sanitizeHarEntry(entry, extension)]);
+            this.extensionAllowedOnTarget(networkManager?.target(), extension), extension => [this.requestId(request), this.sanitizeHarEntry(entry, extension)]);
     }
     notifyElementsSelectionChanged() {
         this.postNotification("panel-objectSelected-" /* Extensions.ExtensionAPI.PrivateAPI.Events.PanelObjectSelected */ + 'elements', []);
@@ -1432,7 +1437,7 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper {
         }
     }
     addExtensionFrame(extensionInfo) {
-        if (!this.#framesWidget.isShowing()) {
+        if (this.#framesWidget.isHidden()) {
             this.#framesWidget.markAsRoot();
             this.#framesWidget.show(document.body); // Only for main window.
         }

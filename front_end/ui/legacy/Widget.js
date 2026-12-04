@@ -700,8 +700,17 @@ export class Widget {
     }
     childWasDetached(_widget) {
     }
+    /**
+     * Returns whether this widget is currently showing (attached and visible).
+     */
     isShowing() {
         return this.#isShowing;
+    }
+    /**
+     * Returns whether this widget is currently hidden (not showing).
+     */
+    isHidden() {
+        return !this.#isShowing;
     }
     shouldHideOnDetach() {
         if (!this.element.parentElement) {
@@ -766,7 +775,7 @@ export class Widget {
         if (this.inNotification()) {
             return;
         }
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.notify(this.onResize);
@@ -986,7 +995,7 @@ export class Widget {
         }
     }
     doResize() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         // No matter what notification we are in, dispatching onResize is not needed.
@@ -995,7 +1004,7 @@ export class Widget {
         }
     }
     doLayout() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.notify(this.onLayout);
@@ -1072,7 +1081,7 @@ export class Widget {
         return elements[0] || null;
     }
     focus() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         const autofocusElement = this.getDefaultFocusedElement();

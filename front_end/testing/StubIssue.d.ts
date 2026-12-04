@@ -1,12 +1,7 @@
 import * as Protocol from '../generated/protocol.js';
 import * as IssuesManager from '../models/issues_manager/issues_manager.js';
 export declare class StubIssue extends IssuesManager.Issue.Issue {
-    private requestIds;
-    private cookieNames;
-    private issueKind;
-    private locations;
-    private mockIssueId?;
-    private mockIssueCategory?;
+    #private;
     constructor(code: string, requestIds: string[], cookieNames: string[], issueKind?: IssuesManager.Issue.IssueKind);
     getDescription(): IssuesManager.MarkdownIssueDescription.MarkdownIssueDescription;
     primaryKey(): string;
@@ -24,7 +19,7 @@ export declare class StubIssue extends IssuesManager.Issue.Issue {
     static createCookieIssue(code: string): StubIssue;
 }
 export declare class ThirdPartyStubIssue extends StubIssue {
-    private isThirdParty;
+    #private;
     constructor(code: string, isThirdParty: boolean);
     isCausedByThirdParty(): boolean;
 }

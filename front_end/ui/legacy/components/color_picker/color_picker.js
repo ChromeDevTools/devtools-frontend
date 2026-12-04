@@ -2304,7 +2304,7 @@ var Spectrum = class extends UI4.Widget.VBox {
    * (Suppress warning about preventScroll)
    */
   #focus() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     if (this.palettePanelShowing && this.closeButton) {

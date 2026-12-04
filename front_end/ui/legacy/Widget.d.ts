@@ -144,7 +144,14 @@ export declare class Widget<ContentTypeT extends HTMLElement | DocumentFragment 
     parentWidget(): Widget | null;
     children(): Widget[];
     childWasDetached(_widget: AnyWidget): void;
+    /**
+     * Returns whether this widget is currently showing (attached and visible).
+     */
     isShowing(): boolean;
+    /**
+     * Returns whether this widget is currently hidden (not showing).
+     */
+    isHidden(): boolean;
     shouldHideOnDetach(): boolean;
     setHideOnDetach(): void;
     private inNotification;

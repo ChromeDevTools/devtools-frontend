@@ -567,7 +567,7 @@ export class StorageView extends UI.Widget.VBox {
         }
     }
     async refreshUsageAndQuota() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         if (!this.securityOrigin || !this.target) {

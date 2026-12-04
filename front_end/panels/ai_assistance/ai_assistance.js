@@ -423,27 +423,27 @@ __export(ChatMessage_exports, {
 });
 import "../../ui/components/markdown_view/markdown_view.js";
 import "../../ui/kit/kit.js";
-import * as Common3 from "../../core/common/common.js";
+import * as Common4 from "../../core/common/common.js";
 import * as Host from "../../core/host/host.js";
-import * as i18n3 from "../../core/i18n/i18n.js";
+import * as i18n7 from "../../core/i18n/i18n.js";
 import * as Platform3 from "../../core/platform/platform.js";
 import * as SDK3 from "../../core/sdk/sdk.js";
 import * as TextUtils from "../../core/text_utils/text_utils.js";
-import * as AiAssistanceModel4 from "../../models/ai_assistance/ai_assistance.js";
+import * as AiAssistanceModel5 from "../../models/ai_assistance/ai_assistance.js";
 import * as ComputedStyle from "../../models/computed_style/computed_style.js";
 import * as Formatter from "../../models/formatter/formatter.js";
 import * as Trace2 from "../../models/trace/trace.js";
 import * as Workspace from "../../models/workspace/workspace.js";
 import * as PanelsCommon3 from "../common/common.js";
 import * as TraceBounds from "../../services/trace_bounds/trace_bounds.js";
-import * as Buttons2 from "../../ui/components/buttons/buttons.js";
+import * as Buttons3 from "../../ui/components/buttons/buttons.js";
 import * as Input from "../../ui/components/input/input.js";
 import * as MarkdownView5 from "../../ui/components/markdown_view/markdown_view.js";
 import * as Snackbars from "../../ui/components/snackbars/snackbars.js";
 import * as UIHelpers from "../../ui/helpers/helpers.js";
-import * as UI2 from "../../ui/legacy/legacy.js";
-import * as Lit5 from "../../ui/lit/lit.js";
-import * as VisualLogging2 from "../../ui/visual_logging/visual_logging.js";
+import * as UI3 from "../../ui/legacy/legacy.js";
+import * as Lit7 from "../../ui/lit/lit.js";
+import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
 import * as Application from "../application/application.js";
 import * as Elements from "../elements/elements.js";
 import * as Lighthouse from "../lighthouse/lighthouse.js";
@@ -841,6 +841,15 @@ var chatMessage_css_default = `/*
     flex-direction: column;
     gap: var(--sys-size-5);
     padding-bottom: var(--sys-size-4);
+
+    code {
+      font-family: var(--monospace-font-family);
+      font-size: var(--sys-typescale-monospace-size);
+      background-color: var(--sys-color-surface1);
+      border-radius: var(--sys-size-2);
+      padding: var(--sys-size-1) var(--sys-size-3);
+      overflow-wrap: anywhere;
+    }
   }
 
   .side-effect-buttons-container {
@@ -1038,26 +1047,8 @@ var chatMessage_css_default = `/*
   }
 
 
-  .source-files-details {
-    display: contents;
-
-    summary {
-      list-style: none;
-      cursor: pointer;
-      padding: var(--sys-size-3) var(--sys-size-6);
-      border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-      border-radius: var(--sys-shape-corner-small);
-      color: var(--sys-color-primary);
-      width: fit-content;
-
-      &:hover {
-        background-color: var(--sys-color-state-hover-on-subtle);
-      }
-    }
-
-    &[open] summary {
-      display: none;
-    }
+  .source-files-widget .show-all-container {
+    margin-top: var(--sys-size-3);
   }
 
   .network-requests-widget {
@@ -1076,6 +1067,237 @@ var chatMessage_css_default = `/*
 }
 
 /*# sourceURL=${import.meta.resolve("././components/chatMessage.css")} */`;
+
+// ../../front_end/panels/ai_assistance/components/PermissionPrompt.ts
+var PermissionPrompt_exports = {};
+__export(PermissionPrompt_exports, {
+  renderApprovalDescription: () => renderApprovalDescription,
+  renderPermissionPrompt: () => renderPermissionPrompt
+});
+import "../../ui/components/markdown_view/markdown_view.js";
+import "../../ui/kit/kit.js";
+import * as Common3 from "../../core/common/common.js";
+import * as i18n3 from "../../core/i18n/i18n.js";
+import * as AiAssistanceModel3 from "../../models/ai_assistance/ai_assistance.js";
+import * as Marked from "../../third_party/marked/marked.js";
+import * as Buttons from "../../ui/components/buttons/buttons.js";
+import * as Lit5 from "../../ui/lit/lit.js";
+import * as VisualLogging2 from "../../ui/visual_logging/visual_logging.js";
+
+// ../../front_end/panels/ai_assistance/components/RelevantDataDisclaimer.ts
+var RelevantDataDisclaimer_exports = {};
+__export(RelevantDataDisclaimer_exports, {
+  renderRelevantDataDisclaimer: () => renderRelevantDataDisclaimer
+});
+import "../../ui/components/tooltips/tooltips.js";
+import * as i18n from "../../core/i18n/i18n.js";
+import * as UI from "../../ui/legacy/legacy.js";
+import * as Lit4 from "../../ui/lit/lit.js";
+import * as VisualLogging from "../../ui/visual_logging/visual_logging.js";
+
+// gen/front_end/panels/ai_assistance/components/relevantDataDisclaimer.css.js
+var relevantDataDisclaimer_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+.link {
+  color: var(--text-link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+button.link {
+  border: none;
+  background: none;
+  font: inherit;
+
+  &:focus-visible {
+    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    outline-offset: 0;
+    border-radius: var(--sys-shape-corner-extra-small);
+  }
+}
+
+.info-tooltip-container {
+  max-width: var(--sys-size-28);
+  padding: var(--sys-size-4) var(--sys-size-5);
+}
+
+.tooltip-link {
+  display: block;
+  margin-top: var(--sys-size-4);
+  color: var(--sys-color-primary);
+  padding-left: 0;
+}
+
+/*# sourceURL=${import.meta.resolve("././components/relevantDataDisclaimer.css")} */`;
+
+// ../../front_end/panels/ai_assistance/components/RelevantDataDisclaimer.ts
+var { html: html4 } = Lit4;
+var UIStrings = {
+  /**
+   * @description The footer disclaimer that links to more information about the AI feature.
+   */
+  learnAbout: "Learn about AI in DevTools"
+};
+var UIStringsNotTranslate = {
+  /**
+   * @description Link text at the start of the "Relevant data is sent to Google" disclaimer. Opens the AI settings.
+   */
+  relevantData: "Relevant data",
+  /**
+   * @description Rest of the disclaimer that follows the "Relevant data" link.
+   */
+  isSentToGoogle: "is sent to Google"
+};
+var str_ = i18n.i18n.registerUIStrings("panels/ai_assistance/components/RelevantDataDisclaimer.ts", UIStrings);
+var i18nString = i18n.i18n.getLocalizedString.bind(void 0, str_);
+var lockedString = i18n.i18n.lockedString;
+function openAiSettings() {
+  void UI.ViewManager.ViewManager.instance().showView("chrome-ai");
+}
+function renderRelevantDataDisclaimer(tooltipId, disclaimerText) {
+  return html4`
+    <style>${relevantDataDisclaimer_css_default}</style>
+    <button
+      class="link"
+      role="link"
+      aria-details=${tooltipId}
+      jslog=${VisualLogging.link("open-ai-settings").track({ click: true })}
+      @click=${(ev) => {
+    ev.preventDefault();
+    openAiSettings();
+  }}
+    >${lockedString(UIStringsNotTranslate.relevantData)}</button>&nbsp;${lockedString(UIStringsNotTranslate.isSentToGoogle)}<devtools-tooltip
+      id=${tooltipId}
+      variant="rich"
+    ><div class="info-tooltip-container">
+      ${disclaimerText}
+      <button
+        class="link tooltip-link"
+        role="link"
+        jslog=${VisualLogging.link("open-ai-settings").track({ click: true })}
+        @click=${openAiSettings}
+      >${i18nString(UIStrings.learnAbout)}</button>
+    </div></devtools-tooltip>`;
+}
+
+// ../../front_end/panels/ai_assistance/components/PermissionPrompt.ts
+var { html: html5, Directives: { ref, repeat } } = Lit5;
+var lockedString2 = i18n3.i18n.lockedString;
+var RELEVANT_DATA_TOOLTIP_ID = "relevant-data-link-permission-prompt";
+var UIStringsNotTranslate2 = {
+  /**
+   * @description Button text in the permission prompt that skips the tool call.
+   */
+  skipToolCall: "No",
+  /**
+   * @description Button text in the permission prompt that allows the tool call once.
+   */
+  allowThisTime: "Yes, allow this time",
+  /**
+   * @description Button text in the permission prompt that allows the tool call now and in the future.
+   */
+  allowAlways: "Yes, and always allow",
+  /**
+   * @description Fallback title of the permission prompt when the tool has no title.
+   */
+  allowThisAction: "Allow this action?",
+  /**
+   * @description First part of the second sentence of the permission prompt disclaimer. Followed by a link with the text "settings".
+   */
+  changePermissionsIn: "Change permissions in ",
+  /**
+   * @description Link text in the permission prompt disclaimer. Opens the list of allowed tools in the AI settings.
+   */
+  settings: "settings",
+  /**
+   * @description Last part of the second sentence of the permission prompt disclaimer. Preceded by a link with the text "settings".
+   */
+  atAnyTime: " at any time",
+  /**
+   * @description Heading text for the code block that shows the code to be executed after the user allows it.
+   */
+  codeToExecute: "Code to execute"
+};
+function openAllowedToolsSettings() {
+  void Common3.Revealer.reveal(Common3.Settings.Settings.instance().resolve(
+    AiAssistanceModel3.AlwaysAllowedTools.alwaysAllowedToolsSettingDescriptor
+  ));
+}
+function renderChangePermissionsInSettings() {
+  return html5`${lockedString2(UIStringsNotTranslate2.changePermissionsIn)}<button
+      class="link"
+      role="link"
+      jslog=${VisualLogging2.link("ai-open-allowed-tools-settings").track({ click: true })}
+      @click=${openAllowedToolsSettings}
+    >${lockedString2(UIStringsNotTranslate2.settings)}</button>${lockedString2(UIStringsNotTranslate2.atAnyTime)}`;
+}
+function focusOnFirstRender(element) {
+  queueMicrotask(() => element?.focus());
+}
+function renderApprovalDescription(description) {
+  const tokens = Marked.Marked.Lexer.lexInline(description);
+  return html5`${tokens.map(
+    (token) => token.type === "codespan" && typeof token.text === "string" ? html5`<code>${token.text}</code>` : token.raw
+  )}`;
+}
+function renderPermissionPrompt(step, disclaimerText) {
+  if (step.state.type !== "needs_approval") {
+    return Lit5.nothing;
+  }
+  const dialog3 = step.state.sideEffectDialog;
+  const title = dialog3.permissionTitle ?? lockedString2(UIStringsNotTranslate2.allowThisAction);
+  const description = dialog3.description ? html5`<p class="permission-prompt-description">${renderApprovalDescription(dialog3.description)}</p>` : Lit5.nothing;
+  const code = step.javascriptCode ? html5`<devtools-code-block
+      class="permission-prompt-code"
+      .code=${step.javascriptCode.trim()}
+      .codeLang=${"js"}
+      .displayNotice=${true}
+      .header=${lockedString2(UIStringsNotTranslate2.codeToExecute)}
+    ></devtools-code-block>` : Lit5.nothing;
+  const allowAlwaysButton = dialog3.permissionPrompt === AiAssistanceModel3.Tool.PermissionPrompt.ALLOW_ONCE_OR_ALWAYS ? html5`<devtools-button
+      .data=${{
+    variant: Buttons.Button.Variant.OUTLINED,
+    jslogContext: "ai-permission-allow-always"
+  }}
+      @click=${() => dialog3.onAnswer(AiAssistanceModel3.Tool.PermissionDecision.ALLOW_ALWAYS)}
+    >${lockedString2(UIStringsNotTranslate2.allowAlways)}</devtools-button>` : Lit5.nothing;
+  return html5`${repeat([step], (step2) => step2, () => html5`
+  <div class="permission-prompt"
+    jslog=${VisualLogging2.section("ai-permission-prompt")}>
+    <div class="permission-prompt-header">
+      <devtools-icon name="lock"></devtools-icon>
+      <h2 class="permission-prompt-title">${title}</h2>
+    </div>
+    ${description}
+    ${code}
+    <div class="permission-prompt-buttons">
+      <devtools-button
+        .data=${{
+    variant: Buttons.Button.Variant.TEXT,
+    jslogContext: "ai-permission-reject"
+  }}
+        @click=${() => dialog3.onAnswer(AiAssistanceModel3.Tool.PermissionDecision.REJECT)}
+        ${ref(focusOnFirstRender)}
+      >${lockedString2(UIStringsNotTranslate2.skipToolCall)}</devtools-button>
+      ${allowAlwaysButton}
+      <devtools-button
+        .data=${{
+    variant: Buttons.Button.Variant.PRIMARY,
+    jslogContext: "ai-permission-allow-once"
+  }}
+        @click=${() => dialog3.onAnswer(AiAssistanceModel3.Tool.PermissionDecision.ALLOW_ONCE)}
+      >${lockedString2(UIStringsNotTranslate2.allowThisTime)}</devtools-button>
+    </div>
+    <div class="permission-prompt-footer">
+      ${renderRelevantDataDisclaimer(RELEVANT_DATA_TOOLTIP_ID, disclaimerText)}.
+      ${renderChangePermissionsInSettings()}.
+    </div>
+  </div>`)}`;
+}
 
 // ../../front_end/panels/ai_assistance/components/WalkthroughUtils.ts
 var WalkthroughUtils_exports = {};
@@ -1134,12 +1356,12 @@ __export(WalkthroughView_exports, {
   walkthroughCloseTitle: () => walkthroughCloseTitle,
   walkthroughTitle: () => walkthroughTitle
 });
-import * as i18n from "../../core/i18n/i18n.js";
-import * as AiAssistanceModel3 from "../../models/ai_assistance/ai_assistance.js";
-import * as Buttons from "../../ui/components/buttons/buttons.js";
-import * as UI from "../../ui/legacy/legacy.js";
-import * as Lit4 from "../../ui/lit/lit.js";
-import * as VisualLogging from "../../ui/visual_logging/visual_logging.js";
+import * as i18n5 from "../../core/i18n/i18n.js";
+import * as AiAssistanceModel4 from "../../models/ai_assistance/ai_assistance.js";
+import * as Buttons2 from "../../ui/components/buttons/buttons.js";
+import * as UI2 from "../../ui/legacy/legacy.js";
+import * as Lit6 from "../../ui/lit/lit.js";
+import * as VisualLogging3 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/ai_assistance/components/walkthroughView.css.js
 var walkthroughView_css_default = `/*
@@ -1349,11 +1571,11 @@ var walkthroughView_css_default = `/*
 /*# sourceURL=${import.meta.resolve("././components/walkthroughView.css")} */`;
 
 // ../../front_end/panels/ai_assistance/components/WalkthroughView.ts
-var lockedString = i18n.i18n.lockedString;
-var { html: html4, render, Directives: Directives3 } = Lit4;
-var { ref } = Directives3;
+var lockedString3 = i18n5.i18n.lockedString;
+var { html: html6, render, Directives: Directives3 } = Lit6;
+var { ref: ref2 } = Directives3;
 var SCROLL_ROUND_OFFSET = 2;
-var UIStrings = {
+var UIStrings2 = {
   /**
    * @description Title for the close button in the walkthrough view.
    */
@@ -1383,30 +1605,30 @@ var UIStrings = {
    */
   inProgress: "In progress"
 };
-var str_ = i18n.i18n.registerUIStrings("panels/ai_assistance/components/WalkthroughView.ts", UIStrings);
-var i18nString = i18n.i18n.getLocalizedString.bind(void 0, str_);
+var str_2 = i18n5.i18n.registerUIStrings("panels/ai_assistance/components/WalkthroughView.ts", UIStrings2);
+var i18nString2 = i18n5.i18n.getLocalizedString.bind(void 0, str_2);
 function walkthroughTitle(input) {
   if (input.isLoading) {
     return titleForStep(input.lastStep);
   }
   if (input.hasWidgets) {
-    return lockedString(UIStrings.showAgentWalkthrough);
+    return lockedString3(UIStrings2.showAgentWalkthrough);
   }
-  return lockedString(UIStrings.showThinking);
+  return lockedString3(UIStrings2.showThinking);
 }
 function walkthroughCloseTitle(input) {
   if (input.isInlined) {
-    return i18nString(UIStrings.title);
+    return i18nString2(UIStrings2.title);
   }
   if (input.hasWidgets) {
-    return lockedString(UIStrings.hideAgentWalkthrough);
+    return lockedString3(UIStrings2.hideAgentWalkthrough);
   }
-  return lockedString(UIStrings.hideThinking);
+  return lockedString3(UIStrings2.hideThinking);
 }
 function renderInlineWalkthrough(input, stepsOutput, allSteps) {
   const lastStep = allSteps.at(-1);
   if (!input.isInlined || !lastStep) {
-    return Lit4.nothing;
+    return Lit6.nothing;
   }
   function onToggle(event) {
     const isOpen = event.target.open;
@@ -1420,13 +1642,13 @@ function renderInlineWalkthrough(input, stepsOutput, allSteps) {
     }
   }
   const hasWidgets = allSteps.some((s) => s.widgets?.length);
-  const icon = AiAssistanceModel3.AiUtils.getIconName();
-  return html4`
-    <div class="inline-wrapper" ?data-open=${input.isExpanded} jslog=${VisualLogging.section("walkthrough-container")}>
+  const icon = AiAssistanceModel4.AiUtils.getIconName();
+  return html6`
+    <div class="inline-wrapper" ?data-open=${input.isExpanded} jslog=${VisualLogging3.section("walkthrough-container")}>
       <span class="inline-icon">
-        ${input.isLoading ? html4`<devtools-spinner aria-label=${lockedString(UIStrings.inProgress)}></devtools-spinner>` : html4`<devtools-icon name=${icon}></devtools-icon>`}
+        ${input.isLoading ? html6`<devtools-spinner aria-label=${lockedString3(UIStrings2.inProgress)}></devtools-spinner>` : html6`<devtools-icon name=${icon}></devtools-icon>`}
       </span>
-      <details class="walkthrough-inline" ?open=${input.isExpanded} @toggle=${onToggle} jslog=${VisualLogging.expand("walkthrough").track({ click: true })}>
+      <details class="walkthrough-inline" ?open=${input.isExpanded} @toggle=${onToggle} jslog=${VisualLogging3.expand("walkthrough").track({ click: true })}>
         <summary
           ?data-has-widgets=${!input.isLoading && hasWidgets}
           aria-label=${getButtonLabel({
@@ -1450,17 +1672,17 @@ function renderInlineWalkthrough(input, stepsOutput, allSteps) {
 }
 function renderSidebarWalkthrough(input, stepsOutput, stepsCount) {
   if (input.isInlined) {
-    return Lit4.nothing;
+    return Lit6.nothing;
   }
-  return html4`
-    <div class="walkthrough-view" jslog=${VisualLogging.section("walkthrough-container")}>
+  return html6`
+    <div class="walkthrough-view" jslog=${VisualLogging3.section("walkthrough-container")}>
       <div class="walkthrough-header">
-         <h2 class="walkthrough-title">${i18nString(UIStrings.title)}</h2>
+         <h2 class="walkthrough-title">${i18nString2(UIStrings2.title)}</h2>
          <devtools-button
           .data=${{
-    variant: Buttons.Button.Variant.TOOLBAR,
+    variant: Buttons2.Button.Variant.TOOLBAR,
     iconName: "cross",
-    title: i18nString(UIStrings.close),
+    title: i18nString2(UIStrings2.close),
     jslogContext: "close-walkthrough"
   }}
           @click=${() => {
@@ -1471,25 +1693,25 @@ function renderSidebarWalkthrough(input, stepsOutput, stepsCount) {
         ></devtools-button>
       </div>
       ${stepsOutput}
-      ${stepsCount === 0 ? html4`
+      ${stepsCount === 0 ? html6`
         <div class="empty-state">
           <p>No walkthrough steps available yet.</p>
         </div>
-      ` : Lit4.nothing}
+      ` : Lit6.nothing}
     </div>
   `;
 }
 var DEFAULT_VIEW = (input, output, target) => {
   const allSteps = input.message?.parts.filter((t) => t.type === "step")?.map((p) => p.step) ?? [];
   const renderableSteps = allSteps.filter((s) => s.state.type !== "needs_approval");
-  const stepsOutput = renderableSteps.length > 0 ? html4`
-    <div class="steps-container" @scroll=${input.handleScroll} ${ref((el) => {
+  const stepsOutput = renderableSteps.length > 0 ? html6`
+    <div class="steps-container" @scroll=${input.handleScroll} ${ref2((el) => {
     output.scrollContainer = el;
   })}>
-      <div class="steps-scroll-content" ${ref((el) => {
+      <div class="steps-scroll-content" ${ref2((el) => {
     output.stepsContainer = el;
   })}>
-        ${renderableSteps.map((step, index) => html4`
+        ${renderableSteps.map((step, index) => html6`
           <div class="walkthrough-step">
             <span class="step-number">${index + 1}</span>
             <div class="step-wrapper">
@@ -1503,13 +1725,13 @@ var DEFAULT_VIEW = (input, output, target) => {
         `)}
       </div>
     </div>
-  ` : Lit4.nothing;
-  render(html4`
+  ` : Lit6.nothing;
+  render(html6`
     <style>${chatMessage_css_default}</style>
     <style>${walkthroughView_css_default}</style>
     ${input.isInlined ? renderInlineWalkthrough(input, stepsOutput, allSteps) : renderSidebarWalkthrough(input, stepsOutput, renderableSteps.length)}`, target);
 };
-var WalkthroughView = class extends UI.Widget.Widget {
+var WalkthroughView = class extends UI2.Widget.Widget {
   #view;
   #message = null;
   #isLoading = false;
@@ -1658,11 +1880,11 @@ var WalkthroughView = class extends UI.Widget.Widget {
 };
 
 // ../../front_end/panels/ai_assistance/components/ChatMessage.ts
-var { html: html5, Directives: { ref: ref2, ifDefined } } = Lit5;
-var lockedString2 = i18n3.i18n.lockedString;
-var { widget } = UI2.Widget;
+var { html: html7, Directives: { ref: ref3, ifDefined } } = Lit7;
+var lockedString4 = i18n7.i18n.lockedString;
+var { widget } = UI3.Widget;
 var SCROLL_ROUNDING_OFFSET = 1;
-var UIStringsNotTranslate = {
+var UIStringsNotTranslate3 = {
   /**
    * @description The title of the button that allows submitting positive
    * feedback about the response for AI assistance.
@@ -2048,17 +2270,17 @@ var ChatMessageEntity = /* @__PURE__ */ ((ChatMessageEntity2) => {
 var DEFAULT_VIEW2 = (input, output, target) => {
   const message = input.message;
   if (message.entity === "user" /* USER */) {
-    const imageInput = message.imageInput && "inlineData" in message.imageInput ? renderImageChatMessage(message.imageInput.inlineData) : Lit5.nothing;
-    const messageClasses2 = Lit5.Directives.classMap({
+    const imageInput = message.imageInput && "inlineData" in message.imageInput ? renderImageChatMessage(message.imageInput.inlineData) : Lit7.nothing;
+    const messageClasses2 = Lit7.Directives.classMap({
       "chat-message": true,
       query: true,
       "is-last-message": input.isLastMessage,
       "is-first-message": input.isFirstMessage
     });
-    Lit5.render(html5`
+    Lit7.render(html7`
       <style>${chatMessage_css_default}</style>
       <div class="user-query-wrapper">
-        <section class=${messageClasses2} jslog=${VisualLogging2.section("question")}>
+        <section class=${messageClasses2} jslog=${VisualLogging4.section("question")}>
           ${imageInput}
           <div class="message-content">${MarkdownView5.MarkdownView.renderTextAsMarkdown(message.text, input.markdownRenderer)}</div>
         </section>
@@ -2067,52 +2289,52 @@ var DEFAULT_VIEW2 = (input, output, target) => {
     return;
   }
   const steps = message.parts.filter((part) => part.type === "step").map((part) => part.step);
-  const messageClasses = Lit5.Directives.classMap({
+  const messageClasses = Lit7.Directives.classMap({
     "chat-message": true,
     answer: true,
     "is-last-message": input.isLastMessage,
     "is-first-message": input.isFirstMessage
   });
-  Lit5.render(html5`
+  Lit7.render(html7`
     <style>@scope to (devtools-widget > *) { ${Input.textInputStyles} }</style>
     <style>${chatMessage_css_default}</style>
-    <section class=${messageClasses} jslog=${VisualLogging2.section("answer")}>
+    <section class=${messageClasses} jslog=${VisualLogging4.section("answer")}>
       ${renderWalkthroughUI(input, steps)}
       <div class="answer-body-wrapper">
-        ${Lit5.Directives.repeat(
+        ${Lit7.Directives.repeat(
     message.parts,
     (_, index) => index,
     (part, index) => {
       const isLastPart = index === message.parts.length - 1;
       if (part.type === "answer") {
-        return html5`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, { animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage })}</p>`;
+        return html7`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, { animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage })}</p>`;
       }
       if (part.type === "widget") {
-        return html5`${Lit5.Directives.until(renderWidgets(part.widgets, { wrapperClass: "main-widgets-wrapper" }))}`;
+        return html7`${Lit7.Directives.until(renderWidgets(part.widgets, { wrapperClass: "main-widgets-wrapper" }))}`;
       }
-      return Lit5.nothing;
+      return Lit7.nothing;
     }
   )}
         ${renderError(message)}
-        ${input.showActions ? renderActions(input, output) : Lit5.nothing}
+        ${input.showActions ? renderActions(input, output) : Lit7.nothing}
       </div>
       ${renderSideEffectStepsUI(input, steps)}
     </section>
   `, target);
 };
 function titleForStep(step) {
-  return step.title ?? `${lockedString2(UIStringsNotTranslate.investigating)}\u2026`;
+  return step.title ?? `${lockedString4(UIStringsNotTranslate3.investigating)}\u2026`;
 }
 function renderTitle(step) {
-  const paused = step.state.type === "needs_approval" ? html5`<span class="paused">${lockedString2(UIStringsNotTranslate.paused)}: </span>` : Lit5.nothing;
-  return html5`<h3 class="title" aria-label=${titleForStep(step)}>${paused}${titleForStep(step)}</h3>`;
+  const paused = step.state.type === "needs_approval" ? html7`<span class="paused">${lockedString4(UIStringsNotTranslate3.paused)}: </span>` : Lit7.nothing;
+  return html7`<h3 class="title" aria-label=${titleForStep(step)}>${paused}${titleForStep(step)}</h3>`;
 }
 function renderStepAction(step) {
   if (!step.action && !step.output) {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
-  const codeHeadingText = step.output && step.state.type !== "canceled" ? lockedString2(UIStringsNotTranslate.codeExecuted) : lockedString2(UIStringsNotTranslate.codeToExecute);
-  const code = step.action ? html5`<div class="action-result">
+  const codeHeadingText = step.output && step.state.type !== "canceled" ? lockedString4(UIStringsNotTranslate3.codeExecuted) : lockedString4(UIStringsNotTranslate3.codeToExecute);
+  const code = step.action ? html7`<div class="action-result">
       <devtools-code-block
         .code=${step.action.trim()}
         .codeLang=${"js"}
@@ -2120,29 +2342,29 @@ function renderStepAction(step) {
         .header=${codeHeadingText}
         .showCopyButton=${true}
       ></devtools-code-block>
-  </div>` : Lit5.nothing;
-  const output = step.output ? html5`<div class="js-code-output">
+  </div>` : Lit7.nothing;
+  const output = step.output ? html7`<div class="js-code-output">
     <devtools-code-block
       .code=${step.output}
       .codeLang=${"js"}
       .displayNotice=${true}
-      .header=${lockedString2(UIStringsNotTranslate.dataReturned)}
+      .header=${lockedString4(UIStringsNotTranslate3.dataReturned)}
       .showCopyButton=${true}
     ></devtools-code-block>
-  </div>` : Lit5.nothing;
-  return html5`<div class="step-code">${code}${output}</div>`;
+  </div>` : Lit7.nothing;
+  return html7`<div class="step-code">${code}${output}</div>`;
 }
 function renderStepDetails({
   step,
   markdownRenderer,
   isLast
 }) {
-  const sideEffects = isLast && step.state.type === "needs_approval" ? renderSideEffectConfirmationUi(step) : Lit5.nothing;
-  const thought = step.thought ? html5`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer)}</p>` : Lit5.nothing;
-  const contextDetails = step.contextDetails ? html5`${Lit5.Directives.repeat(
+  const sideEffects = isLast && step.state.type === "needs_approval" ? renderSideEffectConfirmationUi(step) : Lit7.nothing;
+  const thought = step.thought ? html7`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer)}</p>` : Lit7.nothing;
+  const contextDetails = step.contextDetails ? html7`${Lit7.Directives.repeat(
     step.contextDetails,
     (contextDetail) => {
-      return html5`<div class="context-details">
+      return html7`<div class="context-details">
       <devtools-code-block
         .code=${contextDetail.text}
         .codeLang=${contextDetail.codeLang || ""}
@@ -2152,8 +2374,8 @@ function renderStepDetails({
       ></devtools-code-block>
     </div>`;
     }
-  )}` : Lit5.nothing;
-  return html5`<div class="step-details">
+  )}` : Lit7.nothing;
+  return html7`<div class="step-details">
     ${thought}
     ${renderStepAction(step)}
     ${sideEffects}
@@ -2164,7 +2386,7 @@ function renderWalkthroughSidebarButton(input, steps) {
   const { message, walkthrough } = input;
   const lastStep = steps.at(-1);
   if (walkthrough.isInlined || !lastStep) {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
   const hasOneStepWithWidget = steps.some((step) => step.widgets?.length);
   const isExpanded = walkthrough.isExpanded && input.message.id === input.walkthrough.activeSidebarMessage?.id;
@@ -2173,9 +2395,9 @@ function renderWalkthroughSidebarButton(input, steps) {
     hasWidgets: hasOneStepWithWidget,
     lastStep
   });
-  const variant = hasOneStepWithWidget && !input.isLoading ? Buttons2.Button.Variant.TONAL : Buttons2.Button.Variant.TEXT;
-  const icon = AiAssistanceModel4.AiUtils.getIconName();
-  const toggleContainerClasses = Lit5.Directives.classMap({
+  const variant = hasOneStepWithWidget && !input.isLoading ? Buttons3.Button.Variant.TONAL : Buttons3.Button.Variant.TEXT;
+  const icon = AiAssistanceModel5.AiUtils.getIconName();
+  const toggleContainerClasses = Lit7.Directives.classMap({
     "walkthrough-toggle-container": true,
     // We only apply the widget styling when loading is complete
     "has-widgets": hasOneStepWithWidget && !input.isLoading
@@ -2187,12 +2409,12 @@ function renderWalkthroughSidebarButton(input, steps) {
     prompt: input.prompt,
     stepTitle: titleForStep(lastStep)
   });
-  return html5`
+  return html7`
     <div class=${toggleContainerClasses}>
-      ${input.isLoading ? html5`<devtools-spinner></devtools-spinner>` : html5`<devtools-icon name=${icon}></devtools-icon>`}
+      ${input.isLoading ? html7`<devtools-spinner></devtools-spinner>` : html7`<devtools-icon name=${icon}></devtools-icon>`}
       <devtools-button
         .variant=${variant}
-        .size=${Buttons2.Button.Size.SMALL}
+        .size=${Buttons3.Button.Size.SMALL}
         .title=${lastStep.state.type === "in_progress" ? titleForStep(lastStep) : title}
         .accessibleLabel=${accessibleLabel}
         .jslogContext=${walkthrough.isExpanded ? "ai-hide-walkthrough-sidebar" : "ai-show-walkthrough-sidebar"}
@@ -2211,11 +2433,11 @@ function renderWalkthroughSidebarButton(input, steps) {
 function renderWalkthroughUI(input, steps) {
   const lastStep = steps.at(-1);
   if (!lastStep) {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
-  const openWalkThroughSidebarButton = !input.walkthrough.isInlined ? renderWalkthroughSidebarButton(input, steps) : Lit5.nothing;
+  const openWalkThroughSidebarButton = !input.walkthrough.isInlined ? renderWalkthroughSidebarButton(input, steps) : Lit7.nothing;
   const isExpanded = input.walkthrough.isInlined ? input.walkthrough.inlineExpandedMessages.some((m) => m.id === input.message.id) : input.walkthrough.isExpanded && input.walkthrough.activeSidebarMessage?.id === input.message.id;
-  const walkthroughInline = input.walkthrough.isInlined ? html5`
+  const walkthroughInline = input.walkthrough.isInlined ? html7`
     <div class="walkthrough-container">
       ${widget(WalkthroughView, {
     message: input.message,
@@ -2228,21 +2450,21 @@ function renderWalkthroughUI(input, steps) {
     onOpen: input.walkthrough.onOpen
   })}
     </div>
-  ` : Lit5.nothing;
-  return html5`
+  ` : Lit7.nothing;
+  return html7`
     ${openWalkThroughSidebarButton}
     ${walkthroughInline}
   `;
 }
 function renderSideEffectStepsUI(input, steps) {
   const sideEffectSteps = steps.filter(
-    (s) => s.state.type === "needs_approval" && !AiAssistanceModel4.AiUtils.isNaturalLanguageInterfaceEnabled()
+    (s) => s.state.type === "needs_approval" && !AiAssistanceModel5.AiUtils.isNaturalLanguageInterfaceEnabled()
   );
   if (sideEffectSteps.length === 0) {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
-  return html5`
-    ${Lit5.Directives.repeat(sideEffectSteps, (step) => step, (step) => html5`
+  return html7`
+    ${Lit7.Directives.repeat(sideEffectSteps, (step) => step, (step) => html7`
       <div class="side-effect-container">
         ${renderStep({
     step,
@@ -2254,23 +2476,23 @@ function renderSideEffectStepsUI(input, steps) {
 }
 function renderStepBadge({ step, isLast }) {
   if (isLast && step.state.type === "in_progress") {
-    return html5`<devtools-spinner aria-label=${lockedString2(UIStringsNotTranslate.inProgress)}></devtools-spinner>`;
+    return html7`<devtools-spinner aria-label=${lockedString4(UIStringsNotTranslate3.inProgress)}></devtools-spinner>`;
   }
   let iconName = "checkmark";
-  let ariaLabel = lockedString2(UIStringsNotTranslate.completed);
+  let ariaLabel = lockedString4(UIStringsNotTranslate3.completed);
   let role = "button";
   if (step.state.type === "needs_approval") {
     if (!isLast) {
       console.error("A step in needs_approval state must be the last step.");
     }
     role = void 0;
-    ariaLabel = lockedString2(UIStringsNotTranslate.paused);
+    ariaLabel = lockedString4(UIStringsNotTranslate3.paused);
     iconName = "pause-circle";
   } else if (step.state.type === "canceled") {
-    ariaLabel = lockedString2(UIStringsNotTranslate.aborted);
+    ariaLabel = lockedString4(UIStringsNotTranslate3.aborted);
     iconName = "cross";
   }
-  return html5`<devtools-icon
+  return html7`<devtools-icon
       class="indicator"
       role=${ifDefined(role)}
       aria-label=${ifDefined(ariaLabel)}
@@ -2278,15 +2500,15 @@ function renderStepBadge({ step, isLast }) {
     ></devtools-icon>`;
 }
 function renderStep({ step, markdownRenderer, isLast }) {
-  const stepClasses = Lit5.Directives.classMap({
+  const stepClasses = Lit7.Directives.classMap({
     step: true,
     empty: !step.thought && !step.action && !step.contextDetails && step.state.type !== "needs_approval",
     paused: step.state.type === "needs_approval",
     canceled: step.state.type === "canceled"
   });
-  return html5`
+  return html7`
     <details class=${stepClasses}
-      jslog=${VisualLogging2.expand("step").track({ click: true })}
+      jslog=${VisualLogging4.expand("step").track({ click: true })}
       .open=${step.state.type === "needs_approval"}>
       <summary>
         <div class="summary">
@@ -2300,7 +2522,7 @@ function renderStep({ step, markdownRenderer, isLast }) {
       </summary>
       ${renderStepDetails({ step, markdownRenderer, isLast })}
     </details>
-    ${Lit5.Directives.until(renderWidgets(step.widgets, { wrapperClass: "step-widgets-wrapper" }))}
+    ${Lit7.Directives.until(renderWidgets(step.widgets, { wrapperClass: "step-widgets-wrapper" }))}
     `;
 }
 var nodeCache = /* @__PURE__ */ new Map();
@@ -2337,23 +2559,23 @@ async function makeStorageBreakdownWidget(widgetData) {
     };
   });
   const chartData = {
-    chartName: lockedString2(UIStringsNotTranslate.storageBreakdown),
+    chartName: lockedString4(UIStringsNotTranslate3.storageBreakdown),
     size: 110,
-    formatter: (val) => AiAssistanceModel4.UnitFormatters.bytes(val),
+    formatter: (val) => AiAssistanceModel5.UnitFormatters.bytes(val),
     showLegend: true,
     total,
     slices
   };
-  const renderedWidget = html5`
+  const renderedWidget = html7`
     <div class="storage-breakdown-widget">
       <devtools-perf-piechart .data=${chartData}></devtools-perf-piechart>
     </div>
   `;
   return {
     renderedWidget,
-    title: lockedString2(UIStringsNotTranslate.storageBreakdown),
+    title: lockedString4(UIStringsNotTranslate3.storageBreakdown),
     revealable: new Application.StorageView.StorageRevealable(target),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealStorageBreakdown),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealStorageBreakdown),
     jslogContext: "storage-breakdown-widget"
   };
 }
@@ -2369,7 +2591,7 @@ async function makeComputedStyleWidget(widgetData) {
   } catch {
     return null;
   }
-  const renderedWidget = html5`<devtools-widget
+  const renderedWidget = html7`<devtools-widget
       class="computed-styles-widget" ${widget(Elements.ComputedStyleWidget.ComputedStyleWidget, {
     nodeStyle: styles,
     matchedStyles: widgetData.data.matchedCascade,
@@ -2382,9 +2604,9 @@ async function makeComputedStyleWidget(widgetData) {
   return {
     renderedWidget,
     revealable: new Elements.ElementsPanel.NodeComputedStyles(domNodeForId),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealComputedStyles),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealComputedStyles),
     // clang-format off
-    title: html5`
+    title: html7`
       <span class="computed-style-title-wrapper">
         <span class="computed-style-title-prefix">Computed styles</span>
         <span class="style-class-wrapper">
@@ -2400,13 +2622,13 @@ async function makeComputedStyleWidget(widgetData) {
   };
 }
 async function makeCoreWebVitalsWidget(widgetData) {
-  const renderedWidget = html5`<devtools-widget class="core-vitals-widget" ${widget(TimelineComponents.CWVMetrics.CWVMetrics, { data: widgetData.data, skipBottomBorder: true })}>
+  const renderedWidget = html7`<devtools-widget class="core-vitals-widget" ${widget(TimelineComponents.CWVMetrics.CWVMetrics, { data: widgetData.data, skipBottomBorder: true })}>
   </devtools-widget>`;
   return {
     renderedWidget,
     revealable: new TimelineUtils.Helpers.RevealableCoreVitals(widgetData.data.insightSetKey),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealCoreWebVitals),
-    title: lockedString2(UIStringsNotTranslate.coreVitals),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealCoreWebVitals),
+    title: lockedString4(UIStringsNotTranslate3.coreVitals),
     jslogContext: "core-web-vitals"
   };
 }
@@ -2421,7 +2643,7 @@ async function makeStylePropertiesWidget(widgetData) {
   } catch {
     return null;
   }
-  const renderedWidget = html5`<devtools-widget
+  const renderedWidget = html7`<devtools-widget
       class="styling-preview-widget"
       ${widget(Elements.StandaloneStylesContainer.StandaloneStylesContainer, {
     domNode: domNodeForId,
@@ -2431,8 +2653,8 @@ async function makeStylePropertiesWidget(widgetData) {
   return {
     renderedWidget,
     revealable: domNodeForId,
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealStyleProperties),
-    title: html5`<devtools-widget
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealStyleProperties),
+    title: html7`<devtools-widget
       ${widget(PanelsCommon3.DOMLinkifier.DOMNodeLink, {
       node: domNodeForId
     })}
@@ -2443,121 +2665,121 @@ async function makeStylePropertiesWidget(widgetData) {
 var INSIGHT_METADATA = {
   [Trace2.Insights.Types.InsightKeys.LCP_BREAKDOWN]: {
     component: TimelineInsights.LCPBreakdown.LCPBreakdown,
-    accessibleLabel: UIStringsNotTranslate.revealLcpBreakdown,
-    title: UIStringsNotTranslate.lcpBreakdown,
+    accessibleLabel: UIStringsNotTranslate3.revealLcpBreakdown,
+    title: UIStringsNotTranslate3.lcpBreakdown,
     jslog: "lcp-breakdown-widget"
   },
   [Trace2.Insights.Types.InsightKeys.RENDER_BLOCKING]: {
     component: TimelineInsights.RenderBlocking.RenderBlocking,
-    accessibleLabel: UIStringsNotTranslate.revealRenderBlockingBreakdown,
-    title: UIStringsNotTranslate.renderBlockingBreakdown,
+    accessibleLabel: UIStringsNotTranslate3.revealRenderBlockingBreakdown,
+    title: UIStringsNotTranslate3.renderBlockingBreakdown,
     jslog: "render-blocking-widget"
   },
   [Trace2.Insights.Types.InsightKeys.LCP_DISCOVERY]: {
     component: TimelineInsights.LCPDiscovery.LCPDiscovery,
-    accessibleLabel: UIStringsNotTranslate.revealLcpDiscovery,
-    title: UIStringsNotTranslate.lcpDiscovery,
+    accessibleLabel: UIStringsNotTranslate3.revealLcpDiscovery,
+    title: UIStringsNotTranslate3.lcpDiscovery,
     jslog: "lcp-discovery-widget"
   },
   [Trace2.Insights.Types.InsightKeys.CLS_CULPRITS]: {
     component: TimelineInsights.CLSCulprits.CLSCulprits,
-    accessibleLabel: UIStringsNotTranslate.revealClsCulprits,
-    title: UIStringsNotTranslate.clsCulprits,
+    accessibleLabel: UIStringsNotTranslate3.revealClsCulprits,
+    title: UIStringsNotTranslate3.clsCulprits,
     jslog: "cls-culprits-widget"
   },
   [Trace2.Insights.Types.InsightKeys.NETWORK_DEPENDENCY_TREE]: {
     component: TimelineInsights.NetworkDependencyTree.NetworkDependencyTree,
-    accessibleLabel: UIStringsNotTranslate.revealNetworkDependencyTree,
-    title: UIStringsNotTranslate.networkDependencyTree,
+    accessibleLabel: UIStringsNotTranslate3.revealNetworkDependencyTree,
+    title: UIStringsNotTranslate3.networkDependencyTree,
     jslog: "network-dependency-tree-widget"
   },
   [Trace2.Insights.Types.InsightKeys.THIRD_PARTIES]: {
     component: TimelineInsights.ThirdParties.ThirdParties,
-    accessibleLabel: UIStringsNotTranslate.revealThirdParties,
-    title: UIStringsNotTranslate.thirdParties,
+    accessibleLabel: UIStringsNotTranslate3.revealThirdParties,
+    title: UIStringsNotTranslate3.thirdParties,
     jslog: "third-parties-widget"
   },
   [Trace2.Insights.Types.InsightKeys.FORCED_REFLOW]: {
     component: TimelineInsights.ForcedReflow.ForcedReflow,
-    accessibleLabel: UIStringsNotTranslate.revealForcedReflow,
-    title: UIStringsNotTranslate.forcedReflow,
+    accessibleLabel: UIStringsNotTranslate3.revealForcedReflow,
+    title: UIStringsNotTranslate3.forcedReflow,
     jslog: "forced-reflow-widget"
   },
   [Trace2.Insights.Types.InsightKeys.CACHE]: {
     component: TimelineInsights.Cache.Cache,
-    accessibleLabel: UIStringsNotTranslate.revealCache,
-    title: UIStringsNotTranslate.cache,
+    accessibleLabel: UIStringsNotTranslate3.revealCache,
+    title: UIStringsNotTranslate3.cache,
     jslog: "cache-widget"
   },
   [Trace2.Insights.Types.InsightKeys.INP_BREAKDOWN]: {
     component: TimelineInsights.INPBreakdown.INPBreakdown,
-    accessibleLabel: UIStringsNotTranslate.revealInpBreakdown,
-    title: UIStringsNotTranslate.inpBreakdown,
+    accessibleLabel: UIStringsNotTranslate3.revealInpBreakdown,
+    title: UIStringsNotTranslate3.inpBreakdown,
     jslog: "inp-breakdown-widget"
   },
   [Trace2.Insights.Types.InsightKeys.DOCUMENT_LATENCY]: {
     component: TimelineInsights.DocumentLatency.DocumentLatency,
-    accessibleLabel: UIStringsNotTranslate.revealDocumentLatency,
-    title: UIStringsNotTranslate.documentLatency,
+    accessibleLabel: UIStringsNotTranslate3.revealDocumentLatency,
+    title: UIStringsNotTranslate3.documentLatency,
     jslog: "document-latency-widget"
   },
   [Trace2.Insights.Types.InsightKeys.DOM_SIZE]: {
     component: TimelineInsights.DOMSize.DOMSize,
-    accessibleLabel: UIStringsNotTranslate.revealDomSize,
-    title: UIStringsNotTranslate.domSize,
+    accessibleLabel: UIStringsNotTranslate3.revealDomSize,
+    title: UIStringsNotTranslate3.domSize,
     jslog: "dom-size-widget"
   },
   [Trace2.Insights.Types.InsightKeys.DUPLICATE_JAVASCRIPT]: {
     component: TimelineInsights.DuplicatedJavaScript.DuplicatedJavaScript,
-    accessibleLabel: UIStringsNotTranslate.revealDuplicateJavaScript,
-    title: UIStringsNotTranslate.duplicateJavaScript,
+    accessibleLabel: UIStringsNotTranslate3.revealDuplicateJavaScript,
+    title: UIStringsNotTranslate3.duplicateJavaScript,
     jslog: "duplicate-javascript-widget"
   },
   [Trace2.Insights.Types.InsightKeys.IMAGE_DELIVERY]: {
     component: TimelineInsights.ImageDelivery.ImageDelivery,
-    accessibleLabel: UIStringsNotTranslate.revealImageDelivery,
-    title: UIStringsNotTranslate.imageDelivery,
+    accessibleLabel: UIStringsNotTranslate3.revealImageDelivery,
+    title: UIStringsNotTranslate3.imageDelivery,
     jslog: "image-delivery-widget"
   },
   [Trace2.Insights.Types.InsightKeys.FONT_DISPLAY]: {
     component: TimelineInsights.FontDisplay.FontDisplay,
-    accessibleLabel: UIStringsNotTranslate.revealFontDisplay,
-    title: UIStringsNotTranslate.fontDisplay,
+    accessibleLabel: UIStringsNotTranslate3.revealFontDisplay,
+    title: UIStringsNotTranslate3.fontDisplay,
     jslog: "font-display-widget"
   },
   [Trace2.Insights.Types.InsightKeys.SLOW_CSS_SELECTOR]: {
     component: TimelineInsights.SlowCSSSelector.SlowCSSSelector,
-    accessibleLabel: UIStringsNotTranslate.revealSlowCssSelector,
-    title: UIStringsNotTranslate.slowCssSelector,
+    accessibleLabel: UIStringsNotTranslate3.revealSlowCssSelector,
+    title: UIStringsNotTranslate3.slowCssSelector,
     jslog: "slow-css-selector-widget"
   },
   [Trace2.Insights.Types.InsightKeys.LEGACY_JAVASCRIPT]: {
     component: TimelineInsights.LegacyJavaScript.LegacyJavaScript,
-    accessibleLabel: UIStringsNotTranslate.revealLegacyJavaScript,
-    title: UIStringsNotTranslate.legacyJavaScript,
+    accessibleLabel: UIStringsNotTranslate3.revealLegacyJavaScript,
+    title: UIStringsNotTranslate3.legacyJavaScript,
     jslog: "legacy-javascript-widget"
   },
   [Trace2.Insights.Types.InsightKeys.VIEWPORT]: {
     component: TimelineInsights.Viewport.Viewport,
-    accessibleLabel: UIStringsNotTranslate.revealViewport,
-    title: UIStringsNotTranslate.viewport,
+    accessibleLabel: UIStringsNotTranslate3.revealViewport,
+    title: UIStringsNotTranslate3.viewport,
     jslog: "viewport-widget"
   },
   [Trace2.Insights.Types.InsightKeys.MODERN_HTTP]: {
     component: TimelineInsights.ModernHTTP.ModernHTTP,
-    accessibleLabel: UIStringsNotTranslate.revealModernHttp,
-    title: UIStringsNotTranslate.modernHttp,
+    accessibleLabel: UIStringsNotTranslate3.revealModernHttp,
+    title: UIStringsNotTranslate3.modernHttp,
     jslog: "modern-http-widget"
   },
   [Trace2.Insights.Types.InsightKeys.CHARACTER_SET]: {
     component: TimelineInsights.CharacterSet.CharacterSet,
-    accessibleLabel: UIStringsNotTranslate.revealCharacterSet,
-    title: UIStringsNotTranslate.characterSet,
+    accessibleLabel: UIStringsNotTranslate3.revealCharacterSet,
+    title: UIStringsNotTranslate3.characterSet,
     jslog: "character-set-widget"
   }
 };
 function renderInsightWidget(component, insight, jslog, accessibleLabel, title, bounds) {
-  const renderedWidget = html5`<devtools-widget
+  const renderedWidget = html7`<devtools-widget
     class=${jslog}
     ${widget(component, {
     model: insight,
@@ -2568,8 +2790,8 @@ function renderInsightWidget(component, insight, jslog, accessibleLabel, title, 
   return {
     renderedWidget,
     revealable: new TimelineUtils.Helpers.RevealableInsight(insight),
-    accessibleRevealLabel: lockedString2(accessibleLabel),
-    title: lockedString2(title),
+    accessibleRevealLabel: lockedString4(accessibleLabel),
+    title: lockedString4(title),
     jslogContext: jslog
   };
 }
@@ -2591,7 +2813,7 @@ async function makePerfInsightWidget(widgetData) {
   return renderInsightWidget(meta.component, insight, meta.jslog, meta.accessibleLabel, meta.title, bounds);
 }
 async function makeBottomUpTimelineTreeWidget(widgetData) {
-  const bottomUpRootNode = AiAssistanceModel4.AIQueries.AIQueries.mainThreadActivityBottomUp(
+  const bottomUpRootNode = AiAssistanceModel5.AIQueries.AIQueries.mainThreadActivityBottomUp(
     widgetData.data.bounds,
     widgetData.data.parsedTrace
   );
@@ -2599,7 +2821,7 @@ async function makeBottomUpTimelineTreeWidget(widgetData) {
     return null;
   }
   const events = bottomUpRootNode.events;
-  const renderedWidget = html5`<devtools-widget
+  const renderedWidget = html7`<devtools-widget
       class="bottom-up-timeline-tree-widget"
       ${widget(Timeline.TimelineTreeView.BottomUpTimelineTreeView, {
     selectedEvents: events,
@@ -2613,13 +2835,13 @@ async function makeBottomUpTimelineTreeWidget(widgetData) {
   return {
     renderedWidget,
     revealable: new TimelineUtils.Helpers.RevealableBottomUpProfile(widgetData.data.bounds),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealBottomUpTree),
-    title: lockedString2(UIStringsNotTranslate.bottomUpTree),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealBottomUpTree),
+    title: lockedString4(UIStringsNotTranslate3.bottomUpTree),
     jslogContext: "bottom-up"
   };
 }
 function revealWithSnackbar(revealable) {
-  Common3.Revealer.reveal(revealable).catch((error) => {
+  Common4.Revealer.reveal(revealable).catch((error) => {
     if (!(error instanceof Error) || !error.message) {
       return;
     }
@@ -2628,7 +2850,7 @@ function revealWithSnackbar(revealable) {
 }
 function renderWidgetResponse(response) {
   if (response === null) {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
   function onReveal() {
     if (response === null) {
@@ -2636,45 +2858,45 @@ function renderWidgetResponse(response) {
     }
     revealWithSnackbar(response.revealable);
   }
-  const classes = Lit5.Directives.classMap({
+  const classes = Lit7.Directives.classMap({
     "widget-and-revealer-container": true,
     "revealer-only": response.renderedWidget === null
   });
-  const revealButton = html5`
+  const revealButton = html7`
     <devtools-button class="widget-reveal-button"
-      .variant=${Buttons2.Button.Variant.TEXT}
+      .variant=${Buttons3.Button.Variant.TEXT}
       .accessibleLabel=${response.accessibleRevealLabel}
       .jslogContext=${"reveal"}
       @click=${onReveal}
     >
-      ${response.customRevealTitle ?? lockedString2(UIStringsNotTranslate.reveal)}
+      ${response.customRevealTitle ?? lockedString4(UIStringsNotTranslate3.reveal)}
       <devtools-icon name='tab-move'></devtools-icon>
     </devtools-button>
   `;
-  return html5`
-    <div class=${classes} jslog=${ifDefined(response.jslogContext ? VisualLogging2.section(response.jslogContext) : void 0)}>
-      ${response.title ? html5`
+  return html7`
+    <div class=${classes} jslog=${ifDefined(response.jslogContext ? VisualLogging4.section(response.jslogContext) : void 0)}>
+      ${response.title ? html7`
         <div class="widget-header">
           <h4 class="widget-name">${response.title}</h4>
           <div class="widget-reveal-container">
             ${revealButton}
           </div>
         </div>
-      ` : Lit5.nothing}
-      ${response.renderedWidget ? html5`
+      ` : Lit7.nothing}
+      ${response.renderedWidget ? html7`
         <div class="widget-content-container">
           ${response.renderedWidget}
-        </div>` : Lit5.nothing}
-      ${!response.title ? html5`
+        </div>` : Lit7.nothing}
+      ${!response.title ? html7`
         <div class="widget-reveal-container">
           ${revealButton}
         </div>
-      ` : Lit5.nothing}
+      ` : Lit7.nothing}
     </div>
     `;
 }
 async function makePerformanceTraceWidget(widgetData) {
-  const customRevealTitle = lockedString2(UIStringsNotTranslate.revealTrace);
+  const customRevealTitle = lockedString4(UIStringsNotTranslate3.revealTrace);
   return {
     renderedWidget: null,
     title: null,
@@ -2686,7 +2908,7 @@ async function makePerformanceTraceWidget(widgetData) {
 }
 async function makeSourceFileWidget(widgetData) {
   const file = widgetData.data.uiSourceCode;
-  const customRevealTitle = i18n3.i18n.lockedString(`Show ${file.displayName()}`);
+  const customRevealTitle = i18n7.i18n.lockedString(`Show ${file.displayName()}`);
   return {
     renderedWidget: null,
     title: null,
@@ -2711,7 +2933,7 @@ async function makeSourceCodeWidget(widgetData) {
     const formatted = await Formatter.ScriptFormatter.formatScriptContent(canonicalMimeType, code, "  ");
     code = formatted.formattedContent;
   }
-  const renderedWidget = html5`
+  const renderedWidget = html7`
     <devtools-code-block
       class="source-code-widget"
       .displayLimit=${20}
@@ -2723,21 +2945,22 @@ async function makeSourceCodeWidget(widgetData) {
   `;
   return {
     renderedWidget,
-    title: lockedString2(header),
+    title: lockedString4(header),
     revealable: uiSourceCode,
-    accessibleRevealLabel: i18n3.i18n.lockedString(`Show ${filename} in Sources`),
+    accessibleRevealLabel: i18n7.i18n.lockedString(`Show ${filename} in Sources`),
     jslogContext: "source-code-widget"
   };
 }
-function renderFileRevealButton(file, collapsed) {
+var SOURCE_FILES_LIST_PREVIEW_LIMIT = 10;
+var expandedSourceFilesWidgets = /* @__PURE__ */ new WeakSet();
+function renderFileRevealButton(file) {
   const onReveal = () => {
     revealWithSnackbar(file);
   };
-  const accessibleLabel = i18n3.i18n.lockedString(`Show ${file.fullDisplayName()}`);
-  const className = `widget-reveal-button ${collapsed ? "collapsed-file" : "visible-file"}`;
-  return html5`
-    <devtools-button class=${className}
-      .variant=${Buttons2.Button.Variant.TEXT}
+  const accessibleLabel = i18n7.i18n.lockedString(`Show ${file.fullDisplayName()}`);
+  return html7`
+    <devtools-button class="widget-reveal-button visible-file"
+      .variant=${Buttons3.Button.Variant.TEXT}
       .accessibleLabel=${accessibleLabel}
       .jslogContext=${"reveal"}
       @click=${onReveal}>
@@ -2751,42 +2974,47 @@ async function makeSourceFilesListWidget(widgetData) {
   if (files.length === 0) {
     return null;
   }
-  const renderedWidget = html5`
+  const isExpanded = expandedSourceFilesWidgets.has(widgetData);
+  const displayedFiles = isExpanded ? files : files.slice(0, SOURCE_FILES_LIST_PREVIEW_LIMIT);
+  const onShowAll = (event) => {
+    expandedSourceFilesWidgets.add(widgetData);
+    if (!(event.currentTarget instanceof HTMLElement)) {
+      return;
+    }
+    const widgetEl = event.currentTarget.closest(".widget");
+    const widget5 = widgetEl ? UI3.Widget.Widget.get(widgetEl) : void 0;
+    widget5?.requestUpdate();
+  };
+  const renderedWidget = html7`
     <div class="source-files-widget">
-      ${files.slice(0, 10).map((file) => renderFileRevealButton(
-    file,
-    /* collapsed */
-    false
-  ))}
-      ${files.length > 10 ? html5`
-        <details class="source-files-details">
-          <summary class="show-more-summary">${i18n3.i18n.lockedString(`Show all ${files.length} files`)}</summary>
-          ${files.slice(10).map((file) => renderFileRevealButton(
-    file,
-    /* collapsed */
-    true
-  ))}
-        </details> ` : Lit5.nothing}
+      ${displayedFiles.map((file) => renderFileRevealButton(file))}
+      ${!isExpanded && files.length > SOURCE_FILES_LIST_PREVIEW_LIMIT ? html7`
+        <div class="show-all-container">
+          <devtools-button class="show-all-widget-files-button"
+            .variant=${Buttons3.Button.Variant.OUTLINED}
+            .jslogContext=${"show-all"}
+            @click=${onShowAll}>${i18n7.i18n.lockedString(`Show all ${files.length} files`)}</devtools-button>
+        </div>` : Lit7.nothing}
     </div>`;
-  const title = lockedString2(UIStringsNotTranslate.inspectedFileNames);
+  const title = lockedString4(UIStringsNotTranslate3.inspectedFileNames);
   return {
     renderedWidget,
     title,
     revealable: files[0],
-    accessibleRevealLabel: i18n3.i18n.lockedString("Reveal first file in Sources panel"),
+    accessibleRevealLabel: i18n7.i18n.lockedString("Reveal first file in Sources panel"),
     jslogContext: "source-files-list-widget"
   };
 }
 var expandedNetworkRequestsWidgets = /* @__PURE__ */ new WeakSet();
 function formatNetworkRequestDuration(request) {
-  const state = AiAssistanceModel4.ListNetworkRequests.requestDurationState(request);
+  const state = AiAssistanceModel5.ListNetworkRequests.requestDurationState(request);
   switch (state.type) {
     case "value":
-      return i18n3.TimeUtilities.secondsToString(state.seconds);
+      return i18n7.TimeUtilities.secondsToString(state.seconds);
     case "pending":
-      return lockedString2(UIStringsNotTranslate.networkRequestPending);
+      return lockedString4(UIStringsNotTranslate3.networkRequestPending);
     case "unavailable":
-      return lockedString2(UIStringsNotTranslate.networkRequestDurationUnknown);
+      return lockedString4(UIStringsNotTranslate3.networkRequestDurationUnknown);
     default:
       Platform3.assertNever(state, "Unknown RequestDurationState type");
   }
@@ -2801,68 +3029,68 @@ async function makeNetworkRequestsListWidget(widgetData) {
     expandedNetworkRequestsWidgets.delete(widgetData);
   }
   const displayedRequests = isExpanded ? requests : requests.slice(0, 15);
-  const renderedWidget = html5`
+  const renderedWidget = html7`
     <div class="network-requests-widget">
       <devtools-data-grid striped inline>
         <table>
           <tr>
-            <th id="name" weight="4">${i18n3.i18n.lockedString("Name")}</th>
-            <th id="status" weight="1">${i18n3.i18n.lockedString("Status")}</th>
-            <th id="size" weight="1">${i18n3.i18n.lockedString("Size")}</th>
-            <th id="time" weight="1">${i18n3.i18n.lockedString("Time")}</th>
+            <th id="name" weight="4">${i18n7.i18n.lockedString("Name")}</th>
+            <th id="status" weight="1">${i18n7.i18n.lockedString("Status")}</th>
+            <th id="size" weight="1">${i18n7.i18n.lockedString("Size")}</th>
+            <th id="time" weight="1">${i18n7.i18n.lockedString("Time")}</th>
           </tr>
-          ${displayedRequests.map((request) => html5`
+          ${displayedRequests.map((request) => html7`
             <tr>
               <td>${request.name()}</td>
               <td>${request.statusCode}</td>
-              <td>${i18n3.ByteUtilities.formatBytesToKb(request.transferSize)}</td>
+              <td>${i18n7.ByteUtilities.formatBytesToKb(request.transferSize)}</td>
               <td>${formatNetworkRequestDuration(request)}</td>
             </tr>
           `)}
         </table>
       </devtools-data-grid>
-      ${!isExpanded && requests.length > 15 ? html5`
+      ${!isExpanded && requests.length > 15 ? html7`
         <div class="show-all-container">
           <button class="show-all-widget-requests-button text-button"
-            jslog=${VisualLogging2.action("show-all-widget-requests-button").track({ click: true })}
+            jslog=${VisualLogging4.action("show-all-widget-requests-button").track({ click: true })}
             @click=${(e) => {
     expandedNetworkRequestsWidgets.add(widgetData);
     const widgetEl = e.target.closest(".widget");
     if (widgetEl) {
-      const widget5 = UI2.Widget.Widget.get(widgetEl);
+      const widget5 = UI3.Widget.Widget.get(widgetEl);
       if (widget5 && widget5.performUpdate) {
         void widget5.performUpdate();
       }
     }
   }}>
-            ${i18n3.i18n.lockedString(`Show all ${requests.length} network requests`)}
+            ${i18n7.i18n.lockedString(`Show all ${requests.length} network requests`)}
           </button>
         </div>
-      ` : Lit5.nothing}
+      ` : Lit7.nothing}
     </div>
   `;
   return {
     renderedWidget,
-    title: lockedString2(UIStringsNotTranslate.networkRequests),
+    title: lockedString4(UIStringsNotTranslate3.networkRequests),
     revealable: requests[0],
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealFirstNetworkRequest),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealFirstNetworkRequest),
     jslogContext: "network-requests-list-widget"
   };
 }
 function renderNetworkRequestPreview(networkRequest) {
   const filename = networkRequest.url.split("/").pop() || networkRequest.url;
-  const size = i18n3.ByteUtilities.bytesToString(networkRequest.size);
-  const resourceType = Common3.ResourceType.resourceTypes[networkRequest.resourceType];
+  const size = i18n7.ByteUtilities.bytesToString(networkRequest.size);
+  const resourceType = Common4.ResourceType.resourceTypes[networkRequest.resourceType];
   const { iconName, color } = PanelUtils.iconDataForResourceType(resourceType);
   const imageUrl = networkRequest.imageContent?.asImagePreviewUrl();
-  return html5`
+  return html7`
     <div class="network-request-preview">
       <div class="network-request-header">
         <div class="network-request-icon">
           ${resourceType.isImage() && imageUrl ? (
     // only try to render the image if we have a preview URL, else fallback to a coloured square.
-    html5`<img src=${imageUrl} alt=${filename} />`
-  ) : html5`<devtools-icon name=${iconName} style=${Lit5.Directives.styleMap({ color: color ?? "" })}></devtools-icon>`}
+    html7`<img src=${imageUrl} alt=${filename} />`
+  ) : html7`<devtools-icon name=${iconName} style=${Lit7.Directives.styleMap({ color: color ?? "" })}></devtools-icon>`}
         </div>
         <div class="network-request-details">
           <div class="network-request-name" title=${networkRequest.url}>${filename}</div>
@@ -2878,8 +3106,8 @@ async function makeDomTreeWidget(widgetData) {
     return null;
   }
   const networkRequest = widgetData.data.networkRequest;
-  const renderedWidget = html5`
-    ${networkRequest ? renderNetworkRequestPreview(networkRequest) : Lit5.nothing}
+  const renderedWidget = html7`
+    ${networkRequest ? renderNetworkRequestPreview(networkRequest) : Lit7.nothing}
     <devtools-widget class="dom-tree-widget" ${widget(Elements.DOMTreeWidget.DOMTreeWidget, {
     maxTreeDepth: 2,
     enableContextMenu: false,
@@ -2976,10 +3204,13 @@ function getDeduplicatedWidgetsMessage(message) {
     parts: deduplicatedParts
   };
 }
-async function renderWidgets(widgets, options = {}) {
+function renderWidgets(widgets, options = {}) {
   if (!widgets || widgets.length === 0) {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
+  return renderNonEmptyWidgets(widgets, options);
+}
+async function renderNonEmptyWidgets(widgets, options) {
   const ui = await Promise.all(widgets.map(async (widgetData) => {
     let response = null;
     switch (widgetData.name) {
@@ -3039,43 +3270,43 @@ async function renderWidgets(widgets, options = {}) {
     }
     return renderWidgetResponse(response);
   }));
-  const renderedItems = ui.filter((item) => item !== Lit5.nothing);
+  const renderedItems = ui.filter((item) => item !== Lit7.nothing);
   if (renderedItems.length === 0) {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
   if (options.wrapperClass) {
-    return html5`<div class=${options.wrapperClass}>${renderedItems}</div>`;
+    return html7`<div class=${options.wrapperClass}>${renderedItems}</div>`;
   }
-  return html5`${renderedItems}`;
+  return html7`${renderedItems}`;
 }
 function renderSideEffectConfirmationUi(step) {
   if (step.state.type !== "needs_approval") {
-    return Lit5.nothing;
+    return Lit7.nothing;
   }
   const dialog3 = step.state.sideEffectDialog;
-  return html5`<div
+  return html7`<div
     class="side-effect-confirmation"
-    jslog=${VisualLogging2.section("side-effect-confirmation")}
+    jslog=${VisualLogging4.section("side-effect-confirmation")}
   >
-    ${dialog3.description ? html5`<p>${dialog3.description}</p>` : Lit5.nothing}
+    ${dialog3.description ? html7`<p>${renderApprovalDescription(dialog3.description)}</p>` : Lit7.nothing}
     <div class="side-effect-buttons-container">
       <devtools-button
         .data=${{
-    variant: Buttons2.Button.Variant.OUTLINED,
+    variant: Buttons3.Button.Variant.OUTLINED,
     jslogContext: "decline-execute-code"
   }}
-        @click=${() => dialog3.onAnswer(AiAssistanceModel4.Tool.PermissionDecision.REJECT)}
-      >${lockedString2(
-    UIStringsNotTranslate.declineActionRequestApproval
+        @click=${() => dialog3.onAnswer(AiAssistanceModel5.Tool.PermissionDecision.REJECT)}
+      >${lockedString4(
+    UIStringsNotTranslate3.declineActionRequestApproval
   )}</devtools-button>
       <devtools-button
         .data=${{
-    variant: Buttons2.Button.Variant.PRIMARY,
+    variant: Buttons3.Button.Variant.PRIMARY,
     jslogContext: "accept-execute-code",
     iconName: "play"
   }}
-        @click=${() => dialog3.onAnswer(AiAssistanceModel4.Tool.PermissionDecision.ALLOW_ONCE)}
-      >${lockedString2(UIStringsNotTranslate.confirmActionRequestApproval)}</devtools-button>
+        @click=${() => dialog3.onAnswer(AiAssistanceModel5.Tool.PermissionDecision.ALLOW_ONCE)}
+      >${lockedString4(UIStringsNotTranslate3.confirmActionRequestApproval)}</devtools-button>
     </div>
   </div>`;
 }
@@ -3083,157 +3314,157 @@ function renderError(message) {
   if (message.error) {
     let errorMessage;
     switch (message.error) {
-      case AiAssistanceModel4.AiAgent.ErrorType.UNKNOWN:
-      case AiAssistanceModel4.AiAgent.ErrorType.BLOCK:
-        errorMessage = UIStringsNotTranslate.systemError;
+      case AiAssistanceModel5.AiAgent.ErrorType.UNKNOWN:
+      case AiAssistanceModel5.AiAgent.ErrorType.BLOCK:
+        errorMessage = UIStringsNotTranslate3.systemError;
         break;
-      case AiAssistanceModel4.AiAgent.ErrorType.QUOTA:
-        errorMessage = UIStringsNotTranslate.quotaError;
+      case AiAssistanceModel5.AiAgent.ErrorType.QUOTA:
+        errorMessage = UIStringsNotTranslate3.quotaError;
         break;
-      case AiAssistanceModel4.AiAgent.ErrorType.MAX_STEPS:
-        errorMessage = UIStringsNotTranslate.maxStepsError;
+      case AiAssistanceModel5.AiAgent.ErrorType.MAX_STEPS:
+        errorMessage = UIStringsNotTranslate3.maxStepsError;
         break;
-      case AiAssistanceModel4.AiAgent.ErrorType.CROSS_ORIGIN:
-        errorMessage = UIStringsNotTranslate.crossOriginError;
+      case AiAssistanceModel5.AiAgent.ErrorType.CROSS_ORIGIN:
+        errorMessage = UIStringsNotTranslate3.crossOriginError;
         break;
-      case AiAssistanceModel4.AiAgent.ErrorType.PAYLOAD_TOO_LARGE:
-        errorMessage = UIStringsNotTranslate.payloadTooLargeError;
+      case AiAssistanceModel5.AiAgent.ErrorType.PAYLOAD_TOO_LARGE:
+        errorMessage = UIStringsNotTranslate3.payloadTooLargeError;
         break;
-      case AiAssistanceModel4.AiAgent.ErrorType.ABORT:
-        return html5`<p class="aborted" jslog=${VisualLogging2.section("aborted")}>${lockedString2(UIStringsNotTranslate.stoppedResponse)}</p>`;
+      case AiAssistanceModel5.AiAgent.ErrorType.ABORT:
+        return html7`<p class="aborted" jslog=${VisualLogging4.section("aborted")}>${lockedString4(UIStringsNotTranslate3.stoppedResponse)}</p>`;
     }
-    return html5`<p class="error" jslog=${VisualLogging2.section("error")}>${lockedString2(errorMessage)}</p>`;
+    return html7`<p class="error" jslog=${VisualLogging4.section("error")}>${lockedString4(errorMessage)}</p>`;
   }
-  return Lit5.nothing;
+  return Lit7.nothing;
 }
 function renderImageChatMessage(inlineData) {
-  if (inlineData.data === AiAssistanceModel4.AiConversation.NOT_FOUND_IMAGE_DATA) {
-    return html5`<div class="unavailable-image" title=${UIStringsNotTranslate.imageUnavailable}>
+  if (inlineData.data === AiAssistanceModel5.AiConversation.NOT_FOUND_IMAGE_DATA) {
+    return html7`<div class="unavailable-image" title=${UIStringsNotTranslate3.imageUnavailable}>
       <devtools-icon name='file-image'></devtools-icon>
     </div>`;
   }
   const imageUrl = `data:${inlineData.mimeType};base64,${inlineData.data}`;
-  return html5`<devtools-link
-      class="image-link" title=${UIStringsNotTranslate.openImageInNewTab}
+  return html7`<devtools-link
+      class="image-link" title=${UIStringsNotTranslate3.openImageInNewTab}
       href=${imageUrl}
     >
-      <img src=${imageUrl} alt=${UIStringsNotTranslate.imageInputSentToTheModel} />
+      <img src=${imageUrl} alt=${UIStringsNotTranslate3.imageInputSentToTheModel} />
     </devtools-link>`;
 }
 function renderActions(input, output) {
-  return html5`
+  return html7`
     <div class="ai-assistance-feedback-row">
       <div class="action-buttons">
-        ${input.showRateButtons ? html5`
+        ${input.showRateButtons ? html7`
           <devtools-button
             .data=${{
-    variant: Buttons2.Button.Variant.ICON,
-    size: Buttons2.Button.Size.SMALL,
+    variant: Buttons3.Button.Variant.ICON,
+    size: Buttons3.Button.Size.SMALL,
     iconName: "thumb-up",
     toggledIconName: "thumb-up-filled",
     toggled: input.currentRating === Host.AidaClient.Rating.POSITIVE,
-    toggleType: Buttons2.Button.ToggleType.PRIMARY,
-    title: lockedString2(UIStringsNotTranslate.thumbsUp),
+    toggleType: Buttons3.Button.ToggleType.PRIMARY,
+    title: lockedString4(UIStringsNotTranslate3.thumbsUp),
     jslogContext: "thumbs-up"
   }}
             @click=${() => input.onRatingClick(Host.AidaClient.Rating.POSITIVE)}
           ></devtools-button>
           <devtools-button
             .data=${{
-    variant: Buttons2.Button.Variant.ICON,
-    size: Buttons2.Button.Size.SMALL,
+    variant: Buttons3.Button.Variant.ICON,
+    size: Buttons3.Button.Size.SMALL,
     iconName: "thumb-down",
     toggledIconName: "thumb-down-filled",
     toggled: input.currentRating === Host.AidaClient.Rating.NEGATIVE,
-    toggleType: Buttons2.Button.ToggleType.PRIMARY,
-    title: lockedString2(UIStringsNotTranslate.thumbsDown),
+    toggleType: Buttons3.Button.ToggleType.PRIMARY,
+    title: lockedString4(UIStringsNotTranslate3.thumbsDown),
     jslogContext: "thumbs-down"
   }}
             @click=${() => input.onRatingClick(Host.AidaClient.Rating.NEGATIVE)}
           ></devtools-button>
-        ` : Lit5.nothing}
+        ` : Lit7.nothing}
         <devtools-button
           .data=${{
-    variant: Buttons2.Button.Variant.ICON,
-    size: Buttons2.Button.Size.SMALL,
-    title: lockedString2(UIStringsNotTranslate.report),
+    variant: Buttons3.Button.Variant.ICON,
+    size: Buttons3.Button.Size.SMALL,
+    title: lockedString4(UIStringsNotTranslate3.report),
     iconName: "report",
     jslogContext: "report"
   }}
           @click=${input.onReportClick}
         ></devtools-button>
-        ${input.onExportClick && input.isLastMessage ? html5`
+        ${input.onExportClick && input.isLastMessage ? html7`
           <devtools-button
             class="export-for-agents-button"
             .jslogContext=${"ai-export-for-agents"}
-            .variant=${Buttons2.Button.Variant.OUTLINED}
+            .variant=${Buttons3.Button.Variant.OUTLINED}
             .iconName=${"copy"}
-            aria-label=${lockedString2(UIStringsNotTranslate.exportForAgents)}
+            aria-label=${lockedString4(UIStringsNotTranslate3.exportForAgents)}
             @click=${input.onExportClick}
-          >${lockedString2(UIStringsNotTranslate.exportForAgents)}</devtools-button>
-          ${input.suggestions ? html5`<div class="vertical-separator"></div>` : Lit5.nothing}
-        ` : Lit5.nothing}
+          >${lockedString4(UIStringsNotTranslate3.exportForAgents)}</devtools-button>
+          ${input.suggestions ? html7`<div class="vertical-separator"></div>` : Lit7.nothing}
+        ` : Lit7.nothing}
       </div>
-      ${input.suggestions ? html5`<div class="suggestions-container">
-        <div class="scroll-button-container left hidden" ${ref2((element) => {
+      ${input.suggestions ? html7`<div class="suggestions-container">
+        <div class="scroll-button-container left hidden" ${ref3((element) => {
     output.suggestionsLeftScrollButtonContainer = element;
   })}>
           <devtools-button
             class='scroll-button'
             .data=${{
-    variant: Buttons2.Button.Variant.ICON,
-    size: Buttons2.Button.Size.SMALL,
+    variant: Buttons3.Button.Variant.ICON,
+    size: Buttons3.Button.Size.SMALL,
     iconName: "chevron-left",
-    title: lockedString2(UIStringsNotTranslate.scrollToPrevious),
+    title: lockedString4(UIStringsNotTranslate3.scrollToPrevious),
     jslogContext: "chevron-left"
   }}
             @click=${() => input.scrollSuggestionsScrollContainer("left")}
           ></devtools-button>
         </div>
-        <div class="suggestions-scroll-container" @scroll=${input.onSuggestionsScrollOrResize} ${ref2((element) => {
+        <div class="suggestions-scroll-container" @scroll=${input.onSuggestionsScrollOrResize} ${ref3((element) => {
     output.suggestionsScrollContainer = element;
   })}>
-          ${input.suggestions.map((suggestion) => html5`<devtools-button
+          ${input.suggestions.map((suggestion) => html7`<devtools-button
             class='suggestion'
             .data=${{
-    variant: Buttons2.Button.Variant.OUTLINED,
+    variant: Buttons3.Button.Variant.OUTLINED,
     title: suggestion,
     jslogContext: "suggestion"
   }}
             @click=${() => input.onSuggestionClick(suggestion)}
           >${suggestion}</devtools-button>`)}
         </div>
-        <div class="scroll-button-container right hidden" ${ref2((element) => {
+        <div class="scroll-button-container right hidden" ${ref3((element) => {
     output.suggestionsRightScrollButtonContainer = element;
   })}>
           <devtools-button
             class='scroll-button'
             .data=${{
-    variant: Buttons2.Button.Variant.ICON,
-    size: Buttons2.Button.Size.SMALL,
+    variant: Buttons3.Button.Variant.ICON,
+    size: Buttons3.Button.Size.SMALL,
     iconName: "chevron-right",
-    title: lockedString2(UIStringsNotTranslate.scrollToNext),
+    title: lockedString4(UIStringsNotTranslate3.scrollToNext),
     jslogContext: "chevron-right"
   }}
             @click=${() => input.scrollSuggestionsScrollContainer("right")}
           ></devtools-button>
         </div>
-      </div>` : Lit5.nothing}
+      </div>` : Lit7.nothing}
     </div>
-    ${input.isShowingFeedbackForm ? html5`
+    ${input.isShowingFeedbackForm ? html7`
       <form class="feedback-form" @submit=${input.onSubmit}>
         <div class="feedback-header">
-          <h4 class="feedback-title">${lockedString2(
-    UIStringsNotTranslate.whyThisRating
+          <h4 class="feedback-title">${lockedString4(
+    UIStringsNotTranslate3.whyThisRating
   )}</h4>
           <devtools-button
-            aria-label=${lockedString2(UIStringsNotTranslate.close)}
+            aria-label=${lockedString4(UIStringsNotTranslate3.close)}
             @click=${input.onClose}
             .data=${{
-    variant: Buttons2.Button.Variant.ICON,
+    variant: Buttons3.Button.Variant.ICON,
     iconName: "cross",
-    size: Buttons2.Button.Size.SMALL,
-    title: lockedString2(UIStringsNotTranslate.close),
+    size: Buttons3.Button.Size.SMALL,
+    title: lockedString4(UIStringsNotTranslate3.close),
     jslogContext: "close"
   }}
           ></devtools-button>
@@ -3242,31 +3473,31 @@ function renderActions(input, output) {
           type="text"
           class="devtools-text-input feedback-input"
           @input=${(event) => input.onInputChange(event.target.value)}
-          placeholder=${lockedString2(
-    UIStringsNotTranslate.provideFeedbackPlaceholder
+          placeholder=${lockedString4(
+    UIStringsNotTranslate3.provideFeedbackPlaceholder
   )}
-          jslog=${VisualLogging2.textField("feedback").track({ keydown: "Enter" })}
+          jslog=${VisualLogging4.textField("feedback").track({ keydown: "Enter" })}
         >
-        <span class="feedback-disclaimer">${lockedString2(UIStringsNotTranslate.disclaimer)}</span>
+        <span class="feedback-disclaimer">${lockedString4(UIStringsNotTranslate3.disclaimer)}</span>
         <div>
           <devtools-button
-          aria-label=${lockedString2(UIStringsNotTranslate.submit)}
+          aria-label=${lockedString4(UIStringsNotTranslate3.submit)}
           .data=${{
     type: "submit",
     disabled: input.isSubmitButtonDisabled,
-    variant: Buttons2.Button.Variant.OUTLINED,
-    size: Buttons2.Button.Size.SMALL,
-    title: lockedString2(UIStringsNotTranslate.submit),
+    variant: Buttons3.Button.Variant.OUTLINED,
+    size: Buttons3.Button.Size.SMALL,
+    title: lockedString4(UIStringsNotTranslate3.submit),
     jslogContext: "send"
   }}
-          >${lockedString2(UIStringsNotTranslate.submit)}</devtools-button>
+          >${lockedString4(UIStringsNotTranslate3.submit)}</devtools-button>
         </div>
       </div>
     </form>
-    ` : Lit5.nothing}
+    ` : Lit7.nothing}
   `;
 }
-var ChatMessage = class extends UI2.Widget.Widget {
+var ChatMessage = class extends UI3.Widget.Widget {
   message = { entity: "user" /* USER */, text: "", id: "" };
   isLoading = false;
   isReadOnly = false;
@@ -3294,7 +3525,7 @@ var ChatMessage = class extends UI2.Widget.Widget {
     inlineExpandedMessages: []
   };
   #suggestionsResizeObserver = new ResizeObserver(() => this.#handleSuggestionsScrollOrResize());
-  #suggestionsEvaluateLayoutThrottler = new Common3.Throttler.Throttler(100);
+  #suggestionsEvaluateLayoutThrottler = new Common4.Throttler.Throttler(100);
   #feedbackValue = "";
   #currentRating;
   #isShowingFeedbackForm = false;
@@ -3325,7 +3556,7 @@ var ChatMessage = class extends UI2.Widget.Widget {
         prompt: this.prompt,
         onSuggestionClick: this.onSuggestionClick,
         onRatingClick: this.#handleRateClick.bind(this),
-        onReportClick: () => UIHelpers.openInNewTab(AiAssistanceModel4.AiUtils.REPORT_LEGAL_ISSUE_URL),
+        onReportClick: () => UIHelpers.openInNewTab(AiAssistanceModel5.AiUtils.REPORT_LEGAL_ISSUE_URL),
         onCopyResponseClick: () => {
           if (this.message.entity === "model" /* MODEL */) {
             this.onCopyResponseClick(this.message);
@@ -3446,10 +3677,10 @@ async function makeTimelineRangeSummaryWidget(widgetData) {
         break;
       }
     }
-    const mainThread = AiAssistanceModel4.AIQueries.AIQueries.findMainThread(navigationId, parsedTrace);
+    const mainThread = AiAssistanceModel5.AIQueries.AIQueries.findMainThread(navigationId, parsedTrace);
     if (mainThread) {
       events = mainThread.entries;
-      AiAssistanceModel4.Debug.debugLog(
+      AiAssistanceModel5.Debug.debugLog(
         `AiAssistanceModel.AiAgent.TimelineRangeSummaryAiWidget found main thread. PID:`,
         mainThread.pid,
         "TID:",
@@ -3460,14 +3691,14 @@ async function makeTimelineRangeSummaryWidget(widgetData) {
     }
   }
   if (!events) {
-    AiAssistanceModel4.Debug.debugLog(
+    AiAssistanceModel5.Debug.debugLog(
       `Warning: could not find events for AiAssistanceModel.AiAgent.TimelineRangeSummaryAiWidget`,
       widgetData
     );
     return null;
   }
   const mapper = Trace2.EntityMapper.EntityMapper.getOrCreate(parsedTrace);
-  const template = html5`
+  const template = html7`
     <devtools-widget
       ${widget(TimelineComponents.TimelineRangeSummaryView.TimelineRangeSummaryView, {
     data: {
@@ -3476,7 +3707,7 @@ async function makeTimelineRangeSummaryWidget(widgetData) {
       isInAIWidget: true,
       startTime: Trace2.Helpers.Timing.microToMilli(bounds.min),
       endTime: Trace2.Helpers.Timing.microToMilli(bounds.max),
-      thirdPartyTreeTemplate: html5`${widget(Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget, {
+      thirdPartyTreeTemplate: html7`${widget(Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget, {
         maxRows: 10,
         isInAIWidget: true,
         model: {
@@ -3486,7 +3717,7 @@ async function makeTimelineRangeSummaryWidget(widgetData) {
         },
         activeSelection: { bounds },
         onBottomUpButtonClicked: (node) => {
-          void Common3.Revealer.reveal(new TimelineUtils.Helpers.RevealableBottomUpProfile(bounds, node ?? void 0));
+          void Common4.Revealer.reveal(new TimelineUtils.Helpers.RevealableBottomUpProfile(bounds, node ?? void 0));
         }
       })}`
     }
@@ -3495,8 +3726,8 @@ async function makeTimelineRangeSummaryWidget(widgetData) {
   return {
     renderedWidget: template,
     revealable: new TimelineUtils.Helpers.RevealableTimeRange(bounds),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealPerformanceSummary),
-    title: lockedString2(UIStringsNotTranslate.performanceSummary),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealPerformanceSummary),
+    title: lockedString4(UIStringsNotTranslate3.performanceSummary),
     jslogContext: "timeline-range-summary"
   };
 }
@@ -3508,7 +3739,7 @@ async function makeNetworkTrackWidget(widgetData) {
     dataProvider = new Timeline.TimelineFlameChartNetworkDataProvider.TimelineFlameChartNetworkDataProvider();
     networkTrackDataProviders.set(widgetData, dataProvider);
   }
-  const template = html5`
+  const template = html7`
     <devtools-widget
       class="network-track-widget"
       ${widget(TimelineComponents.NetworkTrackWidget.NetworkTrackWidget, {
@@ -3522,8 +3753,8 @@ async function makeNetworkTrackWidget(widgetData) {
   return {
     renderedWidget: template,
     revealable: new TimelineUtils.Helpers.RevealableTimeRange(bounds),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealNetworkActivity),
-    title: lockedString2(UIStringsNotTranslate.networkActivitySummary),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealNetworkActivity),
+    title: lockedString4(UIStringsNotTranslate3.networkActivitySummary),
     jslogContext: "network-track-widget"
   };
 }
@@ -3535,11 +3766,11 @@ async function makeLighthouseReportWidget(widgetData) {
     reportEl = null;
   }
   const snapshotReport = widgetData.data.snapshotReport;
-  const revealLighthouseLabel = lockedString2(UIStringsNotTranslate.revealLighthouse);
-  const title = reportEl ? lockedString2(UIStringsNotTranslate.lighthouseReport) : null;
+  const revealLighthouseLabel = lockedString4(UIStringsNotTranslate3.revealLighthouse);
+  const title = reportEl ? lockedString4(UIStringsNotTranslate3.lighthouseReport) : null;
   const customRevealTitle = reportEl ? void 0 : revealLighthouseLabel;
   return {
-    renderedWidget: reportEl ? html5`<div class="lighthouse-report-widget">${reportEl}</div>` : null,
+    renderedWidget: reportEl ? html7`<div class="lighthouse-report-widget">${reportEl}</div>` : null,
     revealable: new Lighthouse.LighthousePanel.ActiveLighthouseReport(widgetData.data.report),
     accessibleRevealLabel: revealLighthouseLabel,
     customRevealTitle,
@@ -3548,7 +3779,7 @@ async function makeLighthouseReportWidget(widgetData) {
   };
 }
 async function makeTimelineEventSummaryWidget(widgetData) {
-  const renderedWidget = html5`<devtools-widget class="timeline-event-summary-widget" ${widget(() => {
+  const renderedWidget = html7`<devtools-widget class="timeline-event-summary-widget" ${widget(() => {
     return Timeline.TimelineDetailsView.TimelineDetailsPane.makeEventWidget(
       widgetData.data.event,
       widgetData.data.parsedTrace
@@ -3557,13 +3788,13 @@ async function makeTimelineEventSummaryWidget(widgetData) {
   return {
     renderedWidget,
     revealable: new SDK3.TraceObject.RevealableEvent(widgetData.data.event),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealTimelineEventSummary),
-    title: lockedString2(UIStringsNotTranslate.timelineEventSummary),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealTimelineEventSummary),
+    title: lockedString4(UIStringsNotTranslate3.timelineEventSummary),
     jslogContext: "timeline-event-summary-widget"
   };
 }
 async function makeNetworkRequestGeneralHeadersWidget(widgetData) {
-  const renderedWidget = html5`<devtools-widget class="network-request-general-headers-widget" ${widget(() => {
+  const renderedWidget = html7`<devtools-widget class="network-request-general-headers-widget" ${widget(() => {
     return Network.RequestHeadersView.RequestHeadersView.createGeneralHeadersView(widgetData.data.request);
   })}></devtools-widget>`;
   return {
@@ -3572,8 +3803,8 @@ async function makeNetworkRequestGeneralHeadersWidget(widgetData) {
       widgetData.data.request,
       NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT
     ),
-    accessibleRevealLabel: lockedString2(UIStringsNotTranslate.revealNetworkRequest),
-    title: lockedString2(UIStringsNotTranslate.networkRequest),
+    accessibleRevealLabel: lockedString4(UIStringsNotTranslate3.revealNetworkRequest),
+    title: lockedString4(UIStringsNotTranslate3.networkRequest),
     jslogContext: "network-request-general-headers-widget"
   };
 }
@@ -3594,7 +3825,7 @@ __export(ChatInput_exports, {
   DEFAULT_VIEW: () => DEFAULT_VIEW3,
   MAX_IMAGE_FILE_SIZE_BYTES: () => MAX_IMAGE_FILE_SIZE_BYTES
 });
-import * as i18n7 from "../../core/i18n/i18n.js";
+import * as i18n9 from "../../core/i18n/i18n.js";
 import * as SDK4 from "../../core/sdk/sdk.js";
 
 // gen/front_end/generated/protocol.ts
@@ -6446,15 +6677,15 @@ var Runtime;
 })(Runtime || (Runtime = {}));
 
 // ../../front_end/panels/ai_assistance/components/ChatInput.ts
-import * as AiAssistanceModel5 from "../../models/ai_assistance/ai_assistance.js";
+import * as AiAssistanceModel6 from "../../models/ai_assistance/ai_assistance.js";
 import * as PanelsCommon4 from "../common/common.js";
 import * as PanelUtils2 from "../utils/utils.js";
-import * as Buttons3 from "../../ui/components/buttons/buttons.js";
+import * as Buttons4 from "../../ui/components/buttons/buttons.js";
 import * as Input3 from "../../ui/components/input/input.js";
 import * as Snackbars2 from "../../ui/components/snackbars/snackbars.js";
 import * as UI4 from "../../ui/legacy/legacy.js";
-import * as Lit7 from "../../ui/lit/lit.js";
-import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
+import * as Lit8 from "../../ui/lit/lit.js";
+import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/ai_assistance/components/chatInput.css.js
 var chatInput_css_default = `/*
@@ -6866,108 +7097,8 @@ async function realCompress(file) {
   }
 }
 
-// ../../front_end/panels/ai_assistance/components/RelevantDataDisclaimer.ts
-var RelevantDataDisclaimer_exports = {};
-__export(RelevantDataDisclaimer_exports, {
-  renderRelevantDataDisclaimer: () => renderRelevantDataDisclaimer
-});
-import "../../ui/components/tooltips/tooltips.js";
-import * as i18n5 from "../../core/i18n/i18n.js";
-import * as UI3 from "../../ui/legacy/legacy.js";
-import * as Lit6 from "../../ui/lit/lit.js";
-import * as VisualLogging3 from "../../ui/visual_logging/visual_logging.js";
-
-// gen/front_end/panels/ai_assistance/components/relevantDataDisclaimer.css.js
-var relevantDataDisclaimer_css_default = `/*
- * Copyright 2026 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-.link {
-  color: var(--text-link);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-button.link {
-  border: none;
-  background: none;
-  font: inherit;
-
-  &:focus-visible {
-    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    outline-offset: 0;
-    border-radius: var(--sys-shape-corner-extra-small);
-  }
-}
-
-.info-tooltip-container {
-  max-width: var(--sys-size-28);
-  padding: var(--sys-size-4) var(--sys-size-5);
-}
-
-.tooltip-link {
-  display: block;
-  margin-top: var(--sys-size-4);
-  color: var(--sys-color-primary);
-  padding-left: 0;
-}
-
-/*# sourceURL=${import.meta.resolve("././components/relevantDataDisclaimer.css")} */`;
-
-// ../../front_end/panels/ai_assistance/components/RelevantDataDisclaimer.ts
-var { html: html6 } = Lit6;
-var UIStrings2 = {
-  /**
-   * @description The footer disclaimer that links to more information about the AI feature.
-   */
-  learnAbout: "Learn about AI in DevTools"
-};
-var UIStringsNotTranslate2 = {
-  /**
-   * @description Link text at the start of the "Relevant data is sent to Google" disclaimer. Opens the AI settings.
-   */
-  relevantData: "Relevant data",
-  /**
-   * @description Rest of the disclaimer that follows the "Relevant data" link.
-   */
-  isSentToGoogle: "is sent to Google"
-};
-var str_2 = i18n5.i18n.registerUIStrings("panels/ai_assistance/components/RelevantDataDisclaimer.ts", UIStrings2);
-var i18nString2 = i18n5.i18n.getLocalizedString.bind(void 0, str_2);
-var lockedString3 = i18n5.i18n.lockedString;
-function openAiSettings() {
-  void UI3.ViewManager.ViewManager.instance().showView("chrome-ai");
-}
-function renderRelevantDataDisclaimer(tooltipId, disclaimerText) {
-  return html6`
-    <style>${relevantDataDisclaimer_css_default}</style>
-    <button
-      class="link"
-      role="link"
-      aria-details=${tooltipId}
-      jslog=${VisualLogging3.link("open-ai-settings").track({ click: true })}
-      @click=${(ev) => {
-    ev.preventDefault();
-    openAiSettings();
-  }}
-    >${lockedString3(UIStringsNotTranslate2.relevantData)}</button>&nbsp;${lockedString3(UIStringsNotTranslate2.isSentToGoogle)}<devtools-tooltip
-      id=${tooltipId}
-      variant="rich"
-    ><div class="info-tooltip-container">
-      ${disclaimerText}
-      <button
-        class="link tooltip-link"
-        role="link"
-        jslog=${VisualLogging3.link("open-ai-settings").track({ click: true })}
-        @click=${openAiSettings}
-      >${i18nString2(UIStrings2.learnAbout)}</button>
-    </div></devtools-tooltip>`;
-}
-
 // ../../front_end/panels/ai_assistance/components/ChatInput.ts
-var { html: html7, Directives: { createRef, ref: ref3 } } = Lit7;
+var { html: html8, Directives: { createRef, ref: ref4 } } = Lit8;
 var { widget: widget2 } = UI4.Widget;
 var UIStrings3 = {
   /**
@@ -6979,7 +7110,7 @@ var UIStrings3 = {
    */
   revealContextDescription: "Reveal the selected context item in DevTools"
 };
-var UIStringsNotTranslate3 = {
+var UIStringsNotTranslate4 = {
   /**
    * @description Title for the send icon button.
    */
@@ -7053,9 +7184,9 @@ var UIStringsNotTranslate3 = {
    */
   removeContext: "Remove from context"
 };
-var str_3 = i18n7.i18n.registerUIStrings("panels/ai_assistance/components/ChatInput.ts", UIStrings3);
-var i18nString3 = i18n7.i18n.getLocalizedString.bind(void 0, str_3);
-var lockedString4 = i18n7.i18n.lockedString;
+var str_3 = i18n9.i18n.registerUIStrings("panels/ai_assistance/components/ChatInput.ts", UIStrings3);
+var i18nString3 = i18n9.i18n.getLocalizedString.bind(void 0, str_3);
+var lockedString5 = i18n9.i18n.lockedString;
 var SCREENSHOT_QUALITY = 80;
 var JPEG_MIME_TYPE = "image/jpeg";
 var SHOW_LOADING_STATE_TIMEOUT = 100;
@@ -7063,77 +7194,77 @@ var MAX_IMAGE_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 var RELEVANT_DATA_LINK_CHAT_ID = "relevant-data-link-chat";
 var RELEVANT_DATA_LINK_FOOTER_ID = "relevant-data-link-footer";
 function getContextRemoveLabel(context) {
-  if (context instanceof AiAssistanceModel5.FileContext.FileContext) {
-    return lockedString4(UIStringsNotTranslate3.removeContextFile);
+  if (context instanceof AiAssistanceModel6.FileContext.FileContext) {
+    return lockedString5(UIStringsNotTranslate4.removeContextFile);
   }
-  if (context instanceof AiAssistanceModel5.DOMNodeContext.DOMNodeContext) {
-    return lockedString4(UIStringsNotTranslate3.removeContextElement);
+  if (context instanceof AiAssistanceModel6.DOMNodeContext.DOMNodeContext) {
+    return lockedString5(UIStringsNotTranslate4.removeContextElement);
   }
-  if (context instanceof AiAssistanceModel5.RequestContext.RequestContext) {
-    return lockedString4(UIStringsNotTranslate3.removeContextRequest);
+  if (context instanceof AiAssistanceModel6.RequestContext.RequestContext) {
+    return lockedString5(UIStringsNotTranslate4.removeContextRequest);
   }
-  if (context instanceof AiAssistanceModel5.PerformanceTraceContext.PerformanceTraceContext) {
-    return lockedString4(UIStringsNotTranslate3.removeContextPerfInsight);
+  if (context instanceof AiAssistanceModel6.PerformanceTraceContext.PerformanceTraceContext) {
+    return lockedString5(UIStringsNotTranslate4.removeContextPerfInsight);
   }
-  if (context instanceof AiAssistanceModel5.StorageContext.StorageContext) {
-    return lockedString4(UIStringsNotTranslate3.removeContextStorage);
+  if (context instanceof AiAssistanceModel6.StorageContext.StorageContext) {
+    return lockedString5(UIStringsNotTranslate4.removeContextStorage);
   }
-  return lockedString4(UIStringsNotTranslate3.removeContext);
+  return lockedString5(UIStringsNotTranslate4.removeContext);
 }
 var DEFAULT_VIEW3 = (input, _output, target) => {
-  const chatInputContainerCls = Lit7.Directives.classMap({
+  const chatInputContainerCls = Lit8.Directives.classMap({
     "chat-input-container": true,
     "single-line-layout": !input.context,
     disabled: input.isTextInputDisabled
   });
   const renderDisclaimer = (tooltipId) => {
-    const classes = Lit7.Directives.classMap({
+    const classes = Lit8.Directives.classMap({
       "chat-input-disclaimer": true,
       "hide-divider": !input.isLoading && input.blockedByCrossOrigin
     });
-    return html7`<div class=${classes}>${renderRelevantDataDisclaimer(tooltipId, input.disclaimerText)}</div>`;
+    return html8`<div class=${classes}>${renderRelevantDataDisclaimer(tooltipId, input.disclaimerText)}</div>`;
   };
-  Lit7.render(html7`
+  Lit8.render(html8`
     <style>${Input3.textInputStyles}</style>
     <style>${chatInput_css_default}</style>
-    ${input.isReadOnly ? html7`
+    ${input.isReadOnly ? html8`
         <div
           class="chat-readonly-container"
-          jslog=${VisualLogging4.section("read-only")}
+          jslog=${VisualLogging5.section("read-only")}
         >
-          <span>${lockedString4(UIStringsNotTranslate3.pastConversation)}</span>
+          <span>${lockedString5(UIStringsNotTranslate4.pastConversation)}</span>
           <devtools-button
-            aria-label=${lockedString4(UIStringsNotTranslate3.startNewChat)}
+            aria-label=${lockedString5(UIStringsNotTranslate4.startNewChat)}
             class="chat-inline-button"
             @click=${input.onNewConversation}
             .reducedFocusRing=${true}
             .data=${{
-    variant: Buttons3.Button.Variant.TEXT,
-    title: lockedString4(UIStringsNotTranslate3.startNewChat),
+    variant: Buttons4.Button.Variant.TEXT,
+    title: lockedString5(UIStringsNotTranslate4.startNewChat),
     jslogContext: "start-new-chat"
   }}
-          >${lockedString4(UIStringsNotTranslate3.startNewChat)}</devtools-button>
-        </div>` : html7`
+          >${lockedString5(UIStringsNotTranslate4.startNewChat)}</devtools-button>
+        </div>` : html8`
         <form class="input-form" @submit=${input.onSubmit}>
           <div class=${chatInputContainerCls}>
-            ${input.multimodalInputEnabled && input.imageInput && !input.isTextInputDisabled ? html7`
+            ${input.multimodalInputEnabled && input.imageInput && !input.isTextInputDisabled ? html8`
                 <div class="image-input-container">
                   <devtools-button
-                    aria-label=${lockedString4(UIStringsNotTranslate3.removeImageInputButtonTitle)}
+                    aria-label=${lockedString5(UIStringsNotTranslate4.removeImageInputButtonTitle)}
                     @click=${input.onRemoveImageInput}
                     .data=${{
-    variant: Buttons3.Button.Variant.ICON,
-    size: Buttons3.Button.Size.MICRO,
+    variant: Buttons4.Button.Variant.ICON,
+    size: Buttons4.Button.Size.MICRO,
     iconName: "cross",
-    title: lockedString4(UIStringsNotTranslate3.removeImageInputButtonTitle)
+    title: lockedString5(UIStringsNotTranslate4.removeImageInputButtonTitle)
   }}
                   ></devtools-button>
-                  ${input.imageInput.isLoading ? html7`
+                  ${input.imageInput.isLoading ? html8`
                       <div class="loading">
                         <devtools-spinner></devtools-spinner>
-                      </div>` : html7`
+                      </div>` : html8`
                       <img src="data:${input.imageInput.mimeType};base64, ${input.imageInput.data}" alt="Image input" />`}
-                </div>` : Lit7.nothing}
+                </div>` : Lit8.nothing}
             <textarea
               class="chat-input"
               .disabled=${input.isTextInputDisabled}
@@ -7148,39 +7279,39 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
     input.onTextInputChange(event.target.value);
   }}
               placeholder=${input.inputPlaceholder}
-              jslog=${VisualLogging4.textField("query").track({
+              jslog=${VisualLogging5.textField("query").track({
     change: true,
     keydown: "Enter"
   })}
               aria-description=${i18nString3(UIStrings3.inputTextAriaDescription)}
-              ${ref3(input.textAreaRef)}
+              ${ref4(input.textAreaRef)}
             ></textarea>
             <div class="chat-input-actions">
               <div class="chat-input-actions-left">
-                ${input.context ? html7`
+                ${input.context ? html8`
                     <div class="select-element">
-                      ${input.conversationType === AiAssistanceModel5.AiHistoryStorage.ConversationType.STYLING ? html7`
+                      ${input.conversationType === AiAssistanceModel6.AiHistoryStorage.ConversationType.STYLING ? html8`
                           <devtools-button
                             .data=${{
-    variant: Buttons3.Button.Variant.ICON_TOGGLE,
-    size: Buttons3.Button.Size.SMALL,
+    variant: Buttons4.Button.Variant.ICON_TOGGLE,
+    size: Buttons4.Button.Size.SMALL,
     iconName: "select-element",
     toggledIconName: "select-element",
-    toggleType: Buttons3.Button.ToggleType.PRIMARY,
+    toggleType: Buttons4.Button.ToggleType.PRIMARY,
     toggled: input.inspectElementToggled,
-    title: lockedString4(UIStringsNotTranslate3.selectAnElement),
+    title: lockedString5(UIStringsNotTranslate4.selectAnElement),
     jslogContext: "select-element",
     disabled: input.isTextInputDisabled
   }}
                             @click=${input.onInspectElementClick}
-                          ></devtools-button>` : Lit7.nothing}
+                          ></devtools-button>` : Lit8.nothing}
                       <div
-                        class=${Lit7.Directives.classMap({
+                        class=${Lit8.Directives.classMap({
     "resource-link": true,
     disabled: !input.isContextSelected
   })}
                       >
-                        ${input.context instanceof AiAssistanceModel5.DOMNodeContext.DOMNodeContext ? html7`
+                        ${input.context instanceof AiAssistanceModel6.DOMNodeContext.DOMNodeContext ? html8`
                               <devtools-widget
                                 class="title"
                                 ${widget2(PanelsCommon4.DOMLinkifier.DOMNodeLink, {
@@ -7188,13 +7319,13 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
     options: {
       disabled: !input.isContextSelected,
       hiddenClassList: input.context.getItem().classNames().filter(
-        (className) => className.startsWith(AiAssistanceModel5.Injected.AI_ASSISTANCE_CSS_CLASS_NAME)
+        (className) => className.startsWith(AiAssistanceModel6.Injected.AI_ASSISTANCE_CSS_CLASS_NAME)
       ),
       ariaDescription: i18nString3(UIStrings3.revealContextDescription)
     }
   })}
-                              ></devtools-widget>` : html7`
-                          ${input.context instanceof AiAssistanceModel5.RequestContext.RequestContext ? PanelUtils2.PanelUtils.getIconForNetworkRequest(input.context.getItem()) : input.context instanceof AiAssistanceModel5.FileContext.FileContext ? PanelUtils2.PanelUtils.getIconForSourceFile(input.context.getItem()) : input.context instanceof AiAssistanceModel5.LighthouseContext.LighthouseContext ? html7`<devtools-icon class="icon" name="performance" title="Lighthouse"></devtools-icon>` : input.context instanceof AiAssistanceModel5.PerformanceTraceContext.PerformanceTraceContext ? html7`<devtools-icon class="icon" name="performance" title="Performance"></devtools-icon>` : input.context instanceof AiAssistanceModel5.StorageContext.StorageContext ? html7`<devtools-icon class="icon" name="table" title="Storage"></devtools-icon>` : Lit7.nothing}
+                              ></devtools-widget>` : html8`
+                          ${input.context instanceof AiAssistanceModel6.RequestContext.RequestContext ? PanelUtils2.PanelUtils.getIconForNetworkRequest(input.context.getItem()) : input.context instanceof AiAssistanceModel6.FileContext.FileContext ? PanelUtils2.PanelUtils.getIconForSourceFile(input.context.getItem()) : input.context instanceof AiAssistanceModel6.LighthouseContext.LighthouseContext ? html8`<devtools-icon class="icon" name="performance" title="Lighthouse"></devtools-icon>` : input.context instanceof AiAssistanceModel6.PerformanceTraceContext.PerformanceTraceContext ? html8`<devtools-icon class="icon" name="performance" title="Performance"></devtools-icon>` : input.context instanceof AiAssistanceModel6.StorageContext.StorageContext ? html8`<devtools-icon class="icon" name="table" title="Storage"></devtools-icon>` : Lit8.nothing}
                             <span
                               role="button"
                               class="title"
@@ -7207,96 +7338,96 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
   }}
                               aria-description=${i18nString3(UIStrings3.revealContextDescription)}
                             >${input.context.getTitle()}</span>`}
-                        ${input.isContextSelected && input.onContextRemoved ? html7`
+                        ${input.isContextSelected && input.onContextRemoved ? html8`
                                   <devtools-button
                                     title=${getContextRemoveLabel(input.context)}
                                     aria-label=${getContextRemoveLabel(input.context)}
                                     class="remove-context"
                                     .iconName=${"cross"}
-                                    .size=${Buttons3.Button.Size.MICRO}
+                                    .size=${Buttons4.Button.Size.MICRO}
                                     .jslogContext=${"context-removed"}
-                                    .variant=${Buttons3.Button.Variant.ICON}
-                                    @click=${input.onContextRemoved}></devtools-button>` : Lit7.nothing}
-                      ${!input.isContextSelected && input.onContextAdd ? html7`
+                                    .variant=${Buttons4.Button.Variant.ICON}
+                                    @click=${input.onContextRemoved}></devtools-button>` : Lit8.nothing}
+                      ${!input.isContextSelected && input.onContextAdd ? html8`
                                     <devtools-button
-                                      title=${lockedString4(UIStringsNotTranslate3.addContext)}
-                                      aria-label=${lockedString4(UIStringsNotTranslate3.addContext)}
+                                      title=${lockedString5(UIStringsNotTranslate4.addContext)}
+                                      aria-label=${lockedString5(UIStringsNotTranslate4.addContext)}
                                       class="add-context"
                                       .iconName=${"plus"}
-                                      .size=${Buttons3.Button.Size.MICRO}
+                                      .size=${Buttons4.Button.Size.MICRO}
                                       .jslogContext=${"context-added"}
-                                      .variant=${Buttons3.Button.Variant.ICON}
-                                      @click=${input.onContextAdd}></devtools-button>` : Lit7.nothing}
+                                      .variant=${Buttons4.Button.Variant.ICON}
+                                      @click=${input.onContextAdd}></devtools-button>` : Lit8.nothing}
                       </div>
-                    </div>` : Lit7.nothing}
+                    </div>` : Lit8.nothing}
               </div>
               <div class="chat-input-actions-right">
                 <div class="chat-input-disclaimer-container">
                   ${renderDisclaimer(RELEVANT_DATA_LINK_CHAT_ID)}
                 </div>
-                ${input.multimodalInputEnabled && !input.blockedByCrossOrigin ? html7`
-                    ${input.uploadImageInputEnabled ? html7`
+                ${input.multimodalInputEnabled && !input.blockedByCrossOrigin ? html8`
+                    ${input.uploadImageInputEnabled ? html8`
                         <devtools-button
                           class="chat-input-button"
-                          aria-label=${lockedString4(UIStringsNotTranslate3.addImageButtonTitle)}
+                          aria-label=${lockedString5(UIStringsNotTranslate4.addImageButtonTitle)}
                           @click=${input.onImageUpload}
                           .data=${{
-    variant: Buttons3.Button.Variant.ICON,
-    size: Buttons3.Button.Size.REGULAR,
+    variant: Buttons4.Button.Variant.ICON,
+    size: Buttons4.Button.Size.REGULAR,
     disabled: input.isTextInputDisabled || input.imageInput?.isLoading,
     iconName: "add-photo",
-    title: lockedString4(UIStringsNotTranslate3.addImageButtonTitle),
+    title: lockedString5(UIStringsNotTranslate4.addImageButtonTitle),
     jslogContext: "upload-image"
   }}
-                        ></devtools-button>` : Lit7.nothing}
+                        ></devtools-button>` : Lit8.nothing}
                     <devtools-button
                       class="chat-input-button"
-                      aria-label=${lockedString4(UIStringsNotTranslate3.takeScreenshotButtonTitle)}
+                      aria-label=${lockedString5(UIStringsNotTranslate4.takeScreenshotButtonTitle)}
                       @click=${input.onTakeScreenshot}
                       .data=${{
-    variant: Buttons3.Button.Variant.ICON,
-    size: Buttons3.Button.Size.REGULAR,
+    variant: Buttons4.Button.Variant.ICON,
+    size: Buttons4.Button.Size.REGULAR,
     disabled: input.isTextInputDisabled || input.imageInput?.isLoading,
     iconName: "photo-camera",
-    title: lockedString4(UIStringsNotTranslate3.takeScreenshotButtonTitle),
+    title: lockedString5(UIStringsNotTranslate4.takeScreenshotButtonTitle),
     jslogContext: "take-screenshot"
   }}
-                    ></devtools-button>` : Lit7.nothing}
-                ${input.isLoading ? html7`
+                    ></devtools-button>` : Lit8.nothing}
+                ${input.isLoading ? html8`
                     <devtools-button
                       class="chat-input-button"
-                      aria-label=${lockedString4(UIStringsNotTranslate3.cancelButtonTitle)}
+                      aria-label=${lockedString5(UIStringsNotTranslate4.cancelButtonTitle)}
                       @click=${input.onCancel}
                       .data=${{
-    variant: Buttons3.Button.Variant.ICON,
-    size: Buttons3.Button.Size.REGULAR,
+    variant: Buttons4.Button.Variant.ICON,
+    size: Buttons4.Button.Size.REGULAR,
     iconName: "record-stop",
-    title: lockedString4(UIStringsNotTranslate3.cancelButtonTitle),
+    title: lockedString5(UIStringsNotTranslate4.cancelButtonTitle),
     jslogContext: "stop"
   }}
-                    ></devtools-button>` : input.blockedByCrossOrigin ? html7`
+                    ></devtools-button>` : input.blockedByCrossOrigin ? html8`
                       <devtools-button
                         class="start-new-chat-button"
-                        aria-label=${lockedString4(UIStringsNotTranslate3.startNewChat)}
+                        aria-label=${lockedString5(UIStringsNotTranslate4.startNewChat)}
                         @click=${input.onNewConversation}
                         .reducedFocusRing=${true}
                         .data=${{
-    variant: Buttons3.Button.Variant.OUTLINED,
-    size: Buttons3.Button.Size.SMALL,
-    title: lockedString4(UIStringsNotTranslate3.startNewChat),
+    variant: Buttons4.Button.Variant.OUTLINED,
+    size: Buttons4.Button.Size.SMALL,
+    title: lockedString5(UIStringsNotTranslate4.startNewChat),
     jslogContext: "start-new-chat"
   }}
-                      >${lockedString4(UIStringsNotTranslate3.startNewChat)}</devtools-button>` : html7`
+                      >${lockedString5(UIStringsNotTranslate4.startNewChat)}</devtools-button>` : html8`
                       <devtools-button
                         class="chat-input-button"
-                        aria-label=${lockedString4(UIStringsNotTranslate3.sendButtonTitle)}
+                        aria-label=${lockedString5(UIStringsNotTranslate4.sendButtonTitle)}
                         .data=${{
     type: "submit",
-    variant: Buttons3.Button.Variant.ICON,
-    size: Buttons3.Button.Size.REGULAR,
+    variant: Buttons4.Button.Variant.ICON,
+    size: Buttons4.Button.Size.REGULAR,
     disabled: input.isTextInputDisabled || input.isTextInputEmpty || input.imageInput?.isLoading,
     iconName: "send",
-    title: lockedString4(UIStringsNotTranslate3.sendButtonTitle),
+    title: lockedString5(UIStringsNotTranslate4.sendButtonTitle),
     jslogContext: "send"
   }}
                       ></devtools-button>`}
@@ -7305,11 +7436,11 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
           </div>
         </form>`}
     <footer
-      class=${Lit7.Directives.classMap({
+      class=${Lit8.Directives.classMap({
     "chat-input-footer": true,
     "is-read-only": input.isReadOnly
   })}
-      jslog=${VisualLogging4.section("footer")}
+      jslog=${VisualLogging5.section("footer")}
     >
       ${renderDisclaimer(RELEVANT_DATA_LINK_FOOTER_ID)}
     </footer>
@@ -7324,7 +7455,7 @@ var ChatInput = class extends UI4.Widget.Widget {
   isContextSelected = false;
   inspectElementToggled = false;
   disclaimerText = "";
-  conversationType = AiAssistanceModel5.AiHistoryStorage.ConversationType.STYLING;
+  conversationType = AiAssistanceModel6.AiHistoryStorage.ConversationType.STYLING;
   multimodalInputEnabled = false;
   uploadImageInputEnabled = false;
   isReadOnly = false;
@@ -7379,7 +7510,7 @@ var ChatInput = class extends UI4.Widget.Widget {
    * @param dir direction to navigate. -1 for older, 1 for newer.
    */
   #navigatePromptHistory(dir) {
-    const prompts = AiAssistanceModel5.AiHistoryStorage.AiHistoryStorage.instance().getRecentPrompts();
+    const prompts = AiAssistanceModel6.AiHistoryStorage.AiHistoryStorage.instance().getRecentPrompts();
     if (!prompts.length) {
       return;
     }
@@ -7423,7 +7554,7 @@ var ChatInput = class extends UI4.Widget.Widget {
         isLoading: false,
         data: bytes,
         mimeType: JPEG_MIME_TYPE,
-        inputType: AiAssistanceModel5.AiAgent.MultimodalInputType.SCREENSHOT
+        inputType: AiAssistanceModel6.AiAgent.MultimodalInputType.SCREENSHOT
       };
       this.performUpdate();
       void this.updateComplete.then(() => {
@@ -7432,7 +7563,7 @@ var ChatInput = class extends UI4.Widget.Widget {
     } else {
       this.#imageInput = void 0;
       this.performUpdate();
-      Snackbars2.Snackbar.Snackbar.show({ message: lockedString4(UIStringsNotTranslate3.screenshotFailureMessage) });
+      Snackbars2.Snackbar.Snackbar.show({ message: lockedString5(UIStringsNotTranslate4.screenshotFailureMessage) });
     }
   }
   targetAdded(_target) {
@@ -7488,7 +7619,7 @@ var ChatInput = class extends UI4.Widget.Widget {
   };
   async #handleLoadImage(file) {
     if (file.size > MAX_IMAGE_FILE_SIZE_BYTES) {
-      Snackbars2.Snackbar.Snackbar.show({ message: lockedString4(UIStringsNotTranslate3.fileTooLargeMessage) });
+      Snackbars2.Snackbar.Snackbar.show({ message: lockedString5(UIStringsNotTranslate4.fileTooLargeMessage) });
       return;
     }
     const showLoadingTimeout = setTimeout(() => {
@@ -7501,12 +7632,12 @@ var ChatInput = class extends UI4.Widget.Widget {
         isLoading: false,
         data: compressed.data,
         mimeType: compressed.mimeType,
-        inputType: AiAssistanceModel5.AiAgent.MultimodalInputType.UPLOADED_IMAGE
+        inputType: AiAssistanceModel6.AiAgent.MultimodalInputType.UPLOADED_IMAGE
       };
     } catch (err) {
       console.error("Failed to compress image:", err);
       this.#imageInput = void 0;
-      Snackbars2.Snackbar.Snackbar.show({ message: lockedString4(UIStringsNotTranslate3.uploadImageFailureMessage) });
+      Snackbars2.Snackbar.Snackbar.show({ message: lockedString5(UIStringsNotTranslate4.uploadImageFailureMessage) });
     }
     clearTimeout(showLoadingTimeout);
     this.performUpdate();
@@ -7841,12 +7972,12 @@ __export(ExportForAgentsDialog_exports, {
 });
 import "../../ui/components/spinners/spinners.js";
 import * as Host2 from "../../core/host/host.js";
-import * as i18n9 from "../../core/i18n/i18n.js";
-import * as Buttons4 from "../../ui/components/buttons/buttons.js";
+import * as i18n11 from "../../core/i18n/i18n.js";
+import * as Buttons5 from "../../ui/components/buttons/buttons.js";
 import * as Snackbars3 from "../../ui/components/snackbars/snackbars.js";
 import * as UI5 from "../../ui/legacy/legacy.js";
-import * as Lit8 from "../../ui/lit/lit.js";
-import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
+import * as Lit9 from "../../ui/lit/lit.js";
+import * as VisualLogging6 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/ai_assistance/components/exportForAgentsDialog.css.js
 var exportForAgentsDialog_css_default = `/*
@@ -7952,7 +8083,7 @@ var exportForAgentsDialog_css_default = `/*
 /*# sourceURL=${import.meta.resolve("././components/exportForAgentsDialog.css")} */`;
 
 // ../../front_end/panels/ai_assistance/components/ExportForAgentsDialog.ts
-var { html: html8, render: render4 } = Lit8;
+var { html: html9, render: render4 } = Lit9;
 var UIStrings4 = {
   /**
    * @description Title for the export for agents dialog.
@@ -7987,8 +8118,8 @@ var UIStrings4 = {
    */
   disclaimer: "This is an experimental AI feature and won\u2019t always get it right. Double check this text before pasting into another tool."
 };
-var str_4 = i18n9.i18n.registerUIStrings("panels/ai_assistance/components/ExportForAgentsDialog.ts", UIStrings4);
-var i18nString4 = i18n9.i18n.getLocalizedString.bind(void 0, str_4);
+var str_4 = i18n11.i18n.registerUIStrings("panels/ai_assistance/components/ExportForAgentsDialog.ts", UIStrings4);
+var i18nString4 = i18n11.i18n.getLocalizedString.bind(void 0, str_4);
 var StateType = /* @__PURE__ */ ((StateType2) => {
   StateType2["PROMPT"] = "prompt";
   StateType2["CONVERSATION"] = "conversation";
@@ -7999,9 +8130,9 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
   const isPrompt = input.state.activeType === "prompt" /* PROMPT */;
   const buttonText = isPrompt ? i18nString4(UIStrings4.copyToClipboard) : i18nString4(UIStrings4.saveAsMarkdown);
   const exportText = isPrompt ? input.state.promptText : input.state.conversationText;
-  render4(html8`
+  render4(html9`
     <style>${exportForAgentsDialog_css_default}</style>
-    <div class="export-for-agents-dialog" jslog=${VisualLogging5.dialog("ai-export-for-agents")}>
+    <div class="export-for-agents-dialog" jslog=${VisualLogging6.dialog("ai-export-for-agents")}>
       <header>
         <h1 id="export-for-agents-dialog-title" tabindex="-1">
           ${i18nString4(UIStrings4.exportForAgents)}
@@ -8033,13 +8164,13 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
         </label>
       </div>
       <main>
-        ${isPrompt && input.state.isPromptLoading ? html8`
+        ${isPrompt && input.state.isPromptLoading ? html9`
           <span class="prompt-loading">
             <devtools-spinner></devtools-spinner>
             ${i18nString4(UIStrings4.generatingSummary)}
           </span>
-          ` : Lit8.nothing}
-        ${isPrompt ? html8`<textarea class="prompt" readonly .value=${input.state.isPromptLoading ? "" : exportText}></textarea>` : html8`<textarea class="conversation" readonly .value=${exportText}></textarea>`}
+          ` : Lit9.nothing}
+        ${isPrompt ? html9`<textarea class="prompt" readonly .value=${input.state.isPromptLoading ? "" : exportText}></textarea>` : html9`<textarea class="conversation" readonly .value=${exportText}></textarea>`}
       </main>
       <div class="disclaimer">${i18nString4(UIStrings4.disclaimer)}</div>
       <footer>
@@ -8047,7 +8178,7 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
           <devtools-button
             @click=${input.onButtonClick}
             .jslogContext=${input.jslogContext}
-            .variant=${Buttons4.Button.Variant.PRIMARY}
+            .variant=${Buttons5.Button.Variant.PRIMARY}
             .disabled=${isPrompt && input.state.isPromptLoading}
             .accessibleLabel=${buttonText}
           >
@@ -8181,6 +8312,15 @@ var permissionPrompt_css_default = `/*
 
   .permission-prompt-description {
     margin: 0;
+
+    code {
+      font-family: var(--monospace-font-family);
+      font-size: var(--sys-typescale-monospace-size);
+      background-color: var(--sys-color-surface4);
+      border-radius: var(--sys-size-2);
+      padding: var(--sys-size-1) var(--sys-size-3);
+      overflow-wrap: anywhere;
+    }
   }
 
   .permission-prompt-code {
@@ -8204,127 +8344,6 @@ var permissionPrompt_css_default = `/*
 }
 
 /*# sourceURL=${import.meta.resolve("././components/permissionPrompt.css")} */`;
-
-// ../../front_end/panels/ai_assistance/components/PermissionPrompt.ts
-var PermissionPrompt_exports = {};
-__export(PermissionPrompt_exports, {
-  renderPermissionPrompt: () => renderPermissionPrompt
-});
-import "../../ui/components/markdown_view/markdown_view.js";
-import "../../ui/kit/kit.js";
-import * as Common4 from "../../core/common/common.js";
-import * as i18n11 from "../../core/i18n/i18n.js";
-import * as AiAssistanceModel6 from "../../models/ai_assistance/ai_assistance.js";
-import * as Buttons5 from "../../ui/components/buttons/buttons.js";
-import * as Lit9 from "../../ui/lit/lit.js";
-import * as VisualLogging6 from "../../ui/visual_logging/visual_logging.js";
-var { html: html9, Directives: { ref: ref4, repeat } } = Lit9;
-var lockedString5 = i18n11.i18n.lockedString;
-var RELEVANT_DATA_TOOLTIP_ID = "relevant-data-link-permission-prompt";
-var UIStringsNotTranslate4 = {
-  /**
-   * @description Button text in the permission prompt that skips the tool call.
-   */
-  skipToolCall: "No",
-  /**
-   * @description Button text in the permission prompt that allows the tool call once.
-   */
-  allowThisTime: "Yes, allow this time",
-  /**
-   * @description Button text in the permission prompt that allows the tool call now and in the future.
-   */
-  allowAlways: "Yes, and always allow",
-  /**
-   * @description Fallback title of the permission prompt when the tool has no title.
-   */
-  allowThisAction: "Allow this action?",
-  /**
-   * @description First part of the second sentence of the permission prompt disclaimer. Followed by a link with the text "settings".
-   */
-  changePermissionsIn: "Change permissions in ",
-  /**
-   * @description Link text in the permission prompt disclaimer. Opens the list of allowed tools in the AI settings.
-   */
-  settings: "settings",
-  /**
-   * @description Last part of the second sentence of the permission prompt disclaimer. Preceded by a link with the text "settings".
-   */
-  atAnyTime: " at any time",
-  /**
-   * @description Heading text for the code block that shows the code to be executed after the user allows it.
-   */
-  codeToExecute: "Code to execute"
-};
-function openAllowedToolsSettings() {
-  void Common4.Revealer.reveal(Common4.Settings.Settings.instance().resolve(
-    AiAssistanceModel6.AlwaysAllowedTools.alwaysAllowedToolsSettingDescriptor
-  ));
-}
-function renderChangePermissionsInSettings() {
-  return html9`${lockedString5(UIStringsNotTranslate4.changePermissionsIn)}<button
-      class="link"
-      role="link"
-      jslog=${VisualLogging6.link("ai-open-allowed-tools-settings").track({ click: true })}
-      @click=${openAllowedToolsSettings}
-    >${lockedString5(UIStringsNotTranslate4.settings)}</button>${lockedString5(UIStringsNotTranslate4.atAnyTime)}`;
-}
-function focusOnFirstRender(element) {
-  queueMicrotask(() => element?.focus());
-}
-function renderPermissionPrompt(step, disclaimerText) {
-  if (step.state.type !== "needs_approval") {
-    return Lit9.nothing;
-  }
-  const dialog3 = step.state.sideEffectDialog;
-  const title = dialog3.permissionTitle ?? lockedString5(UIStringsNotTranslate4.allowThisAction);
-  const description = dialog3.description ? html9`<p class="permission-prompt-description">${dialog3.description}</p>` : Lit9.nothing;
-  const code = step.javascriptCode ? html9`<devtools-code-block
-      class="permission-prompt-code"
-      .code=${step.javascriptCode.trim()}
-      .codeLang=${"js"}
-      .displayNotice=${true}
-      .header=${lockedString5(UIStringsNotTranslate4.codeToExecute)}
-    ></devtools-code-block>` : Lit9.nothing;
-  const allowAlwaysButton = dialog3.permissionPrompt === AiAssistanceModel6.Tool.PermissionPrompt.ALLOW_ONCE_OR_ALWAYS ? html9`<devtools-button
-      .data=${{
-    variant: Buttons5.Button.Variant.OUTLINED,
-    jslogContext: "ai-permission-allow-always"
-  }}
-      @click=${() => dialog3.onAnswer(AiAssistanceModel6.Tool.PermissionDecision.ALLOW_ALWAYS)}
-    >${lockedString5(UIStringsNotTranslate4.allowAlways)}</devtools-button>` : Lit9.nothing;
-  return html9`${repeat([step], (step2) => step2, () => html9`
-  <div class="permission-prompt"
-    jslog=${VisualLogging6.section("ai-permission-prompt")}>
-    <div class="permission-prompt-header">
-      <devtools-icon name="lock"></devtools-icon>
-      <h2 class="permission-prompt-title">${title}</h2>
-    </div>
-    ${description}
-    ${code}
-    <div class="permission-prompt-buttons">
-      <devtools-button
-        .data=${{
-    variant: Buttons5.Button.Variant.TEXT,
-    jslogContext: "ai-permission-reject"
-  }}
-        @click=${() => dialog3.onAnswer(AiAssistanceModel6.Tool.PermissionDecision.REJECT)}
-        ${ref4(focusOnFirstRender)}
-      >${lockedString5(UIStringsNotTranslate4.skipToolCall)}</devtools-button>
-      ${allowAlwaysButton}
-      <devtools-button
-        .data=${{
-    variant: Buttons5.Button.Variant.PRIMARY,
-    jslogContext: "ai-permission-allow-once"
-  }}
-        @click=${() => dialog3.onAnswer(AiAssistanceModel6.Tool.PermissionDecision.ALLOW_ONCE)}
-      >${lockedString5(UIStringsNotTranslate4.allowThisTime)}</devtools-button>
-    </div>
-    <div class="permission-prompt-footer">
-      ${renderRelevantDataDisclaimer(RELEVANT_DATA_TOOLTIP_ID, disclaimerText)}.
-      ${renderChangePermissionsInSettings()}.
-    </div>
-  </div>`)}`;
-}
 
 // ../../front_end/panels/ai_assistance/components/ChatView.ts
 var {

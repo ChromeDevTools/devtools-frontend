@@ -3020,7 +3020,7 @@ var str_ = i18n.i18n.registerUIStrings("core/common/Revealer.ts", UIStrings);
 var i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(void 0, str_);
 var revealerRegistry;
 var RevealerRegistry = class _RevealerRegistry {
-  registeredRevealers = [];
+  #registeredRevealers = [];
   /**
    * Yields the singleton instance, creating it on-demand when necessary.
    *
@@ -3044,7 +3044,7 @@ var RevealerRegistry = class _RevealerRegistry {
    * @param registration the description.
    */
   register(registration) {
-    this.registeredRevealers.push(registration);
+    this.#registeredRevealers.push(registration);
   }
   /**
    * Reveals the `revealable`.
@@ -3065,7 +3065,7 @@ var RevealerRegistry = class _RevealerRegistry {
     return await revealers[0].reveal(revealable, omitFocus);
   }
   getApplicableRegisteredRevealers(revealable) {
-    return this.registeredRevealers.filter((registration) => {
+    return this.#registeredRevealers.filter((registration) => {
       for (const contextType of registration.contextTypes()) {
         if (revealable instanceof contextType) {
           return true;
@@ -5701,7 +5701,7 @@ var Settings = class _Settings {
    * @param storageType If not specified, SettingStorageType.GLOBAL is used.
    */
   createSetting(key, defaultValue, storageType) {
-    const storage = this.storageFromType(storageType);
+    const storage = this.#storageFromType(storageType);
     let setting = this.#registry.get(key);
     if (!setting) {
       setting = new Setting(key, defaultValue, this.#eventSupport, storage, this.#console, this.#logSettingAccess);
@@ -5720,7 +5720,7 @@ var Settings = class _Settings {
           key,
           defaultValue,
           this.#eventSupport,
-          this.storageFromType(storageType),
+          this.#storageFromType(storageType),
           this.#console,
           regexFlags,
           this.#logSettingAccess
@@ -5735,7 +5735,7 @@ var Settings = class _Settings {
     this.localStorage.removeAll();
     new VersionController(this).resetToCurrent();
   }
-  storageFromType(storageType) {
+  #storageFromType(storageType) {
     switch (storageType) {
       case "Local" /* LOCAL */:
         return this.localStorage;
@@ -5819,35 +5819,35 @@ var InMemoryStorage = class {
   }
 };
 var SettingsStorage = class {
+  #object;
+  #backingStore;
+  #storagePrefix;
   constructor(object, backingStore = new InMemoryStorage(), storagePrefix = "") {
-    this.object = object;
-    this.backingStore = backingStore;
-    this.storagePrefix = storagePrefix;
+    this.#object = object;
+    this.#backingStore = backingStore;
+    this.#storagePrefix = storagePrefix;
   }
-  object;
-  backingStore;
-  storagePrefix;
   register(name) {
-    name = this.storagePrefix + name;
-    this.backingStore.register(name);
+    name = this.#storagePrefix + name;
+    this.#backingStore.register(name);
   }
   set(name, value) {
-    name = this.storagePrefix + name;
-    this.object[name] = value;
-    this.backingStore.set(name, value);
+    name = this.#storagePrefix + name;
+    this.#object[name] = value;
+    this.#backingStore.set(name, value);
   }
   has(name) {
-    name = this.storagePrefix + name;
-    return name in this.object;
+    name = this.#storagePrefix + name;
+    return name in this.#object;
   }
   get(name) {
-    name = this.storagePrefix + name;
-    return this.object[name];
+    name = this.#storagePrefix + name;
+    return this.#object[name];
   }
   async forceGet(originalName) {
-    const name = this.storagePrefix + originalName;
-    const value = await this.backingStore.get(name);
-    if (value && value !== this.object[name]) {
+    const name = this.#storagePrefix + originalName;
+    const value = await this.#backingStore.get(name);
+    if (value && value !== this.#object[name]) {
       this.set(originalName, value);
     } else if (!value) {
       this.remove(originalName);
@@ -5855,22 +5855,22 @@ var SettingsStorage = class {
     return value;
   }
   remove(name) {
-    name = this.storagePrefix + name;
-    delete this.object[name];
-    this.backingStore.remove(name);
+    name = this.#storagePrefix + name;
+    delete this.#object[name];
+    this.#backingStore.remove(name);
   }
   removeAll() {
-    this.object = {};
-    this.backingStore.clear();
+    this.#object = {};
+    this.#backingStore.clear();
   }
   keys() {
-    return Object.keys(this.object);
+    return Object.keys(this.#object);
   }
   dumpSizes(commonConsole) {
     commonConsole.log("Ten largest settings: ");
     const sizes = { __proto__: null };
-    for (const key in this.object) {
-      sizes[key] = this.object[key].length;
+    for (const key in this.#object) {
+      sizes[key] = this.#object[key].length;
     }
     const keys = Object.keys(sizes);
     function comparator(key1, key2) {
@@ -5886,15 +5886,14 @@ var Setting = class {
   constructor(name, defaultValue, eventSupport, storage, console2, logSettingAccess) {
     this.name = name;
     this.defaultValue = defaultValue;
-    this.eventSupport = eventSupport;
     this.storage = storage;
     storage.register(this.name);
+    this.#eventSupport = eventSupport;
     this.#console = console2;
     this.#logSettingAccess = logSettingAccess;
   }
   name;
   defaultValue;
-  eventSupport;
   storage;
   #type = null;
   #requiresUserAction;
@@ -5903,6 +5902,7 @@ var Setting = class {
   #loggedInitialAccess = false;
   #logSettingAccess;
   #console;
+  #eventSupport;
   descriptor() {
     return {
       name: this.name,
@@ -5911,10 +5911,10 @@ var Setting = class {
     };
   }
   addChangeListener(listener, thisObject) {
-    return this.eventSupport.addEventListener(this.name, listener, thisObject);
+    return this.#eventSupport.addEventListener(this.name, listener, thisObject);
   }
   removeChangeListener(listener, thisObject) {
-    this.eventSupport.removeEventListener(this.name, listener, thisObject);
+    this.#eventSupport.removeEventListener(this.name, listener, thisObject);
   }
   setRequiresUserAction(requiresUserAction) {
     this.#requiresUserAction = requiresUserAction;
@@ -5967,7 +5967,7 @@ var Setting = class {
       }
     }
     if (oldValue !== value) {
-      this.eventSupport.dispatchEventToListeners(this.name, this.#value);
+      this.#eventSupport.dispatchEventToListeners(this.name, this.#value);
     }
     this.#maybeLogInitialAccess(this.#value);
     return this.#value;
@@ -5981,12 +5981,12 @@ var Setting = class {
       try {
         this.storage.set(this.name, settingString);
       } catch (e) {
-        this.printSettingsSavingError(e.message, settingString);
+        this.#printSettingsSavingError(e.message, settingString);
       }
     } catch (e) {
       this.#console.error("Cannot stringify setting with name: " + this.name + ", error: " + e.message);
     }
-    this.eventSupport.dispatchEventToListeners(this.name, value);
+    this.#eventSupport.dispatchEventToListeners(this.name, value);
   }
   setSettingType(type) {
     this.#type = type;
@@ -5994,7 +5994,7 @@ var Setting = class {
   type() {
     return this.#type ?? null;
   }
-  printSettingsSavingError(message, value) {
+  #printSettingsSavingError(message, value) {
     const errorMessage = "Error saving setting with name: " + this.name + ", value length: " + value.length + ". Error: " + message;
     console.error(errorMessage);
     this.#console.error(errorMessage);

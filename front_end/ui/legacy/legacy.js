@@ -2821,8 +2821,17 @@ var Widget = class _Widget {
   }
   childWasDetached(_widget) {
   }
+  /**
+   * Returns whether this widget is currently showing (attached and visible).
+   */
   isShowing() {
     return this.#isShowing;
+  }
+  /**
+   * Returns whether this widget is currently hidden (not showing).
+   */
+  isHidden() {
+    return !this.#isShowing;
   }
   shouldHideOnDetach() {
     if (!this.element.parentElement) {
@@ -2887,7 +2896,7 @@ var Widget = class _Widget {
     if (this.inNotification()) {
       return;
     }
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.notify(this.onResize);
@@ -3086,7 +3095,7 @@ var Widget = class _Widget {
     }
   }
   doResize() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     if (!this.inNotification()) {
@@ -3094,7 +3103,7 @@ var Widget = class _Widget {
     }
   }
   doLayout() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.notify(this.onLayout);
@@ -3175,7 +3184,7 @@ var Widget = class _Widget {
     return elements[0] || null;
   }
   focus() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     const autofocusElement = this.getDefaultFocusedElement();
@@ -4461,7 +4470,7 @@ var SplitWidget = class extends SplitWidgetBase {
     this.invalidateConstraints();
   }
   #setSidebarSizeDIP(sizeDIP, animate, userAction) {
-    if (this.#showMode !== "Both" /* BOTH */ || !this.isShowing()) {
+    if (this.#showMode !== "Both" /* BOTH */ || this.isHidden()) {
       return;
     }
     sizeDIP = this.#applyConstraints(sizeDIP, userAction);
@@ -6083,7 +6092,7 @@ var TabbedPane = class extends TabbedPaneBase {
     this.performUpdate();
   }
   performUpdate() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     if (!this.#tabs.length) {
@@ -9037,7 +9046,7 @@ var StatusBarWidget = class extends Widget {
       return;
     }
     for (const widget2 of this.#widgets) {
-      if (!widget2.isShowing()) {
+      if (widget2.isHidden()) {
         widget2.show(this.#containerElement);
       }
     }
@@ -18745,6 +18754,9 @@ var GlassPane = class _GlassPane {
   isShowing() {
     return this.#widget.isShowing();
   }
+  isHidden() {
+    return this.#widget.isHidden();
+  }
   registerRequiredCSS(...cssFiles) {
     this.#widget.registerRequiredCSS(...cssFiles);
   }
@@ -18809,7 +18821,7 @@ var GlassPane = class _GlassPane {
     this.positionContent();
   }
   hide() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     this.#widget.detach(
@@ -18844,7 +18856,7 @@ var GlassPane = class _GlassPane {
     this.onClickOutsideCallback.call(null, event);
   }
   positionContent() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     const gutterSize = this.marginBehavior === "NoMargin" /* NO_MARGIN */ ? 0 : 3;
@@ -19307,7 +19319,7 @@ var DialogWidget = class extends DialogWidgetBase {
   performUpdate() {
     if (this.open) {
       render14(this.#content ?? nothing10, this.#dialog.contentElement);
-      if (!this.#dialog.isShowing()) {
+      if (this.#dialog.isHidden()) {
         this.#dialog.show(this.contentElement.ownerDocument, this.#dialogStack);
         this.#dialog.contentElement.focus();
       } else {
@@ -21600,7 +21612,7 @@ var PopoverHelper = class _PopoverHelper {
     this.stopHidePopoverTimer();
   }
   popoverMouseOut(popover2, event) {
-    if (!popover2.isShowing()) {
+    if (popover2.isHidden()) {
       return;
     }
     const node = event.relatedTarget;

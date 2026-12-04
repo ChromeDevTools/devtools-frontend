@@ -127,7 +127,7 @@ export class RequestDeviceBoundSessionsView extends UI.Widget.VBox {
         this.#request?.removeEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
     }
     performUpdate() {
-        if (!this.isShowing() || !this.#request) {
+        if (this.isHidden() || !this.#request) {
             return;
         }
         this.#view({ deviceBoundSessionUsages: this.#request.getDeviceBoundSessionUsages() }, undefined, this.contentElement);

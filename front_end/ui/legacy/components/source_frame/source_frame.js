@@ -699,7 +699,7 @@ var SourceFrameImpl = class extends SourceFrameImplBase {
     if (!this.positionToReveal) {
       return;
     }
-    if (!this.loaded || !this.isShowing() || this.#updatingPrettyIndent) {
+    if (!this.loaded || this.isHidden() || this.#updatingPrettyIndent) {
       return;
     }
     const { from, to, shouldHighlight } = this.positionToReveal;
@@ -1587,7 +1587,7 @@ var FontView = class extends UI3.View.SimpleView {
     this.requestUpdate();
   }
   #calculateFontPreviewSize(dimension) {
-    if (!this.#previewVisible || !this.isShowing()) {
+    if (!this.#previewVisible || this.isHidden()) {
       return "";
     }
     const height = dimension.height;

@@ -3253,9 +3253,57 @@ var UIStrings = {
 var str_ = i18n.i18n.registerUIStrings("panels/lighthouse/LighthouseController.ts", UIStrings);
 var i18nString = i18n.i18n.getLocalizedString.bind(void 0, str_);
 var i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(void 0, str_);
+async function evaluateBrowserAuthoritativeURL() {
+  const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
+  const resourceTreeModel = mainTarget?.model(SDK.ResourceTreeModel.ResourceTreeModel);
+  if (!resourceTreeModel) {
+    return null;
+  }
+  const navHistory = await resourceTreeModel.navigationHistory();
+  if (!navHistory || !Array.isArray(navHistory.entries) || navHistory.currentIndex < 0 || navHistory.currentIndex >= navHistory.entries.length) {
+    return null;
+  }
+  const navigationEntry = navHistory.entries[navHistory.currentIndex];
+  if (!navigationEntry?.url) {
+    return null;
+  }
+  return navigationEntry.url;
+}
+async function evaluateBrowserAuthoritativeOrigin(auditedURL) {
+  const url = auditedURL === void 0 ? await evaluateBrowserAuthoritativeURL() : auditedURL;
+  if (!url) {
+    return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+  }
+  const urlOrigin = SDK.SecurityOrigin.SecurityOrigin.create(url);
+  if (urlOrigin.isOpaque()) {
+    return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+  }
+  const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
+  const mainFrame = mainTarget?.model(SDK.ResourceTreeModel.ResourceTreeModel)?.mainFrame;
+  if (!mainTarget || !mainFrame) {
+    return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+  }
+  if (!urlOrigin.isFile()) {
+    if (mainFrame.securityOrigin().isOpaque()) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+    const storageKeyResponse = await mainTarget.storageAgent().invoke_getStorageKey({ frameId: mainFrame.id });
+    if (storageKeyResponse.getError() || !storageKeyResponse.storageKey) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+    const storageKeyOrigin = SDK.SecurityOrigin.SecurityOrigin.create(
+      SDK.StorageKeyManager.parseStorageKey(storageKeyResponse.storageKey).origin
+    );
+    if (storageKeyOrigin.isOpaque() || !storageKeyOrigin.isSameOriginWith(urlOrigin)) {
+      return SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+    }
+  }
+  return urlOrigin;
+}
 var LighthouseRun = class {
   controller;
   inspectedURL;
+  auditedStartOrigin;
   categoryIDs;
   flags;
   isAIControlled;
@@ -3263,10 +3311,11 @@ var LighthouseRun = class {
   protocolService;
   #isRunning;
   #cancelPromise = null;
-  constructor(controller, protocolService, inspectedURL, categoryIDs, flags, isAIControlled) {
+  constructor(controller, protocolService, inspectedURL, auditedStartOrigin, categoryIDs, flags, isAIControlled) {
     this.controller = controller;
     this.protocolService = protocolService;
     this.inspectedURL = inspectedURL;
+    this.auditedStartOrigin = auditedStartOrigin;
     this.categoryIDs = categoryIDs;
     this.flags = flags;
     this.isAIControlled = isAIControlled;
@@ -3301,6 +3350,14 @@ var LighthouseRun = class {
         const error = new Error(lighthouseResponse.message);
         error.stack = lighthouseResponse.stack;
         throw error;
+      }
+      const endOrigin = await evaluateBrowserAuthoritativeOrigin();
+      const verifiedOrigin = !this.auditedStartOrigin.isOpaque() && this.auditedStartOrigin.isSameOriginWith(endOrigin) ? this.auditedStartOrigin : SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      if (lighthouseResponse.lhr) {
+        LighthouseModel.ReportOriginTracker.ReportOriginTracker.instance().registerReportOrigin(
+          lighthouseResponse.lhr,
+          verifiedOrigin
+        );
       }
       return lighthouseResponse;
     } finally {
@@ -3521,14 +3578,7 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
       throw new Error("Unable to find main target required for Lighthouse");
     }
     const inspectedURL = mainTarget.inspectedURL();
-    const resourceTreeModel = mainTarget.model(SDK.ResourceTreeModel.ResourceTreeModel);
-    const navHistory = resourceTreeModel && await resourceTreeModel.navigationHistory();
-    if (!resourceTreeModel || !navHistory) {
-      return inspectedURL;
-    }
-    const { currentIndex, entries } = navHistory;
-    const navigationEntry = entries[currentIndex];
-    return navigationEntry.url;
+    return await evaluateBrowserAuthoritativeURL() ?? inspectedURL;
   }
   getCurrentRun() {
     if (!this.currentLighthouseRun?.isRunning()) {
@@ -3622,7 +3672,14 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
   async startLighthouse(overrides) {
     await this.#enqueueAction(async () => {
       await this.#cancelCurrentRun();
-      const inspectedURL = await this.getInspectedURL({ force: true });
+      const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
+      if (!mainTarget) {
+        throw new Error("Unable to find main target required for Lighthouse");
+      }
+      const auditedStartURL = await evaluateBrowserAuthoritativeURL();
+      const auditedStartOrigin = await evaluateBrowserAuthoritativeOrigin(auditedStartURL);
+      const inspectedURL = auditedStartURL ?? mainTarget.inspectedURL();
+      this.inspectedURL = inspectedURL;
       const flags = this.getFlags();
       if (overrides?.mode) {
         flags.mode = overrides.mode;
@@ -3633,6 +3690,7 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
         this,
         this.protocolService,
         inspectedURL,
+        auditedStartOrigin,
         categoryIDs,
         flags,
         Boolean(overrides?.isAIControlled)

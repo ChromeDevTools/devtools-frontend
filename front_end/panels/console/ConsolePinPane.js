@@ -189,7 +189,6 @@ export const DEFAULT_VIEW = (input, output, target) => {
             event.consume(true);
         }
     }}
-          ${ref(e => { output.focusDeleteButton = e instanceof HTMLElement ? () => e.focus() : undefined; })}
       ></devtools-button>
       <div class='console-pin-name'
           title=${input.expression}
@@ -201,7 +200,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         }
     }}
       >
-        <devtools-text-editor .state=${input.editorState} ${ref(editorRef)} tabindex=0
+        <devtools-text-editor .state=${input.editorState} ${ref(editorRef)}
         ></devtools-text-editor>
       </div>
       <div class='console-pin-preview'
@@ -240,7 +239,6 @@ export class ConsolePinPresenter extends UI.Widget.Widget {
     #editor;
     #hovered = false;
     #lastNode = null;
-    #focusDeleteButton;
     #selfXssWarningDisabledSetting;
     constructor(element, view = DEFAULT_VIEW) {
         super(element);
@@ -312,38 +310,13 @@ export class ConsolePinPresenter extends UI.Widget.Widget {
                         return true;
                     },
                 },
-                {
-                    key: 'Tab',
-                    run: (view) => {
-                        if (CodeMirror.completionStatus(view.state) !== null) {
-                            return false;
-                        }
-                        // User should be able to tab out of edit field after auto complete is done
-                        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: this.#pin?.expression ?? '' } });
-                        this.#focusOut?.();
-                        return true;
-                    },
-                },
-                {
-                    key: 'Shift-Tab',
-                    run: (view) => {
-                        if (CodeMirror.completionStatus(view.state) !== null) {
-                            return false;
-                        }
-                        // User should be able to tab out of edit field after auto complete is done
-                        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: this.#pin?.expression ?? '' } });
-                        this.#editor?.blur();
-                        this.#focusDeleteButton?.();
-                        return true;
-                    },
-                },
             ]),
             CodeMirror.EditorView.domEventHandlers({
                 blur: (_e, view) => this.#onBlur(view),
                 paste: () => this.#onPaste(),
                 drop: event => event.preventDefault(),
             }),
-            TextEditor.Config.baseConfiguration(doc),
+            TextEditor.Config.baseConfiguration(doc, { tabMovesFocus: true }),
             TextEditor.Config.closeBrackets.instance(),
             TextEditor.Config.autocompletion.instance(),
         ];
@@ -357,9 +330,15 @@ export class ConsolePinPresenter extends UI.Widget.Widget {
             return;
         }
         const commitedAsIs = this.#pin.commit();
-        editor.dispatch({
-            selection: { anchor: this.#pin.expression.length },
-            changes: !commitedAsIs ? { from: 0, to: editor.state.doc.length, insert: this.#pin.expression } : undefined,
+        const expression = this.#pin.expression;
+        queueMicrotask(() => {
+            if (!this.#editor?.isConnected || this.#editor.editor !== editor) {
+                return;
+            }
+            editor.dispatch({
+                selection: { anchor: expression.length },
+                changes: !commitedAsIs ? { from: 0, to: editor.state.doc.length, insert: expression } : undefined,
+            });
         });
         this.requestUpdate();
     }
@@ -435,11 +414,10 @@ export class ConsolePinPresenter extends UI.Widget.Widget {
                 }
             },
         }, output, this.contentElement);
-        const { focusDeleteButton, editor } = output;
+        const { editor } = output;
         if (!editor) {
             throw new Error('Broken view function, expected output');
         }
-        this.#focusDeleteButton = focusDeleteButton;
         this.#editor = editor;
         const node = this.#pin.lastNode;
         if (this.#hovered) {

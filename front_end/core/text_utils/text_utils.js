@@ -796,9 +796,9 @@ var Utils = {
   }
 };
 var FilterParser = class {
-  keys;
+  #keys;
   constructor(keys) {
-    this.keys = keys;
+    this.#keys = keys;
   }
   static cloneFilter(filter) {
     return { key: filter.key, text: filter.text, regex: filter.regex, negative: filter.negative };
@@ -814,7 +814,7 @@ var FilterParser = class {
         const startsWithMinus = captureGroups[0];
         const parsedKey = captureGroups[1];
         const parsedValue = captureGroups[2];
-        if (this.keys.indexOf(parsedKey) !== -1) {
+        if (this.#keys.indexOf(parsedKey) !== -1) {
           parsedFilters.push({
             key: parsedKey,
             text: parsedValue,
@@ -853,68 +853,68 @@ var FilterParser = class {
   }
 };
 var BalancedJSONTokenizer = class {
-  callback;
-  index;
-  balance;
-  buffer;
-  findMultiple;
-  closingDoubleQuoteRegex;
-  lastBalancedIndex;
+  #callback;
+  #index;
+  #balance;
+  #buffer;
+  #findMultiple;
+  #closingDoubleQuoteRegex;
+  #lastBalancedIndex;
   constructor(callback, findMultiple) {
-    this.callback = callback;
-    this.index = 0;
-    this.balance = 0;
-    this.buffer = "";
-    this.findMultiple = findMultiple || false;
-    this.closingDoubleQuoteRegex = /[^\\](?:\\\\)*"/g;
+    this.#callback = callback;
+    this.#index = 0;
+    this.#balance = 0;
+    this.#buffer = "";
+    this.#findMultiple = findMultiple || false;
+    this.#closingDoubleQuoteRegex = /[^\\](?:\\\\)*"/g;
   }
   write(chunk) {
-    this.buffer += chunk;
-    const lastIndex = this.buffer.length;
-    const buffer = this.buffer;
+    this.#buffer += chunk;
+    const lastIndex = this.#buffer.length;
+    const buffer = this.#buffer;
     let index;
-    for (index = this.index; index < lastIndex; ++index) {
+    for (index = this.#index; index < lastIndex; ++index) {
       const character = buffer[index];
       if (character === '"') {
-        this.closingDoubleQuoteRegex.lastIndex = index;
-        if (!this.closingDoubleQuoteRegex.test(buffer)) {
+        this.#closingDoubleQuoteRegex.lastIndex = index;
+        if (!this.#closingDoubleQuoteRegex.test(buffer)) {
           break;
         }
-        index = this.closingDoubleQuoteRegex.lastIndex - 1;
+        index = this.#closingDoubleQuoteRegex.lastIndex - 1;
       } else if (character === "{") {
-        ++this.balance;
+        ++this.#balance;
       } else if (character === "}") {
-        --this.balance;
-        if (this.balance < 0) {
-          this.reportBalanced();
+        --this.#balance;
+        if (this.#balance < 0) {
+          this.#reportBalanced();
           return false;
         }
-        if (!this.balance) {
-          this.lastBalancedIndex = index + 1;
-          if (!this.findMultiple) {
+        if (!this.#balance) {
+          this.#lastBalancedIndex = index + 1;
+          if (!this.#findMultiple) {
             break;
           }
         }
-      } else if (character === "]" && !this.balance) {
-        this.reportBalanced();
+      } else if (character === "]" && !this.#balance) {
+        this.#reportBalanced();
         return false;
       }
     }
-    this.index = index;
-    this.reportBalanced();
+    this.#index = index;
+    this.#reportBalanced();
     return true;
   }
-  reportBalanced() {
-    if (!this.lastBalancedIndex) {
+  #reportBalanced() {
+    if (!this.#lastBalancedIndex) {
       return;
     }
-    this.callback(this.buffer.slice(0, this.lastBalancedIndex));
-    this.buffer = this.buffer.slice(this.lastBalancedIndex);
-    this.index -= this.lastBalancedIndex;
-    this.lastBalancedIndex = 0;
+    this.#callback(this.#buffer.slice(0, this.#lastBalancedIndex));
+    this.#buffer = this.#buffer.slice(this.#lastBalancedIndex);
+    this.#index -= this.#lastBalancedIndex;
+    this.#lastBalancedIndex = 0;
   }
   remainder() {
-    return this.buffer;
+    return this.#buffer;
   }
 };
 var detectIndentation = function(lines) {

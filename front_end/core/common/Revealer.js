@@ -67,7 +67,7 @@ let revealerRegistry;
  * @see Revealer
  */
 export class RevealerRegistry {
-    registeredRevealers = [];
+    #registeredRevealers = [];
     /**
      * Yields the singleton instance, creating it on-demand when necessary.
      *
@@ -91,7 +91,7 @@ export class RevealerRegistry {
      * @param registration the description.
      */
     register(registration) {
-        this.registeredRevealers.push(registration);
+        this.#registeredRevealers.push(registration);
     }
     /**
      * Reveals the `revealable`.
@@ -110,7 +110,7 @@ export class RevealerRegistry {
         return await revealers[0].reveal(revealable, omitFocus);
     }
     getApplicableRegisteredRevealers(revealable) {
-        return this.registeredRevealers.filter(registration => {
+        return this.#registeredRevealers.filter(registration => {
             for (const contextType of registration.contextTypes()) {
                 if (revealable instanceof contextType) {
                     return true;

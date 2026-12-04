@@ -403,7 +403,7 @@ export class DeviceModeView extends UI.Widget.VBox {
         Host.userMetrics.actionTaken(Host.UserMetrics.Action.ResizedViewInResponsiveMode);
     }
     updateUI() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         const zoomFactor = UI.ZoomManager.ZoomManager.instance().zoomFactor();
@@ -589,7 +589,7 @@ export class Ruler extends RulerBase {
         this.dispatchEventToListeners("device-mode-ruler-marker-selected" /* RulerEvents.MARKER_SELECTED */, size);
     };
     performUpdate() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         const viewInput = {

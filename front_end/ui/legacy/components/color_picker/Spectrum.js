@@ -574,7 +574,7 @@ export class Spectrum extends UI.Widget.VBox {
      * (Suppress warning about preventScroll)
      */
     #focus() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         if (this.palettePanelShowing && this.closeButton) {

@@ -1287,7 +1287,7 @@ var AiCodeGenerationTeaser = class _AiCodeGenerationTeaser extends UI3.Widget.Wi
     }
   }
   #startLoadingAnimation() {
-    if (this.#displayState !== "loading" /* LOADING */ || !this.isShowing()) {
+    if (this.#displayState !== "loading" /* LOADING */ || this.isHidden()) {
       return;
     }
     this.#stopLoadingAnimation();
@@ -2077,7 +2077,7 @@ function getTooltipSpace() {
   }
   return sideBarElement.getBoundingClientRect();
 }
-function baseConfiguration(text) {
+function baseConfiguration(text, options) {
   return [
     theme(),
     CM3.highlightSpecialChars(),
@@ -2089,7 +2089,7 @@ function baseConfiguration(text) {
     CM3.syntaxHighlighting(CodeHighlighter.CodeHighlighter.highlightStyle),
     baseKeymap,
     CM3.EditorView.clickAddsSelectionRange.of((mouseEvent) => mouseEvent.altKey || mouseEvent.ctrlKey),
-    tabMovesFocus.instance(),
+    options?.tabMovesFocus ? [] : tabMovesFocus.instance(),
     bracketMatching2.instance(),
     indentUnit2.instance(),
     CM3.Prec.lowest(CM3.EditorView.contentAttributes.of({ "aria-label": i18nString(UIStrings.codeEditor) })),
@@ -2495,7 +2495,7 @@ var AiCodeGenerationProvider = class _AiCodeGenerationProvider {
       },
       {
         any: (_view, event) => {
-          if (!this.#editor || !this.#aiCodeGeneration || !this.#generationTeaser.isShowing()) {
+          if (!this.#editor || !this.#aiCodeGeneration || this.#generationTeaser.isHidden()) {
             return false;
           }
           if (UI6.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)) {
@@ -3243,7 +3243,7 @@ function aiCodeCompletionTeaserExtension(teaser) {
         return event.target instanceof Node && teaser.contentElement.contains(event.target);
       },
       keydown(event) {
-        if (!UI7.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) || !teaser.isShowing()) {
+        if (!UI7.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) || teaser.isHidden()) {
           return false;
         }
         if (event.key === "i") {

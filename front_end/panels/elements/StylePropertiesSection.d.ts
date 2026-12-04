@@ -59,6 +59,15 @@ export interface AncestorNestingRule {
     text: string;
     onMouseEnter: () => void;
 }
+export type AncestorRule = AncestorQuery | AncestorParentRule | AncestorNestingRule;
+/**
+ * The container element of a container query, which is shown above the
+ * ancestor rules.
+ */
+export interface QueryContainerItem {
+    data: ElementsComponents.QueryContainer.QueryContainerData;
+    onQueriedSizeRequested: (updateDetails: (details: SDK.CSSContainerQuery.ContainerQueriedSizeDetails) => void) => void;
+}
 export interface FunctionConditionViewInput {
     condition: AncestorQuery | null;
     indent: string;
@@ -150,22 +159,13 @@ export declare class StylePropertiesSection {
     protected createAncestorRules(rule: SDK.CSSRule.CSSStyleRule): void;
     protected createAtRuleAncestor(rule: SDK.CSSRule.CSSAtRule): void;
     protected maybeCreateAncestorRules(style: SDK.CSSStyleDeclaration.CSSStyleDeclaration): void;
-    protected createClosingBrace(): HTMLElement;
-    protected indentElement(element: HTMLElement, nestingLevel: number, clipboardOnly?: boolean): HTMLElement;
     protected createMediaQuery(media: SDK.CSSMedia.CSSMedia): AncestorQuery | undefined;
-    protected createContainerQuery(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery): AncestorQuery;
+    protected createContainerQuery(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery, style?: SDK.CSSStyleDeclaration.CSSStyleDeclaration): AncestorQuery;
     protected createSupportsQuery(supports: SDK.CSSSupports.CSSSupports): AncestorQuery | undefined;
     protected createNavigationQuery(navigation: SDK.CSSNavigation.CSSNavigation): AncestorQuery | undefined;
-    protected createMediaElement(media: SDK.CSSMedia.CSSMedia): ElementsComponents.CSSQuery.CSSQuery | undefined;
-    protected createContainerQueryElement(containerQuery: SDK.CSSContainerQuery.CSSContainerQuery, style?: SDK.CSSStyleDeclaration.CSSStyleDeclaration): ElementsComponents.CSSQuery.CSSQuery;
     protected createScopeQuery(scope: SDK.CSSScope.CSSScope): AncestorQuery;
     protected createStartingStyleQuery(): AncestorQuery;
-    protected createScopeElement(scope: SDK.CSSScope.CSSScope): ElementsComponents.CSSQuery.CSSQuery | undefined;
-    protected createStartingStyleElement(): ElementsComponents.CSSQuery.CSSQuery | undefined;
-    protected createSupportsElement(supports: SDK.CSSSupports.CSSSupports): ElementsComponents.CSSQuery.CSSQuery | undefined;
-    protected createNavigationElement(navigation: SDK.CSSNavigation.CSSNavigation): ElementsComponents.CSSQuery.CSSQuery | undefined;
     protected createNestingRule(rule: SDK.CSSRule.CSSStyleRule, nestingIndex: number): AncestorParentRule | AncestorNestingRule | undefined;
-    protected createNestingElement(rule: SDK.CSSRule.CSSStyleRule, nestingIndex: number): HTMLElement | undefined;
     private addContainerForContainerQuery;
     private updateAncestorRuleList;
     isPropertyInherited(propertyName: string): boolean;

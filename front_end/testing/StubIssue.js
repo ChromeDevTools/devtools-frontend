@@ -3,17 +3,17 @@
 // found in the LICENSE file.
 import * as IssuesManager from '../models/issues_manager/issues_manager.js';
 export class StubIssue extends IssuesManager.Issue.Issue {
-    requestIds;
-    cookieNames;
-    issueKind;
-    locations = [];
-    mockIssueId;
-    mockIssueCategory;
+    #requestIds;
+    #cookieNames;
+    #issueKind;
+    #locations = [];
+    #mockIssueId;
+    #mockIssueCategory;
     constructor(code, requestIds, cookieNames, issueKind = "Improvement" /* IssuesManager.Issue.IssueKind.IMPROVEMENT */) {
         super(code, null);
-        this.requestIds = requestIds;
-        this.cookieNames = cookieNames;
-        this.issueKind = issueKind;
+        this.#requestIds = requestIds;
+        this.#cookieNames = cookieNames;
+        this.#issueKind = issueKind;
     }
     getDescription() {
         return {
@@ -22,29 +22,29 @@ export class StubIssue extends IssuesManager.Issue.Issue {
         };
     }
     primaryKey() {
-        return `${this.code()}-(${this.cookieNames.join(';')})-(${this.requestIds.join(';')})`;
+        return `${this.code()}-(${this.#cookieNames.join(';')})-(${this.#requestIds.join(';')})`;
     }
     requests() {
-        return this.requestIds.map(id => {
+        return this.#requestIds.map(id => {
             return { requestId: id, url: '' };
         });
     }
     getCategory() {
-        return this.mockIssueCategory ? this.mockIssueCategory : "Other" /* IssuesManager.Issue.IssueCategory.OTHER */;
+        return this.#mockIssueCategory ? this.#mockIssueCategory : "Other" /* IssuesManager.Issue.IssueCategory.OTHER */;
     }
     sources() {
-        return this.locations;
+        return this.#locations;
     }
     getKind() {
-        return this.issueKind;
+        return this.#issueKind;
     }
     cookies() {
-        return this.cookieNames.map(name => {
+        return this.#cookieNames.map(name => {
             return { name, domain: '', path: '' };
         });
     }
     getIssueId() {
-        return this.mockIssueId;
+        return this.#mockIssueId;
     }
     static createFromRequestIds(requestIds) {
         return new StubIssue('StubIssue', requestIds, []);
@@ -57,28 +57,28 @@ export class StubIssue extends IssuesManager.Issue.Issue {
     }
     static createFromAffectedLocations(locations) {
         const issue = new StubIssue('StubIssue', [], []);
-        issue.locations = locations;
+        issue.#locations = locations;
         return issue;
     }
     static createFromIssueId(issueId) {
         const issue = new StubIssue('StubIssue', [], []);
-        issue.mockIssueId = issueId;
+        issue.#mockIssueId = issueId;
         return issue;
     }
     static createCookieIssue(code) {
         const issue = new StubIssue(code, [], []);
-        issue.mockIssueCategory = "Cookie" /* IssuesManager.Issue.IssueCategory.COOKIE */;
+        issue.#mockIssueCategory = "Cookie" /* IssuesManager.Issue.IssueCategory.COOKIE */;
         return issue;
     }
 }
 export class ThirdPartyStubIssue extends StubIssue {
-    isThirdParty;
+    #isThirdParty;
     constructor(code, isThirdParty) {
         super(code, [], []);
-        this.isThirdParty = isThirdParty;
+        this.#isThirdParty = isThirdParty;
     }
     isCausedByThirdParty() {
-        return this.isThirdParty;
+        return this.#isThirdParty;
     }
 }
 export function mkInspectorCspIssue(blockedURL) {

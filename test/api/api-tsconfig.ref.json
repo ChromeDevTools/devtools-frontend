@@ -31,6 +31,9 @@
       "path": "../../front_end/core/host/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../front_end/core/protocol_client/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../front_end/core/protocol_client/puppeteer_devtools_connection-tsconfig.ref.json"
     },
     {
@@ -41,6 +44,9 @@
     },
     {
       "path": "../../front_end/foundation/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../front_end/models/formatter/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../front_end/testing/testing-tsconfig.ref.json"

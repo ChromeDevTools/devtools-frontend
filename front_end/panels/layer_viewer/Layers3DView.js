@@ -686,7 +686,7 @@ export class Layers3DView extends Layers3DViewBase {
         }
     }
     updateData() {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         // Debounce into the next frame (double rAF).

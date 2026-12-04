@@ -16,7 +16,7 @@ export interface Revealer<T> {
  * @see Revealer
  */
 export declare class RevealerRegistry {
-    private readonly registeredRevealers;
+    #private;
     /**
      * Yields the singleton instance, creating it on-demand when necessary.
      *

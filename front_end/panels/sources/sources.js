@@ -16261,7 +16261,7 @@ var SourcesPanel = class _SourcesPanel extends UI17.Panel.Panel {
   }
   async showUISourceCode(uiSourceCode, location, omitFocus) {
     if (omitFocus) {
-      if (!this.isShowing() && !UI17.Context.Context.instance().flavor(QuickSourceView)) {
+      if (this.isHidden() && !UI17.Context.Context.instance().flavor(QuickSourceView)) {
         return;
       }
     } else {
@@ -16970,7 +16970,7 @@ var QuickSourceView = class _QuickSourceView extends UI17.Widget.VBox {
   wasShown() {
     UI17.Context.Context.instance().setFlavor(_QuickSourceView, this);
     super.wasShown();
-    if (!SourcesPanel.instance().isShowing()) {
+    if (SourcesPanel.instance().isHidden()) {
       this.showViewInWrapper();
     } else {
       UI17.InspectorView.InspectorView.instance().setDrawerMinimized(true);

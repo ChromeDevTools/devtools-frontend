@@ -69,9 +69,6 @@
     },
     {
       "path": "../../core/text_utils/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../formatter/bundle-tsconfig.ref.json"
     }
   ]
 }

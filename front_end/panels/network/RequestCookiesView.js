@@ -235,7 +235,7 @@ export class RequestCookiesView extends UI.Widget.Widget {
         return { responseCookies, responseCookieToBlockedReasons, responseCookieToExemptionReason, malformedResponseCookies };
     }
     performUpdate() {
-        if (!this.isShowing() || !this.#request) {
+        if (this.isHidden() || !this.#request) {
             return;
         }
         const { requestCookies, requestCookieToBlockedReasons, requestCookieToExemptionReason } = this.getRequestCookies();

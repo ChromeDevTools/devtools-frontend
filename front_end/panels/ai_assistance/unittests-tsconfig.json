@@ -108,6 +108,9 @@
       "path": "../../models/bindings/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../models/lighthouse/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../models/logs/bundle-tsconfig.ref.json"
     },
     {

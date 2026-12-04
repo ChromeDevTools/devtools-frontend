@@ -1947,7 +1947,7 @@ var Layers3DView = class extends Layers3DViewBase {
     }
   }
   updateData() {
-    if (!this.isShowing()) {
+    if (this.isHidden()) {
       return;
     }
     if (!this.updateScheduled) {

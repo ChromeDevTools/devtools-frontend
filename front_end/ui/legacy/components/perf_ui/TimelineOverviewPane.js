@@ -317,7 +317,7 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
         });
     }
     update(start, end) {
-        if (!this.isShowing()) {
+        if (this.isHidden()) {
             return;
         }
         this.overviewCalculator.setDisplayWidth(this.overviewGrid.clientWidth());
@@ -526,7 +526,7 @@ export class OverviewInfo {
     }
     show(anchorBox) {
         this.#glassPane.setContentAnchorBox(anchorBox);
-        if (!this.#glassPane.isShowing()) {
+        if (this.#glassPane.isHidden()) {
             this.#glassPane.show(window.document);
         }
     }

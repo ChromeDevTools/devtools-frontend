@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -364,5 +364,59 @@ describe('AccessibilityNodeView view', () => {
     assert.strictEqual(getComputedStyle(nameSpan).marginLeft, '-11px');
     assert.include(getComputedStyle(sourceElement.listItemElement).textDecorationLine, 'line-through');
     assert.strictEqual(getComputedStyle(sourceElement.listItemElement).display, 'block');
+  });
+
+  it('renders exposed properties screenshot', async () => {
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {
+      includeCommonStyles: true,
+      width: 600,
+      height: 400,
+    });
+    Accessibility.AccessibilityNodeView.DEFAULT_VIEW(
+        {
+          state: 'exposed',
+          properties: [
+            {
+              name: 'name',
+              value: {
+                type: Protocol.Accessibility.AXValueType.ComputedString,
+                value: 'Submit',
+                sources: [
+                  {
+                    type: Protocol.Accessibility.AXValueSourceType.Attribute,
+                    attribute: 'aria-labelledby',
+                    attributeValue: {
+                      type: Protocol.Accessibility.AXValueType.IdrefList,
+                      value: 'missing-id',
+                    },
+                  },
+                  {
+                    type: Protocol.Accessibility.AXValueSourceType.Attribute,
+                    attribute: 'aria-label',
+                    value: {type: Protocol.Accessibility.AXValueType.ComputedString, value: 'Ignored label'},
+                    superseded: true,
+                  },
+                  {
+                    type: Protocol.Accessibility.AXValueSourceType.Placeholder,
+                    attribute: 'placeholder',
+                    invalid: true,
+                  },
+                ],
+              },
+            },
+            {name: 'role', value: {type: Protocol.Accessibility.AXValueType.Role, value: 'button'}},
+            {name: 'focusable', value: {type: Protocol.Accessibility.AXValueType.Boolean, value: true}},
+          ],
+          resolvedNodes: new Map(),
+          onRevealNode: sinon.stub(),
+        },
+        undefined,
+        widget.contentElement,
+    );
+    const tree = widget.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    tree.flushPendingUpdatesForTesting();
+    await UI.Widget.Widget.allUpdatesComplete;
+    await assertScreenshot('accessibility/accessibility_node_view.png');
   });
 });

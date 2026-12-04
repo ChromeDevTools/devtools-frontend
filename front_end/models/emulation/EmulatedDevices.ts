@@ -2,9 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import type * as Platform from '../../core/platform/platform.js';
@@ -66,23 +63,23 @@ export class EmulatedDevice {
   #show = Show.Default;
   #showByDefault = true;
 
-  static fromJSONV1(json: any): EmulatedDevice|null {
+  static fromJSONV1(json: unknown): EmulatedDevice|null {
     try {
-      function parseValue(object: any, key: string, type: string, defaultValue?: any): any {
-        if (typeof object !== 'object' || object === null || !object.hasOwnProperty(key)) {
+      function parseValue(object: unknown, key: string, type: string, defaultValue?: unknown): unknown {
+        if (typeof object !== 'object' || object === null || !Object.prototype.hasOwnProperty.call(object, key)) {
           if (typeof defaultValue !== 'undefined') {
             return defaultValue;
           }
           throw new Error('Emulated device is missing required property \'' + key + '\'');
         }
-        const value = object[key];
+        const value = (object as Record<string, unknown>)[key];
         if (typeof value !== type || value === null) {
           throw new Error('Emulated device property \'' + key + '\' has wrong type \'' + typeof value + '\'');
         }
         return value;
       }
 
-      function parseIntValue(object: any, key: string): number {
+      function parseIntValue(object: unknown, key: string): number {
         const value = (parseValue(object, key, 'number') as number);
         if (value !== Math.abs(value)) {
           throw new Error('Emulated device value \'' + key + '\' must be integer');
@@ -90,13 +87,13 @@ export class EmulatedDevice {
         return value;
       }
 
-      function parseInsets(json: any): Insets {
+      function parseInsets(json: unknown): Insets {
         return new Insets(
             parseIntValue(json, 'left'), parseIntValue(json, 'top'), parseIntValue(json, 'right'),
             parseIntValue(json, 'bottom'));
       }
 
-      function parseCutoutShape(json: any): CutoutShape {
+      function parseCutoutShape(json: unknown): CutoutShape {
         const shape = parseValue(json, 'shape', 'string');
         if (shape !== CutoutShape.PILL && shape !== CutoutShape.NOTCH && shape !== CutoutShape.CIRCLE &&
             shape !== CutoutShape.RECTANGLE) {
@@ -105,7 +102,7 @@ export class EmulatedDevice {
         return shape;
       }
 
-      function parseRGBA(json: any): SDK.OverlayModel.HighlightColor {
+      function parseRGBA(json: unknown): SDK.OverlayModel.HighlightColor {
         const result = {} as SDK.OverlayModel.HighlightColor;
         result.r = parseIntValue(json, 'r');
         if (result.r < 0 || result.r > 255) {
@@ -129,7 +126,7 @@ export class EmulatedDevice {
         return result;
       }
 
-      function parseHinge(json: any): SDK.OverlayModel.Hinge {
+      function parseHinge(json: unknown): SDK.OverlayModel.Hinge {
         const result = {} as SDK.OverlayModel.Hinge;
 
         result.width = parseIntValue(json, 'width');
@@ -152,18 +149,19 @@ export class EmulatedDevice {
           throw new Error('Emulated device has wrong y offset: ' + result.height);
         }
 
-        if (json['contentColor']) {
-          result.contentColor = parseRGBA(json['contentColor']);
+        const jsonObject = json as Record<string, unknown>;
+        if (jsonObject['contentColor']) {
+          result.contentColor = parseRGBA(jsonObject['contentColor']);
         }
 
-        if (json['outlineColor']) {
-          result.outlineColor = parseRGBA(json['outlineColor']);
+        if (jsonObject['outlineColor']) {
+          result.outlineColor = parseRGBA(jsonObject['outlineColor']);
         }
 
         return result;
       }
 
-      function parseOrientation(json: any): Orientation {
+      function parseOrientation(json: unknown): Orientation {
         const result = {} as Orientation;
 
         result.width = parseIntValue(json, 'width');
@@ -176,7 +174,8 @@ export class EmulatedDevice {
           throw new Error('Emulated device has wrong height: ' + result.height);
         }
 
-        if (json['hinge']) {
+        const jsonObject = json as Record<string, unknown>;
+        if (jsonObject['hinge']) {
           result.hinge = parseHinge(parseValue(json, 'hinge', 'object', undefined));
         }
 
@@ -185,16 +184,17 @@ export class EmulatedDevice {
 
       const result = new EmulatedDevice();
       result.title = (parseValue(json, 'title', 'string') as string);
-      const type = parseValue(json, 'type', 'string');
-      if (!Object.values(Type).includes(type)) {
+      const type = parseValue(json, 'type', 'string') as string;
+      if (!Object.values(Type).includes(type as Type)) {
         throw new Error('Emulated device has wrong type: ' + type);
       }
-      result.type = type;
+      result.type = type as Type;
       result.order = (parseValue(json, 'order', 'number', 0) as number);
       const rawUserAgent = (parseValue(json, 'user-agent', 'string') as string);
       result.userAgent = SDK.NetworkManager.MultitargetNetworkManager.patchUserAgentWithChromeVersion(rawUserAgent);
 
-      const userAgentMetadata = parseValue(json, 'user-agent-metadata', 'object', null);
+      const userAgentMetadata =
+          parseValue(json, 'user-agent-metadata', 'object', null) as Protocol.Emulation.UserAgentMetadata | null;
       result.userAgentMetadata = result.userAgent ? userAgentMetadata : null;
 
       const capabilities = parseValue(json, 'capabilities', 'object', []);
@@ -208,19 +208,20 @@ export class EmulatedDevice {
         }
         result.capabilities.push(capabilities[i]);
       }
-      result.deviceScaleFactor = (parseValue(json['screen'], 'device-pixel-ratio', 'number') as number);
+      const screen = (json as Record<string, unknown>)['screen'];
+      result.deviceScaleFactor = (parseValue(screen, 'device-pixel-ratio', 'number') as number);
       if (result.deviceScaleFactor < 0 || result.deviceScaleFactor > 100) {
         throw new Error('Emulated device has wrong deviceScaleFactor: ' + result.deviceScaleFactor);
       }
 
-      result.vertical = parseOrientation(parseValue(json['screen'], 'vertical', 'object'));
-      result.horizontal = parseOrientation(parseValue(json['screen'], 'horizontal', 'object'));
+      result.vertical = parseOrientation(parseValue(screen, 'vertical', 'object'));
+      result.horizontal = parseOrientation(parseValue(screen, 'horizontal', 'object'));
       result.isDualScreen = (parseValue(json, 'dual-screen', 'boolean', false) as boolean);
       result.isFoldableScreen = (parseValue(json, 'foldable-screen', 'boolean', false) as boolean);
 
       if (result.isDualScreen || result.isFoldableScreen) {
-        result.verticalSpanned = parseOrientation(parseValue(json['screen'], 'vertical-spanned', 'object', null));
-        result.horizontalSpanned = parseOrientation(parseValue(json['screen'], 'horizontal-spanned', 'object', null));
+        result.verticalSpanned = parseOrientation(parseValue(screen, 'vertical-spanned', 'object', null));
+        result.horizontalSpanned = parseOrientation(parseValue(screen, 'horizontal-spanned', 'object', null));
       }
       if ((result.isDualScreen || result.isFoldableScreen) && (!result.verticalSpanned || !result.horizontalSpanned)) {
         throw new Error('Emulated device \'' + result.title + '\'has dual screen without spanned orientations');
@@ -280,11 +281,11 @@ export class EmulatedDevice {
         result.modes.push(mode);
       }
       result.#showByDefault = (parseValue(json, 'show-by-default', 'boolean', undefined) as boolean);
-      const show = parseValue(json, 'show', 'string', Show.Default);
-      if (!Object.values(Show).includes(show)) {
+      const show = parseValue(json, 'show', 'string', Show.Default) as string;
+      if (!Object.values(Show).includes(show as Show)) {
         throw new Error('Emulated device has wrong show mode: ' + show);
       }
-      result.#show = show;
+      result.#show = show as Show;
 
       return result;
     } catch {
@@ -340,25 +341,24 @@ export class EmulatedDevice {
     }
   }
 
-  toJSON(): any {
-    const json = {} as any;
-    json['title'] = this.title;
-    json['type'] = this.type;
-    json['user-agent'] = this.userAgent;
-    json['capabilities'] = this.capabilities;
-
-    json['screen'] = {
-      'device-pixel-ratio': this.deviceScaleFactor,
-      vertical: this.#orientationToJSON(this.vertical),
-      horizontal: this.#orientationToJSON(this.horizontal),
-      'vertical-spanned': undefined,
-      'horizontal-spanned': undefined,
-    } as {
-      'device-pixel-ratio': number,
-      vertical: object,
-      horizontal: object,
-      'vertical-spanned': (object | undefined),
-      'horizontal-spanned': (object | undefined),
+  toJSON(): JSONEmulatedDevice {
+    const json: JSONEmulatedDevice = {
+      title: this.title,
+      type: this.type,
+      'user-agent': this.userAgent,
+      capabilities: this.capabilities,
+      screen: {
+        'device-pixel-ratio': this.deviceScaleFactor,
+        vertical: this.#orientationToJSON(this.vertical),
+        horizontal: this.#orientationToJSON(this.horizontal),
+        'vertical-spanned': undefined,
+        'horizontal-spanned': undefined,
+      },
+      modes: [],
+      'show-by-default': this.#showByDefault,
+      'dual-screen': this.isDualScreen,
+      'foldable-screen': this.isFoldableScreen,
+      show: this.#show,
     };
 
     if (this.isDualScreen || this.isFoldableScreen) {
@@ -366,7 +366,6 @@ export class EmulatedDevice {
       json['screen']['horizontal-spanned'] = this.#orientationToJSON(this.horizontalSpanned);
     }
 
-    json['modes'] = [] as JSONMode[];
     for (let i = 0; i < this.modes.length; ++i) {
       const mode: JSONMode = {
         title: this.modes[i].title,
@@ -404,11 +403,6 @@ export class EmulatedDevice {
       json['modes'].push(mode);
     }
 
-    json['show-by-default'] = this.#showByDefault;
-    json['dual-screen'] = this.isDualScreen;
-    json['foldable-screen'] = this.isFoldableScreen;
-    json['show'] = this.#show;
-
     if (this.userAgent && this.userAgentMetadata) {
       json['user-agent-metadata'] = this.userAgentMetadata;
     }
@@ -416,10 +410,11 @@ export class EmulatedDevice {
     return json;
   }
 
-  #orientationToJSON(orientation: Orientation): any {
-    const json = {} as any;
-    json['width'] = orientation.width;
-    json['height'] = orientation.height;
+  #orientationToJSON(orientation: Orientation): JSONOrientation {
+    const json: JSONOrientation = {
+      width: orientation.width,
+      height: orientation.height,
+    };
 
     if (orientation.hinge) {
       json.hinge = {
@@ -427,13 +422,6 @@ export class EmulatedDevice {
         height: orientation.hinge.height,
         x: orientation.hinge.x,
         y: orientation.hinge.y,
-      } as {
-        width: number,
-        height: number,
-        x: number,
-        y: number,
-        contentColor?: {r: number, g: number, b: number, a: number},
-        outlineColor?: {r: number, g: number, b: number, a: number},
       };
 
       if (orientation.hinge.contentColor) {
@@ -554,7 +542,7 @@ export const enum Capability {
   MOBILE = 'mobile',
 }
 
-enum Show {
+export enum Show {
   /* eslint-disable @typescript-eslint/naming-convention -- Indexed access. */
   Always = 'Always',
   Default = 'Default',
@@ -563,9 +551,9 @@ enum Show {
 }
 
 export class EmulatedDevicesList extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
-  readonly #standardSetting: Common.Settings.Setting<any[]>;
+  readonly #standardSetting: Common.Settings.Setting<JSONEmulatedDevice[]>;
   #standard: Set<EmulatedDevice>;
-  readonly #customSetting: Common.Settings.Setting<any[]>;
+  readonly #customSetting: Common.Settings.Setting<JSONEmulatedDevice[]>;
   readonly #custom: Set<EmulatedDevice>;
   constructor(settings: Common.Settings.Settings) {
     super();
@@ -604,7 +592,7 @@ export class EmulatedDevicesList extends Common.ObjectWrapper.ObjectWrapper<Even
     this.saveStandardDevices();
   }
 
-  #listFromJSONV1(jsonArray: any[], result: Set<EmulatedDevice>): boolean {
+  #listFromJSONV1(jsonArray: unknown[], result: Set<EmulatedDevice>): boolean {
     if (!Array.isArray(jsonArray)) {
       return false;
     }
@@ -630,7 +618,7 @@ export class EmulatedDevicesList extends Common.ObjectWrapper.ObjectWrapper<Even
     return success;
   }
 
-  static rawEmulatedDevicesForTest(): ReadonlyArray<{'user-agent': string}&Record<string, any>> {
+  static rawEmulatedDevicesForTest(): ReadonlyArray<{'user-agent': string}&Record<string, unknown>> {
     return emulatedDevices;
   }
 
@@ -657,7 +645,7 @@ export class EmulatedDevicesList extends Common.ObjectWrapper.ObjectWrapper<Even
   }
 
   saveCustomDevices(): void {
-    const json: any[] = [];
+    const json: JSONEmulatedDevice[] = [];
     this.#custom.forEach(device => json.push(device.toJSON()));
 
     this.#customSetting.set(json);
@@ -665,7 +653,7 @@ export class EmulatedDevicesList extends Common.ObjectWrapper.ObjectWrapper<Even
   }
 
   saveStandardDevices(): void {
-    const json: any[] = [];
+    const json: JSONEmulatedDevice[] = [];
     this.#standard.forEach(device => json.push(device.toJSON()));
 
     this.#standardSetting.set(json);
@@ -722,6 +710,37 @@ export interface Orientation {
   width: number;
   height: number;
   hinge: SDK.OverlayModel.Hinge|null;
+}
+export interface JSONOrientation {
+  width: number;
+  height: number;
+  hinge?: {
+    width: number,
+    height: number,
+    x: number,
+    y: number,
+    contentColor?: {r: number, g: number, b: number, a: number},
+    outlineColor?: {r: number, g: number, b: number, a: number},
+  };
+}
+export interface JSONEmulatedDevice {
+  title: string;
+  type: Type;
+  'user-agent': string;
+  capabilities: string[];
+  screen: {
+    'device-pixel-ratio': number,
+    vertical: JSONOrientation,
+    horizontal: JSONOrientation,
+    'vertical-spanned': JSONOrientation|undefined,
+    'horizontal-spanned': JSONOrientation|undefined,
+  };
+  modes: JSONMode[];
+  'show-by-default': boolean;
+  'dual-screen': boolean;
+  'foldable-screen': boolean;
+  show: Show;
+  'user-agent-metadata'?: Protocol.Emulation.UserAgentMetadata;
 }
 export interface JSONMode {
   title: string;

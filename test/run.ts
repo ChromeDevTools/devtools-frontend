@@ -477,6 +477,14 @@ class ForAgentsTests extends Tests {
     for (const filterFile of filterFiles) {
       args.push(`--isolated-script-test-filter-file=${path.resolve(String(filterFile))}`);
     }
+    const repeat = Number(options['repeat'] ?? 1);
+    if (repeat > 1) {
+      args.push(`--repeat=${repeat}`);
+    }
+    const retries = Number(options['retries'] ?? 0);
+    if (retries > 0) {
+      args.push(`--retries=${retries}`);
+    }
     const env: NodeJS.ProcessEnv = {...process.env};
     const shardCount = Number(options['shard-count'] ?? 1);
     const shardNumber = Number(options['shard-number'] ?? 1);

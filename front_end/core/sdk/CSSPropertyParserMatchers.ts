@@ -248,13 +248,20 @@ const AttributeMatcherBase: MatcherClass<AttributeMatch> = matcherBase(Attribute
 // clang-format off
 export class AttributeMatcher extends AttributeMatcherBase {
   // clang-format on
+  readonly #matchedStyles: CSSMatchedStyles;
+  readonly #style: CSSStyleDeclaration;
+  readonly #computedTextCallback?: (match: AttributeMatch, matching: BottomUpTreeMatching) => string | null;
+
   constructor(
-      private readonly matchedStyles: CSSMatchedStyles,
-      private readonly style: CSSStyleDeclaration,
-      private readonly computedTextCallback?: (match: AttributeMatch, matching: BottomUpTreeMatching) => string | null,
+      matchedStyles: CSSMatchedStyles,
+      style: CSSStyleDeclaration,
+      computedTextCallback?: (match: AttributeMatch, matching: BottomUpTreeMatching) => string | null,
 
   ) {
     super();
+    this.#matchedStyles = matchedStyles;
+    this.#style = style;
+    this.#computedTextCallback = computedTextCallback;
   }
 
   override matches(node: CodeMirror.SyntaxNode, matching: BottomUpTreeMatching): AttributeMatch|null {
@@ -294,7 +301,7 @@ export class AttributeMatcher extends AttributeMatcherBase {
 
     const attrName = matching.ast.text(nameNode);
 
-    const rawValue = this.matchedStyles.rawAttributeValueFromStyle(this.style, attrName);
+    const rawValue = this.#matchedStyles.rawAttributeValueFromStyle(this.#style, attrName);
     let substitutionText: string|null = null;
     if (rawValue !== null) {
       substitutionText = isCSSTokens ? rawValue : localEvalCSS(rawValue, type ?? RAW_STRING_TYPE);
@@ -303,9 +310,9 @@ export class AttributeMatcher extends AttributeMatcherBase {
       substitutionText = defaultValueForCSSType(type);
     }
 
-    return new AttributeMatch(
-        matching.ast.text(node), node, attrName, fallback, matching, type, isCSSTokens, isValidType, rawValue,
-        substitutionText, this.matchedStyles, this.style, this.computedTextCallback ?? defaultComputeText);
+    return new AttributeMatch(matching.ast.text(node), node, attrName, fallback, matching, type, isCSSTokens,
+                              isValidType, rawValue, substitutionText, this.#matchedStyles, this.#style,
+                              this.#computedTextCallback ?? defaultComputeText);
 
     function defaultComputeText(match: AttributeMatch, _matching: BottomUpTreeMatching): string|null {
       // Don't fall back if the type is invalid.
@@ -549,8 +556,7 @@ interface RelativeColor {
 
 export class ColorMatch implements Match {
   computedText: (() => string | null)|undefined;
-  constructor(readonly text: string, readonly node: CodeMirror.SyntaxNode,
-              private readonly currentColorCallback?: () => string | null,
+  constructor(readonly text: string, readonly node: CodeMirror.SyntaxNode, currentColorCallback?: () => string | null,
               readonly relativeColor?: RelativeColor|undefined) {
     this.computedText = currentColorCallback;
   }
@@ -559,8 +565,10 @@ export class ColorMatch implements Match {
 const ColorMatcherBase: MatcherClass<ColorMatch> = matcherBase(ColorMatch);
 // clang-format off
 export class ColorMatcher extends ColorMatcherBase {
-  constructor(private readonly currentColorCallback?: () => string|null) {
+  readonly #currentColorCallback?: () => string|null;
+  constructor(currentColorCallback?: () => string|null) {
       super();
+      this.#currentColorCallback = currentColorCallback;
   }
   // clang-format on
   override accepts(propertyName: string): boolean {
@@ -576,8 +584,8 @@ export class ColorMatcher extends ColorMatcherBase {
       if (Common.Color.Nicknames.has(text)) {
         return new ColorMatch(text, node);
       }
-      if (text.toLowerCase() === 'currentcolor' && this.currentColorCallback) {
-        const callback = this.currentColorCallback;
+      if (text.toLowerCase() === 'currentcolor' && this.#currentColorCallback) {
+        const callback = this.#currentColorCallback;
         return new ColorMatch(text, node, () => callback() ?? text);
       }
     }
@@ -795,7 +803,7 @@ const LinkableNameMatcherBase: MatcherClass<LinkableNameMatch> = matcherBase(Lin
 // clang-format off
 export class LinkableNameMatcher extends LinkableNameMatcherBase {
   // clang-format on
-  private static isLinkableNameProperty(propertyName: string): propertyName is LinkableNameProperties {
+  static #isLinkableNameProperty(propertyName: string): propertyName is LinkableNameProperties {
     const names: string[] = [
       LinkableNameProperties.ANIMATION,
       LinkableNameProperties.ANIMATION_NAME,
@@ -833,8 +841,7 @@ export class LinkableNameMatcher extends LinkableNameMatcherBase {
           }),
       );
 
-  private matchAnimationNameInShorthand(node: CodeMirror.SyntaxNode, matching: BottomUpTreeMatching): LinkableNameMatch|
-      null {
+  #matchAnimationNameInShorthand(node: CodeMirror.SyntaxNode, matching: BottomUpTreeMatching): LinkableNameMatch|null {
     // Order is important within each animation definition for distinguishing <keyframes-name> values from other keywords.
     // When parsing, keywords that are valid for properties other than animation-name
     // whose values were not found earlier in the shorthand must be accepted for those properties rather than for animation-name.
@@ -888,7 +895,7 @@ export class LinkableNameMatcher extends LinkableNameMatcherBase {
       return null;
     }
 
-    if (!(propertyName && LinkableNameMatcher.isLinkableNameProperty(propertyName))) {
+    if (!(propertyName && LinkableNameMatcher.#isLinkableNameProperty(propertyName))) {
       return null;
     }
 
@@ -911,7 +918,7 @@ export class LinkableNameMatcher extends LinkableNameMatcherBase {
     }
 
     if (propertyName === 'animation') {
-      return this.matchAnimationNameInShorthand(node, matching);
+      return this.#matchAnimationNameInShorthand(node, matching);
     }
 
     // The assertion here is safe since this matcher only runs for
@@ -1063,7 +1070,7 @@ const MathFunctionMatcherBase: MatcherClass<MathFunctionMatch> = matcherBase(Mat
 // clang-format off
 export class MathFunctionMatcher extends MathFunctionMatcherBase {
   // clang-format on
-  private static getFunctionType(callee: string|null): MathFunction|null {
+  static #getFunctionType(callee: string|null): MathFunction|null {
     const maybeFunc = callee as MathFunction | null;
     switch (maybeFunc) {
       case null:
@@ -1087,7 +1094,7 @@ export class MathFunctionMatcher extends MathFunctionMatcherBase {
     if (node.name !== 'CallExpression') {
       return null;
     }
-    const callee = MathFunctionMatcher.getFunctionType(matching.ast.text(node.getChild('Callee')));
+    const callee = MathFunctionMatcher.#getFunctionType(matching.ast.text(node.getChild('Callee')));
     if (!callee) {
       return null;
     }

@@ -40,13 +40,13 @@ import * as StorageKeyManager from './StorageKeyManager.js';
 import {Capability, type Target} from './Target.js';
 
 export class DOMStorage extends Common.ObjectWrapper.ObjectWrapper<DOMStorage.EventTypes> {
-  private readonly model: DOMStorageModel;
+  readonly #model: DOMStorageModel;
   readonly #storageKey: string;
   readonly #isLocalStorage: boolean;
 
   constructor(model: DOMStorageModel, storageKey: string, isLocalStorage: boolean) {
     super();
-    this.model = model;
+    this.#model = model;
     this.#storageKey = storageKey;
     this.#isLocalStorage = isLocalStorage;
   }
@@ -68,19 +68,19 @@ export class DOMStorage extends Common.ObjectWrapper.ObjectWrapper<DOMStorage.Ev
   }
 
   getItems(): Promise<Protocol.DOMStorage.Item[]|null> {
-    return this.model.agent.invoke_getDOMStorageItems({storageId: this.id}).then(({entries}) => entries);
+    return this.#model.agent.invoke_getDOMStorageItems({storageId: this.id}).then(({entries}) => entries);
   }
 
   setItem(key: string, value: string): void {
-    void this.model.agent.invoke_setDOMStorageItem({storageId: this.id, key, value});
+    void this.#model.agent.invoke_setDOMStorageItem({storageId: this.id, key, value});
   }
 
   removeItem(key: string): void {
-    void this.model.agent.invoke_removeDOMStorageItem({storageId: this.id, key});
+    void this.#model.agent.invoke_removeDOMStorageItem({storageId: this.id, key});
   }
 
   clear(): void {
-    void this.model.agent.invoke_clear({storageId: this.id});
+    void this.#model.agent.invoke_clear({storageId: this.id});
   }
 }
 
@@ -119,7 +119,7 @@ export class DOMStorageModel extends SDKModel<EventTypes> {
   readonly #storageKeyManager: StorageKeyManager.StorageKeyManager|null;
   #storages: Record<string, DOMStorage>;
   readonly agent: ProtocolProxyApi.DOMStorageApi;
-  private enabled?: boolean;
+  #enabled?: boolean;
 
   constructor(target: Target) {
     super(target);
@@ -130,48 +130,48 @@ export class DOMStorageModel extends SDKModel<EventTypes> {
   }
 
   enable(): void {
-    if (this.enabled) {
+    if (this.#enabled) {
       return;
     }
 
     this.target().registerDOMStorageDispatcher(new DOMStorageDispatcher(this));
     if (this.#storageKeyManager) {
-      this.#storageKeyManager.addEventListener(StorageKeyManager.Events.STORAGE_KEY_ADDED, this.storageKeyAdded, this);
-      this.#storageKeyManager.addEventListener(
-          StorageKeyManager.Events.STORAGE_KEY_REMOVED, this.storageKeyRemoved, this);
+      this.#storageKeyManager.addEventListener(StorageKeyManager.Events.STORAGE_KEY_ADDED, this.#storageKeyAdded, this);
+      this.#storageKeyManager.addEventListener(StorageKeyManager.Events.STORAGE_KEY_REMOVED, this.#storageKeyRemoved,
+                                               this);
 
       for (const storageKey of this.#storageKeyManager.storageKeys()) {
-        this.addStorageKey(storageKey);
+        this.#addStorageKey(storageKey);
       }
     }
     void this.agent.invoke_enable();
 
-    this.enabled = true;
+    this.#enabled = true;
   }
 
   clearForStorageKey(storageKey: string): void {
-    if (!this.enabled) {
+    if (!this.#enabled) {
       return;
     }
     for (const isLocal of [true, false]) {
-      const key = this.storageKey(storageKey, isLocal);
+      const key = this.#storageKey(storageKey, isLocal);
       const storage = this.#storages[key];
       if (!storage) {
         return;
       }
       storage.clear();
     }
-    this.removeStorageKey(storageKey);
-    this.addStorageKey(storageKey);
+    this.#removeStorageKey(storageKey);
+    this.#addStorageKey(storageKey);
   }
 
-  private storageKeyAdded(event: Common.EventTarget.EventTargetEvent<string>): void {
-    this.addStorageKey(event.data);
+  #storageKeyAdded(event: Common.EventTarget.EventTargetEvent<string>): void {
+    this.#addStorageKey(event.data);
   }
 
-  private addStorageKey(storageKey: string): void {
+  #addStorageKey(storageKey: string): void {
     for (const isLocal of [true, false]) {
-      const key = this.storageKey(storageKey, isLocal);
+      const key = this.#storageKey(storageKey, isLocal);
       console.assert(!this.#storages[key]);
       const storage = new DOMStorage(this, storageKey, isLocal);
       this.#storages[key] = storage;
@@ -179,13 +179,13 @@ export class DOMStorageModel extends SDKModel<EventTypes> {
     }
   }
 
-  private storageKeyRemoved(event: Common.EventTarget.EventTargetEvent<string>): void {
-    this.removeStorageKey(event.data);
+  #storageKeyRemoved(event: Common.EventTarget.EventTargetEvent<string>): void {
+    this.#removeStorageKey(event.data);
   }
 
-  private removeStorageKey(storageKey: string): void {
+  #removeStorageKey(storageKey: string): void {
     for (const isLocal of [true, false]) {
-      const key = this.storageKey(storageKey, isLocal);
+      const key = this.#storageKey(storageKey, isLocal);
       const storage = this.#storages[key];
       if (!storage) {
         continue;
@@ -195,7 +195,7 @@ export class DOMStorageModel extends SDKModel<EventTypes> {
     }
   }
 
-  private storageKey(storageKey: string, isLocalStorage: boolean): string {
+  #storageKey(storageKey: string, isLocalStorage: boolean): string {
     return JSON.stringify(DOMStorage.storageId(storageKey, isLocalStorage));
   }
 
@@ -240,7 +240,7 @@ export class DOMStorageModel extends SDKModel<EventTypes> {
 
   storageForId(storageId: Protocol.DOMStorage.StorageId): DOMStorage {
     console.assert(Boolean(storageId.storageKey));
-    return this.#storages[this.storageKey(storageId.storageKey || '', storageId.isLocalStorage)];
+    return this.#storages[this.#storageKey(storageId.storageKey || '', storageId.isLocalStorage)];
   }
 
   storages(): DOMStorage[] {
@@ -265,24 +265,24 @@ export interface EventTypes {
 }
 
 export class DOMStorageDispatcher implements ProtocolProxyApi.DOMStorageDispatcher {
-  private readonly model: DOMStorageModel;
+  readonly #model: DOMStorageModel;
   constructor(model: DOMStorageModel) {
-    this.model = model;
+    this.#model = model;
   }
 
   domStorageItemsCleared({storageId}: Protocol.DOMStorage.DomStorageItemsClearedEvent): void {
-    this.model.domStorageItemsCleared(storageId);
+    this.#model.domStorageItemsCleared(storageId);
   }
 
   domStorageItemRemoved({storageId, key}: Protocol.DOMStorage.DomStorageItemRemovedEvent): void {
-    this.model.domStorageItemRemoved(storageId, key);
+    this.#model.domStorageItemRemoved(storageId, key);
   }
 
   domStorageItemAdded({storageId, key, newValue}: Protocol.DOMStorage.DomStorageItemAddedEvent): void {
-    this.model.domStorageItemAdded(storageId, key, newValue);
+    this.#model.domStorageItemAdded(storageId, key, newValue);
   }
 
   domStorageItemUpdated({storageId, key, oldValue, newValue}: Protocol.DOMStorage.DomStorageItemUpdatedEvent): void {
-    this.model.domStorageItemUpdated(storageId, key, oldValue, newValue);
+    this.#model.domStorageItemUpdated(storageId, key, oldValue, newValue);
   }
 }

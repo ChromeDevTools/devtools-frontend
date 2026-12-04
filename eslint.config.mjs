@@ -1376,7 +1376,6 @@ export default defineConfig([
           // violations left, the rule reports `staleBurndownEntry` so it must
           // be removed from this list.
           burndown: [
-            'front_end/core/sdk/DOMStorageModel.ts',
             'front_end/core/sdk/DebuggerModel.ts',
             'front_end/core/sdk/EnhancedTracesParser.ts',
             'front_end/core/sdk/NetworkManager.ts',

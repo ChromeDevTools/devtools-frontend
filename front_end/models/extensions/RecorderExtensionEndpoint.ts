@@ -11,9 +11,9 @@ import type {RecorderPluginManager} from './RecorderPluginManager.js';
 const isString = (value: unknown): value is string => typeof value === 'string';
 
 export class RecorderExtensionEndpoint extends ExtensionEndpoint {
-  private readonly name: string;
-  private readonly mediaType?: string;
-  private readonly capabilities: PrivateAPI.RecordingExtensionPluginCapability[];
+  readonly #name: string;
+  readonly #mediaType?: string;
+  readonly #capabilities: PrivateAPI.RecordingExtensionPluginCapability[];
   readonly #extensionOrigin: Platform.DevToolsPath.UrlString;
   readonly #recorderPluginManager: RecorderPluginManager;
 
@@ -22,15 +22,15 @@ export class RecorderExtensionEndpoint extends ExtensionEndpoint {
               extensionOrigin: Platform.DevToolsPath.UrlString, recorderPluginManager: RecorderPluginManager,
               mediaType?: string) {
     super(port);
-    this.name = name;
-    this.mediaType = mediaType;
-    this.capabilities = capabilities;
+    this.#name = name;
+    this.#mediaType = mediaType;
+    this.#capabilities = capabilities;
     this.#extensionOrigin = extensionOrigin;
     this.#recorderPluginManager = recorderPluginManager;
   }
 
   getName(): string {
-    return this.name;
+    return this.#name;
   }
 
   getOrigin(): Platform.DevToolsPath.UrlString {
@@ -38,11 +38,11 @@ export class RecorderExtensionEndpoint extends ExtensionEndpoint {
   }
 
   getCapabilities(): PrivateAPI.RecordingExtensionPluginCapability[] {
-    return this.capabilities;
+    return this.#capabilities;
   }
 
   getMediaType(): string|undefined {
-    return this.mediaType;
+    return this.#mediaType;
   }
 
   protected override handleEvent({event}: {event: string}): void {

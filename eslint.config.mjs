@@ -1381,7 +1381,6 @@ export default defineConfig([
             'front_end/core/sdk/NetworkRequest.ts',
             'front_end/core/sdk/ServiceWorkerCacheModel.ts',
             'front_end/models/breakpoints/BreakpointManager.ts',
-            'front_end/models/extensions/RecorderExtensionEndpoint.ts',
             'front_end/models/formatter/FormatterWorkerPool.ts',
             'front_end/models/formatter/ScriptFormatter.ts',
             'front_end/models/har/Log.ts',

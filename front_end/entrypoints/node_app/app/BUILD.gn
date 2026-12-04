@@ -56,5 +56,6 @@ ts_library("unittests") {
     "../../../core/sdk:bundle",
     "../../../generated",
     "../../../testing",
+    "../../../ui/legacy:bundle",
   ]
 }

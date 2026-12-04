@@ -1646,7 +1646,6 @@ export default defineConfig([
           // Burndown list of Light DOM widgets with unscoped styles. Do NOT add files to this list.
           // New Light DOM widgets must wrap their styles in '@scope' (see docs/ui_engineering.md#styling).
           burndown: [
-            'front_end/entrypoints/node_app/app/NodeConnectionsPanel.ts',
             'front_end/panels/accessibility/AccessibilityNodeView.ts',
             'front_end/panels/ai_assistance/AiAssistancePanel.ts',
             'front_end/panels/ai_assistance/components/ChatInput.ts',

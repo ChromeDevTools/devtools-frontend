@@ -13,9 +13,9 @@ import {
   pruneSuite,
   shuffleSuite,
 } from '../../front_end/testing/MochaHelpers.js';
-import {TEST_ID_REGEX} from '../conductor/paths.js';
 import {logShuffleSeed, TestConfig} from '../conductor/test_config.js';
 import {getSkippedTests} from '../conductor/test_expectations.js';
+import {TEST_ID_REGEX} from '../conductor/test_expectations_matcher.js';
 
 import {ResultsDbReporter} from './mocha-resultsdb-reporter.js';
 

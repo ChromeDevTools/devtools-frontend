@@ -18,10 +18,10 @@ import {
   isContainedInDirectory,
   PathPair,
   SOURCE_ROOT,
-  TEST_ID_REGEX,
   TestId,
 } from './conductor/paths.js';
 import {isAIAgent} from './conductor/test_config.js';
+import {TEST_ID_REGEX} from './conductor/test_expectations_matcher.js';
 
 const options =
     commandLineArgs(yargs(expandResponseFiles(process.argv.slice(2))))

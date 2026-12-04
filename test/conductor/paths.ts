@@ -7,6 +7,8 @@ import * as path from 'node:path';
 
 import build from '../build.json' with {type : 'json'};
 
+import {TEST_ID_REGEX} from './test_expectations_matcher.js';
+
 export const DEVTOOLS_SOURCE_ROOT: string = path.resolve(import.meta.dirname, '..', build.SOURCE_ROOT);
 export const CHECKOUT_ROOT: string = path.resolve(import.meta.dirname, '..', build.CHECKOUT_ROOT);
 export const BUILD_ROOT: string = path.resolve(import.meta.dirname, '..', build.BUILD_ROOT);
@@ -14,7 +16,6 @@ export const BUILD_WITH_CHROMIUM: boolean = build.BUILD_WITH_CHROMIUM;
 export const SOURCE_ROOT: string =
     !BUILD_WITH_CHROMIUM && CHECKOUT_ROOT !== DEVTOOLS_SOURCE_ROOT ? CHECKOUT_ROOT : DEVTOOLS_SOURCE_ROOT;
 export const GEN_DIR: string = path.resolve(BUILD_ROOT, 'gen', path.relative(CHECKOUT_ROOT, SOURCE_ROOT));
-export const TEST_ID_REGEX: RegExp = /^(.*\.[tj]s):(.*)$/;
 
 function rebase(fromRoot: string, toRoot: string, filename: string, newExt?: string) {
   if (!path.isAbsolute(filename) || !path.isAbsolute(fromRoot) || !path.isAbsolute(toRoot)) {

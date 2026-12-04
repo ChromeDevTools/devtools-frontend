@@ -42,6 +42,7 @@ node_ts_library("core") {
     "sharding.ts",
     "test_config.ts",
     "test_expectations.ts",
+    "test_expectations_matcher.ts",
   ]
 }
 
@@ -74,6 +75,7 @@ node_ts_library("unittests") {
   sources = [
     "paths.test.ts",
     "test_config.test.ts",
+    "test_expectations_matcher.test.ts",
   ]
   ts_deps = [ ":core" ]
 }

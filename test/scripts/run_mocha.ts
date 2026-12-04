@@ -13,9 +13,10 @@ import * as path from 'node:path';
 // does not exist.
 register('./resolver.mjs', import.meta.url);
 
-const {SOURCE_ROOT, TEST_ID_REGEX} = await import('../conductor/paths.js');
+const {SOURCE_ROOT} = await import('../conductor/paths.js');
 const {shardFilter} = await import('../conductor/sharding.js');
 const {shuffleTests, TestConfig} = await import('../conductor/test_config.js');
+const {TEST_ID_REGEX} = await import('../conductor/test_expectations_matcher.js');
 const {run} = await import('../shared/run-mocha.js');
 
 const SCRIPT_TEST_DIRECTORIES = [

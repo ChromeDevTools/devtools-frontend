@@ -22,9 +22,9 @@ import {
   defaultChromePath,
   DEVTOOLS_SOURCE_ROOT,
   resolveBuildTestId,
-  TEST_ID_REGEX,
 } from './paths.js';
 import {shardFilter} from './sharding.js';
+import {TEST_ID_REGEX} from './test_expectations_matcher.js';
 
 function sliceArrayFromElement(array: string[], element: string) {
   const index = array.lastIndexOf(element);

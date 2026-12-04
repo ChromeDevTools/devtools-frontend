@@ -5,25 +5,21 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import {DEVTOOLS_SOURCE_ROOT, resolveBuildTestId, SOURCE_ROOT, TEST_ID_REGEX} from './paths.js';
+import {DEVTOOLS_SOURCE_ROOT, resolveBuildTestId, SOURCE_ROOT} from './paths.js';
 import {platform} from './platform.js';
 import {TestConfig} from './test_config.js';
-import {parseExpectations as parse, serializeExpectations as serialize} from './test_expectations_parser.js';
+import {
+  type Expectation,
+  type ExpectationResult,
+  getSkippedTestNames,
+  isExpectedOutcome,
+  loadExpectationsFile,
+  matchExpectedResults,
+} from './test_expectations_matcher.js';
+import {parseExpectations, serializeExpectations} from './test_expectations_parser.js';
 
-export type ExpectationResult = 'Failure'|'Pass'|'Skip';
-
-export interface Expectation {
-  /** The original line. If this is a comment or empty, other fields are undefined. */
-  line: string;
-  isCommentOrEmpty?: boolean;
-  bugs?: string[];
-  platforms?: string[];
-  testName?: string;
-  results?: ExpectationResult[];
-}
-
-export const parseExpectations = parse as (content: string) => Expectation[];
-export const serializeExpectations = serialize as (expectations: Expectation[]) => string;
+export type {Expectation, ExpectationResult};
+export {parseExpectations, serializeExpectations};
 const parsedExpectations = new Map<string, Expectation[]>();
 
 function getExpectationsPath(): string {
@@ -37,80 +33,33 @@ function getExpectationsPath(): string {
   return path.join(DEVTOOLS_SOURCE_ROOT, 'test', 'TestExpectations');
 }
 
-export function getExpectedResults(testId: string): ExpectationResult[]|undefined {
+function getCachedExpectations(): Expectation[] {
   const expectationsPath = getExpectationsPath();
-
-  if (!parsedExpectations.has(expectationsPath)) {
-    if (fs.existsSync(expectationsPath)) {
-      const content = fs.readFileSync(expectationsPath, 'utf8');
-      parsedExpectations.set(expectationsPath, parseExpectations(content).filter(e => !e.isCommentOrEmpty));
-    } else {
-      parsedExpectations.set(expectationsPath, []);
-    }
+  let expectations = parsedExpectations.get(expectationsPath);
+  if (!expectations) {
+    expectations = loadExpectationsFile(expectationsPath);
+    parsedExpectations.set(expectationsPath, expectations);
   }
+  return expectations;
+}
 
-  const expectations = parsedExpectations.get(expectationsPath)!;
-
-  const match = expectations.find(e => {
-    if (!e.testName) {
-      return false;
-    }
-    if (e.platforms && e.platforms.length > 0) {
-      if (!e.platforms.includes(platform)) {
-        return false;
-      }
-    }
-    if (TEST_ID_REGEX.test(e.testName)) {
-      return testId === e.testName;
-    }
-    return testId === e.testName || testId.startsWith(e.testName + ':');
-  });
-
-  return match?.results;
+export function getExpectedResults(testId: string): ExpectationResult[]|undefined {
+  return matchExpectedResults(testId, getCachedExpectations(), platform);
 }
 
 export function isExpectedResult(
     {exactTestId, success, skipped}: {exactTestId: string, success: boolean, skipped: boolean}): boolean {
-  const expectedResults = getExpectedResults(exactTestId);
-  if (!expectedResults) {
-    return success || skipped;
-  }
-  if (skipped) {
-    return expectedResults.includes('Skip');
-  }
-  if (success) {
-    return expectedResults.includes('Pass');
-  }
-  return expectedResults.includes('Failure');
+  return isExpectedOutcome({
+    exactTestId,
+    success,
+    skipped,
+    expectations: getCachedExpectations(),
+    currentPlatform: platform,
+  });
 }
 
 export function getSkippedTests(): string[] {
-  const expectationsPath = getExpectationsPath();
-
-  if (!parsedExpectations.has(expectationsPath)) {
-    if (fs.existsSync(expectationsPath)) {
-      const content = fs.readFileSync(expectationsPath, 'utf8');
-      parsedExpectations.set(expectationsPath, parseExpectations(content).filter(e => !e.isCommentOrEmpty));
-    } else {
-      parsedExpectations.set(expectationsPath, []);
-    }
-  }
-
-  const expectations = parsedExpectations.get(expectationsPath)!;
-
-  const skippedFromExpectations = expectations
-                                      .filter(e => {
-                                        if (!e.testName) {
-                                          return false;
-                                        }
-                                        if (e.results && !e.results.includes('Skip')) {
-                                          return false;
-                                        }
-                                        if (e.platforms && e.platforms.length > 0 && !e.platforms.includes(platform)) {
-                                          return false;
-                                        }
-                                        return true;
-                                      })
-                                      .map(e => resolveBuildTestId(e.testName as string));
+  const skippedFromExpectations =
+      getSkippedTestNames(getCachedExpectations(), platform).map(name => resolveBuildTestId(name));
   return [...skippedFromExpectations, ...TestConfig.excludedTests];
 }

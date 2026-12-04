@@ -1379,7 +1379,6 @@ export default defineConfig([
             'front_end/core/sdk/DebuggerModel.ts',
             'front_end/core/sdk/NetworkManager.ts',
             'front_end/core/sdk/NetworkRequest.ts',
-            'front_end/core/sdk/ResourceTreeModel.ts',
             'front_end/core/sdk/ServiceWorkerCacheModel.ts',
             'front_end/core/sdk/ServiceWorkerManager.ts',
             'front_end/core/sdk/StorageBucketsModel.ts',

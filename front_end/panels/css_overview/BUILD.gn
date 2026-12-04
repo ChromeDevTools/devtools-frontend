@@ -82,12 +82,16 @@ devtools_entrypoint("meta") {
 devtools_ui_module("unittests") {
   testonly = true
 
-  sources = [ "CSSOverviewPanel.test.ts" ]
+  sources = [
+    "CSSOverviewPanel.test.ts",
+    "CSSOverviewProcessingView.test.ts",
+  ]
 
   ts_deps = [
     ":bundle",
     "../../core/sdk:bundle",
     "../../generated",
     "../../testing",
+    "../../ui/legacy:bundle",
   ]
 }

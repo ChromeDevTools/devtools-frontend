@@ -162,7 +162,7 @@ export class EnhancedTracesParser {
 
   parseEnhancedTrace(): void {
     for (const event of this.#trace.traceEvents) {
-      if (this.isTracingStartedInBrowser(event)) {
+      if (this.#isTracingStartedInBrowser(event)) {
         // constructs all targets by devtools.timeline TracingStartedInBrowser
         const data = event.args?.data;
         for (const frame of data.frames) {
@@ -184,17 +184,17 @@ export class EnhancedTracesParser {
             });
           }
         }
-      } else if (this.isFunctionCallEvent(event)) {
+      } else if (this.#isFunctionCallEvent(event)) {
         // constructs all script to frame mapping with devtools.timeline FunctionCall
         const data = event.args?.data;
         if (data.isolate) {
-          this.#scriptToFrame.set(this.getScriptIsolateId(data.isolate, data.scriptId), data.frame);
+          this.#scriptToFrame.set(this.#getScriptIsolateId(data.isolate, data.scriptId), data.frame);
         }
-      } else if (this.isRundownScriptCompiled(event)) {
+      } else if (this.#isRundownScriptCompiled(event)) {
         // Set up script to v8 context mapping
         const data = event.args?.data;
-        this.#scriptToV8Context.set(this.getScriptIsolateId(data.isolate, data.scriptId), data.v8context);
-        this.#scriptToFrame.set(this.getScriptIsolateId(data.isolate, data.scriptId), data.frame);
+        this.#scriptToV8Context.set(this.#getScriptIsolateId(data.isolate, data.scriptId), data.v8context);
+        this.#scriptToFrame.set(this.#getScriptIsolateId(data.isolate, data.scriptId), data.frame);
         // All the targets should've been added by the TracingStartedInBrowser event, but just in case we're missing some there
         const frameId = data.frame as string as Protocol.Target.TargetID;
         if (!this.#targets.find(target => target.targetId === frameId)) {
@@ -222,7 +222,7 @@ export class EnhancedTracesParser {
             uniqueId: `${data.v8context}-${data.isolate}`,
           });
         }
-      } else if (this.isRundownScript(event)) {
+      } else if (this.#isRundownScript(event)) {
         this.#scriptRundownEvents.push(event);
         const data = event.args.data;
         // Add script
@@ -246,10 +246,10 @@ export class EnhancedTracesParser {
             pid: event.pid,
           });
         }
-      } else if (this.isRundownScriptSource(event)) {
+      } else if (this.#isRundownScriptSource(event)) {
         // Set up script to source text and length mapping
         const data = event.args.data;
-        const scriptIsolateId = this.getScriptIsolateId(data.isolate, data.scriptId);
+        const scriptIsolateId = this.#getScriptIsolateId(data.isolate, data.scriptId);
         if ('splitIndex' in data && 'splitCount' in data) {
           if (!this.#largeScriptToScriptSource.has(scriptIsolateId)) {
             this.#largeScriptToScriptSource.set(scriptIsolateId, new Array(data.splitCount).fill('') as string[]);
@@ -276,7 +276,7 @@ export class EnhancedTracesParser {
         new Map<string, Protocol.Runtime.ExecutionContextId>();
     this.#scriptRundownEvents.forEach(scriptRundownEvent => {
       const data = scriptRundownEvent.args.data;
-      const v8Context = this.#scriptToV8Context.get(this.getScriptIsolateId(data.isolate, data.scriptId));
+      const v8Context = this.#scriptToV8Context.get(this.#getScriptIsolateId(data.isolate, data.scriptId));
       if (v8Context) {
         v8ContextToExecutionContextId.set(v8Context, data.executionContextId);
       }
@@ -292,7 +292,7 @@ export class EnhancedTracesParser {
 
     // Put back script source text and length
     this.#scripts.forEach(script => {
-      const scriptIsolateId = this.getScriptIsolateId(script.isolate, script.scriptId);
+      const scriptIsolateId = this.#getScriptIsolateId(script.isolate, script.scriptId);
       if (this.#scriptToScriptSource.has(scriptIsolateId)) {
         script.sourceText = this.#scriptToScriptSource.get(scriptIsolateId);
         script.length = this.#scriptToSourceLength.get(scriptIsolateId);
@@ -321,21 +321,21 @@ export class EnhancedTracesParser {
       // Encoded as a data url so that the debugger model makes no network request.
       // NOTE: consider passing directly as object and hacking `parsedScriptSource` in DebuggerModel.ts to handle
       // this fake event. Would avoid a lot of wasteful (de)serialization. Maybe add SDK.Script.hydratedSourceMap.
-      this.resolveSourceMap(script);
+      this.#resolveSourceMap(script);
     }
 
     this.#resources = this.#trace.metadata.resources ?? [];
 
-    return this.groupContextsAndScriptsUnderTarget(
-        this.#targets, this.#executionContexts, this.#scripts, this.#resources);
+    return this.#groupContextsAndScriptsUnderTarget(this.#targets, this.#executionContexts, this.#scripts,
+                                                    this.#resources);
   }
 
-  private resolveSourceMap(script: RehydratingScript): void {
+  #resolveSourceMap(script: RehydratingScript): void {
     if (script.sourceMapURL?.startsWith('data:')) {
       return;
     }
 
-    const sourceMap = this.getSourceMapFromMetadata(script);
+    const sourceMap = this.#getSourceMapFromMetadata(script);
     if (!sourceMap) {
       return;
     }
@@ -347,7 +347,7 @@ export class EnhancedTracesParser {
     script.sourceMapURL = `data:application/json;charset=utf-8,${payload}`;
   }
 
-  private getSourceMapFromMetadata(script: RehydratingScript): SourceMapV3|undefined {
+  #getSourceMapFromMetadata(script: RehydratingScript): SourceMapV3|undefined {
     const {hasSourceURL, sourceURL, url, sourceMapURL, isolate, scriptId} = script;
 
     if (!sourceMapURL || !this.#trace.metadata.sourceMaps) {
@@ -355,7 +355,7 @@ export class EnhancedTracesParser {
     }
 
     const frame =
-        this.#scriptToFrame.get(this.getScriptIsolateId(isolate, scriptId)) as string as Protocol.Target.TargetID;
+        this.#scriptToFrame.get(this.#getScriptIsolateId(isolate, scriptId)) as string as Protocol.Target.TargetID;
     if (!frame) {
       return;
     }
@@ -383,44 +383,44 @@ export class EnhancedTracesParser {
     return sourceMap;
   }
 
-  private getScriptIsolateId(isolate: number|string, scriptId: Protocol.Runtime.ScriptId|number): string {
+  #getScriptIsolateId(isolate: number|string, scriptId: Protocol.Runtime.ScriptId|number): string {
     return `${scriptId}@${isolate}`;
   }
 
-  private getExecutionContextIsolateId(isolate: number|string, executionContextId: Protocol.Runtime.ExecutionContextId):
-      string {
+  #getExecutionContextIsolateId(isolate: number|string,
+                                executionContextId: Protocol.Runtime.ExecutionContextId): string {
     return `${executionContextId}@${isolate}`;
   }
 
-  private isTraceEvent(event: unknown): event is EventBase {
+  #isTraceEvent(event: unknown): event is EventBase {
     return 'cat' in (event as EventBase) && 'pid' in (event as EventBase) && 'args' in (event as EventBase) &&
         'data' in (event as EventBase).args;
   }
 
-  private isRundownScriptCompiled(event: unknown): event is RundownScriptCompiled {
-    return this.isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.target-rundown';
+  #isRundownScriptCompiled(event: unknown): event is RundownScriptCompiled {
+    return this.#isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.target-rundown';
   }
 
-  private isRundownScript(event: unknown): event is RundownScript {
-    return this.isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.v8-source-rundown';
+  #isRundownScript(event: unknown): event is RundownScript {
+    return this.#isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.v8-source-rundown';
   }
 
-  private isRundownScriptSource(event: unknown): event is RundownScriptSource {
-    return this.isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.v8-source-rundown-sources';
+  #isRundownScriptSource(event: unknown): event is RundownScriptSource {
+    return this.#isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.v8-source-rundown-sources';
   }
 
-  private isTracingStartedInBrowser(event: unknown): event is TracingStartedInBrowser {
-    return this.isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.timeline' &&
+  #isTracingStartedInBrowser(event: unknown): event is TracingStartedInBrowser {
+    return this.#isTraceEvent(event) && event.cat === 'disabled-by-default-devtools.timeline' &&
         event.name === 'TracingStartedInBrowser';
   }
 
-  private isFunctionCallEvent(event: unknown): event is FunctionCall {
-    return this.isTraceEvent(event) && event.cat === 'devtools.timeline' && event.name === 'FunctionCall';
+  #isFunctionCallEvent(event: unknown): event is FunctionCall {
+    return this.#isTraceEvent(event) && event.cat === 'devtools.timeline' && event.name === 'FunctionCall';
   }
 
-  private groupContextsAndScriptsUnderTarget(
-      targets: RehydratingTarget[], executionContexts: RehydratingExecutionContext[], scripts: RehydratingScript[],
-      resources: RehydratingResource[]): HydratingDataPerTarget[] {
+  #groupContextsAndScriptsUnderTarget(targets: RehydratingTarget[], executionContexts: RehydratingExecutionContext[],
+                                      scripts: RehydratingScript[],
+                                      resources: RehydratingResource[]): HydratingDataPerTarget[] {
     const data: HydratingDataPerTarget[] = [];
     const targetIds = new Set<Protocol.Target.TargetID>();
     const targetToExecutionContexts: Map<string, RehydratingExecutionContext[]> =
@@ -449,7 +449,7 @@ export class EnhancedTracesParser {
       if (frameId && targetIds.has(frameId)) {
         targetToExecutionContexts.get(frameId)?.push(executionContext);
         executionContextIsolateToTarget.set(
-            this.getExecutionContextIsolateId(executionContext.isolate, executionContext.id), frameId);
+            this.#getExecutionContextIsolateId(executionContext.isolate, executionContext.id), frameId);
       } else {
         console.error('Execution context can\'t be linked to a target', executionContext);
       }
@@ -458,13 +458,13 @@ export class EnhancedTracesParser {
     // Put all of the scripts under respective targets with collected information
     for (const script of scripts) {
       const scriptExecutionContextIsolateId =
-          this.getExecutionContextIsolateId(script.isolate, script.executionContextId);
+          this.#getExecutionContextIsolateId(script.isolate, script.executionContextId);
       const scriptFrameId = script.executionContextAuxData?.frameId as string as Protocol.Target.TargetID;
       if (script.executionContextAuxData?.frameId && targetIds.has(scriptFrameId)) {
         targetToScripts.get(scriptFrameId)?.push(script);
         executionContextIsolateToTarget.set(scriptExecutionContextIsolateId, scriptFrameId);
-      } else if (this.#scriptToFrame.has(this.getScriptIsolateId(script.isolate, script.scriptId))) {
-        const targetId = this.#scriptToFrame.get(this.getScriptIsolateId(script.isolate, script.scriptId)) as string as
+      } else if (this.#scriptToFrame.has(this.#getScriptIsolateId(script.isolate, script.scriptId))) {
+        const targetId = this.#scriptToFrame.get(this.#getScriptIsolateId(script.isolate, script.scriptId)) as string as
             Protocol.Target.TargetID;
         if (targetId) {
           targetToScripts.get(targetId)?.push(script);
@@ -480,7 +480,7 @@ export class EnhancedTracesParser {
     // Using PID is the last resort
     for (const orphanScript of orphanScripts) {
       const orphanScriptExecutionContextIsolateId =
-          this.getExecutionContextIsolateId(orphanScript.isolate, orphanScript.executionContextId);
+          this.#getExecutionContextIsolateId(orphanScript.isolate, orphanScript.executionContextId);
       const frameId = executionContextIsolateToTarget.get(orphanScriptExecutionContextIsolateId);
 
       if (frameId) {

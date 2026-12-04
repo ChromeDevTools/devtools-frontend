@@ -1377,7 +1377,6 @@ export default defineConfig([
           // be removed from this list.
           burndown: [
             'front_end/core/sdk/DebuggerModel.ts',
-            'front_end/core/sdk/EnhancedTracesParser.ts',
             'front_end/core/sdk/NetworkManager.ts',
             'front_end/core/sdk/NetworkRequest.ts',
             'front_end/core/sdk/OverlayPersistentHighlighter.ts',

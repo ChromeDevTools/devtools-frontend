@@ -8,7 +8,7 @@ import sinon from 'sinon';
 
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as Bindings from '../../../../models/bindings/bindings.js';
-import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../../../testing/SettingsHelpers.js';
 import {TestUniverse} from '../../../../testing/TestUniverse.js';
@@ -288,5 +288,43 @@ describe('CookiesTable DEFAULT_VIEW', () => {
     const button = getDataRows(target)[0].cells[0].querySelector('devtools-floating-button');
     assert.isNotNull(button);
     assert.strictEqual(button.getAttribute('icon-name'), 'smart-assistant');
+  });
+});
+
+describe('CookiesTable screenshot', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+
+  it('renders cookies with flagged icon and AI button', async () => {
+    const cookiesTable = new CookieTable.CookiesTable.CookiesTable();
+    cookiesTable.aiButtonIsEnabled = true;
+    cookiesTable.aiButtonTitle = 'Ask AI';
+
+    const cookie1 = new SDK.Cookie.Cookie('session_id', 'abc123');
+    cookie1.addAttribute(SDK.Cookie.Attribute.DOMAIN, 'example.com');
+    cookie1.addAttribute(SDK.Cookie.Attribute.PATH, '/');
+    cookie1.addAttribute(SDK.Cookie.Attribute.SAME_SITE, 'Lax');
+    cookie1.setSize(16);
+
+    const flaggedCookie = new SDK.Cookie.Cookie('blocked_cookie', 'xyz');
+    flaggedCookie.addAttribute(SDK.Cookie.Attribute.DOMAIN, 'third-party.example');
+    flaggedCookie.addAttribute(SDK.Cookie.Attribute.PATH, '/');
+    flaggedCookie.addAttribute(SDK.Cookie.Attribute.SAME_SITE, 'None');
+    flaggedCookie.setSize(17);
+
+    const blockedReasons = new Map<SDK.Cookie.Cookie, SDK.CookieModel.BlockedReason[]>([[
+      flaggedCookie,
+      [{uiString: 'Blocked because of cookie name/domain', attribute: null}],
+    ]]);
+
+    cookiesTable.setCookies([cookie1, flaggedCookie], blockedReasons);
+    renderElementIntoDOM(cookiesTable, {includeCommonStyles: true, width: 800, height: 400});
+
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    assert.lengthOf(getDataRows(cookiesTable.contentElement), 2);
+
+    await assertScreenshot('cookie_table/cookies_table.png');
   });
 });

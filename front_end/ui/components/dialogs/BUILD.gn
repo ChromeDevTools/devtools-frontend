@@ -54,6 +54,7 @@ devtools_ui_module("unittests") {
   sources = [
     "ButtonDialog.test.ts",
     "Dialog.test.ts",
+    "FreDialog.test.ts",
     "ShortcutDialog.test.ts",
     "TypeToAllowDialog.test.ts",
   ]
@@ -63,6 +64,8 @@ devtools_ui_module("unittests") {
     "../../../core/i18n:bundle",
     "../../../core/platform:bundle",
     "../../../testing",
+    "../../legacy:bundle",
+    "../../lit:bundle",
     "../buttons:bundle",
     "../render_coordinator:bundle",
   ]

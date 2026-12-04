@@ -15,9 +15,9 @@ import * as SDK from '../../core/sdk/sdk.js';
 export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
   #node: SDK.DOMModel.DOMNode|null = null;
   #cssModel: SDK.CSSModel.CSSModel|null = null;
-  private eventListeners: Common.EventTarget.EventDescriptor[] = [];
-  private frameResizedTimer?: ReturnType<typeof setTimeout>;
-  private computedStylePromise?: Promise<ComputedStyle|null>;
+  #eventListeners: Common.EventTarget.EventDescriptor[] = [];
+  #frameResizedTimer?: ReturnType<typeof setTimeout>;
+  #computedStylePromise?: Promise<ComputedStyle|null>;
 
   constructor(node?: SDK.DOMModel.DOMNode|null) {
     super();
@@ -33,8 +33,8 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
 
   set node(node: SDK.DOMModel.DOMNode|null) {
     this.#node = node;
-    this.updateModel(this.#node ? this.#node.domModel().cssModel() : null);
-    this.onCSSModelChanged(null);
+    this.#updateModel(this.#node ? this.#node.domModel().cssModel() : null);
+    this.#onCSSModelChanged(null);
   }
 
   cssModel(): SDK.CSSModel.CSSModel|null {
@@ -45,51 +45,51 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
    * Clears all event listeners to ensure the instance can be GC'd without leaking memory.
    */
   dispose(): void {
-    Common.EventTarget.removeEventListeners(this.eventListeners);
-    this.eventListeners = [];
+    Common.EventTarget.removeEventListeners(this.#eventListeners);
+    this.#eventListeners = [];
     this.node = null;
     this.#cssModel = null;
-    this.computedStylePromise = undefined;
+    this.#computedStylePromise = undefined;
 
-      clearTimeout(this.frameResizedTimer);
-      this.frameResizedTimer = undefined;
+    clearTimeout(this.#frameResizedTimer);
+    this.#frameResizedTimer = undefined;
   }
 
-  private updateModel(cssModel: SDK.CSSModel.CSSModel|null): void {
+  #updateModel(cssModel: SDK.CSSModel.CSSModel|null): void {
     if (this.#cssModel === cssModel) {
       return;
     }
-    Common.EventTarget.removeEventListeners(this.eventListeners);
+    Common.EventTarget.removeEventListeners(this.#eventListeners);
     this.#cssModel = cssModel;
     const domModel = cssModel ? cssModel.domModel() : null;
     const resourceTreeModel = cssModel ? cssModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel) : null;
 
     if (cssModel && domModel && resourceTreeModel) {
-      this.eventListeners = [
-        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.FontsUpdated, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.MediaQueryResultChanged, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.PositionTryOptionForced, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.PseudoStateForced, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.StartingStylesStateForced, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.ModelWasEnabled, this.onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.ComputedStyleUpdated, this.onComputedStyleChanged, this),
-        domModel.addEventListener(SDK.DOMModel.Events.DOMMutated, this.onDOMModelChanged, this),
-        resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.onFrameResized, this),
+      this.#eventListeners = [
+        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.FontsUpdated, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.MediaQueryResultChanged, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.PositionTryOptionForced, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.PseudoStateForced, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.StartingStylesStateForced, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.ModelWasEnabled, this.#onCSSModelChanged, this),
+        cssModel.addEventListener(SDK.CSSModel.Events.ComputedStyleUpdated, this.#onComputedStyleChanged, this),
+        domModel.addEventListener(SDK.DOMModel.Events.DOMMutated, this.#onDOMModelChanged, this),
+        resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameResized, this),
       ];
     }
   }
 
-  private onCSSModelChanged(event: Common.EventTarget.EventTargetEvent<CSSModelChangedEvent>|null): void {
-    delete this.computedStylePromise;
+  #onCSSModelChanged(event: Common.EventTarget.EventTargetEvent<CSSModelChangedEvent>|null): void {
+    this.#computedStylePromise = undefined;
     this.dispatchEventToListeners(Events.CSS_MODEL_CHANGED, event?.data ?? null);
   }
 
-  private onComputedStyleChanged(
-      event: Common.EventTarget.EventTargetEvent<SDK.CSSModel.ComputedStyleUpdatedEvent>|null): void {
-    delete this.computedStylePromise;
+  #onComputedStyleChanged(event: Common.EventTarget.EventTargetEvent<SDK.CSSModel.ComputedStyleUpdatedEvent>|
+                          null): void {
+    this.#computedStylePromise = undefined;
     // If the event contains `nodeId` and that's not the same as this node's id
     // we don't emit the COMPUTED_STYLE_CHANGED event.
     if (event?.data && 'nodeId' in event.data && event.data.nodeId !== this.#node?.id) {
@@ -99,28 +99,25 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
     this.dispatchEventToListeners(Events.COMPUTED_STYLE_CHANGED);
   }
 
-  private onDOMModelChanged(event: Common.EventTarget.EventTargetEvent<SDK.DOMModel.DOMNode>): void {
+  #onDOMModelChanged(event: Common.EventTarget.EventTargetEvent<SDK.DOMModel.DOMNode>): void {
     // Any attribute removal or modification can affect the styles of "related" nodes.
     const node = event.data;
     if (!this.#node ||
         this.#node !== node && node.parentNode !== this.#node.parentNode && !node.isAncestor(this.#node)) {
       return;
     }
-    this.onCSSModelChanged(null);
+    this.#onCSSModelChanged(null);
   }
 
-  private onFrameResized(): void {
-    function refreshContents(this: ComputedStyleModel): void {
-      this.onCSSModelChanged(null);
-      this.frameResizedTimer = undefined;
-    }
-
-      clearTimeout(this.frameResizedTimer);
-
-      this.frameResizedTimer = globalThis.setTimeout(refreshContents.bind(this), 100);
+  #onFrameResized(): void {
+    clearTimeout(this.#frameResizedTimer);
+    this.#frameResizedTimer = globalThis.setTimeout(() => {
+      this.#onCSSModelChanged(null);
+      this.#frameResizedTimer = undefined;
+    }, 100);
   }
 
-  private elementNode(): SDK.DOMModel.DOMNode|null {
+  #elementNode(): SDK.DOMModel.DOMNode|null {
     const node = this.node;
     if (!node) {
       return null;
@@ -129,7 +126,7 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
   }
 
   async fetchComputedStyle(): Promise<ComputedStyle|null> {
-    const elementNode = this.elementNode();
+    const elementNode = this.#elementNode();
     const cssModel = this.cssModel();
     if (!elementNode || !cssModel) {
       return null;
@@ -139,13 +136,13 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
       return null;
     }
 
-    if (!this.computedStylePromise) {
-      this.computedStylePromise = cssModel.getComputedStyle(nodeId).then(style => {
+    if (!this.#computedStylePromise) {
+      this.#computedStylePromise = cssModel.getComputedStyle(nodeId).then(style => {
         return this.#validateNodeStyles(elementNode, style);
       });
     }
 
-    return await this.computedStylePromise;
+    return await this.#computedStylePromise;
   }
 
   /**
@@ -155,7 +152,7 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
    * outdated.
    */
   #validateNodeStyles(node: SDK.DOMModel.DOMNode, styles: Map<string, string>|null): ComputedStyle|null {
-    if (node === this.elementNode() && styles) {
+    if (node === this.#elementNode() && styles) {
       return new ComputedStyle(node, styles);
     }
     return null;

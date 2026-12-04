@@ -6,6 +6,8 @@
 #
 # ---- keep ----
 + /.bin/
+# lighthouse links .bin/smokehouse to cli/test/, which */test/ drops below.
+/.bin/smokehouse
 + /.bin/***
 # npm's hidden lockfile; without it npm re-reads every package.json.
 + /.package-lock.json

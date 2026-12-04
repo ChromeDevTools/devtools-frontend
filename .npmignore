@@ -27,6 +27,7 @@ codereview.settings
 /config/OWNERS
 /scripts
 /extensions
+/for_agents
 /front_end/testing
 /front_end/Test.js
 /front_end/integration_test_runner.html

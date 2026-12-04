@@ -44,6 +44,9 @@ npm-debug.log
 /node_modules
 /node_modules.filtered
 /node_modules.old
+/for_agents/node_modules
+/for_agents/node_modules.filtered
+/for_agents/node_modules.old
 /third_party/*
 !/third_party/blink
 !/third_party/i18n

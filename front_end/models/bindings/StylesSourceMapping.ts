@@ -29,9 +29,9 @@ export class StylesSourceMapping implements SourceMapping {
     NetworkProject.setTargetForProject(this.#project, target);
 
     this.#eventListeners = [
-      this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.styleSheetAdded, this),
-      this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.styleSheetRemoved, this),
-      this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.styleSheetChanged, this),
+      this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.#styleSheetAdded, this),
+      this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.#styleSheetRemoved, this),
+      this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.#styleSheetChanged, this),
     ];
   }
 
@@ -41,7 +41,7 @@ export class StylesSourceMapping implements SourceMapping {
 
   rawLocationToUILocation(rawLocation: SDK.CSSModel.CSSLocation): Workspace.UISourceCode.UILocation|null {
     const header = rawLocation.header();
-    if (!header || !this.acceptsHeader(header)) {
+    if (!header || !this.#acceptsHeader(header)) {
       return null;
     }
     const styleFile = this.#styleFiles.get(header.resourceURL());
@@ -81,7 +81,7 @@ export class StylesSourceMapping implements SourceMapping {
     return rawLocations;
   }
 
-  private acceptsHeader(header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader): boolean {
+  #acceptsHeader(header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader): boolean {
     if (header.isConstructedByNew()) {
       return false;
     }
@@ -95,10 +95,9 @@ export class StylesSourceMapping implements SourceMapping {
     return true;
   }
 
-  private styleSheetAdded(event: Common.EventTarget.EventTargetEvent<SDK.CSSStyleSheetHeader.CSSStyleSheetHeader>):
-      void {
+  #styleSheetAdded(event: Common.EventTarget.EventTargetEvent<SDK.CSSStyleSheetHeader.CSSStyleSheetHeader>): void {
     const header = event.data;
-    if (!this.acceptsHeader(header)) {
+    if (!this.#acceptsHeader(header)) {
       return;
     }
 
@@ -112,10 +111,9 @@ export class StylesSourceMapping implements SourceMapping {
     }
   }
 
-  private styleSheetRemoved(event: Common.EventTarget.EventTargetEvent<SDK.CSSStyleSheetHeader.CSSStyleSheetHeader>):
-      void {
+  #styleSheetRemoved(event: Common.EventTarget.EventTargetEvent<SDK.CSSStyleSheetHeader.CSSStyleSheetHeader>): void {
     const header = event.data;
-    if (!this.acceptsHeader(header)) {
+    if (!this.#acceptsHeader(header)) {
       return;
     }
     const url = header.resourceURL();
@@ -130,9 +128,9 @@ export class StylesSourceMapping implements SourceMapping {
     }
   }
 
-  private styleSheetChanged(event: Common.EventTarget.EventTargetEvent<SDK.CSSModel.StyleSheetChangedEvent>): void {
+  #styleSheetChanged(event: Common.EventTarget.EventTargetEvent<SDK.CSSModel.StyleSheetChangedEvent>): void {
     const header = this.#cssModel.styleSheetHeaderForId(event.data.styleSheetId);
-    if (!header || !this.acceptsHeader(header)) {
+    if (!header || !this.#acceptsHeader(header)) {
       return;
     }
     const styleFile = this.#styleFiles.get(header.resourceURL());
@@ -186,10 +184,10 @@ export class StyleFile implements TextUtils.ContentProvider.ContentProvider {
     this.#project.addUISourceCodeWithProvider(this.uiSourceCode, this, metadata, 'text/css');
 
     this.#eventListeners = [
-      this.uiSourceCode.addEventListener(
-          Workspace.UISourceCode.Events.WorkingCopyChanged, this.workingCopyChanged, this),
-      this.uiSourceCode.addEventListener(
-          Workspace.UISourceCode.Events.WorkingCopyCommitted, this.workingCopyCommitted, this),
+      this.uiSourceCode.addEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.#workingCopyChanged,
+                                         this),
+      this.uiSourceCode.addEventListener(Workspace.UISourceCode.Events.WorkingCopyCommitted, this.#workingCopyCommitted,
+                                         this),
     ];
   }
 
@@ -214,28 +212,27 @@ export class StyleFile implements TextUtils.ContentProvider.ContentProvider {
     if (!edit) {
       this.#hasPageDrivenChanges = true;
     }
-    const mirrorContentBound = this.mirrorContent.bind(this, header, true /* majorChange */);
+    const mirrorContentBound = this.#mirrorContent.bind(this, header, true /* majorChange */);
     void this.#throttler.schedule(mirrorContentBound, Common.Throttler.Scheduling.DEFAULT);
   }
 
-  private workingCopyCommitted(): void {
+  #workingCopyCommitted(): void {
     if (this.#isAddingRevision) {
       return;
     }
-    const mirrorContentBound = this.mirrorContent.bind(this, this.uiSourceCode, true /* majorChange */);
+    const mirrorContentBound = this.#mirrorContent.bind(this, this.uiSourceCode, true /* majorChange */);
     void this.#throttler.schedule(mirrorContentBound, Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
   }
 
-  private workingCopyChanged(): void {
+  #workingCopyChanged(): void {
     if (this.#isAddingRevision || this.uiSourceCode.workingCopyIsPageDriven()) {
       return;
     }
-    const mirrorContentBound = this.mirrorContent.bind(this, this.uiSourceCode, false /* majorChange */);
+    const mirrorContentBound = this.#mirrorContent.bind(this, this.uiSourceCode, false /* majorChange */);
     void this.#throttler.schedule(mirrorContentBound, Common.Throttler.Scheduling.DEFAULT);
   }
 
-  private async mirrorContent(fromProvider: TextUtils.ContentProvider.ContentProvider, majorChange: boolean):
-      Promise<void> {
+  async #mirrorContent(fromProvider: TextUtils.ContentProvider.ContentProvider, majorChange: boolean): Promise<void> {
     if (this.#terminated) {
       this.styleFileSyncedForTest();
       return;

@@ -317,16 +317,11 @@ copy_to_gen("favicon") {
   sources = [ "favicon.ico" ]
 }
 
-declare_args() {
-  # Temporary opt-in until for_agents/node_modules is added to DEPS.
-  devtools_build_for_agents = false
-}
-
 group("mcp") {
   deps = [ "./mcp" ]
 }
 
-if (!build_with_chromium && devtools_build_for_agents) {
+if (!build_with_chromium) {
   group("for_agents") {
     testonly = true
     deps = [ "./for_agents" ]

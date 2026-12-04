@@ -860,6 +860,7 @@ class FilterTest(unittest.TestCase):
             'pkg/.eslintrc',
             'pkg/logo.png',
             'typescript/lib/fr/diagnosticMessages.generated.json',
+            '@typescript/old/lib/fr/diagnosticMessages.generated.json',
             'web-component-analyzer/node_modules/typescript/lib/tsc.js',
             'web-component-analyzer/node_modules/typescript/lib/tsserver.js',
             'web-component-analyzer/node_modules/typescript/lib/'
@@ -868,6 +869,9 @@ class FilterTest(unittest.TestCase):
             'typingsInstaller.js',
             'devtools-protocol/json/browser_protocol.json',
             'devtools-protocol/pdl/browser_protocol.pdl',
+            'puppeteer-core/node_modules/devtools-protocol/json/'
+            'browser_protocol.json',
+            '@google/genai/dist/web/index.mjs',
             'vscode-css-languageservice/lib/esm/cssLanguageService.js',
             'vscode-html-languageservice/lib/esm/htmlLanguageService.js',
             'node_modules.tar.gz',

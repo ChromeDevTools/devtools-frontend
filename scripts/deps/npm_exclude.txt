@@ -63,6 +63,7 @@ CHANGES*
 HISTORY*
 # TypeScript's localized diagnostics; tsc only reads them with --locale.
 typescript/lib/*/diagnosticMessages.generated.json
+@typescript/*/lib/*/diagnosticMessages.generated.json
 # ---- package-specific drops ----
 # Unlike the generic rules above, each of these was measured and verified
 # with a full build, test and lint run; the reference check only knows paths
@@ -75,9 +76,13 @@ typescript/lib/*/diagnosticMessages.generated.json
 /web-component-analyzer/node_modules/typescript/lib/tsserverlibrary.js
 /web-component-analyzer/node_modules/typescript/lib/typingsInstaller.js
 # Only the declarations in devtools-protocol/types are used; the build reads
-# the protocol itself from Blink and V8, not from these JSON and PDL copies.
-/devtools-protocol/json/
-/devtools-protocol/pdl/
+# the protocol itself from Blink and V8, not from these JSON and PDL copies
+# (including nested copies under puppeteer/ and puppeteer-core/).
+devtools-protocol/json/
+devtools-protocol/pdl/
+# @google/genai is only used in Node (for_agents/scripts/eval_gemini.ts), not
+# the browser bundle.
+/@google/genai/dist/web/
 # lit-analyzer require()s these, which resolves to the UMD build (`main`);
 # the ESM build is for bundlers only.
 /vscode-css-languageservice/lib/esm/

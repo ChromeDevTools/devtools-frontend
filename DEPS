@@ -323,6 +323,22 @@ deps = {
       },
     ],
   },
+  # npm packages for for_agents/ (DevTools MCP), extracted into
+  # for_agents/node_modules/ in standalone checkouts only.
+  'for_agents/node_modules': {
+    'dep_type': 'gcs',
+    'bucket': 'chromium-nodejs',
+    'condition': 'build_with_chromium == False and non_git_source',
+    'objects': [
+      {
+        'object_name': 'devtools-frontend/for_agents/9fb92a3ef2b6ccb5c764e021740c60f72029f710d5a2d341bbbc907876429030',
+        'sha256sum': '9fb92a3ef2b6ccb5c764e021740c60f72029f710d5a2d341bbbc907876429030',
+        'size_bytes': 19717538,
+        'generation': 1796391216419221,
+        'output_file': 'node_modules.tar.gz',
+      },
+    ],
+  },
   "scripts/ai_assistance/suite/outputs": {
     "dep_type": "gcs",
     'condition': 'checkout_ai_evals == True',

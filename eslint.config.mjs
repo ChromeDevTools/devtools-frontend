@@ -1668,7 +1668,6 @@ export default defineConfig([
             'front_end/panels/timeline/TimelineMiniMap.ts',
             'front_end/panels/timeline/TimelinePanel.ts',
             'front_end/panels/timeline/TimelineTreeView.ts',
-            'front_end/ui/components/text_editor/AiCodeGenerationUpgradeDialog.ts',
             'front_end/ui/legacy/FilterBar.ts',
             'front_end/ui/legacy/RootView.ts',
             'front_end/ui/legacy/components/data_grid/DataGrid.ts',

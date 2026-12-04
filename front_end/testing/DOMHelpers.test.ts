@@ -173,6 +173,42 @@ describe('DOMHelpers', () => {
                     `Expected ${iconUrl} to load before window.assertScreenshot (entries=${entryCountAtScreenshot})`);
     });
 
+    it('waits for uncached CSS mask-image in [data-devtools-glass-pane] on document.body', async () => {
+      const iconUrl =
+          `${window.location.origin}/Images/clear.svg?repro-glass-pane=${performance.now()}-${Math.random()}`;
+      const glassPane = document.createElement('div');
+      glassPane.setAttribute('data-devtools-glass-pane', '');
+      const shadowRoot = glassPane.attachShadow({mode: 'open'});
+      const span = document.createElement('span');
+      span.style.display = 'block';
+      span.style.width = '24px';
+      span.style.height = '24px';
+      span.style.backgroundColor = 'black';
+      span.style.maskImage = `url("${iconUrl}")`;
+      shadowRoot.appendChild(span);
+      renderElementIntoDOM(document.createElement('div'));
+      // eslint-disable-next-line @devtools/no-document-body-mutation
+      document.body.appendChild(glassPane);
+
+      try {
+        let resourceLoadedAtScreenshot = false;
+        let entryCountAtScreenshot = 0;
+        sinon.stub(window, 'assertScreenshot').callsFake(async () => {
+          const entries = performance.getEntriesByName(iconUrl) as PerformanceResourceTiming[];
+          entryCountAtScreenshot = entries.length;
+          resourceLoadedAtScreenshot = entries.some(entry => entry.responseEnd > 0);
+          return undefined;
+        });
+
+        await assertScreenshot('test/repro-glass-pane.png');
+
+        assert.isTrue(resourceLoadedAtScreenshot,
+                      `Expected ${iconUrl} to load before window.assertScreenshot (entries=${entryCountAtScreenshot})`);
+      } finally {
+        glassPane.remove();
+      }
+    });
+
     it('waits for uncached img elements before calling window.assertScreenshot', async () => {
       const imgUrl = `${window.location.origin}/Images/clear.svg?repro-img=${performance.now()}-${Math.random()}`;
       const img = document.createElement('img');

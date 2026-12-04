@@ -92,6 +92,7 @@ devtools_ui_module("unittests") {
     "AiCodeGenerationParser.test.ts",
     "AiCodeGenerationProvider.test.ts",
     "AiCodeGenerationTeaser.test.ts",
+    "AiCodeGenerationUpgradeDialog.test.ts",
     "AutocompleteHistory.test.ts",
     "ExecutionPositionHighlighter.test.ts",
     "TextEditor.test.ts",
@@ -118,7 +119,9 @@ devtools_ui_module("unittests") {
     "../../legacy:bundle",
     "../../legacy/theme_support:bundle",
     "../../settings:bundle",
+    "../buttons:bundle",
     "../dialogs:bundle",
+    "../render_coordinator:bundle",
     "../snackbars:bundle",
   ]
 }

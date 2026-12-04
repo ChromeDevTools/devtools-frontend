@@ -61,10 +61,10 @@ export class AiCodeGenerationUpgradeDialog {
     const result = Promise.withResolvers<boolean>();
     // clang-format off
     Lit.render(html`
+      <style>
+        ${styles}
+      </style>
       <div class="ai-code-generation-upgrade-dialog">
-        <style>
-          ${styles}
-        </style>
         <header>
           <div class="header-icon-container">
             <devtools-icon name="pen-spark"></devtools-icon>

@@ -481,7 +481,10 @@ export async function assertScreenshot(filename: string): Promise<void> {
   // For test we load the fonts though the network - front_end/testing/test_setup.ts
   // Which means we may try to take screenshot while they are loading
   await document.fonts.ready;
-  await waitForImages(container);
+  await Promise.all([
+    waitForImages(container),
+    ...Array.from(document.body.querySelectorAll('[data-devtools-glass-pane]'), waitForImages),
+  ]);
   await raf();
   // Pending activity before taking screenshots results in flakiness.
   await checkForPendingActivity();

@@ -35,30 +35,30 @@
 import type * as SDK from '../../core/sdk/sdk.js';
 
 export class ElementUpdateRecord {
-  private modifiedAttributes?: Set<string>;
-  private removedAttributes?: Set<string>;
+  #modifiedAttributes?: Set<string>;
+  #removedAttributes?: Set<string>;
   #hasChangedChildren?: boolean;
   #hasRemovedChildren?: boolean;
   #charDataModified?: boolean;
 
   attributeModified(attrName: string): void {
-    if (this.removedAttributes?.has(attrName)) {
-      this.removedAttributes.delete(attrName);
+    if (this.#removedAttributes?.has(attrName)) {
+      this.#removedAttributes.delete(attrName);
     }
-    if (!this.modifiedAttributes) {
-      this.modifiedAttributes = (new Set());
+    if (!this.#modifiedAttributes) {
+      this.#modifiedAttributes = (new Set());
     }
-    this.modifiedAttributes.add(attrName);
+    this.#modifiedAttributes.add(attrName);
   }
 
   attributeRemoved(attrName: string): void {
-    if (this.modifiedAttributes?.has(attrName)) {
-      this.modifiedAttributes.delete(attrName);
+    if (this.#modifiedAttributes?.has(attrName)) {
+      this.#modifiedAttributes.delete(attrName);
     }
-    if (!this.removedAttributes) {
-      this.removedAttributes = (new Set());
+    if (!this.#removedAttributes) {
+      this.#removedAttributes = (new Set());
     }
-    this.removedAttributes.add(attrName);
+    this.#removedAttributes.add(attrName);
   }
 
   nodeInserted(_node: SDK.DOMModel.DOMNode): void {
@@ -79,12 +79,12 @@ export class ElementUpdateRecord {
   }
 
   isAttributeModified(attributeName: string): boolean {
-    return this.modifiedAttributes?.has(attributeName) ?? false;
+    return this.#modifiedAttributes?.has(attributeName) ?? false;
   }
 
   hasRemovedAttributes(): boolean {
-    return this.removedAttributes !== null && this.removedAttributes !== undefined &&
-        Boolean(this.removedAttributes.size);
+    return this.#removedAttributes !== null && this.#removedAttributes !== undefined &&
+        Boolean(this.#removedAttributes.size);
   }
 
   isCharDataModified(): boolean {

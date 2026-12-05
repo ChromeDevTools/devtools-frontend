@@ -9,7 +9,6 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
-import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
@@ -1459,8 +1458,7 @@ describeWithEnvironment('DOMTreeElementWidget in Snapshot Mode', () => {
 
     it('interest adorner click is no-op', async () => {
       // Force allow interest for test
-      const originalDevToolsAllowInterestForcing = Root.Runtime.hostConfig.devToolsAllowInterestForcing;
-      Root.Runtime.hostConfig.devToolsAllowInterestForcing = {enabled: true};
+      updateHostConfig({devToolsAllowInterestForcing: {enabled: true}});
 
       widget.updateAdorners();
       widget.requestUpdate();
@@ -1473,9 +1471,6 @@ describeWithEnvironment('DOMTreeElementWidget in Snapshot Mode', () => {
       const agentSpy = sinon.spy(domModel.agent, 'invoke_forceShowInterest');
       interestAdorner!.dispatchEvent(new Event('click'));
       sinon.assert.notCalled(agentSpy);
-
-      // Restore
-      Root.Runtime.hostConfig.devToolsAllowInterestForcing = originalDevToolsAllowInterestForcing;
     });
 
     it('top-layer adorner click is no-op', async () => {
@@ -1567,8 +1562,7 @@ describeWithEnvironment('DOMTreeElementWidget in Snapshot Mode', () => {
   });
 
   it('triggers invoke_forceShowInterest on interest adorner click', async () => {
-    const originalDevToolsAllowInterestForcing = Root.Runtime.hostConfig.devToolsAllowInterestForcing;
-    Root.Runtime.hostConfig.devToolsAllowInterestForcing = {enabled: true};
+    updateHostConfig({devToolsAllowInterestForcing: {enabled: true}});
 
     sinon.stub(node, 'attributes').returns([{name: 'interestfor', value: 'my-tooltip'}] as SDK.DOMModel.Attribute[]);
 
@@ -1586,9 +1580,6 @@ describeWithEnvironment('DOMTreeElementWidget in Snapshot Mode', () => {
     const agentSpy = sinon.spy(domModel.agent, 'invoke_forceShowInterest');
     interestAdorner.dispatchEvent(new Event('click'));
     sinon.assert.calledWith(agentSpy, {nodeId: node.id, enable: true});
-
-    // Restore
-    Root.Runtime.hostConfig.devToolsAllowInterestForcing = originalDevToolsAllowInterestForcing;
   });
 });
 

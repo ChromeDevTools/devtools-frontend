@@ -7,7 +7,6 @@ import {after, afterEach, before, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
-import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
@@ -25,6 +24,7 @@ import {
   createTarget,
   describeWithEnvironment,
   expectConsoleLogs,
+  updateHostConfig,
 } from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
@@ -855,53 +855,47 @@ describeWithEnvironment('TimelineUIUtils', function() {
         throw new Error('Could not find extension entry.');
       }
 
-      const originalDevToolsDeepLinksConfig = Root.Runtime.hostConfig.devToolsDeepLinksViaExtensibilityApi;
-      Root.Runtime.hostConfig.devToolsDeepLinksViaExtensibilityApi = {enabled: true};
-      try {
-        const cases = [
-          {url: 'https://example.com/node/1', description: 'External docs', expectLink: true},
-          {url: 'foo-extension://node/1', description: 'Node', expectLink: false},
-          {url: 'chrome://version', description: 'Chrome URL', expectLink: false},
-        ];
-        for (const {url, description, expectLink} of cases) {
-          const entry: Trace.Types.Extensions.SyntheticExtensionEntry = {
-            ...extensionEntry,
-            userDetail: {
-              url,
-              description,
-            },
-          };
+      updateHostConfig({devToolsDeepLinksViaExtensibilityApi: {enabled: true}});
+      const cases = [
+        {url: 'https://example.com/node/1', description: 'External docs', expectLink: true},
+        {url: 'foo-extension://node/1', description: 'Node', expectLink: false},
+        {url: 'chrome://version', description: 'Chrome URL', expectLink: false},
+      ];
+      for (const {url, description, expectLink} of cases) {
+        const entry: Trace.Types.Extensions.SyntheticExtensionEntry = {
+          ...extensionEntry,
+          userDetail: {
+            url,
+            description,
+          },
+        };
 
-          const details = await Timeline.TimelineUIUtils.TimelineUIUtils.buildTraceEventDetails(
-              parsedTrace,
-              entry,
-              new Components.Linkifier.Linkifier(),
-              false,
-              null,
-          );
-          const container = document.createElement('div');
-          renderElementIntoDOM(container);
-          try {
-            container.appendChild(details);
-            const row =
-                Array.from(container.querySelectorAll<HTMLDivElement>('.timeline-details-view-row'))
-                    .find(r => r.querySelector<HTMLDivElement>('.timeline-details-view-row-title')?.innerText ===
-                              description);
+        const details = await Timeline.TimelineUIUtils.TimelineUIUtils.buildTraceEventDetails(
+            parsedTrace,
+            entry,
+            new Components.Linkifier.Linkifier(),
+            false,
+            null,
+        );
+        const container = document.createElement('div');
+        renderElementIntoDOM(container);
+        try {
+          container.appendChild(details);
+          const row = Array.from(container.querySelectorAll<HTMLDivElement>('.timeline-details-view-row'))
+                          .find(r => r.querySelector<HTMLDivElement>('.timeline-details-view-row-title')?.innerText ===
+                                    description);
 
-            if (expectLink) {
-              assert.exists(row);
-              assert.exists(row?.querySelector('button.devtools-link'));
-              assert.exists(container.querySelector(`button[title="${url}"]`));
-            } else {
-              assert.notExists(row);
-              assert.notExists(container.querySelector(`button[title="${url}"]`));
-            }
-          } finally {
-            container.remove();
+          if (expectLink) {
+            assert.exists(row);
+            assert.exists(row?.querySelector('button.devtools-link'));
+            assert.exists(container.querySelector(`button[title="${url}"]`));
+          } else {
+            assert.notExists(row);
+            assert.notExists(container.querySelector(`button[title="${url}"]`));
           }
+        } finally {
+          container.remove();
         }
-      } finally {
-        Root.Runtime.hostConfig.devToolsDeepLinksViaExtensibilityApi = originalDevToolsDeepLinksConfig;
       }
     });
 

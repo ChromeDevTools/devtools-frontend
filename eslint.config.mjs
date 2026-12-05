@@ -901,6 +901,13 @@ export default defineConfig([
     },
   },
   {
+    name: 'Host config in unit tests',
+    files: ['front_end/**/*.test.ts'],
+    rules: {
+      '@devtools/prefer-update-host-config': 'error',
+    },
+  },
+  {
     name: 'describeWithEnvironment in unit tests',
     files: ['front_end/**/*.test.ts'],
     ignores: [

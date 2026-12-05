@@ -134,7 +134,6 @@ devtools_foundation_module("foundation_unittests") {
     "../../core/common:bundle",
     "../../core/platform:bundle",
     "../../core/protocol_client:bundle",
-    "../../core/root:bundle",
     "../../core/sdk:bundle",
     "../../core/text_utils:bundle",
     "../../generated",

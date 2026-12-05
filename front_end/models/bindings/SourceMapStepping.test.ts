@@ -7,9 +7,9 @@ import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
-import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
+import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -95,7 +95,7 @@ describe('SourceMapStepping', () => {
   let onRequest: ((request: StepRequest) => void)|null;
 
   beforeEach(() => {
-    Root.Runtime.hostConfig.devToolsSourceMapScopesInSourcesPanel = {enabled: true};
+    updateHostConfig({devToolsSourceMapScopesInSourcesPanel: {enabled: true}});
     backend = new MockDebuggerBackend();
     // Instantiate the binding (lazily created by the universe), so that it installs the stepping hooks.
     assert.exists(backend.universe.debuggerWorkspaceBinding);
@@ -437,7 +437,7 @@ describe('SourceMapStepping', () => {
   });
 
   it('keeps the legacy behavior when the feature is disabled', async () => {
-    Root.Runtime.hostConfig.devToolsSourceMapScopesInSourcesPanel = {enabled: false};
+    updateHostConfig({devToolsSourceMapScopesInSourcesPanel: {enabled: false}});
     const script = await addScript({outlined: true});
     await pauseAndWait([frame(script, 4, 0)]);
 

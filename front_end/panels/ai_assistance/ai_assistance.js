@@ -88,11 +88,11 @@ import * as MarkdownView from "../../ui/components/markdown_view/markdown_view.j
 import * as Lit from "../../ui/lit/lit.js";
 var { html } = Lit;
 var MarkdownRendererWithCodeBlock = class extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
+  #options;
   constructor(options = {}) {
     super();
-    this.options = options;
+    this.#options = options;
   }
-  options;
   #revealableLink(revealable, label) {
     return html`<devtools-link @click=${(e) => {
       e.preventDefault();
@@ -114,7 +114,7 @@ var MarkdownRendererWithCodeBlock = class extends MarkdownView.MarkdownView.Mark
       const fileId = Number(href.substring(6));
       const file = AiAssistanceModel.ContextSelectionAgent.ContextSelectionAgent.getSourceById(
         fileId,
-        this.options.getEstablishedOrigin?.()
+        this.#options.getEstablishedOrigin?.()
       );
       if (file) {
         return this.#revealableLink(file, file.name());
@@ -150,13 +150,13 @@ var MarkdownRendererWithCodeBlock = class extends MarkdownView.MarkdownView.Mark
 var { html: html2 } = Lit2.StaticHtml;
 var { until } = Lit2.Directives;
 var AccessibilityAgentMarkdownRenderer = class extends MarkdownRendererWithCodeBlock {
+  #mainDocumentURL;
   constructor(mainDocumentURL = "") {
     super();
-    this.mainDocumentURL = mainDocumentURL;
+    this.#mainDocumentURL = mainDocumentURL;
   }
-  mainDocumentURL;
   #isSameOrigin(node) {
-    return SDK.SecurityOrigin.SecurityOrigin.create(this.mainDocumentURL).isSameOriginWith(node.securityOrigin());
+    return SDK.SecurityOrigin.SecurityOrigin.create(this.#mainDocumentURL).isSameOriginWith(node.securityOrigin());
   }
   templateForToken(token) {
     if (token.type === "link" && token.href.startsWith("#")) {
@@ -258,16 +258,16 @@ import * as PanelsCommon2 from "../common/common.js";
 var { html: html3 } = Lit3.StaticHtml;
 var { until: until2 } = Lit3.Directives;
 var AIv2MarkdownRenderer = class extends MarkdownView3.MarkdownView.MarkdownInsightRenderer {
+  #options;
   constructor(options) {
     super();
-    this.options = options;
+    this.#options = options;
   }
-  options;
   #isSameOrigin(node) {
-    if (!this.options.mainDocumentURL) {
+    if (!this.#options.mainDocumentURL) {
       return true;
     }
-    return SDK2.SecurityOrigin.SecurityOrigin.create(this.options.mainDocumentURL).isSameOriginWith(node.securityOrigin());
+    return SDK2.SecurityOrigin.SecurityOrigin.create(this.#options.mainDocumentURL).isSameOriginWith(node.securityOrigin());
   }
   #revealableLink(revealable, label) {
     return html3`<devtools-link @click=${(e) => {
@@ -287,8 +287,8 @@ var AIv2MarkdownRenderer = class extends MarkdownView3.MarkdownView.MarkdownInsi
         const resultPromise = parsed.type === "path" ? this.#linkifyPath(parsed.path, text) : this.#linkifyNode(parsed.nodeId, text);
         return html3`<span>${until2(resultPromise.then((node) => node || text), text)}</span>`;
       }
-      if (this.options.lookupTraceEvent) {
-        const event = this.options.lookupTraceEvent(href.slice(1));
+      if (this.#options.lookupTraceEvent) {
+        const event = this.#options.lookupTraceEvent(href.slice(1));
         if (event) {
           let label = text;
           let title = "";
@@ -318,7 +318,7 @@ var AIv2MarkdownRenderer = class extends MarkdownView3.MarkdownView.MarkdownInsi
     }
     if (href.startsWith("#file-")) {
       const fileId = Number(href.substring(6));
-      const file = AiAssistanceModel2.ListSources.ListSourcesTool.getSourceById(fileId, this.options.getOriginLock());
+      const file = AiAssistanceModel2.ListSources.ListSourcesTool.getSourceById(fileId, this.#options.getOriginLock());
       if (file) {
         return this.#revealableLink(file, file.name());
       }
@@ -358,7 +358,7 @@ var AIv2MarkdownRenderer = class extends MarkdownView3.MarkdownView.MarkdownInsi
     if (!node) {
       return;
     }
-    if (this.options.mainFrameId && node.frameId() !== this.options.mainFrameId) {
+    if (this.#options.mainFrameId && node.frameId() !== this.#options.mainFrameId) {
       return;
     }
     if (!this.#isSameOrigin(node)) {
@@ -4761,6 +4761,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -5412,7 +5413,6 @@ var Network2;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -9341,20 +9341,20 @@ import * as PanelsCommon5 from "../common/common.js";
 var { html: html14 } = Lit11.StaticHtml;
 var { until: until3 } = Lit11.Directives;
 var PerformanceAgentMarkdownRenderer = class extends MarkdownRendererWithCodeBlock {
+  #mainFrameId;
+  #lookupEvent;
   constructor(mainFrameId = "", lookupEvent = () => null) {
     super();
-    this.mainFrameId = mainFrameId;
-    this.lookupEvent = lookupEvent;
+    this.#mainFrameId = mainFrameId;
+    this.#lookupEvent = lookupEvent;
   }
-  mainFrameId;
-  lookupEvent;
   templateForToken(token) {
     if (token.type === "link" && token.href.startsWith("#")) {
       if (token.href.startsWith("#node-")) {
         const nodeId = Number(token.href.replace("#node-", ""));
         return html14`<span>${until3(this.#linkifyNode(nodeId, token.text).then((node) => node || token.text), token.text)}</span>`;
       }
-      const event = this.lookupEvent(token.href.slice(1));
+      const event = this.#lookupEvent(token.href.slice(1));
       if (!event) {
         return html14`${token.text}`;
       }
@@ -9389,7 +9389,7 @@ var PerformanceAgentMarkdownRenderer = class extends MarkdownRendererWithCodeBlo
     if (!node) {
       return;
     }
-    if (node.frameId() !== this.mainFrameId) {
+    if (node.frameId() !== this.#mainFrameId) {
       return;
     }
     const linkedNode = PanelsCommon5.DOMLinkifier.Linkifier.instance().linkify(node, { textContent: label });

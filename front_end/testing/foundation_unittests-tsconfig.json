@@ -59,6 +59,9 @@
       "path": "mocha_helpers-tsconfig.ref.json"
     },
     {
+      "path": "shuffle-tsconfig.ref.json"
+    },
+    {
       "path": "test_id_generation-tsconfig.ref.json"
     }
   ]

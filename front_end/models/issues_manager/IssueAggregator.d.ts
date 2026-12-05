@@ -79,7 +79,6 @@ export declare class AggregatedIssue extends Issue {
 }
 export declare class IssueAggregator extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
-    private readonly issuesManager;
     constructor(issuesManager: IssuesProvider);
     aggregatedIssues(): Iterable<AggregatedIssue>;
     aggregatedIssueCodes(): Set<AggregationKey>;

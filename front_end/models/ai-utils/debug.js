@@ -72,41 +72,5 @@ export function debugCodeGenCompleteLog(...log) {
     // eslint-disable-next-line no-console
     console.log(...log);
 }
-/**
- * @deprecated Use `setDevToolsAIDebug({assistance: enabled, gca: enabled})` instead.
- */
-export function setDebugAiAssistanceEnabled(enabled) {
-    console.warn('setDebugAiAssistanceEnabled is deprecated and will be removed soon. ' +
-        `Use setDevToolsAIDebug({assistance: ${Boolean(enabled)}, gca: ${Boolean(enabled)}}) instead.`);
-    setDevToolsAIDebug({ assistance: Boolean(enabled), gca: Boolean(enabled) });
-}
-/**
- * @deprecated Use `setDevToolsAIDebug({assistance: enabled})` instead.
- */
-export function setAiAssistanceStructuredLogEnabled(enabled) {
-    console.warn('setAiAssistanceStructuredLogEnabled is deprecated and will be removed soon. ' +
-        `Use setDevToolsAIDebug({assistance: ${Boolean(enabled)}}) instead.`);
-    setDevToolsAIDebug({ assistance: Boolean(enabled) });
-}
-/**
- * @deprecated Use `setDevToolsAIDebug({codeGenComplete: enabled})` instead.
- */
-export function setDebugAiCodeCompletionEnabled(enabled) {
-    console.warn('setDebugAiCodeCompletionEnabled is deprecated and will be removed soon. ' +
-        `Use setDevToolsAIDebug({codeGenComplete: ${Boolean(enabled)}}) instead.`);
-    setDevToolsAIDebug({ codeGenComplete: Boolean(enabled) });
-}
-/**
- * @deprecated Use `setDevToolsAIDebug({codeGenComplete: enabled})` instead.
- */
-export function setDebugAiCodeGenerationEnabled(enabled) {
-    console.warn('setDebugAiCodeGenerationEnabled is deprecated and will be removed soon. ' +
-        `Use setDevToolsAIDebug({codeGenComplete: ${Boolean(enabled)}}) instead.`);
-    setDevToolsAIDebug({ codeGenComplete: Boolean(enabled) });
-}
 globalThis.setDevToolsAIDebug = setDevToolsAIDebug;
-globalThis.setDebugAiAssistanceEnabled = setDebugAiAssistanceEnabled;
-globalThis.setAiAssistanceStructuredLogEnabled = setAiAssistanceStructuredLogEnabled;
-globalThis.setDebugAiCodeCompletionEnabled = setDebugAiCodeCompletionEnabled;
-globalThis.setDebugAiCodeGenerationEnabled = setDebugAiCodeGenerationEnabled;
 //# sourceMappingURL=debug.js.map

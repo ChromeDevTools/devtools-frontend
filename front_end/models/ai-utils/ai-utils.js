@@ -357,10 +357,6 @@ __export(debug_exports, {
   getDevToolsAIDebugConfig: () => getDevToolsAIDebugConfig,
   isCodeGenCompleteDebugMode: () => isCodeGenCompleteDebugMode,
   isDebugMode: () => isDebugMode,
-  setAiAssistanceStructuredLogEnabled: () => setAiAssistanceStructuredLogEnabled,
-  setDebugAiAssistanceEnabled: () => setDebugAiAssistanceEnabled,
-  setDebugAiCodeCompletionEnabled: () => setDebugAiCodeCompletionEnabled,
-  setDebugAiCodeGenerationEnabled: () => setDebugAiCodeGenerationEnabled,
   setDevToolsAIDebug: () => setDevToolsAIDebug
 });
 import * as Platform from "../../core/platform/platform.js";
@@ -418,27 +414,7 @@ function debugCodeGenCompleteLog(...log) {
   }
   console.log(...log);
 }
-function setDebugAiAssistanceEnabled(enabled) {
-  console.warn(`setDebugAiAssistanceEnabled is deprecated and will be removed soon. Use setDevToolsAIDebug({assistance: ${Boolean(enabled)}, gca: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({ assistance: Boolean(enabled), gca: Boolean(enabled) });
-}
-function setAiAssistanceStructuredLogEnabled(enabled) {
-  console.warn(`setAiAssistanceStructuredLogEnabled is deprecated and will be removed soon. Use setDevToolsAIDebug({assistance: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({ assistance: Boolean(enabled) });
-}
-function setDebugAiCodeCompletionEnabled(enabled) {
-  console.warn(`setDebugAiCodeCompletionEnabled is deprecated and will be removed soon. Use setDevToolsAIDebug({codeGenComplete: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({ codeGenComplete: Boolean(enabled) });
-}
-function setDebugAiCodeGenerationEnabled(enabled) {
-  console.warn(`setDebugAiCodeGenerationEnabled is deprecated and will be removed soon. Use setDevToolsAIDebug({codeGenComplete: ${Boolean(enabled)}}) instead.`);
-  setDevToolsAIDebug({ codeGenComplete: Boolean(enabled) });
-}
 globalThis.setDevToolsAIDebug = setDevToolsAIDebug;
-globalThis.setDebugAiAssistanceEnabled = setDebugAiAssistanceEnabled;
-globalThis.setAiAssistanceStructuredLogEnabled = setAiAssistanceStructuredLogEnabled;
-globalThis.setDebugAiCodeCompletionEnabled = setDebugAiCodeCompletionEnabled;
-globalThis.setDebugAiCodeGenerationEnabled = setDebugAiCodeGenerationEnabled;
 
 // ../../front_end/models/ai-utils/AiUtils.ts
 var REPORT_LEGAL_ISSUE_URL = "https://support.google.com/legal/troubleshooter/1114905?hl=en#ts=1115658%2C13380504";

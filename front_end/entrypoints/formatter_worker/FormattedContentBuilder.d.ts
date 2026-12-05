@@ -1,7 +1,6 @@
 import type { FormatMapping } from '../formatter_actions/formatter_actions.js';
 export declare class FormattedContentBuilder {
     #private;
-    private indentString;
     mapping: FormatMapping;
     constructor(indentString: string);
     setEnforceSpaceBetweenWords(value: boolean): boolean;

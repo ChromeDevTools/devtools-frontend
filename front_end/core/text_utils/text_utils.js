@@ -661,6 +661,7 @@ var EMPTY_TEXT_CONTENT_DATA = new ContentData(
 var Markdown_exports = {};
 __export(Markdown_exports, {
   VALID_PLACEHOLDER_MATCH_PATTERN: () => VALID_PLACEHOLDER_MATCH_PATTERN,
+  normalizeOverIndentedClosingFences: () => normalizeOverIndentedClosingFences,
   tokenizeWithPlaceholders: () => tokenizeWithPlaceholders,
   validateSubstitutions: () => validateSubstitutions
 });
@@ -715,6 +716,71 @@ function tokenizeWithPlaceholders(markdown, substitutions) {
     extensions: [placeholderExtension]
   });
   return markedInstance.lexer(rawMarkdown);
+}
+var FENCE_PATTERN = /^([ \t]*)(`{3,}(?=[^`]*$)|~{3,})([^\r]*)(\r?)$/;
+function measureIndentWidth(whitespace) {
+  let width = 0;
+  for (const ch of whitespace) {
+    width += ch === "	" ? 4 - width % 4 : 1;
+  }
+  return width;
+}
+function hasEvenValidClosingFencesAhead(lines, startIndex, openFence) {
+  let validClosingCount = 0;
+  for (let i = startIndex; i < lines.length; i++) {
+    const match = FENCE_PATTERN.exec(lines[i]);
+    if (!match) {
+      continue;
+    }
+    const [, indent, fence, info] = match;
+    if (fence[0] !== openFence.char || fence.length < openFence.len || measureIndentWidth(indent) > openFence.maxValidIndent) {
+      continue;
+    }
+    if (/[^ \t]/.test(info)) {
+      break;
+    }
+    validClosingCount += 1;
+  }
+  return validClosingCount % 2 === 0;
+}
+function normalizeOverIndentedClosingFences(markdown) {
+  if (!markdown.includes("```") && !markdown.includes("~~~")) {
+    return markdown;
+  }
+  const lines = markdown.split("\n");
+  let changed = false;
+  let openFence = null;
+  for (let i = 0; i < lines.length; i++) {
+    const match = FENCE_PATTERN.exec(lines[i]);
+    if (!match) {
+      continue;
+    }
+    const [, indent, fence, info, cr] = match;
+    if (!openFence) {
+      openFence = {
+        char: fence[0] === "`" ? "`" : "~",
+        len: fence.length,
+        indent,
+        maxValidIndent: Math.max(3, measureIndentWidth(indent))
+      };
+      continue;
+    }
+    if (/[^ \t]/.test(info) || fence[0] !== openFence.char || fence.length < openFence.len) {
+      continue;
+    }
+    if (measureIndentWidth(indent) <= openFence.maxValidIndent) {
+      openFence = null;
+    } else if (!openFence.hasValidCloseAhead) {
+      if (hasEvenValidClosingFencesAhead(lines, i + 1, openFence)) {
+        lines[i] = `${openFence.indent}${fence}${cr}`;
+        changed = true;
+        openFence = null;
+      } else {
+        openFence.hasValidCloseAhead = true;
+      }
+    }
+  }
+  return changed ? lines.join("\n") : markdown;
 }
 
 // ../../front_end/core/text_utils/StaticContentProvider.ts

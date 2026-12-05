@@ -17,6 +17,9 @@ export declare const enum RequestPanelBehavior {
     HidePanel = "HidePanel",
     Unchanged = "Unchanged"
 }
+type ComparableRequestProperty = {
+    [K in keyof SDK.NetworkRequest.NetworkRequest]-?: SDK.NetworkRequest.NetworkRequest[K] extends string | number ? K : never;
+}[keyof SDK.NetworkRequest.NetworkRequest];
 export interface RequestActivatedEvent {
     showPanel: RequestPanelBehavior;
     takeFocus?: boolean;
@@ -106,7 +109,7 @@ export declare class NetworkRequestNode extends NetworkNode {
     static RenderBlockingComparator(a: NetworkNode, b: NetworkNode): number;
     static ExecutionContextComparator(a: NetworkNode, b: NetworkNode): number;
     static getExecutionContextDescription(request: SDK.NetworkRequest.NetworkRequest): string;
-    static RequestPropertyComparator(propertyName: string, a: NetworkNode, b: NetworkNode): number;
+    static RequestPropertyComparator(propertyName: ComparableRequestProperty, a: NetworkNode, b: NetworkNode): number;
     static RequestURLComparator(a: NetworkNode, b: NetworkNode): number;
     static HeaderStringComparator(getHeaderValue: (request: SDK.NetworkRequest.NetworkRequest, propertyName: string) => string | undefined, propertyName: string, a: NetworkNode, b: NetworkNode): number;
     static readonly ResponseHeaderStringComparator: (propertyName: string, a: NetworkNode, b: NetworkNode) => number;
@@ -135,3 +138,4 @@ export declare class NetworkGroupNode extends NetworkNode {
     renderCell(c: Element, columnId: string): void;
     select(suppressSelectedEvent?: boolean): void;
 }
+export {};

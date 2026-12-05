@@ -3612,10 +3612,6 @@ __export(FormattedContentBuilder_exports, {
   FormattedContentBuilder: () => FormattedContentBuilder
 });
 var FormattedContentBuilder = class {
-  constructor(indentString) {
-    this.indentString = indentString;
-  }
-  indentString;
   #lastOriginalPosition = 0;
   #formattedContent = [];
   #formattedContentLength = 0;
@@ -3627,7 +3623,11 @@ var FormattedContentBuilder = class {
   #hardSpaces = 0;
   #cachedIndents = /* @__PURE__ */ new Map();
   #canBeIdentifierOrNumber = /[$\u200C\u200D\p{ID_Continue}]/u;
+  #indentString;
   mapping = { original: [0], formatted: [0] };
+  constructor(indentString) {
+    this.#indentString = indentString;
+  }
   setEnforceSpaceBetweenWords(value) {
     const oldValue = this.#enforceSpaceBetweenWords;
     this.#enforceSpaceBetweenWords = value;
@@ -3700,7 +3700,7 @@ var FormattedContentBuilder = class {
     }
     let fullIndent = "";
     for (let i = 0; i < this.#nestingLevel; ++i) {
-      fullIndent += this.indentString;
+      fullIndent += this.#indentString;
     }
     if (this.#nestingLevel <= 20) {
       this.#cachedIndents.set(this.#nestingLevel, fullIndent);
@@ -4942,13 +4942,13 @@ var FormatterElement = class {
 
 // ../../front_end/entrypoints/formatter_worker/IdentityFormatter.ts
 var IdentityFormatter = class {
+  #builder;
   constructor(builder) {
-    this.builder = builder;
+    this.#builder = builder;
   }
-  builder;
   format(text, _lineEndings, fromOffset, toOffset) {
     const content = text.substring(fromOffset, toOffset);
-    this.builder.addToken(content, fromOffset);
+    this.#builder.addToken(content, fromOffset);
   }
 };
 

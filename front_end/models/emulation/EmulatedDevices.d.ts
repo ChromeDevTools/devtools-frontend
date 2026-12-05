@@ -19,12 +19,12 @@ export declare class EmulatedDevice {
     isFoldableScreen: boolean;
     verticalSpanned: Orientation;
     horizontalSpanned: Orientation;
-    static fromJSONV1(json: any): EmulatedDevice | null;
+    static fromJSONV1(json: unknown): EmulatedDevice | null;
     static deviceComparator(device1: EmulatedDevice, device2: EmulatedDevice): number;
     modesForOrientation(orientation: string): Mode[];
     getSpanPartner(mode: Mode): Mode | undefined;
     getRotationPartner(mode: Mode): Mode | null;
-    toJSON(): any;
+    toJSON(): JSONEmulatedDevice;
     orientationByName(name: string): Orientation;
     show(): boolean;
     setShow(show: boolean): void;
@@ -58,13 +58,18 @@ export declare const enum Capability {
     TOUCH = "touch",
     MOBILE = "mobile"
 }
+export declare enum Show {
+    Always = "Always",
+    Default = "Default",
+    Never = "Never"
+}
 export declare class EmulatedDevicesList extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
     constructor(settings: Common.Settings.Settings);
     static instance(): EmulatedDevicesList;
     static rawEmulatedDevicesForTest(): ReadonlyArray<{
         'user-agent': string;
-    } & Record<string, any>>;
+    } & Record<string, unknown>>;
     standard(): EmulatedDevice[];
     custom(): EmulatedDevice[];
     revealCustomSetting(): void;
@@ -118,6 +123,47 @@ export interface Orientation {
     width: number;
     height: number;
     hinge: SDK.OverlayModel.Hinge | null;
+}
+export interface JSONOrientation {
+    width: number;
+    height: number;
+    hinge?: {
+        width: number;
+        height: number;
+        x: number;
+        y: number;
+        contentColor?: {
+            r: number;
+            g: number;
+            b: number;
+            a: number;
+        };
+        outlineColor?: {
+            r: number;
+            g: number;
+            b: number;
+            a: number;
+        };
+    };
+}
+export interface JSONEmulatedDevice {
+    title: string;
+    type: Type;
+    'user-agent': string;
+    capabilities: string[];
+    screen: {
+        'device-pixel-ratio': number;
+        vertical: JSONOrientation;
+        horizontal: JSONOrientation;
+        'vertical-spanned': JSONOrientation | undefined;
+        'horizontal-spanned': JSONOrientation | undefined;
+    };
+    modes: JSONMode[];
+    'show-by-default': boolean;
+    'dual-screen': boolean;
+    'foldable-screen': boolean;
+    show: Show;
+    'user-agent-metadata'?: Protocol.Emulation.UserAgentMetadata;
 }
 export interface JSONMode {
     title: string;

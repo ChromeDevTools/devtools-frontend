@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 export class FormattedContentBuilder {
-    indentString;
     #lastOriginalPosition = 0;
     #formattedContent = [];
     #formattedContentLength = 0;
@@ -14,9 +13,10 @@ export class FormattedContentBuilder {
     #hardSpaces = 0;
     #cachedIndents = new Map();
     #canBeIdentifierOrNumber = /[$\u200C\u200D\p{ID_Continue}]/u;
+    #indentString;
     mapping = { original: [0], formatted: [0] };
     constructor(indentString) {
-        this.indentString = indentString;
+        this.#indentString = indentString;
     }
     setEnforceSpaceBetweenWords(value) {
         const oldValue = this.#enforceSpaceBetweenWords;
@@ -97,7 +97,7 @@ export class FormattedContentBuilder {
         }
         let fullIndent = '';
         for (let i = 0; i < this.#nestingLevel; ++i) {
-            fullIndent += this.indentString;
+            fullIndent += this.#indentString;
         }
         // Cache a maximum of 20 nesting level indents.
         if (this.#nestingLevel <= 20) {

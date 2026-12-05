@@ -40,8 +40,6 @@ export declare function getHideIssueByCodeSetting(settings?: Common.Settings.Set
  */
 export declare class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDK.TargetManager.SDKModelObserver<SDK.IssuesModel.IssuesModel> {
     #private;
-    private readonly showThirdPartyIssuesSetting?;
-    private readonly hideIssueSetting?;
     constructor(showThirdPartyIssuesSetting?: Common.Settings.Setting<boolean>, hideIssueSetting?: Common.Settings.Setting<HideIssueMenuSetting>, frameManager?: SDK.FrameManager.FrameManager, targetManager?: SDK.TargetManager.TargetManager, workspace?: Workspace.Workspace.WorkspaceImpl, debuggerWorkspaceBinding?: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, cssWorkspaceBinding?: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding);
     static instance(opts?: IssuesManagerCreationOptions): IssuesManager;
     static removeInstance(): void;

@@ -5,6 +5,7 @@ import * as Host from '../../../core/host/host.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as LHModel from '../../lighthouse/lighthouse.js';
 import { LighthouseContext } from '../contexts/LighthouseContext.js';
+import { resolveLiveTargetForOriginLock, } from './Tool.js';
 // Runtime fallback in case an LLM call omits the required `mode` argument.
 // "agentic-browsing" defaults to "navigation" because its WebMCP gatherers only run during navigation.
 function resolveMode(params) {
@@ -50,9 +51,14 @@ export class RunLighthouseTool {
         };
     }
     async handler(params, context) {
+        const targetResult = resolveLiveTargetForOriginLock(context, 'run Lighthouse');
+        if ('error' in targetResult) {
+            return targetResult;
+        }
+        const { target } = targetResult;
         // Check before mode validation so an unsupported mode does not trigger a
         // wasted retry turn while execution is paused.
-        if (context.getTarget()?.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
+        if (target.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
             return {
                 error: 'Error: Cannot run Lighthouse because JavaScript execution is paused on a breakpoint. Do not retry; ask the user to resume execution in the Sources panel first.',
             };

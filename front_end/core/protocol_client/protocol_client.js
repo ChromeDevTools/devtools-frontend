@@ -541,7 +541,7 @@ function registerCommands(inspectorBackend2) {
   inspectorBackend2.registerCommand("Emulation.setCPUThrottlingRate", [{ "name": "rate", "type": "number", "optional": false, "description": "Throttling rate as a slowdown factor (1 is no throttle, 2 is 2x slowdown, etc).", "typeRef": null }], [], "Enables CPU throttling to emulate slow CPUs.");
   inspectorBackend2.registerCommand("Emulation.setDefaultBackgroundColorOverride", [{ "name": "color", "type": "object", "optional": true, "description": "RGBA of the default background color. If not specified, any existing override will be cleared.", "typeRef": "DOM.RGBA" }], [], "Sets or clears an override of the default background color of the frame. This override is used if the content does not specify one.");
   inspectorBackend2.registerCommand("Emulation.setSafeAreaInsetsOverride", [{ "name": "insets", "type": "object", "optional": false, "description": "", "typeRef": "Emulation.SafeAreaInsets" }], [], "Overrides the values for env(safe-area-inset-*) and env(safe-area-max-inset-*). Unset values will cause the respective variables to be undefined, even if previously overridden.");
-  inspectorBackend2.registerEnum("Emulation.SetDeviceMetricsOverrideRequestScrollbarType", { Overlay: "overlay", Default: "default" });
+  inspectorBackend2.registerEnum("Emulation.SetDeviceMetricsOverrideRequestScrollbarType", { Overlay: "overlay", Classic: "classic", Default: "default" });
   inspectorBackend2.registerEnum("Emulation.SetDeviceMetricsOverrideRequestViewportMeta", { Enable: "enable", Default: "default" });
   inspectorBackend2.registerEnum("Emulation.SetDeviceMetricsOverrideRequestTextLayoutMode", { Mobile: "mobile", Default: "default" });
   inspectorBackend2.registerCommand("Emulation.setDeviceMetricsOverride", [{ "name": "width", "type": "number", "optional": false, "description": "Overriding width value in pixels (minimum 0, maximum 10000000). 0 disables the override.", "typeRef": null }, { "name": "height", "type": "number", "optional": false, "description": "Overriding height value in pixels (minimum 0, maximum 10000000). 0 disables the override.", "typeRef": null }, { "name": "deviceScaleFactor", "type": "number", "optional": false, "description": "Overriding device scale factor value. 0 disables the override.", "typeRef": null }, { "name": "mobile", "type": "boolean", "optional": false, "description": "Whether to emulate mobile device. This includes viewport meta tag, overlay scrollbars, text autosizing and more.", "typeRef": null }, { "name": "scale", "type": "number", "optional": true, "description": "Scale to apply to resulting view image.", "typeRef": null }, { "name": "screenWidth", "type": "number", "optional": true, "description": "Overriding screen width value in pixels (minimum 0, maximum 10000000).", "typeRef": null }, { "name": "screenHeight", "type": "number", "optional": true, "description": "Overriding screen height value in pixels (minimum 0, maximum 10000000).", "typeRef": null }, { "name": "positionX", "type": "number", "optional": true, "description": "Overriding view X position on screen in pixels (minimum 0, maximum 10000000).", "typeRef": null }, { "name": "positionY", "type": "number", "optional": true, "description": "Overriding view Y position on screen in pixels (minimum 0, maximum 10000000).", "typeRef": null }, { "name": "dontSetVisibleSize", "type": "boolean", "optional": true, "description": "Do not set visible view size, rely upon explicit setVisibleSize call.", "typeRef": null }, { "name": "screenOrientation", "type": "object", "optional": true, "description": "Screen orientation override.", "typeRef": "Emulation.ScreenOrientation" }, { "name": "viewport", "type": "object", "optional": true, "description": "If set, the visible area of the page will be overridden to this viewport. This viewport change is not observed by the page, e.g. viewport-relative elements do not change positions.", "typeRef": "Page.Viewport" }, { "name": "displayFeature", "type": "object", "optional": true, "description": "If set, the display feature of a multi-segment screen. If not set, multi-segment support is turned-off. Deprecated, use Emulation.setDisplayFeaturesOverride.", "typeRef": "Emulation.DisplayFeature" }, { "name": "devicePosture", "type": "object", "optional": true, "description": "If set, the posture of a foldable device. If not set the posture is set to continuous. Deprecated, use Emulation.setDevicePostureOverride.", "typeRef": "Emulation.DevicePosture" }, { "name": "scrollbarType", "type": "string", "optional": true, "description": "Scrollbar type. Default: `default`.", "typeRef": "Emulation.SetDeviceMetricsOverrideRequestScrollbarType" }, { "name": "screenOrientationLockEmulation", "type": "boolean", "optional": true, "description": "If set to true, enables screen orientation lock emulation, which intercepts screen.orientation.lock() calls from the page and reports orientation changes via screenOrientationLockChanged events. This is useful for emulating mobile device orientation lock behavior in responsive design mode.", "typeRef": null }, { "name": "viewportMeta", "type": "string", "optional": true, "description": "Viewport meta tag behavior. Default: `default`. Note: if `mobile` is `true`, the viewport meta tag is always enabled.", "typeRef": "Emulation.SetDeviceMetricsOverrideRequestViewportMeta" }, { "name": "textLayoutMode", "type": "string", "optional": true, "description": "Text layout mode. Default: `default`. Note: if `mobile` is `true`, mobile text layout mode (text autosizing) is always enabled.", "typeRef": "Emulation.SetDeviceMetricsOverrideRequestTextLayoutMode" }], [], 'Overrides the values of device screen dimensions (window.screen.width, window.screen.height, window.innerWidth, window.innerHeight, and "device-width"/"device-height"-related CSS media query results).');
@@ -803,7 +803,7 @@ function registerCommands(inspectorBackend2) {
   inspectorBackend2.registerEnum("Network.ReportStatus", { Queued: "Queued", Pending: "Pending", MarkedForRemoval: "MarkedForRemoval", Success: "Success" });
   inspectorBackend2.registerEnum("Network.DeviceBoundSessionWithUsageUsage", { NotInScope: "NotInScope", InScopeRefreshNotYetNeeded: "InScopeRefreshNotYetNeeded", InScopeRefreshNotAllowed: "InScopeRefreshNotAllowed", ProactiveRefreshNotPossible: "ProactiveRefreshNotPossible", ProactiveRefreshAttempted: "ProactiveRefreshAttempted", Deferred: "Deferred" });
   inspectorBackend2.registerEnum("Network.DeviceBoundSessionUrlRuleRuleType", { Exclude: "Exclude", Include: "Include" });
-  inspectorBackend2.registerEnum("Network.DeviceBoundSessionFetchResult", { Success: "Success", SigningKeyGenerationError: "SigningKeyGenerationError", AttestationKeyGenerationError: "AttestationKeyGenerationError", SigningError: "SigningError", TransientSigningError: "TransientSigningError", ServerRequestedTermination: "ServerRequestedTermination", InvalidSessionId: "InvalidSessionId", InvalidChallenge: "InvalidChallenge", TooManyChallenges: "TooManyChallenges", InvalidFetcherUrl: "InvalidFetcherUrl", InvalidRefreshUrl: "InvalidRefreshUrl", TransientHttpError: "TransientHttpError", ScopeOriginSameSiteMismatch: "ScopeOriginSameSiteMismatch", RefreshUrlSameSiteMismatch: "RefreshUrlSameSiteMismatch", MismatchedSessionId: "MismatchedSessionId", MissingScope: "MissingScope", NoCredentials: "NoCredentials", SubdomainRegistrationWellKnownUnavailable: "SubdomainRegistrationWellKnownUnavailable", SubdomainRegistrationUnauthorized: "SubdomainRegistrationUnauthorized", SubdomainRegistrationWellKnownMalformed: "SubdomainRegistrationWellKnownMalformed", SessionProviderWellKnownUnavailable: "SessionProviderWellKnownUnavailable", RelyingPartyWellKnownUnavailable: "RelyingPartyWellKnownUnavailable", FederatedKeyThumbprintMismatch: "FederatedKeyThumbprintMismatch", InvalidFederatedSessionUrl: "InvalidFederatedSessionUrl", InvalidFederatedKey: "InvalidFederatedKey", TooManyRelyingOriginLabels: "TooManyRelyingOriginLabels", BoundCookieSetForbidden: "BoundCookieSetForbidden", NetError: "NetError", ProxyError: "ProxyError", EmptySessionConfig: "EmptySessionConfig", InvalidCredentialsConfig: "InvalidCredentialsConfig", InvalidCredentialsType: "InvalidCredentialsType", InvalidCredentialsEmptyName: "InvalidCredentialsEmptyName", InvalidCredentialsCookie: "InvalidCredentialsCookie", PersistentHttpError: "PersistentHttpError", RegistrationAttemptedChallenge: "RegistrationAttemptedChallenge", InvalidScopeOrigin: "InvalidScopeOrigin", ScopeOriginContainsPath: "ScopeOriginContainsPath", RefreshInitiatorNotString: "RefreshInitiatorNotString", RefreshInitiatorInvalidHostPattern: "RefreshInitiatorInvalidHostPattern", InvalidScopeSpecification: "InvalidScopeSpecification", MissingScopeSpecificationType: "MissingScopeSpecificationType", EmptyScopeSpecificationDomain: "EmptyScopeSpecificationDomain", EmptyScopeSpecificationPath: "EmptyScopeSpecificationPath", InvalidScopeSpecificationType: "InvalidScopeSpecificationType", InvalidScopeIncludeSite: "InvalidScopeIncludeSite", MissingScopeIncludeSite: "MissingScopeIncludeSite", FederatedNotAuthorizedByProvider: "FederatedNotAuthorizedByProvider", FederatedNotAuthorizedByRelyingParty: "FederatedNotAuthorizedByRelyingParty", SessionProviderWellKnownMalformed: "SessionProviderWellKnownMalformed", SessionProviderWellKnownHasProviderOrigin: "SessionProviderWellKnownHasProviderOrigin", RelyingPartyWellKnownMalformed: "RelyingPartyWellKnownMalformed", RelyingPartyWellKnownHasRelyingOrigins: "RelyingPartyWellKnownHasRelyingOrigins", InvalidFederatedSessionProviderSessionMissing: "InvalidFederatedSessionProviderSessionMissing", InvalidFederatedSessionWrongProviderOrigin: "InvalidFederatedSessionWrongProviderOrigin", InvalidCredentialsCookieCreationTime: "InvalidCredentialsCookieCreationTime", InvalidCredentialsCookieName: "InvalidCredentialsCookieName", InvalidCredentialsCookieParsing: "InvalidCredentialsCookieParsing", InvalidCredentialsCookieUnpermittedAttribute: "InvalidCredentialsCookieUnpermittedAttribute", InvalidCredentialsCookieInvalidDomain: "InvalidCredentialsCookieInvalidDomain", InvalidCredentialsCookiePrefix: "InvalidCredentialsCookiePrefix", InvalidScopeRulePath: "InvalidScopeRulePath", InvalidScopeRuleHostPattern: "InvalidScopeRuleHostPattern", ScopeRuleOriginScopedHostPatternMismatch: "ScopeRuleOriginScopedHostPatternMismatch", ScopeRuleSiteScopedHostPatternMismatch: "ScopeRuleSiteScopedHostPatternMismatch", SigningQuotaExceeded: "SigningQuotaExceeded", InvalidConfigJson: "InvalidConfigJson", InvalidFederatedSessionProviderFailedToRestoreKey: "InvalidFederatedSessionProviderFailedToRestoreKey", FailedToUnwrapKey: "FailedToUnwrapKey", SessionDeletedDuringRefresh: "SessionDeletedDuringRefresh", CrossOriginRegistrationSiteNotIncluded: "CrossOriginRegistrationSiteNotIncluded", InvalidPreProvisionedKeyInitiatorMissing: "InvalidPreProvisionedKeyInitiatorMissing", PreProvisionedKeyAccessNotGranted: "PreProvisionedKeyAccessNotGranted", PreProvisionedKeyNotFound: "PreProvisionedKeyNotFound", AttestationCertificationError: "AttestationCertificationError", AttestationSigningError: "AttestationSigningError", FederatedRegistrationRedirected: "FederatedRegistrationRedirected", CrossSiteRefreshSessionConfig: "CrossSiteRefreshSessionConfig" });
+  inspectorBackend2.registerEnum("Network.DeviceBoundSessionFetchResult", { Success: "Success", SigningKeyGenerationError: "SigningKeyGenerationError", AttestationKeyGenerationError: "AttestationKeyGenerationError", SigningError: "SigningError", TransientSigningError: "TransientSigningError", ServerRequestedTermination: "ServerRequestedTermination", InvalidSessionId: "InvalidSessionId", InvalidChallenge: "InvalidChallenge", TooManyChallenges: "TooManyChallenges", InvalidFetcherUrl: "InvalidFetcherUrl", InvalidRefreshUrl: "InvalidRefreshUrl", TransientHttpError: "TransientHttpError", ScopeOriginSameSiteMismatch: "ScopeOriginSameSiteMismatch", RefreshUrlSameSiteMismatch: "RefreshUrlSameSiteMismatch", MismatchedSessionId: "MismatchedSessionId", MissingScope: "MissingScope", NoCredentials: "NoCredentials", SubdomainRegistrationWellKnownUnavailable: "SubdomainRegistrationWellKnownUnavailable", SubdomainRegistrationUnauthorized: "SubdomainRegistrationUnauthorized", SubdomainRegistrationWellKnownMalformed: "SubdomainRegistrationWellKnownMalformed", SessionProviderWellKnownUnavailable: "SessionProviderWellKnownUnavailable", RelyingPartyWellKnownUnavailable: "RelyingPartyWellKnownUnavailable", FederatedKeyThumbprintMismatch: "FederatedKeyThumbprintMismatch", InvalidFederatedSessionUrl: "InvalidFederatedSessionUrl", InvalidFederatedKey: "InvalidFederatedKey", TooManyRelyingOriginLabels: "TooManyRelyingOriginLabels", BoundCookieSetForbidden: "BoundCookieSetForbidden", NetError: "NetError", ProxyError: "ProxyError", EmptySessionConfig: "EmptySessionConfig", InvalidCredentialsConfig: "InvalidCredentialsConfig", InvalidCredentialsType: "InvalidCredentialsType", InvalidCredentialsEmptyName: "InvalidCredentialsEmptyName", InvalidCredentialsCookie: "InvalidCredentialsCookie", PersistentHttpError: "PersistentHttpError", RegistrationAttemptedChallenge: "RegistrationAttemptedChallenge", InvalidScopeOrigin: "InvalidScopeOrigin", ScopeOriginContainsPath: "ScopeOriginContainsPath", RefreshInitiatorNotString: "RefreshInitiatorNotString", RefreshInitiatorInvalidHostPattern: "RefreshInitiatorInvalidHostPattern", InvalidScopeSpecification: "InvalidScopeSpecification", MissingScopeSpecificationType: "MissingScopeSpecificationType", EmptyScopeSpecificationDomain: "EmptyScopeSpecificationDomain", EmptyScopeSpecificationPath: "EmptyScopeSpecificationPath", InvalidScopeSpecificationType: "InvalidScopeSpecificationType", InvalidScopeIncludeSite: "InvalidScopeIncludeSite", MissingScopeIncludeSite: "MissingScopeIncludeSite", FederatedNotAuthorizedByProvider: "FederatedNotAuthorizedByProvider", FederatedNotAuthorizedByRelyingParty: "FederatedNotAuthorizedByRelyingParty", SessionProviderWellKnownMalformed: "SessionProviderWellKnownMalformed", SessionProviderWellKnownHasProviderOrigin: "SessionProviderWellKnownHasProviderOrigin", RelyingPartyWellKnownMalformed: "RelyingPartyWellKnownMalformed", RelyingPartyWellKnownHasRelyingOrigins: "RelyingPartyWellKnownHasRelyingOrigins", InvalidFederatedSessionProviderSessionMissing: "InvalidFederatedSessionProviderSessionMissing", InvalidFederatedSessionWrongProviderOrigin: "InvalidFederatedSessionWrongProviderOrigin", InvalidCredentialsCookieCreationTime: "InvalidCredentialsCookieCreationTime", InvalidCredentialsCookieName: "InvalidCredentialsCookieName", InvalidCredentialsCookieParsing: "InvalidCredentialsCookieParsing", InvalidCredentialsCookieUnpermittedAttribute: "InvalidCredentialsCookieUnpermittedAttribute", InvalidCredentialsCookieInvalidDomain: "InvalidCredentialsCookieInvalidDomain", InvalidCredentialsCookiePrefix: "InvalidCredentialsCookiePrefix", InvalidScopeRulePath: "InvalidScopeRulePath", InvalidScopeRuleHostPattern: "InvalidScopeRuleHostPattern", ScopeRuleOriginScopedHostPatternMismatch: "ScopeRuleOriginScopedHostPatternMismatch", ScopeRuleSiteScopedHostPatternMismatch: "ScopeRuleSiteScopedHostPatternMismatch", SigningQuotaExceeded: "SigningQuotaExceeded", InvalidConfigJson: "InvalidConfigJson", InvalidFederatedSessionProviderFailedToRestoreKey: "InvalidFederatedSessionProviderFailedToRestoreKey", FailedToUnwrapKey: "FailedToUnwrapKey", SessionDeletedDuringRefresh: "SessionDeletedDuringRefresh", CrossOriginRegistrationSiteNotIncluded: "CrossOriginRegistrationSiteNotIncluded", PreProvisionedKeyAccessNotGranted: "PreProvisionedKeyAccessNotGranted", PreProvisionedKeyNotFound: "PreProvisionedKeyNotFound", AttestationCertificationError: "AttestationCertificationError", AttestationSigningError: "AttestationSigningError", FederatedRegistrationRedirected: "FederatedRegistrationRedirected", CrossSiteRefreshSessionConfig: "CrossSiteRefreshSessionConfig" });
   inspectorBackend2.registerEnum("Network.RefreshEventDetailsRefreshResult", { Refreshed: "Refreshed", InitializedService: "InitializedService", Unreachable: "Unreachable", ServerError: "ServerError", FatalError: "FatalError", SigningQuotaExceeded: "SigningQuotaExceeded", RefreshedAsWaiter: "RefreshedAsWaiter", TransientSigningError: "TransientSigningError", InScopeRefreshNotYetNeeded: "InScopeRefreshNotYetNeeded", Canceled: "Canceled" });
   inspectorBackend2.registerEnum("Network.TerminationEventDetailsDeletionReason", { Expired: "Expired", FailedToRestoreKey: "FailedToRestoreKey", FailedToUnwrapKey: "FailedToUnwrapKey", StoragePartitionCleared: "StoragePartitionCleared", ClearBrowsingData: "ClearBrowsingData", ServerRequested: "ServerRequested", InvalidSessionParams: "InvalidSessionParams", RefreshFatalError: "RefreshFatalError", DevTools: "DevTools", Replaced: "Replaced" });
   inspectorBackend2.registerEnum("Network.ChallengeEventDetailsChallengeResult", { Success: "Success", NoSessionId: "NoSessionId", NoSessionMatch: "NoSessionMatch", CantSetBoundCookie: "CantSetBoundCookie" });
@@ -1629,7 +1629,7 @@ var InspectorBackend = class {
     globalThis.Protocol ||= {};
     registerCommands(this);
   }
-  getOrCreateEventParameterNamesForDomain(domain) {
+  #getOrCreateEventParameterNamesForDomain(domain) {
     let map = this.#eventParameterNamesForDomain.get(domain);
     if (!map) {
       map = /* @__PURE__ */ new Map();
@@ -1638,7 +1638,7 @@ var InspectorBackend = class {
     return map;
   }
   getOrCreateEventParameterNamesForDomainForTesting(domain) {
-    return this.getOrCreateEventParameterNamesForDomain(domain);
+    return this.#getOrCreateEventParameterNamesForDomain(domain);
   }
   getEventParameterNames() {
     return this.#eventParameterNamesForDomain;
@@ -1649,7 +1649,7 @@ var InspectorBackend = class {
   static reportProtocolWarning(error, messageObject) {
     console.warn(error + ": " + JSON.stringify(messageObject));
   }
-  agentPrototype(domain) {
+  #agentPrototype(domain) {
     let prototype = this.agentPrototypes.get(domain);
     if (!prototype) {
       prototype = new AgentPrototype(domain);
@@ -1659,7 +1659,7 @@ var InspectorBackend = class {
   }
   registerCommand(method, parameters, replyArgs, description) {
     const [domain, command] = splitQualifiedName(method);
-    this.agentPrototype(domain).registerCommand(command, parameters, replyArgs, description);
+    this.#agentPrototype(domain).registerCommand(command, parameters, replyArgs, description);
   }
   registerEnum(type, values) {
     const [domain, name] = splitQualifiedName(type);
@@ -1674,7 +1674,7 @@ var InspectorBackend = class {
   }
   registerEvent(eventName, params) {
     const domain = eventName.split(".")[0];
-    const eventParameterNames = this.getOrCreateEventParameterNamesForDomain(domain);
+    const eventParameterNames = this.#getOrCreateEventParameterNamesForDomain(domain);
     eventParameterNames.set(eventName, params);
   }
 };
@@ -1801,7 +1801,7 @@ var TargetBase = class {
    * Make sure that `Domain` is only ever instantiated with one protocol domain
    * name, because if `Domain` allows multiple domains, the type is unsound.
    */
-  getAgent(domain) {
+  #getAgent(domain) {
     const agent = this.#agents.get(domain);
     if (!agent) {
       throw new Error("Accessing undefined agent");
@@ -1809,146 +1809,146 @@ var TargetBase = class {
     return agent;
   }
   accessibilityAgent() {
-    return this.getAgent("Accessibility");
+    return this.#getAgent("Accessibility");
   }
   animationAgent() {
-    return this.getAgent("Animation");
+    return this.#getAgent("Animation");
   }
   auditsAgent() {
-    return this.getAgent("Audits");
+    return this.#getAgent("Audits");
   }
   autofillAgent() {
-    return this.getAgent("Autofill");
+    return this.#getAgent("Autofill");
   }
   adsAgent() {
-    return this.getAgent("Ads");
+    return this.#getAgent("Ads");
   }
   browserAgent() {
-    return this.getAgent("Browser");
+    return this.#getAgent("Browser");
   }
   backgroundServiceAgent() {
-    return this.getAgent("BackgroundService");
+    return this.#getAgent("BackgroundService");
   }
   cacheStorageAgent() {
-    return this.getAgent("CacheStorage");
+    return this.#getAgent("CacheStorage");
   }
   crashReportContextAgent() {
-    return this.getAgent("CrashReportContext");
+    return this.#getAgent("CrashReportContext");
   }
   cssAgent() {
-    return this.getAgent("CSS");
+    return this.#getAgent("CSS");
   }
   debuggerAgent() {
-    return this.getAgent("Debugger");
+    return this.#getAgent("Debugger");
   }
   deviceOrientationAgent() {
-    return this.getAgent("DeviceOrientation");
+    return this.#getAgent("DeviceOrientation");
   }
   domAgent() {
-    return this.getAgent("DOM");
+    return this.#getAgent("DOM");
   }
   domdebuggerAgent() {
-    return this.getAgent("DOMDebugger");
+    return this.#getAgent("DOMDebugger");
   }
   domsnapshotAgent() {
-    return this.getAgent("DOMSnapshot");
+    return this.#getAgent("DOMSnapshot");
   }
   domstorageAgent() {
-    return this.getAgent("DOMStorage");
+    return this.#getAgent("DOMStorage");
   }
   emulationAgent() {
-    return this.getAgent("Emulation");
+    return this.#getAgent("Emulation");
   }
   eventBreakpointsAgent() {
-    return this.getAgent("EventBreakpoints");
+    return this.#getAgent("EventBreakpoints");
   }
   extensionsAgent() {
-    return this.getAgent("Extensions");
+    return this.#getAgent("Extensions");
   }
   fetchAgent() {
-    return this.getAgent("Fetch");
+    return this.#getAgent("Fetch");
   }
   heapProfilerAgent() {
-    return this.getAgent("HeapProfiler");
+    return this.#getAgent("HeapProfiler");
   }
   indexedDBAgent() {
-    return this.getAgent("IndexedDB");
+    return this.#getAgent("IndexedDB");
   }
   inputAgent() {
-    return this.getAgent("Input");
+    return this.#getAgent("Input");
   }
   ioAgent() {
-    return this.getAgent("IO");
+    return this.#getAgent("IO");
   }
   inspectorAgent() {
-    return this.getAgent("Inspector");
+    return this.#getAgent("Inspector");
   }
   layerTreeAgent() {
-    return this.getAgent("LayerTree");
+    return this.#getAgent("LayerTree");
   }
   logAgent() {
-    return this.getAgent("Log");
+    return this.#getAgent("Log");
   }
   mediaAgent() {
-    return this.getAgent("Media");
+    return this.#getAgent("Media");
   }
   memoryAgent() {
-    return this.getAgent("Memory");
+    return this.#getAgent("Memory");
   }
   networkAgent() {
-    return this.getAgent("Network");
+    return this.#getAgent("Network");
   }
   overlayAgent() {
-    return this.getAgent("Overlay");
+    return this.#getAgent("Overlay");
   }
   pageAgent() {
-    return this.getAgent("Page");
+    return this.#getAgent("Page");
   }
   preloadAgent() {
-    return this.getAgent("Preload");
+    return this.#getAgent("Preload");
   }
   profilerAgent() {
-    return this.getAgent("Profiler");
+    return this.#getAgent("Profiler");
   }
   performanceAgent() {
-    return this.getAgent("Performance");
+    return this.#getAgent("Performance");
   }
   runtimeAgent() {
-    return this.getAgent("Runtime");
+    return this.#getAgent("Runtime");
   }
   securityAgent() {
-    return this.getAgent("Security");
+    return this.#getAgent("Security");
   }
   serviceWorkerAgent() {
-    return this.getAgent("ServiceWorker");
+    return this.#getAgent("ServiceWorker");
   }
   storageAgent() {
-    return this.getAgent("Storage");
+    return this.#getAgent("Storage");
   }
   systemInfo() {
-    return this.getAgent("SystemInfo");
+    return this.#getAgent("SystemInfo");
   }
   targetAgent() {
-    return this.getAgent("Target");
+    return this.#getAgent("Target");
   }
   tracingAgent() {
-    return this.getAgent("Tracing");
+    return this.#getAgent("Tracing");
   }
   webAudioAgent() {
-    return this.getAgent("WebAudio");
+    return this.#getAgent("WebAudio");
   }
   webAuthnAgent() {
-    return this.getAgent("WebAuthn");
+    return this.#getAgent("WebAuthn");
   }
   webMCPAgent() {
-    return this.getAgent("WebMCP");
+    return this.#getAgent("WebMCP");
   }
   // Dispatcher registration and de-registration, keep alphabetically sorted.
   /**
    * Make sure that `Domain` is only ever instantiated with one protocol domain
    * name, because if `Domain` allows multiple domains, the type is unsound.
    */
-  registerDispatcher(domain, dispatcher) {
+  #registerDispatcher(domain, dispatcher) {
     const manager = this.#dispatchers.get(domain);
     if (!manager) {
       return;
@@ -1959,7 +1959,7 @@ var TargetBase = class {
    * Make sure that `Domain` is only ever instantiated with one protocol domain
    * name, because if `Domain` allows multiple domains, the type is unsound.
    */
-  unregisterDispatcher(domain, dispatcher) {
+  #unregisterDispatcher(domain, dispatcher) {
     const manager = this.#dispatchers.get(domain);
     if (!manager) {
       return;
@@ -1967,97 +1967,97 @@ var TargetBase = class {
     manager.removeDomainDispatcher(dispatcher);
   }
   registerAccessibilityDispatcher(dispatcher) {
-    this.registerDispatcher("Accessibility", dispatcher);
+    this.#registerDispatcher("Accessibility", dispatcher);
   }
   registerAutofillDispatcher(dispatcher) {
-    this.registerDispatcher("Autofill", dispatcher);
+    this.#registerDispatcher("Autofill", dispatcher);
   }
   registerAnimationDispatcher(dispatcher) {
-    this.registerDispatcher("Animation", dispatcher);
+    this.#registerDispatcher("Animation", dispatcher);
   }
   registerAuditsDispatcher(dispatcher) {
-    this.registerDispatcher("Audits", dispatcher);
+    this.#registerDispatcher("Audits", dispatcher);
   }
   registerCSSDispatcher(dispatcher) {
-    this.registerDispatcher("CSS", dispatcher);
+    this.#registerDispatcher("CSS", dispatcher);
   }
   registerBackgroundServiceDispatcher(dispatcher) {
-    this.registerDispatcher("BackgroundService", dispatcher);
+    this.#registerDispatcher("BackgroundService", dispatcher);
   }
   registerDebuggerDispatcher(dispatcher) {
-    this.registerDispatcher("Debugger", dispatcher);
+    this.#registerDispatcher("Debugger", dispatcher);
   }
   unregisterDebuggerDispatcher(dispatcher) {
-    this.unregisterDispatcher("Debugger", dispatcher);
+    this.#unregisterDispatcher("Debugger", dispatcher);
   }
   registerDOMDispatcher(dispatcher) {
-    this.registerDispatcher("DOM", dispatcher);
+    this.#registerDispatcher("DOM", dispatcher);
   }
   registerDOMStorageDispatcher(dispatcher) {
-    this.registerDispatcher("DOMStorage", dispatcher);
+    this.#registerDispatcher("DOMStorage", dispatcher);
   }
   registerEmulationDispatcher(dispatcher) {
-    this.registerDispatcher("Emulation", dispatcher);
+    this.#registerDispatcher("Emulation", dispatcher);
   }
   registerFetchDispatcher(dispatcher) {
-    this.registerDispatcher("Fetch", dispatcher);
+    this.#registerDispatcher("Fetch", dispatcher);
   }
   registerHeapProfilerDispatcher(dispatcher) {
-    this.registerDispatcher("HeapProfiler", dispatcher);
+    this.#registerDispatcher("HeapProfiler", dispatcher);
   }
   registerInspectorDispatcher(dispatcher) {
-    this.registerDispatcher("Inspector", dispatcher);
+    this.#registerDispatcher("Inspector", dispatcher);
   }
   registerLayerTreeDispatcher(dispatcher) {
-    this.registerDispatcher("LayerTree", dispatcher);
+    this.#registerDispatcher("LayerTree", dispatcher);
   }
   registerLogDispatcher(dispatcher) {
-    this.registerDispatcher("Log", dispatcher);
+    this.#registerDispatcher("Log", dispatcher);
   }
   registerMediaDispatcher(dispatcher) {
-    this.registerDispatcher("Media", dispatcher);
+    this.#registerDispatcher("Media", dispatcher);
   }
   registerNetworkDispatcher(dispatcher) {
-    this.registerDispatcher("Network", dispatcher);
+    this.#registerDispatcher("Network", dispatcher);
   }
   registerOverlayDispatcher(dispatcher) {
-    this.registerDispatcher("Overlay", dispatcher);
+    this.#registerDispatcher("Overlay", dispatcher);
   }
   registerPageDispatcher(dispatcher) {
-    this.registerDispatcher("Page", dispatcher);
+    this.#registerDispatcher("Page", dispatcher);
   }
   registerPreloadDispatcher(dispatcher) {
-    this.registerDispatcher("Preload", dispatcher);
+    this.#registerDispatcher("Preload", dispatcher);
   }
   registerProfilerDispatcher(dispatcher) {
-    this.registerDispatcher("Profiler", dispatcher);
+    this.#registerDispatcher("Profiler", dispatcher);
   }
   registerRuntimeDispatcher(dispatcher) {
-    this.registerDispatcher("Runtime", dispatcher);
+    this.#registerDispatcher("Runtime", dispatcher);
   }
   registerSecurityDispatcher(dispatcher) {
-    this.registerDispatcher("Security", dispatcher);
+    this.#registerDispatcher("Security", dispatcher);
   }
   registerServiceWorkerDispatcher(dispatcher) {
-    this.registerDispatcher("ServiceWorker", dispatcher);
+    this.#registerDispatcher("ServiceWorker", dispatcher);
   }
   registerStorageDispatcher(dispatcher) {
-    this.registerDispatcher("Storage", dispatcher);
+    this.#registerDispatcher("Storage", dispatcher);
   }
   registerTargetDispatcher(dispatcher) {
-    this.registerDispatcher("Target", dispatcher);
+    this.#registerDispatcher("Target", dispatcher);
   }
   registerTracingDispatcher(dispatcher) {
-    this.registerDispatcher("Tracing", dispatcher);
+    this.#registerDispatcher("Tracing", dispatcher);
   }
   registerWebAudioDispatcher(dispatcher) {
-    this.registerDispatcher("WebAudio", dispatcher);
+    this.#registerDispatcher("WebAudio", dispatcher);
   }
   registerWebAuthnDispatcher(dispatcher) {
-    this.registerDispatcher("WebAuthn", dispatcher);
+    this.#registerDispatcher("WebAuthn", dispatcher);
   }
   registerWebMCPDispatcher(dispatcher) {
-    this.registerDispatcher("WebMCP", dispatcher);
+    this.#registerDispatcher("WebMCP", dispatcher);
   }
 };
 var IGNORED_ERRORS = /* @__PURE__ */ new Set([
@@ -2079,33 +2079,33 @@ var AgentPrototype = class {
     const domainAndMethod = qualifyName(this.domain, methodName);
     this.metadata[domainAndMethod] = { parameters, description, replyArgs };
     function invoke(request = {}) {
-      return this.invoke(domainAndMethod, request);
+      return invokeCommand(this.target, domainAndMethod, request);
     }
     this["invoke_" + methodName] = invoke;
   }
-  invoke(method, request) {
-    const connection = this.target.router()?.connection;
-    if (!connection) {
-      return Promise.resolve(
-        { result: null, getError: () => `Connection is closed, can't dispatch pending call to ${method}` }
-      );
-    }
-    return connection.send(method, request, this.target.sessionId).then((response) => {
-      if ("error" in response && response.error) {
-        if (!test.suppressRequestErrors && !IGNORED_ERRORS.has(response.error.code)) {
-          console.error("Request " + method + " failed. " + JSON.stringify(response.error));
-        }
-        return { getError: () => response.error.message };
-      }
-      if ("result" in response) {
-        return { ...response.result, getError: () => void 0 };
-      }
-      return {
-        getError: () => `Command ${method} returned neither result nor an error, params: ${JSON.stringify(request, void 0, 2)}`
-      };
-    });
-  }
 };
+function invokeCommand(target, method, request) {
+  const connection = target.router()?.connection;
+  if (!connection) {
+    return Promise.resolve(
+      { result: null, getError: () => `Connection is closed, can't dispatch pending call to ${method}` }
+    );
+  }
+  return connection.send(method, request, target.sessionId).then((response) => {
+    if ("error" in response && response.error) {
+      if (!test.suppressRequestErrors && !IGNORED_ERRORS.has(response.error.code)) {
+        console.error("Request " + method + " failed. " + JSON.stringify(response.error));
+      }
+      return { getError: () => response.error.message };
+    }
+    if ("result" in response) {
+      return { ...response.result, getError: () => void 0 };
+    }
+    return {
+      getError: () => `Command ${method} returned neither result nor an error, params: ${JSON.stringify(request, void 0, 2)}`
+    };
+  });
+}
 var DispatcherManager = class {
   #eventArgs;
   #dispatchers = [];

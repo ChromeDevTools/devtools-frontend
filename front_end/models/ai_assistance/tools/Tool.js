@@ -1,6 +1,7 @@
 // Copyright 2026 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+import * as SDK from '../../../core/sdk/sdk.js';
 /**
  * Checks whether a target origin matches the established conversation origin lock.
  * Returns `false` if the lock is not established, either origin is opaque, or the
@@ -34,6 +35,44 @@ export function resolveOriginFromLock(originLock) {
         return { error: 'No origin available or not allowed.' };
     }
     return { origin: originLock.origin };
+}
+/**
+ * Resolves the security origin of a live page target.
+ *
+ * Prefers `mainFrame.securityOrigin()` over `target.inspectedSecurityOrigin()` so
+ * CSP-sandboxed HTTP(S) frames remain opaque. For local `file://` URLs, Chromium
+ * CDP reports `framePayload.securityOrigin` as `'file://'` (which parses as opaque),
+ * so path-scoped `file://` origins are derived from `mainFrame.url` instead.
+ */
+export function resolveTargetSecurityOrigin(target) {
+    const mainFrame = target.model(SDK.ResourceTreeModel.ResourceTreeModel)?.mainFrame;
+    if (!mainFrame) {
+        return target.inspectedSecurityOrigin();
+    }
+    const urlOrigin = mainFrame.url ? SDK.SecurityOrigin.SecurityOrigin.create(mainFrame.url) : null;
+    return urlOrigin?.isFile() ? urlOrigin : mainFrame.securityOrigin();
+}
+/**
+ * Validates that the conversation has an established, non-imported origin lock and
+ * that a live primary page target exists matching that origin.
+ */
+export function resolveLiveTargetForOriginLock(capabilities, actionDescription) {
+    const originLock = capabilities.getOriginLock();
+    const originResult = resolveOriginFromLock(originLock);
+    if ('error' in originResult) {
+        return originResult;
+    }
+    if (originResult.origin.isImported()) {
+        return { error: `Error: Cannot ${actionDescription} on an imported file.` };
+    }
+    const target = capabilities.getTarget();
+    if (!target) {
+        return { error: `Error: Cannot ${actionDescription} because no active page target was found.` };
+    }
+    if (!isOriginAllowedByLock(originLock, resolveTargetSecurityOrigin(target))) {
+        return { error: `Error: Cannot ${actionDescription} on a cross-origin page.` };
+    }
+    return { target };
 }
 // The maximum size (in bytes) of a function execution result.
 // Approximately 16k tokens at ~4 characters per token, designed to limit

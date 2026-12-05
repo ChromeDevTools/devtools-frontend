@@ -35,10 +35,6 @@ export interface PersistentHighlighterCallbacks {
 export declare class OverlayPersistentHighlighter {
     #private;
     constructor(model: OverlayModel, settings: Common.Settings.Settings, callbacks: PersistentHighlighterCallbacks);
-    private onSettingChange;
-    private buildGridHighlightConfig;
-    private buildFlexContainerHighlightConfig;
-    private buildScrollSnapContainerHighlightConfig;
     highlightGridInOverlay(nodeId: Protocol.DOM.NodeId): void;
     isGridHighlighted(nodeId: Protocol.DOM.NodeId): boolean;
     colorOfGrid(nodeId: Protocol.DOM.NodeId): Common.Color.Color;
@@ -55,25 +51,15 @@ export declare class OverlayPersistentHighlighter {
     highlightContainerQueryInOverlay(nodeId: Protocol.DOM.NodeId): void;
     hideContainerQueryInOverlay(nodeId: Protocol.DOM.NodeId): void;
     isContainerQueryHighlighted(nodeId: Protocol.DOM.NodeId): boolean;
-    private buildContainerQueryContainerHighlightConfig;
     highlightIsolatedElementInOverlay(nodeId: Protocol.DOM.NodeId): void;
     hideIsolatedElementInOverlay(nodeId: Protocol.DOM.NodeId): void;
     isIsolatedElementHighlighted(nodeId: Protocol.DOM.NodeId): boolean;
-    private buildIsolationModeHighlightConfig;
     hideAllInOverlayWithoutSave(): void;
     refreshHighlights(): void;
-    private updateHighlightsForDeletedNodes;
     resetOverlay(): void;
-    private updateHighlightsInOverlay;
-    private updateGridHighlightsInOverlay;
-    private updateFlexHighlightsInOverlay;
-    private updateScrollSnapHighlightsInOverlay;
     updateContainerQueryHighlightsInOverlay(): void;
     updateIsolatedElementHighlightsInOverlay(): void;
     restoreHighlightsForDocument(): Promise<void>;
-    private currentUrl;
-    private getPersistentHighlightSettingForOneType;
-    private savePersistentHighlightSetting;
 }
 export interface OverlayAgent {
     invoke_setShowGridOverlays(param: {

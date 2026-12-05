@@ -152,6 +152,9 @@ var SettingCheckbox = class extends HTMLElement {
     }
     return this.#setting.get();
   }
+  get disabled() {
+    return Boolean(this.#disabled);
+  }
   #render() {
     if (!this.#setting) {
       throw new Error('No "Setting" object provided for rendering');

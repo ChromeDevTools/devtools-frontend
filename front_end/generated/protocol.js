@@ -1103,6 +1103,7 @@ export var Emulation;
     let SetDeviceMetricsOverrideRequestScrollbarType;
     (function (SetDeviceMetricsOverrideRequestScrollbarType) {
         SetDeviceMetricsOverrideRequestScrollbarType["Overlay"] = "overlay";
+        SetDeviceMetricsOverrideRequestScrollbarType["Classic"] = "classic";
         SetDeviceMetricsOverrideRequestScrollbarType["Default"] = "default";
     })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation.SetDeviceMetricsOverrideRequestScrollbarType = {}));
     let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -1865,7 +1866,6 @@ export var Network;
         DeviceBoundSessionFetchResult["FailedToUnwrapKey"] = "FailedToUnwrapKey";
         DeviceBoundSessionFetchResult["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
         DeviceBoundSessionFetchResult["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-        DeviceBoundSessionFetchResult["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
         DeviceBoundSessionFetchResult["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
         DeviceBoundSessionFetchResult["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
         DeviceBoundSessionFetchResult["AttestationCertificationError"] = "AttestationCertificationError";

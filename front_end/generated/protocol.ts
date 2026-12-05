@@ -7538,6 +7538,7 @@ export namespace Emulation {
 
   export const enum SetDeviceMetricsOverrideRequestScrollbarType {
     Overlay = 'overlay',
+    Classic = 'classic',
     Default = 'default',
   }
 
@@ -12266,7 +12267,6 @@ export namespace Network {
     FailedToUnwrapKey = 'FailedToUnwrapKey',
     SessionDeletedDuringRefresh = 'SessionDeletedDuringRefresh',
     CrossOriginRegistrationSiteNotIncluded = 'CrossOriginRegistrationSiteNotIncluded',
-    InvalidPreProvisionedKeyInitiatorMissing = 'InvalidPreProvisionedKeyInitiatorMissing',
     PreProvisionedKeyAccessNotGranted = 'PreProvisionedKeyAccessNotGranted',
     PreProvisionedKeyNotFound = 'PreProvisionedKeyNotFound',
     AttestationCertificationError = 'AttestationCertificationError',

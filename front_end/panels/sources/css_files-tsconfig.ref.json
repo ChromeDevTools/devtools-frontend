@@ -21,6 +21,7 @@
     "sourcesView.css.js",
     "tabbedEditorContainer.css.js",
     "threadsSidebarPane.css.js",
+    "uiSourceCodeFramePopover.css.js",
     "watchExpressionsSidebarPane.css.js"
   ]
 }

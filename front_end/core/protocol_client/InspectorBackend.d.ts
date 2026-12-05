@@ -41,12 +41,10 @@ export declare class InspectorBackend implements InspectorBackendCommands.Inspec
     readonly typeMap: Map<QualifiedName, CommandParameter[]>;
     readonly enumMap: Map<QualifiedName, Record<string, string>>;
     constructor();
-    private getOrCreateEventParameterNamesForDomain;
     getOrCreateEventParameterNamesForDomainForTesting(domain: ProtocolDomainName): EventParameterNames;
     getEventParameterNames(): ReadonlyMap<ProtocolDomainName, ReadonlyEventParameterNames>;
     static reportProtocolError(error: string, messageObject: Object): void;
     static reportProtocolWarning(error: string, messageObject: Object): void;
-    private agentPrototype;
     registerCommand(method: QualifiedName, parameters: CommandParameter[], replyArgs: string[], description: string): void;
     registerEnum(type: QualifiedName, values: Record<string, string>): void;
     registerType(method: QualifiedName, parameters: CommandParameter[]): void;
@@ -105,11 +103,6 @@ export declare class TargetBase {
     dispose(_reason: string): void;
     isDisposed(): boolean;
     router(): SessionRouter | null;
-    /**
-     * Make sure that `Domain` is only ever instantiated with one protocol domain
-     * name, because if `Domain` allows multiple domains, the type is unsound.
-     */
-    private getAgent;
     accessibilityAgent(): ProtocolProxyApi.AccessibilityApi;
     animationAgent(): ProtocolProxyApi.AnimationApi;
     auditsAgent(): ProtocolProxyApi.AuditsApi;
@@ -155,16 +148,6 @@ export declare class TargetBase {
     webAudioAgent(): ProtocolProxyApi.WebAudioApi;
     webAuthnAgent(): ProtocolProxyApi.WebAuthnApi;
     webMCPAgent(): ProtocolProxyApi.WebMCPApi;
-    /**
-     * Make sure that `Domain` is only ever instantiated with one protocol domain
-     * name, because if `Domain` allows multiple domains, the type is unsound.
-     */
-    private registerDispatcher;
-    /**
-     * Make sure that `Domain` is only ever instantiated with one protocol domain
-     * name, because if `Domain` allows multiple domains, the type is unsound.
-     */
-    private unregisterDispatcher;
     registerAccessibilityDispatcher(dispatcher: ProtocolProxyApi.AccessibilityDispatcher): void;
     registerAutofillDispatcher(dispatcher: ProtocolProxyApi.AutofillDispatcher): void;
     registerAnimationDispatcher(dispatcher: ProtocolProxyApi.AnimationDispatcher): void;
@@ -217,7 +200,6 @@ export declare class AgentPrototype {
     target: TargetBase;
     constructor(domain: string);
     registerCommand(methodName: UnqualifiedName, parameters: CommandParameter[], replyArgs: string[], description: string): void;
-    private invoke;
 }
 export declare const inspectorBackend: InspectorBackend;
 export {};

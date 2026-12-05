@@ -82,6 +82,21 @@
     },
     {
       "path": "../../testing/testing-tsconfig.ref.json"
+    },
+    {
+      "path": "../../third_party/diff/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/components/diff_view/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/components/icon_button/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/legacy/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/lit/bundle-tsconfig.ref.json"
     }
   ]
 }

@@ -6,20 +6,16 @@ export declare const DEVTOOLS_AI_DEBUG_STORAGE_KEY = "devToolsAiDebug";
 export interface DevToolsAIDebugConfig {
     /**
      * Enables console debug logging and structured log persistence for DevTools AI
-     * Assistance (`AiAgent`, `AiAgent2`, `AiUtils`, and `panels/ai_assistance/`).
+     * Assistance.
      */
     assistance?: boolean;
     /**
      * Enables console debug logging for the AIDA and GCA host client and
-     * request/response translation layer (`AidaClient`, `GcaClient`, and
-     * `AidaGcaTranslation`).
+     * request/response translation layer.
      */
     gca?: boolean;
     /**
-     * Enables console debug logging for AI Code Completion and AI Code Generation
-     * (`AiCodeCompletion` and `AiCodeGeneration`), replacing the separate
-     * `debug.ts` helpers in `models/ai_code_completion/` and
-     * `models/ai_code_generation/`.
+     * Enables console debug logging for AI Code Completion and AI Code Generation.
      */
     codeGenComplete?: boolean;
 }
@@ -36,26 +32,6 @@ export declare function isDebugMode(): boolean;
 export declare function debugLog(...log: unknown[]): void;
 export declare function isCodeGenCompleteDebugMode(): boolean;
 export declare function debugCodeGenCompleteLog(...log: unknown[]): void;
-/**
- * @deprecated Use `setDevToolsAIDebug({assistance: enabled, gca: enabled})` instead.
- */
-export declare function setDebugAiAssistanceEnabled(enabled: boolean): void;
-/**
- * @deprecated Use `setDevToolsAIDebug({assistance: enabled})` instead.
- */
-export declare function setAiAssistanceStructuredLogEnabled(enabled: boolean): void;
-/**
- * @deprecated Use `setDevToolsAIDebug({codeGenComplete: enabled})` instead.
- */
-export declare function setDebugAiCodeCompletionEnabled(enabled: boolean): void;
-/**
- * @deprecated Use `setDevToolsAIDebug({codeGenComplete: enabled})` instead.
- */
-export declare function setDebugAiCodeGenerationEnabled(enabled: boolean): void;
 declare global {
     var setDevToolsAIDebug: (config?: DevToolsAIDebugConfig) => Required<DevToolsAIDebugConfig>;
-    var setDebugAiAssistanceEnabled: (enabled: boolean) => void;
-    var setAiAssistanceStructuredLogEnabled: (enabled: boolean) => void;
-    var setDebugAiCodeCompletionEnabled: (enabled: boolean) => void;
-    var setDebugAiCodeGenerationEnabled: (enabled: boolean) => void;
 }

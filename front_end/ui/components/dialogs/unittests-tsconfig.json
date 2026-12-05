@@ -49,6 +49,7 @@
   "files": [
     "../../../../../../../front_end/ui/components/dialogs/ButtonDialog.test.ts",
     "../../../../../../../front_end/ui/components/dialogs/Dialog.test.ts",
+    "../../../../../../../front_end/ui/components/dialogs/FreDialog.test.ts",
     "../../../../../../../front_end/ui/components/dialogs/ShortcutDialog.test.ts",
     "../../../../../../../front_end/ui/components/dialogs/TypeToAllowDialog.test.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
@@ -68,6 +69,12 @@
     },
     {
       "path": "../../../testing/testing-tsconfig.ref.json"
+    },
+    {
+      "path": "../../legacy/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../lit/bundle-tsconfig.ref.json"
     },
     {
       "path": "../buttons/bundle-tsconfig.ref.json"

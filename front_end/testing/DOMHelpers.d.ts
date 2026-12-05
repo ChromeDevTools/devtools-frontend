@@ -107,6 +107,19 @@ declare global {
     }
 }
 /**
+ * Extracts all unique external/data CSS image URLs referenced by `mask-image`,
+ * `background-image`, and pseudo-element `content` within `root` (including
+ * open Shadow DOMs and `::before`/`::after` pseudo-elements).
+ */
+export declare function extractImageUrls(root: Element): Set<string>;
+/**
+ * Waits for all `<img>` elements and CSS `mask-image` / `background-image` /
+ * pseudo-element `content` image URLs under `root` (including open Shadow DOMs)
+ * to finish loading and decoding. Broken or unreachable image URLs resolve
+ * cleanly without throwing.
+ */
+export declare function waitForImages(root: Element): Promise<void>;
+/**
  * Given a filename in the format "<folder>/<image.png>"
  * this function asserts that a screenshot taken from the element
  * identified by the TEST_CONTAINER_ID matches a screenshot

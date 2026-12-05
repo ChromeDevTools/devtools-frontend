@@ -7638,19 +7638,19 @@ __export(StackedPane_exports, {
 });
 import { ExpandableSection } from "../kit/kit.js";
 var StackedPane = class extends VBox {
-  constructor(createToolbar, setWidgetForView, onViewVisibilityChanged) {
-    super();
-    this.createToolbar = createToolbar;
-    this.setWidgetForView = setWidgetForView;
-    this.onViewVisibilityChanged = onViewVisibilityChanged;
-    markAsTree(this.element);
-  }
-  createToolbar;
-  setWidgetForView;
-  onViewVisibilityChanged;
   // Blink test(s) rely on this
   expandableContainers = /* @__PURE__ */ new Map();
   #viewStates = /* @__PURE__ */ new WeakMap();
+  #createToolbar;
+  #setWidgetForView;
+  #onViewVisibilityChanged;
+  constructor(createToolbar, setWidgetForView, onViewVisibilityChanged) {
+    super();
+    this.#createToolbar = createToolbar;
+    this.#setWidgetForView = setWidgetForView;
+    this.#onViewVisibilityChanged = onViewVisibilityChanged;
+    markAsTree(this.element);
+  }
   appendView(view, insertBefore) {
     if (this.expandableContainers.has(view.viewId())) {
       return;
@@ -7669,7 +7669,7 @@ var StackedPane = class extends VBox {
     super.wasShown();
     for (const [viewId, section4] of this.expandableContainers) {
       if (section4.open) {
-        this.onViewVisibilityChanged?.(viewId, true);
+        this.#onViewVisibilityChanged?.(viewId, true);
       }
     }
   }
@@ -7677,7 +7677,7 @@ var StackedPane = class extends VBox {
     super.willHide();
     for (const [viewId, section4] of this.expandableContainers) {
       if (section4.open) {
-        this.onViewVisibilityChanged?.(viewId, false);
+        this.#onViewVisibilityChanged?.(viewId, false);
       }
     }
   }
@@ -7714,7 +7714,7 @@ var StackedPane = class extends VBox {
     }
     if (!state.materializePromise) {
       const toolbarPromise = state.view.toolbarItems().then((toolbarItems) => {
-        const toolbarElement = this.createToolbar(toolbarItems);
+        const toolbarElement = this.#createToolbar(toolbarItems);
         if (toolbarElement) {
           toolbarElement.slot = "actions";
           section4.appendChild(toolbarElement);
@@ -7722,7 +7722,7 @@ var StackedPane = class extends VBox {
       });
       const widgetPromise = state.view.widget().then((widget2) => {
         state.widget = widget2;
-        this.setWidgetForView(state.view, widget2);
+        this.#setWidgetForView(state.view, widget2);
       });
       state.materializePromise = Promise.all([toolbarPromise, widgetPromise]).then(() => {
       });
@@ -7736,7 +7736,7 @@ var StackedPane = class extends VBox {
       return;
     }
     const open = section4.open;
-    this.onViewVisibilityChanged?.(state.view.viewId(), open);
+    this.#onViewVisibilityChanged?.(state.view.viewId(), open);
     await this.#materialize(section4);
     if (!state.widget || this.expandableContainers.get(state.view.viewId()) !== section4) {
       return;
@@ -19818,6 +19818,10 @@ var emptyWidget_css_default = `/*
 .empty-view-scroller,
 :host(.empty-view-scroller) {
   overflow: auto;
+}
+
+::slotted(devtools-button) {
+  margin-top: var(--sys-size-7);
 }
 
 /*# sourceURL=${import.meta.resolve("./emptyWidget.css")} */`;

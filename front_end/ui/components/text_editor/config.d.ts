@@ -3,7 +3,7 @@ import type * as Host from '../../../core/host/host.js';
 import * as CM from '../../../third_party/codemirror.next/codemirror.next.js';
 export declare const dynamicSetting: CM.Facet<DynamicSetting<unknown>, ReadonlyArray<DynamicSetting<unknown>>>;
 export declare class DynamicSetting<T> {
-    private readonly getExtension;
+    #private;
     compartment: CM.Compartment;
     readonly setting: Common.Settings.SettingDescriptor<T>;
     constructor(setting: Common.Settings.SettingDescriptor<T>, getExtension: (value: T) => CM.Extension);

@@ -9,7 +9,7 @@ export class PageLoad {
     contentLoadTime;
     mainRequest;
     constructor(mainRequest) {
-        this.id = ++PageLoad.lastIdentifier;
+        this.id = ++PageLoad.#lastIdentifier;
         this.url = mainRequest.url();
         this.startTime = mainRequest.startTime;
         this.mainRequest = mainRequest;
@@ -20,7 +20,7 @@ export class PageLoad {
     bindRequest(request) {
         pageLoadForRequest.set(request, this);
     }
-    static lastIdentifier = 0;
+    static #lastIdentifier = 0;
 }
 const pageLoadForRequest = new WeakMap();
 //# sourceMappingURL=PageLoad.js.map

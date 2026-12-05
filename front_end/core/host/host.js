@@ -345,6 +345,7 @@ __export(ResourceLoader_exports, {
   ResourceLoader: () => ResourceLoader,
   bindOutputStream: () => bindOutputStream,
   discardOutputStream: () => discardOutputStream,
+  getBoundStreamForTest: () => getBoundStreamForTest,
   load: () => load,
   loadAsStream: () => loadAsStream,
   netErrorToMessage: () => netErrorToMessage,
@@ -423,6 +424,9 @@ var discardOutputStream = function(id) {
     delete _boundStreams[id];
   }
 };
+function getBoundStreamForTest(id) {
+  return _boundStreams[id];
+}
 var streamWrite = function(id, chunk) {
   void _boundStreams[id].write(chunk);
 };

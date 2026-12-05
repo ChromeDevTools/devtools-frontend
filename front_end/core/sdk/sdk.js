@@ -999,6 +999,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -1650,7 +1651,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -17040,15 +17040,15 @@ var RAW_STRING_TYPE = "raw-string";
 var AttributeMatcherBase = matcherBase(AttributeMatch);
 var AttributeMatcher = class extends AttributeMatcherBase {
   // clang-format on
+  #matchedStyles;
+  #style;
+  #computedTextCallback;
   constructor(matchedStyles, style, computedTextCallback) {
     super();
-    this.matchedStyles = matchedStyles;
-    this.style = style;
-    this.computedTextCallback = computedTextCallback;
+    this.#matchedStyles = matchedStyles;
+    this.#style = style;
+    this.#computedTextCallback = computedTextCallback;
   }
-  matchedStyles;
-  style;
-  computedTextCallback;
   matches(node, matching) {
     const callee = node.getChild("Callee");
     if (node.name !== "CallExpression" || !callee || matching.ast.text(callee) !== "attr") {
@@ -17080,7 +17080,7 @@ var AttributeMatcher = class extends AttributeMatcherBase {
     const isValidType = type === null || isValidCSSType(type);
     isCSSTokens = isCSSTokens && isValidType;
     const attrName = matching.ast.text(nameNode);
-    const rawValue = this.matchedStyles.rawAttributeValueFromStyle(this.style, attrName);
+    const rawValue = this.#matchedStyles.rawAttributeValueFromStyle(this.#style, attrName);
     let substitutionText = null;
     if (rawValue !== null) {
       substitutionText = isCSSTokens ? rawValue : localEvalCSS(rawValue, type ?? RAW_STRING_TYPE);
@@ -17098,9 +17098,9 @@ var AttributeMatcher = class extends AttributeMatcherBase {
       isValidType,
       rawValue,
       substitutionText,
-      this.matchedStyles,
-      this.style,
-      this.computedTextCallback ?? defaultComputeText
+      this.#matchedStyles,
+      this.#style,
+      this.#computedTextCallback ?? defaultComputeText
     );
     function defaultComputeText(match, _matching) {
       return match.resolveAttributeValue() ?? (isValidType ? match.fallbackValue() : defaultValueForCSSType(match.type));
@@ -17328,23 +17328,21 @@ var ColorMatch = class {
   constructor(text, node, currentColorCallback, relativeColor) {
     this.text = text;
     this.node = node;
-    this.currentColorCallback = currentColorCallback;
     this.relativeColor = relativeColor;
     this.computedText = currentColorCallback;
   }
   text;
   node;
-  currentColorCallback;
   relativeColor;
   computedText;
 };
 var ColorMatcherBase = matcherBase(ColorMatch);
 var ColorMatcher = class _ColorMatcher extends ColorMatcherBase {
+  #currentColorCallback;
   constructor(currentColorCallback) {
     super();
-    this.currentColorCallback = currentColorCallback;
+    this.#currentColorCallback = currentColorCallback;
   }
-  currentColorCallback;
   // clang-format on
   accepts(propertyName) {
     return cssMetadata().isColorAwareProperty(propertyName);
@@ -17358,8 +17356,8 @@ var ColorMatcher = class _ColorMatcher extends ColorMatcherBase {
       if (Common5.Color.Nicknames.has(text)) {
         return new ColorMatch(text, node);
       }
-      if (text.toLowerCase() === "currentcolor" && this.currentColorCallback) {
-        const callback = this.currentColorCallback;
+      if (text.toLowerCase() === "currentcolor" && this.#currentColorCallback) {
+        const callback = this.#currentColorCallback;
         return new ColorMatch(text, node, () => callback() ?? text);
       }
     }
@@ -17561,7 +17559,7 @@ var LinkableNameMatch = class {
 var LinkableNameMatcherBase = matcherBase(LinkableNameMatch);
 var LinkableNameMatcher = class _LinkableNameMatcher extends LinkableNameMatcherBase {
   // clang-format on
-  static isLinkableNameProperty(propertyName) {
+  static #isLinkableNameProperty(propertyName) {
     const names = [
       "animation" /* ANIMATION */,
       "animation-name" /* ANIMATION_NAME */,
@@ -17596,7 +17594,7 @@ var LinkableNameMatcher = class _LinkableNameMatcher extends LinkableNameMatcher
       "step-end": "easing-function" /* EASING_FUNCTION */
     })
   );
-  matchAnimationNameInShorthand(node, matching) {
+  #matchAnimationNameInShorthand(node, matching) {
     const text = matching.ast.text(node);
     if (!_LinkableNameMatcher.identifierAnimationLonghandMap.has(text)) {
       return new LinkableNameMatch(text, node, "animation" /* ANIMATION */);
@@ -17631,7 +17629,7 @@ var LinkableNameMatcher = class _LinkableNameMatcher extends LinkableNameMatcher
     if (!parentNode) {
       return null;
     }
-    if (!(propertyName && _LinkableNameMatcher.isLinkableNameProperty(propertyName))) {
+    if (!(propertyName && _LinkableNameMatcher.#isLinkableNameProperty(propertyName))) {
       return null;
     }
     const isParentADeclaration = parentNode.name === "Declaration";
@@ -17645,7 +17643,7 @@ var LinkableNameMatcher = class _LinkableNameMatcher extends LinkableNameMatcher
       return null;
     }
     if (propertyName === "animation") {
-      return this.matchAnimationNameInShorthand(node, matching);
+      return this.#matchAnimationNameInShorthand(node, matching);
     }
     return new LinkableNameMatch(text, node, propertyName);
   }
@@ -17852,7 +17850,7 @@ var MathFunctionMatch = class extends BaseFunctionMatch {
 var MathFunctionMatcherBase = matcherBase(MathFunctionMatch);
 var MathFunctionMatcher = class _MathFunctionMatcher extends MathFunctionMatcherBase {
   // clang-format on
-  static getFunctionType(callee) {
+  static #getFunctionType(callee) {
     const maybeFunc = callee;
     switch (maybeFunc) {
       case null:
@@ -17874,7 +17872,7 @@ var MathFunctionMatcher = class _MathFunctionMatcher extends MathFunctionMatcher
     if (node.name !== "CallExpression") {
       return null;
     }
-    const callee = _MathFunctionMatcher.getFunctionType(matching.ast.text(node.getChild("Callee")));
+    const callee = _MathFunctionMatcher.#getFunctionType(matching.ast.text(node.getChild("Callee")));
     if (!callee) {
       return null;
     }
@@ -20544,7 +20542,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
   #environmentVariables = {};
   static async create(payload) {
     const cssMatchedStyles = new _CSSMatchedStyles(payload);
-    await cssMatchedStyles.init(payload);
+    await cssMatchedStyles.#init(payload);
     return cssMatchedStyles;
   }
   constructor({
@@ -20574,7 +20572,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
     this.#functionRules = functionRules.map((rule) => new CSSFunctionRule(cssModel, rule));
     this.#atRules = atRules.map((rule) => new CSSAtRule(cssModel, rule));
   }
-  async init({
+  async #init({
     matchedPayload,
     inheritedPayload,
     inlinePayload,
@@ -20591,8 +20589,8 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
     }
     this.#environmentVariables = await this.cssModel().getEnvironmentVariables();
     const maxInheritedDepth = Math.max(inheritedPayload?.length ?? 0, inheritedPseudoPayload?.length ?? 0);
-    const inheritedNodes = await this.resolveInheritedParentNodes(maxInheritedDepth);
-    this.#mainDOMCascade = this.buildMainCascade(
+    const inheritedNodes = await this.#resolveInheritedParentNodes(maxInheritedDepth);
+    this.#mainDOMCascade = this.#buildMainCascade(
       inlinePayload,
       attributesPayload,
       matchedPayload,
@@ -20602,7 +20600,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
       inheritedAnimatedPayload,
       inheritedNodes
     );
-    [this.#pseudoDOMCascades, this.#customHighlightPseudoDOMCascades] = this.buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes);
+    [this.#pseudoDOMCascades, this.#customHighlightPseudoDOMCascades] = this.#buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes);
     for (const domCascade of Array.from(this.#customHighlightPseudoDOMCascades.values()).concat(Array.from(this.#pseudoDOMCascades.values())).concat(this.#mainDOMCascade)) {
       for (const style of domCascade.styles()) {
         this.#styleToDOMCascade.set(style, domCascade);
@@ -20617,7 +20615,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
       this.#functionRuleMap.set(rule.functionName().text, rules);
     }
   }
-  async resolveInheritedParentNodes(maxDepth) {
+  async #resolveInheritedParentNodes(maxDepth) {
     const parents = [];
     let current = this.#node;
     for (let i = 0; i < maxDepth; ++i) {
@@ -20629,7 +20627,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
     }
     return parents;
   }
-  buildMainCascade(inlinePayload, attributesPayload, matchedPayload, inheritedPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, inheritedNodes) {
+  #buildMainCascade(inlinePayload, attributesPayload, matchedPayload, inheritedPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, inheritedNodes) {
     const nodeCascades = [];
     const nodeStyles = [];
     function addAttributesStyle() {
@@ -20664,7 +20662,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
       }
       this.#nodeForStyle.set(rule.style, this.#node);
       nodeStyles.push(rule.style);
-      this.addMatchingSelectors(this.#node, rule, matchedPayload[i].matchingSelectors);
+      this.#addMatchingSelectors(this.#node, rule, matchedPayload[i].matchingSelectors);
     }
     if (!addedAttributesStyle) {
       addAttributesStyle.call(this);
@@ -20718,7 +20716,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
       const inheritedMatchedCSSRules = entryPayload.matchedCSSRules || [];
       for (let j = inheritedMatchedCSSRules.length - 1; j >= 0; --j) {
         const inheritedRule = new CSSStyleRule(this.#cssModel, inheritedMatchedCSSRules[j].rule);
-        this.addMatchingSelectors(parentNode, inheritedRule, inheritedMatchedCSSRules[j].matchingSelectors);
+        this.#addMatchingSelectors(parentNode, inheritedRule, inheritedMatchedCSSRules[j].matchingSelectors);
         if (!containsInherited(inheritedRule.style)) {
           continue;
         }
@@ -20750,7 +20748,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
    * This helper function takes a list of rule matches and generates separate NodeCascades
    * for each custom highlight name that was matched.
    */
-  buildSplitCustomHighlightCascades(rules, node, isInherited, highlightNames, pseudoCascades) {
+  #buildSplitCustomHighlightCascades(rules, node, isInherited, highlightNames, pseudoCascades) {
     const splitHighlightRules = /* @__PURE__ */ new Map();
     for (let j = rules.length - 1; j >= 0; --j) {
       const highlightNamesToMatchingSelectorIndices = customHighlightNamesToMatchingSelectorIndices(rules[j], highlightNames);
@@ -20760,7 +20758,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
         if (isInherited) {
           this.#inheritedStyles.add(pseudoRule.style);
         }
-        this.addMatchingSelectors(node, pseudoRule, matchingSelectors);
+        this.#addMatchingSelectors(node, pseudoRule, matchingSelectors);
         const ruleListForHighlightName = splitHighlightRules.get(highlightName);
         if (ruleListForHighlightName) {
           ruleListForHighlightName.push(pseudoRule.style);
@@ -20786,7 +20784,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
       }
     }
   }
-  buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes) {
+  #buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes) {
     const pseudoInheritanceCascades = /* @__PURE__ */ new Map();
     const customHighlightPseudoInheritanceCascades = /* @__PURE__ */ new Map();
     if (!pseudoPayload) {
@@ -20803,7 +20801,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
       const pseudoStyles = [];
       const rules = entryPayload.matches || [];
       if (entryPayload.pseudoType === DOM.PseudoType.Highlight) {
-        this.buildSplitCustomHighlightCascades(
+        this.#buildSplitCustomHighlightCascades(
           rules,
           this.#node,
           false,
@@ -20817,7 +20815,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
           const nodeForStyle = cssMetadata().isHighlightPseudoType(entryPayload.pseudoType) ? this.#node : pseudoElement;
           this.#nodeForStyle.set(pseudoRule.style, nodeForStyle);
           if (nodeForStyle) {
-            this.addMatchingSelectors(nodeForStyle, pseudoRule, rules[j].matchingSelectors);
+            this.#addMatchingSelectors(nodeForStyle, pseudoRule, rules[j].matchingSelectors);
           }
         }
         const isHighlightPseudoCascade = cssMetadata().isHighlightPseudoType(entryPayload.pseudoType);
@@ -20840,7 +20838,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
           const inheritedEntryPayload = inheritedPseudoMatches[j];
           const rules = inheritedEntryPayload.matches || [];
           if (inheritedEntryPayload.pseudoType === DOM.PseudoType.Highlight) {
-            this.buildSplitCustomHighlightCascades(
+            this.#buildSplitCustomHighlightCascades(
               rules,
               parentNode,
               true,
@@ -20854,7 +20852,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
               pseudoStyles.push(pseudoRule.style);
               this.#nodeForStyle.set(pseudoRule.style, parentNode);
               this.#inheritedStyles.add(pseudoRule.style);
-              this.addMatchingSelectors(parentNode, pseudoRule, rules[k].matchingSelectors);
+              this.#addMatchingSelectors(parentNode, pseudoRule, rules[k].matchingSelectors);
             }
             const isHighlightPseudoCascade = cssMetadata().isHighlightPseudoType(inheritedEntryPayload.pseudoType);
             const nodeCascade = new NodeCascade(
@@ -20889,11 +20887,11 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
     }
     return [pseudoInheritanceCascades, customHighlightPseudoInheritanceCascades];
   }
-  addMatchingSelectors(node, rule, matchingSelectorIndices) {
+  #addMatchingSelectors(node, rule, matchingSelectorIndices) {
     for (const matchingSelectorIndex of matchingSelectorIndices) {
       const selector = rule.selectors[matchingSelectorIndex];
       if (selector) {
-        this.setSelectorMatches(node, selector.text, true);
+        this.#setSelectorMatches(node, selector.text, true);
       }
     }
   }
@@ -20953,9 +20951,9 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
       const matchingNodeIds = await this.#node.domModel().querySelectorAll(ownerDocument.id, selectorText);
       if (matchingNodeIds) {
         if (typeof node2.id === "number") {
-          this.setSelectorMatches(node2, selectorText, matchingNodeIds.indexOf(node2.id) !== -1);
+          this.#setSelectorMatches(node2, selectorText, matchingNodeIds.indexOf(node2.id) !== -1);
         } else {
-          this.setSelectorMatches(node2, selectorText, false);
+          this.#setSelectorMatches(node2, selectorText, false);
         }
       }
     }
@@ -20964,7 +20962,7 @@ var CSSMatchedStyles = class _CSSMatchedStyles {
     this.#addedStyles.set(rule.style, node);
     return this.recomputeMatchingSelectors(rule);
   }
-  setSelectorMatches(node, selectorText, value) {
+  #setSelectorMatches(node, selectorText, value) {
     if (typeof node.id !== "number") {
       return;
     }
@@ -21275,10 +21273,10 @@ var NodeCascade = class {
           }
         }
         const canonicalName = metadata.canonicalPropertyName(property.name);
-        this.updatePropertyState(property, canonicalName);
+        this.#updatePropertyState(property, canonicalName);
         for (const longhand of property.getLonghandProperties()) {
           if (metadata.isCSSPropertyName(longhand.name)) {
-            this.updatePropertyState(longhand, longhand.name);
+            this.#updatePropertyState(longhand, longhand.name);
           }
         }
       }
@@ -21330,7 +21328,7 @@ var NodeCascade = class {
     }
     return false;
   }
-  updatePropertyState(propertyWithHigherSpecificity, canonicalName) {
+  #updatePropertyState(propertyWithHigherSpecificity, canonicalName) {
     const activeProperty = this.activeProperties.get(canonicalName);
     if (activeProperty && this.#shouldOverload(activeProperty, propertyWithHigherSpecificity)) {
       this.propertiesState.set(propertyWithHigherSpecificity, "Overloaded" /* OVERLOADED */);
@@ -21371,18 +21369,18 @@ var SCCRecordEntry = class {
   constructor(nodeCascade, name, discoveryTime) {
     this.nodeCascade = nodeCascade;
     this.name = name;
-    this.discoveryTime = discoveryTime;
-    this.rootDiscoveryTime = discoveryTime;
+    this.#discoveryTime = discoveryTime;
+    this.#rootDiscoveryTime = discoveryTime;
   }
   nodeCascade;
   name;
-  discoveryTime;
-  rootDiscoveryTime;
+  #rootDiscoveryTime;
+  #discoveryTime;
   get isRootEntry() {
-    return this.rootDiscoveryTime === this.discoveryTime;
+    return this.#rootDiscoveryTime === this.#discoveryTime;
   }
   updateRoot(neighbor) {
-    this.rootDiscoveryTime = Math.min(this.rootDiscoveryTime, neighbor.rootDiscoveryTime);
+    this.#rootDiscoveryTime = Math.min(this.#rootDiscoveryTime, neighbor.#rootDiscoveryTime);
   }
 };
 var SCCRecord = class {
@@ -21461,7 +21459,7 @@ var DOMInheritanceCascade = class {
     if (!nodeCascade) {
       return [];
     }
-    this.ensureInitialized();
+    this.#ensureInitialized();
     const availableCSSVariables = this.#availableCSSVariables.get(nodeCascade);
     if (!availableCSSVariables) {
       return [];
@@ -21565,7 +21563,7 @@ var DOMInheritanceCascade = class {
     return null;
   }
   computeCSSVariable(style, variableName, containerNode) {
-    this.ensureInitialized();
+    this.#ensureInitialized();
     const nodeCascade = containerNode ? this.nodeToNodeCascade(containerNode) : this.#styleToNodeCascade.get(style);
     if (!nodeCascade) {
       return null;
@@ -21610,21 +21608,21 @@ var DOMInheritanceCascade = class {
     );
   }
   computeAttribute(style, attributeName, type) {
-    this.ensureInitialized();
+    this.#ensureInitialized();
     const nodeCascade = this.#styleToNodeCascade.get(style);
     if (!nodeCascade) {
       return null;
     }
     return this.#computeAttribute(nodeCascade, style, attributeName, type, new SCCRecord());
   }
-  attributeValueAsType(style, attributeName, type) {
+  #attributeValueAsType(style, attributeName, type) {
     const rawValue = this.#matchedStyles.rawAttributeValueFromStyle(style, attributeName);
     if (rawValue === null) {
       return null;
     }
     return localEvalCSS(rawValue, type);
   }
-  attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord) {
+  #attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord) {
     const rawValue = this.#matchedStyles.rawAttributeValueFromStyle(style, attributeName);
     if (rawValue === null) {
       return null;
@@ -21637,13 +21635,13 @@ var DOMInheritanceCascade = class {
   }
   #computeAttribute(nodeCascade, style, attributeName, type, sccRecord = new SCCRecord()) {
     if (type.isCSSTokens) {
-      const value = this.attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord);
+      const value = this.#attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord);
       if (value !== null && localEvalCSS(value, type.type) !== null) {
         return value;
       }
       return null;
     }
-    return this.attributeValueAsType(style, attributeName, type.type);
+    return this.#attributeValueAsType(style, attributeName, type.type);
   }
   #walkTree(outerNodeCascade, ast, parentStyle, substitutionName, sccRecord, declaration2) {
     const record = sccRecord.add(outerNodeCascade, substitutionName);
@@ -21673,7 +21671,7 @@ var DOMInheritanceCascade = class {
           if (!match.isCSSTokens) {
             const { value, mayFallback } = recurseWithCycleDetection(
               recordName,
-              () => this.attributeValueAsType(parentStyle, match.name, match.cssType())
+              () => this.#attributeValueAsType(parentStyle, match.name, match.cssType())
             );
             if (value === null && !mayFallback) {
               return null;
@@ -21682,7 +21680,12 @@ var DOMInheritanceCascade = class {
           } else {
             const { value, mayFallback } = recurseWithCycleDetection(
               recordName,
-              (nodeCascade) => this.attributeValueWithSubstitutions(nodeCascade, parentStyle, match.name, sccRecord)
+              (nodeCascade) => this.#attributeValueWithSubstitutions(
+                nodeCascade,
+                parentStyle,
+                match.name,
+                sccRecord
+              )
             );
             if (value === null && !mayFallback) {
               return null;
@@ -21761,11 +21764,11 @@ var DOMInheritanceCascade = class {
     return this.#styles;
   }
   propertyState(property) {
-    this.ensureInitialized();
+    this.#ensureInitialized();
     return this.#propertiesState.get(property) || null;
   }
   isPropertyOverriddenByAnimation(property) {
-    this.ensureInitialized();
+    this.#ensureInitialized();
     return this.#propertiesOverriddenByAnimation.has(property);
   }
   reset() {
@@ -21775,7 +21778,7 @@ var DOMInheritanceCascade = class {
     this.#availableCSSVariables.clear();
     this.#computedCSSVariables.clear();
   }
-  ensureInitialized() {
+  #ensureInitialized() {
     if (this.#initialized) {
       return;
     }
@@ -21837,7 +21840,7 @@ var DOMInheritanceCascade = class {
       );
     }
     if (this.#fallbackCascade) {
-      this.#fallbackCascade.ensureInitialized();
+      this.#fallbackCascade.#ensureInitialized();
       for (const [cascade, available] of this.#fallbackCascade.#availableCSSVariables) {
         this.#availableCSSVariables.set(cascade, available);
       }
@@ -26679,15 +26682,15 @@ var OverlayPersistentHighlighter = class {
     this.#extendGridLinesSetting = settings.resolve(extendGridLinesSettingDescriptor);
     this.#showGridAreasSetting = settings.resolve(showGridAreasSettingDescriptor);
     this.#showGridTrackSizesSetting = settings.resolve(showGridTrackSizesSettingDescriptor);
-    this.#showGridLineLabelsSetting.addChangeListener(this.onSettingChange, this);
-    this.#extendGridLinesSetting.addChangeListener(this.onSettingChange, this);
-    this.#showGridAreasSetting.addChangeListener(this.onSettingChange, this);
-    this.#showGridTrackSizesSetting.addChangeListener(this.onSettingChange, this);
+    this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this);
+    this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this);
+    this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this);
+    this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this);
   }
-  onSettingChange() {
+  #onSettingChange() {
     this.resetOverlay();
   }
-  buildGridHighlightConfig(nodeId) {
+  #buildGridHighlightConfig(nodeId) {
     const mainColor = this.colorOfGrid(nodeId).asLegacyColor();
     const background = mainColor.setAlpha(0.1).asLegacyColor();
     const gapBackground = mainColor.setAlpha(0.3).asLegacyColor();
@@ -26717,7 +26720,7 @@ var OverlayPersistentHighlighter = class {
       gridBackgroundColor: background.toProtocolRGBA()
     };
   }
-  buildFlexContainerHighlightConfig(nodeId) {
+  #buildFlexContainerHighlightConfig(nodeId) {
     const mainColor = this.colorOfFlex(nodeId).asLegacyColor();
     return {
       containerBorder: { color: mainColor.toProtocolRGBA(), pattern: Overlay.LineStylePattern.Dashed },
@@ -26727,7 +26730,7 @@ var OverlayPersistentHighlighter = class {
       crossDistributedSpace: { hatchColor: mainColor.toProtocolRGBA() }
     };
   }
-  buildScrollSnapContainerHighlightConfig(_nodeId) {
+  #buildScrollSnapContainerHighlightConfig(_nodeId) {
     return {
       snapAreaBorder: {
         color: Common16.Color.PageHighlight.GridBorder.toProtocolRGBA(),
@@ -26739,9 +26742,9 @@ var OverlayPersistentHighlighter = class {
     };
   }
   highlightGridInOverlay(nodeId) {
-    this.#gridHighlights.set(nodeId, this.buildGridHighlightConfig(nodeId));
-    this.updateHighlightsInOverlay();
-    this.savePersistentHighlightSetting();
+    this.#gridHighlights.set(nodeId, this.#buildGridHighlightConfig(nodeId));
+    this.#updateHighlightsInOverlay();
+    this.#savePersistentHighlightSetting();
     this.#callbacks.onGridOverlayStateChanged({ nodeId, enabled: true });
   }
   isGridHighlighted(nodeId) {
@@ -26761,16 +26764,16 @@ var OverlayPersistentHighlighter = class {
   hideGridInOverlay(nodeId) {
     if (this.#gridHighlights.has(nodeId)) {
       this.#gridHighlights.delete(nodeId);
-      this.updateHighlightsInOverlay();
-      this.savePersistentHighlightSetting();
+      this.#updateHighlightsInOverlay();
+      this.#savePersistentHighlightSetting();
       this.#callbacks.onGridOverlayStateChanged({ nodeId, enabled: false });
     }
   }
   highlightScrollSnapInOverlay(nodeId) {
-    this.#scrollSnapHighlights.set(nodeId, this.buildScrollSnapContainerHighlightConfig(nodeId));
-    this.updateHighlightsInOverlay();
+    this.#scrollSnapHighlights.set(nodeId, this.#buildScrollSnapContainerHighlightConfig(nodeId));
+    this.#updateHighlightsInOverlay();
     this.#callbacks.onScrollSnapOverlayStateChanged({ nodeId, enabled: true });
-    this.savePersistentHighlightSetting();
+    this.#savePersistentHighlightSetting();
   }
   isScrollSnapHighlighted(nodeId) {
     return this.#scrollSnapHighlights.has(nodeId);
@@ -26778,15 +26781,15 @@ var OverlayPersistentHighlighter = class {
   hideScrollSnapInOverlay(nodeId) {
     if (this.#scrollSnapHighlights.has(nodeId)) {
       this.#scrollSnapHighlights.delete(nodeId);
-      this.updateHighlightsInOverlay();
+      this.#updateHighlightsInOverlay();
       this.#callbacks.onScrollSnapOverlayStateChanged({ nodeId, enabled: false });
-      this.savePersistentHighlightSetting();
+      this.#savePersistentHighlightSetting();
     }
   }
   highlightFlexInOverlay(nodeId) {
-    this.#flexHighlights.set(nodeId, this.buildFlexContainerHighlightConfig(nodeId));
-    this.updateHighlightsInOverlay();
-    this.savePersistentHighlightSetting();
+    this.#flexHighlights.set(nodeId, this.#buildFlexContainerHighlightConfig(nodeId));
+    this.#updateHighlightsInOverlay();
+    this.#savePersistentHighlightSetting();
     this.#callbacks.onFlexOverlayStateChanged({ nodeId, enabled: true });
   }
   isFlexHighlighted(nodeId) {
@@ -26806,29 +26809,29 @@ var OverlayPersistentHighlighter = class {
   hideFlexInOverlay(nodeId) {
     if (this.#flexHighlights.has(nodeId)) {
       this.#flexHighlights.delete(nodeId);
-      this.updateHighlightsInOverlay();
-      this.savePersistentHighlightSetting();
+      this.#updateHighlightsInOverlay();
+      this.#savePersistentHighlightSetting();
       this.#callbacks.onFlexOverlayStateChanged({ nodeId, enabled: false });
     }
   }
   highlightContainerQueryInOverlay(nodeId) {
-    this.#containerQueryHighlights.set(nodeId, this.buildContainerQueryContainerHighlightConfig());
-    this.updateHighlightsInOverlay();
-    this.savePersistentHighlightSetting();
+    this.#containerQueryHighlights.set(nodeId, this.#buildContainerQueryContainerHighlightConfig());
+    this.#updateHighlightsInOverlay();
+    this.#savePersistentHighlightSetting();
     this.#callbacks.onContainerQueryOverlayStateChanged({ nodeId, enabled: true });
   }
   hideContainerQueryInOverlay(nodeId) {
     if (this.#containerQueryHighlights.has(nodeId)) {
       this.#containerQueryHighlights.delete(nodeId);
-      this.updateHighlightsInOverlay();
-      this.savePersistentHighlightSetting();
+      this.#updateHighlightsInOverlay();
+      this.#savePersistentHighlightSetting();
       this.#callbacks.onContainerQueryOverlayStateChanged({ nodeId, enabled: false });
     }
   }
   isContainerQueryHighlighted(nodeId) {
     return this.#containerQueryHighlights.has(nodeId);
   }
-  buildContainerQueryContainerHighlightConfig() {
+  #buildContainerQueryContainerHighlightConfig() {
     return {
       containerBorder: {
         color: Common16.Color.PageHighlight.LayoutLine.toProtocolRGBA(),
@@ -26841,21 +26844,21 @@ var OverlayPersistentHighlighter = class {
     };
   }
   highlightIsolatedElementInOverlay(nodeId) {
-    this.#isolatedElementHighlights.set(nodeId, this.buildIsolationModeHighlightConfig());
-    this.updateHighlightsInOverlay();
-    this.savePersistentHighlightSetting();
+    this.#isolatedElementHighlights.set(nodeId, this.#buildIsolationModeHighlightConfig());
+    this.#updateHighlightsInOverlay();
+    this.#savePersistentHighlightSetting();
   }
   hideIsolatedElementInOverlay(nodeId) {
     if (this.#isolatedElementHighlights.has(nodeId)) {
       this.#isolatedElementHighlights.delete(nodeId);
-      this.updateHighlightsInOverlay();
-      this.savePersistentHighlightSetting();
+      this.#updateHighlightsInOverlay();
+      this.#savePersistentHighlightSetting();
     }
   }
   isIsolatedElementHighlighted(nodeId) {
     return this.#isolatedElementHighlights.has(nodeId);
   }
-  buildIsolationModeHighlightConfig() {
+  #buildIsolationModeHighlightConfig() {
     return {
       resizerColor: Common16.Color.IsolationModeHighlight.Resizer.toProtocolRGBA(),
       resizerHandleColor: Common16.Color.IsolationModeHighlight.ResizerHandle.toProtocolRGBA(),
@@ -26868,20 +26871,20 @@ var OverlayPersistentHighlighter = class {
     this.#scrollSnapHighlights.clear();
     this.#containerQueryHighlights.clear();
     this.#isolatedElementHighlights.clear();
-    this.updateHighlightsInOverlay();
+    this.#updateHighlightsInOverlay();
   }
   refreshHighlights() {
-    const gridsNeedUpdate = this.updateHighlightsForDeletedNodes(this.#gridHighlights);
-    const flexboxesNeedUpdate = this.updateHighlightsForDeletedNodes(this.#flexHighlights);
-    const scrollSnapsNeedUpdate = this.updateHighlightsForDeletedNodes(this.#scrollSnapHighlights);
-    const containerQueriesNeedUpdate = this.updateHighlightsForDeletedNodes(this.#containerQueryHighlights);
-    const isolatedElementsNeedUpdate = this.updateHighlightsForDeletedNodes(this.#isolatedElementHighlights);
+    const gridsNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#gridHighlights);
+    const flexboxesNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#flexHighlights);
+    const scrollSnapsNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#scrollSnapHighlights);
+    const containerQueriesNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#containerQueryHighlights);
+    const isolatedElementsNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#isolatedElementHighlights);
     if (flexboxesNeedUpdate || gridsNeedUpdate || scrollSnapsNeedUpdate || containerQueriesNeedUpdate || isolatedElementsNeedUpdate) {
-      this.updateHighlightsInOverlay();
-      this.savePersistentHighlightSetting();
+      this.#updateHighlightsInOverlay();
+      this.#savePersistentHighlightSetting();
     }
   }
-  updateHighlightsForDeletedNodes(highlights) {
+  #updateHighlightsForDeletedNodes(highlights) {
     let needsUpdate = false;
     for (const nodeId of highlights.keys()) {
       if (this.#model.getDOMModel().nodeForId(nodeId) === null) {
@@ -26893,32 +26896,32 @@ var OverlayPersistentHighlighter = class {
   }
   resetOverlay() {
     for (const nodeId of this.#gridHighlights.keys()) {
-      this.#gridHighlights.set(nodeId, this.buildGridHighlightConfig(nodeId));
+      this.#gridHighlights.set(nodeId, this.#buildGridHighlightConfig(nodeId));
     }
     for (const nodeId of this.#flexHighlights.keys()) {
-      this.#flexHighlights.set(nodeId, this.buildFlexContainerHighlightConfig(nodeId));
+      this.#flexHighlights.set(nodeId, this.#buildFlexContainerHighlightConfig(nodeId));
     }
     for (const nodeId of this.#scrollSnapHighlights.keys()) {
-      this.#scrollSnapHighlights.set(nodeId, this.buildScrollSnapContainerHighlightConfig(nodeId));
+      this.#scrollSnapHighlights.set(nodeId, this.#buildScrollSnapContainerHighlightConfig(nodeId));
     }
     for (const nodeId of this.#containerQueryHighlights.keys()) {
-      this.#containerQueryHighlights.set(nodeId, this.buildContainerQueryContainerHighlightConfig());
+      this.#containerQueryHighlights.set(nodeId, this.#buildContainerQueryContainerHighlightConfig());
     }
     for (const nodeId of this.#isolatedElementHighlights.keys()) {
-      this.#isolatedElementHighlights.set(nodeId, this.buildIsolationModeHighlightConfig());
+      this.#isolatedElementHighlights.set(nodeId, this.#buildIsolationModeHighlightConfig());
     }
-    this.updateHighlightsInOverlay();
+    this.#updateHighlightsInOverlay();
   }
-  updateHighlightsInOverlay() {
+  #updateHighlightsInOverlay() {
     const hasNodesToHighlight = this.#gridHighlights.size > 0 || this.#flexHighlights.size > 0 || this.#containerQueryHighlights.size > 0 || this.#isolatedElementHighlights.size > 0;
     this.#model.setShowViewportSizeOnResize(!hasNodesToHighlight);
-    this.updateGridHighlightsInOverlay();
-    this.updateFlexHighlightsInOverlay();
-    this.updateScrollSnapHighlightsInOverlay();
+    this.#updateGridHighlightsInOverlay();
+    this.#updateFlexHighlightsInOverlay();
+    this.#updateScrollSnapHighlightsInOverlay();
     this.updateContainerQueryHighlightsInOverlay();
     this.updateIsolatedElementHighlightsInOverlay();
   }
-  updateGridHighlightsInOverlay() {
+  #updateGridHighlightsInOverlay() {
     const overlayModel = this.#model;
     const gridNodeHighlightConfigs = [];
     for (const [nodeId, gridHighlightConfig] of this.#gridHighlights.entries()) {
@@ -26926,7 +26929,7 @@ var OverlayPersistentHighlighter = class {
     }
     overlayModel.target().overlayAgent().invoke_setShowGridOverlays({ gridNodeHighlightConfigs });
   }
-  updateFlexHighlightsInOverlay() {
+  #updateFlexHighlightsInOverlay() {
     const overlayModel = this.#model;
     const flexNodeHighlightConfigs = [];
     for (const [nodeId, flexContainerHighlightConfig] of this.#flexHighlights.entries()) {
@@ -26934,7 +26937,7 @@ var OverlayPersistentHighlighter = class {
     }
     overlayModel.target().overlayAgent().invoke_setShowFlexOverlays({ flexNodeHighlightConfigs });
   }
-  updateScrollSnapHighlightsInOverlay() {
+  #updateScrollSnapHighlightsInOverlay() {
     const overlayModel = this.#model;
     const scrollSnapHighlightConfigs = [];
     for (const [nodeId, scrollSnapContainerHighlightConfig] of this.#scrollSnapHighlights.entries()) {
@@ -26975,54 +26978,54 @@ var OverlayPersistentHighlighter = class {
           }
           switch (persistentHighlight.type) {
             case "GRID" /* GRID */:
-              this.#gridHighlights.set(node.id, this.buildGridHighlightConfig(node.id));
+              this.#gridHighlights.set(node.id, this.#buildGridHighlightConfig(node.id));
               this.#callbacks.onGridOverlayStateChanged({ nodeId: node.id, enabled: true });
               break;
             case "FLEX" /* FLEX */:
-              this.#flexHighlights.set(node.id, this.buildFlexContainerHighlightConfig(node.id));
+              this.#flexHighlights.set(node.id, this.#buildFlexContainerHighlightConfig(node.id));
               this.#callbacks.onFlexOverlayStateChanged({ nodeId: node.id, enabled: true });
               break;
             case "CONTAINER_QUERY" /* CONTAINER_QUERY */:
-              this.#containerQueryHighlights.set(node.id, this.buildContainerQueryContainerHighlightConfig());
+              this.#containerQueryHighlights.set(node.id, this.#buildContainerQueryContainerHighlightConfig());
               this.#callbacks.onContainerQueryOverlayStateChanged({ nodeId: node.id, enabled: true });
               break;
             case "SCROLL_SNAP" /* SCROLL_SNAP */:
-              this.#scrollSnapHighlights.set(node.id, this.buildScrollSnapContainerHighlightConfig(node.id));
+              this.#scrollSnapHighlights.set(node.id, this.#buildScrollSnapContainerHighlightConfig(node.id));
               this.#callbacks.onScrollSnapOverlayStateChanged({ nodeId: node.id, enabled: true });
               break;
             case "ISOLATED_ELEMENT" /* ISOLATED_ELEMENT */:
-              this.#isolatedElementHighlights.set(node.id, this.buildIsolationModeHighlightConfig());
+              this.#isolatedElementHighlights.set(node.id, this.#buildIsolationModeHighlightConfig());
               break;
           }
         });
       }
     }));
-    this.updateHighlightsInOverlay();
+    this.#updateHighlightsInOverlay();
   }
-  currentUrl() {
+  #currentUrl() {
     const domDocument = this.#model.getDOMModel().existingDocument();
     return domDocument ? domDocument.documentURL : Platform12.DevToolsPath.EmptyUrlString;
   }
-  getPersistentHighlightSettingForOneType(highlights, type) {
+  #getPersistentHighlightSettingForOneType(highlights, type) {
     const persistentHighlights = [];
     for (const nodeId of highlights.keys()) {
       const node = this.#model.getDOMModel().nodeForId(nodeId);
       if (node) {
-        persistentHighlights.push({ url: this.currentUrl(), path: node.path(), type });
+        persistentHighlights.push({ url: this.#currentUrl(), path: node.path(), type });
       }
     }
     return persistentHighlights;
   }
-  savePersistentHighlightSetting() {
-    const currentURL = this.currentUrl();
+  #savePersistentHighlightSetting() {
+    const currentURL = this.#currentUrl();
     const highlightsInOtherDocuments = this.#persistentHighlightSetting.get().filter((persistentSetting) => persistentSetting.url !== currentURL);
     const persistentHighlights = [
       ...highlightsInOtherDocuments,
-      ...this.getPersistentHighlightSettingForOneType(this.#gridHighlights, "GRID" /* GRID */),
-      ...this.getPersistentHighlightSettingForOneType(this.#flexHighlights, "FLEX" /* FLEX */),
-      ...this.getPersistentHighlightSettingForOneType(this.#containerQueryHighlights, "CONTAINER_QUERY" /* CONTAINER_QUERY */),
-      ...this.getPersistentHighlightSettingForOneType(this.#scrollSnapHighlights, "SCROLL_SNAP" /* SCROLL_SNAP */),
-      ...this.getPersistentHighlightSettingForOneType(this.#isolatedElementHighlights, "ISOLATED_ELEMENT" /* ISOLATED_ELEMENT */)
+      ...this.#getPersistentHighlightSettingForOneType(this.#gridHighlights, "GRID" /* GRID */),
+      ...this.#getPersistentHighlightSettingForOneType(this.#flexHighlights, "FLEX" /* FLEX */),
+      ...this.#getPersistentHighlightSettingForOneType(this.#containerQueryHighlights, "CONTAINER_QUERY" /* CONTAINER_QUERY */),
+      ...this.#getPersistentHighlightSettingForOneType(this.#scrollSnapHighlights, "SCROLL_SNAP" /* SCROLL_SNAP */),
+      ...this.#getPersistentHighlightSettingForOneType(this.#isolatedElementHighlights, "ISOLATED_ELEMENT" /* ISOLATED_ELEMENT */)
     ];
     this.#persistentHighlightSetting.set(persistentHighlights);
   }
@@ -32119,7 +32122,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
       this.setAttributesPayload(payload.attributes);
     }
     if (payload.adoptedStyleSheets) {
-      this.#adoptedStyleSheets = this.toAdoptedStyleSheets(payload.adoptedStyleSheets);
+      this.#adoptedStyleSheets = this.#toAdoptedStyleSheets(payload.adoptedStyleSheets);
     }
     this.childNodeCountInternal = payload.childNodeCount || 0;
     if (payload.shadowRoots) {
@@ -32141,7 +32144,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
       this.contentDocumentInternal.parentNode = this;
       this.childrenInternal = [];
     } else if (payload.frameId && frameOwnerTags.has(payload.nodeName)) {
-      this.childDocumentPromiseForTesting = this.requestChildDocument(payload.frameId, this.#domModel.target());
+      this.childDocumentPromiseForTesting = this.#requestChildDocument(payload.frameId, this.#domModel.target());
       this.childrenInternal = [];
     }
     if (payload.importedDocument) {
@@ -32158,7 +32161,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
     if (payload.children) {
       this.setChildrenPayload(payload.children);
     }
-    this.setPseudoElements(payload.pseudoElements);
+    this.#setPseudoElements(payload.pseudoElements);
     if (payload.adProvenance) {
       this.#adProvenance = payload.adProvenance;
     }
@@ -32178,7 +32181,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
       this.value = payload.value;
     }
   }
-  async requestChildDocument(frameId, notInTarget) {
+  async #requestChildDocument(frameId, notInTarget) {
     const frame = await this.#frameManager.getOrWaitForFrame(frameId, notInTarget);
     const childModel = frame.resourceTreeModel()?.target().model(DOMModel);
     return await (childModel?.requestDocument() || null);
@@ -32595,7 +32598,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
     for (let i = 0; i < attrs.length; i += 2) {
       const name = attrs[i];
       const value = attrs[i + 1];
-      this.addAttribute(name, value);
+      this.#addAttribute(name, value);
       if (attributesChanged) {
         continue;
       }
@@ -32612,7 +32615,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
     }
     const node = _DOMNode.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
     this.childrenInternal.splice(prev ? this.childrenInternal.indexOf(prev) + 1 : 0, 0, node);
-    this.renumber();
+    this.#renumber();
     return node;
   }
   removeChild(node) {
@@ -32643,7 +32646,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
     if (node.#subtreeMarkerCount) {
       this.#domModel.dispatchEventToListeners("MarkersChanged" /* MarkersChanged */, this);
     }
-    this.renumber();
+    this.#renumber();
   }
   setChildrenPayload(payloads) {
     this.childrenInternal = [];
@@ -32652,9 +32655,9 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
       const node = _DOMNode.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
       this.childrenInternal.push(node);
     }
-    this.renumber();
+    this.#renumber();
   }
-  setPseudoElements(payloads) {
+  #setPseudoElements(payloads) {
     if (!payloads) {
       return;
     }
@@ -32673,11 +32676,11 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
       }
     }
   }
-  toAdoptedStyleSheets(ids) {
+  #toAdoptedStyleSheets(ids) {
     return ids.map((id) => new AdoptedStyleSheet(id, this));
   }
   setAdoptedStyleSheets(ids) {
-    this.#adoptedStyleSheets = this.toAdoptedStyleSheets(ids);
+    this.#adoptedStyleSheets = this.#toAdoptedStyleSheets(ids);
     this.#domModel.dispatchEventToListeners("AdoptedStyleSheetsModified" /* AdoptedStyleSheetsModified */, this);
   }
   get adoptedStyleSheetsForNode() {
@@ -32694,7 +32697,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
   setAssignedSlot(payload) {
     this.assignedSlot = new DOMNodeShortcut(this.#domModel.target(), payload.backendNodeId, payload.nodeType, payload.nodeName);
   }
-  renumber() {
+  #renumber() {
     if (!this.childrenInternal) {
       throw new Error("DOMNode._children is expected to not be null.");
     }
@@ -32714,7 +32717,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
       child.parentNode = this;
     }
   }
-  addAttribute(name, value) {
+  #addAttribute(name, value) {
     const attr = { name, value, _node: this };
     this.#attributes.set(name, attr);
   }
@@ -32723,7 +32726,7 @@ var DOMNode = class _DOMNode extends Common24.ObjectWrapper.ObjectWrapper {
     if (attr) {
       attr.value = value;
     } else {
-      this.addAttribute(name, value);
+      this.#addAttribute(name, value);
     }
   }
   removeAttributeInternal(name) {
@@ -33269,7 +33272,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     target.registerDOMDispatcher(new DOMDispatcher(this));
     this.runtimeModelInternal = target.model(RuntimeModel);
     this.#resourceTreeModel = target.model(ResourceTreeModel);
-    this.#resourceTreeModel?.addEventListener("DocumentOpened" /* DocumentOpened */, this.onDocumentOpened, this);
+    this.#resourceTreeModel?.addEventListener("DocumentOpened" /* DocumentOpened */, this.#onDocumentOpened, this);
     if (!target.suspended()) {
       void this.agent.invoke_enable({});
     }
@@ -33285,10 +33288,10 @@ var DOMModel = class _DOMModel extends SDKModel {
   }
   static cancelSearch(targetManager) {
     for (const domModel of targetManager.models(_DOMModel)) {
-      domModel.cancelSearch();
+      domModel.#cancelSearch();
     }
   }
-  scheduleMutationEvent(node) {
+  #scheduleMutationEvent(node) {
     if (!this.hasEventListeners("DOMMutated" /* DOMMutated */)) {
       return;
     }
@@ -33301,7 +33304,7 @@ var DOMModel = class _DOMModel extends SDKModel {
       this.dispatchEventToListeners("DOMMutated" /* DOMMutated */, node2);
     }
   }
-  onDocumentOpened(event) {
+  #onDocumentOpened(event) {
     const frame = event.data;
     const node = this.frameIdToOwnerNode.get(frame.id);
     if (node) {
@@ -33317,7 +33320,7 @@ var DOMModel = class _DOMModel extends SDKModel {
       return Promise.resolve(this.#document);
     }
     if (!this.#pendingDocumentRequestPromise) {
-      this.#pendingDocumentRequestPromise = this.requestDocumentInternal();
+      this.#pendingDocumentRequestPromise = this.#requestDocumentInternal();
     }
     return this.#pendingDocumentRequestPromise;
   }
@@ -33328,7 +33331,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
     return new DeferredDOMNode(this.target(), response.backendNodeId);
   }
-  async requestDocumentInternal() {
+  async #requestDocumentInternal() {
     const response = await this.agent.invoke_getDocument({});
     if (response.getError()) {
       return null;
@@ -33336,7 +33339,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     const { root: documentPayload } = response;
     this.#pendingDocumentRequestPromise = null;
     if (documentPayload) {
-      this.setDocument(documentPayload);
+      this.#setDocument(documentPayload);
     }
     if (!this.#document) {
       console.error("No document");
@@ -33399,7 +33402,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
     node.setAttributeInternal(name, value);
     this.dispatchEventToListeners("AttrModified" /* AttrModified */, { node, name });
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   attributeRemoved(nodeId, name) {
     const node = this.idToDOMNode.get(nodeId);
@@ -33408,15 +33411,15 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
     node.removeAttributeInternal(name);
     this.dispatchEventToListeners("AttrRemoved" /* AttrRemoved */, { node, name });
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   inlineStyleInvalidated(nodeIds) {
     nodeIds.forEach((nodeId) => this.#attributeLoadNodeIds.add(nodeId));
     if (!this.#loadNodeAttributesTimeout) {
-      this.#loadNodeAttributesTimeout = globalThis.setTimeout(this.loadNodeAttributes.bind(this), 20);
+      this.#loadNodeAttributesTimeout = globalThis.setTimeout(this.#loadNodeAttributes.bind(this), 20);
     }
   }
-  loadNodeAttributes() {
+  #loadNodeAttributes() {
     this.#loadNodeAttributesTimeout = void 0;
     for (const nodeId of this.#attributeLoadNodeIds) {
       void this.agent.invoke_getAttributes({ nodeId }).then(({ attributes }) => {
@@ -33429,7 +33432,7 @@ var DOMModel = class _DOMModel extends SDKModel {
         }
         if (node.setAttributesPayload(attributes)) {
           this.dispatchEventToListeners("AttrModified" /* AttrModified */, { node, name: "style" });
-          this.scheduleMutationEvent(node);
+          this.#scheduleMutationEvent(node);
         }
       });
     }
@@ -33443,19 +33446,19 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
     node.setNodeValueInternal(newValue);
     this.dispatchEventToListeners("CharacterDataModified" /* CharacterDataModified */, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   nodeForId(nodeId) {
     return nodeId ? this.idToDOMNode.get(nodeId) || null : null;
   }
   documentUpdated() {
     const alreadyHasDocument = Boolean(this.#document);
-    this.setDocument(null);
+    this.#setDocument(null);
     if (this.parentModel() && alreadyHasDocument && !this.#pendingDocumentRequestPromise) {
       void this.requestDocument();
     }
   }
-  setDocument(payload) {
+  #setDocument(payload) {
     this.idToDOMNode = /* @__PURE__ */ new Map();
     this.frameIdToOwnerNode = /* @__PURE__ */ new Map();
     if (payload && "nodeId" in payload) {
@@ -33470,9 +33473,9 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
   }
   setDocumentForTest(document2) {
-    this.setDocument(document2);
+    this.#setDocument(document2);
   }
-  setDetachedRoot(payload) {
+  #setDetachedRoot(payload) {
     if (payload.nodeName === "#document") {
       new DOMDocument(this, payload);
     } else {
@@ -33481,7 +33484,7 @@ var DOMModel = class _DOMModel extends SDKModel {
   }
   setChildNodes(parentId, payloads) {
     if (!parentId && payloads.length) {
-      this.setDetachedRoot(payloads[0]);
+      this.#setDetachedRoot(payloads[0]);
       return;
     }
     const parent = this.idToDOMNode.get(parentId);
@@ -33495,7 +33498,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
     node.setChildNodeCount(newValue);
     this.dispatchEventToListeners("ChildNodeCountUpdated" /* ChildNodeCountUpdated */, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   childNodeInserted(parentId, prevId, payload) {
     const parent = this.idToDOMNode.get(parentId);
@@ -33507,7 +33510,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     const node = parent.insertChild(prev, payload);
     this.idToDOMNode.set(node.id, node);
     this.dispatchEventToListeners("NodeInserted" /* NodeInserted */, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   childNodeRemoved(parentId, nodeId) {
     const parent = this.idToDOMNode.get(parentId);
@@ -33517,9 +33520,9 @@ var DOMModel = class _DOMModel extends SDKModel {
       return;
     }
     parent.removeChild(node);
-    this.unbind(node);
+    this.#unbind(node);
     this.dispatchEventToListeners("NodeRemoved" /* NodeRemoved */, { node, parent });
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   shadowRootPushed(hostId, root) {
     const host = this.idToDOMNode.get(hostId);
@@ -33531,7 +33534,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     this.idToDOMNode.set(node.id, node);
     host.shadowRootsInternal.unshift(node);
     this.dispatchEventToListeners("NodeInserted" /* NodeInserted */, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   shadowRootPopped(hostId, rootId) {
     const host = this.idToDOMNode.get(hostId);
@@ -33543,9 +33546,9 @@ var DOMModel = class _DOMModel extends SDKModel {
       return;
     }
     host.removeChild(root);
-    this.unbind(root);
+    this.#unbind(root);
     this.dispatchEventToListeners("NodeRemoved" /* NodeRemoved */, { node: root, parent: host });
-    this.scheduleMutationEvent(root);
+    this.#scheduleMutationEvent(root);
   }
   pseudoElementAdded(parentId, pseudoElement) {
     const parent = this.idToDOMNode.get(parentId);
@@ -33571,7 +33574,7 @@ var DOMModel = class _DOMModel extends SDKModel {
       parent.pseudoElements().set(pseudoType, [node]);
     }
     this.dispatchEventToListeners("NodeInserted" /* NodeInserted */, node);
-    this.scheduleMutationEvent(node);
+    this.#scheduleMutationEvent(node);
   }
   adoptedStyleSheetsModified(parentId, styleSheets) {
     const parent = this.idToDOMNode.get(parentId);
@@ -33612,9 +33615,9 @@ var DOMModel = class _DOMModel extends SDKModel {
       return;
     }
     parent.removeChild(pseudoElement);
-    this.unbind(pseudoElement);
+    this.#unbind(pseudoElement);
     this.dispatchEventToListeners("NodeRemoved" /* NodeRemoved */, { node: pseudoElement, parent });
-    this.scheduleMutationEvent(pseudoElement);
+    this.#scheduleMutationEvent(pseudoElement);
   }
   distributedNodesUpdated(insertionPointId, distributedNodes) {
     const insertionPoint = this.idToDOMNode.get(insertionPointId);
@@ -33623,9 +33626,9 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
     insertionPoint.setDistributedNodePayloads(distributedNodes);
     this.dispatchEventToListeners("DistributedNodesChanged" /* DistributedNodesChanged */, insertionPoint);
-    this.scheduleMutationEvent(insertionPoint);
+    this.#scheduleMutationEvent(insertionPoint);
   }
-  unbind(node) {
+  #unbind(node) {
     this.idToDOMNode.delete(node.id);
     const frameId = node.frameOwnerFrameId();
     if (frameId) {
@@ -33633,20 +33636,20 @@ var DOMModel = class _DOMModel extends SDKModel {
     }
     const children = node.children();
     for (let i = 0; children && i < children.length; ++i) {
-      this.unbind(children[i]);
+      this.#unbind(children[i]);
     }
     for (let i = 0; i < node.shadowRootsInternal.length; ++i) {
-      this.unbind(node.shadowRootsInternal[i]);
+      this.#unbind(node.shadowRootsInternal[i]);
     }
     const pseudoElements = node.pseudoElements();
     for (const value of pseudoElements.values()) {
       for (const pseudoElement of value) {
-        this.unbind(pseudoElement);
+        this.#unbind(pseudoElement);
       }
     }
     const templateContent = node.templateContent();
     if (templateContent) {
-      this.unbind(templateContent);
+      this.#unbind(templateContent);
     }
   }
   async getNodesByStyle(computedStyles, pierce = false) {
@@ -33674,7 +33677,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     const { nodeIds } = await this.agent.invoke_getSearchResults({ searchId: this.#searchId, fromIndex: index, toIndex: index + 1 });
     return nodeIds?.length === 1 ? this.nodeForId(nodeIds[0]) : null;
   }
-  cancelSearch() {
+  #cancelSearch() {
     if (!this.#searchId) {
       return;
     }
@@ -33781,13 +33784,13 @@ var DOMModel = class _DOMModel extends SDKModel {
     return object.isNode() && object.objectId ? this.pushNodeToFrontend(object.objectId) : Promise.resolve(null);
   }
   suspendModel() {
-    return this.agent.invoke_disable().then(() => this.setDocument(null));
+    return this.agent.invoke_disable().then(() => this.#setDocument(null));
   }
   async resumeModel() {
     await this.agent.invoke_enable({});
   }
   dispose() {
-    this.#resourceTreeModel?.removeEventListener("DocumentOpened" /* DocumentOpened */, this.onDocumentOpened, this);
+    this.#resourceTreeModel?.removeEventListener("DocumentOpened" /* DocumentOpened */, this.#onDocumentOpened, this);
     this.#undoStack().dispose(this);
   }
   // TODO(crbug.com/493763857): Remove fallback once all unit tests use TestUniverse.
@@ -34349,8 +34352,8 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     this.#frameManager = target.targetManager().getFrameManager();
     const networkManager = target.model(NetworkManager);
     if (networkManager) {
-      networkManager.addEventListener("RequestFinished" /* RequestFinished */, this.onRequestFinished, this);
-      networkManager.addEventListener("RequestUpdateDropped" /* RequestUpdateDropped */, this.onRequestUpdateDropped, this);
+      networkManager.addEventListener("RequestFinished" /* RequestFinished */, this.#onRequestFinished, this);
+      networkManager.addEventListener("RequestUpdateDropped" /* RequestUpdateDropped */, this.#onRequestUpdateDropped, this);
     }
     this.agent = target.pageAgent();
     this.storageAgent = target.storageAgent();
@@ -34362,7 +34365,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
   }
   async #buildResourceTree() {
     return await this.agent.invoke_getResourceTree().then((event) => {
-      this.processCachedResources(event.getError() ? null : event.frameTree);
+      this.#processCachedResources(event.getError() ? null : event.frameTree);
       if (this.mainFrame) {
         this.processPendingEvents(this.mainFrame);
       }
@@ -34442,16 +34445,16 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
   domModel() {
     return this.target().model(DOMModel);
   }
-  processCachedResources(mainFramePayload) {
+  #processCachedResources(mainFramePayload) {
     if (mainFramePayload && mainFramePayload.frame.url !== ":") {
       this.dispatchEventToListeners("WillLoadCachedResources" /* WillLoadCachedResources */);
-      this.addFramesRecursively(null, mainFramePayload);
+      this.#addFramesRecursively(null, mainFramePayload);
       this.target().setInspectedURL(mainFramePayload.frame.url);
     }
     this.#cachedResourcesProcessed = true;
     const runtimeModel = this.target().model(RuntimeModel);
     if (runtimeModel) {
-      runtimeModel.setExecutionContextComparator(this.executionContextComparator.bind(this));
+      runtimeModel.setExecutionContextComparator(this.#executionContextComparator.bind(this));
       runtimeModel.fireExecutionContextOrderChanged();
     }
     this.dispatchEventToListeners("CachedResourcesLoaded" /* CachedResourcesLoaded */, this);
@@ -34459,14 +34462,14 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
   cachedResourcesLoaded() {
     return this.#cachedResourcesProcessed;
   }
-  addFrame(frame, _aboutToNavigate) {
+  #addFrame(frame, _aboutToNavigate) {
     this.framesInternal.set(frame.id, frame);
     if (frame.isMainFrame()) {
       this.mainFrame = frame;
     }
     this.dispatchEventToListeners("FrameAdded" /* FrameAdded */, frame);
-    this.updateSecurityOrigins();
-    void this.updateStorageKeys();
+    this.#updateSecurityOrigins();
+    void this.#updateStorageKeys();
   }
   frameAttached(frameId, parentFrameId, stackTrace) {
     const sameTargetParentFrame = parentFrameId ? this.framesInternal.get(parentFrameId) || null : null;
@@ -34483,7 +34486,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     if (frame.isMainFrame() && this.mainFrame) {
       this.frameDetached(this.mainFrame.id, false);
     }
-    this.addFrame(frame, true);
+    this.#addFrame(frame, true);
     return frame;
   }
   frameNavigated(framePayload, type) {
@@ -34525,7 +34528,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     }
     const networkManager = this.target().model(NetworkManager);
     if (!frame.getResourcesMap().get(framePayload.url) && (isDocumentOpened || !networkManager?.requestForLoaderId(framePayload.loaderId))) {
-      const frameResource = this.createResourceFromFramePayload(
+      const frameResource = this.#createResourceFromFramePayload(
         framePayload,
         framePayload.url,
         Common27.ResourceType.resourceTypes.Document,
@@ -34536,8 +34539,8 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
       frameResource.isGenerated = isDocumentOpened;
       frame.addResource(frameResource);
     }
-    this.updateSecurityOrigins();
-    void this.updateStorageKeys();
+    this.#updateSecurityOrigins();
+    void this.#updateStorageKeys();
     if (frame.backForwardCacheDetails.restoredFromCache) {
       this.#frameManager.modelRemoved(this);
       this.#frameManager.modelAdded(this);
@@ -34584,7 +34587,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
       /* forceFetch */
       true
     );
-    void this.updateStorageKeys();
+    void this.#updateStorageKeys();
   }
   frameDetached(frameId, isSwap) {
     if (!this.#cachedResourcesProcessed) {
@@ -34600,10 +34603,10 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     } else {
       frame.remove(isSwap);
     }
-    this.updateSecurityOrigins();
-    void this.updateStorageKeys();
+    this.#updateSecurityOrigins();
+    void this.#updateStorageKeys();
   }
-  onRequestFinished(event) {
+  #onRequestFinished(event) {
     if (!this.#cachedResourcesProcessed) {
       return;
     }
@@ -34616,7 +34619,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
       frame.addRequest(request);
     }
   }
-  onRequestUpdateDropped(event) {
+  #onRequestUpdateDropped(event) {
     if (!this.#cachedResourcesProcessed) {
       return;
     }
@@ -34659,7 +34662,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
   frames() {
     return [...this.framesInternal.values()];
   }
-  addFramesRecursively(sameTargetParentFrame, frameTreePayload) {
+  #addFramesRecursively(sameTargetParentFrame, frameTreePayload) {
     const framePayload = frameTreePayload.frame;
     let frame = this.framesInternal.get(framePayload.id);
     if (!frame) {
@@ -34668,13 +34671,13 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     if (!sameTargetParentFrame && framePayload.parentId) {
       frame.crossTargetParentFrameId = framePayload.parentId;
     }
-    this.addFrame(frame);
+    this.#addFrame(frame);
     for (const childFrame of frameTreePayload.childFrames || []) {
-      this.addFramesRecursively(frame, childFrame);
+      this.#addFramesRecursively(frame, childFrame);
     }
     for (let i = 0; i < frameTreePayload.resources.length; ++i) {
       const subresource = frameTreePayload.resources[i];
-      const resource = this.createResourceFromFramePayload(
+      const resource = this.#createResourceFromFramePayload(
         framePayload,
         subresource.url,
         Common27.ResourceType.resourceTypes[subresource.type],
@@ -34685,7 +34688,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
       frame.addResource(resource);
     }
     if (!frame.getResourcesMap().get(framePayload.url)) {
-      const frameResource = this.createResourceFromFramePayload(
+      const frameResource = this.#createResourceFromFramePayload(
         framePayload,
         framePayload.url,
         Common27.ResourceType.resourceTypes.Document,
@@ -34696,7 +34699,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
       frame.addResource(frameResource);
     }
   }
-  createResourceFromFramePayload(frame, url, type, mimeType, lastModifiedTime, contentSize) {
+  #createResourceFromFramePayload(frame, url, type, mimeType, lastModifiedTime, contentSize) {
     const lastModified = typeof lastModifiedTime === "number" ? new Date(lastModifiedTime * 1e3) : null;
     return new Resource(
       this,
@@ -34795,7 +34798,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     }
     return response.subApps ?? [];
   }
-  executionContextComparator(a, b) {
+  #executionContextComparator(a, b) {
     function framePath(frame) {
       let currentFrame = frame;
       const parents = [];
@@ -34830,7 +34833,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     }
     return ExecutionContext.comparator(a, b);
   }
-  getSecurityOriginData() {
+  #getSecurityOriginData() {
     const securityOrigins = [];
     let mainSecurityOrigin = null;
     let unreachableMainSecurityOrigin = null;
@@ -34856,7 +34859,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
       unreachableMainSecurityOrigin
     };
   }
-  async getStorageKeyData() {
+  async #getStorageKeyData() {
     const storageKeys = /* @__PURE__ */ new Set();
     let mainStorageKey = null;
     for (const { isMainFrame, storageKey } of await Promise.all([...this.framesInternal.values()].map(
@@ -34877,16 +34880,16 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     }
     return { storageKeys, mainStorageKey };
   }
-  updateSecurityOrigins() {
-    const data = this.getSecurityOriginData();
+  #updateSecurityOrigins() {
+    const data = this.#getSecurityOriginData();
     this.#securityOriginManager.setMainSecurityOrigin(
       data.mainSecurityOrigin?.siteId() || "",
       data.unreachableMainSecurityOrigin?.siteId() || ""
     );
     this.#securityOriginManager.updateSecurityOrigins(new Set(data.securityOrigins.map((o) => o.siteId())));
   }
-  async updateStorageKeys() {
-    const data = await this.getStorageKeyData();
+  async #updateStorageKeys() {
+    const data = await this.#getStorageKeyData();
     this.#storageKeyManager.setMainStorageKey(data.mainStorageKey || "");
     this.#storageKeyManager.updateStorageKeys(data.storageKeys);
   }
@@ -34898,7 +34901,7 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
   }
   // TODO(crbug.com/559122726): Remove siteId() usage and evaluate removing this method in favor of direct SecurityOrigin handling.
   getMainSecurityOrigin() {
-    const data = this.getSecurityOriginData();
+    const data = this.#getSecurityOriginData();
     return data.mainSecurityOrigin?.siteId() || data.unreachableMainSecurityOrigin?.siteId() || null;
   }
   onBackForwardCacheNotUsed(event) {
@@ -35031,7 +35034,7 @@ var ResourceTreeFrame = class {
     };
     const mainResource = this.resourcesMap.get(this.#url);
     this.resourcesMap.clear();
-    this.removeChildFrames();
+    this.#removeChildFrames();
     if (mainResource && mainResource.loaderId === this.#loaderId) {
       this.addResource(mainResource);
     }
@@ -35151,7 +35154,7 @@ var ResourceTreeFrame = class {
     this.#childFrames.delete(frame);
     frame.remove(isSwap);
   }
-  removeChildFrames() {
+  #removeChildFrames() {
     const frames = this.#childFrames;
     this.#childFrames = /* @__PURE__ */ new Set();
     for (const frame of frames) {
@@ -35159,7 +35162,7 @@ var ResourceTreeFrame = class {
     }
   }
   remove(isSwap) {
-    this.removeChildFrames();
+    this.#removeChildFrames();
     this.#model.framesInternal.delete(this.id);
     this.#model.dispatchEventToListeners("FrameDetached" /* FrameDetached */, { frame: this, isSwap });
   }
@@ -35464,6 +35467,7 @@ var i18nString9 = i18n19.i18n.getLocalizedString.bind(void 0, str_9);
 var i18nLazyString = i18n19.i18n.getLazilyComputedLocalizedString.bind(void 0, str_9);
 var requestToManagerMap = /* @__PURE__ */ new WeakMap();
 var requestToExecutionContextMap = /* @__PURE__ */ new WeakMap();
+var requestToExtraHTTPHeaderNamesMap = /* @__PURE__ */ new WeakMap();
 var FULL_FIDELITY_RESEND_TYPES = /* @__PURE__ */ new Set([
   Common28.ResourceType.resourceTypes.XHR,
   Common28.ResourceType.resourceTypes.Fetch,
@@ -35590,9 +35594,10 @@ var NetworkManager = class _NetworkManager extends SDKModel {
     const method = request.requestMethod;
     const url = request.url();
     const headers = [];
-    const extraHeaderNames = new Set(
-      Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders()).map((name) => name.toLowerCase())
-    );
+    const extraHeaderNames = new Set(requestToExtraHTTPHeaderNamesMap.get(request));
+    for (const name of Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders())) {
+      extraHeaderNames.add(name.toLowerCase());
+    }
     for (const { name, value } of request.provisionalRequestHeaders()) {
       if (name.startsWith(":")) {
         continue;
@@ -36039,6 +36044,12 @@ var NetworkDispatcher = class {
     networkRequest.requestMethod = request.method;
     const headers = this.headersMapToHeadersArray(request.headers);
     networkRequest.setProvisionalRequestHeaders(headers);
+    const extraHeaderNames = Object.keys(this.#multitargetNetworkManager.extraHTTPHeaders());
+    if (extraHeaderNames.length > 0) {
+      requestToExtraHTTPHeaderNamesMap.set(networkRequest, new Set(extraHeaderNames.map((name) => name.toLowerCase())));
+    } else {
+      requestToExtraHTTPHeaderNamesMap.delete(networkRequest);
+    }
     networkRequest.setRequestHeaders(headers);
     const isCompressed = Boolean(networkRequest.requestContentEncoding());
     networkRequest.setRequestFormData(Boolean(request.hasPostData), isCompressed ? null : request.postData || null);
@@ -41928,7 +41939,7 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
     }
   }
   static install(attachCallback) {
-    _ChildTargetManager.attachCallback = attachCallback;
+    _ChildTargetManager.#attachCallback = attachCallback;
     SDKModel.register(_ChildTargetManager, { capabilities: 32 /* TARGET */, autostart: true });
   }
   childTargets() {
@@ -41947,7 +41958,7 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
   }
   targetCreated({ targetInfo }) {
     this.#targetInfos.set(targetInfo.targetId, targetInfo);
-    this.fireAvailableTargetsChanged();
+    this.#fireAvailableTargetsChanged();
     this.dispatchEventToListeners("TargetCreated" /* TARGET_CREATED */, targetInfo);
   }
   targetInfoChanged({ targetInfo }) {
@@ -41966,12 +41977,12 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
         target.updateTargetInfo(targetInfo);
       }
     }
-    this.fireAvailableTargetsChanged();
+    this.#fireAvailableTargetsChanged();
     this.dispatchEventToListeners("TargetInfoChanged" /* TARGET_INFO_CHANGED */, targetInfo);
   }
   targetDestroyed({ targetId }) {
     this.#targetInfos.delete(targetId);
-    this.fireAvailableTargetsChanged();
+    this.#fireAvailableTargetsChanged();
     this.dispatchEventToListeners("TargetDestroyed" /* TARGET_DESTROYED */, targetId);
   }
   targetCrashed({ targetId }) {
@@ -41980,7 +41991,7 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
       target.setHasCrashed(true);
     }
   }
-  fireAvailableTargetsChanged() {
+  #fireAvailableTargetsChanged() {
     this.#targetManager.dispatchEventToListeners(
       "AvailableTargetsChanged" /* AVAILABLE_TARGETS_CHANGED */,
       [...this.#targetInfos.values()]
@@ -42016,7 +42027,7 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
         type = "frame" /* FRAME */;
       } else {
         const parsedURL = Common33.ParsedURL.ParsedURL.fromString(targetInfo.url);
-        targetName = parsedURL ? parsedURL.lastPathComponentWithFragment() : "#" + ++_ChildTargetManager.lastAnonymousTargetId;
+        targetName = parsedURL ? parsedURL.lastPathComponentWithFragment() : "#" + ++_ChildTargetManager.#lastAnonymousTargetId;
       }
     }
     if (targetInfo.type === "iframe" || targetInfo.type === "webview") {
@@ -42052,17 +42063,17 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
     );
     this.#childTargetsBySessionId.set(sessionId, target);
     this.#childTargetsById.set(target.id(), target);
-    if (_ChildTargetManager.attachCallback) {
-      await _ChildTargetManager.attachCallback({ target, waitingForDebugger });
+    if (_ChildTargetManager.#attachCallback) {
+      await _ChildTargetManager.#attachCallback({ target, waitingForDebugger });
     }
     if (waitingForDebugger) {
       void target.runtimeAgent().invoke_runIfWaitingForDebugger();
     }
     if (type !== "frame" /* FRAME */ && target.hasAllCapabilities(8192 /* STORAGE */)) {
-      await this.initializeStorage(target);
+      await this.#initializeStorage(target);
     }
   }
-  async initializeStorage(target) {
+  async #initializeStorage(target) {
     const storageAgent = target.storageAgent();
     const response = await storageAgent.invoke_getStorageKey({});
     const storageKey = response.storageKey;
@@ -42095,8 +42106,8 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
   targetInfos() {
     return Array.from(this.#targetInfos.values());
   }
-  static lastAnonymousTargetId = 0;
-  static attachCallback;
+  static #lastAnonymousTargetId = 0;
+  static #attachCallback;
 };
 var Events24 = /* @__PURE__ */ ((Events36) => {
   Events36["TARGET_CREATED"] = "TargetCreated";
@@ -42217,7 +42228,7 @@ var EnhancedTracesParser = class {
   }
   parseEnhancedTrace() {
     for (const event of this.#trace.traceEvents) {
-      if (this.isTracingStartedInBrowser(event)) {
+      if (this.#isTracingStartedInBrowser(event)) {
         const data = event.args?.data;
         for (const frame of data.frames) {
           if (frame.url === "about:blank") {
@@ -42237,15 +42248,15 @@ var EnhancedTracesParser = class {
             });
           }
         }
-      } else if (this.isFunctionCallEvent(event)) {
+      } else if (this.#isFunctionCallEvent(event)) {
         const data = event.args?.data;
         if (data.isolate) {
-          this.#scriptToFrame.set(this.getScriptIsolateId(data.isolate, data.scriptId), data.frame);
+          this.#scriptToFrame.set(this.#getScriptIsolateId(data.isolate, data.scriptId), data.frame);
         }
-      } else if (this.isRundownScriptCompiled(event)) {
+      } else if (this.#isRundownScriptCompiled(event)) {
         const data = event.args?.data;
-        this.#scriptToV8Context.set(this.getScriptIsolateId(data.isolate, data.scriptId), data.v8context);
-        this.#scriptToFrame.set(this.getScriptIsolateId(data.isolate, data.scriptId), data.frame);
+        this.#scriptToV8Context.set(this.#getScriptIsolateId(data.isolate, data.scriptId), data.v8context);
+        this.#scriptToFrame.set(this.#getScriptIsolateId(data.isolate, data.scriptId), data.frame);
         const frameId = data.frame;
         if (!this.#targets.find((target) => target.targetId === frameId)) {
           this.#targets.push({
@@ -42271,7 +42282,7 @@ var EnhancedTracesParser = class {
             uniqueId: `${data.v8context}-${data.isolate}`
           });
         }
-      } else if (this.isRundownScript(event)) {
+      } else if (this.#isRundownScript(event)) {
         this.#scriptRundownEvents.push(event);
         const data = event.args.data;
         if (!this.#scripts.find(
@@ -42295,9 +42306,9 @@ var EnhancedTracesParser = class {
             pid: event.pid
           });
         }
-      } else if (this.isRundownScriptSource(event)) {
+      } else if (this.#isRundownScriptSource(event)) {
         const data = event.args.data;
-        const scriptIsolateId = this.getScriptIsolateId(data.isolate, data.scriptId);
+        const scriptIsolateId = this.#getScriptIsolateId(data.isolate, data.scriptId);
         if ("splitIndex" in data && "splitCount" in data) {
           if (!this.#largeScriptToScriptSource.has(scriptIsolateId)) {
             this.#largeScriptToScriptSource.set(scriptIsolateId, new Array(data.splitCount).fill(""));
@@ -42321,7 +42332,7 @@ var EnhancedTracesParser = class {
     const v8ContextToExecutionContextId = /* @__PURE__ */ new Map();
     this.#scriptRundownEvents.forEach((scriptRundownEvent) => {
       const data = scriptRundownEvent.args.data;
-      const v8Context = this.#scriptToV8Context.get(this.getScriptIsolateId(data.isolate, data.scriptId));
+      const v8Context = this.#scriptToV8Context.get(this.#getScriptIsolateId(data.isolate, data.scriptId));
       if (v8Context) {
         v8ContextToExecutionContextId.set(v8Context, data.executionContextId);
       }
@@ -42335,7 +42346,7 @@ var EnhancedTracesParser = class {
       }
     });
     this.#scripts.forEach((script) => {
-      const scriptIsolateId = this.getScriptIsolateId(script.isolate, script.scriptId);
+      const scriptIsolateId = this.#getScriptIsolateId(script.isolate, script.scriptId);
       if (this.#scriptToScriptSource.has(scriptIsolateId)) {
         script.sourceText = this.#scriptToScriptSource.get(scriptIsolateId);
         script.length = this.#scriptToSourceLength.get(scriptIsolateId);
@@ -42357,33 +42368,33 @@ var EnhancedTracesParser = class {
       }
     });
     for (const script of this.#scripts) {
-      this.resolveSourceMap(script);
+      this.#resolveSourceMap(script);
     }
     this.#resources = this.#trace.metadata.resources ?? [];
-    return this.groupContextsAndScriptsUnderTarget(
+    return this.#groupContextsAndScriptsUnderTarget(
       this.#targets,
       this.#executionContexts,
       this.#scripts,
       this.#resources
     );
   }
-  resolveSourceMap(script) {
+  #resolveSourceMap(script) {
     if (script.sourceMapURL?.startsWith("data:")) {
       return;
     }
-    const sourceMap = this.getSourceMapFromMetadata(script);
+    const sourceMap = this.#getSourceMapFromMetadata(script);
     if (!sourceMap) {
       return;
     }
     const payload = encodeURIComponent(JSON.stringify(sourceMap));
     script.sourceMapURL = `data:application/json;charset=utf-8,${payload}`;
   }
-  getSourceMapFromMetadata(script) {
+  #getSourceMapFromMetadata(script) {
     const { hasSourceURL, sourceURL, url, sourceMapURL, isolate, scriptId } = script;
     if (!sourceMapURL || !this.#trace.metadata.sourceMaps) {
       return;
     }
-    const frame = this.#scriptToFrame.get(this.getScriptIsolateId(isolate, scriptId));
+    const frame = this.#scriptToFrame.get(this.#getScriptIsolateId(isolate, scriptId));
     if (!frame) {
       return;
     }
@@ -42403,31 +42414,31 @@ var EnhancedTracesParser = class {
     const { sourceMap } = this.#trace.metadata.sourceMaps.find((m) => m.sourceMapUrl === resolvedSourceMapUrl) ?? {};
     return sourceMap;
   }
-  getScriptIsolateId(isolate, scriptId) {
+  #getScriptIsolateId(isolate, scriptId) {
     return `${scriptId}@${isolate}`;
   }
-  getExecutionContextIsolateId(isolate, executionContextId) {
+  #getExecutionContextIsolateId(isolate, executionContextId) {
     return `${executionContextId}@${isolate}`;
   }
-  isTraceEvent(event) {
+  #isTraceEvent(event) {
     return "cat" in event && "pid" in event && "args" in event && "data" in event.args;
   }
-  isRundownScriptCompiled(event) {
-    return this.isTraceEvent(event) && event.cat === "disabled-by-default-devtools.target-rundown";
+  #isRundownScriptCompiled(event) {
+    return this.#isTraceEvent(event) && event.cat === "disabled-by-default-devtools.target-rundown";
   }
-  isRundownScript(event) {
-    return this.isTraceEvent(event) && event.cat === "disabled-by-default-devtools.v8-source-rundown";
+  #isRundownScript(event) {
+    return this.#isTraceEvent(event) && event.cat === "disabled-by-default-devtools.v8-source-rundown";
   }
-  isRundownScriptSource(event) {
-    return this.isTraceEvent(event) && event.cat === "disabled-by-default-devtools.v8-source-rundown-sources";
+  #isRundownScriptSource(event) {
+    return this.#isTraceEvent(event) && event.cat === "disabled-by-default-devtools.v8-source-rundown-sources";
   }
-  isTracingStartedInBrowser(event) {
-    return this.isTraceEvent(event) && event.cat === "disabled-by-default-devtools.timeline" && event.name === "TracingStartedInBrowser";
+  #isTracingStartedInBrowser(event) {
+    return this.#isTraceEvent(event) && event.cat === "disabled-by-default-devtools.timeline" && event.name === "TracingStartedInBrowser";
   }
-  isFunctionCallEvent(event) {
-    return this.isTraceEvent(event) && event.cat === "devtools.timeline" && event.name === "FunctionCall";
+  #isFunctionCallEvent(event) {
+    return this.#isTraceEvent(event) && event.cat === "devtools.timeline" && event.name === "FunctionCall";
   }
-  groupContextsAndScriptsUnderTarget(targets, executionContexts, scripts, resources) {
+  #groupContextsAndScriptsUnderTarget(targets, executionContexts, scripts, resources) {
     const data = [];
     const targetIds = /* @__PURE__ */ new Set();
     const targetToExecutionContexts = /* @__PURE__ */ new Map();
@@ -42446,7 +42457,7 @@ var EnhancedTracesParser = class {
       if (frameId && targetIds.has(frameId)) {
         targetToExecutionContexts.get(frameId)?.push(executionContext);
         executionContextIsolateToTarget.set(
-          this.getExecutionContextIsolateId(executionContext.isolate, executionContext.id),
+          this.#getExecutionContextIsolateId(executionContext.isolate, executionContext.id),
           frameId
         );
       } else {
@@ -42454,13 +42465,13 @@ var EnhancedTracesParser = class {
       }
     }
     for (const script of scripts) {
-      const scriptExecutionContextIsolateId = this.getExecutionContextIsolateId(script.isolate, script.executionContextId);
+      const scriptExecutionContextIsolateId = this.#getExecutionContextIsolateId(script.isolate, script.executionContextId);
       const scriptFrameId = script.executionContextAuxData?.frameId;
       if (script.executionContextAuxData?.frameId && targetIds.has(scriptFrameId)) {
         targetToScripts.get(scriptFrameId)?.push(script);
         executionContextIsolateToTarget.set(scriptExecutionContextIsolateId, scriptFrameId);
-      } else if (this.#scriptToFrame.has(this.getScriptIsolateId(script.isolate, script.scriptId))) {
-        const targetId = this.#scriptToFrame.get(this.getScriptIsolateId(script.isolate, script.scriptId));
+      } else if (this.#scriptToFrame.has(this.#getScriptIsolateId(script.isolate, script.scriptId))) {
+        const targetId = this.#scriptToFrame.get(this.#getScriptIsolateId(script.isolate, script.scriptId));
         if (targetId) {
           targetToScripts.get(targetId)?.push(script);
           executionContextIsolateToTarget.set(scriptExecutionContextIsolateId, targetId);
@@ -42470,7 +42481,7 @@ var EnhancedTracesParser = class {
       }
     }
     for (const orphanScript of orphanScripts) {
-      const orphanScriptExecutionContextIsolateId = this.getExecutionContextIsolateId(orphanScript.isolate, orphanScript.executionContextId);
+      const orphanScriptExecutionContextIsolateId = this.#getExecutionContextIsolateId(orphanScript.isolate, orphanScript.executionContextId);
       const frameId = executionContextIsolateToTarget.get(orphanScriptExecutionContextIsolateId);
       if (frameId) {
         targetToScripts.get(frameId)?.push(orphanScript);
@@ -42834,10 +42845,10 @@ var RehydratingSession = class extends RehydratingSessionBase {
   handleFrontendMessageAsFakeCDPAgent(data) {
     switch (data.method) {
       case "Runtime.enable":
-        this.handleRuntimeEnabled(data.id);
+        this.#handleRuntimeEnabled(data.id);
         break;
       case "Debugger.enable":
-        this.handleDebuggerEnable(data.id);
+        this.#handleDebuggerEnable(data.id);
         break;
       case "CSS.enable":
         this.sendMessageToFrontend({
@@ -42848,20 +42859,20 @@ var RehydratingSession = class extends RehydratingSessionBase {
       case "Debugger.getScriptSource":
         if (data.params) {
           const params = data.params;
-          this.handleDebuggerGetScriptSource(data.id, params.scriptId);
+          this.#handleDebuggerGetScriptSource(data.id, params.scriptId);
         }
         break;
       case "Page.getResourceTree":
-        this.handleGetResourceTree(data.id);
+        this.#handleGetResourceTree(data.id);
         break;
       case "Page.getResourceContent": {
         const request = data.params;
-        this.handleGetResourceContent(request.frameId, request.url, data.id);
+        this.#handleGetResourceContent(request.frameId, request.url, data.id);
         break;
       }
       case "CSS.getStyleSheetText": {
         const request = data.params;
-        this.handleGetStyleSheetText(request.styleSheetId, data.id);
+        this.#handleGetStyleSheetText(request.styleSheetId, data.id);
         break;
       }
       default:
@@ -42899,7 +42910,7 @@ var RehydratingSession = class extends RehydratingSessionBase {
   // Runtime.Enable indicates that Runtime domain is flushing the event to communicate
   // the current state with the backend. In rehydrating connection, we made up the artificial
   // execution context to support the rehydrated session.
-  handleRuntimeEnabled(id) {
+  #handleRuntimeEnabled(id) {
     for (const executionContext of this.executionContexts) {
       executionContext.name = executionContext.origin;
       this.sendMessageToFrontend({
@@ -42914,7 +42925,7 @@ var RehydratingSession = class extends RehydratingSessionBase {
       result: {}
     });
   }
-  handleDebuggerGetScriptSource(id, scriptId) {
+  #handleDebuggerGetScriptSource(id, scriptId) {
     const script = this.scripts.find((script2) => script2.scriptId === scriptId);
     if (!script) {
       console.error("No script for id: " + scriptId);
@@ -42931,7 +42942,7 @@ var RehydratingSession = class extends RehydratingSessionBase {
   // the current state with the backend. In rehydrating connection, we made up the artificial
   // script parsed event to communicate the current script state and respond with a mock
   // debugger id.
-  handleDebuggerEnable(id) {
+  #handleDebuggerEnable(id) {
     const htmlResourceUrls = new Set(this.resources.filter((r) => r.mimeType === "text/html").map((r) => r.url));
     for (const script of this.scripts) {
       if (htmlResourceUrls.has(script.url)) {
@@ -42954,7 +42965,7 @@ var RehydratingSession = class extends RehydratingSessionBase {
       }
     });
   }
-  handleGetResourceTree(id) {
+  #handleGetResourceTree(id) {
     const resources = this.resources.filter((r) => r.mimeType === "text/html" || r.mimeType === "text/css");
     if (!resources.length) {
       return;
@@ -42992,7 +43003,7 @@ var RehydratingSession = class extends RehydratingSessionBase {
       });
     }
   }
-  handleGetResourceContent(frame, url, id) {
+  #handleGetResourceContent(frame, url, id) {
     const resource = this.resources.find((r) => r.frame === frame && r.url === url);
     if (!resource) {
       return;
@@ -43005,7 +43016,7 @@ var RehydratingSession = class extends RehydratingSessionBase {
       }
     });
   }
-  handleGetStyleSheetText(stylesheetId, id) {
+  #handleGetStyleSheetText(stylesheetId, id) {
     const resource = this.resources.find((r) => `sheet.${r.frame}.${r.url}` === stylesheetId);
     if (!resource) {
       return;
@@ -43567,12 +43578,12 @@ var DOMDebuggerModel = class extends SDKModel {
     this.agent = target.domdebuggerAgent();
     this.#runtimeModel = target.model(RuntimeModel);
     this.#domModel = target.model(DOMModel);
-    this.#domModel.addEventListener("DocumentUpdated" /* DocumentUpdated */, this.documentUpdated, this);
-    this.#domModel.addEventListener("NodeRemoved" /* NodeRemoved */, this.nodeRemoved, this);
+    this.#domModel.addEventListener("DocumentUpdated" /* DocumentUpdated */, this.#documentUpdated, this);
+    this.#domModel.addEventListener("NodeRemoved" /* NodeRemoved */, this.#nodeRemoved, this);
     this.#domBreakpoints = [];
     this.#domBreakpointsSetting = this.target().targetManager().settings.createLocalSetting("dom-breakpoints", []);
     if (this.#domModel.existingDocument()) {
-      void this.documentUpdated();
+      void this.#documentUpdated();
     }
   }
   runtimeModel() {
@@ -43633,16 +43644,16 @@ var DOMDebuggerModel = class extends SDKModel {
     }
     const breakpoint = new DOMBreakpoint(this, node, type, true);
     this.#domBreakpoints.push(breakpoint);
-    this.enableDOMBreakpoint(breakpoint);
-    this.saveDOMBreakpoints();
+    this.#enableDOMBreakpoint(breakpoint);
+    this.#saveDOMBreakpoints();
     this.dispatchEventToListeners("DOMBreakpointAdded" /* DOM_BREAKPOINT_ADDED */, breakpoint);
     return breakpoint;
   }
   removeDOMBreakpoint(node, type) {
-    this.removeDOMBreakpoints((breakpoint) => breakpoint.node === node && breakpoint.type === type);
+    this.#removeDOMBreakpoints((breakpoint) => breakpoint.node === node && breakpoint.type === type);
   }
   removeAllDOMBreakpoints() {
-    this.removeDOMBreakpoints((_breakpoint) => true);
+    this.#removeDOMBreakpoints((_breakpoint) => true);
   }
   toggleDOMBreakpoint(breakpoint, enabled) {
     if (enabled === breakpoint.enabled) {
@@ -43650,26 +43661,26 @@ var DOMDebuggerModel = class extends SDKModel {
     }
     breakpoint.enabled = enabled;
     if (enabled) {
-      this.enableDOMBreakpoint(breakpoint);
+      this.#enableDOMBreakpoint(breakpoint);
     } else {
-      this.disableDOMBreakpoint(breakpoint);
+      this.#disableDOMBreakpoint(breakpoint);
     }
-    this.saveDOMBreakpoints();
+    this.#saveDOMBreakpoints();
     this.dispatchEventToListeners("DOMBreakpointToggled" /* DOM_BREAKPOINT_TOGGLED */, breakpoint);
   }
-  enableDOMBreakpoint(breakpoint) {
+  #enableDOMBreakpoint(breakpoint) {
     if (breakpoint.node.id) {
       void this.agent.invoke_setDOMBreakpoint({ nodeId: breakpoint.node.id, type: breakpoint.type });
       breakpoint.node.setMarker(Marker, true);
     }
   }
-  disableDOMBreakpoint(breakpoint) {
+  #disableDOMBreakpoint(breakpoint) {
     if (breakpoint.node.id) {
       void this.agent.invoke_removeDOMBreakpoint({ nodeId: breakpoint.node.id, type: breakpoint.type });
-      breakpoint.node.setMarker(Marker, this.nodeHasBreakpoints(breakpoint.node) ? true : null);
+      breakpoint.node.setMarker(Marker, this.#nodeHasBreakpoints(breakpoint.node) ? true : null);
     }
   }
-  nodeHasBreakpoints(node) {
+  #nodeHasBreakpoints(node) {
     for (const breakpoint of this.#domBreakpoints) {
       if (breakpoint.node === node && breakpoint.enabled) {
         return true;
@@ -43691,11 +43702,11 @@ var DOMDebuggerModel = class extends SDKModel {
     }
     return { type, node, targetNode, insertion };
   }
-  currentURL() {
+  #currentURL() {
     const domDocument = this.#domModel.existingDocument();
     return domDocument ? domDocument.documentURL : Platform21.DevToolsPath.EmptyUrlString;
   }
-  async documentUpdated() {
+  async #documentUpdated() {
     if (this.suspended) {
       return;
     }
@@ -43722,12 +43733,12 @@ var DOMDebuggerModel = class extends SDKModel {
       const domBreakpoint = new DOMBreakpoint(this, node, breakpoint.type, breakpoint.enabled);
       this.#domBreakpoints.push(domBreakpoint);
       if (breakpoint.enabled) {
-        this.enableDOMBreakpoint(domBreakpoint);
+        this.#enableDOMBreakpoint(domBreakpoint);
       }
       this.dispatchEventToListeners("DOMBreakpointAdded" /* DOM_BREAKPOINT_ADDED */, domBreakpoint);
     }
   }
-  removeDOMBreakpoints(filter) {
+  #removeDOMBreakpoints(filter) {
     const removed = [];
     const left = [];
     for (const breakpoint of this.#domBreakpoints) {
@@ -43735,7 +43746,7 @@ var DOMDebuggerModel = class extends SDKModel {
         removed.push(breakpoint);
         if (breakpoint.enabled) {
           breakpoint.enabled = false;
-          this.disableDOMBreakpoint(breakpoint);
+          this.#disableDOMBreakpoint(breakpoint);
         }
       } else {
         left.push(breakpoint);
@@ -43745,19 +43756,19 @@ var DOMDebuggerModel = class extends SDKModel {
       return;
     }
     this.#domBreakpoints = left;
-    this.saveDOMBreakpoints();
+    this.#saveDOMBreakpoints();
     this.dispatchEventToListeners("DOMBreakpointsRemoved" /* DOM_BREAKPOINTS_REMOVED */, removed);
   }
-  nodeRemoved(event) {
+  #nodeRemoved(event) {
     if (this.suspended) {
       return;
     }
     const { node } = event.data;
     const children = node.children() || [];
-    this.removeDOMBreakpoints((breakpoint) => breakpoint.node === node || children.indexOf(breakpoint.node) !== -1);
+    this.#removeDOMBreakpoints((breakpoint) => breakpoint.node === node || children.indexOf(breakpoint.node) !== -1);
   }
-  saveDOMBreakpoints() {
-    const currentURL = this.currentURL();
+  #saveDOMBreakpoints() {
+    const currentURL = this.#currentURL();
     const breakpoints = this.#domBreakpointsSetting.get().filter((breakpoint) => breakpoint.url !== currentURL);
     for (const breakpoint of this.#domBreakpoints) {
       breakpoints.push(
@@ -43974,7 +43985,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       "trusted-type-violation" /* TRUSTED_TYPE_VIOLATION */,
       DOMDebugger.CSPViolationType.TrustedtypePolicyViolation
     ));
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(
       "media" /* MEDIA */,
       [
         "play",
@@ -44002,19 +44013,19 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       ],
       ["audio", "video"]
     );
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(
       "picture-in-picture" /* PICTURE_IN_PICTURE */,
       ["enterpictureinpicture", "leavepictureinpicture"],
       ["video"]
     );
-    this.createEventListenerBreakpoints("picture-in-picture" /* PICTURE_IN_PICTURE */, ["resize"], ["PictureInPictureWindow"]);
-    this.createEventListenerBreakpoints("picture-in-picture" /* PICTURE_IN_PICTURE */, ["enter"], ["documentPictureInPicture"]);
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints("picture-in-picture" /* PICTURE_IN_PICTURE */, ["resize"], ["PictureInPictureWindow"]);
+    this.#createEventListenerBreakpoints("picture-in-picture" /* PICTURE_IN_PICTURE */, ["enter"], ["documentPictureInPicture"]);
+    this.#createEventListenerBreakpoints(
       "clipboard" /* CLIPBOARD */,
       ["copy", "cut", "paste", "beforecopy", "beforecut", "beforepaste"],
       ["*"]
     );
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(
       "control" /* CONTROL */,
       [
         "resize",
@@ -44032,8 +44043,8 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       ],
       ["*"]
     );
-    this.createEventListenerBreakpoints("device" /* DEVICE */, ["deviceorientation", "devicemotion"], ["*"]);
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints("device" /* DEVICE */, ["deviceorientation", "devicemotion"], ["*"]);
+    this.#createEventListenerBreakpoints(
       "dom-mutation" /* DOM_MUTATION */,
       [
         "DOMActivate",
@@ -44050,13 +44061,13 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       ],
       ["*"]
     );
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(
       "drag-drop" /* DRAG_DROP */,
       ["drag", "dragstart", "dragend", "dragenter", "dragover", "dragleave", "drop"],
       ["*"]
     );
-    this.createEventListenerBreakpoints("keyboard" /* KEYBOARD */, ["keydown", "keyup", "keypress", "input"], ["*"]);
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints("keyboard" /* KEYBOARD */, ["keydown", "keyup", "keypress", "input"], ["*"]);
+    this.#createEventListenerBreakpoints(
       "load" /* LOAD */,
       [
         "load",
@@ -44077,7 +44088,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       ],
       ["*"]
     );
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(
       "mouse" /* MOUSE */,
       [
         "auxclick",
@@ -44096,7 +44107,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       ],
       ["*"]
     );
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints(
       "pointer" /* POINTER */,
       [
         "pointerover",
@@ -44113,9 +44124,9 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       ],
       ["*"]
     );
-    this.createEventListenerBreakpoints("touch" /* TOUCH */, ["touchstart", "touchmove", "touchend", "touchcancel"], ["*"]);
-    this.createEventListenerBreakpoints("worker" /* WORKER */, ["message", "messageerror"], ["*"]);
-    this.createEventListenerBreakpoints(
+    this.#createEventListenerBreakpoints("touch" /* TOUCH */, ["touchstart", "touchmove", "touchend", "touchcancel"], ["*"]);
+    this.#createEventListenerBreakpoints("worker" /* WORKER */, ["message", "messageerror"], ["*"]);
+    this.#createEventListenerBreakpoints(
       "xhr" /* XHR */,
       ["readystatechange", "load", "loadstart", "loadend", "abort", "error", "progress", "timeout"],
       ["xmlhttprequest", "xmlhttprequestupload"]
@@ -44142,7 +44153,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
   cspViolationBreakpoints() {
     return this.#cspViolationsToBreakOn.slice();
   }
-  createEventListenerBreakpoints(category, eventNames, eventTargetNames) {
+  #createEventListenerBreakpoints(category, eventNames, eventTargetNames) {
     for (const eventName of eventNames) {
       this.#eventListenerBreakpoints.push(
         new DOMEventListenerBreakpoint(eventName, eventTargetNames, category, this.#targetManager)
@@ -44174,16 +44185,16 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
   updateCSPViolationBreakpoints() {
     const violationTypes = this.#cspViolationsToBreakOn.filter((v) => v.enabled()).map((v) => v.type());
     for (const model of this.#targetManager.models(DOMDebuggerModel)) {
-      this.updateCSPViolationBreakpointsForModel(model, violationTypes);
+      this.#updateCSPViolationBreakpointsForModel(model, violationTypes);
     }
   }
-  updateCSPViolationBreakpointsForModel(model, violationTypes) {
+  #updateCSPViolationBreakpointsForModel(model, violationTypes) {
     void model.agent.invoke_setBreakOnCSPViolation({ violationTypes });
   }
   xhrBreakpoints() {
     return this.#xhrBreakpoints;
   }
-  saveXHRBreakpoints() {
+  #saveXHRBreakpoints() {
     const breakpoints = [];
     for (const url of this.#xhrBreakpoints.keys()) {
       breakpoints.push({ url, enabled: this.#xhrBreakpoints.get(url) || false });
@@ -44197,7 +44208,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
         void model.agent.invoke_setXHRBreakpoint({ url });
       }
     }
-    this.saveXHRBreakpoints();
+    this.#saveXHRBreakpoints();
   }
   removeXHRBreakpoint(url) {
     const enabled = this.#xhrBreakpoints.get(url);
@@ -44207,7 +44218,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
         void model.agent.invoke_removeXHRBreakpoint({ url });
       }
     }
-    this.saveXHRBreakpoints();
+    this.#saveXHRBreakpoints();
   }
   toggleXHRBreakpoint(url, enabled) {
     this.#xhrBreakpoints.set(url, enabled);
@@ -44218,7 +44229,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
         void model.agent.invoke_removeXHRBreakpoint({ url });
       }
     }
-    this.saveXHRBreakpoints();
+    this.#saveXHRBreakpoints();
   }
   modelAdded(domDebuggerModel) {
     for (const url of this.#xhrBreakpoints.keys()) {
@@ -44232,7 +44243,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
       }
     }
     const violationTypes = this.#cspViolationsToBreakOn.filter((v) => v.enabled()).map((v) => v.type());
-    this.updateCSPViolationBreakpointsForModel(domDebuggerModel, violationTypes);
+    this.#updateCSPViolationBreakpointsForModel(domDebuggerModel, violationTypes);
   }
   modelRemoved(_domDebuggerModel) {
   }
@@ -44249,12 +44260,12 @@ __export(DOMStorageModel_exports, {
 });
 import * as Common39 from "../common/common.js";
 var DOMStorage = class _DOMStorage extends Common39.ObjectWrapper.ObjectWrapper {
-  model;
+  #model;
   #storageKey;
   #isLocalStorage;
   constructor(model, storageKey, isLocalStorage) {
     super();
-    this.model = model;
+    this.#model = model;
     this.#storageKey = storageKey;
     this.#isLocalStorage = isLocalStorage;
   }
@@ -44271,16 +44282,16 @@ var DOMStorage = class _DOMStorage extends Common39.ObjectWrapper.ObjectWrapper 
     return this.#isLocalStorage;
   }
   getItems() {
-    return this.model.agent.invoke_getDOMStorageItems({ storageId: this.id }).then(({ entries }) => entries);
+    return this.#model.agent.invoke_getDOMStorageItems({ storageId: this.id }).then(({ entries }) => entries);
   }
   setItem(key, value) {
-    void this.model.agent.invoke_setDOMStorageItem({ storageId: this.id, key, value });
+    void this.#model.agent.invoke_setDOMStorageItem({ storageId: this.id, key, value });
   }
   removeItem(key) {
-    void this.model.agent.invoke_removeDOMStorageItem({ storageId: this.id, key });
+    void this.#model.agent.invoke_removeDOMStorageItem({ storageId: this.id, key });
   }
   clear() {
-    void this.model.agent.invoke_clear({ storageId: this.id });
+    void this.#model.agent.invoke_clear({ storageId: this.id });
   }
 };
 ((DOMStorage2) => {
@@ -44296,7 +44307,7 @@ var DOMStorageModel = class extends SDKModel {
   #storageKeyManager;
   #storages;
   agent;
-  enabled;
+  #enabled;
   constructor(target) {
     super(target);
     this.#storageKeyManager = target.model(StorageKeyManager);
@@ -44304,57 +44315,57 @@ var DOMStorageModel = class extends SDKModel {
     this.agent = target.domstorageAgent();
   }
   enable() {
-    if (this.enabled) {
+    if (this.#enabled) {
       return;
     }
     this.target().registerDOMStorageDispatcher(new DOMStorageDispatcher(this));
     if (this.#storageKeyManager) {
-      this.#storageKeyManager.addEventListener("StorageKeyAdded" /* STORAGE_KEY_ADDED */, this.storageKeyAdded, this);
+      this.#storageKeyManager.addEventListener("StorageKeyAdded" /* STORAGE_KEY_ADDED */, this.#storageKeyAdded, this);
       this.#storageKeyManager.addEventListener(
         "StorageKeyRemoved" /* STORAGE_KEY_REMOVED */,
-        this.storageKeyRemoved,
+        this.#storageKeyRemoved,
         this
       );
       for (const storageKey of this.#storageKeyManager.storageKeys()) {
-        this.addStorageKey(storageKey);
+        this.#addStorageKey(storageKey);
       }
     }
     void this.agent.invoke_enable();
-    this.enabled = true;
+    this.#enabled = true;
   }
   clearForStorageKey(storageKey) {
-    if (!this.enabled) {
+    if (!this.#enabled) {
       return;
     }
     for (const isLocal of [true, false]) {
-      const key = this.storageKey(storageKey, isLocal);
+      const key = this.#storageKey(storageKey, isLocal);
       const storage = this.#storages[key];
       if (!storage) {
         return;
       }
       storage.clear();
     }
-    this.removeStorageKey(storageKey);
-    this.addStorageKey(storageKey);
+    this.#removeStorageKey(storageKey);
+    this.#addStorageKey(storageKey);
   }
-  storageKeyAdded(event) {
-    this.addStorageKey(event.data);
+  #storageKeyAdded(event) {
+    this.#addStorageKey(event.data);
   }
-  addStorageKey(storageKey) {
+  #addStorageKey(storageKey) {
     for (const isLocal of [true, false]) {
-      const key = this.storageKey(storageKey, isLocal);
+      const key = this.#storageKey(storageKey, isLocal);
       console.assert(!this.#storages[key]);
       const storage = new DOMStorage(this, storageKey, isLocal);
       this.#storages[key] = storage;
       this.dispatchEventToListeners("DOMStorageAdded" /* DOM_STORAGE_ADDED */, storage);
     }
   }
-  storageKeyRemoved(event) {
-    this.removeStorageKey(event.data);
+  #storageKeyRemoved(event) {
+    this.#removeStorageKey(event.data);
   }
-  removeStorageKey(storageKey) {
+  #removeStorageKey(storageKey) {
     for (const isLocal of [true, false]) {
-      const key = this.storageKey(storageKey, isLocal);
+      const key = this.#storageKey(storageKey, isLocal);
       const storage = this.#storages[key];
       if (!storage) {
         continue;
@@ -44363,7 +44374,7 @@ var DOMStorageModel = class extends SDKModel {
       this.dispatchEventToListeners("DOMStorageRemoved" /* DOM_STORAGE_REMOVED */, storage);
     }
   }
-  storageKey(storageKey, isLocalStorage) {
+  #storageKey(storageKey, isLocalStorage) {
     return JSON.stringify(DOMStorage.storageId(storageKey, isLocalStorage));
   }
   domStorageItemsCleared(storageId) {
@@ -44399,7 +44410,7 @@ var DOMStorageModel = class extends SDKModel {
   }
   storageForId(storageId) {
     console.assert(Boolean(storageId.storageKey));
-    return this.#storages[this.storageKey(storageId.storageKey || "", storageId.isLocalStorage)];
+    return this.#storages[this.#storageKey(storageId.storageKey || "", storageId.isLocalStorage)];
   }
   storages() {
     const result = [];
@@ -44416,21 +44427,21 @@ var Events27 = /* @__PURE__ */ ((Events36) => {
   return Events36;
 })(Events27 || {});
 var DOMStorageDispatcher = class {
-  model;
+  #model;
   constructor(model) {
-    this.model = model;
+    this.#model = model;
   }
   domStorageItemsCleared({ storageId }) {
-    this.model.domStorageItemsCleared(storageId);
+    this.#model.domStorageItemsCleared(storageId);
   }
   domStorageItemRemoved({ storageId, key }) {
-    this.model.domStorageItemRemoved(storageId, key);
+    this.#model.domStorageItemRemoved(storageId, key);
   }
   domStorageItemAdded({ storageId, key, newValue }) {
-    this.model.domStorageItemAdded(storageId, key, newValue);
+    this.#model.domStorageItemAdded(storageId, key, newValue);
   }
   domStorageItemUpdated({ storageId, key, oldValue, newValue }) {
-    this.model.domStorageItemUpdated(storageId, key, oldValue, newValue);
+    this.#model.domStorageItemUpdated(storageId, key, oldValue, newValue);
   }
 };
 
@@ -45075,7 +45086,7 @@ var PageLoad = class _PageLoad {
   contentLoadTime;
   mainRequest;
   constructor(mainRequest) {
-    this.id = ++_PageLoad.lastIdentifier;
+    this.id = ++_PageLoad.#lastIdentifier;
     this.url = mainRequest.url();
     this.startTime = mainRequest.startTime;
     this.mainRequest = mainRequest;
@@ -45086,7 +45097,7 @@ var PageLoad = class _PageLoad {
   bindRequest(request) {
     pageLoadForRequest.set(request, this);
   }
-  static lastIdentifier = 0;
+  static #lastIdentifier = 0;
 };
 var pageLoadForRequest = /* @__PURE__ */ new WeakMap();
 
@@ -45239,24 +45250,24 @@ __export(PreloadingModel_exports, {
 import * as Common41 from "../common/common.js";
 import { assertNotNullOrUndefined as assertNotNullOrUndefined3 } from "../platform/platform.js";
 var PreloadingModel = class _PreloadingModel extends SDKModel {
-  agent;
-  loaderIds = [];
-  targetJustAttached = true;
-  lastPrimaryPageModel = null;
-  documents = /* @__PURE__ */ new Map();
+  #agent;
+  #loaderIds = [];
+  #targetJustAttached = true;
+  #lastPrimaryPageModel = null;
+  #documents = /* @__PURE__ */ new Map();
   constructor(target) {
     super(target);
     target.registerPreloadDispatcher(new PreloadDispatcher(this));
-    this.agent = target.preloadAgent();
-    void this.agent.invoke_enable();
+    this.#agent = target.preloadAgent();
+    void this.#agent.invoke_enable();
     const targetInfo = target.targetInfo();
     if (targetInfo?.subtype === "prerender") {
-      this.lastPrimaryPageModel = target.targetManager().primaryPageTarget()?.model(_PreloadingModel) || null;
+      this.#lastPrimaryPageModel = target.targetManager().primaryPageTarget()?.model(_PreloadingModel) || null;
     }
     target.targetManager().addModelListener(
       ResourceTreeModel,
       "PrimaryPageChanged" /* PrimaryPageChanged */,
-      this.onPrimaryPageChanged,
+      this.#onPrimaryPageChanged,
       this
     );
   }
@@ -45265,54 +45276,54 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
     this.target().targetManager().removeModelListener(
       ResourceTreeModel,
       "PrimaryPageChanged" /* PrimaryPageChanged */,
-      this.onPrimaryPageChanged,
+      this.#onPrimaryPageChanged,
       this
     );
-    void this.agent.invoke_disable();
+    void this.#agent.invoke_disable();
   }
   reset() {
-    this.documents.clear();
-    this.loaderIds = [];
-    this.targetJustAttached = true;
+    this.#documents.clear();
+    this.#loaderIds = [];
+    this.#targetJustAttached = true;
     this.dispatchEventToListeners("ModelUpdated" /* MODEL_UPDATED */);
   }
-  maybeInferLoaderId(loaderId) {
-    if (this.currentLoaderId() === null) {
-      this.loaderIds = [loaderId];
-      this.targetJustAttached = false;
+  #maybeInferLoaderId(loaderId) {
+    if (this.#currentLoaderId() === null) {
+      this.#loaderIds = [loaderId];
+      this.#targetJustAttached = false;
     }
   }
-  ensureDocumentPreloadingData(loaderId) {
-    if (this.documents.get(loaderId) === void 0) {
-      this.documents.set(loaderId, new DocumentPreloadingData());
+  #ensureDocumentPreloadingData(loaderId) {
+    if (this.#documents.get(loaderId) === void 0) {
+      this.#documents.set(loaderId, new DocumentPreloadingData());
     }
   }
-  currentLoaderId() {
-    if (this.targetJustAttached) {
+  #currentLoaderId() {
+    if (this.#targetJustAttached) {
       return null;
     }
-    if (this.loaderIds.length === 0) {
+    if (this.#loaderIds.length === 0) {
       throw new Error("unreachable");
     }
-    return this.loaderIds[this.loaderIds.length - 1];
+    return this.#loaderIds[this.#loaderIds.length - 1];
   }
-  currentDocument() {
-    const loaderId = this.currentLoaderId();
-    return loaderId === null ? null : this.documents.get(loaderId) || null;
+  #currentDocument() {
+    const loaderId = this.#currentLoaderId();
+    return loaderId === null ? null : this.#documents.get(loaderId) || null;
   }
   // Returns a rule set of the current page.
   //
   // Returns reference. Don't save returned values.
   // Returned value may or may not be updated as the time grows.
   getRuleSetById(id) {
-    return this.currentDocument()?.ruleSets.getById(id) || null;
+    return this.#currentDocument()?.ruleSets.getById(id) || null;
   }
   // Returns rule sets of the current page.
   //
   // Returns array of pairs of id and reference. Don't save returned references.
   // Returned values may or may not be updated as the time grows.
   getAllRuleSets() {
-    return this.currentDocument()?.ruleSets.getAll() || [];
+    return this.#currentDocument()?.ruleSets.getAll() || [];
   }
   getPreloadCountsByRuleSetId() {
     const countsByRuleSetId = /* @__PURE__ */ new Map();
@@ -45334,7 +45345,7 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
   // Returns reference. Don't save returned values.
   // Returned value may or may not be updated as the time grows.
   getPreloadingAttemptById(id) {
-    const document2 = this.currentDocument();
+    const document2 = this.#currentDocument();
     if (document2 === null) {
       return null;
     }
@@ -45346,7 +45357,7 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
   // Returns array of pairs of id and reference. Don't save returned references.
   // Returned values may or may not be updated as the time grows.
   getRepresentativePreloadingAttempts(ruleSetId) {
-    const document2 = this.currentDocument();
+    const document2 = this.#currentDocument();
     if (document2 === null) {
       return [];
     }
@@ -45357,10 +45368,10 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
   // Returns array of pairs of id and reference. Don't save returned references.
   // Returned values may or may not be updated as the time grows.
   getRepresentativePreloadingAttemptsOfPreviousPage() {
-    if (this.loaderIds.length <= 1) {
+    if (this.#loaderIds.length <= 1) {
       return [];
     }
-    const document2 = this.documents.get(this.loaderIds[this.loaderIds.length - 2]);
+    const document2 = this.#documents.get(this.#loaderIds[this.#loaderIds.length - 2]);
     if (document2 === void 0) {
       return [];
     }
@@ -45368,8 +45379,8 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
   }
   // Precondition: `pipelineId` should exists.
   // Postcondition: The return value is not empty.
-  getPipelineById(pipelineId) {
-    const document2 = this.currentDocument();
+  #getPipelineById(pipelineId) {
+    const document2 = this.#currentDocument();
     if (document2 === null) {
       return null;
     }
@@ -45379,7 +45390,7 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
   getPipeline(attempt) {
     let pipelineNullable = null;
     if (attempt.pipelineId !== null) {
-      pipelineNullable = this.getPipelineById(attempt.pipelineId);
+      pipelineNullable = this.#getPipelineById(attempt.pipelineId);
     }
     if (pipelineNullable === null) {
       const pipeline = /* @__PURE__ */ new Map();
@@ -45388,29 +45399,29 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
     }
     return new PreloadPipeline(pipelineNullable);
   }
-  onPrimaryPageChanged(event) {
+  #onPrimaryPageChanged(event) {
     const { frame, type } = event.data;
-    if (this.lastPrimaryPageModel === null && type === "Activation" /* ACTIVATION */) {
+    if (this.#lastPrimaryPageModel === null && type === "Activation" /* ACTIVATION */) {
       return;
     }
-    if (this.lastPrimaryPageModel !== null && type !== "Activation" /* ACTIVATION */) {
+    if (this.#lastPrimaryPageModel !== null && type !== "Activation" /* ACTIVATION */) {
       return;
     }
-    if (this.lastPrimaryPageModel !== null && type === "Activation" /* ACTIVATION */) {
-      this.loaderIds = this.lastPrimaryPageModel.loaderIds;
-      for (const [loaderId, prev] of this.lastPrimaryPageModel.documents.entries()) {
-        this.ensureDocumentPreloadingData(loaderId);
-        this.documents.get(loaderId)?.mergePrevious(prev);
+    if (this.#lastPrimaryPageModel !== null && type === "Activation" /* ACTIVATION */) {
+      this.#loaderIds = this.#lastPrimaryPageModel.#loaderIds;
+      for (const [loaderId, prev] of this.#lastPrimaryPageModel.#documents.entries()) {
+        this.#ensureDocumentPreloadingData(loaderId);
+        this.#documents.get(loaderId)?.mergePrevious(prev);
       }
     }
-    this.lastPrimaryPageModel = null;
+    this.#lastPrimaryPageModel = null;
     const currentLoaderId = frame.loaderId;
-    this.loaderIds.push(currentLoaderId);
-    this.loaderIds = this.loaderIds.slice(-2);
-    this.ensureDocumentPreloadingData(currentLoaderId);
-    for (const loaderId of this.documents.keys()) {
-      if (!this.loaderIds.includes(loaderId)) {
-        this.documents.delete(loaderId);
+    this.#loaderIds.push(currentLoaderId);
+    this.#loaderIds = this.#loaderIds.slice(-2);
+    this.#ensureDocumentPreloadingData(currentLoaderId);
+    for (const loaderId of this.#documents.keys()) {
+      if (!this.#loaderIds.includes(loaderId)) {
+        this.#documents.delete(loaderId);
       }
     }
     this.dispatchEventToListeners("ModelUpdated" /* MODEL_UPDATED */);
@@ -45418,22 +45429,22 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
   onRuleSetUpdated(event) {
     const ruleSet = event.ruleSet;
     const loaderId = ruleSet.loaderId;
-    this.maybeInferLoaderId(loaderId);
-    this.ensureDocumentPreloadingData(loaderId);
-    this.documents.get(loaderId)?.ruleSets.upsert(ruleSet);
+    this.#maybeInferLoaderId(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
+    this.#documents.get(loaderId)?.ruleSets.upsert(ruleSet);
     this.dispatchEventToListeners("ModelUpdated" /* MODEL_UPDATED */);
   }
   onRuleSetRemoved(event) {
     const id = event.id;
-    for (const document2 of this.documents.values()) {
+    for (const document2 of this.#documents.values()) {
       document2.ruleSets.delete(id);
     }
     this.dispatchEventToListeners("ModelUpdated" /* MODEL_UPDATED */);
   }
   onPreloadingAttemptSourcesUpdated(event) {
     const loaderId = event.loaderId;
-    this.ensureDocumentPreloadingData(loaderId);
-    const document2 = this.documents.get(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
+    const document2 = this.#documents.get(loaderId);
     if (document2 === void 0) {
       return;
     }
@@ -45447,7 +45458,7 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
       return;
     }
     const loaderId = event.key.loaderId;
-    this.ensureDocumentPreloadingData(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
     const attempt = {
       action: Preload.SpeculationAction.Prefetch,
       key: event.key,
@@ -45456,12 +45467,12 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
       prefetchStatus: event.prefetchStatus || null,
       requestId: event.requestId
     };
-    this.documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
+    this.#documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
     this.dispatchEventToListeners("ModelUpdated" /* MODEL_UPDATED */);
   }
   onPrerenderStatusUpdated(event) {
     const loaderId = event.key.loaderId;
-    this.ensureDocumentPreloadingData(loaderId);
+    this.#ensureDocumentPreloadingData(loaderId);
     let attempt;
     switch (event.key.action) {
       case Preload.SpeculationAction.Prerender:
@@ -45489,7 +45500,7 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
       default:
         throw new Error(`unreachable: event.key.action: ${event.key.action}`);
     }
-    this.documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
+    this.#documents.get(loaderId)?.preloadingAttempts.upsert(attempt);
     this.dispatchEventToListeners("ModelUpdated" /* MODEL_UPDATED */);
   }
   onPreloadEnabledStateUpdated(event) {
@@ -45503,27 +45514,27 @@ var Events30 = /* @__PURE__ */ ((Events36) => {
   return Events36;
 })(Events30 || {});
 var PreloadDispatcher = class {
-  model;
+  #model;
   constructor(model) {
-    this.model = model;
+    this.#model = model;
   }
   ruleSetUpdated(event) {
-    this.model.onRuleSetUpdated(event);
+    this.#model.onRuleSetUpdated(event);
   }
   ruleSetRemoved(event) {
-    this.model.onRuleSetRemoved(event);
+    this.#model.onRuleSetRemoved(event);
   }
   preloadingAttemptSourcesUpdated(event) {
-    this.model.onPreloadingAttemptSourcesUpdated(event);
+    this.#model.onPreloadingAttemptSourcesUpdated(event);
   }
   prefetchStatusUpdated(event) {
-    this.model.onPrefetchStatusUpdated(event);
+    this.#model.onPrefetchStatusUpdated(event);
   }
   prerenderStatusUpdated(event) {
-    this.model.onPrerenderStatusUpdated(event);
+    this.#model.onPrerenderStatusUpdated(event);
   }
   preloadEnabledStateUpdated(event) {
-    void this.model.onPreloadEnabledStateUpdated(event);
+    void this.#model.onPreloadEnabledStateUpdated(event);
   }
 };
 var DocumentPreloadingData = class {
@@ -45540,25 +45551,25 @@ var DocumentPreloadingData = class {
   }
 };
 var RuleSetRegistry = class {
-  map = /* @__PURE__ */ new Map();
+  #map = /* @__PURE__ */ new Map();
   isEmpty() {
-    return this.map.size === 0;
+    return this.#map.size === 0;
   }
   // Returns reference. Don't save returned values.
   // Returned values may or may not be updated as the time grows.
   getById(id) {
-    return this.map.get(id) || null;
+    return this.#map.get(id) || null;
   }
   // Returns reference. Don't save returned values.
   // Returned values may or may not be updated as the time grows.
   getAll() {
-    return Array.from(this.map.entries()).map(([id, value]) => ({ id, value }));
+    return Array.from(this.#map.entries()).map(([id, value]) => ({ id, value }));
   }
   upsert(ruleSet) {
-    this.map.set(ruleSet.id, ruleSet);
+    this.#map.set(ruleSet.id, ruleSet);
   }
   delete(id) {
-    this.map.delete(id);
+    this.#map.delete(id);
   }
 };
 var PreloadingStatus = /* @__PURE__ */ ((PreloadingStatus2) => {
@@ -45623,12 +45634,12 @@ function makePreloadingAttemptId(key, pipelineId) {
   return baseId;
 }
 var PreloadPipeline = class _PreloadPipeline {
-  inner;
+  #inner;
   constructor(inner) {
     if (inner.size === 0) {
       throw new Error("unreachable");
     }
-    this.inner = inner;
+    this.#inner = inner;
   }
   static newFromAttemptsForTesting(attempts) {
     const inner = /* @__PURE__ */ new Map();
@@ -45643,13 +45654,13 @@ var PreloadPipeline = class _PreloadPipeline {
     return attempt;
   }
   getPrefetch() {
-    return this.inner.get(Preload.SpeculationAction.Prefetch) || null;
+    return this.#inner.get(Preload.SpeculationAction.Prefetch) || null;
   }
   getPrerender() {
-    return this.inner.get(Preload.SpeculationAction.Prerender) || null;
+    return this.#inner.get(Preload.SpeculationAction.Prerender) || null;
   }
   getPrerenderUntilScript() {
-    return this.inner.get(Preload.SpeculationAction.PrerenderUntilScript) || null;
+    return this.#inner.get(Preload.SpeculationAction.PrerenderUntilScript) || null;
   }
   // Returns attempts in the order: prefetch < prerender_until_script < prerender.
   // Currently unused.
@@ -45674,9 +45685,9 @@ var PreloadPipeline = class _PreloadPipeline {
   }
 };
 var PreloadingAttemptRegistry = class {
-  map = /* @__PURE__ */ new Map();
-  pipelines = new Common41.MapWithDefault.MapWithDefault();
-  enrich(attempt, source) {
+  #map = /* @__PURE__ */ new Map();
+  #pipelines = new Common41.MapWithDefault.MapWithDefault();
+  #enrich(attempt, source) {
     let ruleSetIds = [];
     let nodeIds = [];
     if (source !== null) {
@@ -45699,7 +45710,7 @@ var PreloadingAttemptRegistry = class {
   //
   // We regard them as not representative and only show the representative ones to represent
   // pipelines.
-  isAttemptRepresentative(attempt) {
+  #isAttemptRepresentative(attempt) {
     function getSortKey(action) {
       switch (action) {
         case Preload.SpeculationAction.Prefetch:
@@ -45713,7 +45724,7 @@ var PreloadingAttemptRegistry = class {
     if (attempt.pipelineId === null) {
       return true;
     }
-    const pipeline = this.pipelines.get(attempt.pipelineId);
+    const pipeline = this.#pipelines.get(attempt.pipelineId);
     assertNotNullOrUndefined3(pipeline);
     if (pipeline.size === 0) {
       throw new Error("unreachable");
@@ -45725,11 +45736,11 @@ var PreloadingAttemptRegistry = class {
   // Returns reference. Don't save returned values.
   // Returned values may or may not be updated as the time grows.
   getById(id, sources) {
-    const attempt = this.map.get(id) || null;
+    const attempt = this.#map.get(id) || null;
     if (attempt === null) {
       return null;
     }
-    return this.enrich(attempt, sources.getByKey(attempt.key));
+    return this.#enrich(attempt, sources.getByKey(attempt.key));
   }
   // Returns representative preloading attempts that triggered by the rule set with `ruleSetId`.
   // `ruleSetId === null` means "do not filter".
@@ -45737,18 +45748,18 @@ var PreloadingAttemptRegistry = class {
   // Returns reference. Don't save returned values.
   // Returned values may or may not be updated as the time grows.
   getAllRepresentative(ruleSetId, sources) {
-    return [...this.map.entries()].map(([id, value]) => ({
+    return [...this.#map.entries()].map(([id, value]) => ({
       id,
-      value: this.enrich(value, sources.getByKey(value.key))
-    })).filter(({ value }) => !ruleSetId || value.ruleSetIds.includes(ruleSetId)).filter(({ value }) => this.isAttemptRepresentative(value));
+      value: this.#enrich(value, sources.getByKey(value.key))
+    })).filter(({ value }) => !ruleSetId || value.ruleSetIds.includes(ruleSetId)).filter(({ value }) => this.#isAttemptRepresentative(value));
   }
   getPipeline(pipelineId, sources) {
-    const pipeline = this.pipelines.get(pipelineId);
+    const pipeline = this.#pipelines.get(pipelineId);
     if (pipeline === void 0 || pipeline.size === 0) {
       return null;
     }
     const map = {};
-    for (const [id, attempt] of this.map.entries()) {
+    for (const [id, attempt] of this.#map.entries()) {
       map[id] = attempt;
     }
     return new Map(
@@ -45762,22 +45773,22 @@ var PreloadingAttemptRegistry = class {
   upsert(attempt) {
     const baseId = makePreloadingSourceId(attempt.key);
     let id = baseId;
-    const existing = this.map.get(baseId);
+    const existing = this.#map.get(baseId);
     if (existing?.pipelineId && attempt.pipelineId && existing.pipelineId !== attempt.pipelineId) {
       id = makePreloadingAttemptId(attempt.key, attempt.pipelineId);
     }
-    this.map.set(id, attempt);
+    this.#map.set(id, attempt);
     if (attempt.pipelineId !== null) {
-      this.pipelines.getOrInsertComputed(attempt.pipelineId, () => /* @__PURE__ */ new Map()).set(attempt.action, id);
+      this.#pipelines.getOrInsertComputed(attempt.pipelineId, () => /* @__PURE__ */ new Map()).set(attempt.action, id);
     }
   }
-  reconstructPipelines() {
-    this.pipelines.clear();
-    for (const [id, attempt] of this.map.entries()) {
+  #reconstructPipelines() {
+    this.#pipelines.clear();
+    for (const [id, attempt] of this.#map.entries()) {
       if (attempt.pipelineId === null) {
         continue;
       }
-      const pipeline = this.pipelines.getOrInsertComputed(
+      const pipeline = this.#pipelines.getOrInsertComputed(
         attempt.pipelineId,
         () => /* @__PURE__ */ new Map()
       );
@@ -45792,7 +45803,7 @@ var PreloadingAttemptRegistry = class {
   // "Not triggered" preload attempts and show them.
   maybeRegisterNotTriggered(sources) {
     for (const [id, { key }] of sources.entries()) {
-      if (this.map.get(id) !== void 0) {
+      if (this.#map.get(id) !== void 0) {
         continue;
       }
       let attempt;
@@ -45831,42 +45842,42 @@ var PreloadingAttemptRegistry = class {
           };
           break;
       }
-      this.map.set(id, attempt);
+      this.#map.set(id, attempt);
     }
   }
   // Removes keys in `this.map` that are not in `sources`. This is used to
   // remove attempts that no longer have a matching speculation rule.
   cleanUpRemovedAttempts(sources) {
-    const keysToRemove = Array.from(this.map.entries()).filter(([, attempt]) => !sources.getByKey(attempt.key)).map(([id]) => id);
+    const keysToRemove = Array.from(this.#map.entries()).filter(([, attempt]) => !sources.getByKey(attempt.key)).map(([id]) => id);
     for (const key of keysToRemove) {
-      this.map.delete(key);
+      this.#map.delete(key);
     }
-    this.reconstructPipelines();
+    this.#reconstructPipelines();
   }
   mergePrevious(prev) {
-    for (const attempt of this.map.values()) {
+    for (const attempt of this.#map.values()) {
       prev.upsert(attempt);
     }
-    this.map = prev.map;
-    this.reconstructPipelines();
+    this.#map = prev.#map;
+    this.#reconstructPipelines();
   }
 };
 var SourceRegistry = class {
-  map = /* @__PURE__ */ new Map();
+  #map = /* @__PURE__ */ new Map();
   entries() {
-    return this.map.entries();
+    return this.#map.entries();
   }
   isEmpty() {
-    return this.map.size === 0;
+    return this.#map.size === 0;
   }
   getById(id) {
-    return this.map.get(id) || null;
+    return this.#map.get(id) || null;
   }
   getByKey(key) {
     return this.getById(makePreloadingSourceId(key));
   }
   update(sources) {
-    this.map = new Map(sources.map((s) => [makePreloadingSourceId(s.key), s]));
+    this.#map = new Map(sources.map((s) => [makePreloadingSourceId(s.key), s]));
   }
 };
 
@@ -46041,110 +46052,110 @@ __export(StorageBucketsModel_exports, {
   StorageBucketsModel: () => StorageBucketsModel
 });
 var StorageBucketsModel = class extends SDKModel {
-  enabled = false;
+  #enabled = false;
   storageAgent;
-  storageKeyManager;
-  bucketsById = /* @__PURE__ */ new Map();
-  trackedStorageKeys = /* @__PURE__ */ new Set();
+  #storageKeyManager;
+  #bucketsById = /* @__PURE__ */ new Map();
+  #trackedStorageKeys = /* @__PURE__ */ new Set();
   constructor(target) {
     super(target);
     target.registerStorageDispatcher(this);
     this.storageAgent = target.storageAgent();
-    this.storageKeyManager = target.model(StorageKeyManager);
+    this.#storageKeyManager = target.model(StorageKeyManager);
   }
   getBuckets() {
-    return new Set(this.bucketsById.values());
+    return new Set(this.#bucketsById.values());
   }
   getBucketsForStorageKey(storageKey) {
-    const buckets = [...this.bucketsById.values()];
+    const buckets = [...this.#bucketsById.values()];
     return new Set(buckets.filter(({ bucket }) => bucket.storageKey === storageKey));
   }
   getDefaultBucketForStorageKey(storageKey) {
-    const buckets = [...this.bucketsById.values()];
+    const buckets = [...this.#bucketsById.values()];
     return buckets.find(({ bucket }) => bucket.storageKey === storageKey && bucket.name === void 0) ?? null;
   }
   getBucketById(bucketId) {
-    return this.bucketsById.get(bucketId) ?? null;
+    return this.#bucketsById.get(bucketId) ?? null;
   }
   getBucketByName(storageKey, bucketName) {
     if (!bucketName) {
       return this.getDefaultBucketForStorageKey(storageKey);
     }
-    const buckets = [...this.bucketsById.values()];
+    const buckets = [...this.#bucketsById.values()];
     return buckets.find(({ bucket }) => bucket.storageKey === storageKey && bucket.name === bucketName) ?? null;
   }
   deleteBucket(bucket) {
     void this.storageAgent.invoke_deleteStorageBucket({ bucket });
   }
   enable() {
-    if (this.enabled) {
+    if (this.#enabled) {
       return;
     }
-    if (this.storageKeyManager) {
-      this.storageKeyManager.addEventListener("StorageKeyAdded" /* STORAGE_KEY_ADDED */, this.storageKeyAdded, this);
-      this.storageKeyManager.addEventListener(
+    if (this.#storageKeyManager) {
+      this.#storageKeyManager.addEventListener("StorageKeyAdded" /* STORAGE_KEY_ADDED */, this.#storageKeyAdded, this);
+      this.#storageKeyManager.addEventListener(
         "StorageKeyRemoved" /* STORAGE_KEY_REMOVED */,
-        this.storageKeyRemoved,
+        this.#storageKeyRemoved,
         this
       );
-      for (const storageKey of this.storageKeyManager.storageKeys()) {
-        this.addStorageKey(storageKey);
+      for (const storageKey of this.#storageKeyManager.storageKeys()) {
+        this.#addStorageKey(storageKey);
       }
     }
-    this.enabled = true;
+    this.#enabled = true;
   }
-  storageKeyAdded(event) {
-    this.addStorageKey(event.data);
+  #storageKeyAdded(event) {
+    this.#addStorageKey(event.data);
   }
-  storageKeyRemoved(event) {
-    this.removeStorageKey(event.data);
+  #storageKeyRemoved(event) {
+    this.#removeStorageKey(event.data);
   }
-  addStorageKey(storageKey) {
-    if (this.trackedStorageKeys.has(storageKey)) {
+  #addStorageKey(storageKey) {
+    if (this.#trackedStorageKeys.has(storageKey)) {
       throw new Error("Can't call addStorageKey for a storage key if it has already been added.");
     }
-    this.trackedStorageKeys.add(storageKey);
+    this.#trackedStorageKeys.add(storageKey);
     void this.storageAgent.invoke_setStorageBucketTracking({ storageKey, enable: true });
   }
-  removeStorageKey(storageKey) {
-    if (!this.trackedStorageKeys.has(storageKey)) {
+  #removeStorageKey(storageKey) {
+    if (!this.#trackedStorageKeys.has(storageKey)) {
       throw new Error("Can't call removeStorageKey for a storage key if it hasn't already been added.");
     }
     const bucketsForStorageKey = this.getBucketsForStorageKey(storageKey);
     for (const bucket of bucketsForStorageKey) {
-      this.bucketRemoved(bucket);
+      this.#bucketRemoved(bucket);
     }
-    this.trackedStorageKeys.delete(storageKey);
+    this.#trackedStorageKeys.delete(storageKey);
     void this.storageAgent.invoke_setStorageBucketTracking({ storageKey, enable: false });
   }
-  bucketAdded(bucketInfo) {
-    this.bucketsById.set(bucketInfo.id, bucketInfo);
+  #bucketAdded(bucketInfo) {
+    this.#bucketsById.set(bucketInfo.id, bucketInfo);
     this.dispatchEventToListeners("BucketAdded" /* BUCKET_ADDED */, { model: this, bucketInfo });
   }
-  bucketRemoved(bucketInfo) {
-    this.bucketsById.delete(bucketInfo.id);
+  #bucketRemoved(bucketInfo) {
+    this.#bucketsById.delete(bucketInfo.id);
     this.dispatchEventToListeners("BucketRemoved" /* BUCKET_REMOVED */, { model: this, bucketInfo });
   }
-  bucketChanged(bucketInfo) {
+  #bucketChanged(bucketInfo) {
     this.dispatchEventToListeners("BucketChanged" /* BUCKET_CHANGED */, { model: this, bucketInfo });
   }
-  bucketInfosAreEqual(bucketInfo1, bucketInfo2) {
+  #bucketInfosAreEqual(bucketInfo1, bucketInfo2) {
     return bucketInfo1.bucket.storageKey === bucketInfo2.bucket.storageKey && bucketInfo1.id === bucketInfo2.id && bucketInfo1.bucket.name === bucketInfo2.bucket.name && bucketInfo1.expiration === bucketInfo2.expiration && bucketInfo1.quota === bucketInfo2.quota && bucketInfo1.persistent === bucketInfo2.persistent && bucketInfo1.durability === bucketInfo2.durability;
   }
   storageBucketCreatedOrUpdated({ bucketInfo }) {
     const curBucket = this.getBucketById(bucketInfo.id);
     if (curBucket) {
-      if (!this.bucketInfosAreEqual(curBucket, bucketInfo)) {
-        this.bucketChanged(bucketInfo);
+      if (!this.#bucketInfosAreEqual(curBucket, bucketInfo)) {
+        this.#bucketChanged(bucketInfo);
       }
     } else {
-      this.bucketAdded(bucketInfo);
+      this.#bucketAdded(bucketInfo);
     }
   }
   storageBucketDeleted({ bucketId }) {
     const curBucket = this.getBucketById(bucketId);
     if (curBucket) {
-      this.bucketRemoved(curBucket);
+      this.#bucketRemoved(curBucket);
     } else {
       throw new Error(
         `Received an event that Storage Bucket '${bucketId}' was deleted, but it wasn't in the StorageBucketsModel.`
@@ -46504,12 +46515,12 @@ var ServiceWorkerManager = class extends SDKModel {
     void this.enable();
     this.#forceUpdateSetting = target.targetManager().settings.createSetting("service-worker-update-on-reload", false);
     if (this.#forceUpdateSetting.get()) {
-      this.forceUpdateSettingChanged();
+      this.#forceUpdateSettingChanged();
     }
-    this.#forceUpdateSetting.addChangeListener(this.forceUpdateSettingChanged, this);
+    this.#forceUpdateSetting.addChangeListener(this.#forceUpdateSettingChanged, this);
     this.#networkManager.addEventListener(
       MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
-      this.forceUpdateSettingChanged,
+      this.#forceUpdateSettingChanged,
       this
     );
     new ServiceWorkerContextNamer(target, this);
@@ -46517,7 +46528,7 @@ var ServiceWorkerManager = class extends SDKModel {
   dispose() {
     this.#networkManager.removeEventListener(
       MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
-      this.forceUpdateSettingChanged,
+      this.#forceUpdateSettingChanged,
       this
     );
     super.dispose();
@@ -46563,7 +46574,7 @@ var ServiceWorkerManager = class extends SDKModel {
     for (const version of registration.versions.values()) {
       void this.stopWorker(version.id);
     }
-    void this.unregister(registration.scopeURL);
+    void this.#unregister(registration.scopeURL);
   }
   async updateRegistration(registrationId) {
     const registration = this.#registrations.get(registrationId);
@@ -46596,7 +46607,7 @@ var ServiceWorkerManager = class extends SDKModel {
     const origin = Common43.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
     await this.#agent.invoke_dispatchPeriodicSyncEvent({ origin, registrationId, tag });
   }
-  async unregister(scopeURL) {
+  async #unregister(scopeURL) {
     await this.#agent.invoke_unregister({ scopeURL });
   }
   async startWorker(scopeURL) {
@@ -46653,7 +46664,7 @@ var ServiceWorkerManager = class extends SDKModel {
     registration.errors.push(payload);
     this.dispatchEventToListeners("RegistrationErrorAdded" /* REGISTRATION_ERROR_ADDED */, { registration, error: payload });
   }
-  forceUpdateSettingChanged() {
+  #forceUpdateSettingChanged() {
     const forceUpdateOnPageLoad = this.#forceUpdateSetting.get() && !this.#networkManager.isOffline();
     void this.#agent.invoke_setForceUpdateOnPageLoad({ forceUpdateOnPageLoad });
   }
@@ -46733,9 +46744,9 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
     this.targetId = payload.targetId || null;
     this.routerRules = null;
     if (payload.typedRouterRules) {
-      this.routerRules = this.parseTypedRules(payload.typedRouterRules);
+      this.routerRules = this.#parseTypedRules(payload.typedRouterRules);
     } else if (payload.routerRules) {
-      this.routerRules = this.parseJSONRules(payload.routerRules);
+      this.routerRules = this.#parseJSONRules(payload.routerRules);
     }
   }
   isStartable() {
@@ -46792,7 +46803,7 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
     }
     return _ServiceWorkerVersion.Modes.REDUNDANT;
   }
-  parseJSONRules(input) {
+  #parseJSONRules(input) {
     try {
       const parsedObject = JSON.parse(input);
       if (!Array.isArray(parsedObject)) {
@@ -46818,7 +46829,7 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
    * `urlPattern` can be either plain text (e.g. '/foo/*') or a JSON-serialized URLPattern/URLPatternInit object.
    * Parses it to an object if valid JSON, otherwise falls back to the original string.
    */
-  parseURLPatternCondition(urlPattern) {
+  #parseURLPatternCondition(urlPattern) {
     try {
       const parsed = JSON.parse(urlPattern);
       if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
@@ -46831,10 +46842,10 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
     }
     return urlPattern;
   }
-  parseCondition(condition) {
+  #parseCondition(condition) {
     const result = { ...condition };
     if (condition.urlPattern !== void 0) {
-      result.urlPattern = this.parseURLPatternCondition(condition.urlPattern);
+      result.urlPattern = this.#parseURLPatternCondition(condition.urlPattern);
       if (result.urlPattern === null) {
         console.error('Parse error: Invalid "urlPattern" condition in `typedRouterRules` in ServiceWorkerVersion');
         return null;
@@ -46843,7 +46854,7 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
     if (condition.or !== void 0) {
       const parsedOr = [];
       for (const subCondition of condition.or) {
-        const parsedSub = this.parseCondition(subCondition);
+        const parsedSub = this.#parseCondition(subCondition);
         if (parsedSub === null) {
           return null;
         }
@@ -46852,7 +46863,7 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
       result.or = parsedOr;
     }
     if (condition.not !== void 0) {
-      const parsedNot = this.parseCondition(condition.not);
+      const parsedNot = this.#parseCondition(condition.not);
       if (parsedNot === null) {
         return null;
       }
@@ -46860,10 +46871,10 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
     }
     return result;
   }
-  parseTypedRules(rules) {
+  #parseTypedRules(rules) {
     const routerRules = [];
     for (const rule of rules) {
-      const condition = this.parseCondition(rule.condition);
+      const condition = this.#parseCondition(rule.condition);
       if (condition === null) {
         return null;
       }
@@ -46972,16 +46983,16 @@ var ServiceWorkerContextNamer = class {
   constructor(target, serviceWorkerManager) {
     this.#target = target;
     this.#serviceWorkerManager = serviceWorkerManager;
-    serviceWorkerManager.addEventListener("RegistrationUpdated" /* REGISTRATION_UPDATED */, this.registrationsUpdated, this);
-    serviceWorkerManager.addEventListener("RegistrationDeleted" /* REGISTRATION_DELETED */, this.registrationsUpdated, this);
+    serviceWorkerManager.addEventListener("RegistrationUpdated" /* REGISTRATION_UPDATED */, this.#registrationsUpdated, this);
+    serviceWorkerManager.addEventListener("RegistrationDeleted" /* REGISTRATION_DELETED */, this.#registrationsUpdated, this);
     this.#target.targetManager().addModelListener(
       RuntimeModel,
       "ExecutionContextCreated" /* ExecutionContextCreated */,
-      this.executionContextCreated,
+      this.#executionContextCreated,
       this
     );
   }
-  registrationsUpdated() {
+  #registrationsUpdated() {
     this.#versionByTargetId.clear();
     const registrations = this.#serviceWorkerManager.registrations().values();
     for (const registration of registrations) {
@@ -46991,25 +47002,25 @@ var ServiceWorkerContextNamer = class {
         }
       }
     }
-    this.updateAllContextLabels();
+    this.#updateAllContextLabels();
   }
-  executionContextCreated(event) {
+  #executionContextCreated(event) {
     const executionContext = event.data;
-    const serviceWorkerTargetId = this.serviceWorkerTargetId(executionContext.target());
+    const serviceWorkerTargetId = this.#serviceWorkerTargetId(executionContext.target());
     if (!serviceWorkerTargetId) {
       return;
     }
-    this.updateContextLabel(executionContext, this.#versionByTargetId.get(serviceWorkerTargetId) || null);
+    this.#updateContextLabel(executionContext, this.#versionByTargetId.get(serviceWorkerTargetId) || null);
   }
-  serviceWorkerTargetId(target) {
+  #serviceWorkerTargetId(target) {
     if (target.parentTarget() !== this.#target || target.type() !== "service-worker" /* ServiceWorker */) {
       return null;
     }
     return target.id();
   }
-  updateAllContextLabels() {
+  #updateAllContextLabels() {
     for (const target of this.#target.targetManager().targets()) {
-      const serviceWorkerTargetId = this.serviceWorkerTargetId(target);
+      const serviceWorkerTargetId = this.#serviceWorkerTargetId(target);
       if (!serviceWorkerTargetId) {
         continue;
       }
@@ -47017,11 +47028,11 @@ var ServiceWorkerContextNamer = class {
       const runtimeModel = target.model(RuntimeModel);
       const executionContexts = runtimeModel ? runtimeModel.executionContexts() : [];
       for (const context of executionContexts) {
-        this.updateContextLabel(context, version);
+        this.#updateContextLabel(context, version);
       }
     }
   }
-  updateContextLabel(context, version) {
+  #updateContextLabel(context, version) {
     if (!version) {
       context.setLabel("");
       return;

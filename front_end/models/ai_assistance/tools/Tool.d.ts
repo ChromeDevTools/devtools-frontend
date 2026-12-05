@@ -1,5 +1,5 @@
 import type * as Host from '../../../core/host/host.js';
-import type * as SDK from '../../../core/sdk/sdk.js';
+import * as SDK from '../../../core/sdk/sdk.js';
 import type * as LHModel from '../../lighthouse/lighthouse.js';
 import type * as Trace from '../../trace/trace.js';
 import type { AiWidget, ConversationContext, FunctionHandlerOptions } from '../agents/AiAgent.js';
@@ -146,6 +146,22 @@ export declare function resolveOriginFromLock(originLock: OriginLockState): {
 } | {
     error: string;
 };
+/**
+ * Resolves the security origin of a live page target.
+ *
+ * Prefers `mainFrame.securityOrigin()` over `target.inspectedSecurityOrigin()` so
+ * CSP-sandboxed HTTP(S) frames remain opaque. For local `file://` URLs, Chromium
+ * CDP reports `framePayload.securityOrigin` as `'file://'` (which parses as opaque),
+ * so path-scoped `file://` origins are derived from `mainFrame.url` instead.
+ */
+export declare function resolveTargetSecurityOrigin(target: SDK.Target.Target): SDK.SecurityOrigin.SecurityOrigin;
+/**
+ * Validates that the conversation has an established, non-imported origin lock and
+ * that a live primary page target exists matching that origin.
+ */
+export declare function resolveLiveTargetForOriginLock(capabilities: TargetCapability & OriginLockCapability, actionDescription: string): {
+    target: SDK.Target.Target;
+} | ToolErrorResult;
 /**
  * Capability for tools that need to inspect an active Lighthouse report from context.
  */

@@ -25,9 +25,6 @@ export declare class DOMDebuggerModel extends SDKModel<EventTypes> {
     removeDOMBreakpoint(node: DOMNode, type: Protocol.DOMDebugger.DOMBreakpointType): void;
     removeAllDOMBreakpoints(): void;
     toggleDOMBreakpoint(breakpoint: DOMBreakpoint, enabled: boolean): void;
-    private enableDOMBreakpoint;
-    private disableDOMBreakpoint;
-    private nodeHasBreakpoints;
     resolveDOMBreakpointData(auxData: {
         type: Protocol.DOMDebugger.DOMBreakpointType;
         nodeId: Protocol.DOM.NodeId;
@@ -39,11 +36,6 @@ export declare class DOMDebuggerModel extends SDKModel<EventTypes> {
         targetNode: DOMNode | null;
         insertion: boolean;
     } | null;
-    private currentURL;
-    private documentUpdated;
-    private removeDOMBreakpoints;
-    private nodeRemoved;
-    private saveDOMBreakpoints;
 }
 export declare const enum Events {
     DOM_BREAKPOINT_ADDED = "DOMBreakpointAdded",
@@ -112,13 +104,10 @@ export declare class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerM
     }): DOMDebuggerManager;
     static removeInstance(): void;
     cspViolationBreakpoints(): CSPViolationBreakpoint[];
-    private createEventListenerBreakpoints;
     resolveEventListenerBreakpoint({ eventName, targetName }: EventListenerPausedDetailsAuxData): DOMEventListenerBreakpoint | null;
     eventListenerBreakpoints(): DOMEventListenerBreakpoint[];
     updateCSPViolationBreakpoints(): void;
-    private updateCSPViolationBreakpointsForModel;
     xhrBreakpoints(): Map<string, boolean>;
-    private saveXHRBreakpoints;
     addXHRBreakpoint(url: string, enabled: boolean): void;
     removeXHRBreakpoint(url: string): void;
     toggleXHRBreakpoint(url: string, enabled: boolean): void;

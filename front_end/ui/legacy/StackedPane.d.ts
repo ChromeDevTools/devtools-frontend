@@ -6,11 +6,8 @@ type CreateToolbarFn = (toolbarItems: Lit.LitTemplate) => Element | null;
 type SetWidgetForViewFn = (view: View, widget: AnyWidget) => void;
 export declare class StackedPane extends VBox {
     #private;
-    private readonly createToolbar;
-    private readonly setWidgetForView;
-    private readonly onViewVisibilityChanged?;
     readonly expandableContainers: Map<string, ExpandableSection>;
-    constructor(createToolbar: CreateToolbarFn, setWidgetForView: SetWidgetForViewFn, onViewVisibilityChanged?: ((viewId: string, isExpanded: boolean) => void) | undefined);
+    constructor(createToolbar: CreateToolbarFn, setWidgetForView: SetWidgetForViewFn, onViewVisibilityChanged?: (viewId: string, isExpanded: boolean) => void);
     appendView(view: View, insertBefore?: View | null): void;
     wasShown(): void;
     willHide(): void;

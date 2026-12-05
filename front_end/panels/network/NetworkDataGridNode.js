@@ -1002,11 +1002,7 @@ export class NetworkRequestNode extends NetworkNode {
         return frame.displayName();
     }
     static RequestPropertyComparator(propertyName, a, b) {
-        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const aRequest = a.requestOrFirstKnownChildRequest();
-        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const bRequest = b.requestOrFirstKnownChildRequest();
         if (!aRequest || !bRequest) {
             return !aRequest ? !bRequest ? 0 : -1 : 1;

@@ -52,7 +52,7 @@ export class ChildTargetManager extends SDKModel {
         }
     }
     static install(attachCallback) {
-        ChildTargetManager.attachCallback = attachCallback;
+        ChildTargetManager.#attachCallback = attachCallback;
         SDKModel.register(ChildTargetManager, { capabilities: 32 /* Capability.TARGET */, autostart: true });
     }
     childTargets() {
@@ -71,7 +71,7 @@ export class ChildTargetManager extends SDKModel {
     }
     targetCreated({ targetInfo }) {
         this.#targetInfos.set(targetInfo.targetId, targetInfo);
-        this.fireAvailableTargetsChanged();
+        this.#fireAvailableTargetsChanged();
         this.dispatchEventToListeners("TargetCreated" /* Events.TARGET_CREATED */, targetInfo);
     }
     targetInfoChanged({ targetInfo }) {
@@ -91,12 +91,12 @@ export class ChildTargetManager extends SDKModel {
                 target.updateTargetInfo(targetInfo);
             }
         }
-        this.fireAvailableTargetsChanged();
+        this.#fireAvailableTargetsChanged();
         this.dispatchEventToListeners("TargetInfoChanged" /* Events.TARGET_INFO_CHANGED */, targetInfo);
     }
     targetDestroyed({ targetId }) {
         this.#targetInfos.delete(targetId);
-        this.fireAvailableTargetsChanged();
+        this.#fireAvailableTargetsChanged();
         this.dispatchEventToListeners("TargetDestroyed" /* Events.TARGET_DESTROYED */, targetId);
     }
     targetCrashed({ targetId }) {
@@ -105,7 +105,7 @@ export class ChildTargetManager extends SDKModel {
             target.setHasCrashed(true);
         }
     }
-    fireAvailableTargetsChanged() {
+    #fireAvailableTargetsChanged() {
         this.#targetManager.dispatchEventToListeners("AvailableTargetsChanged" /* TargetManagerEvents.AVAILABLE_TARGETS_CHANGED */, [...this.#targetInfos.values()]);
     }
     async getParentTargetId() {
@@ -141,7 +141,7 @@ export class ChildTargetManager extends SDKModel {
             else {
                 const parsedURL = Common.ParsedURL.ParsedURL.fromString(targetInfo.url);
                 targetName =
-                    parsedURL ? parsedURL.lastPathComponentWithFragment() : '#' + (++ChildTargetManager.lastAnonymousTargetId);
+                    parsedURL ? parsedURL.lastPathComponentWithFragment() : '#' + (++ChildTargetManager.#lastAnonymousTargetId);
             }
         }
         if (targetInfo.type === 'iframe' || targetInfo.type === 'webview') {
@@ -177,8 +177,8 @@ export class ChildTargetManager extends SDKModel {
         const target = this.#targetManager.createTarget(targetInfo.targetId, targetName, type, this.#parentTarget, sessionId, undefined, undefined, targetInfo);
         this.#childTargetsBySessionId.set(sessionId, target);
         this.#childTargetsById.set(target.id(), target);
-        if (ChildTargetManager.attachCallback) {
-            await ChildTargetManager.attachCallback({ target, waitingForDebugger });
+        if (ChildTargetManager.#attachCallback) {
+            await ChildTargetManager.#attachCallback({ target, waitingForDebugger });
         }
         // [crbug/1423096] Invoking this on a worker session that is not waiting for the debugger can force the worker
         // to resume even if there is another session waiting for the debugger.
@@ -191,10 +191,10 @@ export class ChildTargetManager extends SDKModel {
         // which makes this check safe. Frame-associated workers have their storage
         // managed by ResourceTreeModel.
         if (type !== Type.FRAME && target.hasAllCapabilities(8192 /* Capability.STORAGE */)) {
-            await this.initializeStorage(target);
+            await this.#initializeStorage(target);
         }
     }
-    async initializeStorage(target) {
+    async #initializeStorage(target) {
         const storageAgent = target.storageAgent();
         const response = await storageAgent.invoke_getStorageKey({});
         const storageKey = response.storageKey;
@@ -228,8 +228,8 @@ export class ChildTargetManager extends SDKModel {
     targetInfos() {
         return Array.from(this.#targetInfos.values());
     }
-    static lastAnonymousTargetId = 0;
-    static attachCallback;
+    static #lastAnonymousTargetId = 0;
+    static #attachCallback;
 }
 export var Events;
 (function (Events) {

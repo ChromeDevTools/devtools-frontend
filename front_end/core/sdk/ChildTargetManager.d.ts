@@ -17,16 +17,12 @@ export declare class ChildTargetManager extends SDKModel<EventTypes> implements 
     targetInfoChanged({ targetInfo }: Protocol.Target.TargetInfoChangedEvent): void;
     targetDestroyed({ targetId }: Protocol.Target.TargetDestroyedEvent): void;
     targetCrashed({ targetId }: Protocol.Target.TargetCrashedEvent): void;
-    private fireAvailableTargetsChanged;
     getParentTargetId(): Promise<Protocol.Target.TargetID>;
     getTargetInfo(): Promise<Protocol.Target.TargetInfo>;
     attachedToTarget({ sessionId, targetInfo, waitingForDebugger }: Protocol.Target.AttachedToTargetEvent): Promise<void>;
-    private initializeStorage;
     detachedFromTarget({ sessionId }: Protocol.Target.DetachedFromTargetEvent): void;
     receivedMessageFromTarget({}: Protocol.Target.ReceivedMessageFromTargetEvent): void;
     targetInfos(): Protocol.Target.TargetInfo[];
-    private static lastAnonymousTargetId;
-    private static attachCallback?;
 }
 export declare const enum Events {
     TARGET_CREATED = "TargetCreated",

@@ -150,10 +150,10 @@ function renderIcon(title) {
 export const DEFAULT_VIEW = (input, _output, target) => {
     // clang-format off
     render(html `
-    <style>${cookiesTableStyles}</style>
     <devtools-data-grid
          name=${input.editable ? i18nString(UIStrings.editableCookies) : i18nString(UIStrings.cookies)}
          id="cookies-table"
+         style="flex: auto"
          striped
          ?inline=${input.renderInline}
          ?deletable=${input.deletable}
@@ -162,7 +162,10 @@ export const DEFAULT_VIEW = (input, _output, target) => {
          @deselect=${() => input.onSelect(undefined)}
     >
       <table>
-        ${input.showAiButton ? html `<style>${dataGridAiButtonStyles}</style>` : nothing}
+        ${html `<style>${cookiesTableStyles}</style>`}
+        ${input.showAiButton ? html `
+          <style>@scope to (devtools-widget > *) { ${dataGridAiButtonStyles} }</style>
+        ` : nothing}
          <tr>
            <th id=${"name" /* SDK.Cookie.Attribute.NAME */} sortable ?disclosure=${input.editable} ?editable=${input.editable} long weight="24">
              ${i18nString(UIStrings.name)}

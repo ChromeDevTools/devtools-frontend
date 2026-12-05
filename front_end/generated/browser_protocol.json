@@ -11612,6 +11612,7 @@
                             "type": "string",
                             "enum": [
                                 "overlay",
+                                "classic",
                                 "default"
                             ]
                         },
@@ -18363,7 +18364,6 @@
                         "FailedToUnwrapKey",
                         "SessionDeletedDuringRefresh",
                         "CrossOriginRegistrationSiteNotIncluded",
-                        "InvalidPreProvisionedKeyInitiatorMissing",
                         "PreProvisionedKeyAccessNotGranted",
                         "PreProvisionedKeyNotFound",
                         "AttestationCertificationError",

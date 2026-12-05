@@ -21,6 +21,9 @@
   ],
   "references": [
     {
+      "path": "shuffle-tsconfig.ref.json"
+    },
+    {
       "path": "test_id_generation-tsconfig.ref.json"
     }
   ]

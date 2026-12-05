@@ -3,6 +3,7 @@ import * as DevToolsState from '../../models/devtools_state/devtools_state.js';
 import * as UI from '../../ui/legacy/legacy.js';
 export interface PillMenuItem {
     title: string;
+    jslogContext: string;
     onSelect: () => void;
 }
 export interface Pill {

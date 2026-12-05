@@ -15,6 +15,7 @@ export declare class SettingCheckbox extends HTMLElement {
     set data(data: SettingCheckboxData);
     icon(): Lit.TemplateResult | undefined;
     get checked(): boolean;
+    get disabled(): boolean;
 }
 declare global {
     interface HTMLElementTagNameMap {

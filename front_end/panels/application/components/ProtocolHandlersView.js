@@ -95,12 +95,10 @@ function renderProtocolTest(protocolHandlers, queryInputState, protocolSelectHan
     // clang-format on
 }
 const DEFAULT_VIEW = (input, _output, target) => {
-    // inspectorCommonStyles is used for the <select> styling that is used for the dropdown
     // clang-format off
     render(html `
     <style>${protocolHandlersViewStyles}</style>
-    <style>${UI.inspectorCommonStyles}</style>
-    <style>${Input.textInputStyles}</style>
+    <style>@scope to (devtools-widget > *) { ${Input.textInputStyles} }</style>
     ${renderStatusMessage(input.protocolHandler, input.manifestLink)}
     <div class="protocol-handlers-row">
       ${i18nTemplate(UIStrings.needHelpReadOur, { PH1: html `

@@ -939,24 +939,15 @@ var layers3DView_css_default = `/*
  * found in the LICENSE file.
  */
 
-.layers-3d-view {
-  overflow: hidden;
-  user-select: none;
-
-  > .empty-view-scroller{
-    inset: 0;
-    position: absolute;
+@scope to (devtools-widget > *) {
+  devtools-toolbar {
     background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
-}
 
-devtools-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-canvas {
-  flex: 1 1;
+  canvas {
+    flex: 1 1;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./layers3DView.css")} */`;

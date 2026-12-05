@@ -2,6 +2,7 @@ after_each_hook_fail.test.js
 before_each_hook_fail.test.js
 duplicate.test.js
 errors.test.js
+flaky_repeat.test.js
 get_test_id.test.js
 global_after_hook_fail.test.js
 global_before_hook_fail.test.js
@@ -10,6 +11,7 @@ multi_logs.test.js
 pending_async.test.js
 screenshot_diff.test.js
 screenshot_retry.test.js
+shuffle_order.test.js
 sinon_restore.test.js
 snapshot.test.js
 unexpected_console_error.test.js

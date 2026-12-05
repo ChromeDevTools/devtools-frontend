@@ -27,4 +27,5 @@ export declare class ResourceMapping implements SDK.TargetManager.SDKModelObserv
     uiLocationToCSSLocations(uiLocation: Workspace.UISourceCode.UILocation): SDK.CSSModel.CSSLocation[];
     functionBoundsAtRawLocation(rawLocation: SDK.DebuggerModel.Location): Promise<Workspace.UISourceCode.UIFunctionBounds | null>;
     resetForTest(target: SDK.Target.Target): void;
+    styleSheetChangedPromiseForTest(target: SDK.Target.Target): Promise<void>;
 }

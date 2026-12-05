@@ -16,7 +16,6 @@ export interface MarkdownRendererWithCodeBlockOptions {
  */
 export declare class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
     #private;
-    private readonly options;
     constructor(options?: MarkdownRendererWithCodeBlockOptions);
     templateForToken(token: Marked.Marked.MarkedToken): Lit.LitTemplate | null;
 }

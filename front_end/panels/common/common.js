@@ -5871,6 +5871,13 @@ var str_9 = i18n21.i18n.registerUIStrings("panels/common/StateChangesStatusBarPi
 var i18nString9 = i18n21.i18n.getLocalizedString.bind(void 0, str_9);
 var { classMap: classMap4, ifDefined: ifDefined3, ref: ref3, repeat: repeat4 } = Directives6;
 var cpuThrottlingRateFormatter = i18n21.NumberFormatter.defineFormatter({ maximumFractionDigits: 1 });
+function appendPillMenuItems(section2, menuItems) {
+  for (const item3 of menuItems) {
+    section2.appendItem(item3.title, item3.onSelect, {
+      jslogContext: item3.jslogContext
+    });
+  }
+}
 function openPillMenu(event, pill, onOpen, onClosed) {
   const button = event.currentTarget;
   const rect = button.getBoundingClientRect();
@@ -5879,11 +5886,7 @@ function openPillMenu(event, pill, onOpen, onClosed) {
     y: rect.bottom,
     onSoftMenuClosed: onClosed
   });
-  for (const item3 of pill.menuItems) {
-    menu.defaultSection().appendItem(item3.title, item3.onSelect, {
-      jslogContext: "devtools-override"
-    });
-  }
+  appendPillMenuItems(menu.defaultSection(), pill.menuItems);
   onOpen?.(pill.id);
   void menu.show();
 }
@@ -5898,11 +5901,7 @@ function openShowMoreMenu(event, overflowPills, onOpen, onClosed) {
   for (const pill of overflowPills) {
     const subMenu = menu.defaultSection().appendSubMenuItem(pill.title, false, pill.id);
     if (pill.menuItems.length > 0) {
-      for (const item3 of pill.menuItems) {
-        subMenu.defaultSection().appendItem(item3.title, item3.onSelect, {
-          jslogContext: "devtools-override"
-        });
-      }
+      appendPillMenuItems(subMenu.defaultSection(), pill.menuItems);
     } else {
       subMenu.defaultSection().appendItem(i18nString9(UIStrings9.inspectMenuItem), pill.onReveal, {
         jslogContext: "inspect"
@@ -6046,6 +6045,7 @@ function toPill(state, stateManager) {
   if (state.kind === DevToolsState.State.StateKind.LOCAL_OVERRIDES) {
     menuItems = state.value.map((file) => ({
       title: file,
+      jslogContext: "devtools-override",
       onSelect: () => void stateManager.reveal(state.kind, file)
     }));
   }

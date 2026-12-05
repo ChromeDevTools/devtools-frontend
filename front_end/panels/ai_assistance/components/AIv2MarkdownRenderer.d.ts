@@ -21,7 +21,6 @@ export interface AIv2MarkdownRendererOptions {
  */
 export declare class AIv2MarkdownRenderer extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
     #private;
-    private readonly options;
     constructor(options: AIv2MarkdownRendererOptions);
     templateForToken(token: Marked.Marked.MarkedToken): Lit.LitTemplate | null;
 }

@@ -18,16 +18,16 @@ const { until } = Lit.Directives;
  * the only markdown renderer used by AI assistance.
  */
 export class AIv2MarkdownRenderer extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
-    options;
+    #options;
     constructor(options) {
         super();
-        this.options = options;
+        this.#options = options;
     }
     #isSameOrigin(node) {
-        if (!this.options.mainDocumentURL) {
+        if (!this.#options.mainDocumentURL) {
             return true;
         }
-        return SDK.SecurityOrigin.SecurityOrigin.create(this.options.mainDocumentURL)
+        return SDK.SecurityOrigin.SecurityOrigin.create(this.#options.mainDocumentURL)
             .isSameOriginWith(node.securityOrigin());
     }
     #revealableLink(revealable, label) {
@@ -48,8 +48,8 @@ export class AIv2MarkdownRenderer extends MarkdownView.MarkdownView.MarkdownInsi
                 const resultPromise = parsed.type === 'path' ? this.#linkifyPath(parsed.path, text) : this.#linkifyNode(parsed.nodeId, text);
                 return html `<span>${until(resultPromise.then(node => node || text), text)}</span>`;
             }
-            if (this.options.lookupTraceEvent) {
-                const event = this.options.lookupTraceEvent(href.slice(1));
+            if (this.#options.lookupTraceEvent) {
+                const event = this.#options.lookupTraceEvent(href.slice(1));
                 if (event) {
                     let label = text;
                     let title = '';
@@ -79,7 +79,7 @@ export class AIv2MarkdownRenderer extends MarkdownView.MarkdownView.MarkdownInsi
         }
         if (href.startsWith('#file-')) {
             const fileId = Number(href.substring(6));
-            const file = AiAssistanceModel.ListSources.ListSourcesTool.getSourceById(fileId, this.options.getOriginLock());
+            const file = AiAssistanceModel.ListSources.ListSourcesTool.getSourceById(fileId, this.#options.getOriginLock());
             if (file) {
                 return this.#revealableLink(file, file.name());
             }
@@ -120,7 +120,7 @@ export class AIv2MarkdownRenderer extends MarkdownView.MarkdownView.MarkdownInsi
         if (!node) {
             return;
         }
-        if (this.options.mainFrameId && node.frameId() !== this.options.mainFrameId) {
+        if (this.#options.mainFrameId && node.frameId() !== this.#options.mainFrameId) {
             return;
         }
         if (!this.#isSameOrigin(node)) {

@@ -304,6 +304,11 @@ export class ResourceMapping {
             info.resetForTest();
         }
     }
+    styleSheetChangedPromiseForTest(target) {
+        const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+        const info = resourceTreeModel ? this.#modelToInfo.get(resourceTreeModel) : null;
+        return info?.styleSheetChangedPromiseForTest() ?? Promise.resolve();
+    }
 }
 class ModelInfo {
     project;
@@ -311,6 +316,7 @@ class ModelInfo {
     #cssModel;
     #eventListeners;
     resourceMapping;
+    #styleSheetChangedPromise = Promise.resolve();
     constructor(resourceMapping, resourceTreeModel) {
         const target = resourceTreeModel.target();
         this.resourceMapping = resourceMapping;
@@ -330,9 +336,12 @@ class ModelInfo {
             resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameWillNavigate, this.frameWillNavigate, this),
             resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameDetached, this.frameDetached, this),
             this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, event => {
-                void this.styleSheetChanged(event);
+                this.#styleSheetChangedPromise = this.styleSheetChanged(event);
             }, this),
         ];
+    }
+    styleSheetChangedPromiseForTest() {
+        return this.#styleSheetChangedPromise;
     }
     async styleSheetChanged(event) {
         const header = this.#cssModel.styleSheetHeaderForId(event.data.styleSheetId);

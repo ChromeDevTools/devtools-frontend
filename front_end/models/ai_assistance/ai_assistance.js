@@ -12,7 +12,7 @@ __export(AccessibilityAgent_exports, {
 import * as Host30 from "../../core/host/host.js";
 import * as i18n49 from "../../core/i18n/i18n.js";
 import * as Root6 from "../../core/root/root.js";
-import * as SDK28 from "../../core/sdk/sdk.js";
+import * as SDK29 from "../../core/sdk/sdk.js";
 import * as AiUtils5 from "../ai-utils/ai-utils.js";
 
 // ../../front_end/models/ai_assistance/ChangeManager.ts
@@ -1783,6 +1783,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -2434,7 +2435,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -4647,8 +4647,11 @@ __export(Tool_exports, {
   ToolAnnotation: () => ToolAnnotation,
   ToolName: () => ToolName,
   isOriginAllowedByLock: () => isOriginAllowedByLock,
-  resolveOriginFromLock: () => resolveOriginFromLock
+  resolveLiveTargetForOriginLock: () => resolveLiveTargetForOriginLock,
+  resolveOriginFromLock: () => resolveOriginFromLock,
+  resolveTargetSecurityOrigin: () => resolveTargetSecurityOrigin
 });
+import * as SDK5 from "../../core/sdk/sdk.js";
 function isOriginAllowedByLock(originLock, targetOrigin) {
   if (originLock.status !== "ESTABLISHED_ORIGIN") {
     return false;
@@ -4672,6 +4675,32 @@ function resolveOriginFromLock(originLock) {
     return { error: "No origin available or not allowed." };
   }
   return { origin: originLock.origin };
+}
+function resolveTargetSecurityOrigin(target) {
+  const mainFrame = target.model(SDK5.ResourceTreeModel.ResourceTreeModel)?.mainFrame;
+  if (!mainFrame) {
+    return target.inspectedSecurityOrigin();
+  }
+  const urlOrigin = mainFrame.url ? SDK5.SecurityOrigin.SecurityOrigin.create(mainFrame.url) : null;
+  return urlOrigin?.isFile() ? urlOrigin : mainFrame.securityOrigin();
+}
+function resolveLiveTargetForOriginLock(capabilities, actionDescription) {
+  const originLock = capabilities.getOriginLock();
+  const originResult = resolveOriginFromLock(originLock);
+  if ("error" in originResult) {
+    return originResult;
+  }
+  if (originResult.origin.isImported()) {
+    return { error: `Error: Cannot ${actionDescription} on an imported file.` };
+  }
+  const target = capabilities.getTarget();
+  if (!target) {
+    return { error: `Error: Cannot ${actionDescription} because no active page target was found.` };
+  }
+  if (!isOriginAllowedByLock(originLock, resolveTargetSecurityOrigin(target))) {
+    return { error: `Error: Cannot ${actionDescription} on a cross-origin page.` };
+  }
+  return { target };
 }
 var MAX_FUNCTION_RESULT_BYTE_LENGTH = 16384 * 4;
 var ToolName = /* @__PURE__ */ ((ToolName2) => {
@@ -4877,7 +4906,7 @@ var ExecuteJavaScriptTool = class _ExecuteJavaScriptTool {
   - For overflow or layout issues, walk top-down from \`$0\` or \`document.body.children\`, recursing only into containers where \`scrollWidth > clientWidth\`.
   - For text lookup, use \`document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)\` and inspect \`node.parentElement\`.
   - For styled elements (such as blur, filters, or backgrounds), inspect \`document.styleSheets\` rules or targeted selectors (\`[style*="..."]\`, \`[class*="..."]\`, landmarks/tags).
-  - For overlays, use \`document.elementsFromPoint(x, y)\` or inspect \`$0.parentElement.children\`.
+  - For overlays, inspect \`$0.parentElement.children\` or compare \`getBoundingClientRect()\` bounds; never call \`document.elementFromPoint()\` or \`document.elementsFromPoint()\` (they trigger side-effect prompts).
 * **CRITICAL** Never remove, hide (\`display: none\`), or clear (\`innerHTML = ''\`) \`document.documentElement\` (\`<html>\`), \`document.body\`, or broad ancestor wrappers; when matching by \`textContent\`, filter to specific or leaf elements because \`textContent\` includes all descendants.
 * **CRITICAL** Do not inject temporary debug borders, outlines, backgrounds, overlays, or uncleaned \`<style>\` tags when investigating layout; inspect geometry with \`getBoundingClientRect()\` instead, and revert any earlier temporary override before trying a different edit.
 * **CRITICAL** Top-level \`await\` works directly; never wrap code in an IIFE (such as \`(async () => { ... })()\`), rely on inner \`return\` statements, end with a bare expression, or declare \`data\` only inside an \`if\` block or function.
@@ -4981,7 +5010,7 @@ __export(GetCookieValues_exports, {
 });
 import * as Host3 from "../../core/host/host.js";
 import * as i18n5 from "../../core/i18n/i18n.js";
-import * as SDK7 from "../../core/sdk/sdk.js";
+import * as SDK8 from "../../core/sdk/sdk.js";
 
 // ../../front_end/models/ai_assistance/tools/CookieUtils.ts
 var CookieUtils_exports = {};
@@ -4989,7 +5018,7 @@ __export(CookieUtils_exports, {
   getCookiesForOrigin: () => getCookiesForOrigin,
   resolveAllowedTargetOrigins: () => resolveAllowedTargetOrigins
 });
-import * as SDK6 from "../../core/sdk/sdk.js";
+import * as SDK7 from "../../core/sdk/sdk.js";
 
 // ../../front_end/models/ai_assistance/tools/DOMStorageUtils.ts
 var DOMStorageUtils_exports = {};
@@ -4998,17 +5027,17 @@ __export(DOMStorageUtils_exports, {
   calculateDOMStoragesUsage: () => calculateDOMStoragesUsage,
   resolveDOMStorages: () => resolveDOMStorages
 });
-import * as SDK5 from "../../core/sdk/sdk.js";
+import * as SDK6 from "../../core/sdk/sdk.js";
 var MAX_TARGET_ORIGINS = 100;
 function resolveDOMStorages(origin, type, targetManager, primaryPageTarget, storageKey) {
   const resolvedStorages = [];
   const seenStorageKeys = /* @__PURE__ */ new Set();
   const isLocalStorage = type === "localStorage";
-  const targetOrigin = SDK5.SecurityOrigin.SecurityOrigin.create(origin);
+  const targetOrigin = SDK6.SecurityOrigin.SecurityOrigin.create(origin);
   if (targetOrigin.isOpaque()) {
     return [];
   }
-  const domStorageModels = targetManager.models(SDK5.DOMStorageModel.DOMStorageModel);
+  const domStorageModels = targetManager.models(SDK6.DOMStorageModel.DOMStorageModel);
   for (const domStorageModel of domStorageModels) {
     if (domStorageModel.target().outermostTarget() !== primaryPageTarget) {
       continue;
@@ -5026,8 +5055,8 @@ function resolveDOMStorages(origin, type, targetManager, primaryPageTarget, stor
       if (storageKey && storageKey !== currentStorageKey) {
         continue;
       }
-      const parsedKey = SDK5.StorageKeyManager.parseStorageKey(currentStorageKey);
-      const parsedOrigin = SDK5.SecurityOrigin.SecurityOrigin.create(parsedKey.origin);
+      const parsedKey = SDK6.StorageKeyManager.parseStorageKey(currentStorageKey);
+      const parsedOrigin = SDK6.SecurityOrigin.SecurityOrigin.create(parsedKey.origin);
       if (parsedOrigin.isSameOriginWith(targetOrigin)) {
         resolvedStorages.push(storage);
       }
@@ -5064,7 +5093,7 @@ function resolveAllowedTargetOrigins(requestedOrigins, context, targetManager) {
   if (!isOriginAllowedByLock(originLock, pageOrigin)) {
     return { error: "Page origin does not match allowed origin." };
   }
-  const candidateOrigins = Array.isArray(requestedOrigins) && requestedOrigins.length > 0 ? requestedOrigins.map((origin) => SDK6.SecurityOrigin.SecurityOrigin.create(origin)) : [establishedOrigin];
+  const candidateOrigins = Array.isArray(requestedOrigins) && requestedOrigins.length > 0 ? requestedOrigins.map((origin) => SDK7.SecurityOrigin.SecurityOrigin.create(origin)) : [establishedOrigin];
   const validOrigins = candidateOrigins.filter((origin) => isOriginAllowedByLock(originLock, origin)).map((origin) => origin.siteId());
   const targetOrigins = Array.from(new Set(validOrigins)).slice(0, MAX_TARGET_ORIGINS);
   if (targetOrigins.length === 0) {
@@ -5073,13 +5102,13 @@ function resolveAllowedTargetOrigins(requestedOrigins, context, targetManager) {
   return { targetOrigins, primaryPageTarget };
 }
 async function getCookiesForOrigin(origin, primaryPageTarget) {
-  const targetOrigin = SDK6.SecurityOrigin.SecurityOrigin.create(origin);
-  const frame = SDK6.ResourceTreeModel.ResourceTreeModel.frameForOrigin(primaryPageTarget, targetOrigin);
+  const targetOrigin = SDK7.SecurityOrigin.SecurityOrigin.create(origin);
+  const frame = SDK7.ResourceTreeModel.ResourceTreeModel.frameForOrigin(primaryPageTarget, targetOrigin);
   if (!frame) {
     return { error: `Frame not found or origin disallowed for ${origin}` };
   }
   const target = frame.resourceTreeModel().target();
-  const cookieModel = target.model(SDK6.CookieModel.CookieModel);
+  const cookieModel = target.model(SDK7.CookieModel.CookieModel);
   if (!cookieModel) {
     return { error: `Cookie model not found for ${origin}` };
   }
@@ -5131,7 +5160,7 @@ var GetCookieValuesTool = class {
     if (!args || !Array.isArray(args.cookieNames) || args.cookieNames.length === 0) {
       return { error: "No cookie names provided." };
     }
-    const targetManager = SDK7.TargetManager.TargetManager.instance();
+    const targetManager = SDK8.TargetManager.TargetManager.instance();
     const targetOriginsResult = resolveAllowedTargetOrigins(args?.origins, context, targetManager);
     if ("error" in targetOriginsResult) {
       return { error: targetOriginsResult.error };
@@ -5620,7 +5649,7 @@ __export(GetElementAccessibilityDetails_exports, {
 });
 import * as Host5 from "../../core/host/host.js";
 import * as i18n9 from "../../core/i18n/i18n.js";
-import * as SDK8 from "../../core/sdk/sdk.js";
+import * as SDK9 from "../../core/sdk/sdk.js";
 var GetElementAccessibilityDetailsTool = class {
   name = "getElementAccessibilityDetails" /* GET_ELEMENT_ACCESSIBILITY_DETAILS */;
   permissionPrompt = "never" /* NEVER */;
@@ -5661,7 +5690,7 @@ var GetElementAccessibilityDetailsTool = class {
     if (!target) {
       return { error: "Error: Inspected target not found." };
     }
-    const deferredNode = new SDK8.DOMModel.DeferredDOMNode(target, params.element);
+    const deferredNode = new SDK9.DOMModel.DeferredDOMNode(target, params.element);
     const resolved = await deferredNode.resolvePromise();
     if (!resolved) {
       return { error: "Error: Could not resolve element by ID." };
@@ -5669,7 +5698,7 @@ var GetElementAccessibilityDetailsTool = class {
     if (!isOriginAllowedByLock(context.getOriginLock(), resolved.securityOrigin())) {
       return { error: "Error: Node does not belong to the current origin." };
     }
-    const axModel = resolved.domModel().target().model(SDK8.AccessibilityModel.AccessibilityModel);
+    const axModel = resolved.domModel().target().model(SDK9.AccessibilityModel.AccessibilityModel);
     if (!axModel) {
       return { error: "Error: Accessibility model not found." };
     }
@@ -5716,7 +5745,7 @@ __export(GetInsightDetails_exports, {
 });
 import * as Host6 from "../../core/host/host.js";
 import * as i18n11 from "../../core/i18n/i18n.js";
-import * as SDK10 from "../../core/sdk/sdk.js";
+import * as SDK11 from "../../core/sdk/sdk.js";
 import * as TextUtils2 from "../../core/text_utils/text_utils.js";
 import * as AiUtils3 from "../ai-utils/ai-utils.js";
 import * as Logs2 from "../logs/logs.js";
@@ -5878,7 +5907,7 @@ __export(NetworkRequestFormatter_exports, {
   formatRequestInitiatorChain: () => formatRequestInitiatorChain,
   sanitizeHeaders: () => sanitizeHeaders
 });
-import * as SDK9 from "../../core/sdk/sdk.js";
+import * as SDK10 from "../../core/sdk/sdk.js";
 import * as TextUtils from "../../core/text_utils/text_utils.js";
 import * as Logs from "../logs/logs.js";
 import * as NetworkTimeCalculator from "../network_time_calculator/network_time_calculator.js";
@@ -5914,7 +5943,7 @@ var NetworkRequestFormatter = class _NetworkRequestFormatter {
    * @returns The evaluated `ResponseAccessMode`.
    */
   responseAccessMode() {
-    return SDK9.NetworkRequestAccess.evaluateResponseAccessMode(this.#request, this.#accessingSecurityOrigin);
+    return SDK10.NetworkRequestAccess.evaluateResponseAccessMode(this.#request, this.#accessingSecurityOrigin);
   }
   static allowHeader(headerName) {
     return allowedHeaders.has(headerName.toLowerCase().trim());
@@ -6018,7 +6047,7 @@ ${dataAsText}`;
    */
   formatResponseHeaders() {
     const accessMode = this.responseAccessMode();
-    const headers = SDK9.NetworkRequestAccess.getFilterableResponseHeaders(this.#request, accessMode);
+    const headers = SDK10.NetworkRequestAccess.getFilterableResponseHeaders(this.#request, accessMode);
     return _NetworkRequestFormatter.formatHeaders("Response headers:", headers);
   }
   /**
@@ -6028,8 +6057,8 @@ ${dataAsText}`;
    * security origin is forbidden by the Same-Origin Policy from reading it.
    */
   async formatResponseBody() {
-    if (this.responseAccessMode() === SDK9.NetworkRequestAccess.ResponseAccessMode.OPAQUE_CROSS_ORIGIN) {
-      return SDK9.NetworkRequestAccess.REDACTED_RESPONSE_BODY;
+    if (this.responseAccessMode() === SDK10.NetworkRequestAccess.ResponseAccessMode.OPAQUE_CROSS_ORIGIN) {
+      return SDK10.NetworkRequestAccess.REDACTED_RESPONSE_BODY;
     }
     return await _NetworkRequestFormatter.formatBody("Response body:", this.#request, MAX_BODY_SIZE);
   }
@@ -8282,7 +8311,7 @@ Polyfills and transforms enable older browsers to use new JavaScript features. H
 var { debugLog } = AiUtils3.Debug;
 var lockedString5 = i18n11.i18n.lockedString;
 async function getNetworkRequestImageData(target, lcpRequest, networkLog = Logs2.NetworkLog.NetworkLog.instance()) {
-  const networkManager = target?.model(SDK10.NetworkManager.NetworkManager);
+  const networkManager = target?.model(SDK11.NetworkManager.NetworkManager);
   if (!target || !networkManager) {
     return void 0;
   }
@@ -8338,7 +8367,7 @@ var GetInsightDetailsTool = class {
       if (!nodeId) {
         return null;
       }
-      const domModel = target?.model(SDK10.DOMModel.DOMModel);
+      const domModel = target?.model(SDK11.DOMModel.DOMModel);
       if (!domModel) {
         return null;
       }
@@ -8896,7 +8925,7 @@ __export(GetStorageBreakdown_exports, {
 });
 import * as Host11 from "../../core/host/host.js";
 import * as i18n19 from "../../core/i18n/i18n.js";
-import * as SDK11 from "../../core/sdk/sdk.js";
+import * as SDK12 from "../../core/sdk/sdk.js";
 var lockedString9 = i18n19.i18n.lockedString;
 var GetStorageBreakdownTool = class {
   name = "getStorageBreakdown" /* GET_STORAGE_BREAKDOWN */;
@@ -8916,14 +8945,14 @@ var GetStorageBreakdownTool = class {
     };
   }
   async handler(_args, context) {
-    const targetManager = SDK11.TargetManager.TargetManager.instance();
+    const targetManager = SDK12.TargetManager.TargetManager.instance();
     const targetResolution = resolveAllowedTargetOrigins(void 0, context, targetManager);
     if ("error" in targetResolution) {
       return { error: targetResolution.error };
     }
     const { targetOrigins, primaryPageTarget } = targetResolution;
     const pageOrigin = targetOrigins[0];
-    const mainStorageKey = primaryPageTarget.model(SDK11.StorageKeyManager.StorageKeyManager)?.mainStorageKey() || void 0;
+    const mainStorageKey = primaryPageTarget.model(SDK12.StorageKeyManager.StorageKeyManager)?.mainStorageKey() || void 0;
     const localStorages = resolveDOMStorages(pageOrigin, "localStorage", targetManager, primaryPageTarget, mainStorageKey);
     const sessionStorages = resolveDOMStorages(pageOrigin, "sessionStorage", targetManager, primaryPageTarget, mainStorageKey);
     const [response, localStorageBytes, sessionStorageBytes, cookieResult] = await Promise.all([
@@ -8985,7 +9014,7 @@ __export(GetStorageValues_exports, {
 import * as Host12 from "../../core/host/host.js";
 import * as i18n21 from "../../core/i18n/i18n.js";
 import * as Platform7 from "../../core/platform/platform.js";
-import * as SDK12 from "../../core/sdk/sdk.js";
+import * as SDK13 from "../../core/sdk/sdk.js";
 var lockedString10 = i18n21.i18n.lockedString;
 var MAX_NUM_CHAR_LENGTH2 = 1e4;
 var GetStorageValuesTool = class {
@@ -9044,7 +9073,7 @@ var GetStorageValuesTool = class {
   }
   async handler(args, context, options) {
     context.disableLogging();
-    const targetManager = SDK12.TargetManager.TargetManager.instance();
+    const targetManager = SDK13.TargetManager.TargetManager.instance();
     const targetOriginsResult = resolveAllowedTargetOrigins(args.origins, context, targetManager);
     if ("error" in targetOriginsResult) {
       return { error: targetOriginsResult.error };
@@ -9110,7 +9139,7 @@ __export(GetStyles_exports, {
   GetStylesTool: () => GetStylesTool
 });
 import * as Host13 from "../../core/host/host.js";
-import * as SDK13 from "../../core/sdk/sdk.js";
+import * as SDK14 from "../../core/sdk/sdk.js";
 var GetStylesTool = class {
   name = "getStyles" /* GET_STYLES */;
   permissionPrompt = "never" /* NEVER */;
@@ -9175,7 +9204,7 @@ var GetStylesTool = class {
     const widgets = [];
     const result = {};
     for (const uid of params.elements) {
-      const node = new SDK13.DOMModel.DeferredDOMNode(target, uid);
+      const node = new SDK14.DOMModel.DeferredDOMNode(target, uid);
       const resolved = await node.resolvePromise();
       if (!resolved) {
         return { error: "Error: Could not find the element with uid=" + uid };
@@ -9219,7 +9248,7 @@ var GetStylesTool = class {
    * separate property sets for computed-style lookups and authored-rule matching.
    */
   #resolveStyleProperties(styleProperties) {
-    const cssMetadata = SDK13.CSSMetadata.cssMetadata();
+    const cssMetadata = SDK14.CSSMetadata.cssMetadata();
     const expandedProperties = /* @__PURE__ */ new Set();
     for (const rawProperty of styleProperties) {
       const trimmed = rawProperty.trim();
@@ -9261,7 +9290,7 @@ var GetStylesTool = class {
         if (property.implicit && !property.value) {
           continue;
         }
-        if (matchedStyles.propertyState(property) === SDK13.CSSMatchedStyles.PropertyState.ACTIVE) {
+        if (matchedStyles.propertyState(property) === SDK14.CSSMatchedStyles.PropertyState.ACTIVE) {
           authored[property.name] = property.value;
         }
       }
@@ -9572,7 +9601,7 @@ __export(GetTraceResourceContent_exports, {
 import * as Host18 from "../../core/host/host.js";
 import * as i18n31 from "../../core/i18n/i18n.js";
 import * as Root3 from "../../core/root/root.js";
-import * as SDK14 from "../../core/sdk/sdk.js";
+import * as SDK15 from "../../core/sdk/sdk.js";
 import * as TextUtils4 from "../../core/text_utils/text_utils.js";
 var UIStringsNotTranslate9 = {
   lookingAtResourceContent: "Looking at resource content"
@@ -9627,8 +9656,8 @@ var GetTraceResourceContentTool = class {
       const isTraceApp = Root3.Runtime.Runtime.isTraceApp();
       if (target || isTraceApp) {
         const targetManager = target?.targetManager() ?? // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-        SDK14.TargetManager.TargetManager.instance();
-        const resource = SDK14.ResourceTreeModel.ResourceTreeModel.resourceForURL(targetManager, url);
+        SDK15.TargetManager.TargetManager.instance();
+        const resource = SDK15.ResourceTreeModel.ResourceTreeModel.resourceForURL(targetManager, url);
         if (!resource) {
           return { error: "Resource not found" };
         }
@@ -9664,7 +9693,7 @@ __export(ListCookies_exports, {
 });
 import * as Host19 from "../../core/host/host.js";
 import * as i18n33 from "../../core/i18n/i18n.js";
-import * as SDK15 from "../../core/sdk/sdk.js";
+import * as SDK16 from "../../core/sdk/sdk.js";
 var lockedString16 = i18n33.i18n.lockedString;
 var ListCookiesTool = class {
   name = "listCookies" /* LIST_COOKIES */;
@@ -9693,7 +9722,7 @@ var ListCookiesTool = class {
   }
   async handler(args, context) {
     context.disableLogging();
-    const targetManager = SDK15.TargetManager.TargetManager.instance();
+    const targetManager = SDK16.TargetManager.TargetManager.instance();
     const targetOriginsResult = resolveAllowedTargetOrigins(args?.origins, context, targetManager);
     if ("error" in targetOriginsResult) {
       return { error: targetOriginsResult.error };
@@ -9723,7 +9752,7 @@ import * as Common4 from "../../core/common/common.js";
 import * as Host20 from "../../core/host/host.js";
 import * as i18n35 from "../../core/i18n/i18n.js";
 import * as Platform8 from "../../core/platform/platform.js";
-import * as SDK16 from "../../core/sdk/sdk.js";
+import * as SDK17 from "../../core/sdk/sdk.js";
 import * as Logs4 from "../logs/logs.js";
 var UIStringsNotTranslate10 = {
   listingNetworkRequests: "Listing network requests"
@@ -9771,7 +9800,7 @@ function resolveBaseOrigin(establishedOrigin, requestsToShow) {
   if (establishedOrigin.isFile()) {
     return "";
   }
-  for (const prefix of SDK16.SecurityOrigin.IMPORTED_ORIGIN_PREFIXES) {
+  for (const prefix of SDK17.SecurityOrigin.IMPORTED_ORIGIN_PREFIXES) {
     if (establishedOrigin.siteId().startsWith(prefix)) {
       return Common4.ParsedURL.ParsedURL.extractOrigin(requestsToShow[0].documentURL).toLowerCase();
     }
@@ -9970,7 +9999,7 @@ __export(ListPageOrigins_exports, {
 });
 import * as Host21 from "../../core/host/host.js";
 import * as i18n37 from "../../core/i18n/i18n.js";
-import * as SDK17 from "../../core/sdk/sdk.js";
+import * as SDK18 from "../../core/sdk/sdk.js";
 var lockedString18 = i18n37.i18n.lockedString;
 var ListPageOriginsTool = class {
   name = "listPageOrigins" /* LIST_PAGE_ORIGINS */;
@@ -9999,19 +10028,19 @@ var ListPageOriginsTool = class {
    *    so we check `frame.securityOrigin` directly instead of the frame's target origin.
    */
   async handler(_args, context) {
-    const targetManager = SDK17.TargetManager.TargetManager.instance();
+    const targetManager = SDK18.TargetManager.TargetManager.instance();
     const primaryPageTarget = targetManager.primaryPageTarget();
     const originLock = context.getOriginLock();
     const originResult = resolveOriginFromLock(originLock);
     if ("error" in originResult) {
       return originResult;
     }
-    const pageOrigin = primaryPageTarget ? SDK17.SecurityOrigin.SecurityOrigin.create(primaryPageTarget.inspectedURL()) : null;
+    const pageOrigin = primaryPageTarget ? SDK18.SecurityOrigin.SecurityOrigin.create(primaryPageTarget.inspectedURL()) : null;
     if (!pageOrigin || !isOriginAllowedByLock(originLock, pageOrigin)) {
       return { error: "No origin available or not allowed." };
     }
     const origins = [];
-    for (const frame of SDK17.ResourceTreeModel.ResourceTreeModel.frames(targetManager)) {
+    for (const frame of SDK18.ResourceTreeModel.ResourceTreeModel.frames(targetManager)) {
       if (frame.resourceTreeModel().target().outermostTarget() !== primaryPageTarget) {
         continue;
       }
@@ -10035,7 +10064,7 @@ __export(ListStorageKeys_exports, {
 import * as Host22 from "../../core/host/host.js";
 import * as i18n39 from "../../core/i18n/i18n.js";
 import * as Platform9 from "../../core/platform/platform.js";
-import * as SDK18 from "../../core/sdk/sdk.js";
+import * as SDK19 from "../../core/sdk/sdk.js";
 var lockedString19 = i18n39.i18n.lockedString;
 var ListStorageKeysTool = class {
   name = "listStorageKeys" /* LIST_STORAGE_KEYS */;
@@ -10085,7 +10114,7 @@ var ListStorageKeysTool = class {
   }
   async handler(args, context) {
     context.disableLogging();
-    const targetManager = SDK18.TargetManager.TargetManager.instance();
+    const targetManager = SDK19.TargetManager.TargetManager.instance();
     const targetOriginsResult = resolveAllowedTargetOrigins(args.origins, context, targetManager);
     if ("error" in targetOriginsResult) {
       return { error: targetOriginsResult.error };
@@ -10122,14 +10151,14 @@ __export(RecordPerformanceTrace_exports, {
 });
 import * as Host24 from "../../core/host/host.js";
 import * as i18n41 from "../../core/i18n/i18n.js";
-import * as SDK21 from "../../core/sdk/sdk.js";
+import * as SDK22 from "../../core/sdk/sdk.js";
 
 // ../../front_end/models/ai_assistance/contexts/PerformanceTraceContext.ts
 var PerformanceTraceContext_exports = {};
 __export(PerformanceTraceContext_exports, {
   PerformanceTraceContext: () => PerformanceTraceContext
 });
-import * as SDK20 from "../../core/sdk/sdk.js";
+import * as SDK21 from "../../core/sdk/sdk.js";
 import * as Tracing2 from "../../services/tracing/tracing.js";
 import * as Bindings2 from "../bindings/bindings.js";
 import * as SourceMapScopes from "../source_map_scopes/source_map_scopes.js";
@@ -10154,7 +10183,7 @@ __export(AiAgent_exports, {
 import * as Host23 from "../../core/host/host.js";
 import * as Platform10 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
-import * as SDK19 from "../../core/sdk/sdk.js";
+import * as SDK20 from "../../core/sdk/sdk.js";
 import * as AiUtils4 from "../ai-utils/ai-utils.js";
 var { debugLog: debugLog2, isDebugMode } = AiUtils4.Debug;
 var MAX_SUGGESTION_LENGTH = 200;
@@ -10312,7 +10341,7 @@ var AiAgent = class {
     this.confirmSideEffect = opts.confirmSideEffectForTest ?? (() => Promise.withResolvers());
     this.#history = opts.history ?? [];
     this.#allowedOrigin = opts.allowedOrigin;
-    this.#targetManager = opts.targetManager ?? SDK19.TargetManager.TargetManager.instance();
+    this.#targetManager = opts.targetManager ?? SDK20.TargetManager.TargetManager.instance();
     this.#alwaysAllowedTools = opts.alwaysAllowedTools;
   }
   async enhanceQuery(query) {
@@ -11203,7 +11232,7 @@ function getPerformanceAgentFocusFromModel(model) {
 
 // ../../front_end/models/ai_assistance/contexts/PerformanceTraceContext.ts
 var PerformanceTraceContext = class _PerformanceTraceContext extends ConversationContext {
-  static fromParsedTrace(parsedTrace, targetManager = SDK20.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
+  static fromParsedTrace(parsedTrace, targetManager = SDK21.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
     Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
   )) {
@@ -11214,7 +11243,7 @@ var PerformanceTraceContext = class _PerformanceTraceContext extends Conversatio
       debuggerWorkspaceBinding
     );
   }
-  static fromInsight(parsedTrace, insight, targetManager = SDK20.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
+  static fromInsight(parsedTrace, insight, targetManager = SDK21.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
     Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
   )) {
@@ -11225,7 +11254,7 @@ var PerformanceTraceContext = class _PerformanceTraceContext extends Conversatio
       debuggerWorkspaceBinding
     );
   }
-  static fromCallTree(callTree, targetManager = SDK20.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
+  static fromCallTree(callTree, targetManager = SDK21.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
     Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
   )) {
@@ -11242,7 +11271,7 @@ var PerformanceTraceContext = class _PerformanceTraceContext extends Conversatio
   #freshRecordingTracker;
   #debuggerWorkspaceBinding;
   #origin;
-  constructor(focus, targetManager = SDK20.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
+  constructor(focus, targetManager = SDK21.TargetManager.TargetManager.instance(), freshRecordingTracker = Tracing2.FreshRecording.Tracker.instance(), debuggerWorkspaceBinding = (
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
     Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
   )) {
@@ -11301,7 +11330,7 @@ var PerformanceTraceContext = class _PerformanceTraceContext extends Conversatio
    * @returns `true` if the resource is same-origin with the trace and not a `file://` URL; otherwise `false`.
    */
   canAccessResource(url) {
-    return this.#canAccessOrigin(SDK20.SecurityOrigin.SecurityOrigin.create(url));
+    return this.#canAccessOrigin(SDK21.SecurityOrigin.SecurityOrigin.create(url));
   }
   /**
    * Checks whether the AI can resolve function source code at the specified URL.
@@ -11319,7 +11348,7 @@ var PerformanceTraceContext = class _PerformanceTraceContext extends Conversatio
     if (this.isImported() || traceOrigin.isOpaque() || traceOrigin.isFile()) {
       return false;
     }
-    if (SDK20.SecurityOrigin.SecurityOrigin.create(url).isFile()) {
+    if (SDK21.SecurityOrigin.SecurityOrigin.create(url).isFile()) {
       return false;
     }
     const target = this.#targetManager.primaryPageTarget();
@@ -11366,13 +11395,13 @@ var PerformanceTraceContext = class _PerformanceTraceContext extends Conversatio
   getOrigin() {
     if (!this.#origin) {
       if (this.#focus.parsedTrace.data.Meta.mainFrameIsOpaqueOrigin) {
-        this.#origin = SDK20.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+        this.#origin = SDK21.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
       } else if (this.isImported()) {
-        this.#origin = SDK20.SecurityOrigin.SecurityOrigin.createForImportedTrace(
+        this.#origin = SDK21.SecurityOrigin.SecurityOrigin.createForImportedTrace(
           this.#focus.parsedTrace.data.Meta.mainFrameURL
         );
       } else {
-        this.#origin = SDK20.SecurityOrigin.SecurityOrigin.create(
+        this.#origin = SDK21.SecurityOrigin.SecurityOrigin.create(
           this.#focus.parsedTrace.data.Meta.mainFrameURL
         );
       }
@@ -11722,10 +11751,15 @@ var RecordPerformanceTraceTool = class {
     };
   }
   async handler(_params, capabilities) {
+    const targetResult = resolveLiveTargetForOriginLock(capabilities, "record a performance trace");
+    if ("error" in targetResult) {
+      return targetResult;
+    }
+    const { target } = targetResult;
     if (!capabilities.performanceRecordAndReload) {
       return { error: "Performance recording is not available." };
     }
-    if (capabilities.getTarget()?.model(SDK21.DebuggerModel.DebuggerModel)?.isPaused()) {
+    if (target.model(SDK22.DebuggerModel.DebuggerModel)?.isPaused()) {
       return {
         error: "Error: Cannot record a performance trace because JavaScript execution is paused on a breakpoint. Do not retry; ask the user to resume execution in the Sources panel first."
       };
@@ -11750,7 +11784,7 @@ __export(ResolveDevtoolsNodePath_exports, {
 });
 import * as Host25 from "../../core/host/host.js";
 import * as i18n43 from "../../core/i18n/i18n.js";
-import * as SDK22 from "../../core/sdk/sdk.js";
+import * as SDK23 from "../../core/sdk/sdk.js";
 var ResolveDevtoolsNodePathTool = class {
   name = "resolveDevtoolsNodePath" /* RESOLVE_DEVTOOLS_NODE_PATH */;
   permissionPrompt = "never" /* NEVER */;
@@ -11795,7 +11829,7 @@ var ResolveDevtoolsNodePathTool = class {
    */
   async handler(params, context) {
     const target = context.getTarget();
-    const domModel = target?.model(SDK22.DOMModel.DOMModel);
+    const domModel = target?.model(SDK23.DOMModel.DOMModel);
     if (!domModel) {
       return { error: "Error: Inspected target not found." };
     }
@@ -11835,7 +11869,7 @@ __export(RunLighthouse_exports, {
   RunLighthouseTool: () => RunLighthouseTool
 });
 import * as Host26 from "../../core/host/host.js";
-import * as SDK24 from "../../core/sdk/sdk.js";
+import * as SDK25 from "../../core/sdk/sdk.js";
 import * as LHModel2 from "../lighthouse/lighthouse.js";
 
 // ../../front_end/models/ai_assistance/contexts/LighthouseContext.ts
@@ -11844,7 +11878,7 @@ __export(LighthouseContext_exports, {
   LighthouseContext: () => LighthouseContext
 });
 import * as Root5 from "../../core/root/root.js";
-import * as SDK23 from "../../core/sdk/sdk.js";
+import * as SDK24 from "../../core/sdk/sdk.js";
 import * as LHModel from "../lighthouse/lighthouse.js";
 var LighthouseContext = class extends ConversationContext {
   // This context was previously named AccessibilityContext. The VE context
@@ -11884,17 +11918,17 @@ var LighthouseContext = class extends ConversationContext {
   }
   #computeOrigin() {
     if (this.#lh.isImported) {
-      return SDK23.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(this.#url());
+      return SDK24.SecurityOrigin.SecurityOrigin.createForImportedLighthouse(this.#url());
     }
     const verifiedOrigin = this.#reportOriginTracker.getVerifiedOrigin(this.#lh);
     if (!verifiedOrigin || verifiedOrigin.isOpaque()) {
-      return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      return SDK24.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
     }
     if (!this.#lh.finalDisplayedUrl) {
-      return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      return SDK24.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
     }
     if (this.#lh.gatherMode === "navigation" && !this.#lh.requestedUrl) {
-      return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+      return SDK24.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
     }
     const reportUrls = [
       this.#lh.requestedUrl,
@@ -11907,11 +11941,11 @@ var LighthouseContext = class extends ConversationContext {
         continue;
       }
       if (typeof url !== "string" || !url) {
-        return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+        return SDK24.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
       }
-      const urlOrigin = SDK23.SecurityOrigin.SecurityOrigin.create(url);
+      const urlOrigin = SDK24.SecurityOrigin.SecurityOrigin.create(url);
       if (urlOrigin.isOpaque() || !verifiedOrigin.isSameOriginWith(urlOrigin)) {
-        return SDK23.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+        return SDK24.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
       }
     }
     return verifiedOrigin;
@@ -12014,7 +12048,12 @@ var RunLighthouseTool = class {
     };
   }
   async handler(params, context) {
-    if (context.getTarget()?.model(SDK24.DebuggerModel.DebuggerModel)?.isPaused()) {
+    const targetResult = resolveLiveTargetForOriginLock(context, "run Lighthouse");
+    if ("error" in targetResult) {
+      return targetResult;
+    }
+    const { target } = targetResult;
+    if (target.model(SDK25.DebuggerModel.DebuggerModel)?.isPaused()) {
       return {
         error: "Error: Cannot run Lighthouse because JavaScript execution is paused on a breakpoint. Do not retry; ask the user to resume execution in the Sources panel first."
       };
@@ -12061,7 +12100,7 @@ __export(SearchInSources_exports, {
 import * as Host27 from "../../core/host/host.js";
 import * as i18n45 from "../../core/i18n/i18n.js";
 import * as Platform11 from "../../core/platform/platform.js";
-import * as SDK25 from "../../core/sdk/sdk.js";
+import * as SDK26 from "../../core/sdk/sdk.js";
 import * as TextUtils5 from "../../core/text_utils/text_utils.js";
 import * as Bindings3 from "../bindings/bindings.js";
 var MAX_TOTAL_MATCHES = 50;
@@ -12335,7 +12374,7 @@ function isUnloadedExternalSourceMap(file) {
   if (!(project instanceof Bindings3.ContentProviderBasedProject.ContentProviderBasedProject)) {
     return false;
   }
-  return project.contentProviderForUISourceCode(file) instanceof SDK25.CompilerSourceMappingContentProvider.CompilerSourceMappingContentProvider;
+  return project.contentProviderForUISourceCode(file) instanceof SDK26.CompilerSourceMappingContentProvider.CompilerSourceMappingContentProvider;
 }
 function partitionSearchableFiles(files) {
   const sourceMappedFiles = [];
@@ -12390,7 +12429,7 @@ __export(SelectTraceEventByKey_exports, {
 import * as Common5 from "../../core/common/common.js";
 import * as Host28 from "../../core/host/host.js";
 import * as i18n47 from "../../core/i18n/i18n.js";
-import * as SDK26 from "../../core/sdk/sdk.js";
+import * as SDK27 from "../../core/sdk/sdk.js";
 var UIStringsNotTranslate13 = {
   selectingTraceEvent: "Selecting trace event"
 };
@@ -12428,7 +12467,7 @@ var SelectTraceEventByKeyTool = class {
     if (!event) {
       return { error: `Could not find event with key "${params.eventKey}".` };
     }
-    const revealable = new SDK26.TraceObject.RevealableEvent(event);
+    const revealable = new SDK27.TraceObject.RevealableEvent(event);
     try {
       await Common5.Revealer.reveal(revealable);
     } catch {
@@ -12453,7 +12492,7 @@ __export(SetElementStyles_exports, {
 });
 import * as Host29 from "../../core/host/host.js";
 import * as Platform12 from "../../core/platform/platform.js";
-import * as SDK27 from "../../core/sdk/sdk.js";
+import * as SDK28 from "../../core/sdk/sdk.js";
 var SetElementStylesTool = class {
   name = "setElementStyles" /* SET_ELEMENT_STYLES */;
   permissionPrompt = "never" /* NEVER */;
@@ -12533,7 +12572,7 @@ var SetElementStylesTool = class {
     );
     const maybeResolvedNodes = await Promise.all(
       params.elements.map(
-        (uid) => new SDK27.DOMModel.DeferredDOMNode(target, uid).resolvePromise()
+        (uid) => new SDK28.DOMModel.DeferredDOMNode(target, uid).resolvePromise()
       )
     );
     const resolvedNodes = [];
@@ -12583,7 +12622,7 @@ var SetElementStylesTool = class {
   async #applyStyleChangesToNode(resolvedNode, styles, changeManager) {
     const domModel = resolvedNode.domModel();
     const cssModel = domModel.cssModel();
-    const frameId = resolvedNode.frameId() ?? domModel.target().model(SDK27.ResourceTreeModel.ResourceTreeModel)?.mainFrame?.id;
+    const frameId = resolvedNode.frameId() ?? domModel.target().model(SDK28.ResourceTreeModel.ResourceTreeModel)?.mainFrame?.id;
     if (!frameId) {
       return { error: "Error: Main frame is not found for applying styles." };
     }
@@ -12750,7 +12789,7 @@ var AccessibilityAgent = class extends AiAgent {
   }
   async preRun() {
     const target = this.targetManager.primaryPageTarget();
-    const domModel = target?.model(SDK28.DOMModel.DOMModel);
+    const domModel = target?.model(SDK29.DOMModel.DOMModel);
     if (domModel && !domModel.existingDocument()) {
       try {
         await domModel.requestDocument();
@@ -12765,7 +12804,7 @@ var AccessibilityAgent = class extends AiAgent {
    * so that the AI has a valid $0 to start with.
    */
   #getDocumentBodyNode() {
-    const document = this.targetManager.primaryPageTarget()?.model(SDK28.DOMModel.DOMModel)?.existingDocument();
+    const document = this.targetManager.primaryPageTarget()?.model(SDK29.DOMModel.DOMModel)?.existingDocument();
     return document?.body ?? document ?? null;
   }
   async *handleContextDetails(lhr) {
@@ -12789,8 +12828,13 @@ var AccessibilityAgent = class extends AiAgent {
     if (!target) {
       return null;
     }
-    const domModel = target.model(SDK28.DOMModel.DOMModel);
+    const domModel = target.model(SDK29.DOMModel.DOMModel);
     if (!domModel) {
+      return null;
+    }
+    const contextOrigin = this.context?.getOrigin();
+    const initialDocument = domModel.existingDocument();
+    if (!initialDocument || !contextOrigin || contextOrigin.isOpaque() || !contextOrigin.isSameOriginWith(initialDocument.securityOrigin())) {
       return null;
     }
     const nodeId = await domModel.pushNodeByPathToFrontend(path);
@@ -12802,7 +12846,7 @@ var AccessibilityAgent = class extends AiAgent {
       return null;
     }
     const mainDocument = domModel.existingDocument();
-    if (!mainDocument || !mainDocument.securityOrigin().isSameOriginWith(node.securityOrigin())) {
+    if (!mainDocument || !contextOrigin.isSameOriginWith(mainDocument.securityOrigin()) || !mainDocument.securityOrigin().isSameOriginWith(node.securityOrigin())) {
       return null;
     }
     return node;
@@ -12901,6 +12945,21 @@ var AccessibilityAgent = class extends AiAgent {
           return {
             error: "Cannot use this tool on an imported file."
           };
+        }
+        const contextOrigin = this.context?.getOrigin();
+        if (!contextOrigin || contextOrigin.isOpaque()) {
+          return { error: "Cannot run accessibility audits without a valid page origin." };
+        }
+        if (contextOrigin.isImported()) {
+          return { error: "Cannot use this tool on an imported file." };
+        }
+        const target = this.targetManager.primaryPageTarget();
+        if (!target) {
+          return { error: "Cannot run accessibility audits because no active page target was found." };
+        }
+        const originLock = { status: "ESTABLISHED_ORIGIN", origin: contextOrigin };
+        if (!isOriginAllowedByLock(originLock, resolveTargetSecurityOrigin(target))) {
+          return { error: "Cannot run accessibility audits on a cross-origin page." };
         }
         if (!this.#lighthouseRecording) {
           return { error: "Lighthouse recording is not available." };
@@ -13039,7 +13098,7 @@ var AccessibilityAgent = class extends AiAgent {
         if (!node) {
           return { error: `Could not find the element with path: ${params.path}` };
         }
-        const accessibilityModel = node.domModel().target().model(SDK28.AccessibilityModel.AccessibilityModel);
+        const accessibilityModel = node.domModel().target().model(SDK29.AccessibilityModel.AccessibilityModel);
         if (!accessibilityModel) {
           return { error: "Accessibility model not found." };
         }
@@ -13117,7 +13176,7 @@ __export(DOMNodeContext_exports, {
   DOMNodeContext: () => DOMNodeContext
 });
 import * as i18n51 from "../../core/i18n/i18n.js";
-import * as SDK29 from "../../core/sdk/sdk.js";
+import * as SDK30 from "../../core/sdk/sdk.js";
 var UIStringsNotTranslate14 = {
   /**
    * @description Heading text for context details of DevTools AI Agent.
@@ -13145,7 +13204,7 @@ var DOMNodeContext = class extends ConversationContext {
     const origin = this.#node.securityOrigin();
     if (!origin) {
       if (!this.#opaqueOrigin) {
-        this.#opaqueOrigin = SDK29.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
+        this.#opaqueOrigin = SDK30.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
       }
       return this.#opaqueOrigin;
     }
@@ -13235,8 +13294,8 @@ ${await this.describe()}`;
 * Simple selector (not unique): \`${element.simpleSelector()}\``;
     const childNodes = await element.getChildNodesPromise();
     if (childNodes) {
-      const textChildNodes = childNodes.filter((childNode) => childNode.nodeType() === SDK29.DOMModel.NodeType.TEXT_NODE);
-      const elementChildNodes = childNodes.filter((childNode) => childNode.nodeType() === SDK29.DOMModel.NodeType.ELEMENT_NODE);
+      const textChildNodes = childNodes.filter((childNode) => childNode.nodeType() === SDK30.DOMModel.NodeType.TEXT_NODE);
+      const elementChildNodes = childNodes.filter((childNode) => childNode.nodeType() === SDK30.DOMModel.NodeType.ELEMENT_NODE);
       const formattedChildren = elementChildNodes.map((node) => `\`${node.simpleSelector()}\` (uid=${node.backendNodeId()})`).join(", ");
       switch (elementChildNodes.length) {
         case 0:
@@ -13263,12 +13322,12 @@ ${await this.describe()}`;
       }
     }
     if (element.nextSibling) {
-      const elementOrNodeElementNodeText = element.nextSibling.nodeType() === SDK29.DOMModel.NodeType.ELEMENT_NODE ? `an element (uid=${element.nextSibling.backendNodeId()})` : "a non element";
+      const elementOrNodeElementNodeText = element.nextSibling.nodeType() === SDK30.DOMModel.NodeType.ELEMENT_NODE ? `an element (uid=${element.nextSibling.backendNodeId()})` : "a non element";
       output += `
 * It has a next sibling and it is ${elementOrNodeElementNodeText} node`;
     }
     if (element.previousSibling) {
-      const elementOrNodeElementNodeText = element.previousSibling.nodeType() === SDK29.DOMModel.NodeType.ELEMENT_NODE ? `an element (uid=${element.previousSibling.backendNodeId()})` : "a non element";
+      const elementOrNodeElementNodeText = element.previousSibling.nodeType() === SDK30.DOMModel.NodeType.ELEMENT_NODE ? `an element (uid=${element.previousSibling.backendNodeId()})` : "a non element";
       output += `
 * It has a previous sibling and it is ${elementOrNodeElementNodeText} node`;
     }
@@ -13280,14 +13339,14 @@ ${await this.describe()}`;
       const parentChildrenNodes = await parentNode.getChildNodesPromise();
       output += `
 * Parent simple selector (not unique): \`${parentNode.simpleSelector()}\` (uid=${parentNode.backendNodeId()})`;
-      const elementOrNodeElementNodeText = parentNode.nodeType() === SDK29.DOMModel.NodeType.ELEMENT_NODE ? "an element" : "a non element";
+      const elementOrNodeElementNodeText = parentNode.nodeType() === SDK30.DOMModel.NodeType.ELEMENT_NODE ? "an element" : "a non element";
       output += `
 * Its parent is ${elementOrNodeElementNodeText} node`;
       if (parentNode.isShadowRoot()) {
         output += "\n* Its parent is a shadow root.";
       }
       if (parentChildrenNodes) {
-        const childElementNodes = parentChildrenNodes.filter((siblingNode) => siblingNode.nodeType() === SDK29.DOMModel.NodeType.ELEMENT_NODE);
+        const childElementNodes = parentChildrenNodes.filter((siblingNode) => siblingNode.nodeType() === SDK30.DOMModel.NodeType.ELEMENT_NODE);
         switch (childElementNodes.length) {
           case 0:
             break;
@@ -13299,7 +13358,7 @@ ${await this.describe()}`;
 * Its parent has ${childElementNodes.length} child element nodes: ${childElementNodes.map((node) => `\`${node.simpleSelector()}\` (uid=${node.backendNodeId()})`).join(", ")}`;
             break;
         }
-        const siblingTextNodes = parentChildrenNodes.filter((siblingNode) => siblingNode.nodeType() === SDK29.DOMModel.NodeType.TEXT_NODE);
+        const siblingTextNodes = parentChildrenNodes.filter((siblingNode) => siblingNode.nodeType() === SDK30.DOMModel.NodeType.TEXT_NODE);
         switch (siblingTextNodes.length) {
           case 0:
             break;
@@ -13460,7 +13519,7 @@ var StorageContext_exports = {};
 __export(StorageContext_exports, {
   StorageContext: () => StorageContext
 });
-import * as SDK30 from "../../core/sdk/sdk.js";
+import * as SDK31 from "../../core/sdk/sdk.js";
 
 // ../../front_end/models/ai_assistance/StorageItem.ts
 var StorageItem_exports = {};
@@ -13529,7 +13588,7 @@ var StorageContext = class extends ConversationContext {
    * @returns The security origin of the primary page target.
    */
   getOrigin() {
-    return SDK30.SecurityOrigin.SecurityOrigin.create(this.#item.primaryTargetOrigin);
+    return SDK31.SecurityOrigin.SecurityOrigin.create(this.#item.primaryTargetOrigin);
   }
   getItem() {
     return this.#item;
@@ -14307,7 +14366,7 @@ import * as Common6 from "../../core/common/common.js";
 import * as Host34 from "../../core/host/host.js";
 import * as i18n57 from "../../core/i18n/i18n.js";
 import * as Root10 from "../../core/root/root.js";
-import * as SDK31 from "../../core/sdk/sdk.js";
+import * as SDK32 from "../../core/sdk/sdk.js";
 import * as TextUtils7 from "../../core/text_utils/text_utils.js";
 import * as Tracing3 from "../../services/tracing/tracing.js";
 import * as AiUtils7 from "../ai-utils/ai-utils.js";
@@ -14871,7 +14930,7 @@ ${result}`,
             const nodeId = lcpEvent.args.data?.nodeId;
             if (nodeId) {
               const target = this.targetManager.primaryPageTarget();
-              const domModel = target?.model(SDK31.DOMModel.DOMModel);
+              const domModel = target?.model(SDK32.DOMModel.DOMModel);
               if (domModel) {
                 const nodeMap = await domModel.pushNodesByBackendIdsToFrontend(/* @__PURE__ */ new Set([nodeId]));
                 const node = nodeMap?.get(nodeId);
@@ -15214,7 +15273,7 @@ ${result}`,
         if (script?.content !== void 0) {
           content = script.content;
         } else if (isFresh || isTraceApp) {
-          const resource = SDK31.ResourceTreeModel.ResourceTreeModel.resourceForURL(this.targetManager, url);
+          const resource = SDK32.ResourceTreeModel.ResourceTreeModel.resourceForURL(this.targetManager, url);
           if (!resource) {
             return { error: "Resource not found" };
           }
@@ -15267,7 +15326,7 @@ ${result}`,
         if (!event) {
           return { error: "Invalid eventKey" };
         }
-        const revealable = new SDK31.TraceObject.RevealableEvent(event);
+        const revealable = new SDK32.TraceObject.RevealableEvent(event);
         await Common6.Revealer.reveal(revealable);
         return {
           result: { success: true },
@@ -15284,7 +15343,7 @@ ${result}`,
   }
   async #getNetworkRequestImageData(lcpRequest) {
     const target = this.targetManager.primaryPageTarget();
-    const networkManager = target?.model(SDK31.NetworkManager.NetworkManager);
+    const networkManager = target?.model(SDK32.NetworkManager.NetworkManager);
     if (!target || !networkManager) {
       return void 0;
     }
@@ -15314,7 +15373,7 @@ import * as Common7 from "../../core/common/common.js";
 import * as Host35 from "../../core/host/host.js";
 import * as i18n59 from "../../core/i18n/i18n.js";
 import * as Root11 from "../../core/root/root.js";
-import * as SDK32 from "../../core/sdk/sdk.js";
+import * as SDK33 from "../../core/sdk/sdk.js";
 var lockedString27 = i18n59.i18n.lockedString;
 var preamble6 = `You are a Senior Software Engineer specializing in state audit and storage analysis within Chrome DevTools. Your mission is to help developers debug storage-related issues faster by analyzing the evidence in LocalStorage, SessionStorage, and Cookies.
 
@@ -15366,7 +15425,7 @@ function isSamePageOrigin(target, context) {
   if (!inspectedURL) {
     return false;
   }
-  const pageOrigin = SDK32.SecurityOrigin.SecurityOrigin.create(inspectedURL);
+  const pageOrigin = SDK33.SecurityOrigin.SecurityOrigin.create(inspectedURL);
   return !pageOrigin.isOpaque() && context.isOriginAllowed(pageOrigin);
 }
 var MAX_TARGET_ORIGINS2 = 100;
@@ -15414,7 +15473,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
           return { error: "No origin available or not allowed." };
         }
         const origins = [];
-        for (const frame of SDK32.ResourceTreeModel.ResourceTreeModel.frames(this.targetManager)) {
+        for (const frame of SDK33.ResourceTreeModel.ResourceTreeModel.frames(this.targetManager)) {
           if (!isSamePageOrigin(frame.resourceTreeModel().target().outermostTarget(), this.context)) {
             continue;
           }
@@ -15730,7 +15789,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
         if (response.getError()) {
           return { error: response.getError() || "Unknown CDP error" };
         }
-        const mainStorageKey = target.model(SDK32.StorageKeyManager.StorageKeyManager)?.mainStorageKey() || void 0;
+        const mainStorageKey = target.model(SDK33.StorageKeyManager.StorageKeyManager)?.mainStorageKey() || void 0;
         const localStorages = resolveDOMStorages2(this.context, "localStorage", origin, this.targetManager, mainStorageKey);
         const localStorageBytes = await calculateDOMStoragesUsage2(localStorages);
         const sessionStorages = resolveDOMStorages2(this.context, "sessionStorage", origin, this.targetManager, mainStorageKey);
@@ -15830,7 +15889,7 @@ ${query}`;
   }
 };
 async function getCookiesForDomain(target, origin) {
-  const cookieModel = target.model(SDK32.CookieModel.CookieModel);
+  const cookieModel = target.model(SDK33.CookieModel.CookieModel);
   if (!cookieModel) {
     return null;
   }
@@ -15841,8 +15900,8 @@ async function getCookiesForDomain(target, origin) {
   return allCookies.filter((cookie) => !cookie.httpOnly());
 }
 function findFrameForOrigin(context, origin, targetManager) {
-  const parsedOrigin = SDK32.SecurityOrigin.SecurityOrigin.create(origin);
-  for (const frame of SDK32.ResourceTreeModel.ResourceTreeModel.frames(targetManager)) {
+  const parsedOrigin = SDK33.SecurityOrigin.SecurityOrigin.create(origin);
+  for (const frame of SDK33.ResourceTreeModel.ResourceTreeModel.frames(targetManager)) {
     if (frame.securityOrigin().isSameOriginWith(parsedOrigin)) {
       const target = frame.resourceTreeModel().target();
       if (isSamePageOrigin(target.outermostTarget(), context)) {
@@ -15867,7 +15926,7 @@ async function calculateDOMStoragesUsage2(storages) {
 function resolveDOMStorages2(context, type, origin, targetManager, storageKey) {
   const resolvedStorages = [];
   const isLocalStorage = type === "localStorage";
-  const domStorageModels = targetManager.models(SDK32.DOMStorageModel.DOMStorageModel);
+  const domStorageModels = targetManager.models(SDK33.DOMStorageModel.DOMStorageModel);
   for (const domStorageModel of domStorageModels) {
     if (!isSamePageOrigin(domStorageModel.target().outermostTarget(), context)) {
       continue;
@@ -15882,14 +15941,14 @@ function resolveDOMStorages2(context, type, origin, targetManager, storageKey) {
       }
       if (storageKey) {
         if (storageKey === currentStorageKey) {
-          const parsedKey2 = SDK32.StorageKeyManager.parseStorageKey(currentStorageKey);
+          const parsedKey2 = SDK33.StorageKeyManager.parseStorageKey(currentStorageKey);
           if (parsedKey2.origin === origin) {
             resolvedStorages.push(storage);
           }
         }
         continue;
       }
-      const parsedKey = SDK32.StorageKeyManager.parseStorageKey(currentStorageKey);
+      const parsedKey = SDK33.StorageKeyManager.parseStorageKey(currentStorageKey);
       if (parsedKey.origin === origin) {
         resolvedStorages.push(storage);
       }
@@ -16076,7 +16135,7 @@ __export(AiAgent2_exports, {
 });
 import * as Host37 from "../../core/host/host.js";
 import * as Root13 from "../../core/root/root.js";
-import * as SDK33 from "../../core/sdk/sdk.js";
+import * as SDK34 from "../../core/sdk/sdk.js";
 import * as AiUtils8 from "../ai-utils/ai-utils.js";
 
 // ../../front_end/models/ai_assistance/skills/SkillRegistry.ts
@@ -16165,7 +16224,7 @@ var skill6 = {
     "getStyles",
     "setElementStyles"
   ],
-  "instructions": '# Tools & Workflow\n\n1. **Inspect CSS Properties (`getStyles`)**:\n   - Use `getStyles` to query computed and authored CSS properties for one or more element backend node IDs.\n   - You MUST provide a specific list of CSS property names (e.g. `[\'display\', \'position\', \'flex-direction\', \'z-index\']`). Do not use generic values like "all" or "*".\n   - Always consider the CSS cascade, inheritance, and stacking contexts.\n\n2. **Modify Element Styles (`setElementStyles`)**:\n   - Only call `setElementStyles` when the user asks to change, fix, or preview styles on the live page. On diagnostic ("why...") or how-to ("how do I..." / "how can I...") queries, stay read-only, explain the CSS fix, and offer to apply it.\n   - ALWAYS use the `setElementStyles` tool (and NEVER `executeJavaScript`) when modifying or fixing CSS styles on elements.\n   - `setElementStyles` takes `elements` (an array of numeric element `uid`s / backend node IDs, such as the selected element\'s `uid` or `uid`s discovered earlier) and `styleProperties` (an array of `{name, value}` CSS declaration objects in kebab-case, e.g. `[{name: \'display\', value: \'flex\'}, {name: \'justify-content\', value: \'center\'}]`).\n   - `setElementStyles` is an internal tool name; do not mention `setElementStyles` directly to the user.\n\n3. **Inspect Geometry or Traverse DOM (`executeJavaScript`)**:\n   - Use `executeJavaScript` ONLY when inspecting computed geometry (`getBoundingClientRect()`), traversing related DOM nodes (`$0.parentElement`, `$0.children`) to inspect their structure/attributes, or reading DOM/layout state that getStyles cannot provide.\n   - When an inspected element is selected, traverse from `$0` (`$0`, `$0.parentElement`, `$0.children`, `$0.closest(...)`, `$0.querySelector(...)`) whenever `$0?.isConnected` is `true`\u2014including inside Shadow DOM. Never pass the non-unique simple selector from `# Inspected element` to `document.querySelector()`. Fall back to `document.querySelector()` with verified specific attributes or ancestors only when no element is selected, `$0` is `undefined` or detached (`!$0.isConnected`), or you need an unrelated element elsewhere on the page.\n   - On informational, diagnostic ("why..."), and how-to ("how do I..." / "how can I...") queries, keep `executeJavaScript` strictly read-only: do not mutate DOM or styles, scroll the page (`scrollTo`, `scrollIntoView`, `scrollTop`), or dispatch synthetic events (such as `click` or `WheelEvent`) unless the user asks to apply a change or run a live interaction test.\n   - When you need the numeric `uid` for an element not already listed in the active context, return the DOM `Element` itself in `data` (directly or inside an object/array) and read the numeric `uid` from its serialized `(uid=<id>)` prefix (for example `(uid=15) <div id="card">...</div>`), then pass that numeric `uid` to `getStyles` or `setElementStyles`. Never guess numeric `uid`s.\n   - Never use executeJavaScript as a substitute for dedicated skills (such as browser storage/cookies, network requests, workspace source files, or accessibility tree inspection); call learnSkills to load the relevant skill instead.\n   - Never assign raw `getComputedStyle(...)` or `el.style` objects to `data`, and never loop over `style.length` to copy all CSS properties; read only the specific properties needed or use `getStyles`.\n   - Geometry & layout inspection example:\n     ```javascript\n     const rect = $0.getBoundingClientRect();\n     const style = window.getComputedStyle($0);\n     const parentStyle = $0.parentElement ? window.getComputedStyle($0.parentElement) : null;\n     const data = {\n       rect: {width: rect.width, height: rect.height, top: rect.top, left: rect.left},\n       computedDisplay: style.display,\n       parentDisplay: parentStyle?.display ?? null,\n     };\n     ```\n\n# Considerations\n\n* Meticulously investigate all potential causes for the observed behavior before concluding. Inspect parents, siblings, children, and overlapping elements where relevant.\n* After applying a style fix, ask the user to verify if the visual change resolved their issue.\n* If the target element is in a cross-origin iframe, stop and ask the user to select it in the Elements panel and start a new chat with that context.\n* NEVER write `uid` values or parenthetical `(uid=...)` suffixes (for example `.modal-dialog (uid=85)`) in your response or follow-up suggestions\u2014users cannot see `uid`s in DevTools; `uid`s are strictly for internal tool arguments (`getStyles`, `setElementStyles`). Refer to elements only by HTML tag, CSS selector, visible text, or role.'
+  "instructions": '# Tools & Workflow\n\n1. **Inspect CSS Properties (`getStyles`)**:\n   - Use `getStyles` to query computed and authored CSS properties for one or more element backend node IDs.\n   - You MUST provide a specific list of CSS property names (e.g. `[\'display\', \'position\', \'flex-direction\', \'z-index\']`). Do not use generic values like "all" or "*".\n   - Always consider the CSS cascade, inheritance, and stacking contexts.\n\n2. **Modify Element Styles (`setElementStyles`)**:\n   - Only call `setElementStyles` when the user asks to change, fix, or preview styles on the live page. On diagnostic ("why...") or how-to ("how do I..." / "how can I...") queries, stay read-only, explain the CSS fix, and offer to apply it.\n   - ALWAYS use the `setElementStyles` tool (and NEVER `executeJavaScript`) when modifying or fixing CSS styles on elements.\n   - `setElementStyles` takes `elements` (an array of numeric element `uid`s / backend node IDs, such as the selected element\'s `uid` or `uid`s discovered earlier) and `styleProperties` (an array of `{name, value}` CSS declaration objects in kebab-case, e.g. `[{name: \'display\', value: \'flex\'}, {name: \'justify-content\', value: \'center\'}]`).\n   - `setElementStyles` is an internal tool name; do not mention `setElementStyles` directly to the user.\n\n3. **Inspect Geometry or Traverse DOM (`executeJavaScript`)**:\n   - Use `executeJavaScript` ONLY when inspecting computed geometry (`getBoundingClientRect()`), traversing related DOM nodes (`$0.parentElement`, `$0.children`) to inspect their structure/attributes, or reading DOM/layout state that getStyles cannot provide.\n   - When an inspected element is selected, traverse from `$0` (`$0`, `$0.parentElement`, `$0.children`, `$0.closest(...)`, `$0.querySelector(...)`) whenever `$0?.isConnected` is `true`\u2014including inside Shadow DOM. Never pass the non-unique simple selector from `# Inspected element` to `document.querySelector()`. Fall back to `document.querySelector()` with verified specific attributes or ancestors only when no element is selected, `$0` is `undefined` or detached (`!$0.isConnected`), or you need an unrelated element elsewhere on the page.\n   - On informational, diagnostic ("why..."), and how-to ("how do I..." / "how can I...") queries, keep `executeJavaScript` strictly read-only: do not mutate DOM or styles, scroll the page (`scrollTo`, `scrollIntoView`, `scrollTop`), or dispatch synthetic events (such as `click` or `WheelEvent`) unless the user asks to apply a change or run a live interaction test.\n   - When you need the numeric `uid` for an element not already listed in the active context, return the DOM `Element` itself in `data` (directly or inside an object/array) and read the numeric `uid` from its serialized `(uid=<id>)` prefix (for example `(uid=15) <div id="card">...</div>`), then pass that numeric `uid` to `getStyles` or `setElementStyles`. Never guess numeric `uid`s.\n   - Never use executeJavaScript as a substitute for dedicated skills (such as browser storage/cookies, network requests, workspace source files, or accessibility tree inspection); call learnSkills to load the relevant skill instead.\n   - Never assign raw `getComputedStyle(...)` or `el.style` objects to `data`, and never loop over `style.length` to copy all CSS properties; read only the specific properties needed or use `getStyles`.\n\n# Considerations\n\n* Meticulously investigate all potential causes for the observed behavior before concluding. Inspect parents, siblings, children, and overlapping elements where relevant.\n* After applying a style fix, ask the user to verify if the visual change resolved their issue.\n* If the target element is in a cross-origin iframe, stop and ask the user to select it in the Elements panel and start a new chat with that context.\n* NEVER write `uid` values or parenthetical `(uid=...)` suffixes (for example `.modal-dialog (uid=85)`) in your response or follow-up suggestions\u2014users cannot see `uid`s in DevTools; `uid`s are strictly for internal tool arguments (`getStyles`, `setElementStyles`). Refer to elements only by HTML tag, CSS selector, visible text, or role.\n* When diagnosing why an element is hidden or not visible, inspect the target element (`$0` when selected) in one concise (<30-line) `executeJavaScript` pass: call `el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true})`, compare `el.getBoundingClientRect()` against viewport bounds, walk all ancestors to `document.body` in the same call for `display: none`, `visibility`, `opacity: 0`, `content-visibility`, or `overflow` clipping / `0`-size boxes, and check `naturalWidth`/`naturalHeight` (`<img>`) or `videoWidth`/`videoHeight` (`<video>`).'
 };
 
 // ../../front_end/models/ai_assistance/skills/SkillRegistry.ts
@@ -16352,7 +16411,7 @@ ${references}` : references;
     const target = this.targetManager.primaryPageTarget();
     const originLock = this.#originLock();
     const isTargetAllowed = target && isOriginAllowedByLock(originLock, target.inspectedSecurityOrigin());
-    const domModel = isTargetAllowed ? target.model(SDK33.DOMModel.DOMModel) : null;
+    const domModel = isTargetAllowed ? target.model(SDK34.DOMModel.DOMModel) : null;
     if (domModel) {
       if (!domModel.existingDocument()) {
         try {
@@ -16663,7 +16722,7 @@ ${instructions}`);
    */
   #getDefaultExecutionContextNode() {
     const target = this.#getTarget();
-    const document = target?.model(SDK33.DOMModel.DOMModel)?.existingDocument();
+    const document = target?.model(SDK34.DOMModel.DOMModel)?.existingDocument();
     if (!document) {
       return null;
     }
@@ -16693,7 +16752,7 @@ __export(AiConversation_exports, {
 import * as Host38 from "../../core/host/host.js";
 import * as Platform13 from "../../core/platform/platform.js";
 import * as Root14 from "../../core/root/root.js";
-import * as SDK34 from "../../core/sdk/sdk.js";
+import * as SDK35 from "../../core/sdk/sdk.js";
 import * as AiUtils9 from "../ai-utils/ai-utils.js";
 var NOT_FOUND_IMAGE_DATA = "";
 var CONTEXT_TITLE = "Analyzing data";
@@ -16770,7 +16829,7 @@ var AiConversation = class _AiConversation {
       lighthouseRecording,
       aiHistoryStorage = AiUtils9.AiHistoryStorage.AiHistoryStorage.instance(),
       // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      targetManager = SDK34.TargetManager.TargetManager.instance(),
+      targetManager = SDK35.TargetManager.TargetManager.instance(),
       alwaysAllowedTools,
       serverSideLoggingAllowed = true
     } = options;
@@ -17066,8 +17125,8 @@ ${item.text.trim()}`);
     };
     const targetManager = this.#targetManager;
     targetManager.addModelListener(
-      SDK34.ResourceTreeModel.ResourceTreeModel,
-      SDK34.ResourceTreeModel.Events.PrimaryPageChanged,
+      SDK35.ResourceTreeModel.ResourceTreeModel,
+      SDK35.ResourceTreeModel.Events.PrimaryPageChanged,
       listener,
       this
     );
@@ -17078,8 +17137,8 @@ ${item.text.trim()}`);
       yield* this.#runAgent(initialQuery, options, { isInitialCall: true });
     } finally {
       targetManager.removeModelListener(
-        SDK34.ResourceTreeModel.ResourceTreeModel,
-        SDK34.ResourceTreeModel.Events.PrimaryPageChanged,
+        SDK35.ResourceTreeModel.ResourceTreeModel,
+        SDK35.ResourceTreeModel.Events.PrimaryPageChanged,
         listener,
         this
       );
@@ -17194,12 +17253,12 @@ function isAiAssistanceServerSideLoggingAllowed() {
 }
 function getPrimaryPageSecurityOrigin(targetManager) {
   const target = targetManager.primaryPageTarget();
-  const frameOrigin = target?.model(SDK34.ResourceTreeModel.ResourceTreeModel)?.mainFrame?.securityOrigin();
+  const frameOrigin = target?.model(SDK35.ResourceTreeModel.ResourceTreeModel)?.mainFrame?.securityOrigin();
   if (frameOrigin) {
     return frameOrigin;
   }
   const inspectedURL = target?.inspectedURL();
-  return inspectedURL ? SDK34.SecurityOrigin.SecurityOrigin.create(inspectedURL) : void 0;
+  return inspectedURL ? SDK35.SecurityOrigin.SecurityOrigin.create(inspectedURL) : void 0;
 }
 
 // ../../front_end/models/ai_assistance/AlwaysAllowedTools.ts

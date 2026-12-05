@@ -57,4 +57,100 @@ export function tokenizeWithPlaceholders(markdown, substitutions) {
     });
     return markedInstance.lexer(rawMarkdown);
 }
+// CommonMark §4.5 forbids backticks in backtick info strings (also rejecting
+// inline codespans like ```foo```), whereas tilde info strings may contain tildes.
+const FENCE_PATTERN = /^([ \t]*)(`{3,}(?=[^`]*$)|~{3,})([^\r]*)(\r?)$/;
+/**
+ * Computes the column width of leading indentation using CommonMark §2.2
+ * 4-column tab stops.
+ */
+function measureIndentWidth(whitespace) {
+    let width = 0;
+    for (const ch of whitespace) {
+        width += ch === '\t' ? 4 - (width % 4) : 1;
+    }
+    return width;
+}
+/**
+ * Counts valid closing fences at `indentWidth <= openFence.maxValidIndent` ahead
+ * of an over-indented closing candidate until EOF or a matching-or-longer tagged
+ * opening fence.
+ *
+ * An odd count means a later valid closing fence already closes `openFence`
+ * (so the over-indented line is literal code content); an even count means
+ * later bare fences pair with each other so `openFence` has no valid closer.
+ *
+ * Intentional trade-off: an unclosed, untagged trailing fence (such as an
+ * untagged block mid-stream) temporarily flips parity until its closing fence
+ * arrives; tagged openers stop lookahead cleanly, avoiding a full block parser.
+ */
+function hasEvenValidClosingFencesAhead(lines, startIndex, openFence) {
+    let validClosingCount = 0;
+    for (let i = startIndex; i < lines.length; i++) {
+        const match = FENCE_PATTERN.exec(lines[i]);
+        if (!match) {
+            continue;
+        }
+        const [, indent, fence, info] = match;
+        if (fence[0] !== openFence.char || fence.length < openFence.len ||
+            measureIndentWidth(indent) > openFence.maxValidIndent) {
+            continue;
+        }
+        // A matching-or-longer tagged opener starts a new outer code block, so any
+        // closing fences past it belong to that block rather than `openFence`.
+        if (/[^ \t]/.test(info)) {
+            break;
+        }
+        validClosingCount += 1;
+    }
+    return validClosingCount % 2 === 0;
+}
+/**
+ * Rewrites over-indented closing code fences (indented past 3 columns or the
+ * opening fence's indent width, which CommonMark §4.5 rejects as literal code
+ * content) back to their opening fence's indent. Uses a forward parity
+ * lookahead so valid code blocks containing literal indented fences stay
+ * intact, preserving line endings and idempotency.
+ */
+export function normalizeOverIndentedClosingFences(markdown) {
+    if (!markdown.includes('```') && !markdown.includes('~~~')) {
+        return markdown;
+    }
+    const lines = markdown.split('\n');
+    let changed = false;
+    let openFence = null;
+    for (let i = 0; i < lines.length; i++) {
+        const match = FENCE_PATTERN.exec(lines[i]);
+        if (!match) {
+            continue;
+        }
+        const [, indent, fence, info, cr] = match;
+        if (!openFence) {
+            openFence = {
+                char: fence[0] === '`' ? '`' : '~',
+                len: fence.length,
+                indent,
+                maxValidIndent: Math.max(3, measureIndentWidth(indent)),
+            };
+            continue;
+        }
+        if (/[^ \t]/.test(info) || fence[0] !== openFence.char || fence.length < openFence.len) {
+            continue;
+        }
+        if (measureIndentWidth(indent) <= openFence.maxValidIndent) {
+            openFence = null;
+        }
+        else if (!openFence.hasValidCloseAhead) {
+            if (hasEvenValidClosingFencesAhead(lines, i + 1, openFence)) {
+                lines[i] = `${openFence.indent}${fence}${cr}`;
+                changed = true;
+                openFence = null;
+            }
+            else {
+                openFence.hasValidCloseAhead = true;
+            }
+        }
+    }
+    return changed ? lines.join('\n') : markdown;
+}
 //# sourceMappingURL=Markdown.js.map

@@ -4,6 +4,7 @@
     "outDir": "."
   },
   "files": [
+    "eventListenersTree.css.js",
     "eventListenersView.css.js"
   ]
 }

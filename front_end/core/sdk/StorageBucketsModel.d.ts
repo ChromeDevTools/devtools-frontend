@@ -3,11 +3,8 @@ import type * as Protocol from '../../generated/protocol.js';
 import { SDKModel } from './SDKModel.js';
 import { type Target } from './Target.js';
 export declare class StorageBucketsModel extends SDKModel<EventTypes> implements ProtocolProxyApi.StorageDispatcher {
-    private enabled;
+    #private;
     readonly storageAgent: ProtocolProxyApi.StorageApi;
-    private readonly storageKeyManager;
-    private bucketsById;
-    private trackedStorageKeys;
     constructor(target: Target);
     getBuckets(): Set<Protocol.Storage.StorageBucketInfo>;
     getBucketsForStorageKey(storageKey: string): Set<Protocol.Storage.StorageBucketInfo>;
@@ -16,14 +13,6 @@ export declare class StorageBucketsModel extends SDKModel<EventTypes> implements
     getBucketByName(storageKey: string, bucketName?: string): Protocol.Storage.StorageBucketInfo | null;
     deleteBucket(bucket: Protocol.Storage.StorageBucket): void;
     enable(): void;
-    private storageKeyAdded;
-    private storageKeyRemoved;
-    private addStorageKey;
-    private removeStorageKey;
-    private bucketAdded;
-    private bucketRemoved;
-    private bucketChanged;
-    private bucketInfosAreEqual;
     storageBucketCreatedOrUpdated({ bucketInfo }: Protocol.Storage.StorageBucketCreatedOrUpdatedEvent): void;
     storageBucketDeleted({ bucketId }: Protocol.Storage.StorageBucketDeletedEvent): void;
 }

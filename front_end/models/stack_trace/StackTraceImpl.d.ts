@@ -103,7 +103,6 @@ export declare class ParsedErrorStackFrameImpl implements StackTrace.StackTrace.
 export declare class DebuggableFragmentImpl implements StackTrace.StackTrace.DebuggableFragment {
     #private;
     readonly fragment: FragmentImpl;
-    private readonly callFrames;
     constructor(fragment: FragmentImpl, callFrames: SDK.DebuggerModel.CallFrame[]);
     get frames(): DebuggableFrameImpl[];
 }

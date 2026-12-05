@@ -960,6 +960,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -1611,7 +1612,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -2887,6 +2887,7 @@ __export(EmulatedDevices_exports, {
   Events: () => Events,
   Horizontal: () => Horizontal,
   HorizontalSpanned: () => HorizontalSpanned,
+  Show: () => Show,
   Type: () => Type,
   Vertical: () => Vertical,
   VerticalSpanned: () => VerticalSpanned,
@@ -2950,7 +2951,7 @@ var EmulatedDevice = class _EmulatedDevice {
   static fromJSONV1(json) {
     try {
       let parseValue = function(object, key, type2, defaultValue) {
-        if (typeof object !== "object" || object === null || !object.hasOwnProperty(key)) {
+        if (typeof object !== "object" || object === null || !Object.prototype.hasOwnProperty.call(object, key)) {
           if (typeof defaultValue !== "undefined") {
             return defaultValue;
           }
@@ -3017,11 +3018,12 @@ var EmulatedDevice = class _EmulatedDevice {
         if (result2.x < 0 || result2.x > MaxDeviceSize) {
           throw new Error("Emulated device has wrong y offset: " + result2.height);
         }
-        if (json2["contentColor"]) {
-          result2.contentColor = parseRGBA(json2["contentColor"]);
+        const jsonObject = json2;
+        if (jsonObject["contentColor"]) {
+          result2.contentColor = parseRGBA(jsonObject["contentColor"]);
         }
-        if (json2["outlineColor"]) {
-          result2.outlineColor = parseRGBA(json2["outlineColor"]);
+        if (jsonObject["outlineColor"]) {
+          result2.outlineColor = parseRGBA(jsonObject["outlineColor"]);
         }
         return result2;
       }, parseOrientation = function(json2) {
@@ -3034,7 +3036,8 @@ var EmulatedDevice = class _EmulatedDevice {
         if (result2.height < 0 || result2.height > MaxDeviceSize || result2.height < MinDeviceSize) {
           throw new Error("Emulated device has wrong height: " + result2.height);
         }
-        if (json2["hinge"]) {
+        const jsonObject = json2;
+        if (jsonObject["hinge"]) {
           result2.hinge = parseHinge(parseValue(json2, "hinge", "object", void 0));
         }
         return result2;
@@ -3062,17 +3065,18 @@ var EmulatedDevice = class _EmulatedDevice {
         }
         result.capabilities.push(capabilities[i]);
       }
-      result.deviceScaleFactor = parseValue(json["screen"], "device-pixel-ratio", "number");
+      const screen = json["screen"];
+      result.deviceScaleFactor = parseValue(screen, "device-pixel-ratio", "number");
       if (result.deviceScaleFactor < 0 || result.deviceScaleFactor > 100) {
         throw new Error("Emulated device has wrong deviceScaleFactor: " + result.deviceScaleFactor);
       }
-      result.vertical = parseOrientation(parseValue(json["screen"], "vertical", "object"));
-      result.horizontal = parseOrientation(parseValue(json["screen"], "horizontal", "object"));
+      result.vertical = parseOrientation(parseValue(screen, "vertical", "object"));
+      result.horizontal = parseOrientation(parseValue(screen, "horizontal", "object"));
       result.isDualScreen = parseValue(json, "dual-screen", "boolean", false);
       result.isFoldableScreen = parseValue(json, "foldable-screen", "boolean", false);
       if (result.isDualScreen || result.isFoldableScreen) {
-        result.verticalSpanned = parseOrientation(parseValue(json["screen"], "vertical-spanned", "object", null));
-        result.horizontalSpanned = parseOrientation(parseValue(json["screen"], "horizontal-spanned", "object", null));
+        result.verticalSpanned = parseOrientation(parseValue(screen, "vertical-spanned", "object", null));
+        result.horizontalSpanned = parseOrientation(parseValue(screen, "horizontal-spanned", "object", null));
       }
       if ((result.isDualScreen || result.isFoldableScreen) && (!result.verticalSpanned || !result.horizontalSpanned)) {
         throw new Error("Emulated device '" + result.title + "'has dual screen without spanned orientations");
@@ -3184,23 +3188,28 @@ var EmulatedDevice = class _EmulatedDevice {
     }
   }
   toJSON() {
-    const json = {};
-    json["title"] = this.title;
-    json["type"] = this.type;
-    json["user-agent"] = this.userAgent;
-    json["capabilities"] = this.capabilities;
-    json["screen"] = {
-      "device-pixel-ratio": this.deviceScaleFactor,
-      vertical: this.#orientationToJSON(this.vertical),
-      horizontal: this.#orientationToJSON(this.horizontal),
-      "vertical-spanned": void 0,
-      "horizontal-spanned": void 0
+    const json = {
+      title: this.title,
+      type: this.type,
+      "user-agent": this.userAgent,
+      capabilities: this.capabilities,
+      screen: {
+        "device-pixel-ratio": this.deviceScaleFactor,
+        vertical: this.#orientationToJSON(this.vertical),
+        horizontal: this.#orientationToJSON(this.horizontal),
+        "vertical-spanned": void 0,
+        "horizontal-spanned": void 0
+      },
+      modes: [],
+      "show-by-default": this.#showByDefault,
+      "dual-screen": this.isDualScreen,
+      "foldable-screen": this.isFoldableScreen,
+      show: this.#show
     };
     if (this.isDualScreen || this.isFoldableScreen) {
       json["screen"]["vertical-spanned"] = this.#orientationToJSON(this.verticalSpanned);
       json["screen"]["horizontal-spanned"] = this.#orientationToJSON(this.horizontalSpanned);
     }
-    json["modes"] = [];
     for (let i = 0; i < this.modes.length; ++i) {
       const mode = {
         title: this.modes[i].title,
@@ -3237,19 +3246,16 @@ var EmulatedDevice = class _EmulatedDevice {
       }
       json["modes"].push(mode);
     }
-    json["show-by-default"] = this.#showByDefault;
-    json["dual-screen"] = this.isDualScreen;
-    json["foldable-screen"] = this.isFoldableScreen;
-    json["show"] = this.#show;
     if (this.userAgent && this.userAgentMetadata) {
       json["user-agent-metadata"] = this.userAgentMetadata;
     }
     return json;
   }
   #orientationToJSON(orientation) {
-    const json = {};
-    json["width"] = orientation.width;
-    json["height"] = orientation.height;
+    const json = {
+      width: orientation.width,
+      height: orientation.height
+    };
     if (orientation.hinge) {
       json.hinge = {
         width: orientation.hinge.width,

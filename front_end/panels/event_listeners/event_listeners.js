@@ -600,9 +600,9 @@ import * as UI from "../../ui/legacy/legacy.js";
 import * as Lit from "../../ui/lit/lit.js";
 import * as VisualLogging from "../../ui/visual_logging/visual_logging.js";
 
-// gen/front_end/panels/event_listeners/eventListenersView.css.js
-var eventListenersView_css_default = `/*
- * Copyright 2015 The Chromium Authors
+// gen/front_end/panels/event_listeners/eventListenersTree.css.js
+var eventListenersTree_css_default = `/*
+ * Copyright 2026 The Chromium Authors
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
@@ -670,29 +670,6 @@ var eventListenersView_css_default = `/*
   }
 }
 
-.placeholder:not(.hidden) + .event-listener-tree {
-  display: none;
-}
-
-.placeholder {
-  display: flex;
-  margin: auto;
-  align-items: center;
-  justify-content: center;
-}
-
-.sources.panel .placeholder > .empty-widget-container {
-  display: none;
-}
-
-.elements.panel .placeholder {
-  display: block;
-
-  .gray-info-message {
-    display: none;
-  }
-}
-
 .tree-outline-disclosure li:hover .event-listener-button {
   display: inline;
 }
@@ -717,6 +694,40 @@ var eventListenersView_css_default = `/*
     background-color: Highlight;
     color: HighlightText;
     border-color: HighlightText;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./eventListenersTree.css")} */`;
+
+// gen/front_end/panels/event_listeners/eventListenersView.css.js
+var eventListenersView_css_default = `/*
+ * Copyright 2015 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .placeholder:not(.hidden) + .event-listener-tree {
+    display: none;
+  }
+
+  .placeholder {
+    display: flex;
+    margin: auto;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sources.panel :scope .placeholder > .empty-widget-container {
+    display: none;
+  }
+
+  .elements.panel :scope .placeholder {
+    display: block;
+
+    .gray-info-message {
+      display: none;
+    }
   }
 }
 
@@ -840,7 +851,7 @@ var DEFAULT_VIEW = (input, output, target) => {
     </div>` : html`
     <devtools-tree autofocus class="event-listener-tree monospace" show-selection-on-keyboard-focus .template=${html`
       <ul role=tree>
-        <style>${eventListenersView_css_default}</style>
+        <style>${eventListenersTree_css_default}</style>
         <style>${objectValue_css_default}</style>
         <style>${objectPropertiesSection_css_default}</style>
         ${repeat(types, (type) => type, (type) => html`

@@ -84,7 +84,6 @@ export declare class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeE
     constructor(domModel: DOMModel);
     static create(domModel: DOMModel, doc: DOMDocument | null, isInShadowTree: boolean, payload: Protocol.DOM.Node, retainedNodes?: Set<Protocol.DOM.BackendNodeId>): DOMNode;
     init(doc: DOMDocument | null, isInShadowTree: boolean, payload: Protocol.DOM.Node, retainedNodes?: Set<Protocol.DOM.BackendNodeId>): void;
-    private requestChildDocument;
     setTopLayerIndex(idx: number): void;
     topLayerIndex(): number;
     /**
@@ -169,14 +168,10 @@ export declare class DOMNode extends Common.ObjectWrapper.ObjectWrapper<DOMNodeE
     insertChild(prev: DOMNode | undefined, payload: Protocol.DOM.Node): DOMNode;
     removeChild(node: DOMNode): void;
     setChildrenPayload(payloads: Protocol.DOM.Node[]): void;
-    private setPseudoElements;
-    private toAdoptedStyleSheets;
     setAdoptedStyleSheets(ids: Protocol.DOM.StyleSheetId[]): void;
     get adoptedStyleSheetsForNode(): AdoptedStyleSheet[];
     setDistributedNodePayloads(payloads: Protocol.DOM.BackendNode[]): void;
     setAssignedSlot(payload: Protocol.DOM.BackendNode): void;
-    private renumber;
-    private addAttribute;
     setAttributeInternal(name: string, value: string): void;
     removeAttributeInternal(name: string): void;
     copyTo(targetNode: DOMNode, anchorNode: DOMNode | null, callback?: ((arg0: string | null, arg1: DOMNode | null) => void)): void;
@@ -279,11 +274,8 @@ export declare class DOMModel extends SDKModel<EventTypes> {
     cssModel(): CSSModel;
     overlayModel(): OverlayModel;
     static cancelSearch(targetManager: TargetManager): void;
-    private scheduleMutationEvent;
-    private onDocumentOpened;
     requestDocument(): Promise<DOMDocument | null>;
     getOwnerNodeForFrame(frameId: Protocol.Page.FrameId): Promise<DeferredDOMNode | null>;
-    private requestDocumentInternal;
     existingDocument(): DOMDocument | null;
     pushNodeToFrontend(objectId: Protocol.Runtime.RemoteObjectId): Promise<DOMNode | null>;
     pushNodeByPathToFrontend(path: string): Promise<Protocol.DOM.NodeId | null>;
@@ -291,13 +283,10 @@ export declare class DOMModel extends SDKModel<EventTypes> {
     attributeModified(nodeId: Protocol.DOM.NodeId, name: string, value: string): void;
     attributeRemoved(nodeId: Protocol.DOM.NodeId, name: string): void;
     inlineStyleInvalidated(nodeIds: Protocol.DOM.NodeId[]): void;
-    private loadNodeAttributes;
     characterDataModified(nodeId: Protocol.DOM.NodeId, newValue: string): void;
     nodeForId(nodeId: Protocol.DOM.NodeId | null): DOMNode | null;
     documentUpdated(): void;
-    private setDocument;
     setDocumentForTest(document: Protocol.DOM.Node | null): void;
-    private setDetachedRoot;
     setChildNodes(parentId: Protocol.DOM.NodeId, payloads: Protocol.DOM.Node[]): void;
     childNodeCountUpdated(nodeId: Protocol.DOM.NodeId, newValue: number): void;
     childNodeInserted(parentId: Protocol.DOM.NodeId, prevId: Protocol.DOM.NodeId, payload: Protocol.DOM.Node): void;
@@ -311,14 +300,12 @@ export declare class DOMModel extends SDKModel<EventTypes> {
     affectedByStartingStylesFlagUpdated(nodeId: Protocol.DOM.NodeId, affectedByStartingStyles: boolean): void;
     pseudoElementRemoved(parentId: Protocol.DOM.NodeId, pseudoElementId: Protocol.DOM.NodeId): void;
     distributedNodesUpdated(insertionPointId: Protocol.DOM.NodeId, distributedNodes: Protocol.DOM.BackendNode[]): void;
-    private unbind;
     getNodesByStyle(computedStyles: Array<{
         name: string;
         value: string;
     }>, pierce?: boolean): Promise<Protocol.DOM.NodeId[]>;
     performSearch(query: string, includeUserAgentShadowDOM: boolean): Promise<number>;
     searchResult(index: number): Promise<DOMNode | null>;
-    private cancelSearch;
     classNamesPromise(nodeId: Protocol.DOM.NodeId): Promise<string[]>;
     querySelector(nodeId: Protocol.DOM.NodeId, selector: string): Promise<Protocol.DOM.NodeId | null>;
     querySelectorAll(nodeId: Protocol.DOM.NodeId, selector: string): Promise<Protocol.DOM.NodeId[] | null>;

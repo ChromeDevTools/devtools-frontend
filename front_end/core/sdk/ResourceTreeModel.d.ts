@@ -37,9 +37,7 @@ export declare class ResourceTreeModel extends SDKModel<EventTypes> {
     static reloadAllPages(targetManager: TargetManager, bypassCache?: boolean, scriptToEvaluateOnLoad?: string, checkForRepost?: boolean): void;
     storageKeyForFrame(frameId: Protocol.Page.FrameId): Promise<string | null>;
     domModel(): DOMModel;
-    private processCachedResources;
     cachedResourcesLoaded(): boolean;
-    private addFrame;
     frameAttached(frameId: Protocol.Page.FrameId, parentFrameId: Protocol.Page.FrameId | null, stackTrace?: Protocol.Runtime.StackTrace): ResourceTreeFrame | null;
     frameNavigated(framePayload: Protocol.Page.Frame, type: Protocol.Page.NavigationType | undefined): void;
     primaryPageChanged(frame: ResourceTreeFrame, type: PrimaryPageChangeType): void;
@@ -47,13 +45,9 @@ export declare class ResourceTreeModel extends SDKModel<EventTypes> {
     navigatedWithinDocument(frameId: Protocol.Page.FrameId, url: string): void;
     frameStoppedLoading(frameId: Protocol.Page.FrameId): void;
     frameDetached(frameId: Protocol.Page.FrameId, isSwap: boolean): void;
-    private onRequestFinished;
-    private onRequestUpdateDropped;
     frameForId(frameId: Protocol.Page.FrameId): ResourceTreeFrame | null;
     forAllResources(callback: (arg0: Resource) => boolean): boolean;
     frames(): ResourceTreeFrame[];
-    private addFramesRecursively;
-    private createResourceFromFramePayload;
     suspendReload(): void;
     resumeReload(): void;
     /**
@@ -78,11 +72,6 @@ export declare class ResourceTreeModel extends SDKModel<EventTypes> {
     getAppId(): Promise<Protocol.Page.GetAppIdResponse>;
     getSubApps(): Promise<Protocol.Page.SubApp[]>;
     getSiblingSubApps(): Promise<Protocol.Page.SubApp[]>;
-    private executionContextComparator;
-    private getSecurityOriginData;
-    private getStorageKeyData;
-    private updateSecurityOrigins;
-    private updateStorageKeys;
     getMainStorageKey(): Promise<string | null>;
     getMainSecurityOrigin(): string | null;
     onBackForwardCacheNotUsed(event: Protocol.Page.BackForwardCacheNotUsedEvent): void;
@@ -219,7 +208,6 @@ export declare class ResourceTreeFrame {
      */
     isPrimaryFrame(): boolean;
     removeChildFrame(frame: ResourceTreeFrame, isSwap: boolean): void;
-    private removeChildFrames;
     remove(isSwap: boolean): void;
     addResource(resource: Resource): void;
     addRequest(request: NetworkRequest): void;

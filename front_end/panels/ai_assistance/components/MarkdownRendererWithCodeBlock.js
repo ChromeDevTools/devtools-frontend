@@ -13,10 +13,10 @@ const { html } = Lit;
  * internal resource links (`#req-` and origin-locked `#file-`).
  */
 export class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.MarkdownInsightRenderer {
-    options;
+    #options;
     constructor(options = {}) {
         super();
-        this.options = options;
+        this.#options = options;
     }
     #revealableLink(revealable, label) {
         return html `<devtools-link @click=${(e) => {
@@ -35,7 +35,7 @@ export class MarkdownRendererWithCodeBlock extends MarkdownView.MarkdownView.Mar
         }
         if (href.startsWith('#file-')) {
             const fileId = Number(href.substring(6));
-            const file = AiAssistanceModel.ContextSelectionAgent.ContextSelectionAgent.getSourceById(fileId, this.options.getEstablishedOrigin?.());
+            const file = AiAssistanceModel.ContextSelectionAgent.ContextSelectionAgent.getSourceById(fileId, this.#options.getEstablishedOrigin?.());
             if (file) {
                 return this.#revealableLink(file, file.name());
             }

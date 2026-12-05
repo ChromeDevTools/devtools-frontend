@@ -8,13 +8,13 @@ import { MarkdownRendererWithCodeBlock } from './MarkdownRendererWithCodeBlock.j
 const { html } = Lit.StaticHtml;
 const { until } = Lit.Directives;
 export class AccessibilityAgentMarkdownRenderer extends MarkdownRendererWithCodeBlock {
-    mainDocumentURL;
+    #mainDocumentURL;
     constructor(mainDocumentURL = '') {
         super();
-        this.mainDocumentURL = mainDocumentURL;
+        this.#mainDocumentURL = mainDocumentURL;
     }
     #isSameOrigin(node) {
-        return SDK.SecurityOrigin.SecurityOrigin.create(this.mainDocumentURL).isSameOriginWith(node.securityOrigin());
+        return SDK.SecurityOrigin.SecurityOrigin.create(this.#mainDocumentURL).isSameOriginWith(node.securityOrigin());
     }
     templateForToken(token) {
         if (token.type === 'link' && token.href.startsWith('#')) {

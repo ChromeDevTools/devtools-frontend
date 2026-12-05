@@ -85,10 +85,8 @@ export declare function defaultValueForCSSType(type: string | null): string | nu
 export declare const RAW_STRING_TYPE = "raw-string";
 declare const AttributeMatcherBase: MatcherClass<AttributeMatch>;
 export declare class AttributeMatcher extends AttributeMatcherBase {
-    private readonly matchedStyles;
-    private readonly style;
-    private readonly computedTextCallback?;
-    constructor(matchedStyles: CSSMatchedStyles, style: CSSStyleDeclaration, computedTextCallback?: ((match: AttributeMatch, matching: BottomUpTreeMatching) => string | null) | undefined);
+    #private;
+    constructor(matchedStyles: CSSMatchedStyles, style: CSSStyleDeclaration, computedTextCallback?: (match: AttributeMatch, matching: BottomUpTreeMatching) => string | null);
     matches(node: CodeMirror.SyntaxNode, matching: BottomUpTreeMatching): AttributeMatch | null;
 }
 export declare class BinOpMatch implements Match {
@@ -180,15 +178,14 @@ interface RelativeColor {
 export declare class ColorMatch implements Match {
     readonly text: string;
     readonly node: CodeMirror.SyntaxNode;
-    private readonly currentColorCallback?;
     readonly relativeColor?: RelativeColor | undefined;
     computedText: (() => string | null) | undefined;
-    constructor(text: string, node: CodeMirror.SyntaxNode, currentColorCallback?: (() => string | null) | undefined, relativeColor?: RelativeColor | undefined);
+    constructor(text: string, node: CodeMirror.SyntaxNode, currentColorCallback?: () => string | null, relativeColor?: RelativeColor | undefined);
 }
 declare const ColorMatcherBase: MatcherClass<ColorMatch>;
 export declare class ColorMatcher extends ColorMatcherBase {
-    private readonly currentColorCallback?;
-    constructor(currentColorCallback?: (() => string | null) | undefined);
+    #private;
+    constructor(currentColorCallback?: () => string | null);
     accepts(propertyName: string): boolean;
     matches(node: CodeMirror.SyntaxNode, matching: BottomUpTreeMatching): ColorMatch | null;
 }
@@ -254,9 +251,8 @@ export declare class LinkableNameMatch implements Match {
 }
 declare const LinkableNameMatcherBase: MatcherClass<LinkableNameMatch>;
 export declare class LinkableNameMatcher extends LinkableNameMatcherBase {
-    private static isLinkableNameProperty;
+    #private;
     static readonly identifierAnimationLonghandMap: Map<string, AnimationLonghandPart>;
-    private matchAnimationNameInShorthand;
     matches(node: CodeMirror.SyntaxNode, matching: BottomUpTreeMatching): LinkableNameMatch | null;
 }
 export declare class BezierMatch implements Match {
@@ -330,7 +326,7 @@ export declare class MathFunctionMatch extends BaseFunctionMatch<MathFunction> {
 }
 declare const MathFunctionMatcherBase: MatcherClass<MathFunctionMatch>;
 export declare class MathFunctionMatcher extends MathFunctionMatcherBase {
-    private static getFunctionType;
+    #private;
     matches(node: CodeMirror.SyntaxNode, matching: BottomUpTreeMatching): MathFunctionMatch | null;
 }
 export declare class CustomFunctionMatch extends BaseFunctionMatch<string> {

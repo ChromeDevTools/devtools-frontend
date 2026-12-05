@@ -2570,10 +2570,13 @@ var xmlView_css_default = `/*
  * found in the LICENSE file.
  */
 
+@scope to (devtools-widget > *) {
+:scope.shadow-xml-view,
 .shadow-xml-view {
   user-select: text;
   overflow: auto;
   padding: 0;
+}
 }
 
 /*# sourceURL=${import.meta.resolve("./xmlView.css")} */`;

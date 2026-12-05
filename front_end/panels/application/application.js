@@ -965,6 +965,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -1616,7 +1617,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -4763,72 +4763,70 @@ var backgroundServiceView_css_default = `/*
  * found in the LICENSE file.
  */
 
-.background-service-view, .data-grid-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
+@scope to (devtools-widget > *) {
+  .background-service-view, .data-grid-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
 
-.background-service-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
+  .background-service-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-.data-grid {
-  flex: auto;
-  border: none;
-}
+  .data-grid {
+    flex: auto;
+    border: none;
+  }
 
-[slot="insertion-point-main"] {
-  overflow: auto;
-}
+  [slot="insertion-point-main"] {
+    overflow: auto;
+  }
 
-.empty-state-container {
-  flex: auto;
-  display: flex;
-  flex-direction: column;
-}
+  .empty-state-container {
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+  }
 
-.background-service-shortcut {
-  color: var(--sys-color-on-surface-subtle);
-}
+  .background-service-shortcut {
+    color: var(--sys-color-on-surface-subtle);
+  }
 
-.background-service-metadata {
-  padding-left: var(--sys-size-3);
-  padding-top: var(--sys-size-5);
-}
+  .background-service-metadata {
+    padding-left: var(--sys-size-3);
+    padding-top: var(--sys-size-5);
+  }
 
-.background-service-metadata-entry {
-  padding-left: var(--sys-size-5);
-  padding-bottom: var(--sys-size-3);
-}
+  .background-service-metadata-entry {
+    padding-left: var(--sys-size-5);
+    padding-bottom: var(--sys-size-3);
+  }
 
-.background-service-metadata-name {
-  color: var(--sys-color-on-surface-subtle);
-  display: inline-block;
-  margin-right: 0.25em;
-  font-weight: bold;
-}
+  .background-service-metadata-name {
+    color: var(--sys-color-on-surface-subtle);
+    display: inline-block;
+    margin-right: 0.25em;
+    font-weight: bold;
+  }
 
-.background-service-metadata-value {
-  display: inline;
-  margin-right: 1em;
-  white-space: pre-wrap;
-  word-break: break-all;
-  user-select: text;
-}
+  .background-service-metadata-value {
+    display: inline;
+    margin-right: 1em;
+    white-space: pre-wrap;
+    word-break: break-all;
+    user-select: text;
+  }
 
-.background-service-empty-value {
-  color: var(--sys-color-state-disabled);
-  font-style: italic;
-}
+  .background-service-empty-value {
+    color: var(--sys-color-state-disabled);
+    font-style: italic;
+  }
 
-.background-service-record-inline-button {
-  margin-bottom: var(--sys-size-4);
-}
-
-.start-recording-button {
-  margin-top: var(--sys-size-7);
+  .background-service-record-inline-button {
+    margin-bottom: var(--sys-size-4);
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./backgroundServiceView.css")} */`;
@@ -9029,6 +9027,10 @@ var emptyWidget_css_default = `/*
 .empty-view-scroller,
 :host(.empty-view-scroller) {
   overflow: auto;
+}
+
+::slotted(devtools-button) {
+  margin-top: var(--sys-size-7);
 }
 
 /*# sourceURL=${import.meta.resolve("./emptyWidget.css")} */`;

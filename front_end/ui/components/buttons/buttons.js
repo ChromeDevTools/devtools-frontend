@@ -48,6 +48,7 @@ var button_css_default = `/*
   flex-direction: row;
   align-items: center;
   width: fit-content;
+  cursor: default;
 }
 
 ::slotted(devtools-button) {

@@ -944,6 +944,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -1595,7 +1596,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -7136,25 +7136,25 @@ var AggregatedIssue = class extends Issue {
   }
 };
 var IssueAggregator = class extends Common3.ObjectWrapper.ObjectWrapper {
+  #aggregatedIssuesByKey = /* @__PURE__ */ new Map();
+  #hiddenAggregatedIssuesByKey = /* @__PURE__ */ new Map();
+  #issuesManager;
   constructor(issuesManager) {
     super();
-    this.issuesManager = issuesManager;
-    this.issuesManager.addEventListener("IssueAdded" /* ISSUE_ADDED */, this.#onIssueAdded, this);
-    this.issuesManager.addEventListener("FullUpdateRequired" /* FULL_UPDATE_REQUIRED */, this.#onFullUpdateRequired, this);
-    for (const issue of this.issuesManager.issues()) {
+    this.#issuesManager = issuesManager;
+    this.#issuesManager.addEventListener("IssueAdded" /* ISSUE_ADDED */, this.#onIssueAdded, this);
+    this.#issuesManager.addEventListener("FullUpdateRequired" /* FULL_UPDATE_REQUIRED */, this.#onFullUpdateRequired, this);
+    for (const issue of this.#issuesManager.issues()) {
       this.#aggregateIssue(issue);
     }
   }
-  issuesManager;
-  #aggregatedIssuesByKey = /* @__PURE__ */ new Map();
-  #hiddenAggregatedIssuesByKey = /* @__PURE__ */ new Map();
   #onIssueAdded(event) {
     this.#aggregateIssue(event.data.issue);
   }
   #onFullUpdateRequired() {
     this.#aggregatedIssuesByKey.clear();
     this.#hiddenAggregatedIssuesByKey.clear();
-    for (const issue of this.issuesManager.issues()) {
+    for (const issue of this.#issuesManager.issues()) {
       this.#aggregateIssue(issue);
     }
     this.dispatchEventToListeners("FullUpdateRequired" /* FULL_UPDATE_REQUIRED */);
@@ -7746,8 +7746,10 @@ var StylesheetLoadingIssue = class _StylesheetLoadingIssue extends Issue {
 
 // ../../front_end/models/issues_manager/SourceFrameIssuesManager.ts
 var SourceFrameIssuesManager = class {
+  #issuesManager;
+  #sourceFrameMessageManager;
   constructor(issuesManager, targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding) {
-    this.issuesManager = issuesManager;
+    this.#issuesManager = issuesManager;
     this.#sourceFrameMessageManager = new Bindings.PresentationConsoleMessageHelper.PresentationSourceFrameMessageManager(
       targetManager,
       workspace,
@@ -7755,11 +7757,9 @@ var SourceFrameIssuesManager = class {
       cssWorkspaceBinding
     );
     this.#sourceFrameMessageManager.enable();
-    this.issuesManager.addEventListener("IssueAdded" /* ISSUE_ADDED */, this.#onIssueAdded, this);
-    this.issuesManager.addEventListener("FullUpdateRequired" /* FULL_UPDATE_REQUIRED */, this.#onFullUpdateRequired, this);
+    this.#issuesManager.addEventListener("IssueAdded" /* ISSUE_ADDED */, this.#onIssueAdded, this);
+    this.#issuesManager.addEventListener("FullUpdateRequired" /* FULL_UPDATE_REQUIRED */, this.#onFullUpdateRequired, this);
   }
-  issuesManager;
-  #sourceFrameMessageManager;
   #onIssueAdded(event) {
     const { issue } = event.data;
     void this.#addIssue(issue);
@@ -7797,7 +7797,7 @@ var SourceFrameIssuesManager = class {
   }
   #onFullUpdateRequired() {
     this.#resetMessages();
-    const issues = this.issuesManager.issues();
+    const issues = this.#issuesManager.issues();
     for (const issue of issues) {
       void this.#addIssue(issue);
     }
@@ -8238,6 +8238,18 @@ function getHideIssueByCodeSetting(settings = Common5.Settings.Settings.instance
   return settings.createSetting("hide-issue-by-code-setting-experiment-2021", defaultHideIssueByCodeSetting());
 }
 var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWrapper {
+  #eventListeners = /* @__PURE__ */ new WeakMap();
+  #allIssues = /* @__PURE__ */ new Map();
+  #filteredIssues = /* @__PURE__ */ new Map();
+  #issueCounts = /* @__PURE__ */ new Map();
+  #hiddenIssueCount = /* @__PURE__ */ new Map();
+  #thirdPartyCookiePhaseoutIssueCount = /* @__PURE__ */ new Map();
+  #issuesById = /* @__PURE__ */ new Map();
+  #issuesByOutermostTarget = /* @__PURE__ */ new Map();
+  #frameManager;
+  #targetManager;
+  #showThirdPartyIssuesSetting;
+  #hideIssueSetting;
   constructor(showThirdPartyIssuesSetting, hideIssueSetting, frameManager = SDK3.FrameManager.FrameManager.instance(), targetManager = SDK3.TargetManager.TargetManager.instance(), workspace = Workspace2.Workspace.WorkspaceImpl.instance(), debuggerWorkspaceBinding = (
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
     Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
@@ -8246,8 +8258,8 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
     Bindings2.CSSWorkspaceBinding.CSSWorkspaceBinding.instance()
   )) {
     super();
-    this.showThirdPartyIssuesSetting = showThirdPartyIssuesSetting;
-    this.hideIssueSetting = hideIssueSetting;
+    this.#showThirdPartyIssuesSetting = showThirdPartyIssuesSetting;
+    this.#hideIssueSetting = hideIssueSetting;
     this.#frameManager = frameManager;
     this.#targetManager = targetManager;
     new SourceFrameIssuesManager(this, targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding);
@@ -8263,8 +8275,8 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
       this.#onFrameAddedToTarget,
       this
     );
-    this.showThirdPartyIssuesSetting?.addChangeListener(() => this.#updateFilteredIssues());
-    this.hideIssueSetting?.addChangeListener(() => this.#updateFilteredIssues());
+    this.#showThirdPartyIssuesSetting?.addChangeListener(() => this.#updateFilteredIssues());
+    this.#hideIssueSetting?.addChangeListener(() => this.#updateFilteredIssues());
     this.#targetManager.observeTargets(
       {
         targetAdded: (target) => {
@@ -8278,18 +8290,6 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
       { scoped: true }
     );
   }
-  showThirdPartyIssuesSetting;
-  hideIssueSetting;
-  #eventListeners = /* @__PURE__ */ new WeakMap();
-  #allIssues = /* @__PURE__ */ new Map();
-  #filteredIssues = /* @__PURE__ */ new Map();
-  #issueCounts = /* @__PURE__ */ new Map();
-  #hiddenIssueCount = /* @__PURE__ */ new Map();
-  #thirdPartyCookiePhaseoutIssueCount = /* @__PURE__ */ new Map();
-  #issuesById = /* @__PURE__ */ new Map();
-  #issuesByOutermostTarget = /* @__PURE__ */ new Map();
-  #frameManager;
-  #targetManager;
   static instance(opts = {
     forceNew: false,
     ensureFirst: false
@@ -8381,7 +8381,7 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
       if (issueId) {
         this.#issuesById.set(issueId, issue);
       }
-      const values = this.hideIssueSetting?.get();
+      const values = this.#hideIssueSetting?.get();
       this.#updateIssueHiddenStatus(issue, values);
       if (CookieIssue.isThirdPartyCookiePhaseoutRelatedIssue(issue)) {
         this.#thirdPartyCookiePhaseoutIssueCount.set(
@@ -8435,7 +8435,7 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
     if (!this.#issuesByOutermostTarget.get(scopeTarget)?.has(issue)) {
       return false;
     }
-    return this.showThirdPartyIssuesSetting?.get() || !issue.isCausedByThirdParty();
+    return this.#showThirdPartyIssuesSetting?.get() || !issue.isCausedByThirdParty();
   }
   #updateIssueHiddenStatus(issue, values) {
     const code = issue.code();
@@ -8453,7 +8453,7 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
     this.#issuesById.clear();
     this.#hiddenIssueCount.clear();
     this.#thirdPartyCookiePhaseoutIssueCount.clear();
-    const values = this.hideIssueSetting?.get();
+    const values = this.#hideIssueSetting?.get();
     for (const [key, issue] of this.#allIssues) {
       if (this.#issueFilter(issue)) {
         this.#updateIssueHiddenStatus(issue, values);
@@ -8478,7 +8478,7 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
         this.dispatchEventToListeners("IssueHiddenStatusUpdated" /* ISSUE_HIDDEN_STATUS_UPDATED */, { issue });
       }
     }
-    this.hideIssueSetting?.set(defaultHideIssueByCodeSetting());
+    this.#hideIssueSetting?.set(defaultHideIssueByCodeSetting());
   }
   getIssueById(id) {
     return this.#issuesById.get(id);

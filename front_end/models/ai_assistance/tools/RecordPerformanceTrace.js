@@ -5,6 +5,7 @@ import * as Host from '../../../core/host/host.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import { PerformanceTraceContext } from '../contexts/PerformanceTraceContext.js';
+import { resolveLiveTargetForOriginLock, } from './Tool.js';
 const UIStringsNotTranslate = {
     recordingPerformanceTrace: 'Recording a performance trace',
 };
@@ -27,10 +28,15 @@ export class RecordPerformanceTraceTool {
         };
     }
     async handler(_params, capabilities) {
+        const targetResult = resolveLiveTargetForOriginLock(capabilities, 'record a performance trace');
+        if ('error' in targetResult) {
+            return targetResult;
+        }
+        const { target } = targetResult;
         if (!capabilities.performanceRecordAndReload) {
             return { error: 'Performance recording is not available.' };
         }
-        if (capabilities.getTarget()?.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
+        if (target.model(SDK.DebuggerModel.DebuggerModel)?.isPaused()) {
             return {
                 error: 'Error: Cannot record a performance trace because JavaScript execution is paused on a breakpoint. Do not retry; ask the user to resume execution in the Sources panel first.',
             };

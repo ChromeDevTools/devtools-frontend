@@ -293,7 +293,7 @@ export class CSSMatchedStyles {
     #environmentVariables = {};
     static async create(payload) {
         const cssMatchedStyles = new CSSMatchedStyles(payload);
-        await cssMatchedStyles.init(payload);
+        await cssMatchedStyles.#init(payload);
         return cssMatchedStyles;
     }
     constructor({ cssModel, node, animationsPayload, parentLayoutNodeId, positionTryRules, propertyRules, cssPropertyRegistrations, activePositionFallbackIndex, functionRules, atRules, }) {
@@ -312,7 +312,7 @@ export class CSSMatchedStyles {
         this.#functionRules = functionRules.map(rule => new CSSFunctionRule(cssModel, rule));
         this.#atRules = atRules.map(rule => new CSSAtRule(cssModel, rule));
     }
-    async init({ matchedPayload, inheritedPayload, inlinePayload, attributesPayload, pseudoPayload, inheritedPseudoPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, }) {
+    async #init({ matchedPayload, inheritedPayload, inlinePayload, attributesPayload, pseudoPayload, inheritedPseudoPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, }) {
         matchedPayload = cleanUserAgentPayload(matchedPayload);
         for (const inheritedResult of inheritedPayload) {
             inheritedResult.matchedCSSRules = cleanUserAgentPayload(inheritedResult.matchedCSSRules);
@@ -320,10 +320,10 @@ export class CSSMatchedStyles {
         this.#environmentVariables = await this.cssModel().getEnvironmentVariables();
         // Resolve flat-tree ancestors once so main, animated, and pseudo inherited cascades stay aligned.
         const maxInheritedDepth = Math.max(inheritedPayload?.length ?? 0, inheritedPseudoPayload?.length ?? 0);
-        const inheritedNodes = await this.resolveInheritedParentNodes(maxInheritedDepth);
-        this.#mainDOMCascade = this.buildMainCascade(inlinePayload, attributesPayload, matchedPayload, inheritedPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, inheritedNodes);
+        const inheritedNodes = await this.#resolveInheritedParentNodes(maxInheritedDepth);
+        this.#mainDOMCascade = this.#buildMainCascade(inlinePayload, attributesPayload, matchedPayload, inheritedPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, inheritedNodes);
         [this.#pseudoDOMCascades, this.#customHighlightPseudoDOMCascades] =
-            this.buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes);
+            this.#buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes);
         for (const domCascade of Array.from(this.#customHighlightPseudoDOMCascades.values())
             .concat(Array.from(this.#pseudoDOMCascades.values()))
             .concat(this.#mainDOMCascade)) {
@@ -340,7 +340,7 @@ export class CSSMatchedStyles {
             this.#functionRuleMap.set(rule.functionName().text, rules);
         }
     }
-    async resolveInheritedParentNodes(maxDepth) {
+    async #resolveInheritedParentNodes(maxDepth) {
         const parents = [];
         let current = this.#node;
         for (let i = 0; i < maxDepth; ++i) {
@@ -352,7 +352,7 @@ export class CSSMatchedStyles {
         }
         return parents;
     }
-    buildMainCascade(inlinePayload, attributesPayload, matchedPayload, inheritedPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, inheritedNodes) {
+    #buildMainCascade(inlinePayload, attributesPayload, matchedPayload, inheritedPayload, animationStylesPayload, transitionsStylePayload, inheritedAnimatedPayload, inheritedNodes) {
         const nodeCascades = [];
         const nodeStyles = [];
         function addAttributesStyle() {
@@ -392,7 +392,7 @@ export class CSSMatchedStyles {
             }
             this.#nodeForStyle.set(rule.style, this.#node);
             nodeStyles.push(rule.style);
-            this.addMatchingSelectors(this.#node, rule, matchedPayload[i].matchingSelectors);
+            this.#addMatchingSelectors(this.#node, rule, matchedPayload[i].matchingSelectors);
         }
         if (!addedAttributesStyle) {
             addAttributesStyle.call(this);
@@ -433,7 +433,7 @@ export class CSSMatchedStyles {
             const inheritedMatchedCSSRules = entryPayload.matchedCSSRules || [];
             for (let j = inheritedMatchedCSSRules.length - 1; j >= 0; --j) {
                 const inheritedRule = new CSSStyleRule(this.#cssModel, inheritedMatchedCSSRules[j].rule);
-                this.addMatchingSelectors(parentNode, inheritedRule, inheritedMatchedCSSRules[j].matchingSelectors);
+                this.#addMatchingSelectors(parentNode, inheritedRule, inheritedMatchedCSSRules[j].matchingSelectors);
                 if (!containsInherited(inheritedRule.style)) {
                     continue;
                 }
@@ -460,7 +460,7 @@ export class CSSMatchedStyles {
      * This helper function takes a list of rule matches and generates separate NodeCascades
      * for each custom highlight name that was matched.
      */
-    buildSplitCustomHighlightCascades(rules, node, isInherited, highlightNames, pseudoCascades) {
+    #buildSplitCustomHighlightCascades(rules, node, isInherited, highlightNames, pseudoCascades) {
         const splitHighlightRules = new Map();
         for (let j = rules.length - 1; j >= 0; --j) {
             const highlightNamesToMatchingSelectorIndices = customHighlightNamesToMatchingSelectorIndices(rules[j], highlightNames);
@@ -470,7 +470,7 @@ export class CSSMatchedStyles {
                 if (isInherited) {
                     this.#inheritedStyles.add(pseudoRule.style);
                 }
-                this.addMatchingSelectors(node, pseudoRule, matchingSelectors);
+                this.#addMatchingSelectors(node, pseudoRule, matchingSelectors);
                 const ruleListForHighlightName = splitHighlightRules.get(highlightName);
                 if (ruleListForHighlightName) {
                     ruleListForHighlightName.push(pseudoRule.style);
@@ -491,7 +491,7 @@ export class CSSMatchedStyles {
             }
         }
     }
-    buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes) {
+    #buildPseudoCascades(pseudoPayload, inheritedPseudoPayload, inheritedNodes) {
         const pseudoInheritanceCascades = new Map();
         const customHighlightPseudoInheritanceCascades = new Map();
         if (!pseudoPayload) {
@@ -507,7 +507,7 @@ export class CSSMatchedStyles {
             const pseudoStyles = [];
             const rules = entryPayload.matches || [];
             if (entryPayload.pseudoType === "highlight" /* Protocol.DOM.PseudoType.Highlight */) {
-                this.buildSplitCustomHighlightCascades(rules, this.#node, false /* #isInherited */, highlightNames, customHighlightPseudoCascades);
+                this.#buildSplitCustomHighlightCascades(rules, this.#node, false /* #isInherited */, highlightNames, customHighlightPseudoCascades);
             }
             else {
                 for (let j = rules.length - 1; j >= 0; --j) {
@@ -516,7 +516,7 @@ export class CSSMatchedStyles {
                     const nodeForStyle = cssMetadata().isHighlightPseudoType(entryPayload.pseudoType) ? this.#node : pseudoElement;
                     this.#nodeForStyle.set(pseudoRule.style, nodeForStyle);
                     if (nodeForStyle) {
-                        this.addMatchingSelectors(nodeForStyle, pseudoRule, rules[j].matchingSelectors);
+                        this.#addMatchingSelectors(nodeForStyle, pseudoRule, rules[j].matchingSelectors);
                     }
                 }
                 const isHighlightPseudoCascade = cssMetadata().isHighlightPseudoType(entryPayload.pseudoType);
@@ -532,7 +532,7 @@ export class CSSMatchedStyles {
                     const inheritedEntryPayload = inheritedPseudoMatches[j];
                     const rules = inheritedEntryPayload.matches || [];
                     if (inheritedEntryPayload.pseudoType === "highlight" /* Protocol.DOM.PseudoType.Highlight */) {
-                        this.buildSplitCustomHighlightCascades(rules, parentNode, true /* #isInherited */, highlightNames, customHighlightPseudoCascades);
+                        this.#buildSplitCustomHighlightCascades(rules, parentNode, true /* #isInherited */, highlightNames, customHighlightPseudoCascades);
                     }
                     else {
                         const pseudoStyles = [];
@@ -541,7 +541,7 @@ export class CSSMatchedStyles {
                             pseudoStyles.push(pseudoRule.style);
                             this.#nodeForStyle.set(pseudoRule.style, parentNode);
                             this.#inheritedStyles.add(pseudoRule.style);
-                            this.addMatchingSelectors(parentNode, pseudoRule, rules[k].matchingSelectors);
+                            this.#addMatchingSelectors(parentNode, pseudoRule, rules[k].matchingSelectors);
                         }
                         const isHighlightPseudoCascade = cssMetadata().isHighlightPseudoType(inheritedEntryPayload.pseudoType);
                         const nodeCascade = new NodeCascade(this, pseudoStyles, parentNode, true /* #isInherited */, isHighlightPseudoCascade /* #isHighlightPseudoCascade*/);
@@ -566,11 +566,11 @@ export class CSSMatchedStyles {
         }
         return [pseudoInheritanceCascades, customHighlightPseudoInheritanceCascades];
     }
-    addMatchingSelectors(node, rule, matchingSelectorIndices) {
+    #addMatchingSelectors(node, rule, matchingSelectorIndices) {
         for (const matchingSelectorIndex of matchingSelectorIndices) {
             const selector = rule.selectors[matchingSelectorIndex];
             if (selector) {
-                this.setSelectorMatches(node, selector.text, true);
+                this.#setSelectorMatches(node, selector.text, true);
             }
         }
     }
@@ -632,10 +632,10 @@ export class CSSMatchedStyles {
             const matchingNodeIds = await this.#node.domModel().querySelectorAll(ownerDocument.id, selectorText);
             if (matchingNodeIds) {
                 if (typeof node.id === 'number') {
-                    this.setSelectorMatches(node, selectorText, matchingNodeIds.indexOf(node.id) !== -1);
+                    this.#setSelectorMatches(node, selectorText, matchingNodeIds.indexOf(node.id) !== -1);
                 }
                 else {
-                    this.setSelectorMatches(node, selectorText, false);
+                    this.#setSelectorMatches(node, selectorText, false);
                 }
             }
         }
@@ -644,7 +644,7 @@ export class CSSMatchedStyles {
         this.#addedStyles.set(rule.style, node);
         return this.recomputeMatchingSelectors(rule);
     }
-    setSelectorMatches(node, selectorText, value) {
+    #setSelectorMatches(node, selectorText, value) {
         if (typeof node.id !== 'number') {
             return;
         }
@@ -969,10 +969,10 @@ class NodeCascade {
                     }
                 }
                 const canonicalName = metadata.canonicalPropertyName(property.name);
-                this.updatePropertyState(property, canonicalName);
+                this.#updatePropertyState(property, canonicalName);
                 for (const longhand of property.getLonghandProperties()) {
                     if (metadata.isCSSPropertyName(longhand.name)) {
-                        this.updatePropertyState(longhand, longhand.name);
+                        this.#updatePropertyState(longhand, longhand.name);
                     }
                 }
             }
@@ -1027,7 +1027,7 @@ class NodeCascade {
         }
         return false;
     }
-    updatePropertyState(propertyWithHigherSpecificity, canonicalName) {
+    #updatePropertyState(propertyWithHigherSpecificity, canonicalName) {
         const activeProperty = this.activeProperties.get(canonicalName);
         if (activeProperty && this.#shouldOverload(activeProperty, propertyWithHigherSpecificity)) {
             this.propertiesState.set(propertyWithHigherSpecificity, "Overloaded" /* PropertyState.OVERLOADED */);
@@ -1073,19 +1073,19 @@ export class CSSValueSource {
 class SCCRecordEntry {
     nodeCascade;
     name;
-    discoveryTime;
-    rootDiscoveryTime;
+    #rootDiscoveryTime;
+    #discoveryTime;
     get isRootEntry() {
-        return this.rootDiscoveryTime === this.discoveryTime;
+        return this.#rootDiscoveryTime === this.#discoveryTime;
     }
     updateRoot(neighbor) {
-        this.rootDiscoveryTime = Math.min(this.rootDiscoveryTime, neighbor.rootDiscoveryTime);
+        this.#rootDiscoveryTime = Math.min(this.#rootDiscoveryTime, neighbor.#rootDiscoveryTime);
     }
     constructor(nodeCascade, name, discoveryTime) {
         this.nodeCascade = nodeCascade;
         this.name = name;
-        this.discoveryTime = discoveryTime;
-        this.rootDiscoveryTime = discoveryTime;
+        this.#discoveryTime = discoveryTime;
+        this.#rootDiscoveryTime = discoveryTime;
     }
 }
 class SCCRecord {
@@ -1164,7 +1164,7 @@ class DOMInheritanceCascade {
         if (!nodeCascade) {
             return [];
         }
-        this.ensureInitialized();
+        this.#ensureInitialized();
         const availableCSSVariables = this.#availableCSSVariables.get(nodeCascade);
         if (!availableCSSVariables) {
             return [];
@@ -1277,7 +1277,7 @@ class DOMInheritanceCascade {
         return null;
     }
     computeCSSVariable(style, variableName, containerNode) {
-        this.ensureInitialized();
+        this.#ensureInitialized();
         const nodeCascade = containerNode ? this.nodeToNodeCascade(containerNode) : this.#styleToNodeCascade.get(style);
         if (!nodeCascade) {
             return null;
@@ -1318,21 +1318,21 @@ class DOMInheritanceCascade {
         return this.#walkTree(nodeCascade, ast, definedValue.declaration.style, variableName, sccRecord, definedValue.declaration);
     }
     computeAttribute(style, attributeName, type) {
-        this.ensureInitialized();
+        this.#ensureInitialized();
         const nodeCascade = this.#styleToNodeCascade.get(style);
         if (!nodeCascade) {
             return null;
         }
         return this.#computeAttribute(nodeCascade, style, attributeName, type, new SCCRecord());
     }
-    attributeValueAsType(style, attributeName, type) {
+    #attributeValueAsType(style, attributeName, type) {
         const rawValue = this.#matchedStyles.rawAttributeValueFromStyle(style, attributeName);
         if (rawValue === null) {
             return null;
         }
         return localEvalCSS(rawValue, type);
     }
-    attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord) {
+    #attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord) {
         const rawValue = this.#matchedStyles.rawAttributeValueFromStyle(style, attributeName);
         if (rawValue === null) {
             return null;
@@ -1345,13 +1345,13 @@ class DOMInheritanceCascade {
     }
     #computeAttribute(nodeCascade, style, attributeName, type, sccRecord = new SCCRecord()) {
         if (type.isCSSTokens) {
-            const value = this.attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord);
+            const value = this.#attributeValueWithSubstitutions(nodeCascade, style, attributeName, sccRecord);
             if (value !== null && localEvalCSS(value, type.type) !== null) {
                 return value;
             }
             return null;
         }
-        return this.attributeValueAsType(style, attributeName, type.type);
+        return this.#attributeValueAsType(style, attributeName, type.type);
     }
     #walkTree(outerNodeCascade, ast, parentStyle, substitutionName, sccRecord, declaration) {
         const record = sccRecord.add(outerNodeCascade, substitutionName);
@@ -1382,14 +1382,14 @@ class DOMInheritanceCascade {
                 const recordName = `attr(${match.name})`;
                 let attributeValue = null;
                 if (!match.isCSSTokens) {
-                    const { value, mayFallback } = recurseWithCycleDetection(recordName, () => this.attributeValueAsType(parentStyle, match.name, match.cssType()));
+                    const { value, mayFallback } = recurseWithCycleDetection(recordName, () => this.#attributeValueAsType(parentStyle, match.name, match.cssType()));
                     if (value === null && !mayFallback) {
                         return null;
                     }
                     attributeValue = value;
                 }
                 else {
-                    const { value, mayFallback } = recurseWithCycleDetection(recordName, nodeCascade => this.attributeValueWithSubstitutions(nodeCascade, parentStyle, match.name, sccRecord));
+                    const { value, mayFallback } = recurseWithCycleDetection(recordName, nodeCascade => this.#attributeValueWithSubstitutions(nodeCascade, parentStyle, match.name, sccRecord));
                     if (value === null && !mayFallback) {
                         return null;
                     }
@@ -1475,11 +1475,11 @@ class DOMInheritanceCascade {
         return this.#styles;
     }
     propertyState(property) {
-        this.ensureInitialized();
+        this.#ensureInitialized();
         return this.#propertiesState.get(property) || null;
     }
     isPropertyOverriddenByAnimation(property) {
-        this.ensureInitialized();
+        this.#ensureInitialized();
         return this.#propertiesOverriddenByAnimation.has(property);
     }
     reset() {
@@ -1489,7 +1489,7 @@ class DOMInheritanceCascade {
         this.#availableCSSVariables.clear();
         this.#computedCSSVariables.clear();
     }
-    ensureInitialized() {
+    #ensureInitialized() {
         if (this.#initialized) {
             return;
         }
@@ -1552,7 +1552,7 @@ class DOMInheritanceCascade {
             accumulatedCSSVariables.set(rule.propertyName(), initialValue !== null ? { value: initialValue, declaration: new CSSValueSource(rule) } : null);
         }
         if (this.#fallbackCascade) {
-            this.#fallbackCascade.ensureInitialized();
+            this.#fallbackCascade.#ensureInitialized();
             for (const [cascade, available] of this.#fallbackCascade.#availableCSSVariables) {
                 this.#availableCSSVariables.set(cascade, available);
             }

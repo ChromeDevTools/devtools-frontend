@@ -315,10 +315,10 @@ export class RehydratingSession extends RehydratingSessionBase {
     handleFrontendMessageAsFakeCDPAgent(data) {
         switch (data.method) {
             case 'Runtime.enable':
-                this.handleRuntimeEnabled(data.id);
+                this.#handleRuntimeEnabled(data.id);
                 break;
             case 'Debugger.enable':
-                this.handleDebuggerEnable(data.id);
+                this.#handleDebuggerEnable(data.id);
                 break;
             case 'CSS.enable':
                 this.sendMessageToFrontend({
@@ -329,20 +329,20 @@ export class RehydratingSession extends RehydratingSessionBase {
             case 'Debugger.getScriptSource':
                 if (data.params) {
                     const params = data.params;
-                    this.handleDebuggerGetScriptSource(data.id, params.scriptId);
+                    this.#handleDebuggerGetScriptSource(data.id, params.scriptId);
                 }
                 break;
             case 'Page.getResourceTree':
-                this.handleGetResourceTree(data.id);
+                this.#handleGetResourceTree(data.id);
                 break;
             case 'Page.getResourceContent': {
                 const request = data.params;
-                this.handleGetResourceContent(request.frameId, request.url, data.id);
+                this.#handleGetResourceContent(request.frameId, request.url, data.id);
                 break;
             }
             case 'CSS.getStyleSheetText': {
                 const request = data.params;
-                this.handleGetStyleSheetText(request.styleSheetId, data.id);
+                this.#handleGetStyleSheetText(request.styleSheetId, data.id);
                 break;
             }
             default:
@@ -377,7 +377,7 @@ export class RehydratingSession extends RehydratingSessionBase {
     // Runtime.Enable indicates that Runtime domain is flushing the event to communicate
     // the current state with the backend. In rehydrating connection, we made up the artificial
     // execution context to support the rehydrated session.
-    handleRuntimeEnabled(id) {
+    #handleRuntimeEnabled(id) {
         for (const executionContext of this.executionContexts) {
             executionContext.name = executionContext.origin;
             this.sendMessageToFrontend({
@@ -392,7 +392,7 @@ export class RehydratingSession extends RehydratingSessionBase {
             result: {},
         });
     }
-    handleDebuggerGetScriptSource(id, scriptId) {
+    #handleDebuggerGetScriptSource(id, scriptId) {
         const script = this.scripts.find(script => script.scriptId === scriptId);
         if (!script) {
             console.error('No script for id: ' + scriptId);
@@ -409,7 +409,7 @@ export class RehydratingSession extends RehydratingSessionBase {
     // the current state with the backend. In rehydrating connection, we made up the artificial
     // script parsed event to communicate the current script state and respond with a mock
     // debugger id.
-    handleDebuggerEnable(id) {
+    #handleDebuggerEnable(id) {
         const htmlResourceUrls = new Set(this.resources.filter(r => r.mimeType === 'text/html').map(r => r.url));
         for (const script of this.scripts) {
             // Handle inline scripts.
@@ -437,7 +437,7 @@ export class RehydratingSession extends RehydratingSessionBase {
             },
         });
     }
-    handleGetResourceTree(id) {
+    #handleGetResourceTree(id) {
         const resources = this.resources.filter(r => r.mimeType === 'text/html' || r.mimeType === 'text/css');
         if (!resources.length) {
             return;
@@ -475,7 +475,7 @@ export class RehydratingSession extends RehydratingSessionBase {
             });
         }
     }
-    handleGetResourceContent(frame, url, id) {
+    #handleGetResourceContent(frame, url, id) {
         const resource = this.resources.find(r => r.frame === frame && r.url === url);
         if (!resource) {
             return;
@@ -488,7 +488,7 @@ export class RehydratingSession extends RehydratingSessionBase {
             },
         });
     }
-    handleGetStyleSheetText(stylesheetId, id) {
+    #handleGetStyleSheetText(stylesheetId, id) {
         const resource = this.resources.find(r => `sheet.${r.frame}.${r.url}` === stylesheetId);
         if (!resource) {
             return;

@@ -47,6 +47,9 @@
       "path": "../../generated/generated-tsconfig.ref.json"
     },
     {
+      "path": "../../panels/utils/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../testing/testing-tsconfig.ref.json"
     },
     {

@@ -1,6 +1,7 @@
 // Copyright 2021 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+var _a;
 import * as Common from '../common/common.js';
 import * as Platform from '../platform/platform.js';
 import * as Root from '../root/root.js';
@@ -197,7 +198,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         this.#agent = this.#domModel.getAgent();
     }
     static create(domModel, doc, isInShadowTree, payload, retainedNodes) {
-        const node = new DOMNode(domModel);
+        const node = new _a(domModel);
         node.init(doc, isInShadowTree, payload, retainedNodes);
         return node;
     }
@@ -228,20 +229,20 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
             this.setAttributesPayload(payload.attributes);
         }
         if (payload.adoptedStyleSheets) {
-            this.#adoptedStyleSheets = this.toAdoptedStyleSheets(payload.adoptedStyleSheets);
+            this.#adoptedStyleSheets = this.#toAdoptedStyleSheets(payload.adoptedStyleSheets);
         }
         this.childNodeCountInternal = payload.childNodeCount || 0;
         if (payload.shadowRoots) {
             for (let i = 0; i < payload.shadowRoots.length; ++i) {
                 const root = payload.shadowRoots[i];
-                const node = DOMNode.create(this.#domModel, this.ownerDocument, true, root, retainedNodes);
+                const node = _a.create(this.#domModel, this.ownerDocument, true, root, retainedNodes);
                 this.shadowRootsInternal.push(node);
                 node.parentNode = this;
             }
         }
         if (payload.templateContent) {
             this.templateContentInternal =
-                DOMNode.create(this.#domModel, this.ownerDocument, true, payload.templateContent, retainedNodes);
+                _a.create(this.#domModel, this.ownerDocument, true, payload.templateContent, retainedNodes);
             this.templateContentInternal.parentNode = this;
             this.childrenInternal = [];
         }
@@ -253,12 +254,12 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         }
         else if (payload.frameId && frameOwnerTags.has(payload.nodeName)) {
             // At this point we know we are in an OOPIF, otherwise `payload.contentDocument` would have been set.
-            this.childDocumentPromiseForTesting = this.requestChildDocument(payload.frameId, this.#domModel.target());
+            this.childDocumentPromiseForTesting = this.#requestChildDocument(payload.frameId, this.#domModel.target());
             this.childrenInternal = [];
         }
         if (payload.importedDocument) {
             this.#importedDocument =
-                DOMNode.create(this.#domModel, this.ownerDocument, true, payload.importedDocument, retainedNodes);
+                _a.create(this.#domModel, this.ownerDocument, true, payload.importedDocument, retainedNodes);
             this.#importedDocument.parentNode = this;
             this.childrenInternal = [];
         }
@@ -271,7 +272,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         if (payload.children) {
             this.setChildrenPayload(payload.children);
         }
-        this.setPseudoElements(payload.pseudoElements);
+        this.#setPseudoElements(payload.pseudoElements);
         if (payload.adProvenance) {
             this.#adProvenance = payload.adProvenance;
         }
@@ -294,7 +295,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
             this.value = payload.value;
         }
     }
-    async requestChildDocument(frameId, notInTarget) {
+    async #requestChildDocument(frameId, notInTarget) {
         const frame = await this.#frameManager.getOrWaitForFrame(frameId, notInTarget);
         const childModel = frame.resourceTreeModel()?.target().model(DOMModel);
         return await (childModel?.requestDocument() || null);
@@ -520,7 +521,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         if (!ancestorShadowRoot) {
             return null;
         }
-        return ancestorShadowRoot.shadowRootType() === DOMNode.ShadowRootTypes.UserAgent ? ancestorShadowRoot : null;
+        return ancestorShadowRoot.shadowRootType() === _a.ShadowRootTypes.UserAgent ? ancestorShadowRoot : null;
     }
     isShadowRoot() {
         return Boolean(this.#shadowRootType);
@@ -666,7 +667,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
                 return null;
             }
             if (node.isShadowRoot()) {
-                return node.shadowRootType() === DOMNode.ShadowRootTypes.UserAgent ? 'u' : 'a';
+                return node.shadowRootType() === _a.ShadowRootTypes.UserAgent ? 'u' : 'a';
             }
             if (node.nodeType() === 9 /* NodeType.DOCUMENT_NODE */) {
                 return 'd';
@@ -719,7 +720,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         for (let i = 0; i < attrs.length; i += 2) {
             const name = attrs[i];
             const value = attrs[i + 1];
-            this.addAttribute(name, value);
+            this.#addAttribute(name, value);
             if (attributesChanged) {
                 continue;
             }
@@ -734,9 +735,9 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         if (!this.childrenInternal) {
             throw new Error('DOMNode._children is expected to not be null.');
         }
-        const node = DOMNode.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
+        const node = _a.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
         this.childrenInternal.splice(prev ? this.childrenInternal.indexOf(prev) + 1 : 0, 0, node);
-        this.renumber();
+        this.#renumber();
         return node;
     }
     removeChild(node) {
@@ -770,23 +771,23 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         if (node.#subtreeMarkerCount) {
             this.#domModel.dispatchEventToListeners(Events.MarkersChanged, this);
         }
-        this.renumber();
+        this.#renumber();
     }
     setChildrenPayload(payloads) {
         this.childrenInternal = [];
         for (let i = 0; i < payloads.length; ++i) {
             const payload = payloads[i];
-            const node = DOMNode.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
+            const node = _a.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payload, this.#retainedNodes);
             this.childrenInternal.push(node);
         }
-        this.renumber();
+        this.#renumber();
     }
-    setPseudoElements(payloads) {
+    #setPseudoElements(payloads) {
         if (!payloads) {
             return;
         }
         for (let i = 0; i < payloads.length; ++i) {
-            const node = DOMNode.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payloads[i], this.#retainedNodes);
+            const node = _a.create(this.#domModel, this.ownerDocument, this.#isInShadowTree, payloads[i], this.#retainedNodes);
             node.parentNode = this;
             const pseudoType = node.pseudoType();
             if (!pseudoType) {
@@ -801,11 +802,11 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
             }
         }
     }
-    toAdoptedStyleSheets(ids) {
+    #toAdoptedStyleSheets(ids) {
         return ids.map(id => (new AdoptedStyleSheet(id, this)));
     }
     setAdoptedStyleSheets(ids) {
-        this.#adoptedStyleSheets = this.toAdoptedStyleSheets(ids);
+        this.#adoptedStyleSheets = this.#toAdoptedStyleSheets(ids);
         this.#domModel.dispatchEventToListeners(Events.AdoptedStyleSheetsModified, this);
     }
     get adoptedStyleSheetsForNode() {
@@ -821,7 +822,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         this.assignedSlot =
             new DOMNodeShortcut(this.#domModel.target(), payload.backendNodeId, payload.nodeType, payload.nodeName);
     }
-    renumber() {
+    #renumber() {
         if (!this.childrenInternal) {
             throw new Error('DOMNode._children is expected to not be null.');
         }
@@ -841,7 +842,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
             child.parentNode = this;
         }
     }
-    addAttribute(name, value) {
+    #addAttribute(name, value) {
         const attr = { name, value, _node: this };
         this.#attributes.set(name, attr);
     }
@@ -851,7 +852,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
             attr.value = value;
         }
         else {
-            this.addAttribute(name, value);
+            this.#addAttribute(name, value);
         }
     }
     removeAttributeInternal(name) {
@@ -1271,6 +1272,7 @@ export class DOMNode extends Common.ObjectWrapper.ObjectWrapper {
         return classes ? classes.split(/\s+/) : [];
     }
 }
+_a = DOMNode;
 (function (DOMNode) {
     let ShadowRootTypes;
     (function (ShadowRootTypes) {
@@ -1411,7 +1413,7 @@ export class DOMModel extends SDKModel {
         target.registerDOMDispatcher(new DOMDispatcher(this));
         this.runtimeModelInternal = target.model(RuntimeModel);
         this.#resourceTreeModel = target.model(ResourceTreeModel);
-        this.#resourceTreeModel?.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.onDocumentOpened, this);
+        this.#resourceTreeModel?.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
         if (!target.suspended()) {
             void this.agent.invoke_enable({});
         }
@@ -1427,10 +1429,10 @@ export class DOMModel extends SDKModel {
     }
     static cancelSearch(targetManager) {
         for (const domModel of targetManager.models(DOMModel)) {
-            domModel.cancelSearch();
+            domModel.#cancelSearch();
         }
     }
-    scheduleMutationEvent(node) {
+    #scheduleMutationEvent(node) {
         if (!this.hasEventListeners(Events.DOMMutated)) {
             return;
         }
@@ -1443,7 +1445,7 @@ export class DOMModel extends SDKModel {
             this.dispatchEventToListeners(Events.DOMMutated, node);
         }
     }
-    onDocumentOpened(event) {
+    #onDocumentOpened(event) {
         const frame = event.data;
         const node = this.frameIdToOwnerNode.get(frame.id);
         if (node) {
@@ -1459,7 +1461,7 @@ export class DOMModel extends SDKModel {
             return Promise.resolve(this.#document);
         }
         if (!this.#pendingDocumentRequestPromise) {
-            this.#pendingDocumentRequestPromise = this.requestDocumentInternal();
+            this.#pendingDocumentRequestPromise = this.#requestDocumentInternal();
         }
         return this.#pendingDocumentRequestPromise;
     }
@@ -1471,7 +1473,7 @@ export class DOMModel extends SDKModel {
         }
         return new DeferredDOMNode(this.target(), response.backendNodeId);
     }
-    async requestDocumentInternal() {
+    async #requestDocumentInternal() {
         const response = await this.agent.invoke_getDocument({});
         if (response.getError()) {
             return null;
@@ -1479,7 +1481,7 @@ export class DOMModel extends SDKModel {
         const { root: documentPayload } = response;
         this.#pendingDocumentRequestPromise = null;
         if (documentPayload) {
-            this.setDocument(documentPayload);
+            this.#setDocument(documentPayload);
         }
         if (!this.#document) {
             console.error('No document');
@@ -1546,7 +1548,7 @@ export class DOMModel extends SDKModel {
         }
         node.setAttributeInternal(name, value);
         this.dispatchEventToListeners(Events.AttrModified, { node, name });
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     attributeRemoved(nodeId, name) {
         const node = this.idToDOMNode.get(nodeId);
@@ -1555,15 +1557,15 @@ export class DOMModel extends SDKModel {
         }
         node.removeAttributeInternal(name);
         this.dispatchEventToListeners(Events.AttrRemoved, { node, name });
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     inlineStyleInvalidated(nodeIds) {
         nodeIds.forEach(nodeId => this.#attributeLoadNodeIds.add(nodeId));
         if (!this.#loadNodeAttributesTimeout) {
-            this.#loadNodeAttributesTimeout = globalThis.setTimeout(this.loadNodeAttributes.bind(this), 20);
+            this.#loadNodeAttributesTimeout = globalThis.setTimeout(this.#loadNodeAttributes.bind(this), 20);
         }
     }
-    loadNodeAttributes() {
+    #loadNodeAttributes() {
         this.#loadNodeAttributesTimeout = undefined;
         for (const nodeId of this.#attributeLoadNodeIds) {
             void this.agent.invoke_getAttributes({ nodeId }).then(({ attributes }) => {
@@ -1577,7 +1579,7 @@ export class DOMModel extends SDKModel {
                 }
                 if (node.setAttributesPayload(attributes)) {
                     this.dispatchEventToListeners(Events.AttrModified, { node, name: 'style' });
-                    this.scheduleMutationEvent(node);
+                    this.#scheduleMutationEvent(node);
                 }
             });
         }
@@ -1591,7 +1593,7 @@ export class DOMModel extends SDKModel {
         }
         node.setNodeValueInternal(newValue);
         this.dispatchEventToListeners(Events.CharacterDataModified, node);
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     nodeForId(nodeId) {
         return nodeId ? this.idToDOMNode.get(nodeId) || null : null;
@@ -1603,14 +1605,14 @@ export class DOMModel extends SDKModel {
         // So, we don't need to request the document if we don't
         // already have a document.
         const alreadyHasDocument = Boolean(this.#document);
-        this.setDocument(null);
+        this.#setDocument(null);
         // If we have this.#pendingDocumentRequestPromise in flight,
         // it will contain most recent result.
         if (this.parentModel() && alreadyHasDocument && !this.#pendingDocumentRequestPromise) {
             void this.requestDocument();
         }
     }
-    setDocument(payload) {
+    #setDocument(payload) {
         this.idToDOMNode = new Map();
         this.frameIdToOwnerNode = new Map();
         if (payload && 'nodeId' in payload) {
@@ -1626,9 +1628,9 @@ export class DOMModel extends SDKModel {
         }
     }
     setDocumentForTest(document) {
-        this.setDocument(document);
+        this.#setDocument(document);
     }
-    setDetachedRoot(payload) {
+    #setDetachedRoot(payload) {
         if (payload.nodeName === '#document') {
             new DOMDocument(this, payload);
         }
@@ -1638,7 +1640,7 @@ export class DOMModel extends SDKModel {
     }
     setChildNodes(parentId, payloads) {
         if (!parentId && payloads.length) {
-            this.setDetachedRoot(payloads[0]);
+            this.#setDetachedRoot(payloads[0]);
             return;
         }
         const parent = this.idToDOMNode.get(parentId);
@@ -1652,7 +1654,7 @@ export class DOMModel extends SDKModel {
         }
         node.setChildNodeCount(newValue);
         this.dispatchEventToListeners(Events.ChildNodeCountUpdated, node);
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     childNodeInserted(parentId, prevId, payload) {
         const parent = this.idToDOMNode.get(parentId);
@@ -1664,7 +1666,7 @@ export class DOMModel extends SDKModel {
         const node = parent.insertChild(prev, payload);
         this.idToDOMNode.set(node.id, node);
         this.dispatchEventToListeners(Events.NodeInserted, node);
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     childNodeRemoved(parentId, nodeId) {
         const parent = this.idToDOMNode.get(parentId);
@@ -1674,9 +1676,9 @@ export class DOMModel extends SDKModel {
             return;
         }
         parent.removeChild(node);
-        this.unbind(node);
+        this.#unbind(node);
         this.dispatchEventToListeners(Events.NodeRemoved, { node, parent });
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     shadowRootPushed(hostId, root) {
         const host = this.idToDOMNode.get(hostId);
@@ -1688,7 +1690,7 @@ export class DOMModel extends SDKModel {
         this.idToDOMNode.set(node.id, node);
         host.shadowRootsInternal.unshift(node);
         this.dispatchEventToListeners(Events.NodeInserted, node);
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     shadowRootPopped(hostId, rootId) {
         const host = this.idToDOMNode.get(hostId);
@@ -1700,9 +1702,9 @@ export class DOMModel extends SDKModel {
             return;
         }
         host.removeChild(root);
-        this.unbind(root);
+        this.#unbind(root);
         this.dispatchEventToListeners(Events.NodeRemoved, { node: root, parent: host });
-        this.scheduleMutationEvent(root);
+        this.#scheduleMutationEvent(root);
     }
     pseudoElementAdded(parentId, pseudoElement) {
         const parent = this.idToDOMNode.get(parentId);
@@ -1728,7 +1730,7 @@ export class DOMModel extends SDKModel {
             parent.pseudoElements().set(pseudoType, [node]);
         }
         this.dispatchEventToListeners(Events.NodeInserted, node);
-        this.scheduleMutationEvent(node);
+        this.#scheduleMutationEvent(node);
     }
     adoptedStyleSheetsModified(parentId, styleSheets) {
         const parent = this.idToDOMNode.get(parentId);
@@ -1769,9 +1771,9 @@ export class DOMModel extends SDKModel {
             return;
         }
         parent.removeChild(pseudoElement);
-        this.unbind(pseudoElement);
+        this.#unbind(pseudoElement);
         this.dispatchEventToListeners(Events.NodeRemoved, { node: pseudoElement, parent });
-        this.scheduleMutationEvent(pseudoElement);
+        this.#scheduleMutationEvent(pseudoElement);
     }
     distributedNodesUpdated(insertionPointId, distributedNodes) {
         const insertionPoint = this.idToDOMNode.get(insertionPointId);
@@ -1780,9 +1782,9 @@ export class DOMModel extends SDKModel {
         }
         insertionPoint.setDistributedNodePayloads(distributedNodes);
         this.dispatchEventToListeners(Events.DistributedNodesChanged, insertionPoint);
-        this.scheduleMutationEvent(insertionPoint);
+        this.#scheduleMutationEvent(insertionPoint);
     }
-    unbind(node) {
+    #unbind(node) {
         this.idToDOMNode.delete(node.id);
         const frameId = node.frameOwnerFrameId();
         if (frameId) {
@@ -1790,20 +1792,20 @@ export class DOMModel extends SDKModel {
         }
         const children = node.children();
         for (let i = 0; children && i < children.length; ++i) {
-            this.unbind(children[i]);
+            this.#unbind(children[i]);
         }
         for (let i = 0; i < node.shadowRootsInternal.length; ++i) {
-            this.unbind(node.shadowRootsInternal[i]);
+            this.#unbind(node.shadowRootsInternal[i]);
         }
         const pseudoElements = node.pseudoElements();
         for (const value of pseudoElements.values()) {
             for (const pseudoElement of value) {
-                this.unbind(pseudoElement);
+                this.#unbind(pseudoElement);
             }
         }
         const templateContent = node.templateContent();
         if (templateContent) {
-            this.unbind(templateContent);
+            this.#unbind(templateContent);
         }
     }
     async getNodesByStyle(computedStyles, pierce = false) {
@@ -1831,7 +1833,7 @@ export class DOMModel extends SDKModel {
         const { nodeIds } = await this.agent.invoke_getSearchResults({ searchId: this.#searchId, fromIndex: index, toIndex: index + 1 });
         return nodeIds?.length === 1 ? this.nodeForId(nodeIds[0]) : null;
     }
-    cancelSearch() {
+    #cancelSearch() {
         if (!this.#searchId) {
             return;
         }
@@ -1937,13 +1939,13 @@ export class DOMModel extends SDKModel {
         return object.isNode() && object.objectId ? this.pushNodeToFrontend(object.objectId) : Promise.resolve(null);
     }
     suspendModel() {
-        return this.agent.invoke_disable().then(() => this.setDocument(null));
+        return this.agent.invoke_disable().then(() => this.#setDocument(null));
     }
     async resumeModel() {
         await this.agent.invoke_enable({});
     }
     dispose() {
-        this.#resourceTreeModel?.removeEventListener(ResourceTreeModelEvents.DocumentOpened, this.onDocumentOpened, this);
+        this.#resourceTreeModel?.removeEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
         this.#undoStack().dispose(this);
     }
     // TODO(crbug.com/493763857): Remove fallback once all unit tests use TestUniverse.

@@ -24,7 +24,7 @@ export class InspectorBackend {
         globalThis.Protocol ||= {};
         InspectorBackendCommands.registerCommands(this);
     }
-    getOrCreateEventParameterNamesForDomain(domain) {
+    #getOrCreateEventParameterNamesForDomain(domain) {
         let map = this.#eventParameterNamesForDomain.get(domain);
         if (!map) {
             map = new Map();
@@ -33,7 +33,7 @@ export class InspectorBackend {
         return map;
     }
     getOrCreateEventParameterNamesForDomainForTesting(domain) {
-        return this.getOrCreateEventParameterNamesForDomain(domain);
+        return this.#getOrCreateEventParameterNamesForDomain(domain);
     }
     getEventParameterNames() {
         return this.#eventParameterNamesForDomain;
@@ -44,7 +44,7 @@ export class InspectorBackend {
     static reportProtocolWarning(error, messageObject) {
         console.warn(error + ': ' + JSON.stringify(messageObject));
     }
-    agentPrototype(domain) {
+    #agentPrototype(domain) {
         let prototype = this.agentPrototypes.get(domain);
         if (!prototype) {
             prototype = new AgentPrototype(domain);
@@ -54,7 +54,7 @@ export class InspectorBackend {
     }
     registerCommand(method, parameters, replyArgs, description) {
         const [domain, command] = splitQualifiedName(method);
-        this.agentPrototype(domain).registerCommand(command, parameters, replyArgs, description);
+        this.#agentPrototype(domain).registerCommand(command, parameters, replyArgs, description);
     }
     registerEnum(type, values) {
         const [domain, name] = splitQualifiedName(type);
@@ -72,7 +72,7 @@ export class InspectorBackend {
     }
     registerEvent(eventName, params) {
         const domain = eventName.split('.')[0];
-        const eventParameterNames = this.getOrCreateEventParameterNamesForDomain(domain);
+        const eventParameterNames = this.#getOrCreateEventParameterNamesForDomain(domain);
         eventParameterNames.set(eventName, params);
     }
 }
@@ -198,7 +198,7 @@ export class TargetBase {
      * Make sure that `Domain` is only ever instantiated with one protocol domain
      * name, because if `Domain` allows multiple domains, the type is unsound.
      */
-    getAgent(domain) {
+    #getAgent(domain) {
         const agent = this.#agents.get(domain);
         if (!agent) {
             throw new Error('Accessing undefined agent');
@@ -206,146 +206,146 @@ export class TargetBase {
         return agent;
     }
     accessibilityAgent() {
-        return this.getAgent('Accessibility');
+        return this.#getAgent('Accessibility');
     }
     animationAgent() {
-        return this.getAgent('Animation');
+        return this.#getAgent('Animation');
     }
     auditsAgent() {
-        return this.getAgent('Audits');
+        return this.#getAgent('Audits');
     }
     autofillAgent() {
-        return this.getAgent('Autofill');
+        return this.#getAgent('Autofill');
     }
     adsAgent() {
-        return this.getAgent('Ads');
+        return this.#getAgent('Ads');
     }
     browserAgent() {
-        return this.getAgent('Browser');
+        return this.#getAgent('Browser');
     }
     backgroundServiceAgent() {
-        return this.getAgent('BackgroundService');
+        return this.#getAgent('BackgroundService');
     }
     cacheStorageAgent() {
-        return this.getAgent('CacheStorage');
+        return this.#getAgent('CacheStorage');
     }
     crashReportContextAgent() {
-        return this.getAgent('CrashReportContext');
+        return this.#getAgent('CrashReportContext');
     }
     cssAgent() {
-        return this.getAgent('CSS');
+        return this.#getAgent('CSS');
     }
     debuggerAgent() {
-        return this.getAgent('Debugger');
+        return this.#getAgent('Debugger');
     }
     deviceOrientationAgent() {
-        return this.getAgent('DeviceOrientation');
+        return this.#getAgent('DeviceOrientation');
     }
     domAgent() {
-        return this.getAgent('DOM');
+        return this.#getAgent('DOM');
     }
     domdebuggerAgent() {
-        return this.getAgent('DOMDebugger');
+        return this.#getAgent('DOMDebugger');
     }
     domsnapshotAgent() {
-        return this.getAgent('DOMSnapshot');
+        return this.#getAgent('DOMSnapshot');
     }
     domstorageAgent() {
-        return this.getAgent('DOMStorage');
+        return this.#getAgent('DOMStorage');
     }
     emulationAgent() {
-        return this.getAgent('Emulation');
+        return this.#getAgent('Emulation');
     }
     eventBreakpointsAgent() {
-        return this.getAgent('EventBreakpoints');
+        return this.#getAgent('EventBreakpoints');
     }
     extensionsAgent() {
-        return this.getAgent('Extensions');
+        return this.#getAgent('Extensions');
     }
     fetchAgent() {
-        return this.getAgent('Fetch');
+        return this.#getAgent('Fetch');
     }
     heapProfilerAgent() {
-        return this.getAgent('HeapProfiler');
+        return this.#getAgent('HeapProfiler');
     }
     indexedDBAgent() {
-        return this.getAgent('IndexedDB');
+        return this.#getAgent('IndexedDB');
     }
     inputAgent() {
-        return this.getAgent('Input');
+        return this.#getAgent('Input');
     }
     ioAgent() {
-        return this.getAgent('IO');
+        return this.#getAgent('IO');
     }
     inspectorAgent() {
-        return this.getAgent('Inspector');
+        return this.#getAgent('Inspector');
     }
     layerTreeAgent() {
-        return this.getAgent('LayerTree');
+        return this.#getAgent('LayerTree');
     }
     logAgent() {
-        return this.getAgent('Log');
+        return this.#getAgent('Log');
     }
     mediaAgent() {
-        return this.getAgent('Media');
+        return this.#getAgent('Media');
     }
     memoryAgent() {
-        return this.getAgent('Memory');
+        return this.#getAgent('Memory');
     }
     networkAgent() {
-        return this.getAgent('Network');
+        return this.#getAgent('Network');
     }
     overlayAgent() {
-        return this.getAgent('Overlay');
+        return this.#getAgent('Overlay');
     }
     pageAgent() {
-        return this.getAgent('Page');
+        return this.#getAgent('Page');
     }
     preloadAgent() {
-        return this.getAgent('Preload');
+        return this.#getAgent('Preload');
     }
     profilerAgent() {
-        return this.getAgent('Profiler');
+        return this.#getAgent('Profiler');
     }
     performanceAgent() {
-        return this.getAgent('Performance');
+        return this.#getAgent('Performance');
     }
     runtimeAgent() {
-        return this.getAgent('Runtime');
+        return this.#getAgent('Runtime');
     }
     securityAgent() {
-        return this.getAgent('Security');
+        return this.#getAgent('Security');
     }
     serviceWorkerAgent() {
-        return this.getAgent('ServiceWorker');
+        return this.#getAgent('ServiceWorker');
     }
     storageAgent() {
-        return this.getAgent('Storage');
+        return this.#getAgent('Storage');
     }
     systemInfo() {
-        return this.getAgent('SystemInfo');
+        return this.#getAgent('SystemInfo');
     }
     targetAgent() {
-        return this.getAgent('Target');
+        return this.#getAgent('Target');
     }
     tracingAgent() {
-        return this.getAgent('Tracing');
+        return this.#getAgent('Tracing');
     }
     webAudioAgent() {
-        return this.getAgent('WebAudio');
+        return this.#getAgent('WebAudio');
     }
     webAuthnAgent() {
-        return this.getAgent('WebAuthn');
+        return this.#getAgent('WebAuthn');
     }
     webMCPAgent() {
-        return this.getAgent('WebMCP');
+        return this.#getAgent('WebMCP');
     }
     // Dispatcher registration and de-registration, keep alphabetically sorted.
     /**
      * Make sure that `Domain` is only ever instantiated with one protocol domain
      * name, because if `Domain` allows multiple domains, the type is unsound.
      */
-    registerDispatcher(domain, dispatcher) {
+    #registerDispatcher(domain, dispatcher) {
         const manager = this.#dispatchers.get(domain);
         if (!manager) {
             return;
@@ -356,7 +356,7 @@ export class TargetBase {
      * Make sure that `Domain` is only ever instantiated with one protocol domain
      * name, because if `Domain` allows multiple domains, the type is unsound.
      */
-    unregisterDispatcher(domain, dispatcher) {
+    #unregisterDispatcher(domain, dispatcher) {
         const manager = this.#dispatchers.get(domain);
         if (!manager) {
             return;
@@ -364,97 +364,97 @@ export class TargetBase {
         manager.removeDomainDispatcher(dispatcher);
     }
     registerAccessibilityDispatcher(dispatcher) {
-        this.registerDispatcher('Accessibility', dispatcher);
+        this.#registerDispatcher('Accessibility', dispatcher);
     }
     registerAutofillDispatcher(dispatcher) {
-        this.registerDispatcher('Autofill', dispatcher);
+        this.#registerDispatcher('Autofill', dispatcher);
     }
     registerAnimationDispatcher(dispatcher) {
-        this.registerDispatcher('Animation', dispatcher);
+        this.#registerDispatcher('Animation', dispatcher);
     }
     registerAuditsDispatcher(dispatcher) {
-        this.registerDispatcher('Audits', dispatcher);
+        this.#registerDispatcher('Audits', dispatcher);
     }
     registerCSSDispatcher(dispatcher) {
-        this.registerDispatcher('CSS', dispatcher);
+        this.#registerDispatcher('CSS', dispatcher);
     }
     registerBackgroundServiceDispatcher(dispatcher) {
-        this.registerDispatcher('BackgroundService', dispatcher);
+        this.#registerDispatcher('BackgroundService', dispatcher);
     }
     registerDebuggerDispatcher(dispatcher) {
-        this.registerDispatcher('Debugger', dispatcher);
+        this.#registerDispatcher('Debugger', dispatcher);
     }
     unregisterDebuggerDispatcher(dispatcher) {
-        this.unregisterDispatcher('Debugger', dispatcher);
+        this.#unregisterDispatcher('Debugger', dispatcher);
     }
     registerDOMDispatcher(dispatcher) {
-        this.registerDispatcher('DOM', dispatcher);
+        this.#registerDispatcher('DOM', dispatcher);
     }
     registerDOMStorageDispatcher(dispatcher) {
-        this.registerDispatcher('DOMStorage', dispatcher);
+        this.#registerDispatcher('DOMStorage', dispatcher);
     }
     registerEmulationDispatcher(dispatcher) {
-        this.registerDispatcher('Emulation', dispatcher);
+        this.#registerDispatcher('Emulation', dispatcher);
     }
     registerFetchDispatcher(dispatcher) {
-        this.registerDispatcher('Fetch', dispatcher);
+        this.#registerDispatcher('Fetch', dispatcher);
     }
     registerHeapProfilerDispatcher(dispatcher) {
-        this.registerDispatcher('HeapProfiler', dispatcher);
+        this.#registerDispatcher('HeapProfiler', dispatcher);
     }
     registerInspectorDispatcher(dispatcher) {
-        this.registerDispatcher('Inspector', dispatcher);
+        this.#registerDispatcher('Inspector', dispatcher);
     }
     registerLayerTreeDispatcher(dispatcher) {
-        this.registerDispatcher('LayerTree', dispatcher);
+        this.#registerDispatcher('LayerTree', dispatcher);
     }
     registerLogDispatcher(dispatcher) {
-        this.registerDispatcher('Log', dispatcher);
+        this.#registerDispatcher('Log', dispatcher);
     }
     registerMediaDispatcher(dispatcher) {
-        this.registerDispatcher('Media', dispatcher);
+        this.#registerDispatcher('Media', dispatcher);
     }
     registerNetworkDispatcher(dispatcher) {
-        this.registerDispatcher('Network', dispatcher);
+        this.#registerDispatcher('Network', dispatcher);
     }
     registerOverlayDispatcher(dispatcher) {
-        this.registerDispatcher('Overlay', dispatcher);
+        this.#registerDispatcher('Overlay', dispatcher);
     }
     registerPageDispatcher(dispatcher) {
-        this.registerDispatcher('Page', dispatcher);
+        this.#registerDispatcher('Page', dispatcher);
     }
     registerPreloadDispatcher(dispatcher) {
-        this.registerDispatcher('Preload', dispatcher);
+        this.#registerDispatcher('Preload', dispatcher);
     }
     registerProfilerDispatcher(dispatcher) {
-        this.registerDispatcher('Profiler', dispatcher);
+        this.#registerDispatcher('Profiler', dispatcher);
     }
     registerRuntimeDispatcher(dispatcher) {
-        this.registerDispatcher('Runtime', dispatcher);
+        this.#registerDispatcher('Runtime', dispatcher);
     }
     registerSecurityDispatcher(dispatcher) {
-        this.registerDispatcher('Security', dispatcher);
+        this.#registerDispatcher('Security', dispatcher);
     }
     registerServiceWorkerDispatcher(dispatcher) {
-        this.registerDispatcher('ServiceWorker', dispatcher);
+        this.#registerDispatcher('ServiceWorker', dispatcher);
     }
     registerStorageDispatcher(dispatcher) {
-        this.registerDispatcher('Storage', dispatcher);
+        this.#registerDispatcher('Storage', dispatcher);
     }
     registerTargetDispatcher(dispatcher) {
-        this.registerDispatcher('Target', dispatcher);
+        this.#registerDispatcher('Target', dispatcher);
     }
     registerTracingDispatcher(dispatcher) {
-        this.registerDispatcher('Tracing', dispatcher);
+        this.#registerDispatcher('Tracing', dispatcher);
     }
     registerWebAudioDispatcher(dispatcher) {
-        this.registerDispatcher('WebAudio', dispatcher);
+        this.#registerDispatcher('WebAudio', dispatcher);
     }
     registerWebAuthnDispatcher(dispatcher) {
-        this.registerDispatcher('WebAuthn', dispatcher);
+        this.#registerDispatcher('WebAuthn', dispatcher);
     }
     registerWebMCPDispatcher(dispatcher) {
-        this.registerDispatcher('WebMCP', dispatcher);
+        this.#registerDispatcher('WebMCP', dispatcher);
     }
 }
 /** These are not logged as console.error */
@@ -486,32 +486,31 @@ export class AgentPrototype {
         const domainAndMethod = qualifyName(this.domain, methodName);
         this.metadata[domainAndMethod] = { parameters, description, replyArgs };
         function invoke(request = {}) {
-            return this.invoke(domainAndMethod, request);
+            return invokeCommand(this.target, domainAndMethod, request);
         }
         // @ts-expect-error Method code generation
         this['invoke_' + methodName] = invoke;
     }
-    invoke(method, request) {
-        const connection = this.target.router()?.connection;
-        if (!connection) {
-            return Promise.resolve({ result: null, getError: () => `Connection is closed, can\'t dispatch pending call to ${method}` });
-        }
-        return connection.send(method, request, this.target.sessionId)
-            .then(response => {
-            if ('error' in response && response.error) {
-                if (!test.suppressRequestErrors && !IGNORED_ERRORS.has(response.error.code)) {
-                    console.error('Request ' + method + ' failed. ' + JSON.stringify(response.error));
-                }
-                return { getError: () => response.error.message };
-            }
-            if ('result' in response) {
-                return { ...response.result, getError: () => undefined };
-            }
-            return {
-                getError: () => `Command ${method} returned neither result nor an error, params: ${JSON.stringify(request, undefined, 2)}`,
-            };
-        });
+}
+function invokeCommand(target, method, request) {
+    const connection = target.router()?.connection;
+    if (!connection) {
+        return Promise.resolve({ result: null, getError: () => `Connection is closed, can\'t dispatch pending call to ${method}` });
     }
+    return connection.send(method, request, target.sessionId).then(response => {
+        if ('error' in response && response.error) {
+            if (!test.suppressRequestErrors && !IGNORED_ERRORS.has(response.error.code)) {
+                console.error('Request ' + method + ' failed. ' + JSON.stringify(response.error));
+            }
+            return { getError: () => response.error.message };
+        }
+        if ('result' in response) {
+            return { ...response.result, getError: () => undefined };
+        }
+        return {
+            getError: () => `Command ${method} returned neither result nor an error, params: ${JSON.stringify(request, undefined, 2)}`,
+        };
+    });
 }
 /**
  * A `DispatcherManager` has a collection of #dispatchers that implement one of the

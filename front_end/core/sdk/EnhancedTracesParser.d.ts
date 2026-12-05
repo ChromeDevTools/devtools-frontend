@@ -94,16 +94,5 @@ export declare class EnhancedTracesParser {
     constructor(trace: TraceObject);
     parseEnhancedTrace(): void;
     data(): HydratingDataPerTarget[];
-    private resolveSourceMap;
-    private getSourceMapFromMetadata;
-    private getScriptIsolateId;
-    private getExecutionContextIsolateId;
-    private isTraceEvent;
-    private isRundownScriptCompiled;
-    private isRundownScript;
-    private isRundownScriptSource;
-    private isTracingStartedInBrowser;
-    private isFunctionCallEvent;
-    private groupContextsAndScriptsUnderTarget;
 }
 export {};

@@ -57,6 +57,7 @@
     "../../../../../test/conductor/sharding.ts",
     "../../../../../test/conductor/test_config.ts",
     "../../../../../test/conductor/test_expectations.ts",
+    "../../../../../test/conductor/test_expectations_matcher.ts",
     "../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -65,6 +66,9 @@
   "references": [
     {
       "path": "expectations_parser-tsconfig.ref.json"
+    },
+    {
+      "path": "../../front_end/testing/shuffle-tsconfig.ref.json"
     }
   ]
 }

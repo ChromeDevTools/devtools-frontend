@@ -53,6 +53,7 @@
     "../../../../../../../front_end/ui/components/text_editor/AiCodeGenerationParser.test.ts",
     "../../../../../../../front_end/ui/components/text_editor/AiCodeGenerationProvider.test.ts",
     "../../../../../../../front_end/ui/components/text_editor/AiCodeGenerationTeaser.test.ts",
+    "../../../../../../../front_end/ui/components/text_editor/AiCodeGenerationUpgradeDialog.test.ts",
     "../../../../../../../front_end/ui/components/text_editor/AutocompleteHistory.test.ts",
     "../../../../../../../front_end/ui/components/text_editor/ExecutionPositionHighlighter.test.ts",
     "../../../../../../../front_end/ui/components/text_editor/TextEditor.test.ts",
@@ -119,7 +120,13 @@
       "path": "../../settings/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../buttons/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../dialogs/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../render_coordinator/bundle-tsconfig.ref.json"
     },
     {
       "path": "../snackbars/bundle-tsconfig.ref.json"

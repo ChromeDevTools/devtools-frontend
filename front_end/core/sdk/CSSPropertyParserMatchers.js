@@ -1,6 +1,7 @@
 // Copyright 2023 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+var _a;
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import { CSSMetadata, cssMetadata, CubicBezierKeywordValues, } from './CSSMetadata.js';
@@ -208,15 +209,15 @@ const AttributeMatcherBase = matcherBase(AttributeMatch);
 // callback.
 // clang-format off
 export class AttributeMatcher extends AttributeMatcherBase {
-    matchedStyles;
-    style;
-    computedTextCallback;
     // clang-format on
+    #matchedStyles;
+    #style;
+    #computedTextCallback;
     constructor(matchedStyles, style, computedTextCallback) {
         super();
-        this.matchedStyles = matchedStyles;
-        this.style = style;
-        this.computedTextCallback = computedTextCallback;
+        this.#matchedStyles = matchedStyles;
+        this.#style = style;
+        this.#computedTextCallback = computedTextCallback;
     }
     matches(node, matching) {
         const callee = node.getChild('Callee');
@@ -250,7 +251,7 @@ export class AttributeMatcher extends AttributeMatcherBase {
         const isValidType = type === null || isValidCSSType(type);
         isCSSTokens = isCSSTokens && isValidType;
         const attrName = matching.ast.text(nameNode);
-        const rawValue = this.matchedStyles.rawAttributeValueFromStyle(this.style, attrName);
+        const rawValue = this.#matchedStyles.rawAttributeValueFromStyle(this.#style, attrName);
         let substitutionText = null;
         if (rawValue !== null) {
             substitutionText = isCSSTokens ? rawValue : localEvalCSS(rawValue, type ?? RAW_STRING_TYPE);
@@ -259,7 +260,7 @@ export class AttributeMatcher extends AttributeMatcherBase {
             // In the case of unspecified type, there is a default value
             substitutionText = defaultValueForCSSType(type);
         }
-        return new AttributeMatch(matching.ast.text(node), node, attrName, fallback, matching, type, isCSSTokens, isValidType, rawValue, substitutionText, this.matchedStyles, this.style, this.computedTextCallback ?? defaultComputeText);
+        return new AttributeMatch(matching.ast.text(node), node, attrName, fallback, matching, type, isCSSTokens, isValidType, rawValue, substitutionText, this.#matchedStyles, this.#style, this.#computedTextCallback ?? defaultComputeText);
         function defaultComputeText(match, _matching) {
             // Don't fall back if the type is invalid.
             return match.resolveAttributeValue() ??
@@ -504,13 +505,11 @@ export class LinearGradientMatcher extends LinearGradientMatcherBase {
 export class ColorMatch {
     text;
     node;
-    currentColorCallback;
     relativeColor;
     computedText;
     constructor(text, node, currentColorCallback, relativeColor) {
         this.text = text;
         this.node = node;
-        this.currentColorCallback = currentColorCallback;
         this.relativeColor = relativeColor;
         this.computedText = currentColorCallback;
     }
@@ -518,10 +517,10 @@ export class ColorMatch {
 const ColorMatcherBase = matcherBase(ColorMatch);
 // clang-format off
 export class ColorMatcher extends ColorMatcherBase {
-    currentColorCallback;
+    #currentColorCallback;
     constructor(currentColorCallback) {
         super();
-        this.currentColorCallback = currentColorCallback;
+        this.#currentColorCallback = currentColorCallback;
     }
     // clang-format on
     accepts(propertyName) {
@@ -536,8 +535,8 @@ export class ColorMatcher extends ColorMatcherBase {
             if (Common.Color.Nicknames.has(text)) {
                 return new ColorMatch(text, node);
             }
-            if (text.toLowerCase() === 'currentcolor' && this.currentColorCallback) {
-                const callback = this.currentColorCallback;
+            if (text.toLowerCase() === 'currentcolor' && this.#currentColorCallback) {
+                const callback = this.#currentColorCallback;
                 return new ColorMatch(text, node, () => callback() ?? text);
             }
         }
@@ -762,7 +761,7 @@ const LinkableNameMatcherBase = matcherBase(LinkableNameMatch);
 // clang-format off
 export class LinkableNameMatcher extends LinkableNameMatcherBase {
     // clang-format on
-    static isLinkableNameProperty(propertyName) {
+    static #isLinkableNameProperty(propertyName) {
         const names = [
             "animation" /* LinkableNameProperties.ANIMATION */,
             "animation-name" /* LinkableNameProperties.ANIMATION_NAME */,
@@ -795,14 +794,14 @@ export class LinkableNameMatcher extends LinkableNameMatcherBase {
         'step-start': "easing-function" /* AnimationLonghandPart.EASING_FUNCTION */,
         'step-end': "easing-function" /* AnimationLonghandPart.EASING_FUNCTION */,
     }));
-    matchAnimationNameInShorthand(node, matching) {
+    #matchAnimationNameInShorthand(node, matching) {
         // Order is important within each animation definition for distinguishing <keyframes-name> values from other keywords.
         // When parsing, keywords that are valid for properties other than animation-name
         // whose values were not found earlier in the shorthand must be accepted for those properties rather than for animation-name.
         // See the details in: https://w3c.github.io/csswg-drafts/css-animations/#animation.
         const text = matching.ast.text(node);
         // This is not a known identifier, so return it as `animation-name`.
-        if (!LinkableNameMatcher.identifierAnimationLonghandMap.has(text)) {
+        if (!_a.identifierAnimationLonghandMap.has(text)) {
             return new LinkableNameMatch(text, node, "animation" /* LinkableNameProperties.ANIMATION */);
         }
         // There can be multiple `animation` declarations splitted by a comma.
@@ -820,13 +819,13 @@ export class LinkableNameMatcher extends LinkableNameMatcherBase {
         if (!tokenized) {
             return null;
         }
-        const identifierCategory = LinkableNameMatcher.identifierAnimationLonghandMap.get(text); // The category of the node argument
+        const identifierCategory = _a.identifierAnimationLonghandMap.get(text); // The category of the node argument
         for (let itNode = ASTUtils.declValue(tokenized.tree); itNode?.nextSibling; itNode = itNode.nextSibling) {
             // Run through all the nodes that come before node argument
             // and check whether a value in the same category is found.
             // if so, it means our identifier is an `animation-name` keyword.
             if (itNode.name === 'ValueName') {
-                const categoryValue = LinkableNameMatcher.identifierAnimationLonghandMap.get(tokenized.text(itNode));
+                const categoryValue = _a.identifierAnimationLonghandMap.get(tokenized.text(itNode));
                 if (categoryValue && categoryValue === identifierCategory) {
                     return new LinkableNameMatch(text, node, "animation" /* LinkableNameProperties.ANIMATION */);
                 }
@@ -841,7 +840,7 @@ export class LinkableNameMatcher extends LinkableNameMatcherBase {
         if (!parentNode) {
             return null;
         }
-        if (!(propertyName && LinkableNameMatcher.isLinkableNameProperty(propertyName))) {
+        if (!(propertyName && _a.#isLinkableNameProperty(propertyName))) {
             return null;
         }
         const isParentADeclaration = parentNode.name === 'Declaration';
@@ -861,13 +860,14 @@ export class LinkableNameMatcher extends LinkableNameMatcherBase {
             return null;
         }
         if (propertyName === 'animation') {
-            return this.matchAnimationNameInShorthand(node, matching);
+            return this.#matchAnimationNameInShorthand(node, matching);
         }
         // The assertion here is safe since this matcher only runs for
         // properties with names inside `LinkableNameProperties` (See the `accepts` function.)
         return new LinkableNameMatch(text, node, propertyName);
     }
 }
+_a = LinkableNameMatcher;
 export class BezierMatch {
     text;
     node;
@@ -1024,7 +1024,7 @@ const MathFunctionMatcherBase = matcherBase(MathFunctionMatch);
 // clang-format off
 export class MathFunctionMatcher extends MathFunctionMatcherBase {
     // clang-format on
-    static getFunctionType(callee) {
+    static #getFunctionType(callee) {
         const maybeFunc = callee;
         switch (maybeFunc) {
             case null:
@@ -1047,7 +1047,7 @@ export class MathFunctionMatcher extends MathFunctionMatcherBase {
         if (node.name !== 'CallExpression') {
             return null;
         }
-        const callee = MathFunctionMatcher.getFunctionType(matching.ast.text(node.getChild('Callee')));
+        const callee = MathFunctionMatcher.#getFunctionType(matching.ast.text(node.getChild('Callee')));
         if (!callee) {
             return null;
         }

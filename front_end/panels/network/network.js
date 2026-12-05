@@ -1974,6 +1974,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -2625,7 +2626,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -7957,10 +7957,6 @@ var networkLogView_css_default = `/*
     z-index: 1;
   }
 
-  .empty-widget-container devtools-button {
-    margin-top: var(--sys-size-7);
-  }
-
   @media (forced-colors: active) {
     .initiator-column .devtools-link {
       color: linktext;
@@ -9806,17 +9802,9 @@ var NetworkWaterfallColumn = class _NetworkWaterfallColumn extends UI11.Widget.V
     const waitingStyleMap = /* @__PURE__ */ new Map();
     const downloadingStyleMap = /* @__PURE__ */ new Map();
     for (const resourceType of Object.values(Common10.ResourceType.resourceTypes)) {
-      let color = baseResourceTypeColors.get(resourceType.name());
-      if (!color) {
-        color = baseResourceTypeColors.get("other");
-      }
+      const color = baseResourceTypeColors.get(resourceType.name()) ?? baseResourceTypeColors.get("other") ?? "";
       const borderColor = toBorderColor(color);
-      waitingStyleMap.set(
-        // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-        // @ts-expect-error
-        resourceType,
-        { fillStyle: toWaitingColor(color), lineWidth: 1, borderColor }
-      );
+      waitingStyleMap.set(resourceType, { fillStyle: toWaitingColor(color), lineWidth: 1, borderColor });
       downloadingStyleMap.set(resourceType, { fillStyle: color, lineWidth: 1, borderColor });
     }
     return [waitingStyleMap, downloadingStyleMap];

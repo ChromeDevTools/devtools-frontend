@@ -16,14 +16,12 @@ export declare class ServiceWorkerManager extends SDKModel<EventTypes> {
     deliverPushMessage(registrationId: Protocol.ServiceWorker.RegistrationID, data: string): Promise<void>;
     dispatchSyncEvent(registrationId: Protocol.ServiceWorker.RegistrationID, tag: string, lastChance: boolean): Promise<void>;
     dispatchPeriodicSyncEvent(registrationId: Protocol.ServiceWorker.RegistrationID, tag: string): Promise<void>;
-    private unregister;
     startWorker(scopeURL: string): Promise<void>;
     skipWaiting(scopeURL: string): Promise<void>;
     stopWorker(versionId: string): Promise<void>;
     workerRegistrationUpdated(registrations: Protocol.ServiceWorker.ServiceWorkerRegistration[]): void;
     workerVersionUpdated(versions: Protocol.ServiceWorker.ServiceWorkerVersion[]): void;
     workerErrorReported(payload: Protocol.ServiceWorker.ServiceWorkerErrorMessage): void;
-    private forceUpdateSettingChanged;
 }
 export declare const enum Events {
     REGISTRATION_UPDATED = "RegistrationUpdated",
@@ -59,6 +57,7 @@ export declare class ServiceWorkerRouterRule {
     constructor(condition: string, source: string, id: number);
 }
 export declare class ServiceWorkerVersion {
+    #private;
     id: string;
     scriptURL: Platform.DevToolsPath.UrlString;
     parsedURL: Common.ParsedURL.ParsedURL;
@@ -87,14 +86,6 @@ export declare class ServiceWorkerVersion {
     get status(): Protocol.ServiceWorker.ServiceWorkerVersionStatus;
     get runningStatus(): Protocol.ServiceWorker.ServiceWorkerVersionRunningStatus;
     mode(): string;
-    private parseJSONRules;
-    /**
-     * `urlPattern` can be either plain text (e.g. '/foo/*') or a JSON-serialized URLPattern/URLPatternInit object.
-     * Parses it to an object if valid JSON, otherwise falls back to the original string.
-     */
-    private parseURLPatternCondition;
-    private parseCondition;
-    private parseTypedRules;
 }
 export declare namespace ServiceWorkerVersion {
     const RunningStatus: Record<Protocol.ServiceWorker.ServiceWorkerVersionRunningStatus, () => Platform.UIString.LocalizedString>;

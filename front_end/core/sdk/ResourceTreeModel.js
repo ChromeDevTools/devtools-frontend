@@ -31,8 +31,8 @@ export class ResourceTreeModel extends SDKModel {
         this.#frameManager = target.targetManager().getFrameManager();
         const networkManager = target.model(NetworkManager);
         if (networkManager) {
-            networkManager.addEventListener(NetworkManagerEvents.RequestFinished, this.onRequestFinished, this);
-            networkManager.addEventListener(NetworkManagerEvents.RequestUpdateDropped, this.onRequestUpdateDropped, this);
+            networkManager.addEventListener(NetworkManagerEvents.RequestFinished, this.#onRequestFinished, this);
+            networkManager.addEventListener(NetworkManagerEvents.RequestUpdateDropped, this.#onRequestUpdateDropped, this);
         }
         this.agent = target.pageAgent();
         this.storageAgent = target.storageAgent();
@@ -44,7 +44,7 @@ export class ResourceTreeModel extends SDKModel {
     }
     async #buildResourceTree() {
         return await this.agent.invoke_getResourceTree().then(event => {
-            this.processCachedResources(event.getError() ? null : event.frameTree);
+            this.#processCachedResources(event.getError() ? null : event.frameTree);
             if (this.mainFrame) {
                 this.processPendingEvents(this.mainFrame);
             }
@@ -125,7 +125,7 @@ export class ResourceTreeModel extends SDKModel {
     domModel() {
         return this.target().model(DOMModel);
     }
-    processCachedResources(mainFramePayload) {
+    #processCachedResources(mainFramePayload) {
         // TODO(caseq): the url check below is a mergeable, conservative
         // workaround for a problem caused by us requesting resources from a
         // subtarget frame before it has committed. The proper fix is likely
@@ -133,13 +133,13 @@ export class ResourceTreeModel extends SDKModel {
         // See https://crbug.com/1081270 for details.
         if (mainFramePayload && mainFramePayload.frame.url !== ':') {
             this.dispatchEventToListeners(Events.WillLoadCachedResources);
-            this.addFramesRecursively(null, mainFramePayload);
+            this.#addFramesRecursively(null, mainFramePayload);
             this.target().setInspectedURL(mainFramePayload.frame.url);
         }
         this.#cachedResourcesProcessed = true;
         const runtimeModel = this.target().model(RuntimeModel);
         if (runtimeModel) {
-            runtimeModel.setExecutionContextComparator(this.executionContextComparator.bind(this));
+            runtimeModel.setExecutionContextComparator(this.#executionContextComparator.bind(this));
             runtimeModel.fireExecutionContextOrderChanged();
         }
         this.dispatchEventToListeners(Events.CachedResourcesLoaded, this);
@@ -147,14 +147,14 @@ export class ResourceTreeModel extends SDKModel {
     cachedResourcesLoaded() {
         return this.#cachedResourcesProcessed;
     }
-    addFrame(frame, _aboutToNavigate) {
+    #addFrame(frame, _aboutToNavigate) {
         this.framesInternal.set(frame.id, frame);
         if (frame.isMainFrame()) {
             this.mainFrame = frame;
         }
         this.dispatchEventToListeners(Events.FrameAdded, frame);
-        this.updateSecurityOrigins();
-        void this.updateStorageKeys();
+        this.#updateSecurityOrigins();
+        void this.#updateStorageKeys();
     }
     frameAttached(frameId, parentFrameId, stackTrace) {
         const sameTargetParentFrame = parentFrameId ? (this.framesInternal.get(parentFrameId) || null) : null;
@@ -173,7 +173,7 @@ export class ResourceTreeModel extends SDKModel {
             // Navigation to the new backend process.
             this.frameDetached(this.mainFrame.id, false);
         }
-        this.addFrame(frame, true);
+        this.#addFrame(frame, true);
         return frame;
     }
     frameNavigated(framePayload, type) {
@@ -221,12 +221,12 @@ export class ResourceTreeModel extends SDKModel {
         const networkManager = this.target().model(NetworkManager);
         if (!frame.getResourcesMap().get(framePayload.url) &&
             (isDocumentOpened || !networkManager?.requestForLoaderId(framePayload.loaderId))) {
-            const frameResource = this.createResourceFromFramePayload(framePayload, framePayload.url, Common.ResourceType.resourceTypes.Document, framePayload.mimeType, null, null);
+            const frameResource = this.#createResourceFromFramePayload(framePayload, framePayload.url, Common.ResourceType.resourceTypes.Document, framePayload.mimeType, null, null);
             frameResource.isGenerated = isDocumentOpened;
             frame.addResource(frameResource);
         }
-        this.updateSecurityOrigins();
-        void this.updateStorageKeys();
+        this.#updateSecurityOrigins();
+        void this.#updateStorageKeys();
         if (frame.backForwardCacheDetails.restoredFromCache) {
             this.#frameManager.modelRemoved(this);
             this.#frameManager.modelAdded(this);
@@ -271,7 +271,7 @@ export class ResourceTreeModel extends SDKModel {
         // the initial about:blank). `Page.frameStoppedLoading` comes from the
         // browser process after the commit, so re-fetch the storage key here.
         void frame.getStorageKey(/* forceFetch */ true);
-        void this.updateStorageKeys();
+        void this.#updateStorageKeys();
     }
     frameDetached(frameId, isSwap) {
         // Do nothing unless cached resource tree is processed - it will overwrite everything.
@@ -289,10 +289,10 @@ export class ResourceTreeModel extends SDKModel {
         else {
             frame.remove(isSwap);
         }
-        this.updateSecurityOrigins();
-        void this.updateStorageKeys();
+        this.#updateSecurityOrigins();
+        void this.#updateStorageKeys();
     }
-    onRequestFinished(event) {
+    #onRequestFinished(event) {
         if (!this.#cachedResourcesProcessed) {
             return;
         }
@@ -305,7 +305,7 @@ export class ResourceTreeModel extends SDKModel {
             frame.addRequest(request);
         }
     }
-    onRequestUpdateDropped(event) {
+    #onRequestUpdateDropped(event) {
         if (!this.#cachedResourcesProcessed) {
             return;
         }
@@ -337,7 +337,7 @@ export class ResourceTreeModel extends SDKModel {
     frames() {
         return [...this.framesInternal.values()];
     }
-    addFramesRecursively(sameTargetParentFrame, frameTreePayload) {
+    #addFramesRecursively(sameTargetParentFrame, frameTreePayload) {
         const framePayload = frameTreePayload.frame;
         let frame = this.framesInternal.get(framePayload.id);
         if (!frame) {
@@ -346,21 +346,21 @@ export class ResourceTreeModel extends SDKModel {
         if (!sameTargetParentFrame && framePayload.parentId) {
             frame.crossTargetParentFrameId = framePayload.parentId;
         }
-        this.addFrame(frame);
+        this.#addFrame(frame);
         for (const childFrame of frameTreePayload.childFrames || []) {
-            this.addFramesRecursively(frame, childFrame);
+            this.#addFramesRecursively(frame, childFrame);
         }
         for (let i = 0; i < frameTreePayload.resources.length; ++i) {
             const subresource = frameTreePayload.resources[i];
-            const resource = this.createResourceFromFramePayload(framePayload, subresource.url, Common.ResourceType.resourceTypes[subresource.type], subresource.mimeType, subresource.lastModified || null, subresource.contentSize || null);
+            const resource = this.#createResourceFromFramePayload(framePayload, subresource.url, Common.ResourceType.resourceTypes[subresource.type], subresource.mimeType, subresource.lastModified || null, subresource.contentSize || null);
             frame.addResource(resource);
         }
         if (!frame.getResourcesMap().get(framePayload.url)) {
-            const frameResource = this.createResourceFromFramePayload(framePayload, framePayload.url, Common.ResourceType.resourceTypes.Document, framePayload.mimeType, null, null);
+            const frameResource = this.#createResourceFromFramePayload(framePayload, framePayload.url, Common.ResourceType.resourceTypes.Document, framePayload.mimeType, null, null);
             frame.addResource(frameResource);
         }
     }
-    createResourceFromFramePayload(frame, url, type, mimeType, lastModifiedTime, contentSize) {
+    #createResourceFromFramePayload(frame, url, type, mimeType, lastModifiedTime, contentSize) {
         const lastModified = typeof lastModifiedTime === 'number' ? new Date(lastModifiedTime * 1000) : null;
         return new Resource(this, null, url, frame.url, frame.id, frame.loaderId, type, mimeType, lastModified, contentSize);
     }
@@ -453,7 +453,7 @@ export class ResourceTreeModel extends SDKModel {
         }
         return response.subApps ?? [];
     }
-    executionContextComparator(a, b) {
+    #executionContextComparator(a, b) {
         function framePath(frame) {
             let currentFrame = frame;
             const parents = [];
@@ -488,7 +488,7 @@ export class ResourceTreeModel extends SDKModel {
         }
         return ExecutionContext.comparator(a, b);
     }
-    getSecurityOriginData() {
+    #getSecurityOriginData() {
         const securityOrigins = [];
         let mainSecurityOrigin = null;
         let unreachableMainSecurityOrigin = null;
@@ -514,7 +514,7 @@ export class ResourceTreeModel extends SDKModel {
             unreachableMainSecurityOrigin,
         };
     }
-    async getStorageKeyData() {
+    async #getStorageKeyData() {
         const storageKeys = new Set();
         let mainStorageKey = null;
         for (const { isMainFrame, storageKey } of await Promise.all([...this.framesInternal.values()].map(f => f.getStorageKey(/* forceFetch */ false).then(k => ({
@@ -530,16 +530,16 @@ export class ResourceTreeModel extends SDKModel {
         }
         return { storageKeys, mainStorageKey };
     }
-    updateSecurityOrigins() {
-        const data = this.getSecurityOriginData();
+    #updateSecurityOrigins() {
+        const data = this.#getSecurityOriginData();
         // TODO(crbug.com/559122726): SecurityOriginManager currently expects string identifiers.
         // Update SecurityOriginManager to store and emit SecurityOrigin objects directly so
         // that the siteId() conversions below can be removed.
         this.#securityOriginManager.setMainSecurityOrigin(data.mainSecurityOrigin?.siteId() || '', data.unreachableMainSecurityOrigin?.siteId() || '');
         this.#securityOriginManager.updateSecurityOrigins(new Set(data.securityOrigins.map(o => o.siteId())));
     }
-    async updateStorageKeys() {
-        const data = await this.getStorageKeyData();
+    async #updateStorageKeys() {
+        const data = await this.#getStorageKeyData();
         this.#storageKeyManager.setMainStorageKey(data.mainStorageKey || '');
         this.#storageKeyManager.updateStorageKeys(data.storageKeys);
     }
@@ -548,7 +548,7 @@ export class ResourceTreeModel extends SDKModel {
     }
     // TODO(crbug.com/559122726): Remove siteId() usage and evaluate removing this method in favor of direct SecurityOrigin handling.
     getMainSecurityOrigin() {
-        const data = this.getSecurityOriginData();
+        const data = this.#getSecurityOriginData();
         return data.mainSecurityOrigin?.siteId() || data.unreachableMainSecurityOrigin?.siteId() || null;
     }
     onBackForwardCacheNotUsed(event) {
@@ -684,7 +684,7 @@ export class ResourceTreeFrame {
         };
         const mainResource = this.resourcesMap.get(this.#url);
         this.resourcesMap.clear();
-        this.removeChildFrames();
+        this.#removeChildFrames();
         if (mainResource && mainResource.loaderId === this.#loaderId) {
             this.addResource(mainResource);
         }
@@ -812,7 +812,7 @@ export class ResourceTreeFrame {
         this.#childFrames.delete(frame);
         frame.remove(isSwap);
     }
-    removeChildFrames() {
+    #removeChildFrames() {
         const frames = this.#childFrames;
         this.#childFrames = new Set();
         for (const frame of frames) {
@@ -820,7 +820,7 @@ export class ResourceTreeFrame {
         }
     }
     remove(isSwap) {
-        this.removeChildFrames();
+        this.#removeChildFrames();
         this.#model.framesInternal.delete(this.id);
         this.#model.dispatchEventToListeners(Events.FrameDetached, { frame: this, isSwap });
     }

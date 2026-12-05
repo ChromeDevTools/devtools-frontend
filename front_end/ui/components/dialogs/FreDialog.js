@@ -38,10 +38,10 @@ export class FreDialog {
         const result = Promise.withResolvers();
         // clang-format off
         Lit.render(html `
+      <style>
+        ${styles}
+      </style>
       <div class="fre-disclaimer">
-        <style>
-          ${styles}
-        </style>
         <header>
           <div class="header-icon-container">
             <devtools-icon name=${header.iconName}></devtools-icon>

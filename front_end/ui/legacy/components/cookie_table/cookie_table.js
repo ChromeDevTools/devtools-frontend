@@ -53,12 +53,10 @@ var cookiesTable_css_default = `/*
  * found in the LICENSE file.
  */
 
- devtools-data-grid {
-  flex: auto;
-}
-
-.cookies-table devtools-icon {
+@scope to (devtools-widget > *) {
+.data-grid-data-grid-node devtools-icon {
   margin-right: var(--sys-size-3);
+}
 }
 
 /*# sourceURL=${import.meta.resolve("./cookiesTable.css")} */`;
@@ -170,10 +168,10 @@ function renderIcon(title) {
 }
 var DEFAULT_VIEW = (input, _output, target) => {
   render(html`
-    <style>${cookiesTable_css_default}</style>
     <devtools-data-grid
          name=${input.editable ? i18nString(UIStrings.editableCookies) : i18nString(UIStrings.cookies)}
          id="cookies-table"
+         style="flex: auto"
          striped
          ?inline=${input.renderInline}
          ?deletable=${input.deletable}
@@ -182,7 +180,10 @@ var DEFAULT_VIEW = (input, _output, target) => {
          @deselect=${() => input.onSelect(void 0)}
     >
       <table>
-        ${input.showAiButton ? html`<style>${dataGridAiButton_css_default}</style>` : nothing}
+        ${html`<style>${cookiesTable_css_default}</style>`}
+        ${input.showAiButton ? html`
+          <style>@scope to (devtools-widget > *) { ${dataGridAiButton_css_default} }</style>
+        ` : nothing}
          <tr>
            <th id=${SDK.Cookie.Attribute.NAME} sortable ?disclosure=${input.editable} ?editable=${input.editable} long weight="24">
              ${i18nString(UIStrings.name)}

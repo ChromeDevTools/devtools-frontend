@@ -72,14 +72,14 @@ export class ServiceWorkerManager extends SDKModel {
         void this.enable();
         this.#forceUpdateSetting = target.targetManager().settings.createSetting('service-worker-update-on-reload', false);
         if (this.#forceUpdateSetting.get()) {
-            this.forceUpdateSettingChanged();
+            this.#forceUpdateSettingChanged();
         }
-        this.#forceUpdateSetting.addChangeListener(this.forceUpdateSettingChanged, this);
-        this.#networkManager.addEventListener("ConditionsChanged" /* MultitargetNetworkManager.Events.CONDITIONS_CHANGED */, this.forceUpdateSettingChanged, this);
+        this.#forceUpdateSetting.addChangeListener(this.#forceUpdateSettingChanged, this);
+        this.#networkManager.addEventListener("ConditionsChanged" /* MultitargetNetworkManager.Events.CONDITIONS_CHANGED */, this.#forceUpdateSettingChanged, this);
         new ServiceWorkerContextNamer(target, this);
     }
     dispose() {
-        this.#networkManager.removeEventListener("ConditionsChanged" /* MultitargetNetworkManager.Events.CONDITIONS_CHANGED */, this.forceUpdateSettingChanged, this);
+        this.#networkManager.removeEventListener("ConditionsChanged" /* MultitargetNetworkManager.Events.CONDITIONS_CHANGED */, this.#forceUpdateSettingChanged, this);
         super.dispose();
     }
     async enable() {
@@ -123,7 +123,7 @@ export class ServiceWorkerManager extends SDKModel {
         for (const version of registration.versions.values()) {
             void this.stopWorker(version.id);
         }
-        void this.unregister(registration.scopeURL);
+        void this.#unregister(registration.scopeURL);
     }
     async updateRegistration(registrationId) {
         const registration = this.#registrations.get(registrationId);
@@ -156,7 +156,7 @@ export class ServiceWorkerManager extends SDKModel {
         const origin = Common.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
         await this.#agent.invoke_dispatchPeriodicSyncEvent({ origin, registrationId, tag });
     }
-    async unregister(scopeURL) {
+    async #unregister(scopeURL) {
         await this.#agent.invoke_unregister({ scopeURL });
     }
     async startWorker(scopeURL) {
@@ -215,7 +215,7 @@ export class ServiceWorkerManager extends SDKModel {
         registration.errors.push(payload);
         this.dispatchEventToListeners("RegistrationErrorAdded" /* Events.REGISTRATION_ERROR_ADDED */, { registration, error: payload });
     }
-    forceUpdateSettingChanged() {
+    #forceUpdateSettingChanged() {
         const forceUpdateOnPageLoad = this.#forceUpdateSetting.get() && !this.#networkManager.isOffline();
         void this.#agent.invoke_setForceUpdateOnPageLoad({ forceUpdateOnPageLoad });
     }
@@ -303,10 +303,10 @@ export class ServiceWorkerVersion {
         this.targetId = payload.targetId || null;
         this.routerRules = null;
         if (payload.typedRouterRules) {
-            this.routerRules = this.parseTypedRules(payload.typedRouterRules);
+            this.routerRules = this.#parseTypedRules(payload.typedRouterRules);
         }
         else if (payload.routerRules) {
-            this.routerRules = this.parseJSONRules(payload.routerRules);
+            this.routerRules = this.#parseJSONRules(payload.routerRules);
         }
     }
     isStartable() {
@@ -364,7 +364,7 @@ export class ServiceWorkerVersion {
         }
         return "redundant" /* ServiceWorkerVersion.Modes.REDUNDANT */;
     }
-    parseJSONRules(input) {
+    #parseJSONRules(input) {
         try {
             const parsedObject = JSON.parse(input);
             if (!Array.isArray(parsedObject)) {
@@ -391,7 +391,7 @@ export class ServiceWorkerVersion {
      * `urlPattern` can be either plain text (e.g. '/foo/*') or a JSON-serialized URLPattern/URLPatternInit object.
      * Parses it to an object if valid JSON, otherwise falls back to the original string.
      */
-    parseURLPatternCondition(urlPattern) {
+    #parseURLPatternCondition(urlPattern) {
         try {
             const parsed = JSON.parse(urlPattern);
             if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
@@ -407,13 +407,13 @@ export class ServiceWorkerVersion {
         }
         return urlPattern;
     }
-    parseCondition(condition) {
+    #parseCondition(condition) {
         const result = { ...condition };
         // "urlPattern" condition can have structural URLPatternInit encoded into a JSON string.
         // If `condition` is directly stringified, such JSON strings are double-escaped (`"abc"` -> `\"abc\""`).
         // Expand "urlPattern" condition to native object and stringify whole conditions in such cases to avoid this.
         if (condition.urlPattern !== undefined) {
-            result.urlPattern = this.parseURLPatternCondition(condition.urlPattern);
+            result.urlPattern = this.#parseURLPatternCondition(condition.urlPattern);
             if (result.urlPattern === null) {
                 console.error('Parse error: Invalid "urlPattern" condition in `typedRouterRules` in ServiceWorkerVersion');
                 return null;
@@ -422,7 +422,7 @@ export class ServiceWorkerVersion {
         if (condition.or !== undefined) {
             const parsedOr = [];
             for (const subCondition of condition.or) {
-                const parsedSub = this.parseCondition(subCondition);
+                const parsedSub = this.#parseCondition(subCondition);
                 if (parsedSub === null) {
                     return null;
                 }
@@ -431,7 +431,7 @@ export class ServiceWorkerVersion {
             result.or = parsedOr;
         }
         if (condition.not !== undefined) {
-            const parsedNot = this.parseCondition(condition.not);
+            const parsedNot = this.#parseCondition(condition.not);
             if (parsedNot === null) {
                 return null;
             }
@@ -439,10 +439,10 @@ export class ServiceWorkerVersion {
         }
         return result;
     }
-    parseTypedRules(rules) {
+    #parseTypedRules(rules) {
         const routerRules = [];
         for (const rule of rules) {
-            const condition = this.parseCondition(rule.condition);
+            const condition = this.#parseCondition(rule.condition);
             if (condition === null) {
                 return null;
             }
@@ -552,11 +552,11 @@ class ServiceWorkerContextNamer {
     constructor(target, serviceWorkerManager) {
         this.#target = target;
         this.#serviceWorkerManager = serviceWorkerManager;
-        serviceWorkerManager.addEventListener("RegistrationUpdated" /* Events.REGISTRATION_UPDATED */, this.registrationsUpdated, this);
-        serviceWorkerManager.addEventListener("RegistrationDeleted" /* Events.REGISTRATION_DELETED */, this.registrationsUpdated, this);
-        this.#target.targetManager().addModelListener(RuntimeModel, RuntimeModelEvents.ExecutionContextCreated, this.executionContextCreated, this);
+        serviceWorkerManager.addEventListener("RegistrationUpdated" /* Events.REGISTRATION_UPDATED */, this.#registrationsUpdated, this);
+        serviceWorkerManager.addEventListener("RegistrationDeleted" /* Events.REGISTRATION_DELETED */, this.#registrationsUpdated, this);
+        this.#target.targetManager().addModelListener(RuntimeModel, RuntimeModelEvents.ExecutionContextCreated, this.#executionContextCreated, this);
     }
-    registrationsUpdated() {
+    #registrationsUpdated() {
         this.#versionByTargetId.clear();
         const registrations = this.#serviceWorkerManager.registrations().values();
         for (const registration of registrations) {
@@ -566,25 +566,25 @@ class ServiceWorkerContextNamer {
                 }
             }
         }
-        this.updateAllContextLabels();
+        this.#updateAllContextLabels();
     }
-    executionContextCreated(event) {
+    #executionContextCreated(event) {
         const executionContext = event.data;
-        const serviceWorkerTargetId = this.serviceWorkerTargetId(executionContext.target());
+        const serviceWorkerTargetId = this.#serviceWorkerTargetId(executionContext.target());
         if (!serviceWorkerTargetId) {
             return;
         }
-        this.updateContextLabel(executionContext, this.#versionByTargetId.get(serviceWorkerTargetId) || null);
+        this.#updateContextLabel(executionContext, this.#versionByTargetId.get(serviceWorkerTargetId) || null);
     }
-    serviceWorkerTargetId(target) {
+    #serviceWorkerTargetId(target) {
         if (target.parentTarget() !== this.#target || target.type() !== Type.ServiceWorker) {
             return null;
         }
         return target.id();
     }
-    updateAllContextLabels() {
+    #updateAllContextLabels() {
         for (const target of this.#target.targetManager().targets()) {
-            const serviceWorkerTargetId = this.serviceWorkerTargetId(target);
+            const serviceWorkerTargetId = this.#serviceWorkerTargetId(target);
             if (!serviceWorkerTargetId) {
                 continue;
             }
@@ -592,11 +592,11 @@ class ServiceWorkerContextNamer {
             const runtimeModel = target.model(RuntimeModel);
             const executionContexts = runtimeModel ? runtimeModel.executionContexts() : [];
             for (const context of executionContexts) {
-                this.updateContextLabel(context, version);
+                this.#updateContextLabel(context, version);
             }
         }
     }
-    updateContextLabel(context, version) {
+    #updateContextLabel(context, version) {
         if (!version) {
             context.setLabel('');
             return;

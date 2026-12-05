@@ -13,27 +13,17 @@ export interface WithId<I, V> {
  * - Relationship between rule sets and preloading attempts
  **/
 export declare class PreloadingModel extends SDKModel<EventTypes> {
-    private agent;
-    private loaderIds;
-    private targetJustAttached;
-    private lastPrimaryPageModel;
-    private documents;
+    #private;
     constructor(target: Target);
     dispose(): void;
     reset(): void;
-    private maybeInferLoaderId;
-    private ensureDocumentPreloadingData;
-    private currentLoaderId;
-    private currentDocument;
     getRuleSetById(id: Protocol.Preload.RuleSetId): Protocol.Preload.RuleSet | null;
     getAllRuleSets(): Array<WithId<Protocol.Preload.RuleSetId, Protocol.Preload.RuleSet>>;
     getPreloadCountsByRuleSetId(): Map<Protocol.Preload.RuleSetId | null, Map<PreloadingStatus, number>>;
     getPreloadingAttemptById(id: PreloadingAttemptId): PreloadingAttempt | null;
     getRepresentativePreloadingAttempts(ruleSetId: Protocol.Preload.RuleSetId | null): Array<WithId<PreloadingAttemptId, PreloadingAttempt>>;
     getRepresentativePreloadingAttemptsOfPreviousPage(): Array<WithId<PreloadingAttemptId, PreloadingAttempt>>;
-    private getPipelineById;
     getPipeline(attempt: PreloadingAttempt): PreloadPipeline;
-    private onPrimaryPageChanged;
     onRuleSetUpdated(event: Protocol.Preload.RuleSetUpdatedEvent): void;
     onRuleSetRemoved(event: Protocol.Preload.RuleSetRemovedEvent): void;
     onPreloadingAttemptSourcesUpdated(event: Protocol.Preload.PreloadingAttemptSourcesUpdatedEvent): void;
@@ -136,7 +126,7 @@ export interface PrerenderUntilScriptAttemptInternal {
     mismatchedHeaders: Protocol.Preload.PrerenderMismatchedHeaders[] | null;
 }
 export declare class PreloadPipeline {
-    private inner;
+    #private;
     constructor(inner: Map<Protocol.Preload.SpeculationAction, PreloadingAttempt>);
     static newFromAttemptsForTesting(attempts: PreloadingAttempt[]): PreloadPipeline;
     getOriginallyTriggered(): PreloadingAttempt;

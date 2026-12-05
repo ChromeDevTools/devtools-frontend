@@ -188,17 +188,9 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
         const waitingStyleMap = new Map();
         const downloadingStyleMap = new Map();
         for (const resourceType of Object.values(Common.ResourceType.resourceTypes)) {
-            let color = baseResourceTypeColors.get(resourceType.name());
-            if (!color) {
-                color = baseResourceTypeColors.get('other');
-            }
+            const color = baseResourceTypeColors.get(resourceType.name()) ?? baseResourceTypeColors.get('other') ?? '';
             const borderColor = toBorderColor(color);
-            waitingStyleMap.set(
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-            // @ts-expect-error
-            resourceType, { fillStyle: toWaitingColor(color), lineWidth: 1, borderColor });
-            // TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-            // @ts-expect-error
+            waitingStyleMap.set(resourceType, { fillStyle: toWaitingColor(color), lineWidth: 1, borderColor });
             downloadingStyleMap.set(resourceType, { fillStyle: color, lineWidth: 1, borderColor });
         }
         return [waitingStyleMap, downloadingStyleMap];

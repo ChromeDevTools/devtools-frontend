@@ -54,6 +54,7 @@ declare class RehydratingSessionBase {
     handleFrontendMessageAsFakeCDPAgent(data: ProtocolMessage): void;
 }
 export declare class RehydratingSession extends RehydratingSessionBase {
+    #private;
     sessionId: number;
     target: RehydratingTarget;
     executionContexts: RehydratingExecutionContext[];
@@ -63,11 +64,5 @@ export declare class RehydratingSession extends RehydratingSessionBase {
     sendMessageToFrontend(payload: ServerMessage, attachSessionId?: boolean): void;
     handleFrontendMessageAsFakeCDPAgent(data: ProtocolMessage): void;
     declareSessionAttachedToTarget(): void;
-    private handleRuntimeEnabled;
-    private handleDebuggerGetScriptSource;
-    private handleDebuggerEnable;
-    private handleGetResourceTree;
-    private handleGetResourceContent;
-    private handleGetStyleSheetText;
 }
 export {};

@@ -75,6 +75,9 @@ export const discardOutputStream = function (id) {
         delete _boundStreams[id];
     }
 };
+export function getBoundStreamForTest(id) {
+    return _boundStreams[id];
+}
 export const streamWrite = function (id, chunk) {
     void _boundStreams[id].write(chunk);
 };

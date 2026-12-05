@@ -3226,6 +3226,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -3877,7 +3878,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -13019,6 +13019,27 @@ var SnippetsPlugin = class extends Plugin {
   }
 };
 
+// gen/front_end/panels/sources/uiSourceCodeFramePopover.css.js
+var uiSourceCodeFramePopover_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .text-editor-row-message {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .text-editor-row-message-repeat-count {
+    flex-shrink: 0;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./uiSourceCodeFramePopover.css")} */`;
+
 // ../../front_end/panels/sources/UISourceCodeFrame.ts
 var { styleMap } = Directives3;
 var UIStrings14 = {
@@ -13739,16 +13760,7 @@ function renderMessage(message, count) {
 var DEFAULT_POPOVER_VIEW = (input, _output, target) => {
   const counts = countDuplicates(input.messages);
   render10(
-    html14`<style>
-        .text-editor-row-message {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-        }
-        .text-editor-row-message-repeat-count {
-          flex-shrink: 0;
-        }
-      </style><div class="text-editor-messages-description-container">${input.messages.map((message, i) => counts[i] ? renderMessage(message, counts[i]) : nothing7)}</div>`,
+    html14`<style>${uiSourceCodeFramePopover_css_default}</style><div class="text-editor-messages-description-container">${input.messages.map((message, i) => counts[i] ? renderMessage(message, counts[i]) : nothing7)}</div>`,
     target
   );
 };

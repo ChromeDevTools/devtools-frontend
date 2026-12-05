@@ -109,6 +109,13 @@ const str_ = i18n.i18n.registerUIStrings('panels/common/StateChangesStatusBarPil
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const { classMap, ifDefined, ref, repeat } = Directives;
 const cpuThrottlingRateFormatter = i18n.NumberFormatter.defineFormatter({ maximumFractionDigits: 1 });
+function appendPillMenuItems(section, menuItems) {
+    for (const item of menuItems) {
+        section.appendItem(item.title, item.onSelect, {
+            jslogContext: item.jslogContext,
+        });
+    }
+}
 function openPillMenu(event, pill, onOpen, onClosed) {
     const button = event.currentTarget;
     const rect = button.getBoundingClientRect();
@@ -117,11 +124,7 @@ function openPillMenu(event, pill, onOpen, onClosed) {
         y: rect.bottom,
         onSoftMenuClosed: onClosed,
     });
-    for (const item of pill.menuItems) {
-        menu.defaultSection().appendItem(item.title, item.onSelect, {
-            jslogContext: 'devtools-override',
-        });
-    }
+    appendPillMenuItems(menu.defaultSection(), pill.menuItems);
     onOpen?.(pill.id);
     void menu.show();
 }
@@ -136,11 +139,7 @@ function openShowMoreMenu(event, overflowPills, onOpen, onClosed) {
     for (const pill of overflowPills) {
         const subMenu = menu.defaultSection().appendSubMenuItem(pill.title, false, pill.id);
         if (pill.menuItems.length > 0) {
-            for (const item of pill.menuItems) {
-                subMenu.defaultSection().appendItem(item.title, item.onSelect, {
-                    jslogContext: 'devtools-override',
-                });
-            }
+            appendPillMenuItems(subMenu.defaultSection(), pill.menuItems);
         }
         else {
             subMenu.defaultSection().appendItem(i18nString(UIStrings.inspectMenuItem), pill.onReveal, {
@@ -288,6 +287,7 @@ function toPill(state, stateManager) {
     if (state.kind === "local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */) {
         menuItems = state.value.map(file => ({
             title: file,
+            jslogContext: 'devtools-override',
             onSelect: () => void stateManager.reveal(state.kind, file),
         }));
     }

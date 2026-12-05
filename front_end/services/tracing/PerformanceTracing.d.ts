@@ -17,7 +17,7 @@ interface Delegate {
 }
 /** Used by an implementation of Common.Revealer to transfer data from the recorder to the performance panel. **/
 export declare class RawTraceEvents {
-    private events;
+    #private;
     constructor(events: Object[]);
     getEvents(): Object[];
 }

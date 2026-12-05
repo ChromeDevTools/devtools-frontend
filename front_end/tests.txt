@@ -512,6 +512,7 @@ panels/coverage/CoverageListView.test.js
 panels/coverage/CoverageModel.test.js
 panels/coverage/CoverageView.test.js
 panels/css_overview/CSSOverviewPanel.test.js
+panels/css_overview/CSSOverviewProcessingView.test.js
 panels/developer_resources/DeveloperResourcesView.test.js
 panels/developer_resources/developer_resources.test.js
 panels/elements/AccessibilityTreeView.test.js
@@ -817,6 +818,7 @@ services/trace_bounds/TraceBounds.test.js
 services/tracing/FreshRecording.test.js
 services/tracing/TracingManager.test.js
 testing/ConsoleHelpers.test.js
+testing/DOMHelpers.test.js
 testing/MockCDPConnection.test.js
 testing/MockScopeChain.test.js
 testing/MutationHelpers.test.js
@@ -833,6 +835,7 @@ ui/components/buttons/Button.test.js
 ui/components/code_highlighter/CodeHighlighter.test.js
 ui/components/dialogs/ButtonDialog.test.js
 ui/components/dialogs/Dialog.test.js
+ui/components/dialogs/FreDialog.test.js
 ui/components/dialogs/ShortcutDialog.test.js
 ui/components/dialogs/TypeToAllowDialog.test.js
 ui/components/diff_view/DiffView.test.js
@@ -869,6 +872,7 @@ ui/components/text_editor/AiCodeCompletionTeaser.test.js
 ui/components/text_editor/AiCodeGenerationParser.test.js
 ui/components/text_editor/AiCodeGenerationProvider.test.js
 ui/components/text_editor/AiCodeGenerationTeaser.test.js
+ui/components/text_editor/AiCodeGenerationUpgradeDialog.test.js
 ui/components/text_editor/AutocompleteHistory.test.js
 ui/components/text_editor/ExecutionPositionHighlighter.test.js
 ui/components/text_editor/TextEditor.test.js

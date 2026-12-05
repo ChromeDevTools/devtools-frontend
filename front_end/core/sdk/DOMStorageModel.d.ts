@@ -5,7 +5,6 @@ import { SDKModel } from './SDKModel.js';
 import { type Target } from './Target.js';
 export declare class DOMStorage extends Common.ObjectWrapper.ObjectWrapper<DOMStorage.EventTypes> {
     #private;
-    private readonly model;
     constructor(model: DOMStorageModel, storageKey: string, isLocalStorage: boolean);
     static storageId(storageKey: string, isLocalStorage: boolean): Protocol.DOMStorage.StorageId;
     get id(): Protocol.DOMStorage.StorageId;
@@ -45,15 +44,9 @@ export declare namespace DOMStorage {
 export declare class DOMStorageModel extends SDKModel<EventTypes> {
     #private;
     readonly agent: ProtocolProxyApi.DOMStorageApi;
-    private enabled?;
     constructor(target: Target);
     enable(): void;
     clearForStorageKey(storageKey: string): void;
-    private storageKeyAdded;
-    private addStorageKey;
-    private storageKeyRemoved;
-    private removeStorageKey;
-    private storageKey;
     domStorageItemsCleared(storageId: Protocol.DOMStorage.StorageId): void;
     domStorageItemRemoved(storageId: Protocol.DOMStorage.StorageId, key: string): void;
     domStorageItemAdded(storageId: Protocol.DOMStorage.StorageId, key: string, value: string): void;
@@ -70,7 +63,7 @@ export interface EventTypes {
     [Events.DOM_STORAGE_REMOVED]: DOMStorage;
 }
 export declare class DOMStorageDispatcher implements ProtocolProxyApi.DOMStorageDispatcher {
-    private readonly model;
+    #private;
     constructor(model: DOMStorageModel);
     domStorageItemsCleared({ storageId }: Protocol.DOMStorage.DomStorageItemsClearedEvent): void;
     domStorageItemRemoved({ storageId, key }: Protocol.DOMStorage.DomStorageItemRemovedEvent): void;

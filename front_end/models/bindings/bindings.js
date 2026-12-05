@@ -2718,6 +2718,7 @@ var Emulation;
   let SetDeviceMetricsOverrideRequestScrollbarType;
   ((SetDeviceMetricsOverrideRequestScrollbarType2) => {
     SetDeviceMetricsOverrideRequestScrollbarType2["Overlay"] = "overlay";
+    SetDeviceMetricsOverrideRequestScrollbarType2["Classic"] = "classic";
     SetDeviceMetricsOverrideRequestScrollbarType2["Default"] = "default";
   })(SetDeviceMetricsOverrideRequestScrollbarType = Emulation2.SetDeviceMetricsOverrideRequestScrollbarType || (Emulation2.SetDeviceMetricsOverrideRequestScrollbarType = {}));
   let SetDeviceMetricsOverrideRequestViewportMeta;
@@ -3369,7 +3370,6 @@ var Network;
     DeviceBoundSessionFetchResult2["FailedToUnwrapKey"] = "FailedToUnwrapKey";
     DeviceBoundSessionFetchResult2["SessionDeletedDuringRefresh"] = "SessionDeletedDuringRefresh";
     DeviceBoundSessionFetchResult2["CrossOriginRegistrationSiteNotIncluded"] = "CrossOriginRegistrationSiteNotIncluded";
-    DeviceBoundSessionFetchResult2["InvalidPreProvisionedKeyInitiatorMissing"] = "InvalidPreProvisionedKeyInitiatorMissing";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyAccessNotGranted"] = "PreProvisionedKeyAccessNotGranted";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyNotFound"] = "PreProvisionedKeyNotFound";
     DeviceBoundSessionFetchResult2["AttestationCertificationError"] = "AttestationCertificationError";
@@ -7838,6 +7838,11 @@ var ResourceMapping = class {
       info.resetForTest();
     }
   }
+  styleSheetChangedPromiseForTest(target) {
+    const resourceTreeModel = target.model(SDK14.ResourceTreeModel.ResourceTreeModel);
+    const info = resourceTreeModel ? this.#modelToInfo.get(resourceTreeModel) : null;
+    return info?.styleSheetChangedPromiseForTest() ?? Promise.resolve();
+  }
 };
 var ModelInfo2 = class {
   project;
@@ -7845,6 +7850,7 @@ var ModelInfo2 = class {
   #cssModel;
   #eventListeners;
   resourceMapping;
+  #styleSheetChangedPromise = Promise.resolve();
   constructor(resourceMapping, resourceTreeModel) {
     const target = resourceTreeModel.target();
     this.resourceMapping = resourceMapping;
@@ -7872,11 +7878,14 @@ var ModelInfo2 = class {
       this.#cssModel.addEventListener(
         SDK14.CSSModel.Events.StyleSheetChanged,
         (event) => {
-          void this.styleSheetChanged(event);
+          this.#styleSheetChangedPromise = this.styleSheetChanged(event);
         },
         this
       )
     ];
+  }
+  styleSheetChangedPromiseForTest() {
+    return this.#styleSheetChangedPromise;
   }
   async styleSheetChanged(event) {
     const header = this.#cssModel.styleSheetHeaderForId(event.data.styleSheetId);

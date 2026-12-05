@@ -248,15 +248,15 @@ export class AggregatedIssue extends Issue {
     }
 }
 export class IssueAggregator extends Common.ObjectWrapper.ObjectWrapper {
-    issuesManager;
     #aggregatedIssuesByKey = new Map();
     #hiddenAggregatedIssuesByKey = new Map();
+    #issuesManager;
     constructor(issuesManager) {
         super();
-        this.issuesManager = issuesManager;
-        this.issuesManager.addEventListener("IssueAdded" /* IssuesManagerEvents.ISSUE_ADDED */, this.#onIssueAdded, this);
-        this.issuesManager.addEventListener("FullUpdateRequired" /* IssuesManagerEvents.FULL_UPDATE_REQUIRED */, this.#onFullUpdateRequired, this);
-        for (const issue of this.issuesManager.issues()) {
+        this.#issuesManager = issuesManager;
+        this.#issuesManager.addEventListener("IssueAdded" /* IssuesManagerEvents.ISSUE_ADDED */, this.#onIssueAdded, this);
+        this.#issuesManager.addEventListener("FullUpdateRequired" /* IssuesManagerEvents.FULL_UPDATE_REQUIRED */, this.#onFullUpdateRequired, this);
+        for (const issue of this.#issuesManager.issues()) {
             this.#aggregateIssue(issue);
         }
     }
@@ -266,7 +266,7 @@ export class IssueAggregator extends Common.ObjectWrapper.ObjectWrapper {
     #onFullUpdateRequired() {
         this.#aggregatedIssuesByKey.clear();
         this.#hiddenAggregatedIssuesByKey.clear();
-        for (const issue of this.issuesManager.issues()) {
+        for (const issue of this.#issuesManager.issues()) {
             this.#aggregateIssue(issue);
         }
         this.dispatchEventToListeners("FullUpdateRequired" /* Events.FULL_UPDATE_REQUIRED */);

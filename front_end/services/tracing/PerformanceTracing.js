@@ -49,12 +49,12 @@ export class PerformanceTracing {
 }
 /** Used by an implementation of Common.Revealer to transfer data from the recorder to the performance panel. **/
 export class RawTraceEvents {
-    events;
+    #events;
     constructor(events) {
-        this.events = events;
+        this.#events = events;
     }
     getEvents() {
-        return this.events;
+        return this.#events;
     }
 }
 //# sourceMappingURL=PerformanceTracing.js.map

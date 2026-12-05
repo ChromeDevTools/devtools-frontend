@@ -41,15 +41,15 @@ export class OverlayPersistentHighlighter {
         this.#extendGridLinesSetting = settings.resolve(extendGridLinesSettingDescriptor);
         this.#showGridAreasSetting = settings.resolve(showGridAreasSettingDescriptor);
         this.#showGridTrackSizesSetting = settings.resolve(showGridTrackSizesSettingDescriptor);
-        this.#showGridLineLabelsSetting.addChangeListener(this.onSettingChange, this);
-        this.#extendGridLinesSetting.addChangeListener(this.onSettingChange, this);
-        this.#showGridAreasSetting.addChangeListener(this.onSettingChange, this);
-        this.#showGridTrackSizesSetting.addChangeListener(this.onSettingChange, this);
+        this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this);
+        this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this);
+        this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this);
+        this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this);
     }
-    onSettingChange() {
+    #onSettingChange() {
         this.resetOverlay();
     }
-    buildGridHighlightConfig(nodeId) {
+    #buildGridHighlightConfig(nodeId) {
         const mainColor = this.colorOfGrid(nodeId).asLegacyColor();
         const background = mainColor.setAlpha(0.1).asLegacyColor();
         const gapBackground = mainColor.setAlpha(0.3).asLegacyColor();
@@ -79,7 +79,7 @@ export class OverlayPersistentHighlighter {
             gridBackgroundColor: background.toProtocolRGBA(),
         };
     }
-    buildFlexContainerHighlightConfig(nodeId) {
+    #buildFlexContainerHighlightConfig(nodeId) {
         const mainColor = this.colorOfFlex(nodeId).asLegacyColor();
         return {
             containerBorder: { color: mainColor.toProtocolRGBA(), pattern: "dashed" /* Protocol.Overlay.LineStylePattern.Dashed */ },
@@ -89,7 +89,7 @@ export class OverlayPersistentHighlighter {
             crossDistributedSpace: { hatchColor: mainColor.toProtocolRGBA() },
         };
     }
-    buildScrollSnapContainerHighlightConfig(_nodeId) {
+    #buildScrollSnapContainerHighlightConfig(_nodeId) {
         return {
             snapAreaBorder: {
                 color: Common.Color.PageHighlight.GridBorder.toProtocolRGBA(),
@@ -101,9 +101,9 @@ export class OverlayPersistentHighlighter {
         };
     }
     highlightGridInOverlay(nodeId) {
-        this.#gridHighlights.set(nodeId, this.buildGridHighlightConfig(nodeId));
-        this.updateHighlightsInOverlay();
-        this.savePersistentHighlightSetting();
+        this.#gridHighlights.set(nodeId, this.#buildGridHighlightConfig(nodeId));
+        this.#updateHighlightsInOverlay();
+        this.#savePersistentHighlightSetting();
         this.#callbacks.onGridOverlayStateChanged({ nodeId, enabled: true });
     }
     isGridHighlighted(nodeId) {
@@ -123,16 +123,16 @@ export class OverlayPersistentHighlighter {
     hideGridInOverlay(nodeId) {
         if (this.#gridHighlights.has(nodeId)) {
             this.#gridHighlights.delete(nodeId);
-            this.updateHighlightsInOverlay();
-            this.savePersistentHighlightSetting();
+            this.#updateHighlightsInOverlay();
+            this.#savePersistentHighlightSetting();
             this.#callbacks.onGridOverlayStateChanged({ nodeId, enabled: false });
         }
     }
     highlightScrollSnapInOverlay(nodeId) {
-        this.#scrollSnapHighlights.set(nodeId, this.buildScrollSnapContainerHighlightConfig(nodeId));
-        this.updateHighlightsInOverlay();
+        this.#scrollSnapHighlights.set(nodeId, this.#buildScrollSnapContainerHighlightConfig(nodeId));
+        this.#updateHighlightsInOverlay();
         this.#callbacks.onScrollSnapOverlayStateChanged({ nodeId, enabled: true });
-        this.savePersistentHighlightSetting();
+        this.#savePersistentHighlightSetting();
     }
     isScrollSnapHighlighted(nodeId) {
         return this.#scrollSnapHighlights.has(nodeId);
@@ -140,15 +140,15 @@ export class OverlayPersistentHighlighter {
     hideScrollSnapInOverlay(nodeId) {
         if (this.#scrollSnapHighlights.has(nodeId)) {
             this.#scrollSnapHighlights.delete(nodeId);
-            this.updateHighlightsInOverlay();
+            this.#updateHighlightsInOverlay();
             this.#callbacks.onScrollSnapOverlayStateChanged({ nodeId, enabled: false });
-            this.savePersistentHighlightSetting();
+            this.#savePersistentHighlightSetting();
         }
     }
     highlightFlexInOverlay(nodeId) {
-        this.#flexHighlights.set(nodeId, this.buildFlexContainerHighlightConfig(nodeId));
-        this.updateHighlightsInOverlay();
-        this.savePersistentHighlightSetting();
+        this.#flexHighlights.set(nodeId, this.#buildFlexContainerHighlightConfig(nodeId));
+        this.#updateHighlightsInOverlay();
+        this.#savePersistentHighlightSetting();
         this.#callbacks.onFlexOverlayStateChanged({ nodeId, enabled: true });
     }
     isFlexHighlighted(nodeId) {
@@ -168,29 +168,29 @@ export class OverlayPersistentHighlighter {
     hideFlexInOverlay(nodeId) {
         if (this.#flexHighlights.has(nodeId)) {
             this.#flexHighlights.delete(nodeId);
-            this.updateHighlightsInOverlay();
-            this.savePersistentHighlightSetting();
+            this.#updateHighlightsInOverlay();
+            this.#savePersistentHighlightSetting();
             this.#callbacks.onFlexOverlayStateChanged({ nodeId, enabled: false });
         }
     }
     highlightContainerQueryInOverlay(nodeId) {
-        this.#containerQueryHighlights.set(nodeId, this.buildContainerQueryContainerHighlightConfig());
-        this.updateHighlightsInOverlay();
-        this.savePersistentHighlightSetting();
+        this.#containerQueryHighlights.set(nodeId, this.#buildContainerQueryContainerHighlightConfig());
+        this.#updateHighlightsInOverlay();
+        this.#savePersistentHighlightSetting();
         this.#callbacks.onContainerQueryOverlayStateChanged({ nodeId, enabled: true });
     }
     hideContainerQueryInOverlay(nodeId) {
         if (this.#containerQueryHighlights.has(nodeId)) {
             this.#containerQueryHighlights.delete(nodeId);
-            this.updateHighlightsInOverlay();
-            this.savePersistentHighlightSetting();
+            this.#updateHighlightsInOverlay();
+            this.#savePersistentHighlightSetting();
             this.#callbacks.onContainerQueryOverlayStateChanged({ nodeId, enabled: false });
         }
     }
     isContainerQueryHighlighted(nodeId) {
         return this.#containerQueryHighlights.has(nodeId);
     }
-    buildContainerQueryContainerHighlightConfig() {
+    #buildContainerQueryContainerHighlightConfig() {
         return {
             containerBorder: {
                 color: Common.Color.PageHighlight.LayoutLine.toProtocolRGBA(),
@@ -203,21 +203,21 @@ export class OverlayPersistentHighlighter {
         };
     }
     highlightIsolatedElementInOverlay(nodeId) {
-        this.#isolatedElementHighlights.set(nodeId, this.buildIsolationModeHighlightConfig());
-        this.updateHighlightsInOverlay();
-        this.savePersistentHighlightSetting();
+        this.#isolatedElementHighlights.set(nodeId, this.#buildIsolationModeHighlightConfig());
+        this.#updateHighlightsInOverlay();
+        this.#savePersistentHighlightSetting();
     }
     hideIsolatedElementInOverlay(nodeId) {
         if (this.#isolatedElementHighlights.has(nodeId)) {
             this.#isolatedElementHighlights.delete(nodeId);
-            this.updateHighlightsInOverlay();
-            this.savePersistentHighlightSetting();
+            this.#updateHighlightsInOverlay();
+            this.#savePersistentHighlightSetting();
         }
     }
     isIsolatedElementHighlighted(nodeId) {
         return this.#isolatedElementHighlights.has(nodeId);
     }
-    buildIsolationModeHighlightConfig() {
+    #buildIsolationModeHighlightConfig() {
         return {
             resizerColor: Common.Color.IsolationModeHighlight.Resizer.toProtocolRGBA(),
             resizerHandleColor: Common.Color.IsolationModeHighlight.ResizerHandle.toProtocolRGBA(),
@@ -230,21 +230,21 @@ export class OverlayPersistentHighlighter {
         this.#scrollSnapHighlights.clear();
         this.#containerQueryHighlights.clear();
         this.#isolatedElementHighlights.clear();
-        this.updateHighlightsInOverlay();
+        this.#updateHighlightsInOverlay();
     }
     refreshHighlights() {
-        const gridsNeedUpdate = this.updateHighlightsForDeletedNodes(this.#gridHighlights);
-        const flexboxesNeedUpdate = this.updateHighlightsForDeletedNodes(this.#flexHighlights);
-        const scrollSnapsNeedUpdate = this.updateHighlightsForDeletedNodes(this.#scrollSnapHighlights);
-        const containerQueriesNeedUpdate = this.updateHighlightsForDeletedNodes(this.#containerQueryHighlights);
-        const isolatedElementsNeedUpdate = this.updateHighlightsForDeletedNodes(this.#isolatedElementHighlights);
+        const gridsNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#gridHighlights);
+        const flexboxesNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#flexHighlights);
+        const scrollSnapsNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#scrollSnapHighlights);
+        const containerQueriesNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#containerQueryHighlights);
+        const isolatedElementsNeedUpdate = this.#updateHighlightsForDeletedNodes(this.#isolatedElementHighlights);
         if (flexboxesNeedUpdate || gridsNeedUpdate || scrollSnapsNeedUpdate || containerQueriesNeedUpdate ||
             isolatedElementsNeedUpdate) {
-            this.updateHighlightsInOverlay();
-            this.savePersistentHighlightSetting();
+            this.#updateHighlightsInOverlay();
+            this.#savePersistentHighlightSetting();
         }
     }
-    updateHighlightsForDeletedNodes(highlights) {
+    #updateHighlightsForDeletedNodes(highlights) {
         let needsUpdate = false;
         for (const nodeId of highlights.keys()) {
             if (this.#model.getDOMModel().nodeForId(nodeId) === null) {
@@ -256,33 +256,33 @@ export class OverlayPersistentHighlighter {
     }
     resetOverlay() {
         for (const nodeId of this.#gridHighlights.keys()) {
-            this.#gridHighlights.set(nodeId, this.buildGridHighlightConfig(nodeId));
+            this.#gridHighlights.set(nodeId, this.#buildGridHighlightConfig(nodeId));
         }
         for (const nodeId of this.#flexHighlights.keys()) {
-            this.#flexHighlights.set(nodeId, this.buildFlexContainerHighlightConfig(nodeId));
+            this.#flexHighlights.set(nodeId, this.#buildFlexContainerHighlightConfig(nodeId));
         }
         for (const nodeId of this.#scrollSnapHighlights.keys()) {
-            this.#scrollSnapHighlights.set(nodeId, this.buildScrollSnapContainerHighlightConfig(nodeId));
+            this.#scrollSnapHighlights.set(nodeId, this.#buildScrollSnapContainerHighlightConfig(nodeId));
         }
         for (const nodeId of this.#containerQueryHighlights.keys()) {
-            this.#containerQueryHighlights.set(nodeId, this.buildContainerQueryContainerHighlightConfig());
+            this.#containerQueryHighlights.set(nodeId, this.#buildContainerQueryContainerHighlightConfig());
         }
         for (const nodeId of this.#isolatedElementHighlights.keys()) {
-            this.#isolatedElementHighlights.set(nodeId, this.buildIsolationModeHighlightConfig());
+            this.#isolatedElementHighlights.set(nodeId, this.#buildIsolationModeHighlightConfig());
         }
-        this.updateHighlightsInOverlay();
+        this.#updateHighlightsInOverlay();
     }
-    updateHighlightsInOverlay() {
+    #updateHighlightsInOverlay() {
         const hasNodesToHighlight = this.#gridHighlights.size > 0 || this.#flexHighlights.size > 0 ||
             this.#containerQueryHighlights.size > 0 || this.#isolatedElementHighlights.size > 0;
         this.#model.setShowViewportSizeOnResize(!hasNodesToHighlight);
-        this.updateGridHighlightsInOverlay();
-        this.updateFlexHighlightsInOverlay();
-        this.updateScrollSnapHighlightsInOverlay();
+        this.#updateGridHighlightsInOverlay();
+        this.#updateFlexHighlightsInOverlay();
+        this.#updateScrollSnapHighlightsInOverlay();
         this.updateContainerQueryHighlightsInOverlay();
         this.updateIsolatedElementHighlightsInOverlay();
     }
-    updateGridHighlightsInOverlay() {
+    #updateGridHighlightsInOverlay() {
         const overlayModel = this.#model;
         const gridNodeHighlightConfigs = [];
         for (const [nodeId, gridHighlightConfig] of this.#gridHighlights.entries()) {
@@ -290,7 +290,7 @@ export class OverlayPersistentHighlighter {
         }
         overlayModel.target().overlayAgent().invoke_setShowGridOverlays({ gridNodeHighlightConfigs });
     }
-    updateFlexHighlightsInOverlay() {
+    #updateFlexHighlightsInOverlay() {
         const overlayModel = this.#model;
         const flexNodeHighlightConfigs = [];
         for (const [nodeId, flexContainerHighlightConfig] of this.#flexHighlights.entries()) {
@@ -298,7 +298,7 @@ export class OverlayPersistentHighlighter {
         }
         overlayModel.target().overlayAgent().invoke_setShowFlexOverlays({ flexNodeHighlightConfigs });
     }
-    updateScrollSnapHighlightsInOverlay() {
+    #updateScrollSnapHighlightsInOverlay() {
         const overlayModel = this.#model;
         const scrollSnapHighlightConfigs = [];
         for (const [nodeId, scrollSnapContainerHighlightConfig] of this.#scrollSnapHighlights.entries()) {
@@ -344,55 +344,55 @@ export class OverlayPersistentHighlighter {
                     }
                     switch (persistentHighlight.type) {
                         case "GRID" /* HighlightType.GRID */:
-                            this.#gridHighlights.set(node.id, this.buildGridHighlightConfig(node.id));
+                            this.#gridHighlights.set(node.id, this.#buildGridHighlightConfig(node.id));
                             this.#callbacks.onGridOverlayStateChanged({ nodeId: node.id, enabled: true });
                             break;
                         case "FLEX" /* HighlightType.FLEX */:
-                            this.#flexHighlights.set(node.id, this.buildFlexContainerHighlightConfig(node.id));
+                            this.#flexHighlights.set(node.id, this.#buildFlexContainerHighlightConfig(node.id));
                             this.#callbacks.onFlexOverlayStateChanged({ nodeId: node.id, enabled: true });
                             break;
                         case "CONTAINER_QUERY" /* HighlightType.CONTAINER_QUERY */:
-                            this.#containerQueryHighlights.set(node.id, this.buildContainerQueryContainerHighlightConfig());
+                            this.#containerQueryHighlights.set(node.id, this.#buildContainerQueryContainerHighlightConfig());
                             this.#callbacks.onContainerQueryOverlayStateChanged({ nodeId: node.id, enabled: true });
                             break;
                         case "SCROLL_SNAP" /* HighlightType.SCROLL_SNAP */:
-                            this.#scrollSnapHighlights.set(node.id, this.buildScrollSnapContainerHighlightConfig(node.id));
+                            this.#scrollSnapHighlights.set(node.id, this.#buildScrollSnapContainerHighlightConfig(node.id));
                             this.#callbacks.onScrollSnapOverlayStateChanged({ nodeId: node.id, enabled: true });
                             break;
                         case "ISOLATED_ELEMENT" /* HighlightType.ISOLATED_ELEMENT */:
-                            this.#isolatedElementHighlights.set(node.id, this.buildIsolationModeHighlightConfig());
+                            this.#isolatedElementHighlights.set(node.id, this.#buildIsolationModeHighlightConfig());
                             break;
                     }
                 });
             }
         }));
-        this.updateHighlightsInOverlay();
+        this.#updateHighlightsInOverlay();
     }
-    currentUrl() {
+    #currentUrl() {
         const domDocument = this.#model.getDOMModel().existingDocument();
         return domDocument ? domDocument.documentURL : Platform.DevToolsPath.EmptyUrlString;
     }
-    getPersistentHighlightSettingForOneType(highlights, type) {
+    #getPersistentHighlightSettingForOneType(highlights, type) {
         const persistentHighlights = [];
         for (const nodeId of highlights.keys()) {
             const node = this.#model.getDOMModel().nodeForId(nodeId);
             if (node) {
-                persistentHighlights.push({ url: this.currentUrl(), path: node.path(), type });
+                persistentHighlights.push({ url: this.#currentUrl(), path: node.path(), type });
             }
         }
         return persistentHighlights;
     }
-    savePersistentHighlightSetting() {
-        const currentURL = this.currentUrl();
+    #savePersistentHighlightSetting() {
+        const currentURL = this.#currentUrl();
         // Keep the highlights that are not related to this document.
         const highlightsInOtherDocuments = this.#persistentHighlightSetting.get().filter((persistentSetting) => persistentSetting.url !== currentURL);
         const persistentHighlights = [
             ...highlightsInOtherDocuments,
-            ...this.getPersistentHighlightSettingForOneType(this.#gridHighlights, "GRID" /* HighlightType.GRID */),
-            ...this.getPersistentHighlightSettingForOneType(this.#flexHighlights, "FLEX" /* HighlightType.FLEX */),
-            ...this.getPersistentHighlightSettingForOneType(this.#containerQueryHighlights, "CONTAINER_QUERY" /* HighlightType.CONTAINER_QUERY */),
-            ...this.getPersistentHighlightSettingForOneType(this.#scrollSnapHighlights, "SCROLL_SNAP" /* HighlightType.SCROLL_SNAP */),
-            ...this.getPersistentHighlightSettingForOneType(this.#isolatedElementHighlights, "ISOLATED_ELEMENT" /* HighlightType.ISOLATED_ELEMENT */),
+            ...this.#getPersistentHighlightSettingForOneType(this.#gridHighlights, "GRID" /* HighlightType.GRID */),
+            ...this.#getPersistentHighlightSettingForOneType(this.#flexHighlights, "FLEX" /* HighlightType.FLEX */),
+            ...this.#getPersistentHighlightSettingForOneType(this.#containerQueryHighlights, "CONTAINER_QUERY" /* HighlightType.CONTAINER_QUERY */),
+            ...this.#getPersistentHighlightSettingForOneType(this.#scrollSnapHighlights, "SCROLL_SNAP" /* HighlightType.SCROLL_SNAP */),
+            ...this.#getPersistentHighlightSettingForOneType(this.#isolatedElementHighlights, "ISOLATED_ELEMENT" /* HighlightType.ISOLATED_ELEMENT */),
         ];
         this.#persistentHighlightSetting.set(persistentHighlights);
     }

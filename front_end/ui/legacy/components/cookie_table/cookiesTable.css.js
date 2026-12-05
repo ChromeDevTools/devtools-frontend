@@ -9,12 +9,10 @@ export default `/*
  * found in the LICENSE file.
  */
 
- devtools-data-grid {
-  flex: auto;
-}
-
-.cookies-table devtools-icon {
+@scope to (devtools-widget > *) {
+.data-grid-data-grid-node devtools-icon {
   margin-right: var(--sys-size-3);
+}
 }
 
 /*# sourceURL=${import.meta.resolve('./cookiesTable.css')} */`;

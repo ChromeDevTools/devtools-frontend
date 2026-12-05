@@ -261,15 +261,15 @@ export class ParsedErrorStackFrameImpl {
  */
 export class DebuggableFragmentImpl {
     fragment;
-    callFrames;
     /**
      * Virtual call frames for inlined frames, so that reading `frames` repeatedly (e.g. after `UPDATED`) yields
      * identical `sdkFrame`s. A new DebuggableFragmentImpl is created per pause, so this lives as long as `callFrames`.
      */
     #virtualCallFrames = new Map();
+    #callFrames;
     constructor(fragment, callFrames) {
         this.fragment = fragment;
-        this.callFrames = callFrames;
+        this.#callFrames = callFrames;
     }
     get frames() {
         if (!this.fragment.node) {
@@ -280,7 +280,7 @@ export class DebuggableFragmentImpl {
         });
     }
     #sdkFrameFor(nodeIndex, inlineIndex, name) {
-        const physical = this.callFrames[nodeIndex];
+        const physical = this.#callFrames[nodeIndex];
         if (inlineIndex === 0) {
             return physical;
         }

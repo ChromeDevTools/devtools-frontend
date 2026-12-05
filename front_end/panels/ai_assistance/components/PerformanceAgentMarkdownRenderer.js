@@ -10,12 +10,12 @@ import { MarkdownRendererWithCodeBlock } from './MarkdownRendererWithCodeBlock.j
 const { html } = Lit.StaticHtml;
 const { until } = Lit.Directives;
 export class PerformanceAgentMarkdownRenderer extends MarkdownRendererWithCodeBlock {
-    mainFrameId;
-    lookupEvent;
+    #mainFrameId;
+    #lookupEvent;
     constructor(mainFrameId = '', lookupEvent = () => null) {
         super();
-        this.mainFrameId = mainFrameId;
-        this.lookupEvent = lookupEvent;
+        this.#mainFrameId = mainFrameId;
+        this.#lookupEvent = lookupEvent;
     }
     templateForToken(token) {
         if (token.type === 'link' && token.href.startsWith('#')) {
@@ -23,7 +23,7 @@ export class PerformanceAgentMarkdownRenderer extends MarkdownRendererWithCodeBl
                 const nodeId = Number(token.href.replace('#node-', ''));
                 return html `<span>${until(this.#linkifyNode(nodeId, token.text).then(node => node || token.text), token.text)}</span>`;
             }
-            const event = this.lookupEvent(token.href.slice(1));
+            const event = this.#lookupEvent(token.href.slice(1));
             if (!event) {
                 return html `${token.text}`;
             }
@@ -60,7 +60,7 @@ export class PerformanceAgentMarkdownRenderer extends MarkdownRendererWithCodeBl
         if (!node) {
             return;
         }
-        if (node.frameId() !== this.mainFrameId) {
+        if (node.frameId() !== this.#mainFrameId) {
             return;
         }
         const linkedNode = PanelsCommon.DOMLinkifier.Linkifier.instance().linkify(node, { textContent: label });

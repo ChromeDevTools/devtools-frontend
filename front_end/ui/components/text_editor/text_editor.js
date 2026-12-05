@@ -1350,76 +1350,77 @@ var aiCodeGenerationUpgradeDialog_css_default = `/*
  * found in the LICENSE file.
  */
 
+@scope to (devtools-widget > *) {
+  .ai-code-generation-upgrade-dialog {
+    width: var(--sys-size-33);
+    padding: var(--sys-size-9);
 
-.ai-code-generation-upgrade-dialog {
-  width: var(--sys-size-33);
-  padding: var(--sys-size-9);
-
-  header {
-    display: flex;
-    gap: var(--sys-size-8);
-    margin-bottom: var(--sys-size-6);
-    align-items: center;
-
-    h2 {
-      margin: 0;
-      color: var(--sys-color-on-surface);
-      font: var(--sys-typescale-headline5);
-    }
-
-    .header-icon-container {
-      background: linear-gradient(
-        135deg,
-        var(--sys-color-gradient-primary),
-        var(--sys-color-gradient-tertiary)
-      );
-      border-radius: var(--sys-size-4);
-      min-height: var(--sys-size-14);
-      min-width: var(--sys-size-14);
+    header {
       display: flex;
+      gap: var(--sys-size-8);
+      margin-bottom: var(--sys-size-6);
       align-items: center;
-      justify-content: center;
 
-      devtools-icon {
-        width: var(--sys-size-9);
-        height: var(--sys-size-9);
+      h2 {
+        margin: 0;
+        color: var(--sys-color-on-surface);
+        font: var(--sys-typescale-headline5);
+      }
+
+      .header-icon-container {
+        background: linear-gradient(
+          135deg,
+          var(--sys-color-gradient-primary),
+          var(--sys-color-gradient-tertiary)
+        );
+        border-radius: var(--sys-size-4);
+        min-height: var(--sys-size-14);
+        min-width: var(--sys-size-14);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        devtools-icon {
+          width: var(--sys-size-9);
+          height: var(--sys-size-9);
+        }
       }
     }
-  }
 
-  .reminder-container {
-    border-radius: var(--sys-size-6);
-    background-color: var(--sys-color-surface4);
-    padding: var(--sys-size-9);
-    gap: var(--sys-size-6);
-    display: flex;
-    flex-direction: column;
+    .reminder-container {
+      border-radius: var(--sys-size-6);
+      background-color: var(--sys-color-surface4);
+      padding: var(--sys-size-9);
+      gap: var(--sys-size-6);
+      display: flex;
+      flex-direction: column;
 
-    .reminder-item {
+      .reminder-item {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: var(--sys-size-5);
+        font: var(--sys-typescale-body4-regular);
+
+        devtools-icon.reminder-icon {
+          width: var(--sys-size-8);
+          height: var(--sys-size-8);
+        }
+      }
+    }
+
+    footer {
       display: flex;
       flex-direction: row;
-      align-items: center;
-      gap: var(--sys-size-5);
-      font: var(--sys-typescale-body4-regular);
+      align-items: flex-start;
+      justify-content: flex-end;
+      margin-top: var(--sys-size-8);
+      min-width: var(--sys-size-28);
 
-      devtools-icon.reminder-icon {
-        width: var(--sys-size-8);
-        height: var(--sys-size-8);
+      .right-buttons {
+        display: flex;
+        gap: var(--sys-size-5);
       }
-    }
-  }
-
-  footer {
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: flex-end;
-    margin-top: var(--sys-size-8);
-    min-width: var(--sys-size-28);
-
-    .right-buttons {
-      display: flex;
-      gap: var(--sys-size-5);
     }
   }
 }
@@ -1469,10 +1470,10 @@ var AiCodeGenerationUpgradeDialog = class {
     dialog.setAriaLabel(lockedString4(UIStringsNotTranslate4.codeCompletionJustGotBetter));
     const result = Promise.withResolvers();
     Lit.render(html4`
+      <style>
+        ${aiCodeGenerationUpgradeDialog_css_default}
+      </style>
       <div class="ai-code-generation-upgrade-dialog">
-        <style>
-          ${aiCodeGenerationUpgradeDialog_css_default}
-        </style>
         <header>
           <div class="header-icon-container">
             <devtools-icon name="pen-spark"></devtools-icon>
@@ -1800,13 +1801,13 @@ var i18nString = i18n9.i18n.getLocalizedString.bind(void 0, str_);
 var empty = [];
 var dynamicSetting = CM3.Facet.define();
 var DynamicSetting = class _DynamicSetting {
-  constructor(setting, getExtension) {
-    this.getExtension = getExtension;
-    this.setting = setting;
-  }
-  getExtension;
   compartment = new CM3.Compartment();
   setting;
+  #getExtension;
+  constructor(setting, getExtension) {
+    this.setting = setting;
+    this.#getExtension = getExtension;
+  }
   get settingName() {
     return this.setting.name;
   }
@@ -1815,13 +1816,13 @@ var DynamicSetting = class _DynamicSetting {
   }
   instance() {
     return [
-      this.compartment.of(this.getExtension(this.settingValue())),
+      this.compartment.of(this.#getExtension(this.settingValue())),
       dynamicSetting.of(this)
     ];
   }
   sync(state, value) {
     const cur = this.compartment.get(state);
-    const needed = this.getExtension(value);
+    const needed = this.#getExtension(value);
     return cur === needed ? null : this.compartment.reconfigure(needed);
   }
   static bool(setting, enabled, disabled = empty) {

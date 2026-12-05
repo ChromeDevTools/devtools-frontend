@@ -20,4 +20,8 @@ export default `/*
   overflow: auto;
 }
 
+::slotted(devtools-button) {
+  margin-top: var(--sys-size-7);
+}
+
 /*# sourceURL=${import.meta.resolve('./emptyWidget.css')} */`;

@@ -21,8 +21,7 @@ Investigate what files are being tested, start location should be `front_end/`.C
 - **Import Conventions:** Strictly follow the `devtools-imports` skill:
   - Import cross-module code via module entrypoints (e.g., `import * as Module from '../module/module.js'`).
   - Always use `import * as` for cross-module imports.
-  - TypeScript imports in DevTools **must** use `.js` file extensions (e.g., `./data_grid.js`).
-- **Environment & Setup Selection:** `describeWithEnvironment` is banned in all new and migrated unit tests; both foundation and UI/widget tests use plain `describe` (from `'mocha'`) with `TestUniverse` and modular setup hooks (`setupLocaleHooks()`, `setupSettingsHooks()`, `setupRuntimeHooks()`).
+- **Environment & Setup Selection:** Both foundation and UI/widget tests use plain `describe` (from `'mocha'`) with `TestUniverse` and modular setup hooks (`setupLocaleHooks()`, `setupSettingsHooks()`, `setupRuntimeHooks()`).
   - **Foundation / Non-UI Tests:** Follow the `foundation-test-migration` skill. Use `TestUniverse` and setup hooks (`setupLocaleHooks()`, `setupSettingsHooks()`, `setupRuntimeHooks()`) instead of DOM-heavy singletons or `describeWithEnvironment`. Use `universe.createTarget()` and `MockCDPConnection` for CDP mocking.
   - **UI & Widget Tests:** Follow the `devtools-ui-widgets` skill. Use `renderElementIntoDOM` from `front_end/testing/DOMHelpers.js` for mounting elements, or `createViewFunctionStub` and `view.nextInput` from `front_end/testing/ViewFunctionHelpers.js` for testing MVP widgets.
 - **Code Comments:**

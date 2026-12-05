@@ -99,9 +99,8 @@ principles.
     *   **Separate Infrastructure & Shared-Helper CLs**: Keep shared `ui/legacy`, `ui/kit`, or `UI.UIUtils` changes (e.g., converting a low-fanout helper like `UI.UIUtils.maybeCreateNewBadge` to return `LitTemplate` across its callers, or adding an HTML-native ID/attribute API to `<devtools-menu>`) in separate, preceding CLs rather than inlining helper internals or adding `ref(...)` workarounds at call sites. Always verify with `cog_api.py diff` before uploading that no changes from later commits leaked into earlier infrastructure CLs.
     *   **CL Descriptions & Bug Trailers Across Stacks**: Carry the target Buganizer issue ID across every CL in a split stack (`Bug: <id>` on intermediate CLs, `Fixed: <id>` only on the final complete CL). Write descriptive `<= 72`-character subject lines stating what each CL changes functionally, without pass or step numbers (`Pass 1:`, `(2/6)`) in the subject line.
     *   **Standalone CSS `@scope` CLs**: Migrating a Light DOM widget includes
-        ensuring its stylesheet is wrapped in `@scope to (devtools-widget > *)`
-        (removing the file from the `@devtools/no-unscoped-light-dom-styles`
-        `burndown` list in `eslint.config.mjs` once scoped). Always land this
+        ensuring its stylesheet is wrapped in `@scope to (devtools-widget > *)`.
+        Always land this
         in a small, standalone CSS CL separate from logic, template, or
         widget-promotion CLs for bisectability, with screenshot baselines
         established beforehand.
@@ -199,8 +198,7 @@ The plan you generate **MUST** follow this structure:
 *   **Trigger Condition**: Baseline tests green (screenshot baselines established).
 *   **Actions**:
     1.  Wrap the Light DOM widget's stylesheet in `@scope to (devtools-widget > *)`.
-    2.  Remove the file from the `@devtools/no-unscoped-light-dom-styles` `burndown` list in `eslint.config.mjs`.
-    3.  Verify zero visual regressions against screenshot goldens and land this in a small, standalone CL separate from logic, template, and widget-promotion CLs for bisectability.
+    2.  Verify zero visual regressions against screenshot goldens and land this in a small, standalone CL separate from logic, template, and widget-promotion CLs for bisectability.
 
 ### Logic Consolidation
 

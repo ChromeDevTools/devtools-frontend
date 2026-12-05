@@ -28,30 +28,10 @@ DevTools frontend.
 
 ### A. StackTrace Model (`front_end/models/stack_trace/`)
 A structured representation of a call stack (synchronous + asynchronous segments).
-*   **`StackTrace`** / **`ParsedErrorStackTrace`** / **`DebuggableStackTrace`**:
-    Dispatches a `StackTrace.Events.UPDATED` event when the original sources
-    are fully resolved or update.
-*   **`Frame`**: Represents a single frame, which contains `uiSourceCode`,
-    `url`, line/column info, untranslated `rawName`, translated `name`, and
-    inline information.
-
-### B. SymbolizedError Model (`front_end/models/bindings/SymbolizedError.ts`)
-A union type representing a fully symbolized error.
-*   **`SymbolizedErrorObject`**: Contains error `message`, `stackTrace` (as a
-    `ParsedErrorStackTrace`), and an optional `cause` (another
-    `SymbolizedError`). Also holds compile/eval `syntaxErrorLocation`.
-*   **`UnparsableError`**: Fallback when parsing fails.
 
 ---
 
 ## 3. Core APIs on DebuggerWorkspaceBinding
-
-### Location Translation
-Translates raw coordinates into UI-friendly original source coordinates:
-```ts
-const uiLocation = await Bindings.DebuggerWorkspaceBinding.instance()
-    .rawLocationToUILocation(rawLocation);
-```
 
 ### StackTrace & Error Generation
 
@@ -99,8 +79,6 @@ this.contentElement.appendChild(preview.element);
 ```
 
 ### SymbolizedErrorWidget
-Displays a complete `SymbolizedError` including recursive causal chains
-("Caused by: ...") and syntax error locations.
 
 ```ts
 import * as Panels from '../../panels/panels.js';

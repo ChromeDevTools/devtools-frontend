@@ -23,14 +23,12 @@ This skill guide describes how to migrate an existing legacy `SettingRegistratio
   * **Reason:** Actual runtime code (e.g. models, panels, SDKs) needs to import the descriptor directly to call `Settings.instance().resolve(descriptor)`. Preload `-meta.ts` files are meant for lazy-loaded extension registrations and must not be imported by runtime code to avoid circular dependencies and module boundary violations.
 
 ### 2. `SettingUIDescriptor` Location (Higher-Level `-meta.ts` File)
-* A `SettingUIDescriptor` defines UI-specific properties (category, title, tags, options, reload requirement, etc.).
 * **Higher-Level Meta File Rule:** UI registrations **MUST BE PLACED IN A `-meta.ts` FILE ON A HIGHER LEVEL** (e.g., `entrypoints/main/main-meta.ts`, `entrypoints/inspector_main/inspector_main-meta.ts`, `panels/settings/settings-meta.ts`, or the specific panel's `-meta.ts` file).
 * **CRITICAL RULE — MUST NOT REMAIN IN `core/` OR `models/`:**
   * UI descriptors **MUST NOT** remain in or be added to `-meta.ts` files under `core/` or `models/` (such as `core/sdk/sdk-meta.ts` or `models/*/*-meta.ts`).
   * **Goal:** A major goal of this migration is to completely eliminate `-meta.ts` files in `core/` and `models/`.
 
 ### 3. Resolving Settings vs `moduleSetting(name)`
-* Legacy code retrieves settings using string identifiers: `Settings.instance().moduleSetting('setting-name')`.
 * Refactored code should replace `moduleSetting('setting-name')` with `Settings.instance().resolve(settingDescriptor)`.
 
 ---
@@ -266,25 +264,3 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 
 const setting = Common.Settings.Settings.instance().resolve(SettingsUI.ConsoleSettings.networkMessagesSettingDescriptor);
 ```
-
----
-
-## Interface Reference Summary
-
-### `SettingDescriptor<T>`
-Defined in `core/common/Settings.ts`:
-* `name: string`: Unique setting name (kebab-case).
-* `type: SettingType`: `BOOLEAN`, `ENUM`, `ARRAY`, or `REGEX`.
-* `defaultValue: ValueT | ((hostConfig: HostConfig) => ValueT)`: Default setting value.
-* `storageType?: SettingStorageType`: `SYNCED`, `LOCAL`, `GLOBAL`, or `SESSION`.
-
-### `SettingUIDescriptor`
-Defined in `ui/settings/SettingUIRegistration.ts`:
-* `category?: SettingCategory`: Category under which setting is listed in Settings UI.
-* `order?: number`: Sorting order.
-* `title?: () => LocalizedString`: Title string displayed in Settings UI.
-* `tags?: Array<() => LocalizedString>`: Search tags for Command Menu.
-* `options?: SettingExtensionOption[]`: Enum / boolean option descriptions.
-* `reloadRequired?: boolean`: Whether setting change requires DevTools reload.
-* `deprecationNotice?: { disabled: boolean, warning: () => LocalizedString, experiment?: string }`: Deprecation notice.
-* `learnMore?: LearnMore`: Help link or tooltip info.

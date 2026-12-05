@@ -23,11 +23,8 @@ This guide outlines the standard procedure for creating a new model or migrating
 Every model requires a `BUILD.gn` file in its directory with three specific targets:
 
 1.  **`devtools_module("<model_name>")`**: Lists implementation source files (`sources`) and TypeScript dependencies (`ts_deps`). Non-TypeScript dependencies (e.g. CSS, assets) go into `deps`.
-    *   **Crucial:** Do NOT include the barrel file (`<model_name>.ts`) in `sources`.
-2.  **`devtools_entrypoint("bundle")`**: Defines the barrel file (`entrypoint = "<model_name>.ts"`).
-    *   **Crucial:** Must depend on the module target: `ts_deps = [ ":<model_name>" ]`.
+2.  **`devtools_entrypoint("bundle")`**: Defines the barrel file.
 3.  **`ts_library("unittests")`**: Lists test files and test-only dependencies.
-    *   **Crucial:** Must depend on the bundle: `ts_deps = [ ":bundle" ]`.
 
 ## 3. Global Registration (Crucial)
 The build system does not auto-detect new modules. You must manually register them in **`config/gni/devtools_grd_files.gni`**:
@@ -40,7 +37,6 @@ The build system does not auto-detect new modules. You must manually register th
 *   **Consumers:** Update all files importing the model to use the new entrypoint:
     `import * as ModelName from '../../models/<model_name>/<model_name>.js';`
 *   **Old Barrel File (Migration only):** If moving a file, **remove** its export from the original directory's barrel file (e.g., `front_end/panels/elements/elements.ts`).
-*   **Internal Imports:** Files *within* the model directory must import each other via relative paths (e.g., `./OtherClass.js`), **never** via the model's own barrel file.
 
 ## 5. Verification Checklist
 1.  **Build:** `autoninja -C out/Default` (Ensures BUILD.gn and GRD files are correct).
@@ -50,7 +46,5 @@ The build system does not auto-detect new modules. You must manually register th
     *   `./dt test front_end/<old_location>` (Regression check for previous owner).
 
 ## Common Pitfalls
-*   **Circular Dependencies:** Occur when internal files import from the directory's own barrel file.
 *   **Missing Tests:** Failing to add the target to `front_end/BUILD.gn` means tests exist but never run.
 *   **Legacy Exports:** Forgetting to remove the class from the old location's `files` or `exports` allows old patterns to persist.
-*   **Build Errors:** Including the barrel file in `devtools_module` sources causes duplicate definition errors.

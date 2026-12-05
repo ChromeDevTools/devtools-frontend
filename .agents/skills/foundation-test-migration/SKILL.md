@@ -11,14 +11,10 @@ This skill provides guidance on migrating DevTools unit tests to the "foundation
 
 ### devtools_foundation_module (BUILD.gn)
 Use this template for modules that should be platform-agnostic.
-- **Enforcement**: It type-checks the code against both Browser and Node APIs.
-- **Constraint**: Avoid direct DOM access (like `FileReader` or layout metrics) or heavy DevTools dependencies. Use `Universe` to access services.
+- **Constraint**: Avoid heavy DevTools dependencies. Use `Universe` to access services.
 
 ### TestUniverse
 `TestUniverse` is the preferred way to setup a DevTools-like environment for tests without global singletons.
-- **Lazy**: Dependencies (targetManager, settings, workspace, etc.) are only created when accessed via getters.
-- **Scoped**: Does not install instances as globals (avoids `Common.Settings.Settings.instance()`).
-- **Explicit**: Uses `DevToolsContext` to manage dependencies.
 
 ## Migration Guide
 
@@ -136,10 +132,7 @@ If a test times out (5000ms exceeded), it is usually an unhandled promise caused
 When a module and its tests are ready, update `BUILD.gn`:
 
 1. Change `devtools_module` to `devtools_foundation_module` for the module and
-   define its tests with `devtools_foundation_module("foundation_unittests")`
-   referencing `:bundle` and `../../testing` in `ts_deps` (TypeScript targets
-   belong in `ts_deps` so GN generates `tsconfig` project references, whereas
-   `deps` is reserved for non-TypeScript generator targets).
+   define its tests with `devtools_foundation_module("foundation_unittests")`.
 2. Wire the new `":foundation_unittests"` target into
    `group("foundation_unittests")` in `front_end/BUILD.gn` (and remove any
    replaced `":unittests"` entry from `group("unittests")`) so GN emits the

@@ -58,10 +58,6 @@ existing element containers.
     *   **NEVER** use namespace imports like `import * as Lit` or reference
         `Lit.nothing` / `Lit.render`. Named imports enable better tree-shaking and
         maintain consistent codebase style.
-    *   **Destructure `const {ifDefined} = Directives` for Attribute Bindings**:
-        `lit-analyzer`'s `no-incompatible-type-binding` rule only recognizes the
-        bare identifier `ifDefined(value)` for `string | undefined` bindings on
-        string attributes and rejects `Directives.ifDefined(value)`.
     *   **Use `Directives.styleMap({...})` for Dynamic Styles**: Never write
         interpolated `style="width: ${x}px"` strings in Lit templates. Bind
         ``style=${styleMap({width: `${x}px`})}`` (or `Directives.styleMap({...})`)
@@ -180,8 +176,8 @@ existing element containers.
           override `cloneNode(deep)` and reflect dynamic state via DOM
           attributes so shadow clones stay updated.
     *   **Light DOM CSS Encapsulation (`@scope`)**:
-        - Verify stylesheets satisfy `@devtools/no-unscoped-light-dom-styles`. Never add files to the `burndown` list in `eslint.config.mjs`; remove the entry from `burndown` once scoped.
-        - Obey `plugin/check_scope_selectors`: never use `:host` inside `@scope` (it is unconditionally forbidden, even with `:scope` or `&`), use `:scope` to style the root container, and use theme-aware design tokens (`--sys-color-*` / `--app-color-*`) instead of ancestor classes like `.theme-with-dark-background` or `:host-context(...)` (which receive an implicit `:scope ` prefix and never match without `:scope` or `&`).
+        - Never add files to the `burndown` list of `@devtools/no-unscoped-light-dom-styles` in `eslint.config.mjs`.
+        - Use `:scope` to style the root container, and use theme-aware design tokens (`--sys-color-*` / `--app-color-*`) instead of ancestor classes like `.theme-with-dark-background` or `:host-context(...)`.
         - Remove redundant `inspectorCommonStyles` or `textButtonStyles` imports from Light DOM views (`installComponentRootStyles()` already provides them). For other shared stylesheets, wrap inline as `<style>@scope to (devtools-widget > *) { ${styles} }</style>`.
         - Beware that the `(devtools-widget > *)` lower boundary stops cascading into declarative `<devtools-widget>` children (`${widget(...)}`), but does **not** stop at imperatively attached `childWidget.show(container)` legacy children.
 

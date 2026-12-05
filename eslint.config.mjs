@@ -1380,6 +1380,56 @@ export default defineConfig([
     },
   },
   {
+    name: 'Module boundary access invariants',
+    files: ['front_end/**/*.ts'],
+    ignores: ['front_end/third_party/**'],
+    rules: {
+      '@devtools/enforce-module-boundaries': 'error',
+    },
+  },
+  {
+    name: 'Require descriptions on @ts-expect-error in unit tests',
+    files: ['front_end/**/*.test.ts'],
+    ignores: [
+      // Burndown list of unit tests with bare `@ts-expect-error` comments.
+      // Do NOT add files to this list; add an explanatory description or
+      // exercise public APIs instead (see
+      // .agents/rules/tests/test-public-api-and-encapsulation.md).
+      'front_end/core/common/Color.test.ts',
+      'front_end/core/common/EventTarget.test.ts',
+      'front_end/core/sdk/RehydratingConnection.test.ts',
+      'front_end/models/ai-utils/BuiltInAi.test.ts',
+      'front_end/models/ai_assistance/AiAgent2.test.ts',
+      'front_end/models/ai_assistance/agents/PerformanceAgent.test.ts',
+      'front_end/models/crux-manager/CrUXManager.test.ts',
+      'front_end/models/trace/extras/ScriptDuplication.test.ts',
+      'front_end/models/trace/insights/DocumentLatency.test.ts',
+      'front_end/models/trace/insights/LCPBreakdown.test.ts',
+      'front_end/models/trace/insights/ModernHTTP.test.ts',
+      'front_end/panels/application/ApplicationPanelSidebar.test.ts',
+      'front_end/panels/common/ExtensionServer.test.ts',
+      'front_end/panels/console/ConsoleInsightTeaser.test.ts',
+      'front_end/panels/elements/StylesSidebarPane.test.ts',
+      'front_end/ui/components/highlighting/HighlightManager.test.ts',
+      'front_end/ui/components/request_link_icon/RequestLinkIcon.test.ts',
+      'front_end/ui/legacy/View.test.ts',
+      'front_end/ui/legacy/components/utils/JSPresentationUtils.test.ts',
+      'front_end/ui/visual_logging/LoggingEvents.test.ts',
+    ],
+    rules: {
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {
+          minimumDescriptionLength: 3,
+          'ts-check': false,
+          'ts-expect-error': 'allow-with-description',
+          'ts-ignore': true,
+          'ts-nocheck': true,
+        },
+      ],
+    },
+  },
+  {
     name: 'Use private class members rule',
     files: [
       'front_end/**/*.ts',

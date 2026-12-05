@@ -5,6 +5,7 @@ severity: should_fix
 ---
 
 **Rule.** Exercise classes through public APIs and constructor-injected dependencies rather than accessing private members or stubbing unused singletons
+- **Enforced by lint (do not re-flag)**: bare `@ts-expect-error` comments without an explanatory description in `front_end/**/*.test.ts` (`@typescript-eslint/ban-ts-comment` with `minimumDescriptionLength: 3`).
 - **Look for**: `@ts-expect-error` or `(obj as any).privateMethod()` calls in `.test.ts` files, `sinon.stub(Class, 'instance')` alongside `new UnderTest(mockInstance)`, `child.shadowRoot.querySelector(...)` or `getElementWithinComponent(childComponent, ...)` / `getElementsWithinComponent(childComponent, ...)` calls on child custom elements (such as `devtools-button`) inside parent component tests, or new `*ForTest` DOM-element getters on sidebar panes or UI classes, or unit/API tests that import an internal implementation file directly (`import {CoverageModel} from './CoverageModel.js'`, `import * as Foo from './Foo.js'`) when the module has an entrypoint (`import * as Coverage from './coverage.js'`).
 - **Do not flag**: Intentional negative type tests documented with an explanatory `@ts-expect-error` comment. Internal file imports in modules that have no entrypoint file, or in tests for files the entrypoint intentionally does not re-export (note this in the review instead of blocking).
 

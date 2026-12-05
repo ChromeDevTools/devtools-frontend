@@ -63,7 +63,7 @@ Load the skill or `.agents/rules/` files that match what the diff touches, and a
 | Migration of legacy imperative DOM to widgets or Lit | `ui-eng-vision-orchestrator` (and its sub-skills) |
 | New or changed tests: choosing unit, API, or E2E | `devtools-testing-guidance` |
 | Reviewing tests (`*.test.ts`, `test/**`, `front_end/testing/**`) | `.agents/rules/tests/*.md` |
-| Tests that use `describeWithEnvironment` or `describeWithMockConnection`, or foundation modules | `foundation-test-migration` |
+| Tests that use `describeWithEnvironment`, or foundation modules | `foundation-test-migration` |
 | Ported Chromium web tests (`web_tests/http/tests/devtools`) | `migrate-chromium-test` |
 | Flaky or disabled tests, or `it.skip` / `it.skipOnPlatforms` | `fix-tests` |
 | Rendering user-controlled strings (URLs, names, console text) | `devtools-unicode-escaping` |
@@ -150,15 +150,13 @@ findings):
   that it passes on `<body>` of the main frame.
 - **Right suite:** Ask whether an E2E test could be a unit test, or whether the
   E2E coverage is intentional for a user story. See `devtools-testing-guidance`.
-- **No `describeWithEnvironment` or `describeWithMockConnection`:** Flag newly
-  added `describeWithEnvironment` or `describeWithMockConnection` suite blocks
-  in new or migrated unit tests; prescribe plain `describe` (from `'mocha'`)
-  with `TestUniverse` and modular setup hooks (`setupLocaleHooks()`,
+- **No `describeWithEnvironment`:** Flag newly added `describeWithEnvironment`
+  suite blocks in new or migrated unit tests; prescribe plain `describe` (from
+  `'mocha'`) with `TestUniverse` and modular setup hooks (`setupLocaleHooks()`,
   `setupSettingsHooks()`, `setupRuntimeHooks()`; see
   `foundation-test-migration`) instead. Do not require a small bugfix CL that
   only adds or updates an `it()` inside an untouched pre-existing
-  `describeWithEnvironment` or `describeWithMockConnection` suite to migrate the
-  whole file.
+  `describeWithEnvironment` suite to migrate the whole file.
 - **E2E selectors match real UI:** Labels and `aria-label`s must match the
   actual strings, for example "Show user agent shadow DOM" and not "User agent
   shadow DOM". Check that the setting being toggled actually affects the

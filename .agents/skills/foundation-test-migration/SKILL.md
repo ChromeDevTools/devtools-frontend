@@ -1,6 +1,6 @@
 ---
 name: foundation-test-migration
-description: Migrating unit tests to foundation unit tests using TestUniverse and devtools_foundation_module. Use when moving tests away from DOM-heavy helpers like describeWithEnvironment or describeWithMockConnection.
+description: Migrating unit tests to foundation unit tests using TestUniverse and devtools_foundation_module. Use when moving tests away from DOM-heavy helpers like describeWithEnvironment.
 ---
 
 # Foundation Test Migration
@@ -23,7 +23,7 @@ Use this template for modules that should be platform-agnostic.
 ## Migration Guide
 
 ### 1. Replace Heavy Helpers
-Do **not** use `describeWithEnvironment` or `describeWithMockConnection`; both are banned in new and migrated unit tests.
+Do **not** use `describeWithEnvironment` (enforced by `@devtools/no-describe-with-environment`).
 
 Instead, use standard `describe` and initialize environment hooks at the top-level `describe` block. **Crucial:** Without `setupRuntimeHooks`, tests creating SDK models will crash due to uninitialized experiments (e.g. `capture-node-creation-stacks`).
 
@@ -60,7 +60,7 @@ const targetManager = universe.targetManager;
 ```
 
 #### Mocking CDP Traffic
-If the test used `describeWithMockConnection` and global `setMockConnectionResponseHandler` to stub CDP traffic, you can migrate this by passing a `MockCDPConnection` to `universe.createTarget()`. This allows stubbing out CDP traffic scoped to a specific target tree rather than globally.
+Pass a `MockCDPConnection` to `universe.createTarget()` to stub CDP traffic scoped to a specific target tree rather than globally.
 
 ```ts
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';

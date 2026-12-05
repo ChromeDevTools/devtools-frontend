@@ -2,41 +2,18 @@
 
 ## Overview
 
-This module is the Media panel. It lists the media players on the page. For the selected player
-it shows properties, events, messages, and a timeline. It can also save one player's data as a
-JSON file.
-
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`. `MediaModel` is the
-only CDP code here. It enables the `Media` domain and turns its events into typed events.
-Generic CDP plumbing belongs in [core/sdk](../../core/sdk/README.md). Generic widgets belong in
-[ui/legacy](../../ui/legacy/README.md).
+This module owns the Media panel, which lists media players on the page and shows a selected
+player's properties, events, messages, and timeline. It can also save one player's data as a JSON
+file. The panel's only CDP code is `MediaModel`, which enables the `Media` domain and turns its
+events into typed events. Generic CDP plumbing belongs in [core/sdk](../../core/sdk/README.md),
+and generic widgets belong in [ui/legacy](../../ui/legacy/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `media.ts` | Entrypoints, the Elements panel, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `media-meta.ts` | `"../../entrypoints/*"` | Lazy `medias` panel view. |
-| `:media` | — (implementation) | — | `devtools_ui_module` with the implementation `.ts` files. |
-| `:css_files` | — | — | `generate_css` for the panel's `.css` files. |
-| `:unittests` | — | — | Unit tests. |
-
-`media.ts` defines the public surface. Files it does not re-export are internal.
-`BUILD.gn` has the exact `visibility` lists. `devtools_panels_visibility` comes from
-[`../visibility.gni`](../visibility.gni).
-
-The Elements panel can open a player from a DOM node. It calls `waitForInitialPlayers()` and
-then `selectPlayerByDOMNodeId()` on `MainView`. Keep both methods working.
-
-- **Key classes:**
-  - `MainView` (`MainView.ts`): the panel. It owns all player data and observes `MediaModel`.
-  - `MediaModel` (`MediaModel.ts`): the `SDKModel` for the CDP `Media` domain.
-  - `PlayerDataDownloadManager` (`MainView.ts`): a copy of each player's data for
-    "Save player info".
-  - `PlayerListView` (`PlayerListView.ts`): the sidebar list of players.
-  - `PlayerDetailView` (`PlayerDetailView.ts`): the tabs for one player.
-  - `TickingFlameChart` (`TickingFlameChart.ts`): the base of the timeline tab
-    (`PlayerEventsTimeline` in `EventTimelineView.ts`).
+The public barrel is `media.ts` (`:bundle`), and `media-meta.ts` registers the lazy `medias` panel
+view. Beyond entrypoints and `devtools_panels_visibility`, `:bundle` is also visible to the
+Elements panel. To open a player from a DOM node, the Elements panel calls
+`waitForInitialPlayers()` and then `selectPlayerByDOMNodeId()` on `MainView`, so keep both working.
 
 ## Local Invariants & Anti-Patterns
 

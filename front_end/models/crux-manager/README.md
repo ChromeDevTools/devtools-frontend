@@ -2,51 +2,19 @@
 
 ## Overview
 
-The CrUX manager fetches real-user field data from the Chrome UX Report
-(CrUX) API for the inspected page. It asks for each page scope (`url` and
-`origin`) and each device scope (`ALL`, `DESKTOP`, `PHONE`). It caches the
-answers, picks the scope the user selected, and fires an event when the data
-changes. The Performance panel, live metrics, throttling recommendations,
-and AI assistance read this data.
-
-The module is in the `models` layer (`core -> models -> ui -> panels`). It is
-a `devtools_foundation_module`, so its code must also run in Node.js. Do not
-import `ui/` or `panels/` code here. The consent dialog and the field data UI
-belong in [panels/timeline](../../panels/timeline/README.md). Live Core Web
-Vitals from the page belong in `models/live-metrics`. See
-[foundation](../../foundation/README.md) for the `DevToolsUniverse` model.
-
-Sending a URL to CrUX shares it with Google. The user must opt in first.
+The CrUX manager fetches and caches real-user field data from the Chrome UX
+Report API for the inspected page once the user opts in. It picks the selected
+page and device scope and notifies listeners when that data changes. The consent
+dialog and field data UI belong in [panels/timeline](../../panels/timeline/README.md),
+and live Core Web Vitals belong in `models/live-metrics`. See
+[foundation](../../foundation/README.md) for the `DevToolsUniverse` model that
+creates it.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `crux-manager.ts` | The main entrypoint, `foundation`, MCP, tests, and several models and panels | Public surface. |
-| `:crux-manager` | — (implementation) | This directory only (template default) | `CrUXManager.ts`. |
-| `:foundation_unittests` | — (tests) | — | `CrUXManager.test.ts`. |
-
-There is no `-meta.ts` file and no `:meta` target. `BUILD.gn` has the exact
-`visibility` lists. Ask an owner before you add a new consumer.
-
-`crux-manager.ts` defines the public surface. Files it does not re-export are
-internal.
-
-- **Key classes and types:**
-  - `CrUXManager` (`CrUXManager.ts`): fetches, caches, and selects field data.
-    `foundation/Universe.ts` creates it with a `TargetManager`, `Settings`,
-    and a `DeviceModeModel` that can be `null`.
-  - `PageResult`: one `CrUXResponse | null` per scope pair (for example
-    `url-PHONE`), plus `warnings` and `normalizedUrl`.
-  - `ConfigSetting`: the `field-data` setting. It holds consent, the URL
-    override, and the origin mappings.
-  - `Events.FIELD_DATA_CHANGED`: fires with the new `PageResult`, or with
-    `undefined` when the data is cleared.
-  - `DEVICE_SCOPE_LIST`: the device scopes that are fetched. `TABLET` is not
-    in it, so tablet results are always `null`.
-
-`CrUXManager` prefers the main document URL over the inspected URL.
-`models/live-metrics` calls `setMainDocumentURL()` and then `refresh()`.
+Import this module through `crux-manager.ts` (`:bundle`). Visibility is limited
+to the main entrypoint, `foundation`, MCP, tests, and several models and panels.
+Ask an owner before adding a new consumer.
 
 ## Local Invariants & Anti-Patterns
 

@@ -2,40 +2,19 @@
 
 ## Overview
 
-This module is the "Understand this error" feature of the Console. When the user asks
-about a console message, it asks the AIDA backend for an explanation. It shows the answer
-inline, under the message, with sources, citations, rating buttons, and the consent and
-sign-in screens.
-
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`. It depends
-on the Console panel (`../console:bundle`). The Console never imports it. The prompt is
-built by `Console.PromptBuilder` in `panels/console`. The AIDA transport is
-`Host.AidaClient` in `core/host`. The `console-insights-enabled` setting descriptor lives
-in `models/ai-utils`. Put new prompt, transport, or setting logic in those modules, not
-here. See [core/host](../../core/host/README.md),
-[models/ai_assistance](../../models/ai_assistance/README.md), and
+This module owns the Console's "Understand this error" feature and asks the AIDA backend to
+explain a console message. It shows the answer inline under the message with sources, citations,
+rating buttons, and the consent and sign-in screens. Prompt building belongs in `panels/console`,
+AIDA transport belongs in [core/host](../../core/host/README.md), and the
+`console-insights-enabled` setting descriptor belongs in `models/ai-utils`. See also
+[models/ai_assistance](../../models/ai_assistance/README.md) and
 [ui/legacy](../../ui/legacy/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `explain.ts` | Entrypoints, test code, the component docs, its own subdirectories, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `explain-meta.ts` | `"../../entrypoints/*"` | Lazy console actions and the setting UI. |
-| `:explain` | — (implementation) | — | `devtools_ui_module` with `ActionDelegate.ts` and `components/ConsoleInsight.ts`. |
-| `:css_files` | — | — | `generate_css` for `components/consoleInsight.css`. |
-| `components:unittests` | — | — | Unit tests. They live in their own `BUILD.gn` so the output lands in `components/`. |
-
-`explain.ts` defines the public surface. Files it does not re-export are internal.
-`BUILD.gn` has the exact `visibility` lists.
-
-- **Key classes:**
-  - `ConsoleInsight` (`components/ConsoleInsight.ts`): the `UI.Widget` with the `State`
-    machine. `ConsoleInsight.create()` returns the Lit template that the Console renders.
-  - `DEFAULT_VIEW`, `ViewInput`, `ViewOutput` (`components/ConsoleInsight.ts`): the pure view.
-  - `ActionDelegate` (`ActionDelegate.ts`): handles the `explain.console-message.*` actions.
-  - `PublicAidaClient`, `PublicPromptBuilder` (`components/ConsoleInsight.ts`): the narrow
-    types the widget needs from `Host.AidaClient` and `Console.PromptBuilder`.
+The public barrel is `explain.ts` (`:bundle`). The `:meta` target (`explain-meta.ts`) is
+restricted to `../../entrypoints/*` and registers the lazy console actions and the setting UI.
+The Console reaches this module through those actions instead of importing `explain.ts`.
 
 ## Local Invariants & Anti-Patterns
 

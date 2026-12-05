@@ -2,51 +2,19 @@
 
 ## Overview
 
-The bindings module connects runtime objects from `core/sdk` to files in the
-`models/workspace` virtual file system. It maps scripts, stylesheets, and
-resources to `UISourceCode`s, and it maps locations in both directions. It
-does this through source maps, inline script offsets, and Wasm language
-plugins. It also builds source-mapped stack traces and symbolized errors.
-
-The module is in the `models` layer (`core -> models -> ui -> panels`). It is a
-`devtools_foundation_module`, so its code must also run in Node.js. Do not
-import `ui/` or `panels/` code here. Do not use `window` or `document`. Raw CDP
-data access belongs in [core/sdk](../../core/sdk/README.md). Stack trace
-internals belong in [models/stack_trace](../stack_trace/README.md). See
-[foundation](../../foundation/README.md) for the `DevToolsUniverse` model.
+This module connects runtime scripts, stylesheets, and resources from `core/sdk`
+to `UISourceCode` files in `models/workspace`. It maps locations in both
+directions using source maps, inline script offsets, and Wasm language plugins.
+It also builds source-mapped stack traces and symbolized errors. Raw CDP data
+access belongs in [core/sdk](../../core/sdk/README.md), stack trace internals
+belong in [models/stack_trace](../stack_trace/README.md), and `DevToolsUniverse`
+wiring lives in [foundation](../../foundation/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `bindings.ts` | Entrypoints, `foundation`, many models, panels, and UI components, MCP, tests, `devtools_models_visibility` | Public surface. |
-| `:bindings` | — (implementation) | — | All non-test `.ts` sources. |
-| `:foundation_unittests` | — (tests) | — | Unit tests (`*.test.ts`). |
-| `:api_tests` | — (tests) | — | `*.test.api.ts` files against a live page. |
-
-There is no `-meta.ts` file and no `:meta` target. `BUILD.gn` has the exact
-`visibility` lists. Ask an owner before you add a new consumer.
-
-`bindings.ts` defines the public surface. Files it does not re-export are
-internal.
-
-- **Key classes:**
-  - `DebuggerWorkspaceBinding` (`DebuggerWorkspaceBinding.ts`): JS and Wasm
-    location mapping, live locations, and the stack trace factory methods.
-  - `CSSWorkspaceBinding` (`CSSWorkspaceBinding.ts`): CSS location mapping.
-  - `ResourceMapping` (`ResourceMapping.ts`): binds frame resources to
-    `UISourceCode`s. Both workspace bindings use it.
-  - `CompilerScriptMapping`, `ResourceScriptMapping`, `DefaultScriptMapping`:
-    the `DebuggerSourceMapping` implementations, tried in that order.
-    `ResourceMapping` is tried just before `DefaultScriptMapping`.
-  - `DebuggerLanguagePluginManager` (`DebuggerLanguagePlugins.ts`): Wasm and
-    DWARF extension plugins.
-  - `NetworkProjectManager` (`NetworkProject.ts`): target attribution for
-    projects and `UISourceCode`s. The static `NetworkProject` helpers handle
-    frame attribution.
-
-`foundation/Universe.ts` creates and wires these objects. Read them from the
-universe (for example `universe.debuggerWorkspaceBinding`).
+Import this module through `bindings.ts` (`:bundle`), and ask an owner before
+adding a new consumer. `foundation/Universe.ts` creates and wires the binding
+objects. Read them from the universe, such as `universe.debuggerWorkspaceBinding`.
 
 ## Local Invariants & Anti-Patterns
 

@@ -2,38 +2,17 @@
 
 ## Overview
 
-This module is the WebAudio drawer tool. It lists the `BaseAudioContext`s on the page. For the
-selected context it shows its properties. For a realtime context it also polls live data: current
-time, callback interval, and render capacity.
-
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`. `WebAudioModel` is
-the only CDP code here. It enables the `WebAudio` domain and turns its events into typed events.
-The model also dispatches audio graph events (nodes, params, listeners, connections). Nothing in
-this module listens to them today. Generic CDP plumbing belongs in
-[core/sdk](../../core/sdk/README.md). Generic widgets belong in
-[ui/legacy](../../ui/legacy/README.md).
+This module owns the WebAudio drawer tool and `WebAudioModel`, the only CDP code here. It lists
+`BaseAudioContext`s on the page, shows the selected context's properties, and polls live data for
+realtime contexts. The model also emits typed audio graph events that nothing in this module
+consumes yet. Generic CDP plumbing belongs in [core/sdk](../../core/sdk/README.md), and generic
+widgets belong in [ui/legacy](../../ui/legacy/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `web_audio.ts` | This module, entrypoints, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `web_audio-meta.ts` | `"../../entrypoints/*"` | Lazy `web-audio` drawer view. |
-| `:web_audio` | — (implementation) | — | `devtools_ui_module` with `WebAudioModel.ts` and `WebAudioView.ts`. |
-| `:css_files` | — | — | `generate_css` for `webAudio.css`. |
-| `:unittests` | — | — | Unit tests, including an axe-core a11y test. |
-
-`web_audio.ts` defines the public surface. Files it does not re-export are internal.
-`BUILD.gn` has the exact `visibility` lists. `devtools_panels_visibility` comes from
-[`../visibility.gni`](../visibility.gni).
-
-- **Key classes:**
-  - `WebAudioModel` (`WebAudioModel.ts`): the `SDKModel` for the CDP `WebAudio` domain. It is
-    registered with `autostart: false`.
-  - `WebAudioView` (`WebAudioView.ts`): the drawer widget. It observes `WebAudioModel` and owns
-    the context list, the selection, and the realtime polling.
-  - `DEFAULT_VIEW` and `ViewInput` (`WebAudioView.ts`): the Lit view, with the toolbar, the
-    context details, and the summary bar.
+The public barrel is `web_audio.ts`, exposed to entrypoints and `devtools_panels_visibility` from
+[`../visibility.gni`](../visibility.gni). The `web_audio-meta.ts` entrypoint is restricted to
+`../../entrypoints/*` and registers the lazy `web-audio` drawer view.
 
 ## Local Invariants & Anti-Patterns
 

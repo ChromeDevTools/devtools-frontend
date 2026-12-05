@@ -2,51 +2,23 @@
 
 ## Overview
 
-`core/platform` is the bottom of the DevTools module graph. It holds small,
-pure helpers for arrays, strings, maps, numbers, dates, keys, and MIME types.
-It also holds the branded types that the rest of DevTools uses for URLs,
-paths, time units, and localized strings.
-
-It is a `devtools_foundation_module`, so its code must run in both the
-browser and Node.js. GN type-checks it once against DOM types and once against
-Node.js types. See [foundation/README.md](../../foundation/README.md).
-
-The module also owns `HostRuntime`. This is the one place that hides the
-differences between the browser and Node.js, such as workers, storage, and
-screenshots.
-
-Platform must not depend on any other `front_end/` module. Code that needs
-settings, events, or i18n belongs in [core/common](../common/README.md) or
-`core/i18n`.
+`core/platform` is the bottom of the DevTools module graph and holds small,
+pure helpers. It also holds the branded types that DevTools uses for URLs,
+paths, time units, and localized strings. In addition, it owns `HostRuntime`,
+which hides browser and Node.js differences such as workers, storage, and
+screenshots. Code that needs settings, events, or i18n belongs in
+[core/common](../common/README.md) or `core/i18n`.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `platform.ts` | Everyone | Helper namespaces, brands, and `HostRuntime` |
-| `:platform` | — (implementation) | — | Runtime-neutral sources |
-| `api:api` | `api/api.ts` | This directory, `browser/`, and `node/` | `HostRuntime` interfaces |
-| `browser:bundle` | `browser/browser.ts` | `core/platform/` and its subdirectories | Browser `HOST_RUNTIME` (DOM types) |
-| `node:bundle` | `node/node.ts` | `core/platform/` and its subdirectories | Node.js `HOST_RUNTIME` (`node:fs`, `node:worker_threads`) |
-| `:foundation_unittests` | `*.test.ts` | — | Unit tests |
-
-`platform.ts` defines the public surface. Files it does not re-export are
-internal. `BUILD.gn` has the exact `visibility` lists. There is no `-meta.ts`.
-
-`platform.ts` also re-exports `assertNotNullOrUndefined` and `assertNever` at
-the top level, next to the `TypeScriptUtilities` namespace.
-
-- **Key classes:**
-  - `HostRuntime.HOST_RUNTIME` (`HostRuntime.ts`): picks the browser or
-    Node.js runtime with a top-level `await`. It checks `IS_BROWSER` first.
-  - `Brand<Base, Tag>` (`Brand.ts`): a compile-time tag on a base type.
-  - `DevToolsPath.UrlString`, `RawPathString`, `EncodedPathString`
-    (`DevToolsPath.ts`): three different string forms of a location.
-  - `UIString.LocalizedString` (`UIString.ts`): a string that `core/i18n` made.
-  - `UserVisibleError` (`UserVisibleError.ts`): an `Error` whose message is
-    a `LocalizedString`.
-  - `Timing.Seconds`, `MilliSeconds`, `MicroSeconds` (`Timing.ts`): time
-    units with conversion helpers.
+The public barrel is `platform.ts`, which also re-exports
+`assertNotNullOrUndefined` and `assertNever` at the top level next to
+`TypeScriptUtilities`. `HostRuntime` is split across three internal sub-module
+entrypoints: `api/api.ts` for interfaces, `browser/browser.ts` for the browser
+DOM runtime, and `node/node.ts` for the Node.js runtime using `node:fs` and
+`node:worker_threads`. Visibility for `browser:bundle` and `node:bundle` is
+restricted to `core/platform/` and its subdirectories, while `api:api` is
+restricted to this directory, `browser/`, and `node/`.
 
 ## Local Invariants & Anti-Patterns
 

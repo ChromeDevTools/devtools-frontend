@@ -2,44 +2,19 @@
 
 ## Overview
 
-This module is the Sensors drawer tab and the Locations settings tab. The Sensors tab overrides
-geolocation, timezone, locale, and device orientation. It also shows controls for touch, idle
-state, hardware concurrency, CPU pressure, and the CPU performance tier. The Locations tab edits
-the list of custom locations.
-
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`. The panel only
-shows and edits state. `SDK.EmulationModel` and `SDK.CPUThrottlingManager` send the CDP
-commands. The setting descriptors live in `core/sdk/SDKSettings.ts` and
-`ui/settings/EmulationSettings.ts`. Put new emulation logic in `core/sdk`, not here. See
-[core/sdk](../../core/sdk/README.md), [ui/legacy](../../ui/legacy/README.md), and
-[settings](../settings/README.md).
+This module owns the Sensors drawer tab and the Locations settings tab. The views only show and
+edit custom locations and overrides for geolocation, timezone, locale, device orientation, touch,
+idle state, hardware concurrency, CPU pressure, and CPU performance tier. `SDK.EmulationModel`
+and `SDK.CPUThrottlingManager` send the CDP commands, so put new emulation logic in
+[core/sdk](../../core/sdk/README.md). Setting descriptors live in `core/sdk/SDKSettings.ts` and
+`ui/settings/EmulationSettings.ts`; see also [settings](../settings/README.md) and
+[ui/legacy](../../ui/legacy/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `sensors.ts` | This module, entrypoints, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `sensors-meta.ts` | This module, entrypoints, `front_end/testing` | Lazy views and setting UI. |
-| `:sensors` | — (implementation) | — | `devtools_ui_module` with `SensorsView.ts` and `LocationsSettingsTab.ts`. |
-| `:css_files` | — | — | `generate_css` for `sensors.css` and `locationsSettingsTab.css`. |
-| `:unittests` | — | — | Unit tests. |
-
-`sensors.ts` defines the public surface. Files it does not re-export are internal.
-`BUILD.gn` has the exact `visibility` lists. `devtools_panels_visibility` comes from
-`../visibility.gni`.
-
-`sensors-meta.ts` registers the `sensors` drawer view and the `emulation-locations` settings
-view. It also registers the Settings UI options for CPU pressure, touch, idle detection, and
-CPU performance.
-
-- **Key classes:**
-  - `SensorsView` (`SensorsView.ts`): the drawer widget. It injects `Settings`,
-    `TargetManager`, and `CPUThrottlingManager`.
-  - `DEFAULT_VIEW` (`SensorsView.ts`): the Lit view of the Sensors tab.
-  - `LocationsSettingsTab` (`LocationsSettingsTab.ts`): the custom locations list and its
-    edit dialog (`renderLocationDialog`).
-  - `validateLatitude`, `validateLongitude`, `validateTimezoneId`, `validateLocale`,
-    `validateAccuracy` (`LocationsSettingsTab.ts`): checks for the location dialog.
+`sensors.ts` is the public barrel for this module. `sensors-meta.ts` registers both the `sensors`
+drawer view and the `emulation-locations` settings view. It also registers the Settings UI options
+for CPU pressure, touch, idle detection, and CPU performance.
 
 ## Local Invariants & Anti-Patterns
 

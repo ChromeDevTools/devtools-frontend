@@ -2,54 +2,23 @@
 
 ## Overview
 
-This module is the device mode UI and the docked app shell. It holds the device toolbar,
-the resizable device frame with rulers, and the media query bar. It also holds
-`AdvancedApp`, which lays out the inspector view and the inspected page area for each dock
-side.
-
-It is in the `panels` layer. Emulation state belongs in `models/emulation`
-([`DeviceModeModel`](../../models/emulation/DeviceModeModel.ts)). That model talks to CDP
-through `SDK.EmulationModel`. This module shows the state and sends user input to the model.
-It must not send `Emulation` CDP commands itself. The toolbar's network throttling and save-data
-controls come from `panels/mobile_throttling`.
+This module owns the device mode UI: the toolbar, the resizable device frame with rulers, and the
+media query bar. It also owns `AdvancedApp`, which lays out the inspector view and inspected page
+area for each dock side. Emulation state and CDP calls belong in `models/emulation`
+([`DeviceModeModel`](../../models/emulation/DeviceModeModel.ts)), so this module only shows state
+and sends user input to the model. The toolbar's network throttling and save-data controls come
+from `panels/mobile_throttling`.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `emulation.ts` | Entrypoints, a few sibling panels, and the shared panels list | Public barrel. |
-| `:meta` | `emulation-meta.ts` | Entrypoints only | Actions, toolbar item, app provider, Settings UI, context menu items. |
-| `:emulation` | — (`devtools_ui_module`) | — | Implementation sources. |
-| `:css_files` | — (`generate_css`) | — | The module's CSS files. |
-| `:unittests` | — (`devtools_ui_module`, `testonly`) | — | Unit tests for this directory. |
-
-`BUILD.gn` has the exact `visibility` lists. Ask an owner before you add a new consumer.
-
-`emulation.ts` defines the public surface. Files it does not re-export are internal.
-
-`emulation-meta.ts` registers the `emulation.toggle-device-mode` and screenshot actions, the
-main toolbar button, and the `AdvancedAppProvider`. It also adds Settings UI for the
-`EmulationSettings` show media queries and show rulers descriptors, and screenshot items in
-the device mode menu.
-
-The [`device_mode_emulation_frame`](../../entrypoints/device_mode_emulation_frame/device_mode_emulation_frame.ts)
-entrypoint runs in the undocked toolbox window. It calls
+The public barrel is `emulation.ts` (`:bundle`), visible only to entrypoints, a few sibling
+panels, and the shared panels list; ask an owner before adding a new consumer. `emulation-meta.ts`
+(`:meta`, entrypoints only) registers `AdvancedAppProvider`, the device-mode and screenshot
+actions, the main toolbar button, menu items, and Settings UI for `EmulationSettings`. In the
+undocked toolbox window, the `device_mode_emulation_frame`
+[entrypoint](../../entrypoints/device_mode_emulation_frame/device_mode_emulation_frame.ts) calls
 `window.opener.Emulation.AdvancedApp.instance().deviceModeEmulationFrameLoaded(document)` without
-type checks. Keep the `globalThis.Emulation.AdvancedApp` export and those method names in sync
-with it.
-
-- **Key classes:**
-  - `AdvancedApp` (`AdvancedApp.ts`): the root app. It renders a `devtools-split-view` for the
-    dock side and moves `DeviceModeView` into the toolbox window when undocked.
-  - `AdvancedAppProvider` (`AdvancedApp.ts`): the lazy `UI.AppProvider` from the meta file.
-  - `DeviceModeView` (`DeviceModeView.ts`): the device frame, resizers, and `Ruler`s. Its
-    `ActionDelegate` handles the toggle and screenshot actions.
-  - `DeviceModeToolbar` (`DeviceModeToolbar.ts`): device, size, scale, DPR, UA, and
-    throttling controls.
-  - `MediaQueryInspector` (`MediaQueryInspector.ts`): media query markers for the primary
-    page target.
-  - `InspectedPagePlaceholder` (`InspectedPagePlaceholder.ts`): the empty area where the
-    embedder draws the page. It fires `Events.UPDATE` with the page bounds.
+type checks, so keep `globalThis.Emulation.AdvancedApp` and those method names in sync.
 
 ## Local Invariants & Anti-Patterns
 

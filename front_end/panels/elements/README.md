@@ -2,41 +2,18 @@
 
 ## Overview
 
-This module is the Elements panel. It shows the DOM tree, the Styles and Computed panes, and the
-other Elements sidebar panes (Layout, Event Listeners, Properties). It can also show the
-accessibility tree in place of the DOM tree.
-It is in the `panels` layer, so it may depend on `core`, `models`, and `ui`, but not the other way
-round (`core -> models -> ui -> panels`).
-
-The panel shows data. It does not own it. CDP data access belongs in
-[`core/sdk`](../../core/sdk/README.md) (`SDK.DOMModel`, `SDK.CSSModel`). Logic that joins several
-domains, or that has no UI, belongs in `models/` (for example `models/elements` or
-`models/computed_style`). Reusable leaf components live in the separate `components/` module, which
-has its own `BUILD.gn`.
+The Elements panel shows the DOM tree or accessibility tree, along with the Styles, Computed,
+Layout, Event Listeners, and Properties panes. CDP data access belongs in
+[`core/sdk`](../../core/sdk/README.md) (`SDK.DOMModel`, `SDK.CSSModel`). Non-UI and cross-domain
+logic belongs in `models/`, such as `models/elements` and `models/computed_style`. Reusable leaf
+components belong in `components/`.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `elements.ts` | Entrypoints, a few sibling panels, AI assistance, component docs, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `elements-meta.ts` | Entrypoints, testing | Lazy views, `elements.*` actions, setting UIs, revealers, toolbar items. |
-| `:elements` | — (implementation, `devtools_ui_module`) | Component docs | All implementation sources. CSS comes from `:css_files` (`generate_css`). |
-| `:unittests` | — (`devtools_ui_module`, `testonly`) | — | Unit tests (`*.test.ts`). |
-
-`BUILD.gn` has the exact `visibility` lists. Ask an owner before you add a new consumer.
-
-`elements.ts` defines the public surface. Files it does not re-export are internal.
-
-- **Key classes:**
-  - `ElementsPanel` (`ElementsPanel.ts`): the panel. It also holds `DOMNodeRevealer`,
-    `CSSPropertyRevealer`, `ContextMenuProvider`, and `NodeComputedStyles`.
-  - `DOMTreeWidget` (`DOMTreeWidget.ts`): the DOM tree view.
-  - `StylesSidebarPane` (`StylesSidebarPane.ts`) and `StylePropertyTreeElement`
-    (`StylePropertyTreeElement.ts`): the Styles pane and one CSS declaration in it.
-  - `Renderer` and `RenderingContext` (`PropertyRenderer.ts`): render a parsed CSS value through
-    per-match renderers.
-  - `ComputedStyleWidget` (`ComputedStyleWidget.ts`) and `LayoutPane` (`LayoutPane.ts`): the
-    Computed and Layout sidebar panes.
+The public barrel is `elements.ts` (`:bundle`). Its visibility is restricted to entrypoints, a few
+sibling panels, AI assistance, component docs, and `devtools_panels_visibility`, so ask an owner
+before adding a new consumer. The internal `:elements` target is also visible to component docs,
+and `components/` is a separate module with its own `BUILD.gn`.
 
 ## Local Invariants & Anti-Patterns
 

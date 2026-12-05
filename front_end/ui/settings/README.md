@@ -2,47 +2,20 @@
 
 ## Overview
 
-This module holds two things. The first is the `SettingDescriptor` constants for settings that
-only UI-layer code (panels, entrypoints, and `ui/`) uses. There is one file per owner, for
-example `ConsoleSettings.ts` or `TimelineSettings.ts`. The second is `SettingUIRegistration`. It
-is the registry of UI metadata
-(title, category, order, options) that the Settings tab and the Command Menu read.
-
-The module is in the `ui` layer (`core -> models -> ui -> panels`). It depends only on
-`core/common` and `core/platform`. A descriptor that `core/` or `models/` code reads belongs in
-that lower module (for example `core/sdk/SDKSettings.ts`). A descriptor that a panel owns belongs
-here, not in `panels/`. Panel `-meta.ts` files load at startup and must not import panel code,
-but they can import this module. See the
-[`devtools-setting-migration`](../../../.agents/skills/devtools-setting-migration/SKILL.md)
-skill for the migration workflow. See [`core/common`](../../core/common/README.md) for how
-descriptors resolve, and [`panels/settings`](../../panels/settings/README.md) for the screen that
-renders them.
+This module owns UI-only setting descriptors and the `SettingUIRegistration` metadata registry read
+by the Settings tab and Command Menu. Panel-owned descriptors live here rather than in `panels/` so
+startup `-meta.ts` files can import them without loading panel code. Descriptors read by `core/` or
+`models/` belong in those lower modules instead. See [`core/common`](../../core/common/README.md)
+for how descriptors resolve, [`panels/settings`](../../panels/settings/README.md) for the screen
+that renders them, and
+[`devtools-setting-migration`](../../../.agents/skills/devtools-setting-migration/SKILL.md) for the
+migration workflow.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `settings.ts` | Entrypoints, panels, `ui/legacy`, `ui/components`, testing, component docs, `devtools_visibility` | Descriptor files and `SettingUIRegistration` |
-| `:settings` | — (implementation) | — | `devtools_ui_module` with all non-test sources |
-| `:unittests` | — (tests) | — (`testonly`) | `SettingUIRegistration.test.ts` |
-
-There is no `-meta.ts` file and no `:meta` target. Other modules' `-meta.ts` files call
-`register()`. `BUILD.gn` has the exact `visibility` lists.
-
-`settings.ts` defines the public surface. Files it does not re-export are internal.
-
-Key classes:
-
-- `SettingUIRegistration` (`SettingUIRegistration.ts`): the module-level registry. It has
-  `register`, `resolve`, `maybeResolve`, `getRegisteredSettings`, and `resetSettings`.
-- `SettingUIDescriptor` (`SettingUIRegistration.ts`): UI metadata for one setting. Titles, tags,
-  and option titles are lazy functions, so this module defines no UI strings.
-- `SettingUI` (`SettingUIRegistration.ts`): what `resolve` returns. Its getters call the lazy
-  strings.
-- `RegisteredSettingUI` (`SettingUIRegistration.ts`): a descriptor and its UI metadata.
-  `GenericSettingsTab` in `panels/settings` reads these.
-- `<Owner>Settings.ts` (for example `ConsoleSettings.ts`, `MainSettings.ts`): exported
-  `Common.Settings.SettingDescriptor` constants.
+The public barrel is `settings.ts` (`:bundle`), which re-exports `SettingUIRegistration` and the
+descriptor files. There is no `-meta.ts` file and no `:meta` target. Instead, other modules'
+`-meta.ts` files call `SettingUIRegistration.register()`.
 
 ## Local Invariants & Anti-Patterns
 

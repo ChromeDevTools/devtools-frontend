@@ -2,47 +2,18 @@
 
 ## Overview
 
-This module is the DevTools wrapper around the vendored Lit library in
-`front_end/third_party/lit`. It is the only way for DevTools code to use Lit.
-`third_party/lit` is visible only to this directory.
-
-The module is in the `ui` layer (`core -> models -> ui -> panels`). It adds a
-few DevTools behaviors on top of plain Lit. The `html` tag strips indentation
-and escapes unsafe Unicode in string values. `render` can also set attributes,
-classes, and listeners on the host. `i18nTemplate` puts templates into
-localized strings.
-
-It is not a component library. Widgets live in [ui/legacy](../legacy/README.md).
-Reusable elements live in `ui/components` and `ui/kit`. Business logic must
-never depend on Lit, so `core/` and `models/` code must not import it.
+This module wraps the vendored Lit library in `front_end/third_party/lit`. It
+adds DevTools behaviors on top of plain Lit, including indentation stripping,
+Unicode escaping, host updates, and localized templates. It is not a component
+library. Widgets live in [ui/legacy](../legacy/README.md), and reusable
+elements live in `ui/components` and `ui/kit`.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `lit.ts` | UI code only: panels, UI libraries, a few entrypoints, and test helpers | Public surface. |
-| `:lit` | — (implementation) | This directory only (template default) | `Directives.ts`, `i18n-template.ts`, `render.ts`, `strip-whitespace.ts`. |
-| `:unittests` | — (tests) | — | Unit tests. |
-
-`lit.ts` defines the public surface. Files it does not re-export are internal.
-`BUILD.gn` has the exact `visibility` lists. It also adds
-`devtools_lit_visibility`, a GN argument from [visibility.gni](./visibility.gni).
-A comment in `BUILD.gn` asks you to be careful when you extend visibility. Ask
-an owner first. There is no `-meta.ts` file and no `:meta` target.
-
-- **Key functions and types:**
-  - `html` (`strip-whitespace.ts`): wraps Lit `html`. It caches a stripped copy
-    of each template and escapes string values with
-    `Platform.StringUtilities.safeEscapeUnicode`.
-  - `render` and `RenderOptions` (`render.ts`): wrap Lit `render`. The extra
-    `container` option sets attributes, classes, and listeners on the target,
-    or on the host when the target is a `ShadowRoot`.
-  - `i18nTemplate` (`i18n-template.ts`): fills ICU placeholders in a
-    `UIStrings` message with Lit templates or strings.
-  - `CustomDirectives.InterceptBindingDirective` (`Directives.ts`): records
-    `@event` bindings. `UI.UIUtils.HTMLElementWithLightDOMTemplate` uses it to
-    copy listeners onto cloned elements.
-  - `LitTemplate` (`lit.ts`): `TemplateResult | typeof nothing`.
+Import Lit through `lit.ts`, as `front_end/third_party/lit` is visible only to
+this directory. Its `:bundle` target is restricted to panels, UI libraries, a
+few entrypoints, test helpers, and `devtools_lit_visibility` from
+[visibility.gni](./visibility.gni). Ask an owner before extending visibility.
 
 ## Local Invariants & Anti-Patterns
 

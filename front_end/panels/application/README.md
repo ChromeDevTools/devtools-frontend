@@ -2,47 +2,23 @@
 
 ## Overview
 
-This module is the Application panel. Its sidebar tree lists the manifest, service workers,
-storage (local, session, extension, IndexedDB, cookies, cache storage, storage buckets), and
-background services. It also lists frames and their resources, back/forward cache, preloading,
-reporting, and other per-site features. Selecting a tree item shows a view in the main area.
+This module owns the Application panel, including its sidebar tree and views for manifests, service
+workers, site storage, and background services. It also covers frames and resources, back/forward
+cache, preloading, and reporting.
 
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`. CDP access and shared
-models live in [core/sdk](../../core/sdk/README.md). A few panel-only models still live here
-(`IndexedDBModel`, `BackgroundServiceModel`, `ExtensionStorageModel`). They are `SDKModel`s with
-`autostart: false`. Put a model in `core/sdk` if another panel needs it. The Ask AI storage
-context comes from [ai_assistance](../../models/ai_assistance/README.md). Widgets follow
+Shared CDP access and models belong in [core/sdk](../../core/sdk/README.md); panel-only `SDKModel`s
+with `autostart: false` stay here unless another panel needs them. Ask AI storage context comes
+from [ai_assistance](../../models/ai_assistance/README.md), and widgets follow
 [ui/legacy](../../ui/legacy/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `application.ts` | This module, entrypoints, the AI assistance panel, `devtools_panels_visibility` | Public barrel. Re-exports `components` as `Components`. |
-| `:meta` | `application-meta.ts` | `"../../entrypoints/*"` | Lazy panel view, Clear site data and background-service actions, revealers. |
-| `:application` | — (`devtools_ui_module`) | — | Panel implementation files in this directory, plus `preloading/PreloadingView.ts`. |
-| `:css_files` | — | — | `generate_css` for the panel's `.css` files. |
-| `components:bundle` | `components/components.ts` | This module, component docs, `devtools_panels_visibility` | Sub-views such as `BackForwardCacheView`, `ReportsGrid`, `StorageMetadataView`. |
-| `preloading/helper:bundle` | `preloading/helper/helper.ts` | This module, preloading code, component docs, `devtools_panels_visibility` | `PreloadingForward` reveal types. Small enough for the meta file. |
-| `preloading/components:bundle` | `preloading/components/components.ts` | This module, component docs, `devtools_panels_visibility` | Preloading grids and detail views. |
-| `:unittests`, `components:unittests`, `preloading/components:unittests` | — | — | Unit tests. |
-
-`BUILD.gn` (and the `BUILD.gn` in each subdirectory) has the exact `visibility` lists.
-`devtools_panels_visibility` comes from `../visibility.gni`. Ask an owner before you add a new
-consumer.
-
-`application.ts` defines the public surface. Files it does not re-export are internal.
-
-- **Key classes:**
-  - `ResourcesPanel` (`ResourcesPanel.ts`): the panel singleton, its main view slot, and most
-    revealers.
-  - `ApplicationPanelSidebar` (`ApplicationPanelSidebar.ts`): the sidebar tree. It observes
-    targets and models, and holds most tree element classes.
-  - `ApplicationPanelTreeElement`, `ExpandableApplicationPanelTreeElement`
-    (`ApplicationPanelTreeElement.ts`): base classes for sidebar items and category headers.
-  - `StorageView` (`StorageView.ts`): the Storage overview. Its `ActionDelegate` clears site data.
-  - `KeyValueStorageItemsView` (`KeyValueStorageItemsView.ts`): base view for key-value storage.
-  - `IndexedDBModel` (`IndexedDBModel.ts`): the IndexedDB `SDKModel`. `IndexedDBViews.ts` shows it.
+The public barrel is `application.ts`, which also re-exports `components` as `Components`. Separate
+sub-bundles live at `components/components.ts`, `preloading/components/components.ts`, and
+`preloading/helper/helper.ts`; the helper bundle keeps `PreloadingForward` reveal types small
+enough for `application-meta.ts`. Outside this module, visibility is restricted to
+`devtools_panels_visibility` plus entrypoints and the AI assistance panel for `application.ts`, or
+component docs for sub-bundles; ask an owner before adding a new consumer.
 
 ## Local Invariants & Anti-Patterns
 

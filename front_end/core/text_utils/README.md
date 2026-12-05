@@ -2,49 +2,21 @@
 
 ## Overview
 
-This module holds the shared types for resource content and plain text.
-`ContentData` wraps text or base64 bytes with a MIME type and charset.
-`ContentProvider` is the interface that scripts, style sheets, network
-requests, and UI source codes implement to hand out that content. The module
-also has text position helpers, content search, filter parsing, and Markdown
-placeholder lexing.
-
-This is a `core` module. Dependencies go `core -> models -> ui -> panels`.
-It depends only on `core/common`, `core/platform`, CodeMirror, and Marked.
-[core/sdk](../sdk/README.md) depends on this module, so never import SDK, model,
-or UI code here. The implementation is a `devtools_foundation_module`, so all
-code must also run in Node.js (see [foundation](../../foundation/README.md)).
-Don't use `window`, `document`, or other DOM-only APIs.
+This module owns the shared types for resource content and plain text, along
+with text position helpers, content search, filter parsing, and Markdown
+placeholder lexing. `ContentData` wraps text or base64 bytes with a MIME type
+and charset. Scripts, style sheets, network requests, and UI source codes
+implement `ContentProvider` to hand out that content.
+[core/sdk](../sdk/README.md) depends on this module, so SDK code belongs there
+rather than here.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `text_utils.ts` | All of `core/`, `models/`, `panels/`, entrypoints, testing, the legacy test runner, `ui/legacy`, a few `ui/components`, `devtools_visibility` | Public barrel. |
-| `:text_utils` | — (implementation) | — | `devtools_foundation_module` with the implementation `.ts` files. |
-| `:foundation_unittests` | — | — | Unit tests. |
-
-`text_utils.ts` defines the public surface. Files it does not re-export are
-internal. `BUILD.gn` has the exact `visibility` lists.
-
-`ContentData.asDeferedContent()` and the static
-`ContentData.asDeferredContent()` are `@deprecated`. They bridge to the legacy
-`DeferredContent` type for code that is not migrated yet. New code uses
-`requestContentData()` and `ContentData`.
-
-- **Key classes:**
-  - `ContentData` (`ContentData.ts`): immutable text or base64 content.
-    `ContentDataOrError` is `ContentData | {error: string}`.
-  - `StreamingContentData` (`StreamingContentData.ts`): content that grows by
-    base64 chunks. It fires `Events.CHUNK_ADDED`.
-  - `ContentProvider` and `StreamingContentProvider` (`ContentProvider.ts`):
-    the content interfaces. `StaticContentProvider` is a simple implementation.
-  - `Text` (`Text.ts`): a string with cached line endings. It maps between
-    offsets and line/column positions.
-  - `TextRange` and `SourceRange` (`TextRange.ts`): line/column and
-    offset/length ranges.
-  - `TextUtils.ts`: `FilterParser`, `performSearchInContent()`, and the
-    `detectIndentation()` and `isMinified()` heuristics.
+Import this module through its public barrel `text_utils.ts`. It is broadly
+visible across most of DevTools and tests, except `ui/components`, where only a
+few targets have visibility. New code should use `requestContentData()` and
+`ContentData` instead of the `@deprecated` `DeferredContent` bridges
+(`asDeferedContent()` and static `asDeferredContent()`).
 
 ## Local Invariants & Anti-Patterns
 

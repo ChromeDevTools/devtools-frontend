@@ -2,41 +2,18 @@
 
 ## Overview
 
-This module is the Issues drawer view. It shows browser issues as a tree: one row per
-aggregated issue, with expandable "affected resources" sections under each row.
-It lives in the `panels` layer, at the top of `core -> models -> ui -> panels`.
-
-This module only presents issues. It must not collect or classify them. Issue
-creation, aggregation, hiding and counting belong in `models/issues_manager`
-(`IssuesManager`, `IssueAggregator`). Raw CDP access belongs in `core/sdk`. See
-[core/sdk/README.md](../../core/sdk/README.md) for why cross-domain joins stay out of
-the SDK. See [ui/legacy/README.md](../../ui/legacy/README.md) for how views are
-registered.
+This module renders the Issues drawer view as a tree of aggregated browser issues with
+expandable affected-resource sections. It only presents issues; issue creation, aggregation,
+hiding, and counting belong in `models/issues_manager`. Raw CDP access belongs in `core/sdk`,
+and [core/sdk/README.md](../../core/sdk/README.md) explains why cross-domain joins stay out
+of the SDK. See [ui/legacy/README.md](../../ui/legacy/README.md) for how views are registered.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `issues.ts` | This module, entrypoints, the Elements panel, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `issues-meta.ts` | `"../../entrypoints/*"` | Registers the `issues-pane` drawer view and the `Issue` revealer. |
-| `:issues` | — (implementation, `devtools_ui_module`) | — | All view sources. Reach them through `:bundle`. |
-| `:css_files` | `issuesPane.css`, `issuesTree.css` | — | Generated `*.css.js` styles. |
-| `./components:bundle` | `components/components.ts` | This module, `devtools_panels_visibility` | `HideIssuesMenu` and `ElementsPanelLink` widgets. |
-| `:unittests` | `*.test.ts` | `testonly` | Unit tests. |
-
-`BUILD.gn` has the exact `visibility` lists. Ask an owner before you add a new consumer.
-
-`issues.ts` defines the public surface. Files it does not re-export are internal.
-
-- **Key classes:**
-  - `IssuesPane` (`IssuesPane.ts`): the `UI.Widget.VBox` presenter. It listens to
-    `IssueAggregator` events and owns the toolbar settings.
-  - `IssueView` (`IssueView.ts`): one `UI.TreeOutline.TreeElement` per aggregated issue.
-    It creates every affected-resource section in its constructor.
-  - `AffectedResourcesView` (`AffectedResourcesView.ts`): abstract base for each
-    section. It resolves frames and builds shared cell data.
-  - `IssueKindView` and `HiddenIssuesRow`: group rows for "Group by kind" and hidden issues.
-  - `IssueRevealer` (`IssueRevealer.ts`): opens `issues-pane` and calls `IssuesPane.reveal()`.
+`issues.ts` is the public barrel, visible to this module, entrypoints, the Elements panel,
+and `devtools_panels_visibility`. The `components/` sub-module has a separate bundle at
+`components/components.ts` for `HideIssuesMenu` and `ElementsPanelLink`, visible to this
+module and `devtools_panels_visibility`. Ask an owner before adding a new consumer.
 
 ## Local Invariants & Anti-Patterns
 

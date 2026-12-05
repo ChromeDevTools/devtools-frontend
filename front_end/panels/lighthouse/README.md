@@ -2,46 +2,21 @@
 
 ## Overview
 
-This module is the Lighthouse panel. It shows the start view with categories and run settings.
-It starts and cancels audits, shows progress, and renders finished reports. Users can also drop
-a saved Lighthouse JSON file on the panel to view it.
-
-The audit itself runs in a Web Worker. The worker code is in
-[`entrypoints/lighthouse_worker`](../../entrypoints/lighthouse_worker/LighthouseWorkerService.ts).
-The report DOM comes from `third_party/lighthouse/report`. This module wires both into DevTools.
-
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`. Run and report types
-(`RunTypes`, `ReporterTypes`) live in `models/lighthouse`. The setting descriptors live in
-`ui/settings/LighthouseSettings.ts`. CDP access goes through `core/sdk`. See
-[core/sdk](../../core/sdk/README.md), [ui/legacy](../../ui/legacy/README.md), and
-[ai_assistance](../ai_assistance/README.md), which starts audits from this panel.
+This module owns the Lighthouse panel: audit setup, starting and canceling runs, progress,
+report rendering, and viewing dropped JSON files. Audits run in a Web Worker in
+[`entrypoints/lighthouse_worker`](../../entrypoints/lighthouse_worker/LighthouseWorkerService.ts),
+and report DOM comes from `third_party/lighthouse/report`. Run and report types live in
+`models/lighthouse`, setting descriptors live in `ui/settings/LighthouseSettings.ts`, and CDP
+access goes through [core/sdk](../../core/sdk/README.md).
+The [ai_assistance](../ai_assistance/README.md) panel also starts audits through this module.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `lighthouse.ts` | This directory, entrypoints, the AI assistance panel, `devtools_panels_visibility` | Public barrel. Also loads the report generator. |
-| `:meta` | `lighthouse-meta.ts` | `"../../entrypoints/*"` | Panel view, `ActiveLighthouseReport` revealer, Settings UI for the Lighthouse settings. |
-| `:lighthouse` | — (implementation) | — | `devtools_ui_module` with the implementation files. |
-| `:css_files` | — | — | `generate_css` for the panel's `.css` files. |
-| `:unittests` | — | — | Unit tests (`*.test.ts`). |
-
-`lighthouse.ts` defines the public surface. Files it does not re-export are internal.
-`BUILD.gn` has the exact `visibility` lists. `devtools_panels_visibility` comes from
-`../visibility.gni`. Ask an owner before you add a new consumer.
-
-- **Key classes:**
-  - `LighthousePanel` (`LighthousePanel.ts`): the panel singleton. It switches between the start,
-    status, and report views. `executeLighthouseRecording()` is the entry point for other panels.
-    `ActiveLighthouseReport` is the context flavor for the shown report.
-  - `LighthouseController` (`LighthouseController.ts`): run lifecycle, page auditability, and
-    `Events`. `getPresets()` and `getRuntimeSettings()` list the categories and run settings.
-  - `ProtocolService` (`LighthouseProtocolService.ts`): attaches a CDP session and relays
-    messages between DevTools and the Lighthouse worker.
-  - `StartView` (`LighthouseStartView.ts`): the category and settings form. `RadioSetting` renders
-    its radio groups.
-  - `StatusView` and `TimespanView`: the progress view and the timespan dialog.
-  - `LighthouseReportRenderer` and `ReportSelector`: the report widget and the report drop-down.
+`lighthouse.ts` (`:bundle`) is the public barrel and also loads the report generator. Its
+visibility is restricted to this directory, entrypoints, the AI assistance panel, and
+`devtools_panels_visibility` from `../visibility.gni`; ask an owner before adding a new consumer.
+`lighthouse-meta.ts` (`:meta`) registers the panel view, the `ActiveLighthouseReport` revealer,
+and the Lighthouse settings UI for `../../entrypoints/*`.
 
 ## Local Invariants & Anti-Patterns
 

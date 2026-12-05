@@ -2,52 +2,22 @@
 
 ## Overview
 
-This module is the Memory inspector drawer view. It shows the bytes of an
-`ArrayBuffer`, a typed array, or a WebAssembly memory as a hex grid. It also
-interprets the selected bytes as numbers and pointers. For C/C++ values from a
-DWARF language plugin it highlights the bytes of the inspected variable.
-
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`.
-`LinearMemoryInspectorController` is the only code here that talks to the
-inspected page. It reads bytes through `SDK.RemoteObject.RemoteArrayBuffer`.
-Generic CDP code belongs in [core/sdk](../../core/sdk/README.md). Generic
-widgets belong in [ui/legacy](../../ui/legacy/README.md).
-
-The `components/` subdirectory holds the hex viewer, the navigator, and the
-value interpreter. The Network panel reuses them to show binary responses.
+This module owns the Memory inspector drawer view, showing bytes of an
+`ArrayBuffer`, a typed array, or a WebAssembly memory as a hex grid. It
+interprets selected bytes as numbers and pointers, and highlights the bytes of
+an inspected C/C++ variable from a DWARF language plugin. Generic CDP code
+belongs in [core/sdk](../../core/sdk/README.md), and generic widgets belong in
+[ui/legacy](../../ui/legacy/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `linear_memory_inspector.ts` | Entrypoints, the Network panel, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `linear_memory_inspector-meta.ts` | `"../../entrypoints/*"` | Drawer view, context menu provider, and revealer. |
-| `:linear_memory_inspector` | — (implementation) | Component docs | `devtools_ui_module` with the controller, pane, and view. |
-| `components:bundle` | `components/components.ts` | This module, component docs, the Network panel, `devtools_panels_visibility` | Reusable widgets with no SDK dependency. |
-| `:unittests`, `components:unittests` | — | — | Unit tests. |
-
-`linear_memory_inspector.ts` and `components/components.ts` define the public
-surface. Files they do not re-export are internal. `BUILD.gn` and
-`components/BUILD.gn` have the exact `visibility` lists.
-
-Other code opens the inspector with a revealer. For example, `getMemoryIcon()`
-in `ui/legacy/components/object_ui/ObjectPropertiesSection.ts` calls
-`Common.Revealer.reveal(new SDK.RemoteObject.LinearMemoryInspectable(object, expression))`.
-The controller then calls `showView('linear-memory-inspector')`. That ID must
-match the view ID in `linear_memory_inspector-meta.ts`.
-
-- **Key classes:**
-  - `LinearMemoryInspectorController` (`LinearMemoryInspectorController.ts`):
-    the singleton revealer and context menu provider. It owns remote buffers,
-    highlights, and the `lmi-interpreter-settings` setting.
-  - `RemoteArrayBufferWrapper` (`LinearMemoryInspectorController.ts`): the
-    `LazyUint8Array` that reads byte ranges from the page.
-  - `LinearMemoryInspectorPane` (`LinearMemoryInspectorPane.ts`): the drawer
-    view. It keeps one `TabData` per open buffer.
-  - `LinearMemoryInspectorView` (`LinearMemoryInspectorView.ts`): one tab. It
-    fetches memory chunks and passes them to the component.
-  - `LinearMemoryInspector` (`components/LinearMemoryInspector.ts`): the
-    reusable widget with the viewer, navigator, and value interpreter.
+The public barrel is `linear_memory_inspector.ts`, while
+`components/components.ts` is a separate bundle of SDK-free widgets reused by
+the Network panel and component docs. `linear_memory_inspector-meta.ts`
+registers the `'linear-memory-inspector'` drawer view, context menu provider,
+and revealer. Other code opens the inspector by passing
+`SDK.RemoteObject.LinearMemoryInspectable` to `Common.Revealer.reveal()`, which
+shows that registered view ID.
 
 ## Local Invariants & Anti-Patterns
 

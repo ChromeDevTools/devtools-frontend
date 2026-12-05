@@ -2,44 +2,17 @@
 
 ## Overview
 
-`core/host` is the boundary between the DevTools frontend and its embedder. The embedder is
-Chrome (through `devtools_compatibility.js`), a hosted page, or a Node.js runtime such as the
-MCP server. The module exposes the embedder API (`InspectorFrontendHostAPI`), UMA metrics
-(`UserMetrics`), resource loading, platform detection, and the AIDA, GCA, and GDP HTTP clients.
-
-It is in the `core` layer. It depends only on `core/common`, `core/i18n`, `core/platform`, and
-`core/root`. It must not import `core/sdk`, `models/`, `ui/`, or `panels/`. CDP traffic belongs in
-[`core/sdk`](../sdk/README.md). The `host` and `host_base` targets are foundation modules, so
-their code must also run in Node.js (see [foundation](../../foundation/README.md)).
+`core/host` is the boundary between the DevTools frontend and its embedder. That embedder can be
+Chrome through `devtools_compatibility.js`, a hosted page, or a Node.js runtime such as the MCP
+server. It owns the embedder API, UMA metrics, resource loading, platform detection, and the AIDA,
+GCA, and GDP HTTP clients. CDP traffic belongs in [`core/sdk`](../sdk/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `host.ts` | Anyone (`*`) | Public barrel. |
-| `:host` | — (`devtools_foundation_module`) | not set | Host API wrapper, metrics, AI clients. |
-| `:host_base` | — (`devtools_foundation_module`) | not set | `InspectorFrontendHostAPI.ts`, `ResourceLoader.ts`. |
-| `:host_stub` | — (`ts_library`) | not set | `InspectorFrontendHostStub.ts`. Browser-only. |
-| `:foundation_unittests` | — (`devtools_foundation_module`, `testonly`) | not set | Unit tests for this directory. |
-
-`BUILD.gn` has the exact `visibility` lists.
-
-There is no `meta` entrypoint. The module registers no views, actions, or setting extensions.
-
-`host.ts` defines the public surface. Files it does not re-export are internal. Read
-`UserMetricsEnums.ts` values through the `UserMetrics` proxies.
-
-Key classes:
-
-- `InspectorFrontendHostInstance` (`InspectorFrontendHost.ts`): the installed embedder host.
-  It falls back to the stub if the embedder gave no host object.
-- `InspectorFrontendHostAPI` (`InspectorFrontendHostAPI.ts`): the embedder interface and its
-  `Events`.
-- `InspectorFrontendHostStub` (`InspectorFrontendHostStub.ts`): the fallback for hosted mode.
-  It uses `window`, `document`, and `navigator`.
-- `UserMetrics` (`UserMetrics.ts`): typed UMA recording and the enum proxies.
-- `AidaClient`, `GcaClient`, `GdpClient`: the AI and GDP backend clients.
-- `ResourceLoader` (`ResourceLoader.ts`): `load` and `loadAsStream` for frontend resources.
+The `:bundle` target exposes `host.ts` as the public barrel for all consumers. Internally, `:host`
+and `:host_base` are [foundation](../../foundation/README.md) modules that run in Node.js without
+DOM APIs. Browser-only fallback code for hosted mode lives separately in the `:host_stub`
+`ts_library` target.
 
 ## Local Invariants & Anti-Patterns
 

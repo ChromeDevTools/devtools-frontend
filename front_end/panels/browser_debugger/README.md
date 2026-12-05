@@ -2,52 +2,20 @@
 
 ## Overview
 
-This module holds the debugger sidebar panes for browser breakpoints. It has the event
-listener, CSP violation, XHR/fetch, and DOM breakpoint panes. It also has the "Global
-Listeners" pane. The panes show in the Sources sidebar. The DOM breakpoints pane also shows
-in the Elements sidebar.
-
-This is a `panels` module. Dependencies go `core -> models -> ui -> panels`. It depends on
-`panels/sources` and `panels/event_listeners`, so those modules can't import it. Breakpoint
-state, persistence, and CDP calls live in [core/sdk](../../core/sdk/README.md)
-(`DOMDebuggerManager`, `DOMDebuggerModel`, `EventBreakpointsManager`). The panes only render
-that state and call the SDK. Localized breakpoint names live in
-`panels/sources/CategorizedBreakpointL10n.ts`, because the Sources paused message needs them
-too. See [panels/sources](../sources/README.md) and [ui/legacy](../../ui/legacy/README.md).
+This module owns the sidebar panes for event listener, CSP violation, XHR/fetch, and DOM
+breakpoints, plus the Global Listeners pane. They show in the Sources sidebar, and the DOM
+breakpoints pane also shows in the Elements sidebar. Breakpoint state, persistence, and CDP calls
+live in [core/sdk](../../core/sdk/README.md), while these panes only render that state. Localized
+breakpoint names live in `CategorizedBreakpointL10n.ts` in [panels/sources](../sources/README.md)
+because the Sources paused message shares them.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `browser_debugger.ts` | Its own targets, entrypoints, `devtools_panels_visibility` | Public barrel. |
-| `:meta` | `browser_debugger-meta.ts` | `"../../entrypoints/*"` | Lazy views, one action, a context menu provider, and context listeners. |
-| `:browser_debugger` | — (implementation) | — | `devtools_ui_module` with the pane `.ts` files. |
-| `:css_files` | — | — | `generate_css` for the panes' `.css` files. |
-| `:unittests` | — | — | Unit tests. |
-
-`browser_debugger.ts` defines the public surface. Files it does not re-export are internal.
-`BUILD.gn` has the exact `visibility` lists. `devtools_panels_visibility` comes from
-[`../visibility.gni`](../visibility.gni).
-
-Other panels reach these panes through view locations and context types in the meta file,
-not through imports. The meta file also registers three Sources navigator views
-(`navigator-network`, `navigator-overrides`, `navigator-content-scripts`). A comment there
-explains why: the shell app must not own `navigator-network`, or it collides with a view of
-the same ID in the Node.js app.
-
-- **Key classes:**
-  - `CategorizedBreakpointsSidebarPane` (`CategorizedBreakpointsSidebarPane.ts`): the abstract
-    base of the filterable, categorized checkbox tree.
-  - `EventListenerBreakpointsSidebarPane` (`EventListenerBreakpointsSidebarPane.ts`): event
-    listener breakpoints from both DOM and non-DOM targets.
-  - `CSPViolationBreakpointsSidebarPane` (`CSPViolationBreakpointsSidebarPane.ts`): CSP
-    violation breakpoints.
-  - `DOMBreakpointsSidebarPane` (`DOMBreakpointsSidebarPane.ts`): the DOM breakpoint list.
-    `ContextMenuProvider` adds the "Break on" menu to DOM nodes.
-  - `XHRBreakpointsSidebarPane` (`XHRBreakpointsSidebarPane.ts`): URL breakpoints for XHR and
-    fetch.
-  - `ObjectEventListenersSidebarPane` (`ObjectEventListenersSidebarPane.ts`): the Global
-    Listeners pane. `ActionDelegate` handles its refresh action.
+`browser_debugger.ts` is the public barrel, while other panels reach these panes through view
+locations and context types in `browser_debugger-meta.ts` rather than imports. The meta file also
+registers three Sources navigator views: `navigator-network`, `navigator-overrides`, and
+`navigator-content-scripts`. They live here because the shell app must not own `navigator-network`,
+or it collides with a view of the same ID in the Node.js app.
 
 ## Local Invariants & Anti-Patterns
 

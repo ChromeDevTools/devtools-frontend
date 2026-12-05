@@ -2,47 +2,17 @@
 
 ## Overview
 
-This module holds UI pieces that more than one panel needs. It is in the `panels` layer, so it may
-depend on `core`, `models`, and `ui`, but nothing in those layers may depend on it.
-
-It has three main parts:
-
-- The Chrome extensions API host: `ExtensionServer`, `ExtensionPanel`, and `ExtensionView`.
-- Status bar and overlay widgets: comments (`CommentsOverlayWidget`, `CommentThreadWidget`,
-  `CommentsStatusBarPill`) and changed settings (`StateChangesStatusBarPills`).
-- Small shared helpers: `DOMLinkifier`, `PersistenceUtils`, `CPUThrottlingOption`,
-  `BadgeNotification`, `GdpSignUpDialog`, and `AiCodeCompletionSummaryToolbar`.
-
-Do not put data models here. Code that does not render UI belongs in `front_end/models/`. Code
-that only one panel uses belongs in that panel. For dependency injection, see
-[foundation/README.md](../../foundation/README.md). For widget patterns, see
-[ui_engineering.md](../../../docs/ui_engineering.md).
+This module owns UI pieces shared by more than one panel: the Chrome extensions API host, comments
+and changed-settings widgets, and small shared helpers. Data models and other non-UI code belong in
+`front_end/models/`. Code used by only one panel belongs in that panel. For dependency injection,
+see [foundation/README.md](../../foundation/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `common.ts` | Sibling panels, the main entrypoint, tests, `devtools_panels_visibility` | Public surface for panels, the main entrypoint, and tests. |
-| `:meta` | `common-meta.ts` | `"../../entrypoints/*"` | Lazy registrations for comments and changed-settings UI. |
-| `:common` | — (`devtools_ui_module`) | — | All implementation sources. |
-| `:css_files` | — (`generate_css`) | — | The `.css` files, compiled to `.css.js`. |
-| `:unittests` | — (`devtools_ui_module`, `testonly`) | — | The `*.test.ts` files. |
-
-`BUILD.gn` has the exact `visibility` lists. `devtools_panels_visibility` comes from
-`../visibility.gni`. Ask an owner before you add a new consumer.
-
-`common.ts` defines the public surface. Files it does not re-export are internal.
-
-- **Key classes:**
-  - `ExtensionServer` (`ExtensionServer.ts`): a singleton (`ExtensionServer.instance()`). It answers
-    extension API messages. It checks access to page data against the extension's `HostsPolicy`.
-  - `ExtensionPanel`, `ExtensionSidebarPane`, `ExtensionButton` (`ExtensionPanel.ts`): panels,
-    sidebars, and toolbar buttons that extensions add.
-  - `ExtensionView`, `ExtensionNotifierView` (`ExtensionView.ts`): the extension iframe hosts.
-  - `CommentsOverlayWidget` (`CommentsOverlayWidget.ts`): the comment mode overlay. The same file
-    has `ActionDelegate`, `ButtonProvider`, `ThreadRevealer`, and `ContextMenuProvider`.
-  - `StateChangesStatusBarPills` (`StateChangesStatusBarPills.ts`): one status bar pill for each
-    changed setting, with reveal and reset actions.
+Import this module through the public barrel `common.ts`. Visibility on `:bundle` is limited to
+sibling panels, the main entrypoint, tests, and `devtools_panels_visibility`, so ask an owner
+before adding a new consumer. The `:meta` entrypoint `common-meta.ts` is visible only to
+`../../entrypoints/*` for lazy registrations of comments and changed-settings UI.
 
 ## Local Invariants & Anti-Patterns
 

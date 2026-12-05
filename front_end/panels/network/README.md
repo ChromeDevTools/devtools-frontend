@@ -2,44 +2,20 @@
 
 ## Overview
 
-This directory holds the **Network** panel. It shows the request log, the request details
-tabs, the request conditions drawer, and the network conditions drawer. It is in the
-`panels` layer, the top of `core -> models -> ui -> panels`.
-
-The panel is mostly UI. CDP access lives in `core/sdk` (`SDK.NetworkManager`,
-`SDK.NetworkRequest`). The request log lives in `models/logs` (`Logs.NetworkLog`). HAR export
-lives in `models/har`. Timing math lives in `models/network_time_calculator`. Put new
-non-UI logic in one of those modules, not here. See
-[core/sdk/README.md](../../core/sdk/README.md) and
-[foundation/README.md](../../foundation/README.md).
+This module owns the **Network** panel UI: the request log view, request details tabs, request
+conditions drawer, and network conditions drawer. CDP access belongs in
+[core/sdk](../../core/sdk/README.md), and request log storage belongs in `models/logs`. HAR
+export belongs in `models/har`, and timing math belongs in `models/network_time_calculator`. Put
+new non-UI logic in those [foundation](../../foundation/README.md) modules, not here.
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `network.ts` | Entrypoints, AI assistance, a few sibling panels and components, tests, `devtools_panels_visibility` | Public surface of the panel. |
-| `:meta` | `network-meta.ts` | This module, entrypoints | Lazy views, actions, setting UIs, revealers, context menu provider. |
-| `:network` | — (implementation) | — (`devtools_ui_module`) | All `.ts` sources listed in `BUILD.gn`. |
-| `:css_files` | `*.css` | — | `generate_css` target for the panel stylesheets. |
-| `./forward:bundle` | `forward/forward.ts` | `models`, `panels`, `ui` | Light types other modules use to link into the panel. |
-| `./components:bundle` | `components/components.ts` | This module, `panels/application`, `devtools_panels_visibility` | Leaf components for headers, trust tokens and direct sockets. |
-
-`BUILD.gn` has the exact `visibility` lists. Ask an owner before you add a new consumer.
-
-`network.ts` and `forward/forward.ts` define the public surface. Files they do not re-export are
-internal.
-
-- **Key classes:**
-  - `NetworkPanel` (`NetworkPanel.ts`): the panel singleton (`NetworkPanel.instance()`). Also
-    holds revealers such as `RequestRevealer`, `RequestLocationRevealer` and
-    `RequestIdRevealer`, and `SearchNetworkView`.
-  - `NetworkLogView` (`NetworkLogView.ts`): the request grid, its filters and the summary. Uses
-    `DEFAULT_VIEW` and `MoreFiltersDropDownUI`.
-  - `NetworkRequestNode` and `NetworkGroupNode` (`NetworkDataGridNode.ts`): grid rows.
-  - `NetworkItemView` (`NetworkItemView.ts`): the tabbed details view for one request.
-  - `RequestConditionsDrawer` (`RequestConditionsDrawer.ts`): drawer view
-    `network.blocked-urls`.
-  - `NetworkConfigView` (`NetworkConfigView.ts`): drawer view `network.config`.
+`network.ts` is the public barrel, restricted to entrypoints, AI assistance, a few sibling
+panels and components, tests, and `devtools_panels_visibility`; ask an owner before adding a
+new consumer. Modules in `models`, `panels`, and `ui` can import light types from
+`forward/forward.ts` to link into the panel. Leaf components for headers, trust tokens, and
+direct sockets live in a separate `components/components.ts` bundle visible to this module,
+`panels/application`, and `devtools_panels_visibility`.
 
 ## Local Invariants & Anti-Patterns
 

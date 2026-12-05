@@ -2,42 +2,18 @@
 
 ## Overview
 
-This module implements the DevTools Settings screen. It is the dialog that opens with `F1`.
-`SettingsScreen` hosts one tab for each view registered at the `SETTINGS_VIEW` location.
-This module provides the Preferences, Workspace, AI innovations, Experiments, Ignore list,
-Backend linking, and Shortcuts tabs.
-
-The module is in the `panels` layer (`core -> models -> ui -> panels`). It renders settings
-that other modules own. It must not own their storage. Setting descriptors live in the modules
-that own them, such as `core/`, `models/`, or `ui/settings/`. For how descriptors work, see
-[`core/common/README.md`](../../core/common/README.md).
+This module owns the DevTools Settings dialog that opens with `F1` and hosts tabs registered at
+`SETTINGS_VIEW`. It provides the Preferences, Workspace, AI innovations, Experiments, Ignore list,
+Backend linking, and Shortcuts tabs. It renders settings owned elsewhere and must not own their
+storage. Setting descriptors live in the modules that own them, such as `core/`, `models/`, or
+`ui/settings/`; see [`core/common/README.md`](../../core/common/README.md).
 
 ## Public Interface & Entrypoints
 
-| GN target | Entrypoint | Visibility | Purpose |
-| :--- | :--- | :--- | :--- |
-| `:bundle` | `settings.ts` | Entrypoints, a sibling panel, `devtools_panels_visibility` | Public barrel |
-| `:meta` | `settings-meta.ts` | Entrypoints | Lazy tab, action, location, and revealer registrations |
-| `:settings` | — (implementation) | — | `devtools_ui_module` with all non-test `.ts` files |
-| `:unittests` | — | — (`testonly`) | Unit tests for this directory |
-| `./components:bundle` | `components/components.ts` | This module | `SyncSection` |
-| `./emulation:meta` | `emulation/emulation-meta.ts` | This module, entrypoints | Devices tab |
-
-`BUILD.gn` has the exact `visibility` lists. Ask an owner before you add a new consumer.
-
-`settings.ts` defines the public surface. Files it does not re-export are internal.
-`emulation/` is a sub-module with its own targets. Other modules should not import the bundle.
-Use `Common.Revealer.reveal()` instead.
-
-Key classes:
-
-- `SettingsScreen` (`SettingsScreen.ts`): singleton dialog and `ViewLocationResolver` for
-  `SETTINGS_VIEW`.
-- `AISettingsTab` (`AISettingsTab.ts`): AI feature toggles, gated by `AiSetting` and host config.
-- `WorkspaceSettingsTab` and `EditFileSystemView`: workspace folders and their exclusions.
-- `FrameworkIgnoreListSettingsTab`: ignore-list toggles and patterns.
-- `KeybindsSettingsTab`: shortcut editor; resolves `activeKeybindSetSettingDescriptor`.
-- `BackendLinkingSettingsTab`: rules stored in `network.backend-linking-rules`.
+The public barrel is `settings.ts`; other modules should use `Common.Revealer.reveal()` instead of
+importing it, and new consumers need an owner's approval. Sub-module `components/` exposes
+`SyncSection` via `components/components.ts` only to this module. Sub-module `emulation/` exposes
+the Devices tab via `emulation/emulation-meta.ts` to this module and entrypoints.
 
 ## Local Invariants & Anti-Patterns
 

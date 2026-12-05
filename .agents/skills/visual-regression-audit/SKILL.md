@@ -83,10 +83,6 @@ whenever a CL changes UI layout, styling, or rendered appearance.
 
 ## 3. `<devtools-tree>` Parity Traps (Top Source of M152/M156 Regressions)
 
-- **Event name is `@expand`, never `@expanded`:** `TreeViewElement` dispatches
-  `new ExpandEvent(...)` with type `'expand'` (`e.detail.expanded`,
-  `e.detail.recursively`). Flag any `@expanded=${...}` listener on
-  `<li role="treeitem">` as a dead handler that silently drops expansion state.
 - **Lazy child population & `ifExpanded`:** When migrating recursive trees
   (`DOMTreeWidget`, `ObjectTree`, `NavigatorView`), verify expanding a parent
   populates child data *and* triggers `requestUpdate()`, and verify initial

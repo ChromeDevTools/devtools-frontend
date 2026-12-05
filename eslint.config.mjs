@@ -652,6 +652,7 @@ export default defineConfig([
       '@devtools/no-deprecated-component-usages': 'error',
       '@devtools/no-self-closing-custom-element-tagnames': 'error',
       '@devtools/no-a-tags-in-lit': 'error',
+      '@devtools/lit-no-expanded-event-listener': 'error',
       '@devtools/check-css-import': 'error',
       '@devtools/enforce-optional-properties-last': 'error',
       '@devtools/check-enumerated-histograms': 'error',

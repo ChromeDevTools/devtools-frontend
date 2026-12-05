@@ -5,6 +5,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
@@ -719,5 +720,29 @@ describe('RequestPayloadView', () => {
     sectionElement.listItemElement.dispatchEvent(
         new MouseEvent('click', {bubbles: true, cancelable: true, clientX: 100}));
     assert.isTrue(sectionElement.expanded);
+  });
+
+  it('persists the section expansion state in a setting', async () => {
+    const setting =
+        Common.Settings.Settings.instance().createSetting('request-info-query-string-category-expanded', true);
+    setting.set(true);
+    const request = createNetworkRequest({url: 'https://example.com/api?foo=bar'});
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.updateComplete;
+
+    const tree = view.element.querySelector('devtools-tree');
+    assert.exists(tree);
+    const sectionElement = tree.getInternalTreeOutlineForTest().rootElement().childAt(0);
+    assert.exists(sectionElement);
+
+    sectionElement.collapse();
+    assert.isFalse(setting.get());
+
+    sectionElement.expand();
+    assert.isTrue(setting.get());
   });
 });

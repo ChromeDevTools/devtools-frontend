@@ -165,9 +165,9 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
     // clang-format on
   };
 
-  const createParsedParams = (params: SDK.NetworkRequest.NameValue[],
-                              decodeParameters: boolean): TemplateResult[] => params.map(param => {
-    // clang-format off
+  const createParsedParams = (params: SDK.NetworkRequest.NameValue[], decodeParameters: boolean): TemplateResult[] =>
+      params.map(param => {
+        // clang-format off
         return html`
         <li role=treeitem
             @contextmenu=${copyValueContextmenu(
@@ -189,8 +189,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           )}
         </li>
       `;
-    // clang-format on
-  });
+        // clang-format on
+      });
 
   const createPayload = (objectTree: ObjectUI.ObjectPropertiesSection.ObjectTree): LitTemplate => {
     const onPayloadContextMenu = (event: Event): void => {
@@ -263,7 +263,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
                 toggleDecode: () => input.setDecodeQueryParameters(!input.decodeQueryParameters),
               },
           )}
-          @expanded=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) =>
+          @expand=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) =>
             queryStringExpandedSetting.set(e.detail.expanded)}
           ?open=${queryStringExpandedSetting.get()}
         >
@@ -296,7 +296,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
                 toggleDecode: () => input.setDecodeFormParameters(!input.decodeFormParameters),
               },
           )}
-          @expanded=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) => formDataExpandedSetting.set(e.detail.expanded)}
+          @expand=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) => formDataExpandedSetting.set(e.detail.expanded)}
           ?open=${formDataExpandedSetting.get()}
         >
         <div class="selection fill"></div>${i18nString(UIStrings.formData)}<span
@@ -324,7 +324,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
               input.viewJSONPayloadSource,
               input.setViewJSONPayloadSource,
           )}
-          @expanded=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) =>
+          @expand=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) =>
             requestPayloadExpandedSetting.set(e.detail.expanded)}
           ?open=${requestPayloadExpandedSetting.get()}
         >

@@ -1,8 +1,3 @@
 # Recording Client
 
-This folder contains the recorder client code that gets injected into target pages.
-The code consists of a single file where the code is defined within a single closure
-so that it's serializable.
-
-In the future, we might want to split into submodules and find a way to bundle everything
-into something serializable.
+This folder contains the recorder client code injected into target pages (`window.DevToolsRecorder`). Its TypeScript modules are bundled into a single self-contained IIFE via the `bundled_library` target in `BUILD.gn` so the output can be evaluated directly inside the inspected page.

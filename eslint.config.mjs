@@ -1286,6 +1286,42 @@ export default defineConfig([
     },
   },
   {
+    name: 'Lit style attribute interpolation',
+    files: ['front_end/**/*.ts'],
+    ignores: [
+      'front_end/third_party/**',
+      // Burndown list of files that still interpolate `${...}` inside quoted
+      // `style="..."` attributes in Lit templates. Do NOT add files to this
+      // list; use `style=${Directives.styleMap({...})}` instead (see
+      // docs/ui_engineering.md and
+      // .agents/rules/ui-and-widgets/ui-lit-declarative-templates-and-directives.md).
+      'front_end/panels/application/ServiceWorkerUpdateCycleView.ts',
+      'front_end/panels/console/ConsoleContextSelector.ts',
+      'front_end/panels/console/ConsoleInsightTeaser.ts',
+      'front_end/panels/elements/DOMTreeElementWidget.ts',
+      'front_end/panels/elements/LayoutPane.ts',
+      'front_end/panels/elements/MetricsSidebarPane.ts',
+      'front_end/panels/emulation/DeviceModeView.ts',
+      'front_end/panels/linear_memory_inspector/components/LinearMemoryViewer.ts',
+      'front_end/panels/performance_monitor/PerformanceMonitor.ts',
+      'front_end/panels/sources/ProfilePlugin.ts',
+      'front_end/panels/timeline/StatusDialog.ts',
+      'front_end/panels/timeline/TimelineHistoryManager.ts',
+      'front_end/panels/timeline/TimelinePaintProfilerView.ts',
+      'front_end/panels/timeline/components/MetricCard.ts',
+      'front_end/panels/timeline/components/TimelineSummary.ts',
+      'front_end/ui/components/icon_button/IconButton.ts',
+      'front_end/ui/components/srgb_overlay/SrgbOverlay.ts',
+      'front_end/ui/legacy/components/inline_editor/ColorMixSwatch.ts',
+      'front_end/ui/legacy/components/inline_editor/ColorSwatch.ts',
+      'front_end/ui/legacy/components/perf_ui/PieChart.ts',
+      'front_end/ui/legacy/components/source_frame/FontView.ts',
+    ],
+    rules: {
+      '@devtools/lit-no-style-interpolation': 'error',
+    },
+  },
+  {
     name: 'Use private class members rule',
     files: [
       'front_end/**/*.ts',

@@ -2,22 +2,14 @@
 
 This folder contains traces saved by the DevTools Performance Panel that can be used in tests.
 
-To add a trace, copy the `*.json.gz` file into this folder, and add it to the `BUILD.gn`. You can also add the unzipped `*.json` file, but these are git-ignored. However, it's useful when working with a trace file to have it extracted and inspectable!
+To add a trace, copy the `*.json.gz` file into this folder, and add it to the `BUILD.gn`. Unzipped `*.json` files are git-ignored by default, so you can keep one locally while inspecting a fixture.
 
-There are two helpers you can use to load a trace file into a test, depending on which model you are working with:
+Load trace fixtures in tests with `TraceLoader` (`front_end/testing/TraceLoader.ts`):
 
-## OPP "legacy" model
-
-Use `loadTraceEventsLegacyEventPayload`. This loads the file and assumes it returns a list of `SDK.TracingManager.EventPayload` events.
-
-### Insights model
-
-The Insights model supports trace files in two forms:
-
-1. An array of events.
-2. An object, with an array of `traceEvents` and associated `metadata`
-
-You can use `loadEventsFromTraceFile` to return all the events in a trace file. If you want to load the entire file, you can use `loadTraceFile`.
+- `TraceLoader.traceEngine(this, '<file>.json.gz')` — parses the trace with the trace engine and returns `Promise<Trace.TraceModel.ParsedTrace>`.
+- `TraceLoader.rawEvents(this, '<file>.json.gz')` — returns the raw `Trace.Types.Events.Event[]` array.
+- `TraceLoader.traceFile(this, '<file>.json.gz')` — returns `{traceEvents, metadata}`.
+- `TraceLoader.fixtureContents(this, '<file>.json.gz')` — returns the parsed JSON file as-is.
 
 If you have created an example website to generate a trace, consider contributing it to the [Performance Stories repository](https://github.com/ChromeDevTools/performance-stories).
 
@@ -25,7 +17,7 @@ If you have created an example website to generate a trace, consider contributin
 
 **If you add a trace, please update this file with a description of the file and how it was generated**.
 
-NOTE: The list of traces below is alphabetically-sorted.
+Keep trace descriptions alphabetically sorted by filename.
 
 ### about-blank-first.json.gz
 
@@ -48,6 +40,26 @@ A very barebones trace; contains info on browser processes and threads but very 
 
 A recording of a page load of the Lighthouse byte-efficiency tester. https://github.com/GoogleChrome/lighthouse/blob/main/cli/test/fixtures/byte-efficiency/tester.html
 
+### cached-request-unpkg.json.gz
+
+Simple page where the same resource is fetched from a script tag and a JS fetch call. The second one is cached.
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test</title>
+</head>
+<body>
+  <h1>Test</h1>
+  <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+  <script>
+    fetch('https://unpkg.com/react@18.2.0/umd/react.production.min.js');
+  </script>
+</body>
+</html>
+```
+
 ### chrome-ext-sourcemap-script-content.json.gz
 
 Trace generated after installing https://chromewebstore.google.com/detail/react-developer-tools/. A regular trace that contains two sections
@@ -55,6 +67,10 @@ not found in other traces:
 
 1. A sourcemap in the metadata array with a 'chrome-extension' protocol.
 2. 'V8SourceRundownSourcesScriptCatchupEvent' traces that have a 'chrome-extension' protocol with associated source text.
+
+### cls-with-iframes.json.gz
+
+A trace of https://astro-news-1026410574114.us-central1.run.app/ used to test CLS + iframes and what our AI output looks like.
 
 ### cross-origin-redirect.json.gz
 
@@ -65,6 +81,14 @@ A trace of a navigation to `http://127.0.0.1:54321/docs/start?foo=bar` that resp
 A `cc::DisplayItemList:snapshot` instant event extracted from a trace recorded on a minimal page with advanced
 paint instrumentation enabled in Chrome for Testing 152.0.7977.64. Used to test the current display item list
 snapshot format alongside older object snapshot traces.
+
+### dom-size-long.json.gz
+
+Contains a trace from a site with a large DOM. It also happens to have many flows with duplicated flow bindings, so it's useful to test the FlowsHandler remains quick.
+
+### dom-size-overlap.json.gz
+
+Trace containing a cross-origin navigation where DOM size events from the pre-navigation page are emitted _after_ the navigation event.
 
 ### dom-size.json.gz
 
@@ -77,14 +101,6 @@ Generate from a recording of [this HTML file](https://gist.github.com/adamraine/
 5. Click the button once
 6. End recording
 
-### dom-size-long.json.gz
-
-Contains a trace from a site with a large DOM. It also happens to have many flows with duplicated flow bindings, so it's useful to test the FlowsHandler remains quick.
-
-### dom-size-overlap.json.gz
-
-Trace containing a cross-origin navigation where DOM size events from the pre-navigation page are emitted _after_ the navigation event.
-
 ### dpr.json.gz
 
 Mobile emulated trace, DPR 1.75, host DPR 2.0.
@@ -93,13 +109,13 @@ https://misc-hoten.surge.sh/display-dpr/
 
 https://b.corp.google.com/issues/416580500#comment4
 
+### dupe-js-inline-maps.json.gz
+
+Like `dupe-js.json.gz`, but the source maps are inline data urls. https://dupe-modules-lh-inline-data.surge.sh/smaller.html
+
 ### dupe-js.json.gz
 
 A bunch of bundles with the exact same content: https://dupe-modules-lh-2.surge.sh/
-
-### dupe-js-inline-maps.json.gz
-
-Like above, but the source maps are inline data urls. https://dupe-modules-lh-inline-data.surge.sh/smaller.html
 
 ### enhanced-traces.json
 
@@ -128,9 +144,9 @@ Generated from the shift-attribution page in https://github.com/GoogleChrome/lig
 
 Generate from a page load [this HTML file](https://gist.github.com/adamraine/397e2bd08665f9e45f6072e446715115). Contains a series of test cases for the image delivery insight.
 
-### initiators.json.gz
+### interaction-events-with-shared-ids.json.gz
 
-Contains a recording with network request's initiator information.
+A trace with lots of interactions generated from https://chromedevtools.github.io/performance-stories/long-interaction/index.html?x=30.
 
 ### large-layout-small-recalc.json.gz
 
@@ -144,21 +160,25 @@ Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/f
 
 A trace generated from the internal layout shifts example page (ask jacktfranklin@ for info). It also was run after crrev.com/c/6491448 landed, which means all the `PaintImage` events have `nodeName` in `args.data`.
 
-### lcp-lates-paint-event.json.gz
+### layout-shifts-with-animation-culprit.json.gz
 
-This is a trace where a `LargestImagePaint` event occurs after the last `largestContentfulPaint::Candidate` event.
+A trace that has a layout shift with a root cause that is a non-composited animation. Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/layout-shift-animations.
 
 ### lcp-discovery-delay.json.gz
 
 A page that has an LCP image but is delayed by main thread blocking JS. Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/lcp-discovery-delay.
 
+### lcp-fetchpriority-high.json.gz
+
+A page that loads an image as the LCP resource with fetchpriority=high set.
+
 ### lcp-images.json.gz
 
 Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/lcp-large-image
 
-### lcp-fetchpriority-high.json.gz
+### lcp-late-paint-event.json.gz
 
-A page that loads an image as the LCP resource with fetchpriority=high set.
+This is a trace where a `LargestImagePaint` event occurs after the last `largestContentfulPaint::Candidate` event.
 
 ### lcp-multiple-frames.json.gz
 
@@ -179,7 +199,7 @@ A trace of https://sparknight.io/dev-latch/test-post-again where FCP and LCP are
 
 Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/lcp-web-font
 
-### long-task-from-worker-thread
+### long-task-from-worker-thread.json.gz
 
 A trace with a worker task that takes longer to complete than the LONG_TASK threshold allows,
 generated by navigating to https://worker-long-task.glitch.me/ and clicking the 'do it' button.
@@ -199,14 +219,6 @@ A trace missing the renderer process.
 ### missing-tracing-start.json.gz
 
 A trace missing the start event.
-
-### multiple-navigations.json.gz
-
-This is a trace that includes multiple navigations:
-
-- Starts on google.com
-- Navigates to Google Images search (google.com/imghp)
-- Search for "dogs" (https://www.google.com/search?q=dogs&...)
 
 ### multiple-navigations-client-side-redirect.json.gz
 
@@ -230,9 +242,21 @@ This trace loads `index.html`, with an iframe to load `example.com`. It then
 loads `page2.html`, which also loads `example.com` in an iFrame. This trace is
 used to make sure we filter out events in iFrames (such as MarkDOMContent).
 
+### multiple-navigations.json.gz
+
+This is a trace that includes multiple navigations:
+
+- Starts on google.com
+- Navigates to Google Images search (google.com/imghp)
+- Search for "dogs" (https://www.google.com/search?q=dogs&...)
+
 ### multiple-top-level-renderers.json.gz
 
 A trace containing multiple top level renderers.
+
+### network-requests-initiators.json.gz
+
+Contains a recording with network request's initiator information.
 
 ### nytimes-bad-mobile-viewport.json.gz
 
@@ -248,9 +272,18 @@ Contains a trace where one Layout event has 26 invalidations associated with it.
 
 Contains a navigation to a page with a `in_body_parser_blocking` request `script.js` that is downloaded after first paint.
 
+### perfettotrace-track.json.gz
+
+A trace with a "PerfettoTrack" in the trace, which is a new track we want to filter out on the frontnend.
+
 ### postmessage-initiators.json.gz
 
 Contains a `postMessage.Handler`, and associating `postMessage.Dispatch` call.
+
+### preconnect-advice.json.gz
+
+A trace with generated with a simple html page that has three `<link rel=preconnect>`, and with
+HTTP [Link](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Link) header (by Header override)
 
 ### primary-page-frame.json.gz
 
@@ -275,7 +308,7 @@ integers until 1_000_000_000.
 
 This trace is a trace of example.com which was recorded via the OPP's "Start profiling and reload the page" button.
 
-### render-blocking-in-body.json.gz
+### render-blocking-body.json.gz
 
 Contains the following requests in the document body:
 
@@ -289,6 +322,10 @@ Contains the following requests in the document body:
 
 Contains a navigation to a page with a render-blocking request `style.css?main` and an iframe. The iframe also contains a render-blocking request `style.css?iframe`.
 
+### render-blocking-preload.json.gz
+
+A trace of https://andydavies.github.io/agent-tests/render-blocking/css-preload.html that highlighted a bug where we do not update render-blocking status based on PreloadRenderBlockingStatus events (crbug.com/457323832).
+
 ### render-blocking-requests.json.gz
 
 A page that has a few render-blocking requests:
@@ -298,6 +335,10 @@ A page that has a few render-blocking requests:
 - a script including some blocking `sleepFor` call that blocks the main thread
 
 All of which delays the LCP image from rendering.
+
+### resource-initiators.json.gz
+
+A trace created from https://github.com/ChromeDevTools/performance-stories/tree/main/resource-initiators which contains a bunch of different resources that get injected in different ways, so we can test our initiator logic.
 
 ### scheduler-post-task.json.gz
 
@@ -311,6 +352,10 @@ Generated from the [long-interaction story](https://github.com/ChromeDevTools/pe
 
 Generated from the [long-interaction story](https://github.com/ChromeDevTools/performance-stories/tree/main/long-interaction). Contains one slow interaction which is the user typing into the input field. There is also another interaction representing the user clicking into the text field to focus it, but this is not a long interaction.
 
+### soft-navs.json.gz
+
+A trace of https://developer.chrome.com/docs/web-platform/soft-navigations, navigating to many other pages on the same domain. All are soft navigations.
+
 ### threejs-gpu.json.gz
 
 A trace containing a lot of GPU activity.
@@ -323,18 +368,22 @@ Contains a `setTimeout`, `requestAnimationFrame` and `requestIdleCallback` call.
 
 Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/two-workers. Runs two workers that both calculate fibonacci numbers.
 
-### user-timings.json.gz
-
-Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/user-timings
-
 ### user-timings-details.json.gz
 
 A trace that contains one `performance.mark` and one `performance.measure` call, both of which have
 details. The measure contains the `devtools` property in details.
 
-### web-dev.json.gz
+### user-timings-overlaps.json.gz
 
-A trace of web.dev being loaded.
+A trace with a bunch of user timings - created from https://github.com/ChromeDevTools/performance-stories/pull/49.
+
+In July 2025 Perfetto changed how it outputs IDs, meaning that performance.measure events could have IDs that were non-unique. They were unique if the events overlap, but if they don't, then IDs can be reused. This trace exists to test our parsing code against this new code.
+
+https://chromium.googlesource.com/external/github.com/google/perfetto.git/+/aef636b27ffbf379fd722e7798030da2c5c4d699
+
+### user-timings.json.gz
+
+Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/user-timings
 
 ### web-dev-initial-url.json.gz
 
@@ -359,63 +408,6 @@ The web-dev trace is old (recorded in 2021) and since its recording the events r
 
 A trace of web.dev recorded in May 2025. Done because it contains performance timings marks and measures, which are useful and in this case used as a repro case for crbug.com/418223469.
 
-### preconnect-advice
+### web-dev.json.gz
 
-A trace with generated with a simple html page that has three `<link rel=preconnect>`, and with
-HTTP [Link](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Link) header (by Header override)
-
-### perfettotrace-track
-
-A trace with a "PerfettoTrack" in the trace, which is a new track we want to filter out on the frontnend.
-
-### user-timings-overlaps
-
-A trace with a bunch of user timings - created from https://github.com/ChromeDevTools/performance-stories/pull/49.
-
-In July 2025 Perfetto changed how it outputs IDs, meaning that performance.measure events could have IDs that were non-unique. They were unique if the events overlap, but if they don't, then IDs can be reused. This trace exists to test our parsing code against this new code.
-
-https://chromium.googlesource.com/external/github.com/google/perfetto.git/+/aef636b27ffbf379fd722e7798030da2c5c4d699
-
-### interaction-events-with-shared-ids
-
-A trace with lots of interactions generated from https://chromedevtools.github.io/performance-stories/long-interaction/index.html?x=30.
-
-### layout-shift-with-animation-culprit
-
-A trace that has a layout shift with a root cause that is a non-composited animation. Generated from https://github.com/ChromeDevTools/performance-stories/tree/main/layout-shift-animations.
-
-### cls-with-iframes
-
-A trace of https://astro-news-1026410574114.us-central1.run.app/ used to test CLS + iframes and what our AI output looks like.
-
-### render-blocking-preload
-
-A trace of https://andydavies.github.io/agent-tests/render-blocking/css-preload.html that highlighted a bug where we do not update render-blocking status based on PreloadRenderBlockingStatus events (crbug.com/457323832).
-
-### soft-navs
-
-A trace of https://developer.chrome.com/docs/web-platform/soft-navigations, navigating to many other pages on the same domain. All are soft navigations.
-
-### resource-initiators
-
-A trace created from https://github.com/ChromeDevTools/performance-stories/tree/main/resource-initiators which contains a bunch of different resources that get injected in different ways, so we can test our initiator logic.
-
-### cached-request-unpkg
-
-Simple page where the same resource is fetched from a script tag and a JS fetch call. The second one is cached.
-
-```html
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Test</title>
-</head>
-<body>
-  <h1>Test</h1>
-  <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
-  <script>
-    fetch('https://unpkg.com/react@18.2.0/umd/react.production.min.js');
-  </script>
-</body>
-</html>
-```
+A trace of web.dev being loaded.

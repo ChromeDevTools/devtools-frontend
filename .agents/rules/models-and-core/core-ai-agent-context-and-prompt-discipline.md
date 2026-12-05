@@ -8,7 +8,7 @@ severity: should_fix
 - **Look for**: Localized `i18nString` calls or verbose boilerplate prose inside AI data formatters, unsorted flag/property lists in prompt serializers, AI tools missing permission policy declarations, or monolithic trace models passed to response widgets.
 - **Do not flag**: User-facing UI labels rendered in the AI assistance panel chrome rather than sent to the LLM.
 
-**Why.** AI agent data formatters (`models/ai_assistance/data_formatters/`) must produce deterministic, unlocalized, concise text representations decoupled from UI widgets and trace insight models, while tools must declare explicit permission policies and flatten verbose CDP types.
+**Why.** AI agent data formatters (`models/ai_assistance/data_formatters/`) must produce deterministic, unlocalized, concise text representations decoupled from trace insight models, while tools must declare explicit permission policies and flatten verbose CDP types.
 
 ## Examples
 

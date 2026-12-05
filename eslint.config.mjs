@@ -658,7 +658,9 @@ export default defineConfig([
       '@devtools/require-super-calls-in-overridden-methods': [
         'error',
         {
-          methodNames: ['wasShown', 'willHide'],
+          // clearCache: AiAgent subclasses must run the base cleanup (see
+          // front_end/models/ai_assistance/README.md).
+          methodNames: ['wasShown', 'willHide', 'clearCache'],
         },
       ],
       '@devtools/static-custom-event-names': 'error',

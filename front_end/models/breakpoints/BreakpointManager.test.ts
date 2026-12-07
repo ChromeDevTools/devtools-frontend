@@ -22,7 +22,6 @@ import {getInitializedResourceTreeModel, mockResourceTree} from '../../testing/R
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {encodeSourceMap} from '../../testing/SourceMapEncoder.js';
-import {setupPageResourceLoaderForSourceMap} from '../../testing/SourceMapHelpers.js';
 import {
   createContentProviderUISourceCode,
 } from '../../testing/UISourceCodeHelpers.js';
@@ -905,7 +904,7 @@ describe('BreakpointManager', () => {
         targetManager, workspace, debuggerWorkspaceBinding, backend.universe.settings);
 
     // Add script with source map.
-    setupPageResourceLoaderForSourceMap(sourceMapContent);
+    sinon.stub(backend.universe.pageResourceLoader, 'loadResource').resolves({content: sourceMapContent});
     const scriptInfo = {url: URL, content: COMPILED_SCRIPT_SOURCES_CONTENT};
     const sourceMapInfo = {url: SOURCE_MAP_URL, content: sourceMapContent};
     const script = await backend.addScript(target, scriptInfo, sourceMapInfo);
@@ -1367,7 +1366,7 @@ describe('BreakpointManager', () => {
     });
 
     it('can restore breakpoints in source mapped scripts', async () => {
-      setupPageResourceLoaderForSourceMap(sourceMapContent);
+      sinon.stub(backend.universe.pageResourceLoader, 'loadResource').resolves({content: sourceMapContent});
 
       const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
       assert.exists(debuggerModel);
@@ -1805,7 +1804,7 @@ describe('BreakpointManager', () => {
     }
 
     beforeEach(async () => {
-      setupPageResourceLoaderForSourceMap(sourceMapContent);
+      sinon.stub(backend.universe.pageResourceLoader, 'loadResource').resolves({content: sourceMapContent});
 
       // Create a worker target.
       const workerTarget = backend.createTarget({name: 'worker', parentTarget: target});

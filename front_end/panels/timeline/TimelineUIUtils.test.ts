@@ -32,7 +32,6 @@ import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {
   loadBasicSourceMapExample,
-  setupPageResourceLoaderForSourceMap,
 } from '../../testing/SourceMapHelpers.js';
 import {
   allThreadEntriesInTrace,
@@ -154,7 +153,7 @@ async function waitForImage(container: HTMLElement): Promise<HTMLImageElement> {
 describe('TimelineUIUtils', function() {
   setupLocaleHooks();
   setupRuntimeHooks();
-  setupGlobalTestUniverseHooks();
+  const env = setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let connection: MockCDPConnection;
   // Trace events contain script ids as strings. However, the linkifier
@@ -294,7 +293,7 @@ describe('TimelineUIUtils', function() {
         sourcesContent: ['function unminified(par1, par2) {\n  console.log(par1, par2);\n}\n'],
         mappings: 'AAAA,SAASA,EAAWC,EAAMC,GACxBC,QAAQC,IAAIH,EAAMC',
       });
-      setupPageResourceLoaderForSourceMap(sourceMapContent);
+      sinon.stub(env.universe.pageResourceLoader, 'loadResource').resolves({content: sourceMapContent});
       target.setInspectedURL(urlString`https://google.com`);
       const scriptUrl = urlString`https://google.com/script.js`;
       const sourceMapUrl = urlString`script.js.map`;

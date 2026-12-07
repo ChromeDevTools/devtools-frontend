@@ -74,29 +74,29 @@ class IdentityFormatterSourceMapping implements FormatterSourceMapping {
 }
 
 class FormatterSourceMappingImpl implements FormatterSourceMapping {
-  private readonly originalLineEndings: number[];
-  private readonly formattedLineEndings: number[];
-  private readonly mapping: FormatterActions.FormatMapping;
+  readonly #originalLineEndings: number[];
+  readonly #formattedLineEndings: number[];
+  readonly #mapping: FormatterActions.FormatMapping;
 
   constructor(originalLineEndings: number[], formattedLineEndings: number[], mapping: FormatterActions.FormatMapping) {
-    this.originalLineEndings = originalLineEndings;
-    this.formattedLineEndings = formattedLineEndings;
-    this.mapping = mapping;
+    this.#originalLineEndings = originalLineEndings;
+    this.#formattedLineEndings = formattedLineEndings;
+    this.#mapping = mapping;
   }
 
   originalToFormatted(lineNumber: number, columnNumber?: number): number[] {
-    const originalPosition = locationToPosition(this.originalLineEndings, lineNumber, columnNumber || 0);
-    const formattedPosition = this.convertPosition(this.mapping.original, this.mapping.formatted, originalPosition);
-    return positionToLocation(this.formattedLineEndings, formattedPosition);
+    const originalPosition = locationToPosition(this.#originalLineEndings, lineNumber, columnNumber || 0);
+    const formattedPosition = this.#convertPosition(this.#mapping.original, this.#mapping.formatted, originalPosition);
+    return positionToLocation(this.#formattedLineEndings, formattedPosition);
   }
 
   formattedToOriginal(lineNumber: number, columnNumber?: number): number[] {
-    const formattedPosition = locationToPosition(this.formattedLineEndings, lineNumber, columnNumber || 0);
-    const originalPosition = this.convertPosition(this.mapping.formatted, this.mapping.original, formattedPosition);
-    return positionToLocation(this.originalLineEndings, originalPosition);
+    const formattedPosition = locationToPosition(this.#formattedLineEndings, lineNumber, columnNumber || 0);
+    const originalPosition = this.#convertPosition(this.#mapping.formatted, this.#mapping.original, formattedPosition);
+    return positionToLocation(this.#originalLineEndings, originalPosition);
   }
 
-  private convertPosition(positions1: number[], positions2: number[], position: number): number {
+  #convertPosition(positions1: number[], positions2: number[], position: number): number {
     const index =
         Platform.ArrayUtilities.upperBound(positions1, position, Platform.ArrayUtilities.DEFAULT_COMPARATOR) - 1;
     let convertedPosition: number = positions2[index] + position - positions1[index];

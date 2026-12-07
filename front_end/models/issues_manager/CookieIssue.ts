@@ -49,11 +49,11 @@ export const enum CookieStatus {
 }
 
 export class CookieIssue extends Issue<Protocol.Audits.CookieIssueDetails> {
-  readonly #frameManager: SDK.FrameManager.FrameManager;
+  readonly #frameManager: SDK.FrameManager.FrameManager|null;
 
   constructor(code: string, issueDetails: Protocol.Audits.CookieIssueDetails,
               issuesModel: SDK.IssuesModel.IssuesModel|null, issueId: Protocol.Audits.IssueId|undefined,
-              frameManager: SDK.FrameManager.FrameManager) {
+              frameManager: SDK.FrameManager.FrameManager|null) {
     super(code, issueDetails, issuesModel, issueId);
     this.#frameManager = frameManager;
   }
@@ -80,7 +80,7 @@ export class CookieIssue extends Issue<Protocol.Audits.CookieIssueDetails> {
   static createIssuesFromCookieIssueDetails(cookieIssueDetails: Protocol.Audits.CookieIssueDetails,
                                             issuesModel: SDK.IssuesModel.IssuesModel|null,
                                             issueId: Protocol.Audits.IssueId|undefined,
-                                            frameManager: SDK.FrameManager.FrameManager): CookieIssue[] {
+                                            frameManager: SDK.FrameManager.FrameManager|null): CookieIssue[] {
     const issues: CookieIssue[] = [];
 
     // Exclusion reasons have priority. It means a cookie was blocked. Create an issue
@@ -188,7 +188,7 @@ export class CookieIssue extends Issue<Protocol.Audits.CookieIssueDetails> {
   }
 
   override isCausedByThirdParty(): boolean {
-    const outermostFrame = this.#frameManager.getOutermostFrame();
+    const outermostFrame = this.#frameManager?.getOutermostFrame() ?? null;
     return isCausedByThirdParty(outermostFrame, this.details().cookieUrl, this.details().siteForCookies);
   }
 
@@ -224,7 +224,7 @@ export class CookieIssue extends Issue<Protocol.Audits.CookieIssueDetails> {
 
   static fromInspectorIssue(issuesModel: SDK.IssuesModel.IssuesModel|null,
                             inspectorIssue: Protocol.Audits.InspectorIssue,
-                            frameManager: SDK.FrameManager.FrameManager): CookieIssue[] {
+                            frameManager: SDK.FrameManager.FrameManager|null): CookieIssue[] {
     const cookieIssueDetails = inspectorIssue.details.cookieIssueDetails;
     if (!cookieIssueDetails) {
       console.warn('Cookie issue without details received.');

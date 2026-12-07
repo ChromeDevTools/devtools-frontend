@@ -131,7 +131,7 @@ export class IssueKindView extends UI.TreeOutline.TreeElement {
           title: IssuesManager.Issue.getIssueKindName(this.#kind),
           menuItemLabel: this.getHideAllCurrentKindString(),
           menuItemAction: () => {
-            const setting = IssuesManager.IssuesManager.getHideIssueByCodeSetting();
+            const setting = IssuesManager.IssuesManager.getHideIssueByCodeSetting(Common.Settings.Settings.instance());
             const values = setting.get();
             for (const issue of IssuesManager.IssuesManager.IssuesManager.instance().issues()) {
               if (issue.getKind() === this.#kind) {

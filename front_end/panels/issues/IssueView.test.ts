@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -264,7 +265,8 @@ describeWithEnvironment('IssueView', () => {
 
       view.lastCall.args[0].onToggleHideIssues();
 
-      assert.strictEqual(IssuesManager.IssuesManager.getHideIssueByCodeSetting().get()['MockIssueCode'],
+      assert.strictEqual(IssuesManager.IssuesManager.getHideIssueByCodeSetting(Common.Settings.Settings.instance())
+                             .get()['MockIssueCode'],
                          IssuesManager.IssuesManager.IssueStatus.HIDDEN);
     });
 

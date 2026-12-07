@@ -350,7 +350,7 @@ describe('IssuesPane', () => {
       substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
       links: [],
     });
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
     universe.issuesManager.addIssue(issuesModel, hiddenIssue);
@@ -401,7 +401,7 @@ describe('IssuesPane', () => {
       substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
       links: [],
     });
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
     universe.issuesManager.addIssue(issuesModel, visibleIssue);
@@ -446,7 +446,7 @@ describe('IssuesPane', () => {
       substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
       links: [],
     });
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
     universe.issuesManager.addIssue(issuesModel, hiddenIssue);
@@ -489,7 +489,7 @@ describe('IssuesPane', () => {
       substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
       links: [],
     });
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
     universe.issuesManager.addIssue(issuesModel, firstIssue);
@@ -507,7 +507,7 @@ describe('IssuesPane', () => {
     secondRow.select();
     assert.isTrue(secondRow.selected);
 
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
       SecondIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
@@ -546,7 +546,7 @@ describe('IssuesPane', () => {
       substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
       links: [],
     });
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
     universe.issuesManager.addIssue(issuesModel, corsIssue);
@@ -564,7 +564,7 @@ describe('IssuesPane', () => {
     secondCategory.select();
     assert.isTrue(secondCategory.selected);
 
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
       MixedContentIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
@@ -588,7 +588,7 @@ describe('IssuesPane', () => {
       substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
       links: [],
     });
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
       HiddenIssue2: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
@@ -650,7 +650,7 @@ describe('IssuesPane', () => {
       substitutions: new Map([['PLACEHOLDER_Type', 'hidden']]),
       links: [],
     });
-    IssuesManager.IssuesManager.getHideIssueByCodeSetting().set({
+    IssuesManager.IssuesManager.getHideIssueByCodeSetting(universe.settings).set({
       HiddenIssue: IssuesManager.IssuesManager.IssueStatus.HIDDEN,
     });
     universe.issuesManager.addIssue(issuesModel, firstIssue);

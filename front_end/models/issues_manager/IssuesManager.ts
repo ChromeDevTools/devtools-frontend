@@ -60,7 +60,7 @@ function createIssuesForBlockedByResponseIssue(
 const issueCodeHandlers =
     new Map<Protocol.Audits.InspectorIssueCode,
             (model: SDK.IssuesModel.IssuesModel|null, inspectorIssue: Protocol.Audits.InspectorIssue,
-             frameManager: SDK.FrameManager.FrameManager) => Issue[]>(
+             frameManager: SDK.FrameManager.FrameManager|null) => Issue[]>(
         [
           [
             Protocol.Audits.InspectorIssueCode.CookieIssue,
@@ -181,10 +181,9 @@ export function isIssueCodeSupported(code: Protocol.Audits.InspectorIssueCode): 
  * Each issue reported by the backend can result in multiple `Issue` instances.
  * Handlers are simple functions hard-coded into a map.
  */
-export function createIssuesFromProtocolIssue(
-    issuesModel: SDK.IssuesModel.IssuesModel|null, inspectorIssue: Protocol.Audits.InspectorIssue,
-    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    frameManager: SDK.FrameManager.FrameManager = SDK.FrameManager.FrameManager.instance()): Issue[] {
+export function createIssuesFromProtocolIssue(issuesModel: SDK.IssuesModel.IssuesModel|null,
+                                              inspectorIssue: Protocol.Audits.InspectorIssue,
+                                              frameManager: SDK.FrameManager.FrameManager|null): Issue[] {
   const handler = issueCodeHandlers.get(inspectorIssue.code);
   if (handler) {
     return handler(issuesModel, inspectorIssue, frameManager);
@@ -214,8 +213,7 @@ export function defaultHideIssueByCodeSetting(): HideIssueMenuSetting {
   return setting;
 }
 
-// eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-export function getHideIssueByCodeSetting(settings: Common.Settings.Settings = Common.Settings.Settings.instance()):
+export function getHideIssueByCodeSetting(settings: Common.Settings.Settings):
     Common.Settings.Setting<HideIssueMenuSetting> {
   return settings.createSetting('hide-issue-by-code-setting-experiment-2021', defaultHideIssueByCodeSetting());
 }
@@ -246,20 +244,13 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
   readonly #showThirdPartyIssuesSetting?: Common.Settings.Setting<boolean>;
   readonly #hideIssueSetting?: Common.Settings.Setting<HideIssueMenuSetting>;
   constructor(
-      showThirdPartyIssuesSetting?: Common.Settings.Setting<boolean>,
-      hideIssueSetting?: Common.Settings.Setting<HideIssueMenuSetting>,
-      // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      frameManager: SDK.FrameManager.FrameManager = SDK.FrameManager.FrameManager.instance(),
-      // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      targetManager: SDK.TargetManager.TargetManager = SDK.TargetManager.TargetManager.instance(),
-      // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      workspace: Workspace.Workspace.WorkspaceImpl = Workspace.Workspace.WorkspaceImpl.instance(),
-      debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding =
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
-      cssWorkspaceBinding: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding =
-          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-      Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance(),
+      showThirdPartyIssuesSetting: Common.Settings.Setting<boolean>|undefined,
+      hideIssueSetting: Common.Settings.Setting<HideIssueMenuSetting>|undefined,
+      frameManager: SDK.FrameManager.FrameManager,
+      targetManager: SDK.TargetManager.TargetManager,
+      workspace: Workspace.Workspace.WorkspaceImpl,
+      debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding,
+      cssWorkspaceBinding: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding,
   ) {
     super();
     this.#showThirdPartyIssuesSetting = showThirdPartyIssuesSetting;
@@ -299,8 +290,19 @@ export class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     }
 
     if (!Root.DevToolsContext.globalInstance().has(IssuesManager) || opts.forceNew) {
+      /* eslint-disable @devtools/no-instance-of-migrated-singletons */
       Root.DevToolsContext.globalInstance().set(
-          IssuesManager, new IssuesManager(opts.showThirdPartyIssuesSetting, opts.hideIssueSetting, opts.frameManager));
+          IssuesManager,
+          new IssuesManager(
+              opts.showThirdPartyIssuesSetting,
+              opts.hideIssueSetting,
+              opts.frameManager ?? SDK.FrameManager.FrameManager.instance(),
+              SDK.TargetManager.TargetManager.instance(),
+              Workspace.Workspace.WorkspaceImpl.instance(),
+              Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+              Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance(),
+              ));
+      /* eslint-enable @devtools/no-instance-of-migrated-singletons */
     }
 
     return Root.DevToolsContext.globalInstance().get(IssuesManager);

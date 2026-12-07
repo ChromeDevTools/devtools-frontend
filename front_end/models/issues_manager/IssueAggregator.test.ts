@@ -4,8 +4,9 @@
 
 import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
+import sinon from 'sinon';
 
-import type * as SDK from '../../core/sdk/sdk.js';
+import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {MockIssuesManager} from '../../testing/MockIssuesManager.js';
 import {MockIssuesModel} from '../../testing/MockIssuesModel.js';
@@ -368,22 +369,24 @@ describe('IssueAggregator', () => {
   function getTestCookieIssue(
       warningReason?: Protocol.Audits.CookieWarningReason,
       exclusionReason?: Protocol.Audits.CookieExclusionReason): IssuesManager.Issue.Issue {
-    return IssuesManager.IssuesManager.createIssuesFromProtocolIssue(model, {
-      code: Protocol.Audits.InspectorIssueCode.CookieIssue,
-      details: {
-        cookieIssueDetails: {
-          cookie: {
-            name: 'test',
-            path: '/',
-            domain: 'a.test',
+    return IssuesManager.IssuesManager.createIssuesFromProtocolIssue(
+        model, {
+          code: Protocol.Audits.InspectorIssueCode.CookieIssue,
+          details: {
+            cookieIssueDetails: {
+              cookie: {
+                name: 'test',
+                path: '/',
+                domain: 'a.test',
+              },
+              cookieExclusionReasons: exclusionReason ? [exclusionReason] : [],
+              cookieWarningReasons: warningReason ? [warningReason] : [],
+              operation: Protocol.Audits.CookieOperation.ReadCookie,
+              cookieUrl: 'a.test',
+            },
           },
-          cookieExclusionReasons: exclusionReason ? [exclusionReason] : [],
-          cookieWarningReasons: warningReason ? [warningReason] : [],
-          operation: Protocol.Audits.CookieOperation.ReadCookie,
-          cookieUrl: 'a.test',
         },
-      },
-    })[0];
+        sinon.createStubInstance(SDK.FrameManager.FrameManager))[0];
   }
 
   let issuesManager: MockIssuesManager;

@@ -1238,7 +1238,7 @@ export interface EventTypes {
 }
 
 export class TabbedPaneTab {
-  closeable: boolean;
+  #closeable: boolean;
   previewFeature = false;
   private readonly tabbedPane: TabbedPane;
   #id: string;
@@ -1264,7 +1264,7 @@ export class TabbedPaneTab {
   #jslogContext?: string;
   constructor(tabbedPane: TabbedPane, id: string, title: string, closeable: boolean, previewFeature: boolean,
               view: AnyWidget, tooltip?: string, jslogContext?: string) {
-    this.closeable = closeable;
+    this.#closeable = closeable;
     this.previewFeature = previewFeature;
     this.tabbedPane = tabbedPane;
     this.#id = id;
@@ -1273,6 +1273,28 @@ export class TabbedPaneTab {
     this.#view = view;
     this.shown = false;
     this.#jslogContext = jslogContext;
+  }
+
+  get closeable(): boolean {
+    return this.#closeable;
+  }
+
+  set closeable(closeable: boolean) {
+    if (this.#closeable === closeable) {
+      return;
+    }
+    this.#closeable = closeable;
+    if (this.#tabElement) {
+      this.#tabElement.classList.toggle('closeable', closeable);
+      const existingCloseButton = this.#tabElement.querySelector('.close-button');
+      if (closeable && !existingCloseButton) {
+        this.#tabElement.appendChild(this.createCloseIconButton());
+      } else if (!closeable && existingCloseButton) {
+        existingCloseButton.remove();
+      }
+    }
+    delete this.measuredWidth;
+    this.tabbedPane.requestUpdate();
   }
 
   get id(): string {
@@ -2085,9 +2107,7 @@ export class TabbedPaneElement extends WidgetElement<TabbedPane> {
           if (tab.jslogContext !== undefined) {
             existingTab.jslogContext = tab.jslogContext;
           }
-          if (tab.isCloseable !== undefined) {
-            existingTab.closeable = tab.isCloseable;
-          }
+          existingTab.closeable = tab.isCloseable ?? this.#closeableTabs;
           if (tab.previewFeature !== undefined) {
             existingTab.previewFeature = tab.previewFeature;
           }

@@ -443,6 +443,43 @@ describeWithEnvironment('TabbedPaneElement', () => {
     assert.isFalse(widget.tabIsEnabled('tab2'));
   });
 
+  it('updates tab header close button when closeable attribute changes', async () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+    render(html`
+      <devtools-tabbed-pane>
+        <div id="tab1" label="Tab 1">Content 1</div>
+      </devtools-tabbed-pane>
+    `,
+           container);
+
+    const tabbedPaneElement = container.querySelector('devtools-tabbed-pane') as UI.TabbedPane.TabbedPaneElement;
+    const widget = UI.Widget.Widget.get(tabbedPaneElement) as UI.TabbedPane.TabbedPane;
+    await raf();
+
+    const tabChild = container.querySelector('#tab1') as HTMLElement;
+    const headerTab = widget.headerElement().querySelector('#tab-tab1');
+    assert.exists(headerTab);
+    assert.isFalse(headerTab.classList.contains('closeable'));
+    assert.isNull(headerTab.querySelector('.close-button'));
+
+    tabChild.setAttribute('closeable', '');
+    await raf();
+    await widget.updateComplete;
+
+    assert.isTrue(widget.tabsById.get('tab1')?.isCloseable());
+    assert.isTrue(headerTab.classList.contains('closeable'));
+    assert.exists(headerTab.querySelector('.close-button'));
+
+    tabChild.removeAttribute('closeable');
+    await raf();
+    await widget.updateComplete;
+
+    assert.isFalse(widget.tabsById.get('tab1')?.isCloseable());
+    assert.isFalse(headerTab.classList.contains('closeable'));
+    assert.isNull(headerTab.querySelector('.close-button'));
+  });
+
   it('continues to update tabs when attributes change after being reparented in the DOM', async () => {
     const container = document.createElement('div');
     const parent1 = document.createElement('div');

@@ -206,10 +206,8 @@ describe('TimelineDetailsView', function() {
     assert.strictEqual(
         detailsContentElement.querySelector<HTMLElement>('.timeline-details-chip-title')?.innerText, 'Evaluate script');
 
-    const tabbedPaneHeader =
-        detailsView.element.querySelector('.tabbed-pane')?.shadowRoot?.querySelector('.tabbed-pane-header');
-    assert.isOk(tabbedPaneHeader);
-    assert.isTrue(tabbedPaneHeader.classList.contains('hidden'));
+    // Only the summary is shown, without the tabbed pane and its header.
+    assert.isNull(detailsView.contentElement.querySelector('devtools-tabbed-pane'));
     detailsView.detach();
   });
 
@@ -421,7 +419,7 @@ describe('TimelineDetailsView', function() {
     detailsView.addEventListener(Timeline.TimelineTreeView.TimelineTreeView.Events.TREE_ROW_HOVERED, hoverSpy);
     detailsView.selectTab(Timeline.TimelineDetailsView.Tab.BottomUp, null);
     await detailsView.updateComplete;
-    const treeEl = detailsView.element.querySelector('.timeline-tree-view');
+    const treeEl = detailsView.element.querySelector('#bottom-up');
     assert.isNotNull(treeEl);
     const bottomUp = UI.Widget.Widget.get(treeEl);
     assert.instanceOf(bottomUp, Timeline.TimelineTreeView.BottomUpTimelineTreeView);
@@ -430,27 +428,41 @@ describe('TimelineDetailsView', function() {
     detailsView.detach();
   });
 
-  it('renders the summary container with id #details', () => {
+  it('renders summary container with id #details inside the Summary tab', () => {
     const target = document.createElement('div');
-    Timeline.TimelineDetailsView.SUMMARY_TAB_VIEW({
-      summary: {
-        selectedEvent: null,
-        eventToRelatedInsightsMap: null,
-        parsedTrace: null,
-        entityMapper: null,
-        target: null,
-        linkifier: null,
-        filmStrip: null,
-        selectedRange: null,
-      },
-      onTreeRowHovered: () => {},
-      onTreeRowClicked: () => {},
-      onBottomUpButtonClicked: () => {},
-    },
-                                                  undefined, target);
-    const summaryElement = target.querySelector<HTMLElement>('#details');
-    assert.isNotNull(summaryElement);
-    assert.isTrue(summaryElement.classList.contains('timeline-details-view-body'));
+    Timeline.TimelineDetailsView.DEFAULT_VIEW(
+        {
+          headerHidden: false,
+          selectedTab: Timeline.TimelineDetailsView.Tab.Details,
+          summary: {
+            selectedEvent: null,
+            eventToRelatedInsightsMap: null,
+            parsedTrace: null,
+            entityMapper: null,
+            target: null,
+            linkifier: null,
+            filmStrip: null,
+            selectedRange: null,
+          },
+          treeViewModel: {selectedEvents: null, parsedTrace: null, entityMapper: null},
+          rangeSelections: new Map(),
+          paintProfiler: null,
+          showLayerViewer: false,
+          selectorStats: null,
+          onTabSelected: () => {},
+          onTabClosed: () => {},
+          onTreeRowHovered: () => {},
+          onTreeRowClicked: () => {},
+          onBottomUpButtonClicked: () => {},
+          onEventLogEventHovered: () => {},
+          onPaintProfilerRequested: () => {},
+        },
+        {},
+        target,
+    );
+    const summaryEl = target.querySelector('#details');
+    assert.exists(summaryEl);
+    assert.isTrue(summaryEl.classList.contains('timeline-details-view-body'));
   });
 
   it('keeps the Summary tab scroll position when switching tabs', async () => {
@@ -488,9 +500,7 @@ describe('TimelineDetailsView', function() {
     const callTreeTab = detailsView.headerElement().querySelector('#tab-call-tree');
     assert.isOk(callTreeTab);
     assert.isTrue(callTreeTab.classList.contains('selected'));
-    const tabbedPane =
-        UI.Widget.Widget.get(detailsView.element.querySelector('.tabbed-pane')!) as UI.TabbedPane.TabbedPane |
-        undefined;
+    const tabbedPane = detailsView.element.querySelector('devtools-tabbed-pane')?.getWidget();
     assert.exists(tabbedPane);
     const callTreeView = tabbedPane.tabView(Timeline.TimelineDetailsView.Tab.CallTree);
     const bottomUpView = tabbedPane.tabView(Timeline.TimelineDetailsView.Tab.BottomUp);
@@ -601,6 +611,7 @@ describe('TimelineDetailsView', function() {
     const detailsView = widgetElement.getWidget();
     assert.instanceOf(detailsView, Timeline.TimelineDetailsView.TimelineDetailsPane);
     assert.strictEqual(detailsView.element, widgetElement);
+    await detailsView.updateComplete;
     assert.isTrue(detailsView.element.classList.contains('timeline-details'));
 
     await detailsView.setModel({

@@ -8,8 +8,8 @@ import * as Root from '../../core/root/root.js';
 import {NativeFunctions} from './NativeFunctions.js';
 
 export class JavaScriptMetadataImpl implements Common.JavaScriptMetaData.JavaScriptMetaData {
-  private readonly uniqueFunctions: Map<string, string[][]>;
-  private readonly receiverMethods: Map<string, Map<string, string[][]>>;
+  readonly #uniqueFunctions: Map<string, string[][]>;
+  readonly #receiverMethods: Map<string, Map<string, string[][]>>;
   static instance(opts: {
     forceNew: boolean|null,
   } = {forceNew: null}): JavaScriptMetadataImpl {
@@ -21,19 +21,19 @@ export class JavaScriptMetadataImpl implements Common.JavaScriptMetaData.JavaScr
     return Root.DevToolsContext.globalInstance().get(JavaScriptMetadataImpl);
   }
   constructor() {
-    this.uniqueFunctions = new Map();
-    this.receiverMethods = new Map();
+    this.#uniqueFunctions = new Map();
+    this.#receiverMethods = new Map();
 
     for (const nativeFunction of NativeFunctions) {
       if (!nativeFunction.receivers) {
-        this.uniqueFunctions.set(nativeFunction.name, nativeFunction.signatures);
+        this.#uniqueFunctions.set(nativeFunction.name, nativeFunction.signatures);
         continue;
       }
       for (const receiver of nativeFunction.receivers) {
-        let method = this.receiverMethods.get(receiver);
+        let method = this.#receiverMethods.get(receiver);
         if (!method) {
           method = new Map();
-          this.receiverMethods.set(receiver, method);
+          this.#receiverMethods.set(receiver, method);
         }
         method.set(nativeFunction.name, nativeFunction.signatures);
       }
@@ -41,11 +41,11 @@ export class JavaScriptMetadataImpl implements Common.JavaScriptMetaData.JavaScr
   }
 
   signaturesForNativeFunction(name: string): string[][]|null {
-    return this.uniqueFunctions.get(name) || null;
+    return this.#uniqueFunctions.get(name) || null;
   }
 
   signaturesForInstanceMethod(name: string, receiverClassName: string): string[][]|null {
-    const instanceMethod = this.receiverMethods.get(receiverClassName);
+    const instanceMethod = this.#receiverMethods.get(receiverClassName);
     if (!instanceMethod) {
       return null;
     }
@@ -53,7 +53,7 @@ export class JavaScriptMetadataImpl implements Common.JavaScriptMetaData.JavaScr
   }
 
   signaturesForStaticMethod(name: string, receiverConstructorName: string): string[][]|null {
-    const staticMethod = this.receiverMethods.get(receiverConstructorName + 'Constructor');
+    const staticMethod = this.#receiverMethods.get(receiverConstructorName + 'Constructor');
     if (!staticMethod) {
       return null;
     }

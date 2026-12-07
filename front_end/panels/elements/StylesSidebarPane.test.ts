@@ -764,6 +764,69 @@ describe('StylesSidebarPane', () => {
 
         stylesSidebarPane.detach();
       });
+
+      it('selects and scrolls the default selector into view when creating a new rule', async () => {
+        (node.frameId as sinon.SinonStub).returns('frame-id' as Protocol.Page.FrameId);
+        (node.nodeType as sinon.SinonStub).returns(Node.ELEMENT_NODE);
+        (node.nodeName as sinon.SinonStub).returns('DIV');
+        (node.localName as sinon.SinonStub).returns('div');
+        (node.getAttribute as sinon.SinonStub).callsFake(name => name === 'class' ? ' a  b ' : undefined);
+        (node.simpleSelector as sinon.SinonStub).callsFake(SDK.DOMModel.DOMNode.prototype.simpleSelector);
+        sinon.stub(Components.Linkifier.Linkifier.prototype, 'linkifyCSSLocation')
+            .returns(document.createElement('div'));
+
+        const computedStyleModel = new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
+        computedStyleModel.node = node;
+        const cssModel = computedStyleModel.cssModel() as SDK.CSSModel.CSSModel;
+        const matchedStyles = await getMatchedStyles({
+          connection,
+          cssModel,
+          node,
+          inlinePayload: {
+            styleSheetId: '0' as Protocol.DOM.StyleSheetId,
+            cssProperties: [{name: 'color', value: 'blue'}],
+            shorthandEntries: [],
+          },
+        });
+        sinon.stub(cssModel, 'getMatchedStyles').resolves(matchedStyles);
+        const styleSheetHeader = sinon.createStubInstance(SDK.CSSStyleSheetHeader.CSSStyleSheetHeader);
+        styleSheetHeader.cssModel.returns(cssModel);
+        styleSheetHeader.lineNumberInSource.callsFake(line => line);
+        styleSheetHeader.columnNumberInSource.callsFake((_line, column) => column);
+        (styleSheetHeader.id as string) = '0';
+        sinon.stub(cssModel, 'requestViaInspectorStylesheet').resolves(styleSheetHeader);
+        styleSheetHeader.requestContentData.resolves(new TextUtils.ContentData.ContentData('', false, 'text/css'));
+
+        const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
+        renderElementIntoDOM(stylesSidebarPane);
+        stylesSidebarPane.forceUpdate();
+        await new Promise<void>(resolve => {
+          stylesSidebarPane.addEventListener(Elements.StylesSidebarPane.Events.INITIAL_UPDATE_COMPLETED,
+                                             () => resolve(), {once: true});
+        });
+
+        let scrolledIntoViewWhileConnected = false;
+        const originalScrollIntoViewIfNeeded = Element.prototype.scrollIntoViewIfNeeded;
+        sinon.stub(Element.prototype, 'scrollIntoViewIfNeeded').callsFake(function(this: Element, center?: boolean) {
+          if (this.isConnected && this.classList.contains('selector')) {
+            scrolledIntoViewWhileConnected = true;
+          }
+          originalScrollIntoViewIfNeeded.call(this, center);
+        });
+
+        await stylesSidebarPane.createNewRuleInViaInspectorStyleSheet();
+        await stylesSidebarPane.updateComplete;
+
+        const blankSection = stylesSidebarPane.allSections()[1];
+        assert.instanceOf(blankSection, Elements.StylePropertiesSection.BlankStylePropertiesSection);
+        const selectorElement = blankSection.element.querySelector('.selector');
+        assert.exists(selectorElement);
+        assert.strictEqual(selectorElement.getComponentSelection()?.toString(), '.a.b');
+        assert.isTrue(scrolledIntoViewWhileConnected,
+                      'expected selectorElement.scrollIntoViewIfNeeded to be called while connected');
+
+        stylesSidebarPane.detach();
+      });
     });
 
     describe('rebuildSectionsForMatchedStyleRulesForTest', () => {
@@ -5491,5 +5554,74 @@ describeWithEnvironment('StylesSidebarPane updates, completions, and media/keyfr
     );
     await new Promise<void>(resolve => queueMicrotask(resolve));
     sinon.assert.calledOnce(updateFilterSpy);
+  });
+
+  it('rebuilds pending cascade after editing finishes when a scheduled update was skipped while editing', async () => {
+    computedStyleModel.node = node;
+    const matchedStyles = await getMatchedStyles({
+      connection,
+      cssModel,
+      node,
+      matchedPayload: [ruleMatch('div', {color: 'red'})],
+    });
+    sinon.stub(cssModel, 'cachedMatchedCascadeForNode').resolves(matchedStyles);
+    sinon.stub(cssModel, 'getComputedStyle').resolves(new Map());
+    sinon.stub(cssModel, 'getComputedStyleExtraFields').resolves({isAppearanceBase: false});
+
+    stylesSidebarPane.requestUpdate();
+    stylesSidebarPane.setEditingStyle(true);
+    await stylesSidebarPane.updateComplete;
+    assert.lengthOf(stylesSidebarPane.allSections(), 0);
+
+    stylesSidebarPane.setEditingStyle(false);
+    await stylesSidebarPane.updateComplete;
+    assert.lengthOf(stylesSidebarPane.allSections(), 1);
+  });
+
+  it('preserves needsForceUpdate when a view update aborts an in-flight forced cascade rebuild', async () => {
+    computedStyleModel.node = node;
+    const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+    const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
+    cssModel.styleSheetAdded({
+      styleSheetId,
+      frameId: '' as Protocol.Page.FrameId,
+      sourceURL: 'http://example.com/styles.css',
+      origin: Protocol.CSS.StyleSheetOrigin.Regular,
+      title: '',
+      disabled: false,
+      isInline: false,
+      isMutable: true,
+      isConstructed: false,
+      startLine: 0,
+      startColumn: 0,
+      length: 10,
+      endLine: 0,
+      endColumn: 10,
+    });
+    const matchedStyles = await getMatchedStyles({
+      connection,
+      cssModel,
+      node,
+      matchedPayload: [ruleMatch('div', {color: 'red'}, {styleSheetId, range})],
+    });
+    sinon.stub(cssModel, 'cachedMatchedCascadeForNode').resolves(matchedStyles);
+    sinon.stub(cssModel, 'getComputedStyle').resolves(new Map());
+    sinon.stub(cssModel, 'getComputedStyleExtraFields').resolves({isAppearanceBase: false});
+
+    stylesSidebarPane.setFilter(/div/);
+    stylesSidebarPane.setEditingStyle(true);
+    await stylesSidebarPane.updateComplete;
+
+    sinon.stub(stylesSidebarPane.linkifier, 'linkifyCSSLocation').callsFake(() => {
+      stylesSidebarPane.linkifier.dispatchEventToListeners(
+          Components.Linkifier.Events.LIVE_LOCATION_UPDATED,
+          sinon.createStubInstance(Bindings.LiveLocation.LiveLocationWithPool),
+      );
+      return document.createElement('div');
+    });
+
+    stylesSidebarPane.forceUpdate();
+    await stylesSidebarPane.updateComplete;
+    assert.lengthOf(stylesSidebarPane.allSections(), 1);
   });
 });

@@ -970,12 +970,12 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
         renderCurrentView();
       }
     }) : undefined;
-    if (rebuildCascade) {
+    if (postRebuild) {
       this.#completedCascadeGeneration = Math.max(this.#completedCascadeGeneration, targetCascadeGeneration);
     }
     renderCurrentView();
     postRebuild?.();
-    if (rebuildCascade) {
+    if (postRebuild) {
       // Hide all popovers when scrolling.
       // Styles and Computed panels both have popover (e.g. imagePreviewPopover),
       // so we need to bind both scroll events.
@@ -990,7 +990,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     }
   }
 
-  async #innerDoUpdate(signal?: AbortSignal, onShowSpinner?: () => void): Promise<() => void> {
+  async #innerDoUpdate(signal?: AbortSignal, onShowSpinner?: () => void): Promise<(() => void)|undefined> {
     if (!this.initialUpdateCompleted) {
       window.setTimeout(() => {
         if (signal?.aborted) {
@@ -1024,6 +1024,9 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
                                                               parentsComputedStyles, computedStyleExtraFields);
 
     signal?.throwIfAborted();
+    if (!postRebuildSections) {
+      return undefined;
+    }
 
     const isInitialUpdate = !this.initialUpdateCompleted;
     if (isInitialUpdate) {
@@ -1032,7 +1035,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     }
 
     return () => {
-      postRebuildSections?.();
+      postRebuildSections();
       if (isInitialUpdate) {
         this.dispatchEventToListeners(Events.INITIAL_UPDATE_COMPLETED);
       }
@@ -1405,9 +1408,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
     // ElementsSidebarPane's throttler schedules this method. Usually,
     // rebuild is suppressed while editing (see onCSSModelChanged()), but we need a
     // 'force' flag since the currently running throttler process cannot be canceled.
-    if (this.needsForceUpdate) {
-      this.needsForceUpdate = false;
-    } else if (this.isEditingStyle || this.userOperation) {
+    if (!this.needsForceUpdate && (this.isEditingStyle || this.userOperation)) {
       return;
     }
 
@@ -1428,10 +1429,11 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
 
     this.hasMatchedStyles = matchedStyles !== null && node !== null;
     if (!this.hasMatchedStyles) {
+      this.needsForceUpdate = false;
       this.sectionBlocks = [];
       this.#showSpinner = false;
       this.#showNoMatches = true;
-      return;
+      return () => {};
     }
 
     const blocks =
@@ -1440,6 +1442,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
 
     signal?.throwIfAborted();
 
+    this.needsForceUpdate = false;
     this.sectionBlocks = blocks;
 
     // Style sections maybe re-created when flexbox editor is activated.
@@ -1933,7 +1936,12 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
       blankSection.startEditingSelector();
       void this.updateComplete.then(() => {
         if (blankSection.element.isConnected) {
-          blankSection.element.querySelector<HTMLElement>('[contenteditable]')?.focus();
+          const editable = blankSection.element.querySelector<HTMLElement>('[contenteditable]');
+          if (editable) {
+            editable.scrollIntoViewIfNeeded(false);
+            editable.focus();
+            editable.getComponentSelection()?.selectAllChildren(editable);
+          }
         }
       });
     }

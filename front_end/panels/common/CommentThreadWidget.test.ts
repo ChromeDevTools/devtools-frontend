@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Host from '../../core/host/host.js';
 import type * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as Lit from '../../ui/lit/lit.js';
@@ -73,7 +74,9 @@ function renderView(inputOverrides: Partial<Parameters<typeof DEFAULT_VIEW>[0]> 
   return target;
 }
 
-describeWithEnvironment('CommentThreadWidget DEFAULT_VIEW', () => {
+describe('CommentThreadWidget DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders the empty draft state', async () => {
     const target = renderView();
     renderElementIntoDOM(target, {includeCommonStyles: true});
@@ -228,7 +231,9 @@ describeWithEnvironment('CommentThreadWidget DEFAULT_VIEW', () => {
   });
 });
 
-describeWithEnvironment('CommentThreadWidget header status in DEFAULT_VIEW', () => {
+describe('CommentThreadWidget header status in DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const comments: CommentManager.CommentManager.Comment[] = [
     {author: 'DEVELOPER', text: 'Queued note', timestamp: 0},
   ];
@@ -269,7 +274,9 @@ describeWithEnvironment('CommentThreadWidget header status in DEFAULT_VIEW', () 
   });
 });
 
-describeWithEnvironment('CommentThreadWidget queue interactions in DEFAULT_VIEW', () => {
+describe('CommentThreadWidget queue interactions in DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders button text as "Send to agent" without the modifier and "Queue comment" with it', () => {
     const target = renderView({commentText: 'some text', isQueueModifierPressed: false});
     const button = target.querySelector<HTMLElement>('.footer devtools-button');
@@ -389,7 +396,9 @@ describeWithEnvironment('CommentThreadWidget queue interactions in DEFAULT_VIEW'
   });
 });
 
-describeWithEnvironment('CommentThreadWidget edit interactions in DEFAULT_VIEW', () => {
+describe('CommentThreadWidget edit interactions in DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const comments: CommentManager.CommentManager.Comment[] = [
     {author: 'DEVELOPER', text: 'Queued note', timestamp: 0},
   ];
@@ -469,7 +478,9 @@ describeWithEnvironment('CommentThreadWidget edit interactions in DEFAULT_VIEW',
   });
 });
 
-describeWithEnvironment('CommentThreadWidget presenter', () => {
+describe('CommentThreadWidget presenter', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function createShownWidget() {
     const view = createViewFunctionStub(CommentThreadWidget);
     const widget = new CommentThreadWidget(undefined, view);
@@ -686,7 +697,9 @@ describeWithEnvironment('CommentThreadWidget presenter', () => {
   });
 });
 
-describeWithEnvironment('CommentThreadWidget keyboard editing', () => {
+describe('CommentThreadWidget keyboard editing', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('moves focus to the textarea when editing starts and back to the comment after saving', async () => {
     const widget = new CommentThreadWidget();
     widget.markAsRoot();

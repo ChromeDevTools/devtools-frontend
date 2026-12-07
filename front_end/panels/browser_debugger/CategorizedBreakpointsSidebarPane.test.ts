@@ -8,7 +8,9 @@ import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -39,7 +41,9 @@ class TestSidebarPane extends BrowserDebugger.CategorizedBreakpointsSidebarPane.
   }
 }
 
-describeWithEnvironment('CategorizedBreakpointsSidebarPane', () => {
+describe('CategorizedBreakpointsSidebarPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('sorts and groups the breakpoint', async () => {
     const pane = new TestSidebarPane();
     pane.update();

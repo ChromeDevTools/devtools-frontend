@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as CommentManager from '../../models/comment_manager/comment_manager.js';
@@ -11,7 +11,8 @@ import {
   assertScreenshot,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
@@ -19,7 +20,9 @@ import * as PanelCommon from './common.js';
 
 const {CommentsStatusBarPill, DEFAULT_VIEW} = PanelCommon.CommentsStatusBarPill;
 
-describeWithEnvironment('CommentsStatusBarPill', () => {
+describe('CommentsStatusBarPill', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function createWidget() {
     const view = createViewFunctionStub(CommentsStatusBarPill);
     const commentManager = new CommentManager.CommentManager.CommentManager();
@@ -119,7 +122,9 @@ describeWithEnvironment('CommentsStatusBarPill', () => {
   });
 });
 
-describeWithEnvironment('DEFAULT_VIEW', () => {
+describe('DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function createSentThread(text = 'Sent comment'): CommentManager.CommentThread.CommentThread {
     const thread = new CommentManager.CommentThread.CommentThread({
       comments: [],

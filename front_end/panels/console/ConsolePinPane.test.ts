@@ -13,13 +13,16 @@ import {
   dispatchPasteEvent,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Console from './console.js';
 
-describeWithEnvironment('ConsolePinPane', () => {
+describe('ConsolePinPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('correctly deletes the second pin when three pins exist', async () => {
     const consolePinPane = new Console.ConsolePinPane.ConsolePinPane();
     renderElementIntoDOM(consolePinPane);

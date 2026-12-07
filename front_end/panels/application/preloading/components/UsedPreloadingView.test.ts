@@ -3,14 +3,15 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Platform from '../../../../core/platform/platform.js';
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as Protocol from '../../../../generated/protocol.js';
 import {assertGridContents, getHeaderCells, getValuesOfAllBodyRows} from '../../../../testing/DataGridHelpers.js';
 import {getElementsWithinComponent, raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as ReportView from '../../../../ui/components/report_view/report_view.js';
 import * as UI from '../../../../ui/legacy/legacy.js';
 
@@ -29,7 +30,9 @@ async function renderUsedPreloadingView(data: PreloadingComponents.UsedPreloadin
   return component.element;
 }
 
-describeWithEnvironment('UsedPreloadingView', () => {
+describe('UsedPreloadingView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders prefetch used', async () => {
     const data: PreloadingComponents.UsedPreloadingView.UsedPreloadingViewData = {
       pageURL: urlString`https://example.com/prefetched.html`,

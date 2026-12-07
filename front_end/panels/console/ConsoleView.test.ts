@@ -13,22 +13,19 @@ import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {findMenuItemWithLabel, getContextMenuForElement, getMenuItemLabels} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, dispatchPasteEvent, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-  registerNoopActions,
-  updateHostConfig,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
 import {stubFileManager} from '../../testing/FileManagerHelpers.js';
+import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import type {TestUniverse} from '../../testing/TestUniverse.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -40,19 +37,18 @@ import * as Console from './console.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('ConsoleView', () => {
+describe('ConsoleView', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let consoleView: Console.ConsoleView.ConsoleView;
   let universe: TestUniverse;
 
   beforeEach(async () => {
-    universe = new TestUniverse();
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
-    sinon.stub(Workspace.IgnoreListManager.IgnoreListManager, 'instance').returns(universe.ignoreListManager);
-    sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(universe.targetManager);
-    sinon.stub(IssuesManager.IssuesManager.IssuesManager, 'instance').returns(universe.issuesManager);
-    sinon.stub(Common.Settings.Settings, 'instance').returns(universe.settings);
+    universe = env.universe;
+    void universe.debuggerWorkspaceBinding;
+    void universe.cssWorkspaceBinding;
+    void universe.issuesManager;
     sinon.stub(Workspace.Workspace.WorkspaceImpl, 'instance').returns(universe.workspace);
 
     registerNoopActions(['console.clear', 'console.clear.history', 'console.create-pin']);
@@ -1411,17 +1407,7 @@ describeWithEnvironment('ConsoleView', () => {
   });
 
   it('renders console messages with invalid stacktraces', async () => {
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const resourceMapping =
-        new Bindings.ResourceMapping.ResourceMapping(targetManager, Workspace.Workspace.WorkspaceImpl.instance());
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      resourceMapping,
-      targetManager,
-      ignoreListManager,
-      workspace: Workspace.Workspace.WorkspaceImpl.instance(),
-    });
+    void env.universe.debuggerWorkspaceBinding;
 
     const target = createTarget();
     const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);

@@ -8,12 +8,15 @@ import sinon from 'sinon';
 
 import * as Host from '../../core/host/host.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 
 import * as Common from './common.js';
 
-describeWithEnvironment('AiCodeCompletionSummaryToolbar', () => {
+describe('AiCodeCompletionSummaryToolbar', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let aidaAvailabilityStub: sinon.SinonStub;
 
   beforeEach(() => {
@@ -166,9 +169,6 @@ describeWithEnvironment('AiCodeCompletionSummaryToolbar', () => {
   });
 
   describe('screenshots', () => {
-    beforeEach(() => {
-    });
-
     function createTarget(width: string) {
       const container = document.createElement('div');
       container.style.containerType = 'inline-size';

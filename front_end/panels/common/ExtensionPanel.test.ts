@@ -3,14 +3,15 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Extensions from '../../models/extensions/extensions.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -19,7 +20,9 @@ import * as Common from './common.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('ExtensionView', () => {
+describe('ExtensionView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('updates view input when properties change', async () => {
     const server = sinon.createStubInstance(Common.ExtensionServer.ExtensionServer);
     const viewStub = createViewFunctionStub(Common.ExtensionView.ExtensionView);
@@ -49,7 +52,9 @@ describeWithEnvironment('ExtensionView', () => {
   });
 });
 
-describeWithEnvironment('ExtensionNotifierView', () => {
+describe('ExtensionNotifierView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('notifies server when shown and hidden', () => {
     const server = sinon.createStubInstance(Common.ExtensionServer.ExtensionServer);
     const notifierView = new Common.ExtensionView.ExtensionNotifierView();
@@ -84,7 +89,9 @@ describeWithEnvironment('ExtensionNotifierView', () => {
   });
 });
 
-describeWithEnvironment('ExtensionPanel', () => {
+describe('ExtensionPanel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('passes initial state via view function', () => {
     const server = sinon.createStubInstance(Common.ExtensionServer.ExtensionServer);
     const dummySearchableView = sinon.createStubInstance(UI.SearchableView.SearchableView);
@@ -213,7 +220,9 @@ describeWithEnvironment('ExtensionPanel', () => {
     assert.strictEqual(iframe.getAttribute('src'), 'about:blank');
   });
 });
-describeWithEnvironment('ExtensionSidebarPane', () => {
+describe('ExtensionSidebarPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('creates a read-only object properties section for objects', async () => {
     const server = sinon.createStubInstance(Common.ExtensionServer.ExtensionServer);
     const sidebarPane = new Common.ExtensionPanel.ExtensionSidebarPane(

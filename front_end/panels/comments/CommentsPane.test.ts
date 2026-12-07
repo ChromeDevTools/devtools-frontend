@@ -9,7 +9,8 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -18,7 +19,9 @@ import * as Comments from './comments.js';
 const {CommentsPane} = Comments;
 const {DEFAULT_VIEW} = CommentsPane;
 
-describeWithEnvironment('CommentsPane', () => {
+describe('CommentsPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   /** Stubs for the functions the view hands to the widget. */
   function createViewOutput() {
     return {
@@ -368,7 +371,9 @@ describeWithEnvironment('CommentsPane', () => {
   });
 });
 
-describeWithEnvironment('CommentsPane DEFAULT_VIEW', () => {
+describe('CommentsPane DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function renderView(
       inputOverrides: Partial<Parameters<typeof DEFAULT_VIEW>[0]> = {},
       output: Comments.CommentsPane.ViewOutput = {},

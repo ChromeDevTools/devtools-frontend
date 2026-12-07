@@ -11,7 +11,8 @@ import * as Badges from '../../models/badges/badges.js';
 import {
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createSettingsForTest} from '../../testing/SettingsHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import {html, type LitTemplate, render} from '../../ui/lit/lit.js';
@@ -55,7 +56,9 @@ function assertMessageIncludes(messageInput: LitTemplate, textToInclude: string)
   assert.include(el.innerText, textToInclude);
 }
 
-describeWithEnvironment('BadgeNotification', () => {
+describe('BadgeNotification', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function createWidget(properties?: Partial<PanelCommon.BadgeNotification>) {
     const view = createViewFunctionStub(PanelCommon.BadgeNotification);
     const widget = new PanelCommon.BadgeNotification(undefined, view);

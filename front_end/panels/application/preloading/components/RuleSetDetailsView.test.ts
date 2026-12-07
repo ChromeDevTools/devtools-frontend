@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Protocol from '../../../../generated/protocol.js';
 import {
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 
 import * as PreloadingComponents from './components.js';
@@ -21,7 +22,9 @@ function renderRuleSetDetailsView() {
   return {component, view};
 }
 
-describeWithEnvironment('RuleSetDetailsView', () => {
+describe('RuleSetDetailsView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders placeholder if not selected', async () => {
     const {component, view} = renderRuleSetDetailsView();
     component.ruleSet = null;

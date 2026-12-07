@@ -3,12 +3,13 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Platform from '../../../../core/platform/platform.js';
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as Protocol from '../../../../generated/protocol.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 
 import * as PreloadingComponents from './components.js';
@@ -38,7 +39,9 @@ async function assertRenderResult(rowsInput: {
   assert.strictEqual(rowsInput.pageURL, view.input.pageURL);
 }
 
-describeWithEnvironment('PreloadingGrid', () => {
+describe('PreloadingGrid', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders grid', async () => {
     await assertRenderResult({
       rows: [{

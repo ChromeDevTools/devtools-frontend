@@ -9,12 +9,15 @@ import sinon from 'sinon';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {render} from '../../ui/lit/lit.js';
 
 import * as PanelsCommon from './common.js';
 
-describeWithEnvironment('DOMLinkifier', () => {
+describe('DOMLinkifier', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('linking view transition pseudo nodes', () => {
     let viewTransitionNode: sinon.SinonStubbedInstance<SDK.DOMModel.DOMNode>;
     beforeEach(() => {

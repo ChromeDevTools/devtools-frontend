@@ -81,7 +81,6 @@ devtools_ui_module("unittests") {
     "EventListenerBreakpointsSidebarPane.test.ts",
     "ObjectEventListenersSidebarPane.test.ts",
     "XHRBreakpointsSidebarPane.test.ts",
-    "browser_debugger.test.ts",
   ]
 
   ts_deps = [

@@ -11,20 +11,23 @@ import * as Host from '../../core/host/host.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AutofillManager from '../../models/autofill_manager/autofill_manager.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import type {TestUniverse} from '../../testing/TestUniverse.js';
 import {setupUserMetricHooks} from '../../testing/UserMetricsHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Autofill from './autofill.js';
 
-describeWithEnvironment('AutofillView', () => {
+describe('AutofillView', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   setupUserMetricHooks();
   let universe: TestUniverse;
 
   beforeEach(() => {
-    universe = new TestUniverse();
+    universe = env.universe;
   });
 
   const frameId = 'frame#1' as Protocol.Page.FrameId;

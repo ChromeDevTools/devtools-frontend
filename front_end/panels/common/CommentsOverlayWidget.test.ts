@@ -10,15 +10,20 @@ import type * as Protocol from '../../generated/protocol.js';
 import * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import {findMenuItemWithLabel} from '../../testing/ContextMenuHelpers.js';
 import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, registerActions, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Comments from '../../ui/comments/comments.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as PanelCommon from './common.js';
 
-describeWithEnvironment('CommentsOverlayWidget', () => {
+describe('CommentsOverlayWidget', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let commentManager: CommentManager.CommentManager.CommentManager;
   let overlayManager: Comments.CommentOverlayManager.CommentOverlayManager;
 
@@ -486,7 +491,7 @@ describeWithEnvironment('CommentsOverlayWidget', () => {
 
     beforeEach(() => {
       updateHostConfig({devToolsComments: {enabled: true}});
-      const universe = new TestUniverse();
+      const universe = env.universe;
       setTestUniverseForWidgets(universe);
       commentManager = universe.commentManager;
       commentManager.setAgentAttached(true);

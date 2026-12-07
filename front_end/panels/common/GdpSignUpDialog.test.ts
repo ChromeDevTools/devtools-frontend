@@ -12,8 +12,9 @@ import * as Badges from '../../models/badges/badges.js';
 import {
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -27,7 +28,9 @@ function stubCreateProfileWithResolvers() {
   return {createProfileStub, createProfilePromise, resolveCreateProfile};
 }
 
-describeWithEnvironment('GdpSignUpDialog', () => {
+describe('GdpSignUpDialog', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function createWidget(options: {onSuccess?: () => void, onCancel?: () => void} = {}) {
     const view = createViewFunctionStub(PanelCommon.GdpSignUpDialog);
     const dialog = new UI.Dialog.Dialog();
@@ -70,7 +73,7 @@ describeWithEnvironment('GdpSignUpDialog', () => {
     let snackbarShowStub: sinon.SinonStub;
 
     beforeEach(() => {
-      Badges.UserBadges.instance({forceNew: true});
+      Badges.UserBadges.instance();
       sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'getSyncInformation')
           .callsFake((callback: (info: Host.InspectorFrontendHostAPI.SyncInformation) => void) => {
             callback({accountEmail: 'test@google.com', accountFullName: 'Test User', isSyncActive: false});

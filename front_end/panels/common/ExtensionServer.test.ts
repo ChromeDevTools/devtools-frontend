@@ -20,13 +20,14 @@ import * as Logs from '../../models/logs/logs.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment, expectConsoleLogs} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, expectConsoleLogs} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
 import {
   type ExtensionContext,
   getExtensionOrigin,
   setupDevtoolsExtensionHooks,
 } from '../../testing/ExtensionHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import type {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
@@ -2920,7 +2921,9 @@ describe('ExtensionFramesWidget', () => {
     });
   });
 
-  describeWithEnvironment('ExtensionServer.addExtensionFrame', () => {
+  describe('ExtensionServer.addExtensionFrame', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     let server: PanelCommon.ExtensionServer.ExtensionServer|undefined;
 
     afterEach(() => {
@@ -4407,7 +4410,9 @@ describe('Keyboard event forwarding', () => {
   });
 });
 
-describeWithEnvironment('ExtensionServer.removeInstance', () => {
+describe('ExtensionServer.removeInstance', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   afterEach(() => {
     PanelCommon.ExtensionServer.ExtensionServer.removeInstance();
   });

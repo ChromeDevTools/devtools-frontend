@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
@@ -12,7 +12,10 @@ import type * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
@@ -29,7 +32,10 @@ const consoleViewMessage = {
   },
 } as Console.ConsoleViewMessage.ConsoleViewMessage;
 
-describeWithEnvironment('ConsoleInsightTeaser', () => {
+describe('ConsoleInsightTeaser', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let originalLanguageModel: AiAssistanceModel.BuiltInAi.LanguageModel|undefined;
 
   beforeEach(() => {
@@ -47,7 +53,6 @@ describeWithEnvironment('ConsoleInsightTeaser', () => {
   });
 
   afterEach(() => {
-    AiAssistanceModel.BuiltInAi.BuiltInAi.removeInstance();
     // @ts-expect-error
     window.LanguageModel = originalLanguageModel;
   });

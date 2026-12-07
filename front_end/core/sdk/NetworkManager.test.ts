@@ -12,7 +12,7 @@ import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
-import {createWorkspaceProject, tearDownEnvironment} from '../../testing/OverridesHelpers.js';
+import {createWorkspaceProject} from '../../testing/OverridesHelpers.js';
 import {getMainFrame, navigate} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -3917,6 +3917,8 @@ describe('InterceptedRequest', () => {
     sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(targetManager);
     sinon.stub(Common.Settings.Settings, 'instance').returns(settings);
     sinon.stub(SDK.NetworkManager.MultitargetNetworkManager, 'instance').returns(universe.multitargetNetworkManager);
+    sinon.stub(Persistence.NetworkPersistenceManager.NetworkPersistenceManager, 'instance')
+        .returns(universe.networkPersistenceManager);
 
     settings.resolve(Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor)
         .set(true);
@@ -4084,7 +4086,7 @@ describe('InterceptedRequest', () => {
   });
 
   afterEach(() => {
-    tearDownEnvironment();
+    universe.dispose();
   });
 
   it('can override headers-only for a status 200 request', async () => {

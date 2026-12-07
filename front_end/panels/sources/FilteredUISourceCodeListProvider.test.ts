@@ -14,7 +14,6 @@ import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelp
 import {registerTestTeardown} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import {setUpEnvironment} from '../../testing/OverridesHelpers.js';
 import {
   createContentProviderUISourceCodes,
   createFileSystemUISourceCode,
@@ -28,7 +27,7 @@ const {urlString} = Platform.DevToolsPath;
 
 const setUpEnvironmentWithUISourceCode =
     (url: string, resourceType: Common.ResourceType.ResourceType, project?: Workspace.Workspace.Project) => {
-      const {workspace} = setUpEnvironment();
+      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
       Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: false});
 
       if (!project) {
@@ -281,7 +280,6 @@ describe('FilteredUISourceCodeListProvider', () => {
     }
 
     beforeEach(() => {
-      setUpEnvironment();
       createContentProviderUISourceCodes(
           {items: [{url: url1, mimeType: 'text/javascript'}, {url: url2, mimeType: 'text/javascript'}]});
 

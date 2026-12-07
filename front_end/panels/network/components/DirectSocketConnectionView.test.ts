@@ -12,9 +12,6 @@ import * as Protocol from '../../../generated/protocol.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import {
-  setUpEnvironment,
-} from '../../../testing/OverridesHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
@@ -55,8 +52,6 @@ describe('DirectSocketConnectionView', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
   beforeEach(async () => {
-    setUpEnvironment();
-
     view = createViewFunctionStub(NetworkComponents.DirectSocketConnectionView.DirectSocketConnectionView);
     socketConnectionView =
         new NetworkComponents.DirectSocketConnectionView.DirectSocketConnectionView(createNetworkRequest(), view);

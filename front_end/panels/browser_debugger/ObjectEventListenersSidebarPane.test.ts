@@ -13,7 +13,6 @@ import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import {setUpEnvironment} from '../../testing/OverridesHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
@@ -160,7 +159,6 @@ describe('ObjectEventListenersSidebarPane', () => {
 
   it('expands global window touchstart listener details and has no accessibility violations', async () => {
     registerNoopActions(['browser-debugger.refresh-global-event-listeners']);
-    setUpEnvironment();
     const pageTarget = createTarget();
     const domDebuggerModel = pageTarget.model(SDK.DOMDebuggerModel.DOMDebuggerModel);
     const debuggerModel = pageTarget.model(SDK.DebuggerModel.DebuggerModel);

@@ -26,7 +26,7 @@ import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
-import {createWorkspaceProject, setUpEnvironment} from '../../testing/OverridesHelpers.js';
+import {createWorkspaceProject} from '../../testing/OverridesHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createFileSystemUISourceCode} from '../../testing/UISourceCodeHelpers.js';
 import {
@@ -123,14 +123,14 @@ const getRowHighlightStatus = (container: HTMLDetailsElement) => {
 
 describe('RequestHeadersView', () => {
   setupLocaleHooks();
-  setupGlobalTestUniverseHooks();
+  const env = setupGlobalTestUniverseHooks();
   setupRuntimeHooks();
   setupUserMetricHooks();
   let component: Network.RequestHeadersView.RequestHeadersView|null|undefined = null;
   let backendLinking: sinon.SinonStubbedInstance<Network.NetworkPanel.BackendLinking>;
 
   beforeEach(() => {
-    setUpEnvironment();
+    void env.universe.networkPersistenceManager;
     resetRecordedMetrics();
     updateHostConfig({
       devToolsNetworkBackendLinking: {enabled: true},

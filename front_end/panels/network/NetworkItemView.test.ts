@@ -13,7 +13,6 @@ import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
-import {setUpEnvironment} from '../../testing/OverridesHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -34,9 +33,6 @@ function createNetworkItemView(request?: SDK.NetworkRequest.NetworkRequest) {
 describe('NetworkItemView', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
-  beforeEach(() => {
-    setUpEnvironment();
-  });
 
   it('reveals header in RequestHeadersView', async () => {
     const revealHeader = sinon.stub();
@@ -59,7 +55,6 @@ describe('NetworkItemView', () => {
   let request: SDK.NetworkRequest.NetworkRequest;
 
   beforeEach(async () => {
-    setUpEnvironment();
     request = createNetworkRequest({
       url: 'https://www.example.com',
       statusCode: 200,

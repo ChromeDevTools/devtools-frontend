@@ -14,7 +14,6 @@ import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.j
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import {setUpEnvironment} from '../../testing/OverridesHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createContentProviderUISourceCode} from '../../testing/UISourceCodeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -27,7 +26,7 @@ const {urlString} = Platform.DevToolsPath;
 
 describe('EventListenersView', () => {
   setupLocaleHooks();
-  setupGlobalTestUniverseHooks();
+  const env = setupGlobalTestUniverseHooks();
   setupRuntimeHooks();
   function assertElementDisplayStyle(
       view: EventListeners.EventListenersView.EventListenersView, selector: string, style: string) {
@@ -364,7 +363,7 @@ describe('EventListenersView', () => {
   });
 
   it('reveals the source location when the listener link is clicked', async () => {
-    const {debuggerWorkspaceBinding} = setUpEnvironment();
+    const {debuggerWorkspaceBinding} = env.universe;
     const target = createTarget();
     const domDebuggerModel = target.model(SDK.DOMDebuggerModel.DOMDebuggerModel);
     const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);

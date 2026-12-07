@@ -82,7 +82,7 @@ const target = universe.createTarget({connection: cdpConnection});
 
 For large integration tests, you may encounter code that strictly calls `SomeModule.instance()` or uses complex legacy helpers (like `createWorkspaceProject`).
 
-**Do not use `setUpEnvironment()`** as it will create disconnected singletons. Instead, wire the singletons to your `TestUniverse` and stub the globals to bridge legacy helpers:
+Wire the singletons to your `TestUniverse` and stub the globals to bridge legacy helpers:
 
 ```ts
 beforeEach(async () => {

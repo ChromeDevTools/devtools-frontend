@@ -20,7 +20,6 @@ import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
-import {setUpEnvironment} from '../../testing/OverridesHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -72,7 +71,6 @@ describe('ServiceWorkerCacheView', function() {
   }
 
   beforeEach(() => {
-    setUpEnvironment();
     cacheEntries = [];
     const connection = new MockCDPConnection();
     connection.setSuccessHandler('CacheStorage.requestEntries', params => {

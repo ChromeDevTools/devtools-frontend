@@ -17,7 +17,6 @@ import {createTarget} from '../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../../testing/MockCDPConnection.js';
-import {setUpEnvironment} from '../../../testing/OverridesHelpers.js';
 import {
   activate,
   FRAME,
@@ -110,7 +109,6 @@ describe('AdsView', () => {
                                                        newScripts: [],
                                                      }));
 
-    setUpEnvironment();
     const tabTarget = createTarget({type: SDK.Target.Type.TAB, connection});
     prerenderTarget = createTarget({parentTarget: tabTarget, subtype: 'prerender'});
     target = createTarget({parentTarget: tabTarget});

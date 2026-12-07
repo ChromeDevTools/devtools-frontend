@@ -13,7 +13,6 @@ import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.j
 import {createFakeRegExpSetting} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import {setUpEnvironment} from '../../testing/OverridesHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -158,7 +157,6 @@ describe('WorkspaceSettingsTab widget', () => {
 
   describe('accessibility', () => {
     it('has no aXe violations', async () => {
-      setUpEnvironment();
       const fileSystemManager = Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.instance();
       const fileSystem = createStubFileSystem('file:///this/is/a/test');
       fileSystem.excludedFolders.returns(new Set());

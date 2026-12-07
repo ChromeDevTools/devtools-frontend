@@ -24,7 +24,6 @@ import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../../testing/NetworkRequestHelpers.js';
 import {
   createWorkspaceProject,
-  setUpEnvironment,
 } from '../../../testing/OverridesHelpers.js';
 import {
   recordedMetricsContain,
@@ -183,7 +182,6 @@ describe('ResponseHeaderSection', () => {
     Common.Settings.Settings.instance()
         .resolve(Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor)
         .set(true);
-    await setUpEnvironment();
     resetRecordedMetrics();
   });
 

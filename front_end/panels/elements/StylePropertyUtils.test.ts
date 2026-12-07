@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import type * as SDK from '../../core/sdk/sdk.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('StylePropertyUtils', () => {
+describe('StylePropertyUtils', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('convert CSS declaration to JS property', () => {
     assert.strictEqual(
         Elements.StylePropertyUtils.getCssDeclarationAsJavascriptProperty(

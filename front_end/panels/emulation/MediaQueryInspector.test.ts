@@ -3,19 +3,23 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Emulation from './emulation.js';
 
-describeWithEnvironment('MediaQueryInspector', () => {
+describe('MediaQueryInspector', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let inspector: Emulation.MediaQueryInspector.MediaQueryInspector;
 

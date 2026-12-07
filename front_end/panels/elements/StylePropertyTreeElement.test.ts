@@ -12,13 +12,13 @@ import type * as ProtocolClient from '../../core/protocol_client/protocol_client
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import * as ChangeTracker from '../../models/change_tracker/change_tracker.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment, setupActionRegistry} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled, spyCall} from '../../testing/ExpectStubCall.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {someMutations} from '../../testing/MutationHelpers.js';
 import {
@@ -39,7 +39,9 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 import * as ElementsComponents from './components/components.js';
 import * as Elements from './elements.js';
 
-describeWithEnvironment('StylePropertyTreeElement', () => {
+describe('StylePropertyTreeElement', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   let stylesSidebarPane: Elements.StylesSidebarPane.StylesSidebarPane;
   let computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel;
   let changeTracker: SinonStubbedInstance<ChangeTracker.ChangeTracker.ChangeTracker>;
@@ -98,11 +100,7 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       return {value: value.value, declaration: new SDK.CSSMatchedStyles.CSSValueSource(value)};
     });
 
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-    const resourceMapping =
-        new Bindings.ResourceMapping.ResourceMapping(SDK.TargetManager.TargetManager.instance(), workspace);
-    Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance(
-        {forceNew: true, resourceMapping, targetManager: SDK.TargetManager.TargetManager.instance()});
+    void env.universe.cssWorkspaceBinding;
 
     connection.setSuccessHandler('CSS.enable', () => ({}));
     cssModel = new SDK.CSSModel.CSSModel(createTarget({connection}));
@@ -3981,7 +3979,7 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
     it('does not push an undoable action to DOMModelUndoStack when cancelling property editing', async () => {
       const {treeElement, style} = await setupEditableTreeElement('color', 'red');
-      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance({forceNew: true});
+      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance();
       const markUndoableSpy = sinon.spy(style.cssModel().domModel(), 'markUndoableState');
       const undoSpy = sinon.spy();
       connection.setHandler('DOM.undo', null);
@@ -3998,7 +3996,7 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
     it('supports undo and redo via DOMModelUndoStack when changing a property value', async () => {
       const {treeElement} = await setupEditableTreeElement('color', 'red');
-      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance({forceNew: true});
+      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance();
       const undoSpy = sinon.spy(() => ({}));
       const redoSpy = sinon.spy(() => ({}));
       connection.setHandler('DOM.undo', null);
@@ -4042,7 +4040,7 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
 
     it('comments out property on toggleDisabled and supports undo and redo', async () => {
       const {treeElement} = await setupEditableTreeElement('color', 'red');
-      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance({forceNew: true});
+      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance();
       const undoSpy = sinon.spy(() => ({}));
       const redoSpy = sinon.spy(() => ({}));
       connection.setHandler('DOM.undo', null);
@@ -4593,7 +4591,7 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       connection.setHandler('DOM.markUndoableState', null);
       connection.setSuccessHandler('DOM.markUndoableState', () => ({}));
 
-      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance({forceNew: true});
+      const undoStack = SDK.DOMModel.DOMModelUndoStack.instance();
       const undoSpy = sinon.spy(() => ({}));
       connection.setHandler('DOM.undo', null);
       connection.setSuccessHandler('DOM.undo', undoSpy);
@@ -4788,7 +4786,7 @@ describeWithEnvironment('StylePropertyTreeElement', () => {
       connection.setHandler('CSS.getComputedStyleForNode', null);
       connection.setSuccessHandler('CSS.getComputedStyleForNode',
                                    () => ({computedStyle: [], extraFields: {isAppearanceBase: false}}));
-      SDK.DOMModel.DOMModelUndoStack.instance({forceNew: true});
+      SDK.DOMModel.DOMModelUndoStack.instance();
 
       const origin = Protocol.CSS.StyleSheetOrigin.Regular;
       const style = stylePayload(cssText);

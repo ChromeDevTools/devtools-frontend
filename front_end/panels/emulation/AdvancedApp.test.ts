@@ -9,24 +9,24 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
-import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as Emulation from './emulation.js';
 
-describeWithEnvironment('AdvancedApp', () => {
+describe('AdvancedApp', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   afterEach(() => {
     Emulation.AdvancedApp.AdvancedApp.removeInstance();
   });
 
   it('updates colors node link on ColorThemeChanged', async () => {
-    const advancedApp = Emulation.AdvancedApp.AdvancedApp.instance(new TestUniverse());
+    const advancedApp = Emulation.AdvancedApp.AdvancedApp.instance(env.universe);
     assert.exists(advancedApp);
 
     const fetchColorsSpy = sinon.spy(ThemeSupport.ThemeSupport.instance(), 'fetchColorsAndApplyHostTheme');
@@ -38,9 +38,9 @@ describeWithEnvironment('AdvancedApp', () => {
   });
 });
 
-describeWithEnvironment('AdvancedApp docking', () => {
+describe('AdvancedApp docking', () => {
   setupLocaleHooks();
-  setupSettingsHooks();
+  const env = setupGlobalTestUniverseHooks();
   setupRuntimeHooks();
 
   const {DockState} = UI.DockController;
@@ -116,7 +116,7 @@ describeWithEnvironment('AdvancedApp docking', () => {
     app: Emulation.AdvancedApp.AdvancedApp,
   } {
     const dockController = UI.DockController.DockController.instance({forceNew: true, canDock: true});
-    const app = Emulation.AdvancedApp.AdvancedApp.instance(new TestUniverse());
+    const app = Emulation.AdvancedApp.AdvancedApp.instance(env.universe);
     dockController.initialize();
     app.presentUI(document);
     respondToSetIsDocked();
@@ -337,7 +337,7 @@ describeWithEnvironment('AdvancedApp docking', () => {
       const dockController = UI.DockController.DockController.instance({forceNew: true, canDock: true});
       const view: ViewSpy = sinon.spy<Emulation.AdvancedApp.View>(() => {});
       const toolboxView: ToolboxViewSpy = sinon.spy<Emulation.AdvancedApp.ToolboxView>(() => {});
-      const app = new Emulation.AdvancedApp.AdvancedApp(new TestUniverse(), view, toolboxView);
+      const app = new Emulation.AdvancedApp.AdvancedApp(env.universe, view, toolboxView);
       dockController.initialize();
       app.presentUI(document);
       respondToSetIsDocked();

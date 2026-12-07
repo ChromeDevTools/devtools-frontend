@@ -6,14 +6,14 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as EmulationModel from '../../models/emulation/emulation.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -21,41 +21,9 @@ import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Emulation from './emulation.js';
 
-function createFakeSetting<T>(defaultValue: T): Common.Settings.Setting<T> {
-  let value = defaultValue;
-  const listeners: Array<{listener: (_: Common.EventTarget.EventTargetEvent<T>) => void, thisObject?: object}> = [];
-  return {
-    get: () => value,
-    set: (v: T) => {
-      const isChanged = JSON.stringify(value) !== JSON.stringify(v);
-      value = v;
-      if (isChanged) {
-        for (const {listener, thisObject} of listeners) {
-          listener.call(thisObject, {data: v} as Common.EventTarget.EventTargetEvent<T>);
-        }
-      }
-    },
-    addChangeListener: (listener: (_: Common.EventTarget.EventTargetEvent<T>) => void, thisObject?: object) => {
-      listeners.push({listener, thisObject});
-      return {listener, thisObject};
-    },
-    removeChangeListener: (listener: (_: Common.EventTarget.EventTargetEvent<T>) => void, thisObject?: object) => {
-      const index = listeners.findIndex(l => l.listener === listener && l.thisObject === thisObject);
-      if (index >= 0) {
-        listeners.splice(index, 1);
-      }
-    },
-    setTitle: () => {},
-    title: () => '',
-    asRegExp: () => null,
-    type: () => Common.Settings.SettingType.BOOLEAN,
-    getAsArray: () => [],
-    name: 'fake',
-  } as unknown as Common.Settings.Setting<T>;
-}
-
-describeWithEnvironment('DeviceModeToolbar', () => {
+describe('DeviceModeToolbar', () => {
   setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
 
   let tabTarget: SDK.Target.Target|undefined;
   let target: SDK.Target.Target;
@@ -71,30 +39,10 @@ describeWithEnvironment('DeviceModeToolbar', () => {
         lookupClosestDevToolsLocale: () => 'en-US',
       },
     });
-    const fakeSettings = new Map<string, Common.Settings.Setting<unknown>>();
-    const getOrCreateFakeSetting = <T>(name: string, defaultValue: T): Common.Settings.Setting<T> => {
-      let setting = fakeSettings.get(name);
-      if (!setting) {
-        setting = createFakeSetting(defaultValue) as Common.Settings.Setting<unknown>;
-        fakeSettings.set(name, setting);
-      }
-      return setting as Common.Settings.Setting<T>;
-    };
-    sinon.stub(Common.Settings.Settings, 'instance').returns({
-      createSetting: <T>(name: string, defaultValue: T) => getOrCreateFakeSetting(name, defaultValue),
-      createLocalSetting: <T>(name: string, defaultValue: T) => getOrCreateFakeSetting(name, defaultValue),
-      resolve: <T>(descriptor: unknown) => {
-        if ((descriptor as {name: string}).name === 'custom-network-conditions') {
-          return createFakeSetting([] as T);
-        }
-        return createFakeSetting(false as T);
-      },
-    } as unknown as Common.Settings.Settings);
-
     tabTarget = createTarget({type: SDK.Target.Type.TAB});
     createTarget({parentTarget: tabTarget, subtype: 'prerender'});
     target = createTarget({parentTarget: tabTarget});
-    deviceModeModel = EmulationModel.DeviceModeModel.DeviceModeModel.instance({forceNew: true});
+    deviceModeModel = EmulationModel.DeviceModeModel.DeviceModeModel.instance();
 
     toolbar = new Emulation.DeviceModeToolbar.DeviceModeToolbar();
     toolbar.model = deviceModeModel;

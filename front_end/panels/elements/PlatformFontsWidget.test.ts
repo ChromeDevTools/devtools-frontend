@@ -3,16 +3,19 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as SDK from '../../core/sdk/sdk.js';
 import type * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('PlatformFontsWidget', () => {
+describe('PlatformFontsWidget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('correctly displays font stats', async () => {
     const sharedModel = {} as ComputedStyle.ComputedStyleModel.ComputedStyleModel;
     sharedModel.addEventListener = sinon.stub();

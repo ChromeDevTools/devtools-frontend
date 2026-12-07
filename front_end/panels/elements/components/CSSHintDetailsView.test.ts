@@ -3,15 +3,18 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as Elements from '../elements.js';
 
 import * as ElementsComponents from './components.js';
 
-describeWithEnvironment('CSSHintDetailsView', () => {
+describe('CSSHintDetailsView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders every section', async () => {
     const hintMessage = new Elements.CSSRuleValidator.Hint(
         'This element has <code class="unbreakable-text"><span class="property">flex-wrap</span>: nowrap</code> rule, therefore <code class="unbreakable-text"><span class="property">align-content</span></code> has no effect.',

@@ -3,12 +3,13 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createStubbedDomNodeWithModels, getMatchedStyles} from '../../testing/StyleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -16,7 +17,9 @@ import * as PanelUtils from '../utils/utils.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('StylePropertyHighlighter', () => {
+describe('StylePropertyHighlighter', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function setupStylesPane(): Promise<{
     stylesSidebarPane: Elements.StylesSidebarPane.StylesSidebarPane,
     matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,

@@ -11,7 +11,10 @@ import * as Host from '../../core/host/host.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as AiCodeCompletion from '../../models/ai_code_completion/ai_code_completion.js';
-import {createTarget, describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 
 import * as Elements from './elements.js';
@@ -60,7 +63,10 @@ function createCssModelAndProperty(): {cssModel: SDK.CSSModel.CSSModel, cssPrope
   return {cssModel, cssProperty};
 }
 
-describeWithEnvironment('StylesAiCodeCompletionProvider', () => {
+describe('StylesAiCodeCompletionProvider', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let clock: sinon.SinonFakeTimers;
 
   beforeEach(() => {

@@ -9,7 +9,8 @@ import sinon from 'sinon';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {Printer} from '../../testing/PropertyParser.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
@@ -20,7 +21,9 @@ import * as Elements from './elements.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('PropertyRenderer', () => {
+describe('PropertyRenderer', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   // The value renders asynchronously, and only when the value element is in the document.
   async function renderValueElement(
       name: string, value: string,

@@ -15,7 +15,10 @@ import {
   renderElementIntoDOM,
   setColorScheme,
 } from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {setupUserMetricHooks} from '../../../testing/UserMetricsHelpers.js';
 import * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
 import * as Lit from '../../../ui/lit/lit.js';
@@ -24,7 +27,10 @@ import * as Explain from '../explain.js';
 
 type Insight = Extract<Explain.ViewInput['state'], {type: Explain.State.INSIGHT}>;
 
-describeWithEnvironment('ConsoleInsight', () => {
+describe('ConsoleInsight', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   setupUserMetricHooks();
   let component: Explain.ConsoleInsight|undefined;
 

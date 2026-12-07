@@ -13,16 +13,13 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-  updateHostConfig,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createStubbedDomNodeWithModels, getMatchedStyles, ruleMatch} from '../../testing/StyleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
@@ -50,7 +47,10 @@ describe('StylesSidebarPane', () => {
     UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, node);
   });
 
-  describeWithEnvironment('StylesSidebarPane', () => {
+  describe('StylesSidebarPane', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
+    setupRuntimeHooks();
     let connection: MockCDPConnection;
     beforeEach(() => {
       connection = new MockCDPConnection();
@@ -1329,10 +1329,7 @@ describe('StylesSidebarPane', () => {
           matchedPayload,
         });
 
-        const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-        const targetManager = SDK.TargetManager.TargetManager.instance();
-        const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-        Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance({forceNew: true, resourceMapping, targetManager});
+        Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance();
 
         // Initialize the LiveLocation objects for the test.
         await stylesSidebarPane.rebuildSectionsForMatchedStyleRulesForTest(matchedStyles, new Map(), new Map(), null);
@@ -3122,7 +3119,10 @@ describe('StylesSidebarPane', () => {
       } as unknown as Elements.StylePropertyTreeElement.StylePropertyTreeElement;
     });
 
-    describeWithEnvironment('value autocompletion', () => {
+    describe('value autocompletion', () => {
+      setupLocaleHooks();
+      setupGlobalTestUniverseHooks();
+      setupRuntimeHooks();
       it('shows autocomplete item with color swatch for CSS variables with RGB color', async () => {
         const attachedElement = document.createElement('div');
         renderElementIntoDOM(attachedElement);
@@ -3575,7 +3575,10 @@ color: pink !important;`;
     });
   });
 
-  describeWithEnvironment('UpdatesFromJS', () => {
+  describe('UpdatesFromJS', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
+    setupRuntimeHooks();
     let connection: MockCDPConnection;
     let domModel: SDK.DOMModel.DOMModel;
     let cssModel: SDK.CSSModel.CSSModel;
@@ -4364,7 +4367,10 @@ color: pink !important;`;
   });
 });
 
-describeWithEnvironment('StylesSidebarPane Inactive Styles', () => {
+describe('StylesSidebarPane Inactive Styles', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let connection: MockCDPConnection;
   let computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel;
   let stylesSidebarPane: Elements.StylesSidebarPane.StylesSidebarPane;
@@ -5032,7 +5038,10 @@ describeWithEnvironment('StylesSidebarPane Inactive Styles', () => {
   });
 });
 
-describeWithEnvironment('StylesSidebarPane updates, completions, and media/keyframes rules', () => {
+describe('StylesSidebarPane updates, completions, and media/keyframes rules', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let connection: MockCDPConnection;
   let computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel;
   let stylesSidebarPane: Elements.StylesSidebarPane.StylesSidebarPane;

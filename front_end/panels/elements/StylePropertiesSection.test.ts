@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, describe, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
@@ -13,10 +13,11 @@ import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as ChangeTracker from '../../models/change_tracker/change_tracker.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {getMatchedStylesWithBlankRule, getMatchedStylesWithStylesheet} from '../../testing/StyleHelpers.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -26,26 +27,16 @@ import {render} from '../../ui/lit/lit.js';
 import * as ElementsComponents from './components/components.js';
 import * as Elements from './elements.js';
 
-describeWithEnvironment('StylesPropertySection', () => {
+describe('StylesPropertySection', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   let computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel;
   let connection: MockCDPConnection;
   beforeEach(() => {
     connection = new MockCDPConnection();
-    SDK.PageResourceLoader.PageResourceLoader.instance({forceNew: true, loadOverride: null, maxConcurrentLoads: 1});
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-    const resourceMapping =
-        new Bindings.ResourceMapping.ResourceMapping(SDK.TargetManager.TargetManager.instance(), workspace);
-    Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-    Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance(
-        {forceNew: true, resourceMapping, targetManager: SDK.TargetManager.TargetManager.instance()});
+    void env.universe.ignoreListManager;
+    void env.universe.cssWorkspaceBinding;
     computedStyleModel = new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
-  });
-
-  afterEach(() => {
-    Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.removeInstance();
-    Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
-    Workspace.Workspace.WorkspaceImpl.removeInstance();
-    SDK.PageResourceLoader.PageResourceLoader.removeInstance();
   });
 
   function createChangeTrackingSetup(cssModel: SDK.CSSModel.CSSModel) {
@@ -2037,7 +2028,7 @@ describeWithEnvironment('StylesPropertySection', () => {
         };
       });
       connection.setHandler('CSS.setKeyframeKey', setKeyframeKeyStub);
-      SDK.DOMModel.DOMModelUndoStack.instance({forceNew: true});
+      SDK.DOMModel.DOMModelUndoStack.instance();
 
       const keyframesRule = matchedStyles.keyframes()[0];
       assert.exists(keyframesRule);

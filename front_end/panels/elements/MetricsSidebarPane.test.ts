@@ -3,19 +3,22 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createStubbedDomNodeWithModels} from '../../testing/StyleHelpers.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('MetricsSidebarPane', () => {
+describe('MetricsSidebarPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function createWidget(
       computedStyle: Map<string, string>,
       boxModel: Protocol.DOM.BoxModel|null,

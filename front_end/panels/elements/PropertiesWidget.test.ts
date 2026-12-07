@@ -12,7 +12,9 @@ import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
@@ -22,7 +24,9 @@ import * as Elements from './elements.js';
 
 const NODE_ID = 1 as Protocol.DOM.NodeId;
 
-describeWithEnvironment('PropertiesWidget', () => {
+describe('PropertiesWidget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let connection: MockCDPConnection;
 
@@ -288,7 +292,9 @@ describeWithEnvironment('PropertiesWidget', () => {
   });
 });
 
-describeWithEnvironment('PropertiesWidget DEFAULT_VIEW', () => {
+describe('PropertiesWidget DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function setUpView(filter?: string) {
     const container = document.createElement('div');
     renderElementIntoDOM(container, {includeCommonStyles: true});

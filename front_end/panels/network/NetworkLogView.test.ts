@@ -1841,7 +1841,7 @@ describeWithEnvironment('Edit and resend as fetch', () => {
   function createNetworkLogViewForTest(): Network.NetworkLogView.NetworkLogView {
     const filterBar = new UI.FilterBar.FilterBar('network-test');
     return new Network.NetworkLogView.NetworkLogView(
-        filterBar, document.createElement('div'),
+        filterBar, () => document.createElement('devtools-progress'),
         Common.Settings.Settings.instance().createSetting('network-log-large-rows', false));
   }
 
@@ -2091,9 +2091,9 @@ describeWithEnvironment('NetworkLogView', () => {
     }]);
 
     const filterBar = new UI.FilterBar.FilterBar('network-test');
-    const progressBarContainer = document.createElement('div');
     const setting = Common.Settings.Settings.instance().createSetting('network-log-large-rows', false);
-    const networkLogView = new Network.NetworkLogView.NetworkLogView(filterBar, progressBarContainer, setting);
+    const networkLogView = new Network.NetworkLogView.NetworkLogView(
+        filterBar, () => document.createElement('devtools-progress'), setting);
     const request = createNetworkRequest({url: 'https://www.example.com/script.js'});
 
     const event = new Event('contextmenu');
@@ -2137,7 +2137,7 @@ describeWithEnvironment('NetworkLogView', () => {
     const view = sinon.spy(Network.NetworkLogView.DEFAULT_VIEW);
     const filterBar = new UI.FilterBar.FilterBar('network-test');
     const networkLogView = new Network.NetworkLogView.NetworkLogView(
-        filterBar, document.createElement('div'),
+        filterBar, () => document.createElement('devtools-progress'),
         Common.Settings.Settings.instance().createSetting('network-log-large-rows', false), view);
     await networkLogView.updateComplete;
     assert.isFalse(view.lastCall.args[0].isNodeSelected);
@@ -2250,6 +2250,6 @@ function createNetworkLogView(filterBar?: UI.FilterBar.FilterBar): Network.Netwo
         unknown as UI.FilterBar.FilterBar;
   }
   return new Network.NetworkLogView.NetworkLogView(
-      filterBar, document.createElement('div'),
+      filterBar, () => document.createElement('devtools-progress'),
       Common.Settings.Settings.instance().createSetting('network-log-large-rows', false));
 }

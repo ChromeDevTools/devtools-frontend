@@ -137,6 +137,70 @@ describeWithEnvironment('NetworkPanel', () => {
     assert.isFunction(output.openFileSelector);
   });
 
+  it('renders toolbar controls and export menu toggle in DEFAULT_TOOLBAR_VIEW', () => {
+    const target = document.createElement('div');
+    const output: Network.NetworkPanel.ToolbarViewOutput = {};
+    const filterButton = document.createElement('button');
+    const setting = Common.Settings.Settings.instance().createSetting('network-toolbar-test', false);
+    Network.NetworkPanel.DEFAULT_TOOLBAR_VIEW(
+        {
+          isSidebarOpen: false,
+          showSettingsPane: false,
+          showOptionsToGenerateHarWithSensitiveData: true,
+          filterButton,
+          preserveLogSetting: setting,
+          disableCacheSetting: setting,
+          showSettingsPaneSetting: setting,
+          onSearchToggleClick: () => {},
+          onOpenNetworkConditions: () => {},
+          onImportHarClick: () => {},
+          onExportHarSanitized: () => {},
+          onPopulateExportHarMenu: () => {},
+          progress: null,
+        },
+        output,
+        target,
+    );
+    const toolbars = target.querySelectorAll('devtools-toolbar');
+    assert.lengthOf(toolbars, 2);
+    assert.isTrue(toolbars[0].contains(filterButton));
+    assert.isNotNull(target.querySelector('devtools-menu-button'));
+    assert.isNull(target.querySelector('devtools-progress'));
+    assert.isNull(toolbars[1].querySelector('.toolbar-divider'));
+    assert.isFunction(output.focusSearchToggle);
+    assert.isFunction(output.focusAndHighlightThrottling);
+  });
+
+  it('renders export progress indicator and invokes onCancel on canceled event', () => {
+    const target = document.createElement('div');
+    const onCancel = sinon.spy();
+    const setting = Common.Settings.Settings.instance().createSetting('network-toolbar-progress-test', false);
+    Network.NetworkPanel.DEFAULT_TOOLBAR_VIEW(
+        {
+          isSidebarOpen: false,
+          showSettingsPane: false,
+          showOptionsToGenerateHarWithSensitiveData: false,
+          preserveLogSetting: setting,
+          disableCacheSetting: setting,
+          showSettingsPaneSetting: setting,
+          onSearchToggleClick: () => {},
+          onOpenNetworkConditions: () => {},
+          onImportHarClick: () => {},
+          onExportHarSanitized: () => {},
+          onPopulateExportHarMenu: () => {},
+          progress: {title: 'Exporting', worked: 3, totalWork: 10, onCancel},
+        },
+        {},
+        target,
+    );
+    const toolbars = target.querySelectorAll('devtools-toolbar');
+    assert.isNotNull(toolbars[1].querySelector('.toolbar-divider'));
+    const indicator = target.querySelector('devtools-progress');
+    assert.isNotNull(indicator);
+    indicator.dispatchEvent(new Event('canceled'));
+    sinon.assert.calledOnce(onCancel);
+  });
+
   it('toggles overview pane visibility independently of film strip view', () => {
     const showOverviewSetting = Common.Settings.Settings.instance().createSetting('network-log-show-overview', true);
     const showFilmstripSetting =
@@ -178,7 +242,7 @@ describeWithEnvironment('NetworkPanel', () => {
   it('reveals the network throttling select', async () => {
     const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
     const highlightStub = sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
-    const throttlingSelect = networkPanel.throttlingSelectForTest().element.querySelector('select');
+    const throttlingSelect = networkPanel.element.querySelector<HTMLSelectElement>('select.network-throttling-select');
     assert.isOk(throttlingSelect);
 
     const revealer = new Network.NetworkPanel.NetworkThrottlingRevealer();

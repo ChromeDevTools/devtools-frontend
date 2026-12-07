@@ -166,3 +166,7 @@
     background-color: canvas;
   }
 }
+
+.network-throttling-select {
+  max-width: 160px;
+}

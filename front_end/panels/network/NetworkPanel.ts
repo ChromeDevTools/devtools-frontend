@@ -48,9 +48,10 @@ import * as Workspace from '../../models/workspace/workspace.js';
 import type * as PanelCommon from '../../panels/common/common.js';
 import * as NetworkForward from '../../panels/network/forward/forward.js';
 import * as Tracing from '../../services/tracing/tracing.js';
+import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {Directives, html, type LitTemplate, render} from '../../ui/lit/lit.js';
+import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as Settings from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as MobileThrottling from '../mobile_throttling/mobile_throttling.js';
@@ -63,7 +64,8 @@ import {NetworkOverview} from './NetworkOverview.js';
 import networkPanelStyles from './networkPanel.css.js';
 import {NetworkSearchScope} from './NetworkSearchScope.js';
 
-const {bindToSetting} = UI.UIUtils;
+const {bindToAction, bindToSetting} = UI.UIUtils;
+const {widget, widgetRef} = UI.Widget;
 
 const UIStrings = {
   /**
@@ -282,6 +284,128 @@ export class BackendLinking {
   }
 }
 
+export interface ProgressViewInput {
+  title: string;
+  worked: number;
+  totalWork: number;
+  onCancel: () => void;
+}
+
+export interface ToolbarViewInput {
+  isSidebarOpen: boolean;
+  showSettingsPane: boolean;
+  showOptionsToGenerateHarWithSensitiveData: boolean;
+  filterButton?: HTMLElement;
+  preserveLogSetting: Common.Settings.Setting<boolean>;
+  disableCacheSetting: Common.Settings.Setting<boolean>;
+  showSettingsPaneSetting: Common.Settings.Setting<boolean>;
+  onSearchToggleClick: () => void;
+  onOpenNetworkConditions: () => void;
+  onImportHarClick: () => void;
+  onExportHarSanitized: () => void;
+  onPopulateExportHarMenu: (contextMenu: UI.ContextMenu.ContextMenu) => void;
+  progress: ProgressViewInput|null;
+}
+
+export interface ToolbarViewOutput {
+  focusSearchToggle?: () => void;
+  focusAndHighlightThrottling?: () => void;
+}
+
+export type ToolbarView = (input: ToolbarViewInput, output: ToolbarViewOutput, target: HTMLElement) => void;
+
+function renderToolbar(input: ToolbarViewInput, output: ToolbarViewOutput): LitTemplate {
+  const toolbarBtn =
+      (iconName: string, title: Common.UIString.LocalizedString, jslogContext: string): Buttons.Button.ButtonData => ({
+        variant: Buttons.Button.Variant.TOOLBAR,
+        iconName,
+        title,
+        accessibleLabel: title,
+        jslogContext,
+      });
+  // clang-format off
+  return html`
+    <devtools-toolbar role="presentation" wrappable jslog=${VisualLogging.toolbar('network-main')}>
+      <devtools-button ${bindToAction('network.toggle-recording')}></devtools-button>
+      <devtools-button ${bindToAction('network.clear')}></devtools-button>
+      <div class="toolbar-divider"></div>
+      ${input.filterButton ?? nothing}
+      <devtools-button
+          .data=${{
+            variant: Buttons.Button.Variant.ICON_TOGGLE,
+            iconName: 'search',
+            toggledIconName: 'search',
+            toggleType: Buttons.Button.ToggleType.PRIMARY,
+            toggled: input.isSidebarOpen,
+            toggleOnClick: false,
+            title: i18nString(UIStrings.search),
+            accessibleLabel: i18nString(UIStrings.search),
+          } as Buttons.Button.ButtonData}
+          jslog=${VisualLogging.toggle('search').track({click: true})}
+          ${Directives.ref(el => {
+            output.focusSearchToggle = el instanceof HTMLElement ? () => el.focus() : undefined;
+          })}
+          @click=${input.onSearchToggleClick}></devtools-button>
+      <div class="toolbar-divider"></div>
+      <devtools-checkbox title=${i18nString(UIStrings.doNotClearLogOnPageReload)}
+          ${bindToSetting(input.preserveLogSetting)}>${i18nString(UIStrings.preserveLog)}</devtools-checkbox>
+      <div class="toolbar-divider"></div>
+      <devtools-checkbox title=${i18nString(UIStrings.disableCacheWhileDevtoolsIsOpen)}
+          ${bindToSetting(input.disableCacheSetting)}>${i18nString(UIStrings.disableCache)}</devtools-checkbox>
+      <select class="network-throttling-select" title=${i18nString(UIStrings.throttling)}
+          ${widget(MobileThrottling.NetworkThrottlingSelector.NetworkThrottlingSelect, {
+            title: i18nString(UIStrings.throttling),
+            bindToGlobalConditions: true,
+          })}
+          ${widgetRef(MobileThrottling.NetworkThrottlingSelector.NetworkThrottlingSelect, select => {
+            output.focusAndHighlightThrottling = () => select.focusAndHighlight();
+          })}></select>
+      <devtools-button .data=${toolbarBtn('network-settings', i18nString(UIStrings.moreNetworkConditions), 'network-conditions')}
+          @click=${input.onOpenNetworkConditions}></devtools-button>
+      <div class="toolbar-divider"></div>
+      <devtools-button .data=${toolbarBtn('import', i18nString(UIStrings.importHarFile), 'import-har')}
+          @click=${input.onImportHarClick}></devtools-button>
+      ${input.showOptionsToGenerateHarWithSensitiveData ? html`
+        <devtools-menu-button icon-name="download"
+            .accessibleLabel=${i18nString(UIStrings.exportHar)} .jslogContext=${'export-har-menu'}
+            .populateMenuCall=${input.onPopulateExportHarMenu}></devtools-menu-button>
+      ` : html`
+        <devtools-button .data=${toolbarBtn('download', i18nString(UIStrings.exportHarSanitized), 'export-har')}
+            @click=${input.onExportHarSanitized}></devtools-button>
+      `}
+    </devtools-toolbar>
+    <devtools-toolbar role="presentation">
+      ${input.progress ? html`
+        <div>
+          <devtools-progress
+              .title=${input.progress.title}
+              .worked=${input.progress.worked}
+              .totalWork=${input.progress.totalWork}
+              @canceled=${input.progress.onCancel}>
+          </devtools-progress>
+        </div>
+        <div class="toolbar-divider"></div>` : nothing}
+      <devtools-button
+          .data=${{
+            variant: Buttons.Button.Variant.ICON_TOGGLE,
+            iconName: 'gear',
+            toggledIconName: 'gear-filled',
+            toggleType: Buttons.Button.ToggleType.PRIMARY,
+            toggled: input.showSettingsPane,
+            toggleOnClick: false,
+            title: i18nString(UIStrings.networkSettings),
+            accessibleLabel: i18nString(UIStrings.networkSettings),
+          } as Buttons.Button.ButtonData}
+          jslog=${VisualLogging.toggle('network-settings').track({click: true})}
+          ${bindToSetting(input.showSettingsPaneSetting, {jslog: false})}></devtools-button>
+    </devtools-toolbar>`;
+  // clang-format on
+}
+
+export const DEFAULT_TOOLBAR_VIEW: ToolbarView = (input, output, target) => {
+  render(renderToolbar(input, output), target);
+};
+
 export interface SettingsPaneViewInput {
   showSettingsPane: boolean;
   largeRowsSetting: Common.Settings.Setting<boolean>;
@@ -345,8 +469,11 @@ export class NetworkPanel extends UI.Panel.Panel implements
   private filmStripView: PerfUI.FilmStripView.FilmStripView|null;
   private filmStripRecorder: FilmStripRecorder|null;
   private currentRequest: SDK.NetworkRequest.NetworkRequest|null;
-  private readonly panelToolbar: UI.Toolbar.Toolbar;
-  private readonly rightToolbar: UI.Toolbar.Toolbar;
+  readonly #toolbarContainer: HTMLDivElement;
+  readonly #toolbarOutput: ToolbarViewOutput = {};
+  readonly #disableCacheSetting: Common.Settings.Setting<boolean>;
+  readonly #showOptionsToGenerateHarWithSensitiveDataSetting: Common.Settings.Setting<boolean>;
+  readonly #outerSplitWidget: UI.SplitWidget.SplitWidget;
   private readonly filterBar: UI.FilterBar.FilterBar;
   readonly #showSettingsPaneSetting: Common.Settings.Setting<boolean>;
   private readonly filmStripPlaceholderElement: HTMLElement;
@@ -356,7 +483,7 @@ export class NetworkPanel extends UI.Panel.Panel implements
   private readonly calculator: NetworkTimeCalculator.NetworkTransferTimeCalculator;
   private splitWidget: UI.SplitWidget.SplitWidget;
   private readonly sidebarLocation: UI.View.TabbedViewLocation;
-  private readonly progressBarContainer: HTMLDivElement;
+  #exportProgress: Common.Progress.Progress|null = null;
   networkLogView: NetworkLogView;
   readonly #settingsPaneContainer = document.createElement('div');
   readonly #settingsPaneOutput: SettingsPaneViewOutput = {};
@@ -364,17 +491,16 @@ export class NetworkPanel extends UI.Panel.Panel implements
   private readonly detailsWidget: UI.Widget.VBox;
   private preserveLogSetting: Common.Settings.Setting<boolean>;
   recordLogSetting: Common.Settings.Setting<boolean>;
-  readonly #throttlingSelector: {
-    toolbarItem: UI.Toolbar.ToolbarItem,
-    widget: MobileThrottling.NetworkThrottlingSelector.NetworkThrottlingSelect,
-  };
   private readonly displayScreenshotDelay: number;
   readonly backendLinking: BackendLinking|null;
   readonly #settingsPaneView: SettingsPaneView;
+  readonly #toolbarView: ToolbarView;
 
-  constructor(displayScreenshotDelay: number, settingsPaneView: SettingsPaneView = DEFAULT_SETTINGS_PANE_VIEW) {
+  constructor(displayScreenshotDelay: number, settingsPaneView: SettingsPaneView = DEFAULT_SETTINGS_PANE_VIEW,
+              toolbarView: ToolbarView = DEFAULT_TOOLBAR_VIEW) {
     super('network');
     this.#settingsPaneView = settingsPaneView;
+    this.#toolbarView = toolbarView;
     this.registerRequiredCSS(networkPanelStyles);
 
     const backendLinkingSetting =
@@ -396,14 +522,12 @@ export class NetworkPanel extends UI.Panel.Panel implements
 
     const panel = new UI.Widget.VBox();
 
-    const networkToolbarContainer = panel.contentElement.createChild('div', 'network-toolbar-container');
-    networkToolbarContainer.role = 'toolbar';
-    this.panelToolbar = networkToolbarContainer.createChild('devtools-toolbar');
-    this.panelToolbar.role = 'presentation';
-    this.panelToolbar.wrappable = true;
-    this.panelToolbar.setAttribute('jslog', `${VisualLogging.toolbar('network-main')}`);
-    this.rightToolbar = networkToolbarContainer.createChild('devtools-toolbar');
-    this.rightToolbar.role = 'presentation';
+    this.#toolbarContainer = panel.contentElement.createChild('div', 'network-toolbar-container');
+    this.#toolbarContainer.role = 'toolbar';
+    this.#disableCacheSetting =
+        Common.Settings.Settings.instance().resolve(SDK.SDKSettings.cacheDisabledSettingDescriptor);
+    this.#showOptionsToGenerateHarWithSensitiveDataSetting = Common.Settings.Settings.instance().resolve(
+        Settings.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor);
 
     this.filterBar = new UI.FilterBar.FilterBar('network-panel', true);
     this.filterBar.show(panel.contentElement);
@@ -435,9 +559,17 @@ export class NetworkPanel extends UI.Panel.Panel implements
 
     const initialSidebarWidth = 225;
     const splitWidget = new UI.SplitWidget.SplitWidget(true, false, 'network-panel-sidebar-state', initialSidebarWidth);
+    this.#outerSplitWidget = splitWidget;
     splitWidget.hideSidebar();
     splitWidget.enableShowModeSaving();
     splitWidget.show(this.element);
+    splitWidget.addEventListener(UI.SplitWidget.Events.SHOW_MODE_CHANGED, async () => {
+      this.requestUpdate();
+      await this.updateComplete;
+      if (splitWidget.showMode() === UI.SplitWidget.ShowMode.ONLY_MAIN) {
+        this.#toolbarOutput.focusSearchToggle?.();
+      }
+    });
     this.sidebarLocation = UI.ViewManager.ViewManager.instance().createTabbedLocation(async () => {
       void UI.ViewManager.ViewManager.instance().showView('network');
       splitWidget.showBoth();
@@ -462,10 +594,8 @@ export class NetworkPanel extends UI.Panel.Panel implements
     splitWidget.setDefaultFocusedChild(panel);
     this.setDefaultFocusedChild(splitWidget);
 
-    this.progressBarContainer = document.createElement('div');
-
     this.networkLogView =
-        new NetworkLogView(this.filterBar, this.progressBarContainer, this.#networkLogLargeRowsSetting);
+        new NetworkLogView(this.filterBar, () => this.#createExportProgress(), this.#networkLogLargeRowsSetting);
     this.splitWidget.setSidebarWidget(this.networkLogView);
 
     this.detailsWidget = new UI.Widget.VBox();
@@ -481,9 +611,6 @@ export class NetworkPanel extends UI.Panel.Panel implements
     this.recordLogSetting =
         Common.Settings.Settings.instance().resolve(Logs.NetworkLog.recordNetworkLogSettingDescriptor);
     this.recordLogSetting.addChangeListener(({data}) => this.toggleRecord(data));
-
-    this.#throttlingSelector = this.createThrottlingConditionsSelect();
-    this.setupToolbarButtons(splitWidget);
 
     this.toggleRecord(this.recordLogSetting.get());
     this.#toggleShowOverview();
@@ -537,12 +664,38 @@ export class NetworkPanel extends UI.Panel.Panel implements
     panel.filterBar.focus();
   }
 
-  throttlingSelectForTest(): UI.Toolbar.ToolbarItem {
-    return this.#throttlingSelector.toolbarItem;
+  revealNetworkThrottling(): void {
+    this.#toolbarOutput.focusAndHighlightThrottling?.();
   }
 
-  revealNetworkThrottling(): void {
-    this.#throttlingSelector.widget.focusAndHighlight();
+  #createExportProgress(): Common.Progress.Progress {
+    const delegate = new Common.Progress.Progress();
+    const progress = new Common.Progress.ProgressProxy(
+        delegate,
+        () => {
+          if (this.#exportProgress === delegate) {
+            this.#exportProgress = null;
+            this.requestUpdate();
+          }
+        },
+        () => this.requestUpdate(),
+    );
+    this.#exportProgress = delegate;
+    this.requestUpdate();
+    return progress;
+  }
+
+  #populateExportHarMenu(contextMenu: UI.ContextMenu.ContextMenu): void {
+    contextMenu.defaultSection().appendItem(
+        i18nString(UIStrings.exportHarSanitized),
+        this.networkLogView.exportAll.bind(this.networkLogView, {sanitize: true}),
+        {jslogContext: 'export-har'},
+    );
+    contextMenu.defaultSection().appendItem(
+        i18nString(UIStrings.exportHarWithSensitiveData),
+        this.networkLogView.exportAll.bind(this.networkLogView, {sanitize: false}),
+        {jslogContext: 'export-har-with-sensitive-data'},
+    );
   }
 
   private updateNetworkLogWindow(startTimeMs: number, endTimeMs: number): void {
@@ -567,104 +720,6 @@ export class NetworkPanel extends UI.Panel.Panel implements
   private async searchToggleClick(): Promise<void> {
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction('network.search');
     await action.execute();
-  }
-
-  private setupToolbarButtons(splitWidget: UI.SplitWidget.SplitWidget): void {
-    const searchToggle = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.search), 'search', undefined, 'search');
-    function updateSidebarToggle(): void {
-      const isSidebarShowing = splitWidget.showMode() !== UI.SplitWidget.ShowMode.ONLY_MAIN;
-      searchToggle.setToggled(isSidebarShowing);
-      if (!isSidebarShowing) {
-        (searchToggle.element as HTMLElement).focus();
-      }
-    }
-    this.panelToolbar.appendToolbarItem(UI.Toolbar.Toolbar.createActionButton(this.toggleRecordAction));
-    this.panelToolbar.appendToolbarItem(UI.Toolbar.Toolbar.createActionButton('network.clear'));
-    this.panelToolbar.appendSeparator();
-
-    this.panelToolbar.appendToolbarItem(this.filterBar.filterButton());
-    updateSidebarToggle();
-    splitWidget.addEventListener(UI.SplitWidget.Events.SHOW_MODE_CHANGED, updateSidebarToggle);
-    searchToggle.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
-      void this.searchToggleClick();
-    });
-    this.panelToolbar.appendToolbarItem(searchToggle);
-    this.panelToolbar.appendSeparator();
-
-    this.panelToolbar.appendToolbarItem(new UI.Toolbar.ToolbarSettingCheckbox(
-        this.preserveLogSetting, i18nString(UIStrings.doNotClearLogOnPageReload), i18nString(UIStrings.preserveLog)));
-
-    this.panelToolbar.appendSeparator();
-    const disableCacheCheckbox = new UI.Toolbar.ToolbarSettingCheckbox(
-        Common.Settings.Settings.instance().resolve(SDK.SDKSettings.cacheDisabledSettingDescriptor),
-        i18nString(UIStrings.disableCacheWhileDevtoolsIsOpen), i18nString(UIStrings.disableCache));
-    this.panelToolbar.appendToolbarItem(disableCacheCheckbox);
-
-    this.panelToolbar.appendToolbarItem(this.#throttlingSelector.toolbarItem);
-
-    const networkConditionsButton = new UI.Toolbar.ToolbarButton(i18nString(UIStrings.moreNetworkConditions),
-                                                                 'network-settings', undefined, 'network-conditions');
-    networkConditionsButton.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, () => {
-      void UI.ViewManager.ViewManager.instance().showView('network.config');
-    }, this);
-    this.panelToolbar.appendToolbarItem(networkConditionsButton);
-
-    this.rightToolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(this.progressBarContainer));
-    this.rightToolbar.appendSeparator();
-    this.rightToolbar.appendToolbarItem(new UI.Toolbar.ToolbarSettingToggle(this.#showSettingsPaneSetting, 'gear',
-                                                                            i18nString(UIStrings.networkSettings),
-                                                                            'gear-filled', 'network-settings'));
-
-    const exportHarContextMenu = (contextMenu: UI.ContextMenu.ContextMenu): void => {
-      contextMenu.defaultSection().appendItem(
-          i18nString(UIStrings.exportHarSanitized),
-          this.networkLogView.exportAll.bind(this.networkLogView, {sanitize: true}),
-          {jslogContext: 'export-har'},
-      );
-      contextMenu.defaultSection().appendItem(
-          i18nString(UIStrings.exportHarWithSensitiveData),
-          this.networkLogView.exportAll.bind(this.networkLogView, {sanitize: false}),
-          {jslogContext: 'export-har-with-sensitive-data'},
-      );
-    };
-
-    this.panelToolbar.appendSeparator();
-    const importHarButton =
-        new UI.Toolbar.ToolbarButton(i18nString(UIStrings.importHarFile), 'import', undefined, 'import-har');
-    importHarButton.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK,
-                                     () => this.#settingsPaneOutput.openFileSelector?.(), this);
-    this.panelToolbar.appendToolbarItem(importHarButton);
-    const exportHarButton =
-        new UI.Toolbar.ToolbarButton(i18nString(UIStrings.exportHarSanitized), 'download', undefined, 'export-har');
-    exportHarButton.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK,
-                                     this.networkLogView.exportAll.bind(this.networkLogView, {sanitize: true}), this);
-    this.panelToolbar.appendToolbarItem(exportHarButton);
-    const exportHarMenuButton = new UI.Toolbar.ToolbarMenuButton(
-        exportHarContextMenu, /* isIconDropdown */ true, /* useSoftMenu */ false, 'export-har-menu', 'download');
-    exportHarMenuButton.setTitle(i18nString(UIStrings.exportHar));
-    this.panelToolbar.appendToolbarItem(exportHarMenuButton);
-
-    const networkShowOptionsToGenerateHarWithSensitiveData = Common.Settings.Settings.instance().resolve(
-        Settings.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor);
-    const updateShowOptionsToGenerateHarWithSensitiveData = (): void => {
-      const showOptionsToGenerateHarWithSensitiveData = networkShowOptionsToGenerateHarWithSensitiveData.get();
-      exportHarButton.setVisible(!showOptionsToGenerateHarWithSensitiveData);
-      exportHarMenuButton.setVisible(showOptionsToGenerateHarWithSensitiveData);
-    };
-    networkShowOptionsToGenerateHarWithSensitiveData.addChangeListener(updateShowOptionsToGenerateHarWithSensitiveData);
-    updateShowOptionsToGenerateHarWithSensitiveData();
-  }
-
-  private createThrottlingConditionsSelect(): {
-    toolbarItem: UI.Toolbar.ToolbarItem,
-    widget: MobileThrottling.NetworkThrottlingSelector.NetworkThrottlingSelect,
-  } {
-    const toolbarItem = new UI.Toolbar.ToolbarItem(document.createElement('div'));
-    toolbarItem.setMaxWidth(160);
-
-    const widget = MobileThrottling.NetworkThrottlingSelector.NetworkThrottlingSelect.createForGlobalConditions(
-        toolbarItem.element, i18nString(UIStrings.throttling));
-    return {toolbarItem, widget};
   }
 
   toggleRecord(toggled: boolean): void {
@@ -783,6 +838,46 @@ export class NetworkPanel extends UI.Panel.Panel implements
   }
 
   override performUpdate(): void {
+    const isSidebarOpen = this.#outerSplitWidget.showMode() !== UI.SplitWidget.ShowMode.ONLY_MAIN;
+    this.#toolbarView(
+        {
+          isSidebarOpen,
+          showSettingsPane: this.#showSettingsPaneSetting.get(),
+          showOptionsToGenerateHarWithSensitiveData: this.#showOptionsToGenerateHarWithSensitiveDataSetting.get(),
+          filterButton: this.filterBar.filterButton().element,
+          preserveLogSetting: this.preserveLogSetting,
+          disableCacheSetting: this.#disableCacheSetting,
+          showSettingsPaneSetting: this.#showSettingsPaneSetting,
+          onSearchToggleClick: () => {
+            void this.searchToggleClick();
+          },
+          onOpenNetworkConditions: () => {
+            void UI.ViewManager.ViewManager.instance().showView('network.config');
+          },
+          onImportHarClick: () => {
+            this.#settingsPaneOutput.openFileSelector?.();
+          },
+          onExportHarSanitized: () => {
+            void this.networkLogView.exportAll({sanitize: true});
+          },
+          onPopulateExportHarMenu: this.#populateExportHarMenu.bind(this),
+          progress: this.#exportProgress ?
+              {
+                title: this.#exportProgress.title ?? '',
+                worked: this.#exportProgress.worked,
+                totalWork: this.#exportProgress.totalWork,
+                onCancel: () => {
+                  if (this.#exportProgress) {
+                    this.#exportProgress.canceled = true;
+                    this.requestUpdate();
+                  }
+                },
+              } :
+              null,
+        },
+        this.#toolbarOutput,
+        this.#toolbarContainer,
+    );
     this.#settingsPaneView(
         {
           showSettingsPane: this.#showSettingsPaneSetting.get(),
@@ -803,6 +898,7 @@ export class NetworkPanel extends UI.Panel.Panel implements
     super.wasShown();
     UI.Context.Context.instance().setFlavor(NetworkPanel, this);
     this.#showSettingsPaneSetting.addChangeListener(this.requestUpdate, this);
+    this.#showOptionsToGenerateHarWithSensitiveDataSetting.addChangeListener(this.requestUpdate, this);
     this.requestUpdate();
 
     // Record the network tool load time after the panel has loaded.
@@ -811,6 +907,7 @@ export class NetworkPanel extends UI.Panel.Panel implements
 
   override willHide(): void {
     this.#showSettingsPaneSetting.removeChangeListener(this.requestUpdate, this);
+    this.#showOptionsToGenerateHarWithSensitiveDataSetting.removeChangeListener(this.requestUpdate, this);
     UI.Context.Context.instance().setFlavor(NetworkPanel, null);
     super.willHide();
   }
@@ -1205,8 +1302,10 @@ export class RequestLocationRevealer implements
 export class NetworkThrottlingRevealer implements
     Common.Revealer.Revealer<SDK.NetworkManager.RevealableNetworkThrottling> {
   async reveal(): Promise<void> {
+    const panel = NetworkPanel.instance();
     await UI.ViewManager.ViewManager.instance().showView('network');
-    NetworkPanel.instance().revealNetworkThrottling();
+    await panel.updateComplete;
+    panel.revealNetworkThrottling();
   }
 }
 

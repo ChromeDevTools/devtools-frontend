@@ -33,4 +33,14 @@ describe('ProgressIndicator', () => {
     assert.isTrue(indicator.canceled);
     sinon.assert.calledOnce(onCanceled);
   });
+
+  it('does not duplicate stop button when disconnected and reconnected', () => {
+    indicator = new UI.ProgressIndicator.ProgressIndicator();
+    renderElementIntoDOM(indicator);
+    indicator.remove();
+    renderElementIntoDOM(indicator);
+
+    const stopButtons = indicator.shadowRoot?.querySelectorAll('.progress-indicator-shadow-stop-button');
+    assert.lengthOf(stopButtons ?? [], 1);
+  });
 });

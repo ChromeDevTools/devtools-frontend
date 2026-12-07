@@ -9,7 +9,6 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, i18nTemplate, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -18,7 +17,7 @@ import * as PanelsCommon from '../common/common.js';
 import accessibilityNodeStyles from './accessibilityNode.css.js';
 import accessibilityPropertiesStyles from './accessibilityProperties.css.js';
 import {AXAttributes, AXNativeSourceTypes, AXSourceTypes} from './AccessibilityStrings.js';
-import {AccessibilitySubPane} from './AccessibilitySubPane.js';
+import {AccessibilitySubPane, renderInfo, renderTreeOutline} from './AccessibilitySubPane.js';
 
 const {classMap, ifDefined, repeat} = Directives;
 const {widget} = UI.Widget;
@@ -473,49 +472,28 @@ function renderViewContent(input: ViewInput): LitTemplate {
   // clang-format off
   switch (input.state) {
     case 'no-node':
-      return html`
-        <devtools-widget
-          ${widget(UI.EmptyWidget.EmptyWidget, {text: i18nString(UIStrings.noAccessibilityNode)})}
-          class="gray-info-message info-message-overflow"></devtools-widget>
-      `;
+      return renderInfo(i18nString(UIStrings.noAccessibilityNode));
     case 'ignored':
       return html`
-        <devtools-widget
-          ${widget(UI.EmptyWidget.EmptyWidget, {text: i18nString(UIStrings.accessibilityNodeNotExposed)})}
-          class="ax-ignored-info info-message-overflow"></devtools-widget>
-        ${input.ignoredReasons.length > 0 ? html`
-          <devtools-tree
-            hide-overflow
-            .template=${html`
-              <style>${accessibilityNodeStyles}</style>
-              <style>${accessibilityPropertiesStyles}</style>
-              <style>${objectValueStyles}</style>
-              <ul role="tree">
+        ${renderInfo(i18nString(UIStrings.accessibilityNodeNotExposed), 'ax-ignored-info')}
+        ${input.ignoredReasons.length > 0
+            ? renderTreeOutline(html`
                 ${repeat(
                     input.ignoredReasons,
                     (property, index) => `${property.name}:${index}`,
                     property => renderIgnoredReasonTreeElement(
                         property, input.roleName, input.resolvedNodes, input.onRevealNode))}
-              </ul>
-            `}></devtools-tree>` : nothing}
+              `)
+            : nothing}
       `;
     case 'exposed':
-      return html`
-        <devtools-tree
-          hide-overflow
-          .template=${html`
-            <style>${accessibilityNodeStyles}</style>
-            <style>${accessibilityPropertiesStyles}</style>
-            <style>${objectValueStyles}</style>
-            <ul role="tree">
-              ${repeat(
-                  input.properties,
-                  property => property.name,
-                  (property, index) => renderPropertyTreeElement(
-                      property, index, input.resolvedNodes, input.onRevealNode))}
-            </ul>
-          `}></devtools-tree>
-      `;
+      return renderTreeOutline(html`
+        ${repeat(
+            input.properties,
+            property => property.name,
+            (property, index) => renderPropertyTreeElement(
+                property, index, input.resolvedNodes, input.onRevealNode))}
+      `);
     default:
       Platform.assertNever(input, `Unknown ViewInput state: ${JSON.stringify(input)}`);
   }

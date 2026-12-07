@@ -327,7 +327,7 @@ cq_acls = [
 ]
 
 # Maximum number of active CQ runs (dry runs and full runs) for each user.
-CQ_MAX_ACTIVE_RUNS_PER_USER = 5
+CQ_MAX_ACTIVE_RUNS_PER_USER = 10
 
 # LUCI CV applies the first rule that matches the user who triggers the run.
 cq_user_limits = [

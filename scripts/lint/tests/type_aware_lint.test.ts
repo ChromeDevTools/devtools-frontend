@@ -1,0 +1,766 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+import {assert} from 'chai';
+import {afterEach, beforeEach, describe, it} from 'mocha';
+import {execFileSync} from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+
+import {
+  getTypeAwareRules,
+  loadTsconfigPaths,
+  planProjects,
+  runTypeAwareLint,
+  suppressFixableCounts,
+  writeIsolatedScriptTestOutput,
+} from '../type_aware_lint.mjs';
+
+describe('type_aware_lint', () => {
+  describe('getTypeAwareRules', () => {
+    it('collects plugin rules marked with requiresTypeChecking and excludes naming-convention', () => {
+      const configs = [
+        {
+          plugins: {
+            '@typescript-eslint': {
+              rules: {
+                'no-floating-promises': {meta: {docs: {requiresTypeChecking: true}}},
+                'naming-convention': {meta: {docs: {requiresTypeChecking: true}}},
+                'no-explicit-any': {meta: {docs: {requiresTypeChecking: false}}},
+              },
+            },
+            '@devtools': {
+              rules: {
+                'validate-timing-types': {meta: {docs: {requiresTypeChecking: true}}},
+                'no-var': {meta: {docs: {}}},
+              },
+            },
+          },
+        },
+        {
+          // Config entry without plugins should be ignored safely.
+          rules: {'no-console': 'error'},
+        },
+      ];
+
+      const result = getTypeAwareRules(configs);
+
+      assert.deepEqual([...result].sort(), [
+        '@devtools/validate-timing-types',
+        '@typescript-eslint/no-floating-promises',
+      ]);
+    });
+  });
+
+  describe('planProjects', () => {
+    function createTempWorkspace() {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-'));
+      const repoRoot = path.join(tmpRoot, 'repo');
+      const genDir = path.join(repoRoot, 'out', 'Default', 'gen');
+      fs.mkdirSync(path.join(genDir, 'a'), {recursive: true});
+      fs.mkdirSync(path.join(genDir, 'b'), {recursive: true});
+
+      const tsconfigA = path.join(genDir, 'a', 'a-tsconfig.json');
+      const tsconfigB = path.join(genDir, 'b', 'b-tsconfig.json');
+      fs.writeFileSync(
+          tsconfigA,
+          JSON.stringify({
+            files: [
+              '../../../../front_end/a/foo.ts',
+              '../../../../front_end/a/bar.ts',
+              '../../../../front_end/global.d.ts',
+              '../../../../front_end/third_party/ignored.ts',
+              '../../../../../outside.ts',
+            ],
+          }),
+      );
+      fs.writeFileSync(
+          tsconfigB,
+          JSON.stringify({
+            files: [
+              '../../../../front_end/b/baz.ts',
+              '../../../../front_end/global.d.ts',
+            ],
+          }),
+      );
+
+      return {
+        tmpRoot,
+        repoRoot,
+        tsconfigA,
+        tsconfigB,
+        cleanup: () => fs.rmSync(tmpRoot, {recursive: true, force: true}),
+      };
+    }
+
+    describe('filtering and target selection', () => {
+      let ws: ReturnType<typeof createTempWorkspace>;
+
+      beforeEach(() => {
+        ws = createTempWorkspace();
+      });
+
+      afterEach(() => {
+        ws.cleanup();
+      });
+
+      it('deduplicates shared files, skips outside-root and ignored files', async () => {
+        const plan = await planProjects({
+          tsconfigPaths: [ws.tsconfigA, ws.tsconfigB],
+          rootDir: ws.repoRoot,
+          isIgnored: filePath => filePath.includes(`${path.sep}third_party${path.sep}`),
+          targetPaths: [],
+        });
+
+        assert.strictEqual(plan.totalFiles, 4);
+        assert.deepEqual(plan.projects, [
+          {
+            tsconfigPath: ws.tsconfigA,
+            files: [
+              path.join(ws.repoRoot, 'front_end', 'a', 'foo.ts'),
+              path.join(ws.repoRoot, 'front_end', 'a', 'bar.ts'),
+              path.join(ws.repoRoot, 'front_end', 'global.d.ts'),
+            ],
+          },
+          {
+            tsconfigPath: ws.tsconfigB,
+            files: [
+              path.join(ws.repoRoot, 'front_end', 'b', 'baz.ts'),
+            ],
+          },
+        ]);
+      });
+
+      it('restricts projects and linted files to a requested file target', async () => {
+        const fooFile = path.join(ws.repoRoot, 'front_end', 'a', 'foo.ts');
+        const plan = await planProjects({
+          tsconfigPaths: [ws.tsconfigA, ws.tsconfigB],
+          rootDir: ws.repoRoot,
+          isIgnored: () => false,
+          targetPaths: [fooFile],
+        });
+
+        assert.strictEqual(plan.totalFiles, 1);
+        assert.deepEqual(plan.projects, [
+          {
+            tsconfigPath: ws.tsconfigA,
+            files: [fooFile],
+          },
+        ]);
+      });
+
+      it('restricts projects and linted files to a requested directory target', async () => {
+        const plan = await planProjects({
+          tsconfigPaths: [ws.tsconfigA, ws.tsconfigB],
+          rootDir: ws.repoRoot,
+          isIgnored: () => false,
+          targetPaths: [path.join(ws.repoRoot, 'front_end', 'b')],
+        });
+
+        assert.strictEqual(plan.totalFiles, 1);
+        assert.deepEqual(plan.projects, [
+          {
+            tsconfigPath: ws.tsconfigB,
+            files: [path.join(ws.repoRoot, 'front_end', 'b', 'baz.ts')],
+          },
+        ]);
+      });
+
+      it('returns no projects when target paths match nothing', async () => {
+        const plan = await planProjects({
+          tsconfigPaths: [ws.tsconfigA, ws.tsconfigB],
+          rootDir: ws.repoRoot,
+          isIgnored: () => false,
+          targetPaths: [path.join(ws.repoRoot, 'front_end', 'styles.css')],
+        });
+
+        assert.strictEqual(plan.totalFiles, 0);
+        assert.deepEqual(plan.projects, []);
+      });
+    });
+
+    describe('non-out build directories', () => {
+      let tmpRoot: string;
+      let repoRoot: string;
+      let genDir: string;
+
+      beforeEach(() => {
+        tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-gendir-'));
+        repoRoot = path.join(tmpRoot, 'repo');
+        genDir = path.join(repoRoot, 'out_debug', 'gen');
+      });
+
+      afterEach(() => {
+        fs.rmSync(tmpRoot, {recursive: true, force: true});
+      });
+
+      it('skips generated files via inferred GN rootDirs', async () => {
+        const modGenDir = path.join(genDir, 'front_end', 'mod');
+        fs.mkdirSync(modGenDir, {recursive: true});
+        const gnTsconfig = path.join(modGenDir, 'mod-tsconfig.json');
+        fs.writeFileSync(
+            gnTsconfig,
+            JSON.stringify({
+              compilerOptions: {
+                rootDirs: ['../../../..', '../..'],
+              },
+              files: [
+                '../../../../front_end/mod/app.ts',
+                '../generated/protocol.d.ts',
+                './generated_helper.ts',
+              ],
+            }),
+        );
+
+        // Even with isIgnored returning false (as happens for non-out/ build dir names),
+        // generated files must be excluded via inferred GN rootDirs.
+        const plan = await planProjects({
+          tsconfigPaths: [gnTsconfig],
+          rootDir: repoRoot,
+          isIgnored: () => false,
+        });
+
+        assert.strictEqual(plan.totalFiles, 1);
+        assert.deepEqual(plan.projects, [
+          {
+            tsconfigPath: gnTsconfig,
+            files: [path.join(repoRoot, 'front_end', 'mod', 'app.ts')],
+          },
+        ]);
+      });
+
+      it('skips generated files via explicit genDir without rootDirs', async () => {
+        const modGenDir = path.join(genDir, 'front_end', 'mod');
+        fs.mkdirSync(modGenDir, {recursive: true});
+        const noRootDirsTsconfig = path.join(modGenDir, 'plain-tsconfig.json');
+        fs.writeFileSync(
+            noRootDirsTsconfig,
+            JSON.stringify({
+              files: [
+                '../../../../front_end/mod/app.ts',
+                '../generated/protocol.d.ts',
+              ],
+            }),
+        );
+
+        const plan = await planProjects({
+          tsconfigPaths: [noRootDirsTsconfig],
+          rootDir: repoRoot,
+          genDir,
+          isIgnored: () => false,
+        });
+
+        assert.strictEqual(plan.totalFiles, 1);
+        assert.deepEqual(plan.projects, [
+          {
+            tsconfigPath: noRootDirsTsconfig,
+            files: [path.join(repoRoot, 'front_end', 'mod', 'app.ts')],
+          },
+        ]);
+      });
+
+      it('keeps front_end source files for hand-written tsconfigs without rootDir in rootDirs', async () => {
+        fs.mkdirSync(path.join(repoRoot, 'scripts'), {recursive: true});
+        // Hand-written tsconfigs extending tsconfig.base.json list front_end/ in rootDirs
+        // without listing repoRoot; verify front_end/ source files are NOT mistakenly excluded.
+        const handwrittenTsconfig = path.join(repoRoot, 'scripts', 'tsconfig.json');
+        fs.writeFileSync(
+            handwrittenTsconfig,
+            JSON.stringify({
+              compilerOptions: {
+                rootDirs: ['../front_end', '../out/Default/gen/front_end'],
+              },
+              files: ['../front_end/mod/app.ts'],
+            }),
+        );
+
+        const plan = await planProjects({
+          tsconfigPaths: [handwrittenTsconfig],
+          rootDir: repoRoot,
+          genDir,
+          isIgnored: () => false,
+        });
+
+        assert.strictEqual(plan.totalFiles, 1);
+        assert.deepEqual(plan.projects, [
+          {
+            tsconfigPath: handwrittenTsconfig,
+            files: [path.join(repoRoot, 'front_end', 'mod', 'app.ts')],
+          },
+        ]);
+      });
+    });
+  });
+
+  describe('writeIsolatedScriptTestOutput', () => {
+    it('writes minimal JSON Test Results Format v3 summary and creates parent dirs', () => {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-iso-'));
+      try {
+        const outPath = path.join(tmpRoot, 'nested', 'output.json');
+        writeIsolatedScriptTestOutput(outPath, {numFailures: 2, interrupted: true});
+
+        const parsed = JSON.parse(fs.readFileSync(outPath, 'utf-8'));
+        assert.strictEqual(parsed.version, 3);
+        assert.isTrue(parsed.interrupted);
+        assert.strictEqual(parsed.path_delimiter, '/');
+        assert.isNumber(parsed.seconds_since_epoch);
+        assert.deepEqual(parsed.num_failures_by_type, {FAIL: 2});
+        assert.deepEqual(parsed.tests, {});
+      } finally {
+        fs.rmSync(tmpRoot, {recursive: true, force: true});
+      }
+    });
+  });
+
+  describe('suppressFixableCounts', () => {
+    it('zeroes fixable counts while preserving errors and warnings', () => {
+      const results = [
+        {
+          filePath: '/a.ts',
+          messages: [{ruleId: '@typescript-eslint/return-await', severity: 2, message: 'err'}],
+          errorCount: 1,
+          warningCount: 0,
+          fixableErrorCount: 1,
+          fixableWarningCount: 2,
+        },
+      ];
+
+      const cleaned = suppressFixableCounts(results);
+
+      assert.strictEqual(cleaned[0].errorCount, 1);
+      assert.strictEqual(cleaned[0].fixableErrorCount, 0);
+      assert.strictEqual(cleaned[0].fixableWarningCount, 0);
+      assert.lengthOf(cleaned[0].messages, 1);
+    });
+  });
+
+  describe('loadTsconfigPaths', () => {
+    it('resolves tsconfig entries relative to the manifest file directory', () => {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-manifest-'));
+      try {
+        const manifestDir = path.join(tmpRoot, 'gen', 'test', 'lint');
+        fs.mkdirSync(manifestDir, {recursive: true});
+        const manifestPath = path.join(manifestDir, 'tsconfigs.json');
+        fs.writeFileSync(
+            manifestPath,
+            JSON.stringify(['../../front_end/a/a-tsconfig.json', '../../front_end/b/b-tsconfig.json']),
+        );
+
+        assert.deepEqual(loadTsconfigPaths(manifestPath), [
+          path.join(tmpRoot, 'gen', 'front_end', 'a', 'a-tsconfig.json'),
+          path.join(tmpRoot, 'gen', 'front_end', 'b', 'b-tsconfig.json'),
+        ]);
+      } finally {
+        fs.rmSync(tmpRoot, {recursive: true, force: true});
+      }
+    });
+  });
+
+  describe('runTypeAwareLint', function() {
+    this.timeout(15_000);
+
+    function createLintWorkspace() {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-e2e-'));
+      const repoRoot = path.join(tmpRoot, 'repo');
+      const genDir = path.join(repoRoot, 'out', 'Default', 'gen');
+      fs.mkdirSync(path.join(repoRoot, 'src', 'a'), {recursive: true});
+      fs.mkdirSync(path.join(repoRoot, 'src', 'b'), {recursive: true});
+      fs.mkdirSync(path.join(genDir, 'a'), {recursive: true});
+      fs.mkdirSync(path.join(genDir, 'b'), {recursive: true});
+      fs.mkdirSync(path.join(genDir, 'lint'), {recursive: true});
+
+      const parserUrl = import.meta.resolve('@typescript-eslint/parser');
+      fs.writeFileSync(
+          path.join(repoRoot, 'eslint.config.mjs'),
+          [
+            `import tsParser from ${JSON.stringify(parserUrl)};`,
+            'const testPlugin = {',
+            '  rules: {',
+            '    "no-number-var": {',
+            '      meta: {type: "problem", fixable: "code", docs: {requiresTypeChecking: true}, schema: []},',
+            '      create(context) {',
+            '        const services = context.sourceCode.parserServices;',
+            '        const checker = services.program.getTypeChecker();',
+            '        return {',
+            '          VariableDeclarator(node) {',
+            '            const tsNode = services.esTreeNodeToTSNodeMap.get(node.id);',
+            '            const type = checker.getTypeAtLocation(tsNode);',
+            '            if (checker.typeToString(type) === "number") {',
+            '              context.report({',
+            '                node: node.id,',
+            '                message: "number variable disallowed",',
+            '                fix: fixer => fixer.replaceText(node.id, "fixed"),',
+            '              });',
+            '            }',
+            '          },',
+            '        };',
+            '      },',
+            '    },',
+            '    "tier-a-always-fail": {',
+            '      meta: {type: "problem", docs: {requiresTypeChecking: false}, schema: []},',
+            '      create(context) {',
+            '        return {',
+            '          Program(node) {',
+            '            context.report({node, message: "tier A rule must be filtered out"});',
+            '          },',
+            '        };',
+            '      },',
+            '    },',
+            '  },',
+            '};',
+            'export default [',
+            '  {',
+            '    files: ["**/*.ts"],',
+            '    plugins: {"@test": testPlugin},',
+            '    languageOptions: {parser: tsParser},',
+            '    rules: {"@test/no-number-var": "error", "@test/tier-a-always-fail": "error"},',
+            '  },',
+            '];',
+          ].join('\n'),
+      );
+
+      fs.writeFileSync(path.join(repoRoot, 'src', 'a', 'clean.ts'), 'export const ok: string = "hello";\n');
+      fs.writeFileSync(path.join(repoRoot, 'src', 'a', 'bad_a.ts'), 'export const badA: number = 1;\n');
+      fs.writeFileSync(path.join(repoRoot, 'src', 'b', 'bad_b.ts'), 'export const badB: number = 2;\n');
+
+      const tsconfigA = path.join(genDir, 'a', 'a-tsconfig.json');
+      const tsconfigB = path.join(genDir, 'b', 'b-tsconfig.json');
+      fs.writeFileSync(
+          tsconfigA,
+          JSON.stringify({
+            compilerOptions: {noLib: true, target: 'ES2023', module: 'esnext'},
+            files: ['../../../../src/a/clean.ts', '../../../../src/a/bad_a.ts'],
+          }),
+      );
+      fs.writeFileSync(
+          tsconfigB,
+          JSON.stringify({
+            compilerOptions: {noLib: true, target: 'ES2023', module: 'esnext'},
+            files: ['../../../../src/b/bad_b.ts'],
+          }),
+      );
+
+      const manifestPath = path.join(genDir, 'lint', 'tsconfigs.json');
+      fs.writeFileSync(manifestPath, JSON.stringify(['../b/b-tsconfig.json', '../a/a-tsconfig.json']));
+
+      return {
+        repoRoot,
+        genDir,
+        tsconfigA,
+        tsconfigB,
+        manifestPath,
+        cleanup: () => fs.rmSync(tmpRoot, {recursive: true, force: true}),
+      };
+    }
+
+    it('runs only type-aware rules, sorts findings, and suppresses --fix hints', async () => {
+      const ws = createLintWorkspace();
+      try {
+        const result = await runTypeAwareLint([], {
+          tsconfigs: ws.manifestPath,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.strictEqual(result.totalFiles, 3);
+        assert.strictEqual(result.projectCount, 2);
+        assert.include(result.output, 'number variable disallowed');
+        assert.notInclude(result.output, 'tier A rule must be filtered out');
+        assert.notInclude(result.output, '--fix');
+        assert.isBelow(result.output.indexOf('bad_a.ts'), result.output.indexOf('bad_b.ts'));
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('succeeds when targeted files have no type-aware findings', async () => {
+      const ws = createLintWorkspace();
+      try {
+        const result = await runTypeAwareLint([path.join(ws.repoRoot, 'src', 'a', 'clean.ts')], {
+          tsconfigs: ws.manifestPath,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isTrue(result.status);
+        assert.strictEqual(result.totalFiles, 1);
+        assert.strictEqual(result.projectCount, 1);
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('reports project errors when a tsconfig fails to parse', async () => {
+      const ws = createLintWorkspace();
+      try {
+        const brokenTsconfig = path.join(ws.genDir, 'b', 'broken-tsconfig.json');
+        fs.writeFileSync(
+            brokenTsconfig,
+            JSON.stringify({
+              compilerOptions: {strict: 'not-a-boolean'},
+              files: ['../../../../src/b/bad_b.ts'],
+            }),
+        );
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [brokenTsconfig],
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.include(result.output, 'Failed to lint');
+        assert.include(result.output, brokenTsconfig);
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('fails loudly when a root file in parsed.fileNames is missing on disk', async () => {
+      const ws = createLintWorkspace();
+      try {
+        const missingTsconfig = path.join(ws.genDir, 'b', 'missing-root-tsconfig.json');
+        fs.writeFileSync(
+            missingTsconfig,
+            JSON.stringify({
+              compilerOptions: {noLib: true, target: 'ES2023', module: 'esnext'},
+              files: ['../../../../src/b/bad_b.ts', '../generated/missing.d.ts'],
+            }),
+        );
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [missingTsconfig],
+          genDir: ws.genDir,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.include(result.output, 'Missing file(s)');
+        assert.include(result.output, 'missing.d.ts');
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('fails loudly when a referenced project .d.ts output has not been built', async () => {
+      const ws = createLintWorkspace();
+      try {
+        fs.mkdirSync(path.join(ws.repoRoot, 'src', 'base'), {recursive: true});
+        fs.mkdirSync(path.join(ws.genDir, 'base'), {recursive: true});
+        fs.writeFileSync(path.join(ws.repoRoot, 'src', 'base', 'util.ts'),
+                         'export function count(): number { return 1; }\n');
+        // Reference tsconfig exists (as written by gn gen), but gen/base/util.d.ts was never built.
+        fs.writeFileSync(
+            path.join(ws.genDir, 'base', 'base-tsconfig.ref.json'),
+            JSON.stringify({
+              compilerOptions: {
+                composite: true,
+                declaration: true,
+                emitDeclarationOnly: true,
+                rootDir: '../../../../src/base',
+                outDir: '.',
+                declarationDir: '.',
+              },
+              files: ['../../../../src/base/util.ts'],
+            }),
+        );
+        const consumerTs = path.join(ws.repoRoot, 'src', 'b', 'consumer.ts');
+        fs.writeFileSync(consumerTs, `import {count} from '../base/util.js';\nexport const n = count();\n`);
+        const consumerTsconfig = path.join(ws.genDir, 'b', 'consumer-tsconfig.json');
+        fs.writeFileSync(
+            consumerTsconfig,
+            JSON.stringify({
+              compilerOptions: {
+                noLib: true,
+                target: 'ES2023',
+                module: 'esnext',
+                moduleResolution: 'bundler',
+                disableSourceOfProjectReferenceRedirect: true,
+                rootDirs: ['../../../..', '..'],
+              },
+              files: ['../../../../src/b/consumer.ts'],
+              references: [{path: '../base/base-tsconfig.ref.json'}],
+            }),
+        );
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [consumerTsconfig],
+          genDir: ws.genDir,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.include(result.output, 'Missing build output(s)');
+        assert.include(result.output, 'util.d.ts');
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('does not cache a mid-tier reference when its transitive dependency .d.ts is missing', async () => {
+      const ws = createLintWorkspace();
+      try {
+        fs.mkdirSync(path.join(ws.repoRoot, 'src', 'base'), {recursive: true});
+        fs.mkdirSync(path.join(ws.genDir, 'base'), {recursive: true});
+        fs.writeFileSync(
+            path.join(ws.repoRoot, 'src', 'base', 'util.ts'),
+            'export function label(): string { return "ok"; }\n',
+        );
+        // base-tsconfig.ref.json exists, but gen/base/util.d.ts was never built.
+        fs.writeFileSync(
+            path.join(ws.genDir, 'base', 'base-tsconfig.ref.json'),
+            JSON.stringify({
+              compilerOptions: {
+                composite: true,
+                declaration: true,
+                emitDeclarationOnly: true,
+                rootDir: '../../../../src/base',
+                outDir: '.',
+                declarationDir: '.',
+              },
+              files: ['../../../../src/base/util.ts'],
+            }),
+        );
+
+        // mid has its own mid.d.ts present on disk, referencing unbuilt base.
+        fs.mkdirSync(path.join(ws.repoRoot, 'src', 'mid'), {recursive: true});
+        fs.mkdirSync(path.join(ws.genDir, 'mid'), {recursive: true});
+        fs.writeFileSync(
+            path.join(ws.repoRoot, 'src', 'mid', 'mid.ts'),
+            'export {label} from "../base/util.js";\n',
+        );
+        fs.writeFileSync(
+            path.join(ws.genDir, 'mid', 'mid.d.ts'),
+            'export {label} from "../base/util.js";\n',
+        );
+        fs.writeFileSync(
+            path.join(ws.genDir, 'mid', 'mid-tsconfig.ref.json'),
+            JSON.stringify({
+              compilerOptions: {
+                composite: true,
+                declaration: true,
+                emitDeclarationOnly: true,
+                rootDir: '../../../../src/mid',
+                outDir: '.',
+                declarationDir: '.',
+              },
+              files: ['../../../../src/mid/mid.ts'],
+              references: [{path: '../base/base-tsconfig.ref.json'}],
+            }),
+        );
+
+        const consumer1Ts = path.join(ws.repoRoot, 'src', 'a', 'consumer1.ts');
+        const consumer2Ts = path.join(ws.repoRoot, 'src', 'b', 'consumer2.ts');
+        fs.writeFileSync(consumer1Ts, 'import {label} from "../mid/mid.js";\nexport const s1 = label();\n');
+        fs.writeFileSync(consumer2Ts, 'import {label} from "../mid/mid.js";\nexport const s2 = label();\n');
+
+        const commonOptions = {
+          noLib: true,
+          target: 'ES2023',
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          disableSourceOfProjectReferenceRedirect: true,
+          rootDirs: ['../../../..', '..'],
+        };
+        const consumer1Tsconfig = path.join(ws.genDir, 'a', 'consumer1-tsconfig.json');
+        const consumer2Tsconfig = path.join(ws.genDir, 'b', 'consumer2-tsconfig.json');
+        fs.writeFileSync(
+            consumer1Tsconfig,
+            JSON.stringify({
+              compilerOptions: commonOptions,
+              files: ['../../../../src/a/consumer1.ts'],
+              references: [{path: '../mid/mid-tsconfig.ref.json'}],
+            }),
+        );
+        fs.writeFileSync(
+            consumer2Tsconfig,
+            JSON.stringify({
+              compilerOptions: commonOptions,
+              files: ['../../../../src/b/consumer2.ts'],
+              references: [{path: '../mid/mid-tsconfig.ref.json'}],
+            }),
+        );
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [consumer1Tsconfig, consumer2Tsconfig],
+          genDir: ws.genDir,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.strictEqual(result.failureCount, 2);
+        assert.include(result.output, consumer1Tsconfig);
+        assert.include(result.output, consumer2Tsconfig);
+        assert.include(result.output, 'util.d.ts');
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('CLI writes v3 isolated-script-test-output JSON when linting positional files after --', () => {
+      const ws = createLintWorkspace();
+      try {
+        const cliScript = path.resolve(import.meta.dirname, '..', 'run_type_aware_lint.mjs');
+        const passOut = path.join(ws.genDir, 'out-pass.json');
+        const cleanFile = path.join(ws.repoRoot, 'src', 'a', 'clean.ts');
+
+        // Pass --isolated-script-test-output and positional file after --.
+        // Because ws.manifestPath's files are outside devtoolsRootPath(), an empty
+        // file list would exit 1 ("No TypeScript projects found to lint"); exiting 0
+        // verifies that the file after -- was parsed into targetPaths.
+        execFileSync(
+            process.execPath,
+            [
+              cliScript,
+              '--tsconfigs',
+              ws.manifestPath,
+              '--gen-dir',
+              ws.genDir,
+              '--isolated-script-test-output',
+              passOut,
+              '--',
+              cleanFile,
+            ],
+            {encoding: 'utf-8'},
+        );
+        const passJson = JSON.parse(fs.readFileSync(passOut, 'utf-8'));
+        assert.strictEqual(passJson.version, 3);
+        assert.isFalse(passJson.interrupted);
+        assert.deepEqual(passJson.num_failures_by_type, {FAIL: 0});
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('CLI reports an interrupted v3 isolated-script-test-output failure when the manifest is missing', () => {
+      const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-cli-err-'));
+      try {
+        const cliScript = path.resolve(import.meta.dirname, '..', 'run_type_aware_lint.mjs');
+        const errOut = path.join(tmpRoot, 'out-err.json');
+        let exitCode = 0;
+        try {
+          execFileSync(
+              process.execPath,
+              [
+                cliScript,
+                '--tsconfigs',
+                path.join(tmpRoot, 'does-not-exist.json'),
+                '--isolated-script-test-output',
+                errOut,
+              ],
+              {encoding: 'utf-8', stdio: 'pipe'},
+          );
+        } catch (err) {
+          exitCode = (err as {status?: number}).status ?? 1;
+        }
+        assert.strictEqual(exitCode, 1);
+        const errJson = JSON.parse(fs.readFileSync(errOut, 'utf-8'));
+        assert.strictEqual(errJson.version, 3);
+        assert.isTrue(errJson.interrupted);
+        assert.deepEqual(errJson.num_failures_by_type, {FAIL: 1});
+      } finally {
+        fs.rmSync(tmpRoot, {recursive: true, force: true});
+      }
+    });
+  });
+});

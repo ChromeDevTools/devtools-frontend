@@ -800,6 +800,7 @@ export default defineConfig([
       'scripts/build/tests/**/*.ts',
       'scripts/eslint_rules/tests/**/*',
       'scripts/gn_deps_verifier/tests/**/*',
+      'scripts/lint/tests/**/*.ts',
       'scripts/verify_cl/tests/**/*',
       'extensions/cxx_debugging/e2e/**/*.ts',
       'extensions/cxx_debugging/tests/**/*.ts',

@@ -2,9 +2,12 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("../../scripts/build/ninja/script_test.gni")
+import("../../scripts/build/ninja/vars.gni")
+
 group("lint") {
   testonly = true
-  deps = [ ":tsconfigs" ]
+  deps = [ ":devtools_linter" ]
 }
 
 generated_file("tsconfigs") {
@@ -37,5 +40,31 @@ generated_file("tsconfigs") {
     "../shared",
     "../unit:karma",
     "../unit:mocha",
+  ]
+}
+
+node_script_test("devtools_linter") {
+  script = devtools_location_prepend + "scripts/lint/run_type_aware_lint.mjs"
+
+  _rebased_tsconfigs =
+      rebase_path("$target_gen_dir/tsconfigs.json", root_build_dir)
+  _rebased_gen_dir = rebase_path("$devtools_gen_dir", root_build_dir)
+  args = [
+    "--tsconfigs",
+    "@WrappedPath(${_rebased_tsconfigs})",
+    "--gen-dir",
+    "@WrappedPath(${_rebased_gen_dir})",
+  ]
+
+  data_deps = [ ":tsconfigs" ]
+
+  data = [
+    devtools_location_prepend + "eslint.config.mjs",
+    devtools_location_prepend + "front_end/",
+    devtools_location_prepend + "inspector_overlay/",
+    devtools_location_prepend + "mcp/",
+    devtools_location_prepend + "scripts/",
+    devtools_location_prepend + "test/",
+    "$devtools_gen_dir/",
   ]
 }

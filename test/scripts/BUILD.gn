@@ -15,6 +15,7 @@ node_script_test("devtools_script_tests") {
 
   data = [
     devtools_location_prepend + "config/typescript/",
+    devtools_location_prepend + "eslint.config.mjs",
     devtools_location_prepend + "front_end/application_tokens.css",
     devtools_location_prepend + "front_end/core/i18n/locales/",
     devtools_location_prepend + "front_end/core/platform/BUILD.gn",

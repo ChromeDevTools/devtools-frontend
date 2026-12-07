@@ -13,7 +13,9 @@ import type * as Protocol from '../../../generated/protocol.js';
 import {findMenuItemWithLabel, getMenuItemLabels} from '../../../testing/ContextMenuHelpers.js';
 import {raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {cleanTestDOM} from '../../../testing/DOMHooks.js';
-import {createTarget, describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../../testing/MockCDPConnection.js';
 import {setUpEnvironment} from '../../../testing/OverridesHelpers.js';
 import {
@@ -25,6 +27,7 @@ import {
   MAIN_FRAME_ID,
   navigate,
 } from '../../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import type * as Components from '../../../ui/legacy/components/utils/utils.js';
@@ -38,7 +41,10 @@ type MaybePromise<T> = T|Promise<T>;
 type AdsViewStub = ViewFunctionStub<typeof ApplicationComponents.AdsView.AdsView>;
 type ViewInput = ApplicationComponents.AdsView.ViewInput;
 
-describeWithEnvironment('AdsView', () => {
+describe('AdsView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   const NO_AD_METRICS: Protocol.Ads.AdMetrics = {
     viewportAdDensityByArea: 0,
     averageViewportAdDensityByArea: 0,

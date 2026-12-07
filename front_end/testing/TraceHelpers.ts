@@ -14,6 +14,7 @@ import * as UI from '../ui/legacy/legacy.js';
 
 import {raf, renderElementIntoDOM} from './DOMHelpers.js';
 import {initializeGlobalVars} from './EnvironmentHelpers.js';
+import {isTestUniverseGlobalContext} from './TestUniverse.js';
 import {TraceLoader} from './TraceLoader.js';
 
 export * from './TraceHelpersCore.js';
@@ -304,6 +305,11 @@ export function renderWidgetInVbox(widget: UI.Widget.Widget, opts: {
 export function setupIgnoreListManagerEnvironment(): {
   ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager,
 } {
+  if (isTestUniverseGlobalContext()) {
+    // Ensure DebuggerWorkspaceBinding is instantiated on the universe too.
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+    return {ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance()};
+  }
   const targetManager = SDK.TargetManager.TargetManager.instance({forceNew: true});
   const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
   const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);

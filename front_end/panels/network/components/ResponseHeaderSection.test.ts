@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../../core/common/common.js';
@@ -11,7 +11,6 @@ import * as Host from '../../../core/host/host.js';
 import * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as Protocol from '../../../generated/protocol.js';
-import * as Bindings from '../../../models/bindings/bindings.js';
 import * as Persistence from '../../../models/persistence/persistence.js';
 import * as Workspace from '../../../models/workspace/workspace.js';
 import {
@@ -20,13 +19,13 @@ import {
   raf,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../../testing/NetworkRequestHelpers.js';
 import {
   createWorkspaceProject,
   setUpEnvironment,
 } from '../../../testing/OverridesHelpers.js';
-import {TestUniverse} from '../../../testing/TestUniverse.js';
 import {
   recordedMetricsContain,
   resetRecordedMetrics,
@@ -176,13 +175,11 @@ function isRowFocused(
   return Boolean(rows[rowIndex].shadowRoot?.activeElement);
 }
 
-describeWithEnvironment('ResponseHeaderSection', () => {
+describe('ResponseHeaderSection', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupUserMetricHooks();
   beforeEach(async () => {
-    const universe = new TestUniverse();
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
     Common.Settings.Settings.instance()
         .resolve(Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor)
         .set(true);

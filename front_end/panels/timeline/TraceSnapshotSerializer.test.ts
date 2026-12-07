@@ -3,9 +3,10 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupIgnoreListManagerEnvironment} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
@@ -13,7 +14,9 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 // eslint-disable-next-line @devtools/es-modules-import
 import {captureTraceSnapshot} from './TraceSnapshotSerializer.js';
 
-describeWithEnvironment('TraceSnapshotSerializer', function() {
+describe('TraceSnapshotSerializer', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(() => {
     SettingsUI.SettingUIRegistration.register(SettingsUI.TimelineSettings.timelineCaptureSelectorStatsSettingDescriptor,
                                               {});

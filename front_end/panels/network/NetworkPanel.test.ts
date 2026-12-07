@@ -14,12 +14,14 @@ import * as Trace from '../../models/trace/trace.js';
 import * as Tracing from '../../services/tracing/tracing.js';
 import {
   createTarget,
-  describeWithEnvironment,
   updateHostConfig,
 } from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createNetworkPanelForMockConnection} from '../../testing/NetworkHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -64,7 +66,10 @@ function screenshotTimestamps(filmStrip: Trace.Extras.FilmStrip.Data): number[] 
   return filmStrip.frames.map(frame => frame.screenshotEvent.ts);
 }
 
-describeWithEnvironment('NetworkPanel', () => {
+describe('NetworkPanel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   let networkPanel: Network.NetworkPanel.NetworkPanel;
 
@@ -314,7 +319,9 @@ describeWithEnvironment('NetworkPanel', () => {
   });
 });
 
-describeWithEnvironment('BackendLinking', () => {
+describe('BackendLinking', () => {
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let setting: Common.Settings.Setting<NetworkForward.BackendLinking.BackendLinkingRule[]>;
   let backendLinking: Network.NetworkPanel.BackendLinking;
 

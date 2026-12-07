@@ -11,9 +11,17 @@ import * as Breakpoints from '../models/breakpoints/breakpoints.js';
 import * as Persistence from '../models/persistence/persistence.js';
 import * as Workspace from '../models/workspace/workspace.js';
 
+import {isTestUniverseGlobalContext} from './TestUniverse.js';
+
 const {urlString} = Platform.DevToolsPath;
 
 export function setUpEnvironment(): { networkPersistenceManager: Persistence.NetworkPersistenceManager.NetworkPersistenceManager, workspace: Workspace.Workspace.WorkspaceImpl, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding } {
+  if (isTestUniverseGlobalContext()) {
+    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
+    const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+    const networkPersistenceManager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
+    return {networkPersistenceManager, workspace, debuggerWorkspaceBinding};
+  }
   const workspace = Workspace.Workspace.WorkspaceImpl.instance();
   const targetManager = SDK.TargetManager.TargetManager.instance();
   const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);

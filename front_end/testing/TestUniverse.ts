@@ -42,6 +42,13 @@ export interface CreationOptions extends Partial<Foundation.Universe.CreationOpt
   };
 }
 
+const testUniverseGlobalContexts = new WeakSet<Root.DevToolsContext.DevToolsContext>();
+
+export function isTestUniverseGlobalContext(context: Root.DevToolsContext.DevToolsContext =
+                                                Root.DevToolsContext.globalInstance()): boolean {
+  return testUniverseGlobalContexts.has(context);
+}
+
 /**
  * Similar to a `Foundation.Universe` but creates instances lazily as required.
  *
@@ -398,6 +405,7 @@ export class TestUniverse implements Foundation.Universe.Universe {
           super.delete(ctor);
         }
       })();
+      testUniverseGlobalContexts.add(this.#globalContext);
     }
     return this.#globalContext;
   }

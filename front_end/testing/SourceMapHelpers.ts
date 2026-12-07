@@ -12,6 +12,7 @@ import * as Workspace from '../models/workspace/workspace.js';
 
 import {MockCDPConnection} from './MockCDPConnection.js';
 import {dispatchEvent} from './MockConnection.js';
+import {isTestUniverseGlobalContext} from './TestUniverse.js';
 
 export interface LoadResult {
   success: boolean;
@@ -20,6 +21,12 @@ export interface LoadResult {
 }
 
 export function setupPageResourceLoaderForSourceMap(sourceMapContent: string): void {
+  if (isTestUniverseGlobalContext()) {
+    sinon.stub(SDK.PageResourceLoader.PageResourceLoader.instance(), 'loadResource').resolves({
+      content: sourceMapContent,
+    });
+    return;
+  }
   const loadSourceMap = async (_url: string) => {
     return {
       success: true,
@@ -55,24 +62,31 @@ export async function loadBasicSourceMapExample(target: SDK.Target.Target):
   const workspace = Workspace.Workspace.WorkspaceImpl.instance();
   const targetManager = SDK.TargetManager.TargetManager.instance();
 
-  const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-  const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-    forceNew: true,
-    resourceMapping,
-    targetManager,
-    workspace,
-    ignoreListManager,
-  });
-  const pageResourceLoader = SDK.PageResourceLoader.PageResourceLoader.instance({
-    forceNew: true,
-    loadOverride: async (_: string) => ({
-      success: true,
-      content: JSON.stringify(SOURCE_MAP),
-      errorDescription: {message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true},
-    }),
-    maxConcurrentLoads: 1,
-  });
+  let pageResourceLoader: SDK.PageResourceLoader.PageResourceLoader;
+  if (isTestUniverseGlobalContext()) {
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+    pageResourceLoader = SDK.PageResourceLoader.PageResourceLoader.instance();
+    sinon.stub(pageResourceLoader, 'loadResource').resolves({content: JSON.stringify(SOURCE_MAP)});
+  } else {
+    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
+    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
+      forceNew: true,
+      resourceMapping,
+      targetManager,
+      workspace,
+      ignoreListManager,
+    });
+    pageResourceLoader = SDK.PageResourceLoader.PageResourceLoader.instance({
+      forceNew: true,
+      loadOverride: async (_: string) => ({
+        success: true,
+        content: JSON.stringify(SOURCE_MAP),
+        errorDescription: {message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true},
+      }),
+      maxConcurrentLoads: 1,
+    });
+  }
   sinon.stub(target.targetManager().context, 'get')
       .callThrough()
       .withArgs(SDK.PageResourceLoader.PageResourceLoader)

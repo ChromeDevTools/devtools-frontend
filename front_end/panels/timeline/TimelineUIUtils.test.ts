@@ -22,12 +22,14 @@ import {
 } from '../../testing/DOMHelpers.js';
 import {
   createTarget,
-  describeWithEnvironment,
   expectConsoleLogs,
   updateHostConfig,
 } from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {
   loadBasicSourceMapExample,
   setupPageResourceLoaderForSourceMap,
@@ -149,7 +151,10 @@ async function waitForImage(container: HTMLElement): Promise<HTMLImageElement> {
   });
 }
 
-describeWithEnvironment('TimelineUIUtils', function() {
+describe('TimelineUIUtils', function() {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let connection: MockCDPConnection;
   // Trace events contain script ids as strings. However, the linkifier
@@ -169,17 +174,7 @@ describeWithEnvironment('TimelineUIUtils', function() {
                                  () => ({} as Protocol.Debugger.SetInstrumentationBreakpointResponse));
     target = createTarget({connection});
 
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      resourceMapping,
-      targetManager,
-      ignoreListManager,
-      workspace,
-    });
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
   });
 
   describe('script location as an URL', function() {
@@ -1962,24 +1957,17 @@ describeWithEnvironment('TimelineUIUtils', function() {
   });
 });
 
-describeWithEnvironment('TimelineUIUtils - mapping to authored function name when recording is fresh', function() {
+describe('TimelineUIUtils - mapping to authored function name when recording is fresh', function() {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   expectConsoleLogs({
     error: ['Error: No LanguageSelector instance exists yet.'],
   });
   beforeEach(() => {
     target = createTarget();
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      resourceMapping,
-      targetManager,
-      ignoreListManager,
-      workspace,
-    });
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
   });
 
   it('maps to the authored name and script of a profile call', async function() {

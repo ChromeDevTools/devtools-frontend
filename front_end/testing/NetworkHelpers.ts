@@ -10,7 +10,7 @@ import * as UI from '../ui/legacy/legacy.js';
 import {renderElementIntoDOM} from './DOMHelpers.js';
 import {
   registerActions,
-} from './EnvironmentHelpers.js';
+} from './GlobalUniverseHelpers.js';
 
 export async function createNetworkPanelForMockConnection(): Promise<Network.NetworkPanel.NetworkPanel> {
   registerActions([

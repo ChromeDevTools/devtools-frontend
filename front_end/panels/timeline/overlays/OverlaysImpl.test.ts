@@ -11,7 +11,10 @@ import * as AiAssistanceModels from '../../../models/ai_assistance/ai_assistance
 import * as Trace from '../../../models/trace/trace.js';
 import {mockAidaClient} from '../../../testing/AiAssistanceHelpers.js';
 import {cleanTextContent, dispatchClickEvent, doubleRaf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {
   makeInstantEvent,
   microsecondsTraceWindow,
@@ -76,7 +79,10 @@ function createCharts(parsedTrace?: Trace.TraceModel.ParsedTrace): Overlays.Over
   };
 }
 
-describeWithEnvironment('Overlays', () => {
+describe('Overlays', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let showFreDialogStub: sinon.SinonStub<Parameters<typeof Dialogs.FreDialog.FreDialog.show>, Promise<boolean>>;
   beforeEach(() => {
     showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show');

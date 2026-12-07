@@ -10,10 +10,8 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Trace from '../../models/trace/trace.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {
-  describeWithEnvironment,
-  registerActions,
-} from '../../testing/EnvironmentHelpers.js';
+import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   allThreadEntriesInTrace,
   getMainThread,
@@ -28,7 +26,9 @@ import * as Timeline from './timeline.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('TimelineFlameChartDataProvider', function() {
+describe('TimelineFlameChartDataProvider', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(() => {
     setupIgnoreListManagerEnvironment();
   });

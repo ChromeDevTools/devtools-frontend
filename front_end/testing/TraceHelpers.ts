@@ -78,17 +78,7 @@ export async function renderFlameChartIntoDOM(context: Mocha.Context|null, optio
   target: HTMLElement,
   parsedTrace: Trace.TraceModel.ParsedTrace,
 }> {
-  const targetManager = SDK.TargetManager.TargetManager.instance({forceNew: true});
-  const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-  const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-  const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-    forceNew: true,
-    resourceMapping,
-    targetManager,
-    workspace,
-    ignoreListManager,
-  });
+  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
 
   let parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
 

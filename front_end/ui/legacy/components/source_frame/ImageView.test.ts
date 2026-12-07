@@ -3,14 +3,15 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import * as Workspace from '../../../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {createContentProviderUISourceCode} from '../../../../testing/UISourceCodeHelpers.js';
 import {render} from '../../../lit/lit.js';
 
@@ -22,7 +23,9 @@ const {urlString} = Platform.DevToolsPath;
 const IMAGE_BASE64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAUCAYAAAC07qxWAAAAGElEQVR4nGP4z8DwnxjMMKpwVOGoQhAGAEf2joBDcsOVAAAAAElFTkSuQmCC';
 
-describeWithEnvironment('ImageView', () => {
+describe('ImageView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('shows size, dimensions, aspect ratio, and mime type in toolbar items after image loads', async () => {
     const contentData = new TextUtils.ContentData.ContentData(IMAGE_BASE64, true, 'image/png');
     const contentProvider = new TextUtils.StaticContentProvider.StaticContentProvider(

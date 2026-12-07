@@ -6,12 +6,15 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as RenderCoordinator from '../../../components/render_coordinator/render_coordinator.js';
 
 import * as DataGrid from './data_grid.js';
 
-describeWithEnvironment('ViewportDataGrid', () => {
+describe('ViewportDataGrid', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function setupViewportDataGrid() {
     const columns = [
       {id: 'id', title: 'ID column', width: '250px', sortable: false},

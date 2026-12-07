@@ -10,7 +10,8 @@ import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 import type * as CodeMirror from '../../../../third_party/codemirror.next/codemirror.next.js';
 import * as UI from '../../legacy.js';
@@ -57,7 +58,9 @@ class MockStreamingContentProvider implements TextUtils.ContentProvider.Streamin
   }
 }
 
-describeWithEnvironment('ResourceSourceFrame', () => {
+describe('ResourceSourceFrame', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('updates the editor when a StreamingContentProvider changes', async () => {
     const contentProvider =
         new MockStreamingContentProvider(urlString`https://example.com/sse`, Common.ResourceType.resourceTypes.Fetch,

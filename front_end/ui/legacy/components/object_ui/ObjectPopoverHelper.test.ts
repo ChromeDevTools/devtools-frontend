@@ -3,18 +3,22 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as Protocol from '../../../../generated/protocol.js';
 import {assertScreenshot, dispatchMouseMoveEvent, raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as UI from '../../legacy.js';
 
 import * as ObjectUI from './object_ui.js';
 
-describeWithEnvironment('ObjectPopoverHelper', () => {
+describe('ObjectPopoverHelper', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let popoverHelper: UI.PopoverHelper.PopoverHelper|undefined;
 
   afterEach(() => {

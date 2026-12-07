@@ -13,7 +13,8 @@ import * as Trace from '../../../../models/trace/trace.js';
 import * as Extensions from '../../../../panels/timeline/extensions/extensions.js';
 import {findMenuItemWithLabel} from '../../../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM, setColorScheme} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {
   allThreadEntriesInTrace,
   FakeFlameChartProvider,
@@ -29,7 +30,9 @@ import * as ThemeSupport from '../../theme_support/theme_support.js';
 
 import * as PerfUI from './perf_ui.js';
 
-describeWithEnvironment('FlameChart', () => {
+describe('FlameChart', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   afterEach(() => {
     setColorScheme('light');
     ThemeSupport.ThemeSupport.clearThemeCache();

@@ -3,19 +3,22 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 
 import * as SourceFrame from './source_frame.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('FontView', () => {
+describe('FontView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('is vulnerable to CSS injection via charset', async () => {
     const maliciousCharset = 'utf-8); } * { background-color: rgb(255, 0, 0) !important; } /*';
     const contentData = new TextUtils.ContentData.ContentData('YmFzZTY0', true, 'text/plain', maliciousCharset);

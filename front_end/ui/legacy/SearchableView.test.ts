@@ -6,7 +6,8 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 
 import * as UI from './legacy.js';
@@ -23,7 +24,9 @@ function createSearchable(): UI.SearchableView.Searchable {
   };
 }
 
-describeWithEnvironment('SearchableView', () => {
+describe('SearchableView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('searchTarget', () => {
     it('detaches the previous target before attaching the new target', () => {
       const searchableView = new UI.SearchableView.SearchableView(createSearchable(), null);

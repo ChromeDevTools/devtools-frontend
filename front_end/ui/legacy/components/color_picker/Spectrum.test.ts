@@ -10,7 +10,9 @@ import * as Common from '../../../../core/common/common.js';
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as UI from '../../legacy.js';
 
 import * as ColorPicker from './color_picker.js';
@@ -18,7 +20,9 @@ import * as ColorPicker from './color_picker.js';
 const displayP3Color = Common.Color.parse('color(display-p3 1 1 1)') as Common.Color.Color;
 const rgbColor = Common.Color.parse('rgb(255 0 0)') as Common.Color.Color;
 
-describeWithEnvironment('ColorPicker aka Spectrum', () => {
+describe('ColorPicker aka Spectrum', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(async () => {
     const forceNew = true;
     const actionRegistry = UI.ActionRegistry.ActionRegistry.instance({forceNew});
@@ -130,7 +134,9 @@ describeWithEnvironment('ColorPicker aka Spectrum', () => {
   });
 });
 
-describeWithEnvironment('PaletteGenerator', () => {
+describe('PaletteGenerator', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('does not interpret selectors as colors', async () => {
     createTarget();
     const [model] = SDK.TargetManager.TargetManager.instance().models(SDK.CSSModel.CSSModel);

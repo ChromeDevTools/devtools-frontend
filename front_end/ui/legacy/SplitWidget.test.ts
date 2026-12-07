@@ -7,7 +7,8 @@ import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {getEventPromise, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {Directives, html, nothing, render} from '../../ui/lit/lit.js';
 
 import * as UI from './legacy.js';
@@ -22,7 +23,9 @@ function slotChanged(splitWidget: UI.SplitWidget.SplitWidget, slotName: 'main'|'
   return getEventPromise(slot, 'slotchange');
 }
 
-describeWithEnvironment('SplitWidget', () => {
+describe('SplitWidget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('toggling', () => {
     it('returns the open state of the sidebar', async () => {
       const widget = new SplitWidget(

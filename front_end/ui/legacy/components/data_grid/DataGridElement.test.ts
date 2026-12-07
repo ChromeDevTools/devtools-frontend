@@ -9,7 +9,9 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {createFakeSetting, describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {createFakeSetting} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as RenderCoordinator from '../../../../ui/components/render_coordinator/render_coordinator.js';
 import * as Lit from '../../../../ui/lit/lit.js';
 import * as UI from '../../legacy.js';
@@ -35,7 +37,9 @@ function sendKeydown(element: HTMLElement, key: string): void {
   );
 }
 
-describeWithEnvironment('DataGrid', () => {
+describe('DataGrid', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let container!: HTMLElement;
   let liveAnnouncerAlertStub: sinon.SinonStub;
 

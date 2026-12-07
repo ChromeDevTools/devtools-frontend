@@ -7,12 +7,15 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 
 import * as UI from './legacy.js';
 
-describeWithEnvironment('TabbedPane', () => {
+describe('TabbedPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let tabbedPane: UI.TabbedPane.TabbedPane;
 
   /**
@@ -214,7 +217,9 @@ describeWithEnvironment('TabbedPane', () => {
   });
 });
 
-describeWithEnvironment('TabbedPaneElement', () => {
+describe('TabbedPaneElement', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('creates tabs from slot elements', async () => {
     const container = document.createElement('div');
     renderElementIntoDOM(container);
@@ -1131,7 +1136,9 @@ describeWithEnvironment('TabbedPaneElement', () => {
   });
 });
 
-describeWithEnvironment('TabbedPane shrinkable tabs', () => {
+describe('TabbedPane shrinkable tabs', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   /**
    * Returns the widths that shrinkable tabs with the given measured widths
    * get in a tabbed pane header of the given width.

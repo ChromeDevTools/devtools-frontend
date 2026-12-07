@@ -10,7 +10,8 @@ import * as Common from '../../../../core/common/common.js';
 import * as i18n from '../../../../core/i18n/i18n.js';
 import {getAxeViolations} from '../../../../testing/AxeHelpers.js';
 import {renderElementIntoDOM, setColorScheme} from '../../../../testing/DOMHelpers.js';
-import {createFakeSetting, describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {createFakeSetting} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as SettingsUI from '../../../settings/settings.js';
 import * as UI from '../../legacy.js';
@@ -175,7 +176,9 @@ describe('FilteredListWidget', () => {
 
 });
 
-describeWithEnvironment('QuickOpen dialog accessibility', () => {
+describe('QuickOpen dialog accessibility', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let resolveProvider!: (provider: QuickOpen.FilteredListWidget.Provider) => void;
   let defaultProviderRegistration!: QuickOpen.FilteredListWidget.ProviderRegistration;
 

@@ -14,11 +14,10 @@ import {
   raf,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {
-  createFakeSetting,
-  describeWithEnvironment,
-} from '../../testing/EnvironmentHelpers.js';
+import {createFakeSetting} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Buttons from '../components/buttons/buttons.js';
 import {Link} from '../kit/kit.js';
@@ -26,7 +25,9 @@ import {html, nothing, render} from '../lit/lit.js';
 
 import * as UI from './legacy.js';
 
-describeWithEnvironment('Infobar', () => {
+describe('Infobar', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const getInfobarElement = (infobar: UI.Infobar.Infobar): HTMLDivElement => {
     return getElementWithinComponent(infobar.element, '.infobar', HTMLDivElement);
   };
@@ -468,7 +469,9 @@ describeWithEnvironment('Infobar', () => {
   });
 });
 
-describeWithEnvironment('Infobar Widget', () => {
+describe('Infobar Widget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders via view function and updates reactive properties', async () => {
     const view = createViewFunctionStub(UI.Infobar.Infobar);
     const infobar = new UI.Infobar.Infobar(undefined, view);

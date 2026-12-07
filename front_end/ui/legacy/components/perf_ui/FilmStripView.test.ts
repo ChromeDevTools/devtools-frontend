@@ -13,12 +13,15 @@ import {
   raf,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../../testing/TraceLoader.js';
 
 import * as PerfUI from './perf_ui.js';
 
-describeWithEnvironment('FilmStripView', function() {
+describe('FilmStripView', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function renderView(filmStripData: Trace.Extras.FilmStrip.Data): Promise<PerfUI.FilmStripView.FilmStripView> {
     const filmStripView = new PerfUI.FilmStripView.FilmStripView();
     filmStripView.setModel(filmStripData);

@@ -9,7 +9,8 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as Lit from '../../ui/lit/lit.js';
 import * as RenderCoordinator from '../components/render_coordinator/render_coordinator.js';
@@ -25,7 +26,9 @@ function checkFocus(id: string) {
   assert.strictEqual(focusedId, id);
 }
 
-describeWithEnvironment('Widget', () => {
+describe('Widget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('monkey-patches `Element#appendChild()` to sanity-check that widgets are properly attached', () => {
     const div = document.createElement('div');
     renderElementIntoDOM(div);

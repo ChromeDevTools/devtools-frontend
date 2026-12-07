@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as UI from './legacy.js';
 
-describeWithEnvironment('ListControl', () => {
+describe('ListControl', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   class Delegate implements UI.ListControl.ListDelegate<number> {
     height: number;
     constructor() {

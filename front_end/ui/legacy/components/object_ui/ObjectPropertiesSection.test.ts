@@ -17,8 +17,9 @@ import {
   renderElementIntoDOM,
   setColorScheme,
 } from '../../../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../../../testing/SettingsHelpers.js';
 import {html, render} from '../../../lit/lit.js';
@@ -137,7 +138,9 @@ export function createDeepRemoteObjectMock(
   return remoteObject;
 }
 
-describeWithEnvironment('ObjectPropertiesSection', () => {
+describe('ObjectPropertiesSection', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const expandedPropertyNames =
       async(value: unknown, options?: {sortPropertiesAlphabetically?: boolean}): Promise<string[]> => {
     const object = SDK.RemoteObject.RemoteObject.fromLocalObject(value);
@@ -1363,7 +1366,9 @@ describeWithEnvironment('ObjectPropertiesSection', () => {
   });
 });
 
-describeWithEnvironment('ObjectTreeNode', () => {
+describe('ObjectTreeNode', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('prevents recursive expansion for [[Prototype]]', () => {
     const property = new SDK.RemoteObject.RemoteObjectProperty(
         '[[Prototype]]', SDK.RemoteObject.RemoteObject.fromLocalObject({}), true, true);
@@ -1460,7 +1465,9 @@ describe('ObjectTree with TreeSearch', () => {
   });
 });
 
-describeWithEnvironment('ObjectTreeExpansionTracker', () => {
+describe('ObjectTreeExpansionTracker', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let runtimeModel: SDK.RuntimeModel.RuntimeModel;
 

@@ -3,16 +3,19 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 
 import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as UI from '../../legacy.js';
 import * as ObjectUI from '../object_ui/object_ui.js';
 
 import * as SourceFrame from './source_frame.js';
 
-describeWithEnvironment('JSONView', () => {
+describe('JSONView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const cleanHighlights = () => {
     CSS.highlights.get('highlighted-search-result')?.clear();
     CSS.highlights.get('current-search-result')?.clear();

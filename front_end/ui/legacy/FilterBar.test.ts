@@ -3,17 +3,20 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Lit from '../../ui/lit/lit.js';
 
 import * as UI from './legacy.js';
 
 const {render, html} = Lit;
 
-describeWithEnvironment('NamedBitSetFilterUI', () => {
+describe('NamedBitSetFilterUI', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('is functional from template', async () => {
     const container = document.createElement('div');
     renderElementIntoDOM(container);

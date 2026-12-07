@@ -3,19 +3,22 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import {raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 
 import * as SourceFrame from './source_frame.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('BinaryResourceViewFactory', () => {
+describe('BinaryResourceViewFactory', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('interprets base64 content correctly', async () => {
     const base64content = new TextUtils.ContentData.ContentData(
         'c2VuZGluZyB0aGlzIHV0Zi04IHN0cmluZyBhcyBhIGJpbmFyeSBtZXNzYWdlLi4u', true, '');

@@ -3,12 +3,13 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Platform from '../../core/platform/platform.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Lit from '../lit/lit.js';
 
 import * as UI from './legacy.js';
@@ -38,7 +39,9 @@ async function waitForSections(): Promise<void> {
   await UI.Widget.Widget.allUpdatesComplete;
 }
 
-describeWithEnvironment('StackPane', () => {
+describe('StackPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let root: UI.Widget.Widget;
   let container: HTMLElement;
 

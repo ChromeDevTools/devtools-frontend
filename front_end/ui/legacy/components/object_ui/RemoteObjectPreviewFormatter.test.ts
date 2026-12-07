@@ -3,15 +3,18 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
 import * as Protocol from '../../../../generated/protocol.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {render} from '../../../lit/lit.js';
 
 import * as ObjectUI from './object_ui.js';
 
-describeWithEnvironment('RemoteObjectPreviewFormatter', () => {
+describe('RemoteObjectPreviewFormatter', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let formatter: ObjectUI.RemoteObjectPreviewFormatter.RemoteObjectPreviewFormatter;
 
   beforeEach(() => {

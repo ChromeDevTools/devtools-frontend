@@ -9,11 +9,14 @@ import sinon from 'sinon';
 import * as Common from '../../../../core/common/common.js';
 import * as i18n from '../../../../core/i18n/i18n.js';
 import {assertScreenshot, renderElementIntoDOM, setColorScheme} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 
 import * as DataGrid from './data_grid.js';
 
-describeWithEnvironment('DataGrid', () => {
+describe('DataGrid', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let container!: HTMLElement;
 
   beforeEach(() => {

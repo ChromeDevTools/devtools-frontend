@@ -9,14 +9,17 @@ import sinon from 'sinon';
 import * as Common from '../../../../core/common/common.js';
 import * as i18n from '../../../../core/i18n/i18n.js';
 import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import * as Lit from '../../../lit/lit.js';
 import * as SettingUIRegistration from '../../../settings/settings.js';
 import * as UI from '../../legacy.js';
 
 import * as SettingsUI from './settings_ui.js';
 
-describeWithEnvironment('SettingsUI', () => {
+describe('SettingsUI', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   afterEach(() => {
     SettingUIRegistration.SettingUIRegistration.resetSettings();
   });

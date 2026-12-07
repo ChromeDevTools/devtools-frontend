@@ -3,12 +3,13 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../../../core/common/common.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {
   renderWidgetInVbox,
 } from '../../../../testing/TraceHelpers.js';
@@ -29,7 +30,9 @@ class FakeChartViewportDelegate implements PerfUI.ChartViewport.ChartViewportDel
   }
 }
 
-describeWithEnvironment('ChartViewport', () => {
+describe('ChartViewport', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('does not render the virtual scrollbar if the content fits inside the height', async function() {
     const delegate = new FakeChartViewportDelegate();
     const viewport = new PerfUI.ChartViewport.ChartViewport(delegate, {enableCursorElement: false});
@@ -150,7 +153,9 @@ describeWithEnvironment('ChartViewport', () => {
   });
 });
 
-describeWithEnvironment('ChartViewport presenter', () => {
+describe('ChartViewport presenter', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const {ChartViewport} = PerfUI.ChartViewport;
 
   function createViewport(config: PerfUI.ChartViewport.Config = {enableCursorElement: true},
@@ -306,7 +311,9 @@ describeWithEnvironment('ChartViewport presenter', () => {
   });
 });
 
-describeWithEnvironment('ChartViewport view', () => {
+describe('ChartViewport view', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const {DEFAULT_VIEW} = PerfUI.ChartViewport;
 
   function createInput(overrides: Partial<PerfUI.ChartViewport.ViewInput> = {}): PerfUI.ChartViewport.ViewInput {
@@ -432,7 +439,9 @@ describeWithEnvironment('ChartViewport view', () => {
   });
 });
 
-describeWithEnvironment('ChartViewport with the default view', () => {
+describe('ChartViewport with the default view', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('exposes the rendered canvas host as the viewport element right after construction', () => {
     const viewport =
         new PerfUI.ChartViewport.ChartViewport(new FakeChartViewportDelegate(), {enableCursorElement: true});

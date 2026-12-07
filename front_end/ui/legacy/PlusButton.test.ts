@@ -9,7 +9,8 @@ import sinon from 'sinon';
 import * as Host from '../../core/host/host.js';
 import type * as Platform from '../../core/platform/platform.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupUserMetricHooks} from '../../testing/UserMetricsHelpers.js';
 import * as Lit from '../lit/lit.js';
 
@@ -103,7 +104,9 @@ function makeContext(overrides: Partial<UI.PlusButton.PlusButtonMenuContext>&{ta
   };
 }
 
-describeWithEnvironment('PlusButton', () => {
+describe('PlusButton', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupUserMetricHooks();
   describe('populatePlusButtonMenu', () => {
     it('lists addable views (not currently shown as tabs) sorted alphabetically', () => {

@@ -6,14 +6,16 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Buttons from '../components/buttons/buttons.js';
 import {html, render} from '../lit/lit.js';
 
 import * as UI from './legacy.js';
 
-describeWithEnvironment('EmptyWidget', () => {
+describe('EmptyWidget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders header and text', () => {
     const widget = new UI.EmptyWidget.EmptyWidget('No Data', 'Please select an item');
     widget.markAsRoot();

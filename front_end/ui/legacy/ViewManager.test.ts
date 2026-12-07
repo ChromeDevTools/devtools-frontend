@@ -9,8 +9,10 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import {raf} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import * as Lit from '../lit/lit.js';
 
 import * as UI from './legacy.js';
@@ -24,7 +26,10 @@ interface MockedLocation {
   isShown: boolean;
 }
 
-describeWithEnvironment('ViewManager', () => {
+describe('ViewManager', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let viewManager: UI.ViewManager.ViewManager;
   let locationResolver: MockLocationResolver;
 
@@ -104,7 +109,7 @@ describeWithEnvironment('ViewManager', () => {
       });
     }
 
-    viewManager = UI.ViewManager.ViewManager.instance({forceNew: true, universe: new TestUniverse()});
+    viewManager = UI.ViewManager.ViewManager.instance({forceNew: true, universe: env.universe});
     locationResolver.createLocation(UI.ViewManager.ViewLocationValues.PANEL, true, 'view-1');
     locationResolver.createLocation(UI.ViewManager.ViewLocationValues.DRAWER_VIEW, false, undefined);
   });

@@ -29,17 +29,17 @@ export class Log {
       entryPromises.push(Entry.build(request, options));
     }
     const entries = await Promise.all(entryPromises);
-    return {version: '1.2', creator: log.creator(), pages: log.buildPages(requests), entries};
+    return {version: '1.2', creator: log.#creator(), pages: log.#buildPages(requests), entries};
   }
 
-  private creator(): Creator {
+  #creator(): Creator {
     const userAgent = Platform.HostRuntime.HOST_RUNTIME.getUserAgent();
     const webKitVersion = /AppleWebKit\/([^ ]+)/.exec(userAgent);
 
     return {name: 'WebInspector', version: webKitVersion ? webKitVersion[1] : 'n/a'};
   }
 
-  private buildPages(requests: SDK.NetworkRequest.NetworkRequest[]): Page[] {
+  #buildPages(requests: SDK.NetworkRequest.NetworkRequest[]): Page[] {
     const seenIdentifiers = new Set<number>();
     const pages = [];
     for (let i = 0; i < requests.length; ++i) {
@@ -49,24 +49,24 @@ export class Log {
         continue;
       }
       seenIdentifiers.add(page.id);
-      pages.push(this.convertPage(page, request));
+      pages.push(this.#convertPage(page, request));
     }
     return pages;
   }
 
-  private convertPage(page: SDK.PageLoad.PageLoad, request: SDK.NetworkRequest.NetworkRequest): Page {
+  #convertPage(page: SDK.PageLoad.PageLoad, request: SDK.NetworkRequest.NetworkRequest): Page {
     return {
       startedDateTime: Log.pseudoWallTime(request, page.startTime).toJSON(),
       id: 'page_' + page.id,
       title: page.url,
       pageTimings: {
-        onContentLoad: this.pageEventTime(page, page.contentLoadTime),
-        onLoad: this.pageEventTime(page, page.loadTime),
+        onContentLoad: this.#pageEventTime(page, page.contentLoadTime),
+        onLoad: this.#pageEventTime(page, page.loadTime),
       },
     };
   }
 
-  private pageEventTime(page: SDK.PageLoad.PageLoad, time: number): number {
+  #pageEventTime(page: SDK.PageLoad.PageLoad, time: number): number {
     const startTime = page.startTime;
     if (time === -1 || startTime === -1) {
       return -1;
@@ -76,9 +76,9 @@ export class Log {
 }
 
 export class Entry {
-  private request: SDK.NetworkRequest.NetworkRequest;
+  #request: SDK.NetworkRequest.NetworkRequest;
   constructor(request: SDK.NetworkRequest.NetworkRequest) {
-    this.request = request;
+    this.#request = request;
   }
 
   static toMilliseconds(time: number): number {
@@ -87,20 +87,20 @@ export class Entry {
 
   static async build(request: SDK.NetworkRequest.NetworkRequest, options: BuildOptions): Promise<EntryDTO> {
     const harEntry = new Entry(request);
-    let ipAddress = harEntry.request.remoteAddress();
+    let ipAddress = harEntry.#request.remoteAddress();
     const portPositionInString = ipAddress.lastIndexOf(':');
     const connection = portPositionInString !== -1 ? ipAddress.substring(portPositionInString + 1) : undefined;
     if (portPositionInString !== -1) {
       ipAddress = ipAddress.substr(0, portPositionInString);
     }
-    const timings = harEntry.buildTimings();
+    const timings = harEntry.#buildTimings();
     let time = 0;
     // "ssl" is included in the connect field, so do not double count it.
     for (const t of [timings.blocked, timings.dns, timings.connect, timings.send, timings.wait, timings.receive]) {
       time += Math.max(t, 0);
     }
 
-    const initiator = harEntry.request.initiator();
+    const initiator = harEntry.#request.initiator();
     let exportedInitiator: Protocol.Network.Initiator|null = null;
     if (initiator) {
       exportedInitiator = {
@@ -121,17 +121,17 @@ export class Entry {
     }
 
     const entry: EntryDTO = {
-      _initialPriority: harEntry.request.initialPriority(),
+      _initialPriority: harEntry.#request.initialPriority(),
       _initiator: exportedInitiator,
-      _priority: harEntry.request.priority(),
-      _resourceType: harEntry.request.resourceType().name(),
+      _priority: harEntry.#request.priority(),
+      _resourceType: harEntry.#request.resourceType().name(),
       cache: {},
       connection,
-      request: await harEntry.buildRequest(),
-      response: harEntry.buildResponse(),
+      request: await harEntry.#buildRequest(),
+      response: harEntry.#buildResponse(),
       // IPv6 address should not have square brackets per (https://tools.ietf.org/html/rfc2373#section-2.2).
       serverIPAddress: ipAddress.replace(/\[\]/g, ''),
-      startedDateTime: Log.pseudoWallTime(harEntry.request, harEntry.request.issueTime()).toJSON(),
+      startedDateTime: Log.pseudoWallTime(harEntry.#request, harEntry.#request.issueTime()).toJSON(),
       time,
       timings,
     };
@@ -149,28 +149,28 @@ export class Entry {
 
     // Chrome specific.
 
-    if (harEntry.request.cached()) {
-      entry._fromCache = harEntry.request.cachedInMemory() ? 'memory' : 'disk';
+    if (harEntry.#request.cached()) {
+      entry._fromCache = harEntry.#request.cachedInMemory() ? 'memory' : 'disk';
     } else {
       delete entry._fromCache;
     }
 
-    if (harEntry.request.connectionId !== '0') {
-      entry._connectionId = harEntry.request.connectionId;
+    if (harEntry.#request.connectionId !== '0') {
+      entry._connectionId = harEntry.#request.connectionId;
     } else {
       delete entry._connectionId;
     }
 
-    const page = SDK.PageLoad.PageLoad.forRequest(harEntry.request);
+    const page = SDK.PageLoad.PageLoad.forRequest(harEntry.#request);
     if (page) {
       entry.pageref = 'page_' + page.id;
     } else {
       delete entry.pageref;
     }
 
-    if (harEntry.request.resourceType() === Common.ResourceType.resourceTypes.WebSocket) {
+    if (harEntry.#request.resourceType() === Common.ResourceType.resourceTypes.WebSocket) {
       const messages = [];
-      for (const message of harEntry.request.frames()) {
+      for (const message of harEntry.#request.frames()) {
         messages.push({type: message.type, time: message.time, opcode: message.opCode, data: message.text});
       }
       entry._webSocketMessages = messages;
@@ -178,7 +178,7 @@ export class Entry {
       delete entry._webSocketMessages;
     }
 
-    const eventSourceMessages = harEntry.request.eventSourceMessages();
+    const eventSourceMessages = harEntry.#request.eventSourceMessages();
     if (eventSourceMessages?.length) {
       const messages = [];
       for (const message of eventSourceMessages) {
@@ -201,20 +201,20 @@ export class Entry {
     return entry;
   }
 
-  private async buildRequest(): Promise<Request> {
-    const headersText = this.request.requestHeadersText();
+  async #buildRequest(): Promise<Request> {
+    const headersText = this.#request.requestHeadersText();
     const res: Request = {
-      method: this.request.requestMethod,
-      url: this.buildRequestURL(this.request.url()),
-      httpVersion: this.request.requestHttpVersion(),
-      headers: this.request.requestHeaders(),
-      queryString: this.buildParameters(this.request.queryParameters || []),
-      cookies: this.buildCookies(
-          this.request.includedRequestCookies().map(includedRequestCookie => includedRequestCookie.cookie)),
+      method: this.#request.requestMethod,
+      url: this.#buildRequestURL(this.#request.url()),
+      httpVersion: this.#request.requestHttpVersion(),
+      headers: this.#request.requestHeaders(),
+      queryString: this.#buildParameters(this.#request.queryParameters || []),
+      cookies: this.#buildCookies(
+          this.#request.includedRequestCookies().map(includedRequestCookie => includedRequestCookie.cookie)),
       headersSize: headersText ? headersText.length : -1,
-      bodySize: await this.requestBodySize(),
+      bodySize: await this.#requestBodySize(),
     };
-    const postData = await this.buildPostData();
+    const postData = await this.#buildPostData();
     if (postData) {
       res.postData = postData;
     } else {
@@ -224,34 +224,34 @@ export class Entry {
     return res;
   }
 
-  private buildResponse(): Response {
-    const headersText = this.request.responseHeadersText;
+  #buildResponse(): Response {
+    const headersText = this.#request.responseHeadersText;
 
     return {
-      status: this.request.statusCode,
-      statusText: this.request.statusText,
-      httpVersion: this.request.responseHttpVersion(),
-      headers: this.request.responseHeaders,
-      cookies: this.buildCookies(this.request.responseCookies),
-      content: this.buildContent(),
-      redirectURL: this.request.responseHeaderValue('Location') || '',
+      status: this.#request.statusCode,
+      statusText: this.#request.statusText,
+      httpVersion: this.#request.responseHttpVersion(),
+      headers: this.#request.responseHeaders,
+      cookies: this.#buildCookies(this.#request.responseCookies),
+      content: this.#buildContent(),
+      redirectURL: this.#request.responseHeaderValue('Location') || '',
       headersSize: headersText ? headersText.length : -1,
       bodySize: this.responseBodySize,
-      _transferSize: this.request.transferSize,
-      _error: this.request.localizedFailDescription,
-      _fetchedViaServiceWorker: this.request.fetchedViaServiceWorker,
-      _responseCacheStorageCacheName: this.request.getResponseCacheStorageCacheName(),
-      _serviceWorkerResponseSource: this.request.serviceWorkerResponseSource(),
-      _serviceWorkerRouterRuleIdMatched: this.request.serviceWorkerRouterInfo?.ruleIdMatched ?? undefined,
-      _serviceWorkerRouterMatchedSourceType: this.request.serviceWorkerRouterInfo?.matchedSourceType ?? undefined,
-      _serviceWorkerRouterActualSourceType: this.request.serviceWorkerRouterInfo?.actualSourceType ?? undefined,
+      _transferSize: this.#request.transferSize,
+      _error: this.#request.localizedFailDescription,
+      _fetchedViaServiceWorker: this.#request.fetchedViaServiceWorker,
+      _responseCacheStorageCacheName: this.#request.getResponseCacheStorageCacheName(),
+      _serviceWorkerResponseSource: this.#request.serviceWorkerResponseSource(),
+      _serviceWorkerRouterRuleIdMatched: this.#request.serviceWorkerRouterInfo?.ruleIdMatched ?? undefined,
+      _serviceWorkerRouterMatchedSourceType: this.#request.serviceWorkerRouterInfo?.matchedSourceType ?? undefined,
+      _serviceWorkerRouterActualSourceType: this.#request.serviceWorkerRouterInfo?.actualSourceType ?? undefined,
     };
   }
 
-  private buildContent(): Content {
+  #buildContent(): Content {
     const content: Content = {
-      size: this.request.resourceSize,
-      mimeType: this.request.mimeType || 'x-unknown',
+      size: this.#request.resourceSize,
+      mimeType: this.#request.mimeType || 'x-unknown',
     };
     const compression = this.responseCompression;
     if (typeof compression === 'number') {
@@ -262,11 +262,11 @@ export class Entry {
     return content;
   }
 
-  private buildTimings(): Timing {
+  #buildTimings(): Timing {
     // Order of events: request_start = 0, [proxy], [dns], [connect [ssl]], [send], duration
-    const timing = this.request.timing;
-    const issueTime = this.request.issueTime();
-    const startTime = this.request.startTime;
+    const timing = this.#request.timing;
+    const issueTime = this.#request.issueTime();
+    const startTime = this.#request.startTime;
 
     const result: Timing = {
       blocked: -1,
@@ -330,19 +330,19 @@ export class Entry {
       result._workerRespondWithSettled = timing.workerRespondWithSettled;
       result._workerRouterEvaluationStart = timing.workerRouterEvaluationStart;
       result._workerCacheLookupStart = timing.workerCacheLookupStart;
-    } else if (this.request.responseReceivedTime === -1) {
+    } else if (this.#request.responseReceivedTime === -1) {
       // Means that we don't have any more details after blocked, so attribute all to blocked.
-      result.blocked = Entry.toMilliseconds(this.request.endTime - issueTime);
+      result.blocked = Entry.toMilliseconds(this.#request.endTime - issueTime);
       return result;
     }
 
     const requestTime = timing ? timing.requestTime : startTime;
     const waitStart = highestTime;
-    const waitEnd = Entry.toMilliseconds(this.request.responseReceivedTime - requestTime);
+    const waitEnd = Entry.toMilliseconds(this.#request.responseReceivedTime - requestTime);
     result.wait = waitEnd - waitStart;
 
     const receiveStart = waitEnd;
-    const receiveEnd = Entry.toMilliseconds(this.request.endTime - requestTime);
+    const receiveEnd = Entry.toMilliseconds(this.#request.endTime - requestTime);
     result.receive = Math.max(receiveEnd - receiveStart, 0);
 
     return result;
@@ -352,40 +352,40 @@ export class Entry {
     }
   }
 
-  private async buildPostData(): Promise<PostData|null> {
-    const postData = await this.request.requestFormData();
+  async #buildPostData(): Promise<PostData|null> {
+    const postData = await this.#request.requestFormData();
     if (!postData) {
       return null;
     }
-    const res: PostData = {mimeType: this.request.requestContentType() || '', text: postData, params: undefined};
-    const formParameters = await this.request.formParameters();
+    const res: PostData = {mimeType: this.#request.requestContentType() || '', text: postData, params: undefined};
+    const formParameters = await this.#request.formParameters();
     if (formParameters) {
-      res.params = this.buildParameters(formParameters);
+      res.params = this.#buildParameters(formParameters);
     } else {
       delete res.params;
     }
     return res;
   }
 
-  private buildParameters(parameters: Parameter[]): Parameter[] {
+  #buildParameters(parameters: Parameter[]): Parameter[] {
     return parameters.slice();
   }
 
-  private buildRequestURL(url: Platform.DevToolsPath.UrlString): Platform.DevToolsPath.UrlString {
+  #buildRequestURL(url: Platform.DevToolsPath.UrlString): Platform.DevToolsPath.UrlString {
     return Common.ParsedURL.ParsedURL.split(url, '#', 2)[0];
   }
 
-  private buildCookies(cookies: SDK.Cookie.Cookie[]): CookieDTO[] {
-    return cookies.map(this.buildCookie.bind(this));
+  #buildCookies(cookies: SDK.Cookie.Cookie[]): CookieDTO[] {
+    return cookies.map(this.#buildCookie.bind(this));
   }
 
-  private buildCookie(cookie: SDK.Cookie.Cookie): CookieDTO {
+  #buildCookie(cookie: SDK.Cookie.Cookie): CookieDTO {
     const c: CookieDTO = {
       name: cookie.name(),
       value: cookie.value(),
       path: cookie.path(),
       domain: cookie.domain(),
-      expires: cookie.expiresDate(Log.pseudoWallTime(this.request, this.request.startTime)),
+      expires: cookie.expiresDate(Log.pseudoWallTime(this.#request, this.#request.startTime)),
       httpOnly: cookie.httpOnly(),
       secure: cookie.secure(),
     };
@@ -402,8 +402,8 @@ export class Entry {
     return c;
   }
 
-  private async requestBodySize(): Promise<number> {
-    const postData = await this.request.requestFormData();
+  async #requestBodySize(): Promise<number> {
+    const postData = await this.#request.requestFormData();
     if (!postData) {
       return 0;
     }
@@ -416,23 +416,23 @@ export class Entry {
   }
 
   get responseBodySize(): number {
-    if (this.request.cached() || this.request.statusCode === 304) {
+    if (this.#request.cached() || this.#request.statusCode === 304) {
       return 0;
     }
-    if (!this.request.responseHeadersText) {
+    if (!this.#request.responseHeadersText) {
       return -1;
     }
-    return this.request.transferSize - this.request.responseHeadersText.length;
+    return this.#request.transferSize - this.#request.responseHeadersText.length;
   }
 
   get responseCompression(): number|undefined {
-    if (this.request.cached() || this.request.statusCode === 304 || this.request.statusCode === 206) {
+    if (this.#request.cached() || this.#request.statusCode === 304 || this.#request.statusCode === 206) {
       return;
     }
-    if (!this.request.responseHeadersText) {
+    if (!this.#request.responseHeadersText) {
       return;
     }
-    return this.request.resourceSize - this.responseBodySize;
+    return this.#request.resourceSize - this.responseBodySize;
   }
 }
 

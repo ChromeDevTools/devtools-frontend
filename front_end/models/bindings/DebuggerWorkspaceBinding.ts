@@ -766,18 +766,21 @@ class StackTraceTopFrameLocation extends LiveLocationWithPool {
   #updateScheduled: boolean;
   #current: LiveLocation|null;
   #locations: LiveLocation[]|null;
-  constructor(updateDelegate: (arg0: LiveLocation) => Promise<void>, locationPool: LiveLocationPool) {
+  readonly #ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager;
+  constructor(updateDelegate: (arg0: LiveLocation) => Promise<void>, locationPool: LiveLocationPool,
+              ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager) {
     super(updateDelegate, locationPool);
     this.#updateScheduled = true;
     this.#current = null;
     this.#locations = null;
+    this.#ignoreListManager = ignoreListManager;
   }
 
   static async createStackTraceTopFrameLocation(
       rawLocations: SDK.DebuggerModel.Location[], binding: DebuggerWorkspaceBinding,
       updateDelegate: (arg0: LiveLocation) => Promise<void>,
       locationPool: LiveLocationPool): Promise<StackTraceTopFrameLocation> {
-    const location = new StackTraceTopFrameLocation(updateDelegate, locationPool);
+    const location = new StackTraceTopFrameLocation(updateDelegate, locationPool, binding.ignoreListManager);
     const locationsPromises = rawLocations.map(
         rawLocation => binding.createLiveLocation(rawLocation, location.#scheduleUpdate.bind(location), locationPool));
     location.#locations = ((await Promise.all(locationsPromises)).filter(l => !!l));
@@ -819,7 +822,7 @@ class StackTraceTopFrameLocation extends LiveLocationWithPool {
     this.#current = this.#locations[0];
     for (const location of this.#locations) {
       const uiLocation = await location.uiLocation();
-      if (!uiLocation?.isIgnoreListed()) {
+      if (!uiLocation?.isIgnoreListed(this.#ignoreListManager)) {
         this.#current = location;
         break;
       }

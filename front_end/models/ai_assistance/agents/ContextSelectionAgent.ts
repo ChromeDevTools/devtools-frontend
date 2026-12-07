@@ -563,16 +563,19 @@ export class ContextSelectionAgent extends AiAgent<never> {
    * coming from SourceMaps (usually only one) as that has simple code and
    * usually is what the user authored.
    */
-  // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-  static getUISourceCodes(workspace: Workspace.Workspace.WorkspaceImpl = Workspace.Workspace.WorkspaceImpl.instance()):
-      Workspace.UISourceCode.UISourceCode[] {
+  static getUISourceCodes(
+      // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+      workspace: Workspace.Workspace.WorkspaceImpl = Workspace.Workspace.WorkspaceImpl.instance(),
+      ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager =
+          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+      Workspace.IgnoreListManager.IgnoreListManager.instance()): Workspace.UISourceCode.UISourceCode[] {
     const projects =
         workspace.projects().filter(project => project.type() === Workspace.Workspace.projectTypes.Network);
     const uiSourceCodes = new Map<string, Workspace.UISourceCode.UISourceCode>();
 
     for (const project of projects) {
       for (const uiSourceCode of project.uiSourceCodes()) {
-        if (uiSourceCode.isIgnoreListed()) {
+        if (uiSourceCode.isIgnoreListed(ignoreListManager)) {
           continue;
         }
         const url = uiSourceCode.url();

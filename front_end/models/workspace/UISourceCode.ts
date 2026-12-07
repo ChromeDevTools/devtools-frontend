@@ -10,7 +10,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 
-import {IgnoreListManager} from './IgnoreListManager.js';
+import type {IgnoreListManager} from './IgnoreListManager.js';
 import {Events as WorkspaceImplEvents, type Project} from './WorkspaceImpl.js';
 
 const UIStrings = {
@@ -553,8 +553,7 @@ export class UISourceCode extends Common.ObjectWrapper.ObjectWrapper<EventTypes>
     return this.#disableEdit;
   }
 
-  // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-  isIgnoreListed(ignoreListManager: IgnoreListManager = IgnoreListManager.instance()): boolean {
+  isIgnoreListed(ignoreListManager: IgnoreListManager): boolean {
     return ignoreListManager.isUserOrSourceMapIgnoreListedUISourceCode(this);
   }
 }
@@ -659,8 +658,7 @@ export class UILocation {
     return this.columnNumber - other.columnNumber;
   }
 
-  // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-  isIgnoreListed(ignoreListManager: IgnoreListManager = IgnoreListManager.instance()): boolean {
+  isIgnoreListed(ignoreListManager: IgnoreListManager): boolean {
     return this.uiSourceCode.isIgnoreListed(ignoreListManager);
   }
 }

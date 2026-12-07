@@ -79,6 +79,9 @@ export class ListSourcesTool implements
       originLock: OriginLockState,
       // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
       workspace: Workspace.Workspace.WorkspaceImpl = Workspace.Workspace.WorkspaceImpl.instance(),
+      ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager =
+          // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+      Workspace.IgnoreListManager.IgnoreListManager.instance(),
       ): {files: Workspace.UISourceCode.UISourceCode[], omittedBinaryCount: number} {
     if (originLock.status !== 'ESTABLISHED_ORIGIN' || originLock.origin.isOpaque()) {
       return {files: [], omittedBinaryCount: 0};
@@ -94,7 +97,7 @@ export class ListSourcesTool implements
       }
 
       for (const uiSourceCode of project.uiSourceCodes()) {
-        if (uiSourceCode.isIgnoreListed()) {
+        if (uiSourceCode.isIgnoreListed(ignoreListManager)) {
           continue;
         }
         // A source map on an allowed page can still point to cross-origin URLs,

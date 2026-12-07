@@ -693,6 +693,17 @@
       base_feature: "none",
     },
     {
+      // Sends the context User-Agent as `content_user_agent` instead of a
+      // request header. Mapped from
+      // `net::features::kAllowUserAgentHeaderFromScript` in
+      // content/child/runtime_features.cc, so that the renderer and the
+      // network service agree; it has no status for the same reason.
+      // https://crbug.com/40450316
+      name: "AllowUserAgentHeaderFromScript",
+      base_feature: "none",
+      public: true,
+    },
+    {
       // Instead of creating a new DOMStringList on every access to
       // location.ancestorOrigins, return the ancestor origins list
       // stored on Document.
@@ -3087,6 +3098,13 @@
       name: "EntropyIgnoredForFirstVideoFrameLCP",
       status: "experimental",
     },
+    // When enabled, LCP and ICP candidates and performance entries are
+    // evaluated and created at paint time rather than presentation time. See
+    // crbug.com/454082773.
+    {
+      name: "EvaluateLcpCandidatesAtPaintTime",
+      status: "experimental",
+    },
     {
       // `event.pseudoTarget` property to represent pseudo-elements in events. Returns `CSSPseudoElement` or null.
       name: "EventPseudoTargetProperty",
@@ -3486,7 +3504,7 @@
       // characters match diacritic variants while explicit diacritics only
       // match that diacritic (https://crbug.com/40518349).
       name: "FindInPageAsymmetricDiacriticSearch",
-      status: "test",
+      status: "stable",
     },
     {
       name: "FirstLetterParagraphOffsets",
@@ -3656,6 +3674,11 @@
     {
       // https://github.com/flackr/reduce-motion/blob/main/explainer.md
       name: "ForceReduceMotion",
+    },
+    {
+      // Kill switch for early formdata/dialog blocking. crbug.com/574302196.
+      name: "FormSubmissionSandboxCheckBeforeFormData",
+      status: "stable",
     },
     {
       // Flag for rolling out the standardized behavior where fetch calls are
@@ -3835,7 +3858,7 @@
     {
       // Gates the navigator.globalPrivacyControl JavaScript API.
       name: "GlobalPrivacyControlApi",
-      status: "experimental",
+      status: "stable",
     },
     {
       name: "GlobalPrivacyControlForce",
@@ -5146,6 +5169,15 @@
       status: "test"
     },
     {
+      // Killswitch M161 for https://crbug.com/593057701. Omits synchronous
+      // blur/change events on element removal while script is forbidden and
+      // forbids event dispatch while updating SVG <use> shadow trees.
+      // Removable once `ScriptForbiddenScope` blocks all script execution or
+      // `OmitBlurEventOnElementRemoval` ships.
+      name: "OmitBlurEventWhenScriptForbidden",
+      status: "stable",
+    },
+    {
       // iframes send pagehide/unload/visibilitychange when removed.
       // This not spec-compliant, but might have web-compat consequences.
       // This flag omits firing those events on element removal when the
@@ -5531,6 +5563,13 @@
       status: "stable",
     },
     {
+      // Ignores disconnected or cross-document popover/invoker links during
+      // focus traversal. Disabling restores legacy handling of those links;
+      // adjacent-focus APIs remain confined to their starting document.
+      name: "PopoverInvokerDocumentConfinement",
+      status: "stable",
+    },
+    {
       // Kill switch for requiring and consuming transient user activation in
       // the browser process when creating a form-control popup widget,
       // guarding against compromised renderers opening popups without a user
@@ -5842,6 +5881,12 @@
     // but we still keep this flag for future phase tests.
     {
       name: "ReduceUserAgentMinorVersion",
+      status: "stable",
+    },
+    {
+      // CHECK that a BlockNode isn't already being laid out further up on the
+      // stack when entering BlockNode::Layout(). See crbug.com/592731119
+      name: "ReentrantLayoutCheck",
       status: "stable",
     },
     {
@@ -6968,6 +7013,13 @@
       // Not exposed where there is no spell checker, so authors can detect
       // whether supplying words would have any effect.
       depends_on: ["SpellCheckSupported"],
+    },
+    {
+      // Makes the spellcheck IDL getter follow the default spellcheck behavior
+      // (true-by-default for text inputs, textareas and editing hosts) instead
+      // of inheriting from every ancestor. See https://crbug.com/40866451
+      name: "SpellcheckIDLDefaultBehavior",
+      status: "stable",
     },
     {
       // Enabled by embedders that provide a spell checker. This reflects the

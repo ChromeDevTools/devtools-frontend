@@ -323,9 +323,8 @@ describe('GetInsightDetailsTool', () => {
       requestContentData: sinon.stub().resolves(fakeContentData),
     } as unknown as SDK.NetworkRequest.NetworkRequest;
 
-    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    const networkLog = Logs.NetworkLog.NetworkLog.instance();
-    sinon.stub(networkLog, 'requestByManagerAndId').returns(fakeSDKRequest);
+    sinon.stub(Logs.NetworkLog.NetworkLog, 'instance').returns(universe.networkLog);
+    sinon.stub(universe.networkLog, 'requestByManagerAndId').returns(fakeSDKRequest);
 
     const capabilities = createPerformanceTraceCapabilities(parsedTrace, {isFresh: true, target});
 

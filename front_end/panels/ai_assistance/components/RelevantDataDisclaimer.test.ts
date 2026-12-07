@@ -3,16 +3,19 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {querySelectorErrorOnMissing, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as AiAssistance from '../ai_assistance.js';
 
-describeWithEnvironment('RelevantDataDisclaimer', () => {
+describe('RelevantDataDisclaimer', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function renderDisclaimer(): HTMLElement {
     const target = document.createElement('div');
     renderElementIntoDOM(target);

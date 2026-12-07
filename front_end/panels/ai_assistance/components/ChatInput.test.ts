@@ -10,15 +10,16 @@ import type * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-} from '../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as Snackbars from '../../../ui/components/snackbars/snackbars.js';
 import * as AiAssistance from '../ai_assistance.js';
 
-describeWithEnvironment('ChatInput', () => {
+describe('ChatInput', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function createComponent():
       [ViewFunctionStub<typeof AiAssistance.ChatInput.ChatInput>, AiAssistance.ChatInput.ChatInput] {
     const view = createViewFunctionStub(AiAssistance.ChatInput.ChatInput);

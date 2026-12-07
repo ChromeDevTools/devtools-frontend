@@ -10,10 +10,16 @@ import * as i18n from '../../../core/i18n/i18n.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import * as AiAssistancePanel from '../ai_assistance.js';
 
-describeWithEnvironment('ChatView', () => {
+describe('ChatView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   function getProp(options: Partial<AiAssistancePanel.Props>): AiAssistancePanel.Props {
     const noop = () => {};
     const messages = options.messages ?? [];

@@ -10,8 +10,9 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {cleanTestDOM} from '../../testing/DOMHooks.js';
-import {createTarget, describeWithEnvironment, waitFor} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, waitFor} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -111,7 +112,9 @@ const stubAnimationDOMNode = (): AnimationDOMNodeStubs => {
   };
 };
 
-describeWithEnvironment('AnimationTimeline', () => {
+describe('AnimationTimeline', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let view: Animation.AnimationTimeline.AnimationTimeline;
 
@@ -1145,7 +1148,9 @@ describeWithEnvironment('AnimationTimeline', () => {
   });
 });
 
-describeWithEnvironment('AnimationTimeline', () => {
+describe('AnimationTimeline', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('shows placeholder showing that the panel is waiting for animations', async () => {
     const view = Animation.AnimationTimeline.AnimationTimeline.instance({forceNew: true});
     // Render into document in order to see the computed styles.

@@ -3,14 +3,16 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -19,7 +21,21 @@ import * as Application from './application.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('AppManifestView', () => {
+describe('AppManifestView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks({
+    pageResourceLoaderOptions: {
+      loadOverride: async url => {
+        const res = await fetch(url);
+        return {
+          content: await res.bytes(),
+          success: true,
+          errorDescription: {message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true},
+        };
+      },
+      maxConcurrentLoads: 1,
+    },
+  });
   const FIXTURES_96X96_URL = `${new URL('./fixtures/96x96.png', import.meta.url)}`;
   const FIXTURES_320X320_URL = `${new URL('./fixtures/320x320.png', import.meta.url)}`;
   const FIXTURES_640X320_URL = `${new URL('./fixtures/640x320.png', import.meta.url)}`;
@@ -42,7 +58,6 @@ describeWithEnvironment('AppManifestView', () => {
       SDK.TargetManager.TargetManager.instance().unobserveTargets(view);
       view.detach();
     }
-    SDK.PageResourceLoader.PageResourceLoader.removeInstance();
   });
 
   it('shows report view once manifest available', async () => {
@@ -121,18 +136,6 @@ describeWithEnvironment('AppManifestView', () => {
 
     sinon.stub(resourceTreeModel, 'getInstallabilityErrors').resolves([]);
     sinon.stub(resourceTreeModel, 'getAppId').resolves({} as Protocol.Page.GetAppIdResponse);
-
-    SDK.PageResourceLoader.PageResourceLoader.instance({
-      forceNew: true,
-      loadOverride: async url => {
-        const res = await fetch(url);
-        return {
-          content: await res.bytes(),
-          success: true,
-          errorDescription: {message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true},
-        };
-      },
-    });
 
     view = new Application.AppManifestView.AppManifestView(viewFunction);
     renderElementIntoDOM(view);

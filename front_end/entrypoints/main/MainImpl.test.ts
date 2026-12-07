@@ -14,9 +14,12 @@ import type * as Protocol from '../../generated/protocol.js';
 import * as PanelCommon from '../../panels/common/common.js';
 import {getMenuForToolbarButton} from '../../testing/ContextMenuHelpers.js';
 import {dispatchKeyDownEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {resetGlobalUISingletons, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {registerTestTeardown} from '../../testing/TestTeardown.js';
 import {checkForPendingActivity} from '../../testing/TrackAsyncOperations.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -25,7 +28,10 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import * as Main from './main.js';
 
-describeWithEnvironment('MainMenuItem', () => {
+describe('MainMenuItem', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   beforeEach(async () => {
     sinon.stub(UI.ShortcutRegistry.ShortcutRegistry, 'instance').returns({
       keyAndModifiersForAction: () => {},
@@ -217,7 +223,10 @@ describe('MainMenuItem view', () => {
   });
 });
 
-describeWithEnvironment('ConsoleProfileFinishedListener', () => {
+describe('ConsoleProfileFinishedListener', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   it('reveals profile finished data on console profile finished event', async () => {
     const revealStub = sinon.stub(Common.Revealer.RevealerRegistry.instance(), 'reveal').resolves();
     // Class created to register the listener since we need to verify reveal is called
@@ -248,6 +257,10 @@ UI.AppProvider.registerAppProvider({
 });
 
 function setupMainImplStubs(): void {
+  registerTestTeardown(() => {
+    Root.DevToolsContext.setGlobalInstance(null);
+    resetGlobalUISingletons();
+  });
   Root.Runtime.experiments.clearForTest();
   sinon.stub(Main.MainImpl.MainImpl.prototype, 'requestAndRegisterLocaleData').resolves();
   sinon.stub(UI.ContextMenu.ContextMenu, 'installHandler');
@@ -273,7 +286,9 @@ async function teardownMainImpl(): Promise<void> {
   Reflect.deleteProperty(self, 'Extensions');
 }
 
-describeWithEnvironment('MainImpl clipboard forwarding', () => {
+describe('MainImpl clipboard forwarding', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
   beforeEach(() => {
     setupMainImplStubs();
     loadAppProviderForTest = async () => ({
@@ -343,7 +358,9 @@ describeWithEnvironment('MainImpl clipboard forwarding', () => {
   });
 });
 
-describeWithEnvironment('MainImpl VE logging startup', () => {
+describe('MainImpl VE logging startup', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
   beforeEach(setupMainImplStubs);
 
   afterEach(teardownMainImpl);

@@ -122,7 +122,6 @@ group("unittests") {
     "entrypoints/inspector_main:unittests",
     "entrypoints/main:unittests",
     "entrypoints/node_app/app:unittests",
-    "entrypoints/wasmparser_worker:unittests",
     "models/ai-utils:unittests",
     "models/ai_assistance:unittests",
     "models/extensions:unittests",

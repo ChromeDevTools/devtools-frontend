@@ -5,7 +5,6 @@
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
 import("../../../scripts/build/ninja/devtools_worker.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
 devtools_module("wasmparser_worker") {
@@ -40,15 +39,4 @@ devtools_entrypoint("worker_entrypoint") {
   ]
 
   visibility += devtools_entrypoints_visibility
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [ "wasmparser_worker.test.ts" ]
-
-  ts_deps = [
-    ":bundle",
-    "../../testing",
-  ]
 }

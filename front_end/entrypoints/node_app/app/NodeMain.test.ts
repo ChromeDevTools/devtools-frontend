@@ -9,15 +9,20 @@ import sinon from 'sinon';
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as App from './app.js';
 
-describeWithEnvironment('NodeChildTargetManager', () => {
+describe('NodeChildTargetManager', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks({overrideAutoStartModels: new Set([SDK.DebuggerModel.DebuggerModel])});
+  setupRuntimeHooks();
   function setupNodeTargetTest() {
     const connection = new MockCDPConnection();
     const browserTarget = createTarget({type: SDK.Target.Type.BROWSER, connection});

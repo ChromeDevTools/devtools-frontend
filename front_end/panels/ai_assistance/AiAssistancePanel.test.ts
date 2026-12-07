@@ -25,17 +25,16 @@ import {
 import {findMenuItemWithLabel} from '../../testing/ContextMenuHelpers.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
-  beforeEachWithTeardown,
   createTarget,
   deinitializeGlobalVars,
-  describeWithEnvironment,
   initializeGlobalVars,
-  registerNoopActions,
   updateHostConfig,
 } from '../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
+import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
-import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {SnapshotTester} from '../../testing/SnapshotTester.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
@@ -209,8 +208,10 @@ function createStubbedElementNodeInDocument(documentUrl: string): sinon.SinonStu
   return node;
 }
 
-describeWithEnvironment('AI Assistance Panel', () => {
-  setupSettingsHooks();
+describe('AI Assistance Panel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
 
   let viewManagerIsViewVisibleStub: sinon.SinonStub<[viewId: string], boolean>;
   let viewManagerLocationNameStub: sinon.SinonStub<[viewId: string], string>;
@@ -544,21 +545,16 @@ describeWithEnvironment('AI Assistance Panel', () => {
   });
 
   describe('server-side logging', () => {
-    beforeEachWithTeardown(
-        async () => {
-          AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance({forceNew: true});
-          await enableAllFeatureAndSetting();
-          updateHostConfig({
-            aidaAvailability: {
-              enabled: true,
-              disallowLogging: false,
-            },
-          });
+    beforeEach(async () => {
+      AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance();
+      await enableAllFeatureAndSetting();
+      updateHostConfig({
+        aidaAvailability: {
+          enabled: true,
+          disallowLogging: false,
         },
-        () => {
-          AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.removeInstance();
-        },
-    );
+      });
+    });
 
     it('disables logging for a cookie conversation without leaking into a new conversation', async () => {
       const aidaClient = mockAidaClient([
@@ -2099,7 +2095,7 @@ describeWithEnvironment('AI Assistance Panel', () => {
 
     it('does not log tool, skill, permission, or error telemetry when replaying a read-only historic conversation',
        async () => {
-         AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance({forceNew: true});
+         AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance();
          await AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().upsertHistoryEntry({
            id: 'historic-1',
            type: AiAssistanceModel.AiHistoryStorage.ConversationType.STYLING,
@@ -3125,9 +3121,7 @@ describeWithEnvironment('AI Assistance Panel', () => {
           multimodal: true,
         },
       });
-      AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance({
-        forceNew: true,
-      });
+      AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance();
       const {panel, view} = await createAiAssistancePanel({
         aidaClient: mockAidaClient([
           [{explanation: 'test'}],
@@ -3533,9 +3527,7 @@ describeWithEnvironment('AI Assistance Panel', () => {
           enabled: true,
         },
       });
-      const aiHistoryStorage = AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance({
-        forceNew: true,
-      });
+      const aiHistoryStorage = AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance();
       const deleteHistoryEntrySpy = sinon.spy(
           aiHistoryStorage,
           'deleteHistoryEntry',

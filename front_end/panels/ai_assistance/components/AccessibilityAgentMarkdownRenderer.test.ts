@@ -10,8 +10,9 @@ import * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {someMutations} from '../../../testing/MutationHelpers.js';
 import * as Marked from '../../../third_party/marked/marked.js';
 import * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
@@ -21,7 +22,9 @@ import * as AiAssistance from '../ai_assistance.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('AccessibilityAgentMarkdownRenderer', () => {
+describe('AccessibilityAgentMarkdownRenderer', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('link', () => {
     const renderToElem = (string: string): Element => {
       const component = new MarkdownView.MarkdownView.MarkdownView();

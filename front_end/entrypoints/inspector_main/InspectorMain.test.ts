@@ -12,24 +12,20 @@ import * as ProtocolClient from '../../core/protocol_client/protocol_client.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
-import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as InspectorMain from './inspector_main.js';
 
-describeWithEnvironment('FocusDebuggeeActionDelegate', () => {
-  afterEach(() => {
-    SDK.TargetManager.TargetManager.removeInstance();
-  });
+describe('FocusDebuggeeActionDelegate', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
 
   it('uses main frame', async () => {
     const connection = new MockCDPConnection();
@@ -43,7 +39,16 @@ describeWithEnvironment('FocusDebuggeeActionDelegate', () => {
   });
 });
 
-describeWithEnvironment('InspectorMainImpl', () => {
+describe('InspectorMainImpl', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks({
+    overrideAutoStartModels: new Set<SDK.SDKModel.SDKModelConstructor>([
+      SDK.DebuggerModel.DebuggerModel,
+      SDK.RuntimeModel.RuntimeModel,
+      SDK.ResourceTreeModel.ResourceTreeModel,
+    ]),
+  });
+  setupRuntimeHooks();
   const DEBUGGER_ID = 'debuggerId' as Protocol.Runtime.UniqueDebuggerId;
   let connection: MockCDPConnection;
 
@@ -67,10 +72,6 @@ describeWithEnvironment('InspectorMainImpl', () => {
           return originalCreateTarget.call(targetManager, id, name, type, parentTarget, sessionId,
                                            waitForDebuggerInPage, conn || connection, targetInfo);
         });
-  });
-
-  afterEach(() => {
-    SDK.TargetManager.TargetManager.removeInstance();
   });
 
   it('continues only after primary page target is available', async () => {
@@ -277,7 +278,6 @@ describe('ReloadActionDelegate', () => {
 
 describe('BackendSettingsSync', () => {
   setupLocaleHooks();
-  setupSettingsHooks();
   setupRuntimeHooks();
 
   let universe: TestUniverse;

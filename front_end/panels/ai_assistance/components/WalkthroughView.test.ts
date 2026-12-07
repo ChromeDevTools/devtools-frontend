@@ -8,13 +8,16 @@ import sinon from 'sinon';
 
 import type * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
 import {assertScreenshot, querySelectorErrorOnMissing, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {makeFakeParsedTrace} from '../../../testing/TraceHelpers.js';
 import type {Icon} from '../../../ui/kit/kit.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as AiAssistance from '../ai_assistance.js';
 
-describeWithEnvironment('WalkthroughView', () => {
+describe('WalkthroughView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const {WalkthroughView} = AiAssistance.WalkthroughView;
 
   async function makeWalkthrough(state: {

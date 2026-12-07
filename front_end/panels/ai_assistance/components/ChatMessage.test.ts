@@ -20,13 +20,12 @@ import {
   querySelectorErrorOnMissing,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {
-  describeWithEnvironment,
-  updateHostConfig,
-  waitFor,
-} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig, waitFor} from '../../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../../testing/NetworkRequestHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../../testing/TestUniverse.js';
 import {
   getBaseTraceHandlerData,
@@ -49,7 +48,10 @@ import * as AiAssistance from '../ai_assistance.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('ChatMessage', () => {
+describe('ChatMessage', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   function createComponent(
       props: Partial<AiAssistance.ChatMessage.MessageInput> = {},
       ):

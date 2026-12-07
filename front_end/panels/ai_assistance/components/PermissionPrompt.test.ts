@@ -13,7 +13,8 @@ import {
   querySelectorErrorOnMissing,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import type * as Buttons from '../../../ui/components/buttons/buttons.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as AiAssistance from '../ai_assistance.js';
@@ -71,7 +72,9 @@ describe('renderApprovalDescription', () => {
   });
 });
 
-describeWithEnvironment('PermissionPrompt', () => {
+describe('PermissionPrompt', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function createStep(dialog: Partial<AiAssistance.ChatMessage.ConfirmSideEffectDialog> = {}):
       AiAssistance.ChatMessage.Step {
     return {

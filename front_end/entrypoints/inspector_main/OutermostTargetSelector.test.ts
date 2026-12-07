@@ -8,7 +8,9 @@ import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Menus from '../../ui/components/menus/menus.js';
@@ -16,7 +18,9 @@ import * as UI from '../../ui/legacy/legacy.js';
 
 import * as InspectorMain from './inspector_main.js';
 
-describeWithEnvironment('OutermostTargetSelector', () => {
+describe('OutermostTargetSelector', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let tabTarget: SDK.Target.Target;
   let primaryTarget: SDK.Target.Target;
   let prerenderTarget: SDK.Target.Target;

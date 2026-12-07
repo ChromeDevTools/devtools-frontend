@@ -13,7 +13,9 @@ import type * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createContentProviderUISourceCode} from '../../testing/UISourceCodeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -23,7 +25,9 @@ import * as Accessibility from './accessibility.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('AccessibilityAnnouncementRecordingView', () => {
+describe('AccessibilityAnnouncementRecordingView', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   const {
     BINDING_NAME,
     validateAndSanitizeAnnouncement,
@@ -42,17 +46,7 @@ describeWithEnvironment('AccessibilityAnnouncementRecordingView', () => {
   let view: Accessibility.AccessibilityAnnouncementRecordingView.AccessibilityAnnouncementRecordingView|undefined;
 
   beforeEach(() => {
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      resourceMapping,
-      targetManager,
-      ignoreListManager,
-      workspace,
-    });
+    void env.universe.debuggerWorkspaceBinding;
     const connection = new MockCDPConnection();
     connection.setSuccessHandler('Page.addScriptToEvaluateOnNewDocument',
                                  () => ({

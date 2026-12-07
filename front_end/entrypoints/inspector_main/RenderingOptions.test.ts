@@ -13,7 +13,10 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as PanelUtils from '../../panels/utils/utils.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createFakeSetting, describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {createFakeSetting, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
@@ -143,7 +146,10 @@ function registerRenderingUIRegistrations(): void {
   }
 }
 
-describeWithEnvironment('RenderingOptions', () => {
+describe('RenderingOptions', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   beforeEach(() => {
     registerRenderingUIRegistrations();
     const autoDarkModeSetting =

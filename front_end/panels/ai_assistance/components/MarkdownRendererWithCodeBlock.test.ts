@@ -13,7 +13,8 @@ import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.
 import * as Logs from '../../../models/logs/logs.js';
 import * as Workspace from '../../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../../testing/NetworkRequestHelpers.js';
 import * as Marked from '../../../third_party/marked/marked.js';
 import * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
@@ -21,7 +22,9 @@ import * as AiAssistance from '../ai_assistance.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('MarkdownRendererWithCodeBlock', () => {
+describe('MarkdownRendererWithCodeBlock', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   const renderToElem = (string: string, options?: AiAssistance.MarkdownRendererWithCodeBlockOptions): Element => {
     const component = new MarkdownView.MarkdownView.MarkdownView();
     renderElementIntoDOM(component, {allowMultipleChildren: true});
@@ -55,7 +58,7 @@ color: red;
   describe('link', () => {
     function setupMockUiSourceCode(url: Platform.DevToolsPath.UrlString,
                                    id: number): Workspace.UISourceCode.UISourceCode {
-      Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
+      void env.universe.ignoreListManager;
       const workspace = Workspace.Workspace.WorkspaceImpl.instance();
       const project = {
         id: () => 'test-project',

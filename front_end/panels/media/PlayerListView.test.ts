@@ -3,15 +3,18 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 
 import * as Media from './media.js';
 
-describeWithEnvironment('PlayerListView', () => {
+describe('PlayerListView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders players and handles selection', async () => {
     const mainView = new Media.MainView.MainView();
     const view = createViewFunctionStub(Media.PlayerListView.PlayerListView);

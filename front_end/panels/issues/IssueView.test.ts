@@ -15,7 +15,9 @@ import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
 import * as NetworkForward from '../../panels/network/forward/forward.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {StubIssue} from '../../testing/StubIssue.js';
 import {recordedMetricsContain, setupUserMetricHooks} from '../../testing/UserMetricsHelpers.js';
@@ -44,7 +46,9 @@ function createHeaderInput(overrides: Partial<Issues.IssueView.ViewInput> = {}):
   };
 }
 
-describeWithEnvironment('IssueView', () => {
+describe('IssueView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupUserMetricHooks();
   it('records metrics when an issue is expanded', () => {
     const aggregationKey = 'key' as unknown as IssuesManager.IssueAggregator.AggregationKey;

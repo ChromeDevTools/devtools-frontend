@@ -11,7 +11,8 @@ import {
   assertScreenshot,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as PanelsCommon from '../common/common.js';
 
@@ -43,7 +44,9 @@ const DEFAULT_INPUT: Parameters<typeof MobileThrottling.CPUThrottlingSelector.DE
   onCalibrateClick: () => {},
 } as const;
 
-describeWithEnvironment('CPUThrottlingSelector view', () => {
+describe('CPUThrottlingSelector view', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders all CPU throttling options', async () => {
     const element = document.createElement('select');
     renderElementIntoDOM(element);
@@ -218,7 +221,9 @@ describeWithEnvironment('CPUThrottlingSelector view', () => {
   });
 });
 
-describeWithEnvironment('CPUThrottlingSelector', () => {
+describe('CPUThrottlingSelector', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let cpuThrottlingManager: SDK.CPUThrottlingManager.CPUThrottlingManager;
 
   async function createWidget(
@@ -237,7 +242,7 @@ describeWithEnvironment('CPUThrottlingSelector', () => {
   }
 
   beforeEach(() => {
-    cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance({forceNew: true});
+    cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
     MobileThrottling.ThrottlingManager.ThrottlingManager.instance({
       forceNew: true,
     });

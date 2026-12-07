@@ -11,14 +11,18 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import type * as LighthouseModule from './lighthouse.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('LighthousePanel', () => {
+describe('LighthousePanel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   // eslint-disable-next-line @typescript-eslint/naming-convention
   let Lighthouse: typeof LighthouseModule;
   let target: SDK.Target.Target;

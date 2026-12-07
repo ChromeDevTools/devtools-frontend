@@ -122,7 +122,6 @@ devtools_ui_module("unittests") {
     "../../models/bindings:bundle",
     "../../models/issues_manager:bundle",
     "../../models/logs:bundle",
-    "../../models/workspace:bundle",
     "../../panels/network/forward:bundle",
     "../../testing",
     "../../ui/legacy:bundle",

@@ -11,14 +11,18 @@ import type * as ProtocolClient from '../../core/protocol_client/protocol_client
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as LiveMetrics from '../../models/live-metrics/live-metrics.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 
 import type * as LighthouseModule from './lighthouse.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('LighthouseProtocolService', () => {
+describe('LighthouseProtocolService', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   // eslint-disable-next-line @typescript-eslint/naming-convention
   let Lighthouse: typeof LighthouseModule;
   let primaryTarget: SDK.Target.Target;

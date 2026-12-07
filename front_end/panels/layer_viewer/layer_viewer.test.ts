@@ -8,19 +8,17 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, setupActionRegistry} from '../../testing/EnvironmentHelpers.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as LayerViewer from './layer_viewer.js';
 
-describeWithEnvironment('LayerViewer', () => {
+describe('LayerViewer', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupActionRegistry();
-
-  it('module can be imported', async () => {
-    await import('./layer_viewer.js');
-  });
 
   it('Layers3DView only listens to settings while shown', () => {
     const layerViewHost = new LayerViewer.LayerViewHost.LayerViewHost();

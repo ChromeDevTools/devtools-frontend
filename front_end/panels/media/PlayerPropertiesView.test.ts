@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Media from './media.js';
 
-describeWithEnvironment('PlayerPropertiesView', () => {
+describe('PlayerPropertiesView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders properties correctly', async () => {
     const view = new Media.PlayerPropertiesView.PlayerPropertiesView();
     renderElementIntoDOM(view, {includeCommonStyles: true, width: '800px', height: '600px'});

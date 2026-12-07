@@ -3,15 +3,18 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Protocol from '../../generated/protocol.js';
 import {assertScreenshot, dispatchInputEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Media from './media.js';
 
-describeWithEnvironment('PlayerMessagesView', () => {
+describe('PlayerMessagesView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders messages and errors correctly', async () => {
     const view = new Media.PlayerMessagesView.PlayerMessagesView();
     renderElementIntoDOM(view, {includeCommonStyles: true});

@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Media from './media.js';
 
-describeWithEnvironment('EventDisplayTable', () => {
+describe('EventDisplayTable', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('correctly displays the timestamp for events', () => {
     let viewInput: Media.PlayerEventsView.PlayerEventsViewInput|undefined;
     const view = (input: Media.PlayerEventsView.PlayerEventsViewInput) => {

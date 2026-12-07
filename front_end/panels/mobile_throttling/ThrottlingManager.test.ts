@@ -3,15 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {spyCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -34,10 +36,15 @@ function createSaveDataOverrideSelector(): HTMLSelectElement {
   return select;
 }
 
-describeWithEnvironment('ThrottlingManager', () => {
+describe('ThrottlingManager', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks({overrideAutoStartModels: new Set([SDK.EmulationModel.EmulationModel])});
+  beforeEach(() => {
+    SDK.CPUThrottlingManager.CPUThrottlingManager.instance().initialize();
+  });
   describe('OfflineToolbarCheckbox', () => {
     it('has initial checked state which depends on throttling setting', () => {
-      SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      SDK.NetworkManager.MultitargetNetworkManager.instance();
       const throttlingManager = ThrottlingManager.instance({forceNew: true});
 
       SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(
@@ -51,7 +58,7 @@ describeWithEnvironment('ThrottlingManager', () => {
     });
 
     it('listens to changes in throttling setting', () => {
-      SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      SDK.NetworkManager.MultitargetNetworkManager.instance();
       const throttlingManager = ThrottlingManager.instance({forceNew: true});
       const checkbox = throttlingManager.createOfflineToolbarCheckbox();
       assert.isFalse(checkbox.checked());
@@ -66,7 +73,7 @@ describeWithEnvironment('ThrottlingManager', () => {
     });
 
     it('updates setting when checkbox is clicked on', () => {
-      const multiTargetNetworkManager = SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      const multiTargetNetworkManager = SDK.NetworkManager.MultitargetNetworkManager.instance();
       const throttlingManager = ThrottlingManager.instance({forceNew: true});
 
       multiTargetNetworkManager.setNetworkConditions(SDK.NetworkManager.OfflineConditions);
@@ -91,7 +98,7 @@ describeWithEnvironment('ThrottlingManager', () => {
   });
   describe('CPU throttling', () => {
     it('updates current cpu throttling option', () => {
-      SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      SDK.NetworkManager.MultitargetNetworkManager.instance();
       const throttlingManager = ThrottlingManager.instance({forceNew: true});
       assert.strictEqual(throttlingManager.cpuThrottlingOption(), PanelsCommon.CPUThrottlingOption.NoThrottlingOption);
 
@@ -108,7 +115,7 @@ describeWithEnvironment('ThrottlingManager', () => {
     });
 
     it('updates current cpu throttling option when the rate changes in the SDK', () => {
-      SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      SDK.NetworkManager.MultitargetNetworkManager.instance();
       const throttlingManager = ThrottlingManager.instance({forceNew: true});
       const cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
 
@@ -293,7 +300,7 @@ describeWithEnvironment('ThrottlingManager', () => {
 
   describe('HardwareConcurrencySelector', () => {
     async function mountSelector(getDefaultValue: () => Promise<number> = () => Promise.resolve(8)) {
-      const cpu = SDK.CPUThrottlingManager.CPUThrottlingManager.instance({forceNew: true});
+      const cpu = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
       const getStub = sinon.stub(cpu, 'getHardwareConcurrency').callsFake(getDefaultValue);
       const setSpy = sinon.stub(cpu, 'setHardwareConcurrency');
       const view = createViewFunctionStub(HardwareConcurrencySelector);
@@ -410,7 +417,7 @@ describeWithEnvironment('ThrottlingManager', () => {
         return {result: {value: tierValue, type: Protocol.Runtime.RemoteObjectType.Number}};
       });
       createTarget({connection});
-      SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      SDK.NetworkManager.MultitargetNetworkManager.instance();
       const throttlingManager = ThrottlingManager.instance({forceNew: true});
       await SDK.CPUThrottlingManager.CPUThrottlingManager.instance().updateHostDefaultCPUPerformanceTier();
       assert.strictEqual(throttlingManager.effectiveCPUPerformanceTier(), CPUPerformanceTier.Ultra);
@@ -444,7 +451,7 @@ describeWithEnvironment('ThrottlingManager', () => {
          const emulationModelSpy = sinon.spy((_params?: Protocol.Emulation.SetCPUPerformanceOverrideRequest) => ({}));
          connection.setSuccessHandler('Emulation.setCPUPerformanceOverride', emulationModelSpy);
          createTarget({connection});
-         SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+         SDK.NetworkManager.MultitargetNetworkManager.instance();
          const throttlingManager = ThrottlingManager.instance({forceNew: true});
          await SDK.CPUThrottlingManager.CPUThrottlingManager.instance().updateHostDefaultCPUPerformanceTier();
          assert.strictEqual(throttlingManager.effectiveCPUPerformanceTier(), CPUPerformanceTier.Ultra);
@@ -479,7 +486,7 @@ describeWithEnvironment('ThrottlingManager', () => {
         return {result: {value: tierValue, type: Protocol.Runtime.RemoteObjectType.Number}};
       });
       createTarget({connection});
-      SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      SDK.NetworkManager.MultitargetNetworkManager.instance();
       const throttlingManager = ThrottlingManager.instance({forceNew: true});
       await SDK.CPUThrottlingManager.CPUThrottlingManager.instance().updateHostDefaultCPUPerformanceTier();
       assert.strictEqual(throttlingManager.effectiveCPUPerformanceTier(), CPUPerformanceTier.Ultra);

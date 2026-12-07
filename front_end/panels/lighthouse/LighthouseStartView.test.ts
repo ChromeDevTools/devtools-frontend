@@ -9,7 +9,8 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
@@ -18,7 +19,9 @@ import type * as LighthouseModule from './lighthouse.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('LighthouseStartView', () => {
+describe('LighthouseStartView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let lighthouse: typeof LighthouseModule;
 
   beforeEach(async () => {

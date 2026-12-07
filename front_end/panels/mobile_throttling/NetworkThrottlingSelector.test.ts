@@ -10,7 +10,8 @@ import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as CrUXManager from '../../models/crux-manager/crux-manager.js';
 import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as PanelUtils from '../utils/utils.js';
 
@@ -23,7 +24,9 @@ const optGroupsToObject = (groups: NodeListOf<HTMLOptGroupElement>) => {
       .toArray();
 };
 
-describeWithEnvironment('NetworkThrottlingSelector', () => {
+describe('NetworkThrottlingSelector', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders the global throttling variant', async () => {
     const selectElement = document.createElement('select');
     const widget = new MobileThrottling.NetworkThrottlingSelector.NetworkThrottlingSelect(selectElement);
@@ -136,9 +139,11 @@ describeWithEnvironment('NetworkThrottlingSelector', () => {
   });
 });
 
-describeWithEnvironment('createForGlobalConditions CrUX integration', () => {
+describe('createForGlobalConditions CrUX integration', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('shows recommended label when CrUX data provides RTT', async () => {
-    const cruxManager = CrUXManager.CrUXManager.instance({forceNew: true});
+    const cruxManager = CrUXManager.CrUXManager.instance();
     sinon.stub(cruxManager, 'getSelectedFieldMetricData').returns({
       percentiles: {p75: '150'},
       histogram: [],
@@ -161,7 +166,7 @@ describeWithEnvironment('createForGlobalConditions CrUX integration', () => {
   });
 
   it('updates recommendation when CrUX field data changes', () => {
-    const cruxManager = CrUXManager.CrUXManager.instance({forceNew: true});
+    const cruxManager = CrUXManager.CrUXManager.instance();
     const stub = sinon.stub(cruxManager, 'getSelectedFieldMetricData').returns(undefined);
 
     const container = document.createElement('div');
@@ -182,7 +187,7 @@ describeWithEnvironment('createForGlobalConditions CrUX integration', () => {
   });
 
   it('clears recommendation when CrUX data is removed', () => {
-    const cruxManager = CrUXManager.CrUXManager.instance({forceNew: true});
+    const cruxManager = CrUXManager.CrUXManager.instance();
     const stub = sinon.stub(cruxManager, 'getSelectedFieldMetricData').returns({
       percentiles: {p75: '150'},
       histogram: [],
@@ -202,16 +207,18 @@ describeWithEnvironment('createForGlobalConditions CrUX integration', () => {
   });
 });
 
-describeWithEnvironment('NetworkThrottlingSelect listeners', () => {
+describe('NetworkThrottlingSelect listeners', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const {NetworkThrottlingSelect} = MobileThrottling.NetworkThrottlingSelector;
   let multitargetNetworkManager: SDK.NetworkManager.MultitargetNetworkManager;
   let cruxManager: CrUXManager.CrUXManager;
   let getSelectedFieldMetricData: sinon.SinonStub;
 
   beforeEach(() => {
-    multitargetNetworkManager = SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+    multitargetNetworkManager = SDK.NetworkManager.MultitargetNetworkManager.instance();
     MobileThrottling.ThrottlingManager.ThrottlingManager.instance({forceNew: true});
-    cruxManager = CrUXManager.CrUXManager.instance({forceNew: true});
+    cruxManager = CrUXManager.CrUXManager.instance();
     getSelectedFieldMetricData = sinon.stub(cruxManager, 'getSelectedFieldMetricData').returns(undefined);
   });
 

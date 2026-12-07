@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
 import {assertScreenshot, TEST_CONTAINER_ID} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import type * as LighthouseModule from './lighthouse.js';
 
-describeWithEnvironment('LighthouseTimespanView', () => {
+describe('LighthouseTimespanView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let lighthouse: typeof LighthouseModule;
 
   beforeEach(async () => {

@@ -11,7 +11,9 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, expectConsoleLogs} from '../../testing/EnvironmentHelpers.js';
+import {expectConsoleLogs} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -33,7 +35,9 @@ async function waitForViewToSettle(view: Network.BinaryResourceView.BinaryResour
   }
 }
 
-describeWithEnvironment('BinaryResourceView', () => {
+describe('BinaryResourceView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders the hex view correctly', async () => {
     const base64content = btoa('hello world');
     const contentData = TextUtils.StreamingContentData.StreamingContentData.from(
@@ -308,7 +312,9 @@ describeWithEnvironment('BinaryResourceView', () => {
   });
 });
 
-describeWithEnvironment('BinaryResourceView Position Syncing', () => {
+describe('BinaryResourceView Position Syncing', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   expectConsoleLogs({warn: ['Measure loop restarted more than 5 times']});
 
   it('synchronizes cursor position percentage between views', async () => {

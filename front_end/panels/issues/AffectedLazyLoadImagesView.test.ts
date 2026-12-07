@@ -3,38 +3,29 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
-import * as SDK from '../../core/sdk/sdk.js';
+import type * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {raf} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockIssuesModel} from '../../testing/MockIssuesModel.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Issues from './issues.js';
 
-describeWithEnvironment('AffectedLazyLoadImagesView', () => {
+describe('AffectedLazyLoadImagesView', () => {
   setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
 
   const mockModel = new MockIssuesModel([]) as unknown as SDK.IssuesModel.IssuesModel;
   let target: SDK.Target.Target;
 
   beforeEach(() => {
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      resourceMapping: new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace),
-      targetManager,
-      ignoreListManager,
-      workspace,
-    });
+    void env.universe.debuggerWorkspaceBinding;
 
     target = createTarget();
     mockModel.target = () => target;

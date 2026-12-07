@@ -11,7 +11,8 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {render} from '../../ui/lit/lit.js';
@@ -68,8 +69,9 @@ describe('AffectedResourcesView', () => {
     });
   });
 
-  describeWithEnvironment('renderElementCell', () => {
+  describe('renderElementCell', () => {
     setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
 
     function renderCell(element: Issues.AffectedResourcesView.ElementCellData): HTMLTableCellElement {
       const target = document.createElement('tr');
@@ -104,8 +106,9 @@ describe('AffectedResourcesView', () => {
     });
   });
 
-  describeWithEnvironment('presenter', () => {
+  describe('presenter', () => {
     setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
 
     class TestAffectedResourcesView extends AffectedResourcesView {
       count = 0;

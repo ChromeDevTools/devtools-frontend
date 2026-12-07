@@ -3,16 +3,16 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, describe, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -61,25 +61,6 @@ const SAMPLE_ISSUE_DETAILS: Protocol.Audits.SelectivePermissionsInterventionIssu
     rootScriptFilterlistRule: '||ads.com^',
   },
 };
-
-function setupDebuggerBindings(): void {
-  const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-  const targetManager = SDK.TargetManager.TargetManager.instance();
-  const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-    forceNew: true,
-    resourceMapping: new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace),
-    targetManager,
-    ignoreListManager,
-    workspace,
-  });
-}
-
-function tearDownDebuggerBindings(): void {
-  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
-  Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
-  Workspace.Workspace.WorkspaceImpl.removeInstance();
-}
 
 describe('AffectedSelectivePermissionsInterventionView', () => {
   describe('DEFAULT_VIEW', () => {
@@ -151,22 +132,19 @@ describe('AffectedSelectivePermissionsInterventionView', () => {
     });
   });
 
-  describeWithEnvironment('presenter', () => {
+  describe('presenter', () => {
     setupLocaleHooks();
+    const env = setupGlobalTestUniverseHooks();
 
     let target: SDK.Target.Target;
     let issuesModel: SDK.IssuesModel.IssuesModel;
 
     beforeEach(() => {
-      setupDebuggerBindings();
+      void env.universe.debuggerWorkspaceBinding;
       target = createTarget();
       const model = target.model(SDK.IssuesModel.IssuesModel);
       assert.isNotNull(model);
       issuesModel = model;
-    });
-
-    afterEach(() => {
-      tearDownDebuggerBindings();
     });
 
     function createPresenter(

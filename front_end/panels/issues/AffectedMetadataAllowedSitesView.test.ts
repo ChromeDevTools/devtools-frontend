@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import * as Protocol from '../../generated/protocol.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Issues from './issues.js';
@@ -99,8 +99,9 @@ describe('AffectedMetadataAllowedSitesView', () => {
     });
   });
 
-  describeWithEnvironment('presenter', () => {
+  describe('presenter', () => {
     setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
 
     function createPresenter(issueDetailsList: Protocol.Audits.CookieDeprecationMetadataIssueDetails[]) {
       const aggregationKey = 'key' as unknown as IssuesManager.IssueAggregator.AggregationKey;

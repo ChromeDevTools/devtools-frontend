@@ -8,12 +8,15 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 
 import type * as LighthouseModule from './lighthouse.js';
 
-describeWithEnvironment('RadioSetting', () => {
+describe('RadioSetting', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let lighthouse: typeof LighthouseModule;
   let setting: Common.Settings.Setting<string>;
   const options = [

@@ -6,7 +6,8 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 
 import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -37,7 +38,9 @@ class Uint8Wrapper implements LinearMemoryInspector.LinearMemoryInspectorControl
   }
 }
 
-describeWithEnvironment('LinearMemoryInspectorPane', () => {
+describe('LinearMemoryInspectorPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders placeholder element for empty state', async () => {
     const instance = new LinearMemoryInspector.LinearMemoryInspectorPane.LinearMemoryInspectorPane();
     renderElementIntoDOM(instance);

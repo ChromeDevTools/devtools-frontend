@@ -2,21 +2,20 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {
   assertScreenshot,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {
-  describeWithEnvironment,
-} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as LinearMemoryInspectorComponents from './components.js';
 
-describeWithEnvironment('ValueInterpreterSettings', () => {
+describe('ValueInterpreterSettings', () => {
   setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
 
   it('renders the settings', async () => {
     const target = document.createElement('div');

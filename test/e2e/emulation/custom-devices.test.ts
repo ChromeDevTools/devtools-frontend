@@ -146,7 +146,7 @@ describe('Custom devices', () => {
 
     const finishAddText = await elementTextContent(addDevToolsButton);
     assert.strictEqual(finishAddText, 'Add');
-    await devToolsPage.clickElement(addDevToolsButton);
+    await devToolsPage.click('.editor-buttons devtools-button:nth-of-type(2)');
 
     // Select the device in the menu.
     await selectTestDevice(devToolsPage);
@@ -238,7 +238,7 @@ describe('Custom devices', () => {
     const finishAdd = await devToolsPage.waitFor(EDITOR_ADD_BUTTON_SELECTOR);
     const finishAddText = await elementTextContent(finishAdd);
     assert.strictEqual(finishAddText, 'Add');
-    await devToolsPage.clickElement(finishAdd);
+    await devToolsPage.click(EDITOR_ADD_BUTTON_SELECTOR);
     await devToolsPage.waitForNone(FOCUSED_DEVICE_NAME_FIELD_SELECTOR);
 
     // Select the device in the menu.

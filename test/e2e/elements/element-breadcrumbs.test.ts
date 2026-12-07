@@ -25,8 +25,7 @@ describe('Element breadcrumbs', () => {
 
     // expand the tree and then navigate down to the target node
     await expandSelectedNodeRecursively(devToolsPage);
-    const targetChildNode = await devToolsPage.waitForElementWithTextContent(EXPECTED_TEXT_CONTENT);
-    await devToolsPage.clickElement(targetChildNode);
+    await devToolsPage.click(`pierceShadowText/${EXPECTED_TEXT_CONTENT}`);
 
     // double check we got to the node we expect
     await waitForSelectedTreeElementSelectorWithTextcontent(devToolsPage, EXPECTED_TEXT_CONTENT);

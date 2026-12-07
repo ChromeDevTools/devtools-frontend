@@ -25,16 +25,11 @@ export const deviceModeIsEnabled = async(inspectedPage: InspectedPage): Promise<
   return userAgent.includes('Mobile');
 };
 
-export const clickDeviceModeToggler = async(devToolsPage: DevToolsPage): Promise<void> => {
-  const deviceToolbarToggler = await devToolsPage.waitFor(DEVICE_TOOLBAR_TOGGLER_SELECTOR);
-  await devToolsPage.clickElement(deviceToolbarToggler);
-};
-
 export const openDeviceToolbar = async(devToolsPage: DevToolsPage, inspectedPage: InspectedPage): Promise<void> => {
   if (await deviceModeIsEnabled(inspectedPage)) {
     return;
   }
-  await clickDeviceModeToggler(devToolsPage);
+  await devToolsPage.click(DEVICE_TOOLBAR_TOGGLER_SELECTOR);
   await devToolsPage.waitFor(DEVICE_TOOLBAR_SELECTOR);
 };
 

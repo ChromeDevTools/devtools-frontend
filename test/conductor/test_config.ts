@@ -91,7 +91,7 @@ const diffUpdateFilters = sliceArrayFromElement(
                               onDiffUpdate,
                               DiffBehaviors.UPDATE,
                               )
-                              .map(v => v.substr(v.indexOf('=') + 1));
+                              .map(v => v.substring(v.indexOf('=') + 1));
 
 const onDiffUpdateAll = onDiffUpdate.length > 0 && diffUpdateFilters.length === 0;
 const onDiffUpdateSelected = onDiffUpdate.length > 0 ? diffUpdateFilters : false;

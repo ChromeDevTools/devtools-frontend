@@ -23,7 +23,7 @@ describe('Issue links in the console tab', () => {
           const titleStart = 'Click to open the Issues tab and show issue: ';
           if (title.startsWith(titleStart)) {
             return {
-              issueTitleFromLink: title.substr(titleStart.length),
+              issueTitleFromLink: title.substring(titleStart.length),
               issueLinkIcon: icon,
             };
           }

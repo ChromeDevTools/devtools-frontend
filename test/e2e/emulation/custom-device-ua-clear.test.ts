@@ -61,7 +61,7 @@ describe('Custom device UA override', () => {
         await addButton.evaluate(button => Boolean((button as HTMLElement & {disabled?: boolean}).disabled)),
         'Add button should be enabled once UA is set');
 
-    await devToolsPage.clickElement(addButton);
+    await devToolsPage.click(EDITOR_ADD_BUTTON_SELECTOR);
     await devToolsPage.waitForNone(FOCUSED_DEVICE_NAME_FIELD_SELECTOR);
   });
 });

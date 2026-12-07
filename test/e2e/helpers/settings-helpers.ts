@@ -58,7 +58,7 @@ export const togglePreferenceInSettingsTab =
   const value = await preference.evaluate(checkbox => (checkbox as HTMLInputElement).checked);
 
   if (value !== shouldBeChecked) {
-    await devToolsPage.clickElement(preference);
+    await devToolsPage.click(selector);
 
     await devToolsPage.waitForFunction(async () => {
       const newValue = await preference.evaluate(checkbox => (checkbox as HTMLInputElement).checked);

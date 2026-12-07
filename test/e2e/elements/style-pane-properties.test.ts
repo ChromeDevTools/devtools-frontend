@@ -1577,10 +1577,10 @@ describe('The Styles pane', () => {
     // Add back the rules.
     await inspectedPage.evaluate(() => {
       const sheet = document.styleSheets[0] as CSSStyleSheet;
-      sheet.addRule('#inspected', 'display: list-item');
-      sheet.addRule('#inspected::marker', 'content: "MARKER"');
-      sheet.addRule('#inspected:before', 'content: "BEFORE"');
-      sheet.addRule('#inspected:after', 'content: "AFTER"');
+      sheet.insertRule('#inspected { display: list-item; }');
+      sheet.insertRule('#inspected::marker { content: "MARKER"; }');
+      sheet.insertRule('#inspected:before { content: "BEFORE"; }');
+      sheet.insertRule('#inspected:after { content: "AFTER"; }');
     });
 
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
@@ -1733,8 +1733,8 @@ describe('The Styles pane', () => {
     // Add back the rules.
     await inspectedPage.evaluate(() => {
       const sheet = document.styleSheets[0] as CSSStyleSheet;
-      sheet.addRule('#inspected::before', 'display: list-item');
-      sheet.addRule('#inspected::after', 'display: list-item');
+      sheet.insertRule('#inspected::before { display: list-item; }');
+      sheet.insertRule('#inspected::after { display: list-item; }');
     });
 
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
@@ -2502,7 +2502,7 @@ describe('The Styles pane', () => {
       // dynamically update the stylesheet
       await inspectedPage.evaluate(() => {
         const sheet = document.styleSheets[0] as CSSStyleSheet;
-        sheet.addRule('div#inspected', 'display: block');
+        sheet.insertRule('div#inspected { display: block; }');
       });
 
       // re-select the element to update devtools

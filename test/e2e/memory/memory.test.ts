@@ -156,7 +156,7 @@ describe('The Memory Panel', function() {
       const pendingActivitiesRow =
           await devToolsPage.waitFor('ancestor-or-self::tr', pendingActivitiesSpan, undefined, 'xpath');
       try {
-        await devToolsPage.clickElement(pendingActivitiesSpan);
+        await devToolsPage.click('xpath///span[text()="Pending activities"]');
       } catch {
         return false;
       }
@@ -164,12 +164,12 @@ describe('The Memory Panel', function() {
       return res.includes('selected');
     });
     await devToolsPage.page.keyboard.press('ArrowRight');
-    const internalNodeSpan = await devToolsPage.waitFor(
-        '//span[contains(text(), "blink::HeapVectorBacking")][ancestor-or-self::tr[preceding-sibling::*[1][//span[text()="Pending activities"]]]]',
-        undefined, undefined, 'xpath');
+    const internalXPath =
+        '//span[contains(text(), "blink::HeapVectorBacking")][ancestor-or-self::tr[preceding-sibling::*[1][//span[text()="Pending activities"]]]]';
+    const internalNodeSpan = await devToolsPage.waitFor(internalXPath, undefined, undefined, 'xpath');
     const internalNodeRow = (await devToolsPage.$('ancestor-or-self::tr', internalNodeSpan, 'xpath'))!;
     await devToolsPage.waitForFunction(async () => {
-      await devToolsPage.clickElement(internalNodeSpan);
+      await devToolsPage.click(`xpath/${internalXPath}`);
       const res = await internalNodeRow.evaluate(x => x.classList.toString());
       return res.includes('selected');
     });

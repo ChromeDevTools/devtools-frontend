@@ -52,8 +52,10 @@ export class InspectedPage extends PageWrapper implements InspectedPageInterface
     return this.getResourcesPath('devtools.oopif.test');
   }
 
-  async overridePermissions(permissions: puppeteer.Permission[]): Promise<void> {
-    await this.page.browserContext().overridePermissions(`https://localhost:${this.serverPort}`, permissions);
+  async overridePermissions(permissions:
+                                Array<{permission: puppeteer.PermissionDescriptor, state: puppeteer.PermissionState}>):
+      Promise<void> {
+    await this.page.browserContext().setPermission(`https://localhost:${this.serverPort}`, ...permissions);
   }
 }
 

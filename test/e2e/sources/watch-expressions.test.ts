@@ -97,8 +97,8 @@ describe('Watch Expression Pane', () => {
 
     await devToolsPage.click('.watch-expression-title');
     await devToolsPage.pressKey('ArrowRight');
-    const fooProp = await devToolsPage.waitFor('foo', undefined, undefined, 'pierceShadowText');
-    await devToolsPage.clickElement(fooProp);
+    await devToolsPage.waitFor('foo', undefined, undefined, 'pierceShadowText');
+    await devToolsPage.click('pierceShadowText/foo');
 
     await inspectedPage.reload();
 

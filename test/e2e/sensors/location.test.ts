@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
+import type {PermissionDescriptor} from 'puppeteer-core';
 
 import {describe, it} from '../conductor/mocha-interface.js';
 import {openPanelViaMoreTools} from '../helpers/settings-helpers.js';
@@ -33,8 +34,10 @@ describe('Location emulation on Sensors panel', () => {
     await openPanelViaMoreTools(devToolsPage, 'Sensors');
     await inspectedPage.goToResource('sensors/geolocation.html');
     // Grant geolocation permissions.
-    await inspectedPage.page.browserContext().overridePermissions(
-        `https://localhost:${inspectedPage.serverPort}`, ['geolocation']);
+    await inspectedPage.page.browserContext().setPermission(`https://localhost:${inspectedPage.serverPort}`, {
+      permission: {name: 'geolocation'} as PermissionDescriptor,
+      state: 'granted',
+    });
     await inspectedPage.bringToFront();
 
     // Select "Unavailable location" and test the geolocation API.

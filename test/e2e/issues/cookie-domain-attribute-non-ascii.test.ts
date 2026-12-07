@@ -44,8 +44,5 @@ describe('Cookie domain attribute should not contain non-ASCII characters issue'
          ['tasty_cookie=yum; Domain=öxample.com'],
        ];
        await waitForTableFromResourceSectionContents(devToolsPage, section.content, expectedTableRows);
-
-       const cookies = await inspectedPage.page.cookies();
-       await inspectedPage.page.deleteCookie(...cookies);
      });
 });

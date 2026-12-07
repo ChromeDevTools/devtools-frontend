@@ -311,7 +311,9 @@ export class DevToolsPage extends PageWrapper {
   }
 
   async readClipboard(): Promise<string> {
-    await this.page.browserContext().overridePermissions(this.page.url(), ['clipboard-read', 'clipboard-write']);
+    await this.page.browserContext().setPermission(
+        this.page.url(), {permission: {name: 'clipboard-read'} as puppeteer.PermissionDescriptor, state: 'granted'},
+        {permission: {name: 'clipboard-write'} as puppeteer.PermissionDescriptor, state: 'granted'});
     const clipboard = await this.page.evaluate(async () => await navigator.clipboard.readText());
     await this.page.browserContext().clearPermissionOverrides();
     return clipboard;

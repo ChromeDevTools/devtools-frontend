@@ -13,7 +13,9 @@ export interface InspectedPage {
   getResourcesPath(host?: string): string;
   domain(host?: string): string;
   getOopifResourcesPath(): string;
-  overridePermissions(permissions: puppeteer.Permission[]): Promise<void>;
+  overridePermissions(permissions:
+                          Array<{permission: puppeteer.PermissionDescriptor, state: puppeteer.PermissionState}>):
+      Promise<void>;
 
   waitForSelector<Selector extends string>(selector: Selector,
                                            /* eslint-disable-next-line @typescript-eslint/no-explicit-any */

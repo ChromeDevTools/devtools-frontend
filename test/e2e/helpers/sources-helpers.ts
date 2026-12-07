@@ -749,7 +749,7 @@ export class WasmLocationLabels {
     const labels = new Map<string, number>();
     for (const [index, line] of sourceFile.split('\n').entries()) {
       if (line.trim().startsWith(';;@')) {
-        const label = line.trim().substr(3).trim();
+        const label = line.trim().substring(3).trim();
         assert.isFalse(labels.has(label), `Label ${label} must be unique`);
         labels.set(label, index + 1);
       }

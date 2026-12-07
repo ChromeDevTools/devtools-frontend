@@ -36,7 +36,7 @@ function rebase(fromRoot: string, toRoot: string, filename: string, newExt?: str
   }
 
   const {ext} = path.parse(rebased);
-  return ext.length > 0 ? rebased.substr(0, rebased.length - ext.length) + newExt : rebased;
+  return ext.length > 0 ? rebased.substring(0, rebased.length - ext.length) + newExt : rebased;
 }
 
 export function isContainedInDirectory(contained: string, directory: string): boolean {

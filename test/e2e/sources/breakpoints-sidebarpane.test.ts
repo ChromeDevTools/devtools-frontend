@@ -160,12 +160,8 @@ describe('The Breakpoints Sidebar', () => {
        assert.isOk(breakpointView);
 
        // Click on the first breakpoint item to 1. disable and 2. focus.
-       const breakpointItem = await devToolsPage.waitFor(FIRST_BREAKPOINT_ITEM_SELECTOR, breakpointView);
-       assert.isOk(breakpointItem);
-
-       const checkbox = await breakpointItem.$('devtools-checkbox');
-       assert.isOk(checkbox);
-       await devToolsPage.clickElement(checkbox);
+       await devToolsPage.waitFor(FIRST_BREAKPOINT_ITEM_SELECTOR, breakpointView);
+       await devToolsPage.click(`${FIRST_BREAKPOINT_ITEM_SELECTOR} devtools-checkbox`);
 
        // Wait until the click has propagated: the line is updated with the new location.
        await devToolsPage.waitForFunction(async () => await isBreakpointSet(devToolsPage, originalBreakpointLine));

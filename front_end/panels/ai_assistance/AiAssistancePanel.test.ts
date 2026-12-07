@@ -39,8 +39,10 @@ import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {SnapshotTester} from '../../testing/SnapshotTester.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
+import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
 import type * as TimelineComponents from '../timeline/components/components.js';
 import * as Timeline from '../timeline/timeline.js';
 
@@ -2325,6 +2327,409 @@ describeWithEnvironment('AI Assistance Panel', () => {
       view.input.props.onTextSubmit('test');
 
       sinon.assert.notCalled(showStub);
+    });
+  });
+
+  describe('inline first-prompt consent', () => {
+    let recordEnumeratedHistogramSpy: sinon.SinonSpy<
+        Parameters<typeof Host.InspectorFrontendHost.InspectorFrontendHostInstance.recordEnumeratedHistogram>>;
+
+    function aiAssistanceEnabledSetting(): Common.Settings.Setting<boolean> {
+      return Common.Settings.Settings.instance().createSetting('ai-assistance-enabled', false);
+    }
+
+    function v2OptInSeenSetting(): Common.Settings.Setting<boolean> {
+      return Common.Settings.Settings.instance().resolve(
+          AiAssistanceModel.AiUtils.aiAssistanceV2OptInChangeDialogSeenSettingDescriptor);
+    }
+
+    function setupEligibleUnoptedInPanel(overrides?: Root.Runtime.HostConfig): void {
+      viewManagerIsViewVisibleStub.callsFake(viewName => viewName === 'elements');
+      aiAssistanceEnabledSetting().set(false);
+      updateHostConfig({
+        devToolsFreestyler: {
+          enabled: true,
+        },
+        devToolsAiAssistanceFirstPromptConsent: {
+          enabled: true,
+        },
+        ...overrides,
+        aidaAvailability: {
+          enabled: true,
+          ...overrides?.aidaAvailability,
+        },
+      });
+    }
+
+    function getAiAssistanceOptInHistogramCalls():
+        Array<Parameters<typeof Host.InspectorFrontendHost.InspectorFrontendHostInstance.recordEnumeratedHistogram>> {
+      return recordEnumeratedHistogramSpy.getCalls()
+          .filter(call => call.args[0] === Host.InspectorFrontendHostAPI.EnumeratedHistogram.AiAssistanceOptIn)
+          .map(call => call.args);
+    }
+
+    function assertNotOptedIn(aidaClient: Host.AidaClient.AidaClient): void {
+      assert.isFalse(aiAssistanceEnabledSetting().get());
+      assert.isFalse(v2OptInSeenSetting().get());
+      sinon.assert.notCalled(aidaClient.doConversation as sinon.SinonStub);
+      assert.deepEqual(getAiAssistanceOptInHistogramCalls(), []);
+    }
+
+    function assertOptedInAndSubmitted(
+        finalInput: AiAssistancePanel.ViewInput,
+        aidaClient: Host.AidaClient.AidaClient,
+        expectedPrompt: string,
+        ): void {
+      assert.isTrue(aiAssistanceEnabledSetting().get());
+      assert.isTrue(v2OptInSeenSetting().get());
+      assert.deepEqual(getAiAssistanceOptInHistogramCalls(), [
+        [
+          Host.InspectorFrontendHostAPI.EnumeratedHistogram.AiAssistanceOptIn,
+          Host.UserMetrics.AiAssistanceOptIn.FIRST_PROMPT_DIALOG,
+          Host.UserMetrics.AiAssistanceOptIn.MAX_VALUE,
+        ],
+      ]);
+      sinon.assert.calledOnce(aidaClient.doConversation as sinon.SinonStub);
+      assert(finalInput.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const firstMessage = finalInput.props.messages[0];
+      assert.exists(firstMessage);
+      assert(firstMessage.entity === AiAssistancePanel.ChatMessage.ChatMessageEntity.USER);
+      assert.strictEqual(firstMessage.text, expectedPrompt);
+    }
+
+    async function waitForSubmittedPrompt(
+        panel: AiAssistancePanel.AiAssistancePanel,
+        view: ViewFunctionStub<typeof AiAssistancePanel.AiAssistancePanel>,
+        ): Promise<AiAssistancePanel.ViewInput> {
+      await panel.updateComplete;
+      let currentInput = view.input;
+      while (currentInput.state !== AiAssistancePanel.ViewState.CHAT_VIEW || currentInput.props.messages.length === 0 ||
+             currentInput.props.isLoading) {
+        currentInput = await view.nextInput;
+      }
+      return currentInput;
+    }
+
+    beforeEach(() => {
+      recordEnumeratedHistogramSpy =
+          sinon.spy(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'recordEnumeratedHistogram');
+    });
+
+    it('renders disabled view when the first-prompt consent flag is disabled', async () => {
+      setupEligibleUnoptedInPanel({
+        devToolsAiAssistanceFirstPromptConsent: {
+          enabled: false,
+        },
+      });
+      const {view} = await createAiAssistancePanel();
+      assert(view.input.state === AiAssistancePanel.ViewState.DISABLED_VIEW);
+    });
+
+    it('renders chat view without chat actions or AIDA calls when eligible and un-opted-in', async () => {
+      setupEligibleUnoptedInPanel();
+      const {view, aidaClient} = await createAiAssistancePanel();
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.isFalse(view.input.showChatActions);
+      sinon.assert.notCalled(aidaClient.doConversation as sinon.SinonStub);
+    });
+
+    it('renders disabled view instead of explore view when un-opted-in and no conversation exists', async () => {
+      setupEligibleUnoptedInPanel({
+        devToolsAiV2Architecture: {enabled: false},
+        devToolsAiAssistanceContextSelectionAgent: {enabled: false},
+      });
+      viewManagerIsViewVisibleStub.returns(false);
+      const {view} = await createAiAssistancePanel();
+      assert(view.input.state === AiAssistancePanel.ViewState.DISABLED_VIEW);
+    });
+
+    const disabledGateCases: Array<{
+      label: string,
+      hostConfig?: Root.Runtime.HostConfig,
+      aidaAvailability?: Host.AidaClient.AidaAccessPreconditions,
+    }> =
+        [
+          {
+            label: 'when a runtime precondition fails (incognito)',
+            hostConfig: {isOffTheRecord: true},
+          },
+          {
+            label: 'when the setting is disabled by policy',
+            hostConfig: {aidaAvailability: {blockedByEnterprisePolicy: true}},
+          },
+          {
+            label: 'when the setting is unavailable',
+            hostConfig: {aidaAvailability: {enabled: false}},
+          },
+        ];
+
+    for (const gateCase of disabledGateCases) {
+      it(`renders disabled view ${gateCase.label}`, async () => {
+        setupEligibleUnoptedInPanel(gateCase.hostConfig);
+        const {view} = await createAiAssistancePanel({
+          aidaAvailability: gateCase.aidaAvailability,
+        });
+        assert(view.input.state === AiAssistancePanel.ViewState.DISABLED_VIEW);
+      });
+    }
+
+    it('opens FreDialog with expected options, links, and settings callback on prompt submit', async () => {
+      setupEligibleUnoptedInPanel();
+      const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+      const dialogDeferred = Promise.withResolvers<boolean>();
+      const showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show').returns(dialogDeferred.promise);
+      const {view, aidaClient} = await createAiAssistancePanel();
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const submitPromise = view.input.props.onTextSubmit('Explain this element');
+
+      sinon.assert.calledOnce(showFreDialogStub);
+      sinon.assert.notCalled(aidaClient.doConversation as sinon.SinonStub);
+
+      const options = showFreDialogStub.firstCall.args[0];
+      assert.deepEqual<unknown>(
+          {
+            jslogContext: options.jslogContext,
+            ariaLabel: options.ariaLabel,
+            header: options.header,
+            learnMoreButtonText: options.learnMoreButtonText,
+            closeOnLearnMore: options.closeOnLearnMore,
+          },
+          {
+            jslogContext: 'ai-assistance-first-prompt-consent',
+            ariaLabel: 'Turn on AI assistance',
+            header: {
+              iconName: AiAssistanceModel.AiUtils.getIconName(),
+              text: 'Turn on AI assistance',
+            },
+            learnMoreButtonText: 'Manage in settings',
+            closeOnLearnMore: true,
+          },
+      );
+      assert.deepEqual(
+          options.reminderItems.map(item => item.iconName),
+          ['psychiatry', 'google', 'corporate-fare', 'policy', 'gear'],
+      );
+      assert.deepEqual<unknown>(
+          [0, 1, 2, 4].map(index => options.reminderItems[index].content),
+          [
+            'These features use generative AI and may provide inaccurate or offensive information that doesn’t represent Google’s views',
+            'To generate explanations, chat messages, data accessible for this site via DevTools panels and Web APIs, and items you select such as network requests, files, and performance traces are sent to Google and may be seen by human reviewers to improve this feature. This is an experimental AI feature and won’t always get it right.',
+            'Depending on your region, Google may refrain from data collection',
+            'You can turn off AI assistance at any time in DevTools settings',
+          ],
+      );
+      const linkContainer = document.createElement('div');
+      Lit.render(options.reminderItems[3].content, linkContainer);
+      assert.deepEqual(
+          Array.from(linkContainer.querySelectorAll('devtools-link')).map(link => ({
+                                                                            href: link.getAttribute('href'),
+                                                                            jslogcontext:
+                                                                                link.getAttribute('jslogcontext'),
+                                                                            textContent: link.textContent,
+                                                                          })),
+          [
+            {
+              href: 'https://policies.google.com/terms',
+              jslogcontext: 'terms-of-service',
+              textContent: 'Google Terms of Service',
+            },
+            {
+              href: 'https://policies.google.com/privacy',
+              jslogcontext: 'privacy-notice',
+              textContent: 'Google Privacy Policy',
+            },
+          ],
+      );
+
+      options.onLearnMoreClick();
+      sinon.assert.calledOnceWithExactly(showViewStub, 'chrome-ai');
+
+      dialogDeferred.resolve(false);
+      await submitPromise;
+    });
+
+    it('uses enterprise no-logging disclaimers in FreDialog when logging is disallowed', async () => {
+      setupEligibleUnoptedInPanel({
+        aidaAvailability: {
+          enterprisePolicyValue: Root.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING,
+        },
+      });
+      const showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show').resolves(false);
+      const {view} = await createAiAssistancePanel();
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      await view.input.props.onTextSubmit('Explain this element');
+
+      const options = showFreDialogStub.firstCall.args[0];
+      assert.deepEqual<unknown>(
+          [options.reminderItems[1].content, options.reminderItems[2].content],
+          [
+            'To generate explanations, chat messages, data accessible for this site via DevTools panels and Web APIs, and items you select such as network requests, files, and performance traces are sent to Google. The content you submit and that is generated by this feature won’t be used to improve Google’s AI models. This is an experimental AI feature and won’t always get it right.',
+            'Depending on your Google account management and/or region, Google may refrain from data collection',
+          ],
+      );
+    });
+
+    it('restores draft and keeps setting false when FreDialog is dismissed on prompt submit', async () => {
+      setupEligibleUnoptedInPanel();
+      sinon.stub(Dialogs.FreDialog.FreDialog, 'show').resolves(false);
+      const chatView = sinon.createStubInstance(AiAssistancePanel.ChatView);
+      const {panel, view, aidaClient} = await createAiAssistancePanel({chatView});
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const prompt = 'Explain this element';
+      const submitPromise = view.input.props.onTextSubmit(prompt);
+      // ChatInput synchronously clears the draft immediately after calling onTextSubmit.
+      view.input.props.onTextChange('');
+      await submitPromise;
+      await panel.updateComplete;
+
+      assertNotOptedIn(aidaClient);
+      sinon.assert.calledWithExactly(chatView.setInputValue, prompt);
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.strictEqual(view.input.props.textInputValue, prompt);
+    });
+
+    it('enables settings, records UMA, and submits prompt when FreDialog is accepted', async () => {
+      setupEligibleUnoptedInPanel();
+      sinon.stub(Dialogs.FreDialog.FreDialog, 'show').resolves(true);
+      const optInChangeShowStub = sinon.stub(AiAssistancePanel.OptInChangeDialog.OptInChangeDialog, 'show');
+      const aidaClient = mockAidaClient([[{explanation: 'Element explanation'}]]);
+      const {panel, view} = await createAiAssistancePanel({aidaClient});
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      await view.input.props.onTextSubmit('Explain this element');
+      const finalInput = await waitForSubmittedPrompt(panel, view);
+
+      sinon.assert.notCalled(optInChangeShowStub);
+      assertOptedInAndSubmitted(finalInput, aidaClient, 'Explain this element');
+    });
+
+    it('ignores re-entrant prompt submission while consent dialog is open', async () => {
+      setupEligibleUnoptedInPanel();
+      const dialogDeferred = Promise.withResolvers<boolean>();
+      const showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show').returns(dialogDeferred.promise);
+      const chatView = sinon.createStubInstance(AiAssistancePanel.ChatView);
+      const aidaClient = mockAidaClient([[{explanation: 'First explanation'}]]);
+      const {panel, view} = await createAiAssistancePanel({chatView, aidaClient});
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const firstSubmit = view.input.props.onTextSubmit('First prompt');
+      view.input.props.onTextChange('');
+      const secondSubmit = view.input.props.onTextSubmit('Second prompt');
+
+      await secondSubmit;
+      sinon.assert.calledOnce(showFreDialogStub);
+      sinon.assert.notCalled(chatView.setInputValue);
+
+      dialogDeferred.resolve(true);
+      await firstSubmit;
+      const finalInput = await waitForSubmittedPrompt(panel, view);
+
+      assertOptedInAndSubmitted(finalInput, aidaClient, 'First prompt');
+      sinon.assert.notCalled(chatView.setInputValue);
+      assert(finalInput.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.strictEqual(finalInput.props.textInputValue, '');
+    });
+
+    it('ignores re-entrant handleAction without replacing conversation while consent dialog is open', async () => {
+      setupEligibleUnoptedInPanel();
+      const dialogDeferred = Promise.withResolvers<boolean>();
+      const showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show').returns(dialogDeferred.promise);
+      const aidaClient = mockAidaClient([[{explanation: 'Styling explanation'}]]);
+      const {panel, view} = await createAiAssistancePanel({aidaClient});
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.strictEqual(view.input.props.conversationType,
+                         AiAssistanceModel.AiHistoryStorage.ConversationType.STYLING);
+      const firstSubmit = view.input.props.onTextSubmit('Explain this element');
+
+      await panel.handleAction('drjones.network-panel-context', {prompt: 'Explain this request'});
+      sinon.assert.calledOnce(showFreDialogStub);
+
+      dialogDeferred.resolve(true);
+      await firstSubmit;
+      const finalInput = await waitForSubmittedPrompt(panel, view);
+
+      assertOptedInAndSubmitted(finalInput, aidaClient, 'Explain this element');
+      assert(finalInput.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.strictEqual(finalInput.props.conversationType,
+                         AiAssistanceModel.AiHistoryStorage.ConversationType.STYLING);
+    });
+
+    it('aborts opt-in and restores draft if eligibility is lost while consent dialog is open', async () => {
+      setupEligibleUnoptedInPanel();
+      const dialogDeferred = Promise.withResolvers<boolean>();
+      sinon.stub(Dialogs.FreDialog.FreDialog, 'show').returns(dialogDeferred.promise);
+      const chatView = sinon.createStubInstance(AiAssistancePanel.ChatView);
+      const {view, aidaClient} = await createAiAssistancePanel({chatView});
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const prompt = 'Explain this element';
+      const submitPromise = view.input.props.onTextSubmit(prompt);
+      view.input.props.onTextChange('');
+
+      Host.AidaClient.HostConfigTracker.instance().dispatchEventToListeners(
+          Host.AidaClient.Events.AIDA_AVAILABILITY_CHANGED,
+          Host.AidaClient.AidaAccessPreconditions.NO_INTERNET,
+      );
+      dialogDeferred.resolve(true);
+      await submitPromise;
+
+      assertNotOptedIn(aidaClient);
+      sinon.assert.calledWithExactly(chatView.setInputValue, prompt);
+    });
+
+    it('preserves existing draft and skips query when handleAction predefined prompt is dismissed', async () => {
+      setupEligibleUnoptedInPanel();
+      sinon.stub(Dialogs.FreDialog.FreDialog, 'show').resolves(false);
+      const {panel, view, aidaClient} = await createAiAssistancePanel();
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      view.input.props.onTextChange('existing draft');
+
+      await panel.handleAction('freestyler.element-panel-context', {prompt: 'Tell me more'});
+      await panel.updateComplete;
+
+      assertNotOptedIn(aidaClient);
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.strictEqual(view.input.props.textInputValue, 'existing draft');
+    });
+
+    it('opts in, records UMA, and sends predefined prompt when handleAction consent is accepted', async () => {
+      setupEligibleUnoptedInPanel();
+      sinon.stub(Dialogs.FreDialog.FreDialog, 'show').resolves(true);
+      const aidaClient = mockAidaClient([[{explanation: 'Element details'}]]);
+      const {panel, view} = await createAiAssistancePanel({aidaClient});
+
+      await panel.handleAction('freestyler.element-panel-context', {prompt: 'Tell me more'});
+      const finalInput = await waitForSubmittedPrompt(panel, view);
+
+      assertOptedInAndSubmitted(finalInput, aidaClient, 'Tell me more');
+    });
+
+    it('does not show consent dialog or send predefined prompt in incognito mode', async () => {
+      setupEligibleUnoptedInPanel({isOffTheRecord: true});
+      const showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show');
+      const {panel, aidaClient} = await createAiAssistancePanel();
+
+      await panel.handleAction('freestyler.element-panel-context', {prompt: 'Tell me more'});
+
+      sinon.assert.notCalled(showFreDialogStub);
+      assertNotOptedIn(aidaClient);
+    });
+
+    it('does not send predefined prompt in incognito mode when already opted in', async () => {
+      setupEligibleUnoptedInPanel({isOffTheRecord: true});
+      aiAssistanceEnabledSetting().set(true);
+      const showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show');
+      const {panel, aidaClient} = await createAiAssistancePanel();
+
+      await panel.handleAction('freestyler.element-panel-context', {prompt: 'Tell me more'});
+
+      sinon.assert.notCalled(showFreDialogStub);
+      sinon.assert.notCalled(aidaClient.doConversation as sinon.SinonStub);
     });
   });
 

@@ -360,6 +360,10 @@ export interface HostConfigAiAssistanceStorageAgent {
   enabled: boolean;
 }
 
+export interface HostConfigAiAssistanceFirstPromptConsent {
+  enabled: boolean;
+}
+
 export interface HostConfigAiCodeCompletion {
   modelId: string;
   temperature: number;
@@ -544,6 +548,7 @@ export type HostConfig = Platform.TypeScriptUtilities.RecursivePartial<{
   devToolsAiAssistancePerformanceAgent: HostConfigAiAssistancePerformanceAgent,
   devToolsAiAssistanceAccessibilityAgent: HostConfigAiAssistanceAccessibilityAgent,
   devToolsAiAssistanceStorageAgent: HostConfigAiAssistanceStorageAgent,
+  devToolsAiAssistanceFirstPromptConsent: HostConfigAiAssistanceFirstPromptConsent,
   devToolsAiV2Architecture: DevToolsAiV2Architecture,
   devToolsAiCodeCompletion: HostConfigAiCodeCompletion,
   devToolsAiCodeGeneration: HostConfigAiCodeGeneration,

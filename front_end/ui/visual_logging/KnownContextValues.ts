@@ -375,6 +375,7 @@ export const knownContextValues: Set<string> = new Set([
   'ai-annotations-enabled',
   'ai-assistance-always-allowed-tools',
   'ai-assistance-enabled',
+  'ai-assistance-first-prompt-consent',
   'ai-assistance-history-entries',
   'ai-assistance-history-images',
   'ai-assistance-patching-fre-completed',

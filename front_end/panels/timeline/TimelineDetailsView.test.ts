@@ -19,6 +19,7 @@ import {
 } from '../../testing/EnvironmentHelpers.js';
 import {allThreadEntriesInTrace, makeCompleteEvent} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
+import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {html, render} from '../../ui/lit/lit.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
@@ -1029,5 +1030,99 @@ describe('TimelineDetailsView', function() {
       assert.isFunction(output.setSelectorStatsEvents);
       assert.isUndefined(output.showLayerTree);
     });
+  });
+
+  describe('presenter', () => {
+    const {Tab} = Timeline.TimelineDetailsView;
+
+    async function createPane(context: Mocha.Context): Promise<{
+      pane: Timeline.TimelineDetailsView.TimelineDetailsPane,
+      view: ViewFunctionStub<typeof Timeline.TimelineDetailsView.TimelineDetailsPane>,
+      parsedTrace: Trace.TraceModel.ParsedTrace,
+    }> {
+      const parsedTrace = await TraceLoader.traceEngine(context, 'web-dev-with-commit.json.gz');
+      const view = createViewFunctionStub(Timeline.TimelineDetailsView.TimelineDetailsPane);
+      const pane = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate, view);
+      await pane.setModel({
+        parsedTrace,
+        selectedEvents: allThreadEntriesInTrace(parsedTrace),
+        eventToRelatedInsightsMap: null,
+        entityMapper: null,
+      });
+      await pane.updateComplete;
+      return {pane, view, parsedTrace};
+    }
+
+    it('renders the Summary tab initially', async function() {
+      const {view} = await createPane(this);
+
+      assert.strictEqual(view.input.selectedTab, Tab.Details);
+      assert.isFalse(view.input.headerHidden);
+      assert.isNull(view.input.paintProfiler);
+      assert.isFalse(view.input.showLayerViewer);
+      assert.isNull(view.input.selectorStats);
+    });
+
+    it('selects a tab selected by the user and passes the range selection to its tree view', async function() {
+      const {view} = await createPane(this);
+
+      view.input.onTabSelected(Tab.BottomUp, /* isUserGesture */ true);
+      const input = await view.nextInput;
+
+      assert.strictEqual(input.selectedTab, Tab.BottomUp);
+      assert.isOk(input.rangeSelections.get(Tab.BottomUp));
+      assert.isUndefined(input.rangeSelections.get(Tab.CallTree));
+    });
+
+    it('shows the selector stats tab for a style recalculation event until the tab is closed', async function() {
+      const {pane, view, parsedTrace} = await createPane(this);
+      const recalcStyleEvent = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+      assert.isOk(recalcStyleEvent);
+
+      await pane.setSelection(Timeline.TimelineSelection.selectionFromEvent(recalcStyleEvent));
+      assert.deepEqual(view.input.selectorStats, {parsedTrace});
+      assert.strictEqual(view.input.selectedTab, Tab.Details);
+
+      view.input.onTabClosed(Tab.SelectorStats);
+      const input = await view.nextInput;
+      assert.isNull(input.selectorStats);
+    });
+
+    it('hides the header', async function() {
+      const {pane, view} = await createPane(this);
+      view.input.onTabSelected(Tab.BottomUp, /* isUserGesture */ true);
+      await view.nextInput;
+
+      pane.hideHeader();
+      const input = await view.nextInput;
+
+      assert.isTrue(input.headerHidden);
+      assert.strictEqual(input.selectedTab, Tab.Details);
+    });
+
+    it('re-dispatches tree row hovers from its tabs', async function() {
+      const {pane, view} = await createPane(this);
+      const listener = sinon.stub();
+      pane.addEventListener(Timeline.TimelineTreeView.TimelineTreeView.Events.TREE_ROW_HOVERED, listener);
+
+      view.input.onTreeRowHovered(null);
+
+      sinon.assert.calledOnce(listener);
+      assert.deepEqual(listener.firstCall.args[0].data, {node: null, events: undefined});
+    });
+  });
+
+  it('does not propagate hideOnDetach from its tabbed pane to parent widgets', async () => {
+    const parent = new UI.Widget.VBox();
+    renderElementIntoDOM(parent);
+    const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
+    detailsView.show(parent.contentElement);
+    await detailsView.updateComplete;
+
+    const tabbedPane = detailsView.element.querySelector('devtools-tabbed-pane')?.getWidget();
+    assert.isTrue(tabbedPane?.shouldHideOnDetach());
+    assert.isFalse(detailsView.shouldHideOnDetach());
+    assert.isFalse(parent.shouldHideOnDetach());
+    parent.detach();
   });
 });

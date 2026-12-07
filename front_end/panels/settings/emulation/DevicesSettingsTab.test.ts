@@ -8,8 +8,10 @@ import {beforeEach, describe, it} from 'mocha';
 import * as EmulationModel from '../../../models/emulation/emulation.js';
 import {getAxeViolations} from '../../../testing/AxeHelpers.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as Emulation from './emulation.js';
@@ -193,7 +195,10 @@ const CUTOUT_CASES: CutoutCase[] = [
   },
 ];
 
-describeWithEnvironment('DevicesSettingsTab', () => {
+describe('DevicesSettingsTab', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   it('instantiates and renders categorized device groups without orphan node errors', async () => {
     const tab = new DevicesSettingsTab();
     renderElementIntoDOM(tab);

@@ -3,13 +3,11 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {
-  describeWithEnvironment,
-  setupActionRegistry,
-} from '../../testing/EnvironmentHelpers.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   createViewFunctionStub,
   type ViewFunctionStub,
@@ -17,7 +15,9 @@ import {
 
 import {RecordingListView} from './recorder.js';
 
-describeWithEnvironment('RecordingListView', () => {
+describe('RecordingListView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupActionRegistry();
 
   const views: RecordingListView.RecordingListView[] = [];

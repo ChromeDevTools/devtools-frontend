@@ -18,8 +18,10 @@ import {
   querySelectorErrorOnMissing,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {getMainFrame, navigate} from '../../testing/ResourceTreeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -161,7 +163,9 @@ describe('getSecurityStateIconForOverview', () => {
   });
 });
 
-describeWithEnvironment('SecurityOriginView', () => {
+describe('SecurityOriginView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function createOriginState(securityDetails: Partial<Protocol.Network.SecurityDetails> = {}):
       Security.SecurityPanel.OriginState {
     return {
@@ -896,7 +900,9 @@ describeWithEnvironment('SecurityOriginView', () => {
   });
 });
 
-describeWithEnvironment('SecurityPanelSidebarTree', () => {
+describe('SecurityPanelSidebarTree', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('updateOrigin', () => {
     it('correctly updates the URL scheme highlighting', async () => {
       const origin = urlString`https://foo.bar`;
@@ -921,7 +927,9 @@ describeWithEnvironment('SecurityPanelSidebarTree', () => {
   });
 });
 
-describeWithEnvironment('SecurityMainView', () => {
+describe('SecurityMainView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function renderView(view: Security.SecurityPanel.SecurityMainView, width = 600,
                       height = 500): Security.SecurityPanel.SecurityMainView {
     return renderElementIntoDOM(view, {includeCommonStyles: true, width, height});
@@ -1338,7 +1346,9 @@ describeWithEnvironment('SecurityMainView', () => {
   });
 });
 
-describeWithEnvironment('SecurityPanel', () => {
+describe('SecurityPanel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let prerenderTarget: SDK.Target.Target;
 

@@ -16,8 +16,10 @@ import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, dispatchClickEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
-  describeWithEnvironment,
 } from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {debuggerCallFrame, protocolCallFrame, StubStackTrace} from '../../testing/StackTraceHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
@@ -43,7 +45,9 @@ function getPausedDetails() {
   return {details, debuggerModel, script};
 }
 
-describeWithEnvironment('CallStackSidebarPane', () => {
+describe('CallStackSidebarPane', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   const createdPanes: Sources.CallStackSidebarPane.CallStackSidebarPane[] = [];
 
   function createCallStackSidebarPane(view?: Sources.CallStackSidebarPane.View):
@@ -54,17 +58,7 @@ describeWithEnvironment('CallStackSidebarPane', () => {
   }
 
   beforeEach(() => {
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      resourceMapping,
-      targetManager,
-      ignoreListManager,
-      workspace,
-    });
+    void env.universe.debuggerWorkspaceBinding;
   });
 
   afterEach(async () => {
@@ -1166,6 +1160,8 @@ describeWithEnvironment('CallStackSidebarPane', () => {
   });
 
   describe('ViewInput integration', () => {
+    setupRuntimeHooks();
+
     it('passes expected view input when not paused and when paused', async () => {
       const view = createViewFunctionStub(Sources.CallStackSidebarPane.CallStackSidebarPane);
       const pane = createCallStackSidebarPane(view);

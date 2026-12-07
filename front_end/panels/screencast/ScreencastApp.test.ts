@@ -3,21 +3,24 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Screencast from './screencast.js';
 
-describeWithEnvironment('ScreencastApp', () => {
+describe('ScreencastApp', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   let screencastApp: Screencast.ScreencastApp.ScreencastApp|undefined;
 
   afterEach(() => {
@@ -28,7 +31,7 @@ describeWithEnvironment('ScreencastApp', () => {
     // presentUI() attaches the root view to document.body. Production installs the common
     // styles on the document; the test container provides them and is cleaned up after each test.
     renderElementIntoDOM(document.createElement('div'), {includeCommonStyles: true});
-    screencastApp = new Screencast.ScreencastApp.ScreencastApp(new TestUniverse());
+    screencastApp = new Screencast.ScreencastApp.ScreencastApp(env.universe);
     screencastApp.presentUI(document);
     const tabTarget = createTarget({type: SDK.Target.Type.TAB});
     createTarget({parentTarget: tabTarget, subtype: 'prerender'});
@@ -40,7 +43,7 @@ describeWithEnvironment('ScreencastApp', () => {
 
   it('updates view input and toggle button state when main target model is added and removed', () => {
     const view = sinon.spy();
-    screencastApp = new Screencast.ScreencastApp.ScreencastApp(new TestUniverse(), view);
+    screencastApp = new Screencast.ScreencastApp.ScreencastApp(env.universe, view);
     screencastApp.presentUI(document);
 
     assert.isFalse(screencastApp.toggleButton.enabled);
@@ -73,7 +76,7 @@ describeWithEnvironment('ScreencastApp', () => {
 
   it('toggles screencast visibility and setting when toggle button is clicked', () => {
     const view = sinon.spy();
-    screencastApp = new Screencast.ScreencastApp.ScreencastApp(new TestUniverse(), view);
+    screencastApp = new Screencast.ScreencastApp.ScreencastApp(env.universe, view);
     screencastApp.presentUI(document);
 
     const target = createTarget();
@@ -158,7 +161,7 @@ describeWithEnvironment('ScreencastApp', () => {
   });
 
   it('renders default view with common styles', async () => {
-    const rootView = new UI.RootView.RootView(new TestUniverse());
+    const rootView = new UI.RootView.RootView(env.universe);
     renderElementIntoDOM(rootView, {includeCommonStyles: true, width: 800, height: 600});
 
     const target = createTarget();

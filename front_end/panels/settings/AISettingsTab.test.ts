@@ -12,8 +12,11 @@ import * as i18n from '../../core/i18n/i18n.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createFakeSetting, describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {createFakeSetting, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
 import * as Switch from '../../ui/components/switch/switch.js';
@@ -22,7 +25,10 @@ import * as Settings from './settings.js';
 
 type LocalizedString = Platform.UIString.LocalizedString;
 
-describeWithEnvironment('AISettingsTab', () => {
+describe('AISettingsTab', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let deleteAiAssistanceHistoryStub:
       sinon.SinonStub<Parameters<typeof AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.prototype.deleteAll>>;
   let aidaAccessStub: sinon.SinonStub<[], Promise<Host.AidaClient.AidaAccessPreconditions>>;
@@ -30,7 +36,7 @@ describeWithEnvironment('AISettingsTab', () => {
   beforeEach(async () => {
     deleteAiAssistanceHistoryStub =
         sinon.stub(AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.prototype, 'deleteAll');
-    AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance({forceNew: true});
+    AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance();
     updateHostConfig({
       aidaAvailability: {
         enabled: true,

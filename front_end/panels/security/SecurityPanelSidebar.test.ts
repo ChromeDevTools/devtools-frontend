@@ -9,13 +9,16 @@ import sinon from 'sinon';
 import * as Platform from '../../core/platform/platform.js';
 import * as Protocol from '../../generated/protocol.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Security from './security.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('SecurityPanelSidebar', () => {
+describe('SecurityPanelSidebar', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('initializes with default sections, overview element, and origin groups', async () => {
     const sidebar = new Security.SecurityPanelSidebar.SecurityPanelSidebar();
     renderElementIntoDOM(sidebar);

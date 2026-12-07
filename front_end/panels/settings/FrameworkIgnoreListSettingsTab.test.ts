@@ -3,20 +3,21 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
 import * as Common from '../../core/common/common.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
-import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import type * as UI from '../../ui/legacy/legacy.js';
 
 import * as Settings from './settings.js';
 
-describeWithEnvironment('FrameworkIgnoreListSettingsTab', () => {
-  setupSettingsHooks();
+describe('FrameworkIgnoreListSettingsTab', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
 
   let tab: Settings.FrameworkIgnoreListSettingsTab.FrameworkIgnoreListSettingsTab;
   let container: HTMLDivElement;

@@ -13,7 +13,8 @@ import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, registerTestTeardown} from '../../testing/EnvironmentHelpers.js';
+import {registerTestTeardown} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -286,7 +287,10 @@ function setupExperiments() {
   return {expAlpha, expBeta};
 }
 
-describeWithEnvironment('ExperimentsSettingsTab presenter', () => {
+describe('ExperimentsSettingsTab presenter', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   it('renders configurable experiments sorted alphabetically and sets context flavor', async () => {
     const {expAlpha, expBeta} = setupExperiments();
     const view = createViewFunctionStub(ExperimentsSettingsTab);
@@ -434,7 +438,10 @@ describeWithEnvironment('ExperimentsSettingsTab presenter', () => {
   });
 });
 
-describeWithEnvironment('ExperimentsSettingsTab default view', () => {
+describe('ExperimentsSettingsTab default view', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   it('renders "no results" state when experiments list is empty', () => {
     const target = document.createElement('div');
     renderElementIntoDOM(target);

@@ -3,13 +3,11 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {
-  describeWithEnvironment,
-  setupActionRegistry,
-} from '../../testing/EnvironmentHelpers.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   createViewFunctionStub,
   type ViewFunctionStub,
@@ -19,7 +17,9 @@ import type * as Extensions from './extensions/extensions.js';
 import * as Models from './models/models.js';
 import {ReplaySection} from './recorder.js';
 
-describeWithEnvironment('ReplaySection', () => {
+describe('ReplaySection', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupActionRegistry();
 
   let settings: Models.RecorderSettings.RecorderSettings;

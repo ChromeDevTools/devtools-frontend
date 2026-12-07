@@ -3,11 +3,12 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import {assertScreenshot, dispatchKeyDownEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import type * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
 
 import * as Sources from './sources.js';
@@ -47,7 +48,9 @@ function setBreakpointType(
 // Note that we currently don't install a fake RuntimeModel + ExecutionContext for these tests.
 // This means the 'BreakpointEditDialog' won't be able to check whether the
 // condition is a complete JavaScript expression or not and simply assume it is.
-describeWithEnvironment('BreakpointEditDialog', function() {
+describe('BreakpointEditDialog', function() {
+  setupLocaleHooks();
+  setupSettingsHooks();
   it('reports a committed condition when the Enter key is pressed', async () => {
     const resultPromise =
         new Promise<Sources.BreakpointEditDialog.BreakpointEditDialogResult>(async (resolve, reject) => {

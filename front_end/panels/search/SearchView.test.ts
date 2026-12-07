@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import type * as Common from '../../core/common/common.js';
 import type * as Workspace from '../../models/workspace/workspace.js';
@@ -11,7 +11,8 @@ import {
   assertScreenshot,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -119,7 +120,9 @@ function makeOutput(): Search.SearchView.SearchViewOutput {
   };
 }
 
-describeWithEnvironment('SearchView view function', () => {
+describe('SearchView view function', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('has a standard placeholder when nothing has been searched yet', async () => {
     const input = makeInput('');
     const output = makeOutput();
@@ -139,7 +142,9 @@ describeWithEnvironment('SearchView view function', () => {
   });
 });
 
-describeWithEnvironment('SearchView', () => {
+describe('SearchView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('calls the search scope with the search config provided by the user via the UI', async () => {
     const fakeScope = new FakeSearchScope();
     const searchView = new TestSearchView(() => fakeScope);

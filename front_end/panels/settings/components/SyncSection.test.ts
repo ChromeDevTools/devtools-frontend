@@ -11,13 +11,19 @@ import * as Root from '../../../core/root/root.js';
 import {
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as PanelCommon from '../../common/common.js';
 
 import * as Components from './components.js';
 
-describeWithEnvironment('SyncSection', () => {
+describe('SyncSection', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   const MOCK_SYNC_INFO_NOT_SIGNED_IN: Host.InspectorFrontendHostAPI.SyncInformation = {
     isSyncActive: false,
   };

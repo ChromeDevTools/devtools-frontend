@@ -9,7 +9,7 @@ import * as sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -18,7 +18,9 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as Sensors from './sensors.js';
 
-describeWithEnvironment('LocationsSettingsTab', () => {
+describe('LocationsSettingsTab', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let tab: Sensors.LocationsSettingsTab.LocationsSettingsTab;
   let customSetting: Common.Settings.Setting<Sensors.LocationsSettingsTab.LocationDescription[]>;
 
@@ -63,7 +65,9 @@ describeWithEnvironment('LocationsSettingsTab', () => {
   });
 });
 
-describeWithEnvironment('LocationsSettingsTab accessibility', () => {
+describe('LocationsSettingsTab accessibility', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let tab: Sensors.LocationsSettingsTab.LocationsSettingsTab;
 
   beforeEach(async () => {
@@ -204,7 +208,9 @@ async function setupLocationDialog(input: Sensors.LocationsSettingsTab.LocationD
   await UI.Widget.Widget.allUpdatesComplete;
 }
 
-describeWithEnvironment('renderLocationDialog', () => {
+describe('renderLocationDialog', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: HTMLElement;
 
   beforeEach(() => {
@@ -355,7 +361,9 @@ describeWithEnvironment('renderLocationDialog', () => {
   });
 });
 
-describeWithEnvironment('renderLocationDialog screenshots', () => {
+describe('renderLocationDialog screenshots', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: HTMLElement;
 
   beforeEach(() => {

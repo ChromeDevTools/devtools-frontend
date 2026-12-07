@@ -11,7 +11,9 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as Lit from '../../ui/lit/lit.js';
@@ -36,7 +38,9 @@ function createUiSourceCodeStub({
   });
 }
 
-describeWithEnvironment('AiCodeCompletionPlugin', () => {
+describe('AiCodeCompletionPlugin', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
   describe('accepts', () => {
     it('holds true for scripts', () => {
       assert.isTrue(AiCodeCompletionPlugin.AiCodeCompletionPlugin.accepts(createUiSourceCodeStub({

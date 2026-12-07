@@ -6,9 +6,8 @@ import {assert} from 'chai';
 import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {
-  describeWithEnvironment,
-} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Menus from '../../ui/components/menus/menus.js';
 
@@ -17,7 +16,9 @@ import * as Models from './models/models.js';
 import {StepView} from './recorder.js';
 import {TestExtension} from './testing/RecorderHelpers.js';
 
-describeWithEnvironment('StepView', () => {
+describe('StepView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const step = {type: Models.Schema.StepType.Scroll as const};
   const section = {title: 'test', steps: [step], url: 'https://example.com'};
 

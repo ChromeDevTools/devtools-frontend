@@ -1476,12 +1476,12 @@ describe('NetworkManager', () => {
     async function createFetchRequest(
         connection: MockCDPConnection,
         headers: Protocol.Network.Headers,
-        extraHeaders?: Protocol.Network.Headers,
+        options?: {extraHeaders?: Protocol.Network.Headers, type?: Protocol.Network.ResourceType},
         ): Promise<SDK.NetworkRequest.NetworkRequest> {
       const universe = new TestUniverse();
       const networkManager = new SDK.NetworkManager.NetworkManager(universe.createTarget({connection}));
-      if (extraHeaders) {
-        networkManager.target().targetManager().getNetworkManager().setExtraHTTPHeaders(extraHeaders);
+      if (options?.extraHeaders) {
+        networkManager.target().targetManager().getNetworkManager().setExtraHTTPHeaders(options.extraHeaders);
       }
       const runtimeModel = networkManager.target().model(SDK.RuntimeModel.RuntimeModel);
       assert.exists(runtimeModel);
@@ -1509,7 +1509,7 @@ describe('NetworkManager', () => {
         timestamp: 1,
         wallTime: 1,
         initiator: {type: Protocol.Network.InitiatorType.Other},
-        type: Protocol.Network.ResourceType.Fetch,
+        type: options?.type ?? Protocol.Network.ResourceType.Fetch,
         redirectHasExtraInfo: false,
       });
       const {request} = await requestStartedPromise;
@@ -1520,9 +1520,12 @@ describe('NetworkManager', () => {
      * Dispatches `Network.responseReceived` for the request created by
      * createFetchRequest, which applies any pending ExtraInfo to it.
      */
-    function receiveResponse(
-        networkManager: SDK.NetworkManager.NetworkManager,
-        {hasExtraInfo, requestHeaders}: {hasExtraInfo: boolean, requestHeaders?: Protocol.Network.Headers}): void {
+    function receiveResponse(networkManager: SDK.NetworkManager.NetworkManager,
+                             {hasExtraInfo, requestHeaders, mimeType = 'application/json'}: {
+                               hasExtraInfo: boolean,
+                               requestHeaders?: Protocol.Network.Headers,
+                               mimeType?: string,
+                             }): void {
       networkManager.dispatcher.responseReceived({
         requestId: REQUEST_ID,
         loaderId: 'loader-1' as Protocol.Network.LoaderId,
@@ -1534,7 +1537,7 @@ describe('NetworkManager', () => {
           statusText: 'OK',
           headers: {},
           requestHeaders,
-          mimeType: 'application/json',
+          mimeType,
           charset: 'utf-8',
           connectionReused: false,
           connectionId: 1,
@@ -1687,7 +1690,7 @@ describe('NetworkManager', () => {
       const request = await createFetchRequest(
           connection,
           {accept: 'application/json', 'X-Extension-Token': 'secret'},
-          {'x-extension-token': 'secret'},
+          {extraHeaders: {'x-extension-token': 'secret'}},
       );
       const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
       assert.exists(networkManager);
@@ -1712,6 +1715,78 @@ describe('NetworkManager', () => {
       assert.strictEqual(
           evaluateParams.expression,
           'fetch("https://example.test/data.json", {"method":"GET","headers":[["authorization","Bearer page-token"]],' +
+              '"credentials":"include"})');
+    });
+
+    it('replays a page-set Authorization header for a Fetch request with an application/wasm response', async () => {
+      const connection = new MockCDPConnection();
+      const request = await createFetchRequest(connection, {authorization: 'Bearer page-token'});
+      const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
+      assert.exists(networkManager);
+      receiveResponse(networkManager, {hasExtraInfo: false, mimeType: 'application/wasm'});
+      assert.strictEqual(request.resourceType(), Common.ResourceType.resourceTypes.Wasm);
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["authorization","Bearer page-token"]],' +
+              '"credentials":"include"})');
+    });
+
+    it('replays a page-set Authorization header for an XHR request with an application/wasm response', async () => {
+      const connection = new MockCDPConnection();
+      const request = await createFetchRequest(
+          connection,
+          {authorization: 'Bearer page-token'},
+          {type: Protocol.Network.ResourceType.XHR},
+      );
+      const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
+      assert.exists(networkManager);
+      receiveResponse(networkManager, {hasExtraInfo: false, mimeType: 'application/wasm'});
+      assert.strictEqual(request.resourceType(), Common.ResourceType.resourceTypes.Wasm);
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["authorization","Bearer page-token"]],' +
+              '"credentials":"include"})');
+    });
+
+    it('excludes Proxy-Authorization and X-Client-Data even when present in requestWillBeSent', async () => {
+      const connection = new MockCDPConnection();
+      const request = await createFetchRequest(connection, {
+        accept: 'application/json',
+        'Proxy-Authorization': 'Basic cHJveHk6cGFzcw==',
+        'X-Client-Data': 'CIX+yQE=',
+      });
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["accept","application/json"]],' +
+              '"credentials":"include"})');
+    });
+
+    it('excludes Authorization from requestWillBeSent for non-Fetch resource types', async () => {
+      const connection = new MockCDPConnection();
+      const request = await createFetchRequest(
+          connection,
+          {accept: 'application/json', Authorization: 'Basic dXNlcjpwYXNz'},
+          {type: Protocol.Network.ResourceType.Script},
+      );
+
+      const evaluateParams = await resendAndCaptureEvaluate(connection, request);
+
+      assert.exists(evaluateParams);
+      assert.strictEqual(
+          evaluateParams.expression,
+          'fetch("https://example.test/data.json", {"method":"GET","headers":[["accept","application/json"]],' +
               '"credentials":"include"})');
     });
 

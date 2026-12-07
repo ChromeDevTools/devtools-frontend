@@ -11,7 +11,9 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -19,9 +21,11 @@ import * as PanelUtils from '../utils/utils.js';
 
 import * as Network from './network.js';
 
-describeWithEnvironment('NetworkConfigView', () => {
+describe('NetworkConfigView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(() => {
-    SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+    SDK.NetworkManager.MultitargetNetworkManager.instance();
   });
 
   describe('accessibility', () => {
@@ -150,7 +154,6 @@ describeWithEnvironment('NetworkConfigView', () => {
   });
 
   it('sends the Googlebook client hints when that preset is selected', async () => {
-    SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
     const connection = new MockCDPConnection();
     createTarget({connection});
     const {promise: overrideRequest, resolve} = Promise.withResolvers<Protocol.Network.SetUserAgentOverrideRequest>();

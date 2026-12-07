@@ -12,12 +12,10 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Logs from '../../models/logs/logs.js';
 import {assertScreenshot, dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-  registerNoopActions,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -27,7 +25,9 @@ import * as Network from './network.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment(`RequestConditionsDrawer with individual request throttling enabled`, () => {
+describe(`RequestConditionsDrawer with individual request throttling enabled`, () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let connection: MockCDPConnection;
   beforeEach(() => {
     connection = new MockCDPConnection();
@@ -37,8 +37,7 @@ describeWithEnvironment(`RequestConditionsDrawer with individual request throttl
       'network.add-network-request-blocking-pattern',
       'network.remove-all-network-request-blocking-patterns',
     ]);
-    SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true}).requestConditions.conditionsEnabled =
-        (true);
+    SDK.NetworkManager.MultitargetNetworkManager.instance().requestConditions.conditionsEnabled = (true);
     SDK.NetworkManager.MultitargetNetworkManager.instance().requestConditions.clear();
     sinon.stub(SDK.NetworkManager.MultitargetNetworkManager.instance().requestConditions, 'applyConditions')
         .returns(false);
@@ -139,7 +138,9 @@ describeWithEnvironment(`RequestConditionsDrawer with individual request throttl
   });
 });
 
-describeWithEnvironment('RequestConditionsDrawer', () => {
+describe('RequestConditionsDrawer', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let requestConditionsDrawer: Network.RequestConditionsDrawer.RequestConditionsDrawer|undefined;
 
   beforeEach(() => {
@@ -147,7 +148,7 @@ describeWithEnvironment('RequestConditionsDrawer', () => {
       'network.add-network-request-blocking-pattern',
       'network.remove-all-network-request-blocking-patterns',
     ]);
-    SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true}).requestConditions.clear();
+    SDK.NetworkManager.MultitargetNetworkManager.instance().requestConditions.clear();
   });
 
   afterEach(() => {

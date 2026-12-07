@@ -9,13 +9,16 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import {html, render} from '../../ui/lit/lit.js';
 
 import * as Profiler from './profiler.js';
 
-describeWithEnvironment('HeapFlameChartDataProvider', () => {
+describe('HeapFlameChartDataProvider', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('prepares popover element', () => {
     const mockProfile = {
       root: {
@@ -73,7 +76,9 @@ describeWithEnvironment('HeapFlameChartDataProvider', () => {
   });
 });
 
-describeWithEnvironment('HeapProfileView', () => {
+describe('HeapProfileView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function createMockHeader(): Profiler.HeapProfileView.SamplingHeapProfileHeader {
     return {
       profileType: () => ({

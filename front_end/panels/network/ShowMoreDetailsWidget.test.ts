@@ -3,11 +3,12 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -28,7 +29,9 @@ function renderAndOpenContextMenu(text: string): string[] {
   return appendItemSpy.getCalls().map(call => String(call.args[0]));
 }
 
-describeWithEnvironment('ShowMoreDetailsWidget', () => {
+describe('ShowMoreDetailsWidget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('updates view on text change', async () => {
     const view = createViewFunctionStub(Network.ShowMoreDetailsWidget.ShowMoreDetailsWidget);
     const widget = new Network.ShowMoreDetailsWidget.ShowMoreDetailsWidget(undefined, view);

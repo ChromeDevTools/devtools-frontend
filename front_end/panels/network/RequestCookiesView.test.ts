@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
@@ -11,7 +11,7 @@ import {
   assertScreenshot,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -20,8 +20,9 @@ import * as Network from './network.js';
 
 const {RequestCookiesView} = Network;
 
-describeWithEnvironment('RequestCookiesView', () => {
+describe('RequestCookiesView', () => {
   setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
 
   const mockCookie = (name: string, value: string): SDK.Cookie.Cookie => {
     return new SDK.Cookie.Cookie(name, value);

@@ -7,10 +7,8 @@ import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {
-  describeWithEnvironment,
-  setupActionRegistry,
-} from '../../testing/EnvironmentHelpers.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   createViewFunctionStub,
   type ViewFunctionStub,
@@ -19,7 +17,9 @@ import {
 import * as Models from './models/models.js';
 import {CreateRecordingView} from './recorder.js';
 
-describeWithEnvironment('CreateRecordingView', () => {
+describe('CreateRecordingView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupActionRegistry();
 
   const widgets: CreateRecordingView.CreateRecordingView[] = [];

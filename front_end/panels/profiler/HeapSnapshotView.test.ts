@@ -9,13 +9,17 @@ import sinon from 'sinon';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Profiler from './profiler.js';
 
-describeWithEnvironment('HeapSnapshotView', () => {
+describe('HeapSnapshotView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const {
     ALLOCATION_STACK_DEFAULT_VIEW,
     DEFAULT_VIEW,

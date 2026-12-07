@@ -14,13 +14,16 @@ import {
   raf,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import type * as SuggestionInput from '../../ui/components/suggestion_input/suggestion_input.js';
 
 import * as ProtocolMonitor from './protocol_monitor.js';
 
-describeWithEnvironment('JSONEditor', () => {
+describe('JSONEditor', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const renderJSONEditor = () => {
     const jsonEditor = new ProtocolMonitor.JSONEditor.JSONEditor(document.createElement('div'));
     jsonEditor.markAsRoot();

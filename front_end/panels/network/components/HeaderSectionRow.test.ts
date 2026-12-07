@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Host from '../../../core/host/host.js';
@@ -17,7 +17,8 @@ import {
   getCleanTextContentFromElements,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupUserMetricHooks} from '../../../testing/UserMetricsHelpers.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
@@ -73,7 +74,9 @@ const hasReloadPrompt = (shadowRoot: ShadowRoot) => {
       shadowRoot.querySelector('devtools-icon[title="Refresh the page/request for these changes to take effect"]'));
 };
 
-describeWithEnvironment('HeaderSectionRow', () => {
+describe('HeaderSectionRow', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupUserMetricHooks();
   it('emits UMA event when a header value is being copied', async () => {
     const headerData: NetworkComponents.HeaderSectionRow.HeaderDescriptor = {

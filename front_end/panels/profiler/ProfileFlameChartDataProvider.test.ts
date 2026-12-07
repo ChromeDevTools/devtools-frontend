@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Common from '../../core/common/common.js';
 import type * as CPUProfile from '../../models/cpu_profile/cpu_profile.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -57,7 +58,9 @@ function createSearchableView(): UI.SearchableView.SearchableView {
   return new UI.SearchableView.SearchableView(searchable, null);
 }
 
-describeWithEnvironment('ProfileFlameChart', () => {
+describe('ProfileFlameChart', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders with view stub and passes child widgets on view input', async () => {
     const dataProvider = new TestProfileFlameChartDataProvider();
     const searchableView = createSearchableView();
@@ -98,7 +101,9 @@ describeWithEnvironment('ProfileFlameChart', () => {
   });
 });
 
-describeWithEnvironment('OverviewPane', () => {
+describe('OverviewPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders with view stub and passes overviewGridElement on view input', async () => {
     const dataProvider = new TestProfileFlameChartDataProvider();
     const view = createViewFunctionStub(Profiler.ProfileFlameChart.OverviewPane);

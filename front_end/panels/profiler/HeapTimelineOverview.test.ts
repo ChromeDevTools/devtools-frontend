@@ -3,16 +3,19 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 
 import * as Profiler from './profiler.js';
 
-describeWithEnvironment('HeapTimelineOverview', () => {
+describe('HeapTimelineOverview', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   // Returns how often a theme change makes the overview update.
   function countUpdatesOnThemeChange(overview: Profiler.HeapTimelineOverview.HeapTimelineOverview): number {
     const update = sinon.stub(overview, 'update');

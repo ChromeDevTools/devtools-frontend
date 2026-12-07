@@ -8,17 +8,17 @@ import {after, afterEach, beforeEach, describe, it} from 'mocha';
 import * as Platform from '../../core/platform/platform.js';
 import * as PublicExtensions from '../../models/extensions/extensions.js';
 import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {
-  describeWithEnvironment,
-  setupActionRegistry,
-} from '../../testing/EnvironmentHelpers.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Models from './models/models.js';
 import {RecorderActions} from './recorder-actions/recorder-actions.js';
 import {RecorderPanel, type RecordingView, StepView} from './recorder.js';
 
-describeWithEnvironment('RecorderPanel', () => {
+describe('RecorderPanel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   setupActionRegistry();
 
   let panel: RecorderPanel.RecorderPanel|null = null;

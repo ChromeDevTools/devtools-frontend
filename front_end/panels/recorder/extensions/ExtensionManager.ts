@@ -3,10 +3,9 @@
 // found in the LICENSE file.
 
 import * as Common from '../../../core/common/common.js';
+import * as Root from '../../../core/root/root.js';
 import * as Extensions from '../../../models/extensions/extensions.js';
 import * as PanelCommon from '../../common/common.js';
-
-let instance: ExtensionManager|null = null;
 
 export interface Extension {
   getName(): string;
@@ -20,10 +19,10 @@ export interface Extension {
 
 export class ExtensionManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
   static instance(): ExtensionManager {
-    if (!instance) {
-      instance = new ExtensionManager();
+    if (!Root.DevToolsContext.globalInstance().has(ExtensionManager)) {
+      Root.DevToolsContext.globalInstance().set(ExtensionManager, new ExtensionManager());
     }
-    return instance;
+    return Root.DevToolsContext.globalInstance().get(ExtensionManager);
   }
 
   #views = new Map<string, PanelCommon.ExtensionIframe.ExtensionIframe>();

@@ -3,17 +3,15 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, describe, it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import type * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Logs from '../../models/logs/logs.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
-import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {StubStackTrace} from '../../testing/StackTraceHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -22,15 +20,7 @@ import * as Network from './network.js';
 
 describe('RequestInitiatorView', () => {
   setupLocaleHooks();
-  setupSettingsHooks();
-
-  beforeEach(() => {
-    Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-  });
-
-  afterEach(() => {
-    Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
-  });
+  setupGlobalTestUniverseHooks();
 
   it('renders empty request initiator view correctly', async () => {
     const component = document.createElement('div');
@@ -251,7 +241,7 @@ describe('RequestInitiatorView', () => {
     assert.isTrue(textContent.length < longUrl.length);
   });
 
-  describeWithEnvironment('presenter', () => {
+  describe('presenter', () => {
     it('passes initiator graph and request to view on wasShown', async () => {
       Logs.NetworkLog.NetworkLog.instance();
       const request = createNetworkRequest({

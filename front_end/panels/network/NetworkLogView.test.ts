@@ -22,12 +22,16 @@ import {
 import {assertScreenshot, dispatchClickEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
-  describeWithEnvironment,
-  registerActions,
-  registerNoopActions,
 } from '../../testing/EnvironmentHelpers.js';
 import {expectCalled} from '../../testing/ExpectStubCall.js';
 import {stubFileManager} from '../../testing/FileManagerHelpers.js';
+import {
+  registerActions,
+  registerNoopActions,
+  setupActionRegistry,
+  setupGlobalTestUniverseHooks,
+} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
@@ -41,7 +45,9 @@ import * as Network from './network.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('NetworkLogView', () => {
+describe('NetworkLogView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let tabTarget: SDK.Target.Target;
   let connection: MockCDPConnection;
@@ -52,15 +58,6 @@ describeWithEnvironment('NetworkLogView', () => {
     connection = new MockCDPConnection();
     connection.setSuccessHandler('Debugger.enable', () => ({} as Protocol.Debugger.EnableResponse));
     connection.setSuccessHandler('Storage.getStorageKey', () => ({} as Protocol.Storage.GetStorageKeyResponse));
-    const dummyStorage = new Common.Settings.SettingsStorage({});
-
-    Common.Settings.Settings.instance({
-      forceNew: true,
-      syncedStorage: dummyStorage,
-      globalStorage: dummyStorage,
-      localStorage: dummyStorage,
-      console: Common.Console.Console.instance(),
-    });
     registerNoopActions(['network.toggle-recording', 'inspector-main.reload']);
 
     sinon.stub(UI.ShortcutRegistry.ShortcutRegistry, 'instance').returns({
@@ -84,7 +81,6 @@ describeWithEnvironment('NetworkLogView', () => {
     await raf();
     await UI.Widget.Widget.allUpdatesComplete;
     await RenderCoordinator.done();
-    Logs.NetworkLog.NetworkLog.removeInstance();
   });
 
   let nextId = 0;
@@ -1406,7 +1402,7 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
   describe('Request blocking and throttling', () => {
     beforeEach(() => {
       Common.Settings.Settings.instance().createSetting('network-blocked-urls', []).set([]);
-      SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+      SDK.NetworkManager.MultitargetNetworkManager.instance();
     });
     async function invokeMenuItem(menu: string, action: string): Promise<void> {
       const {networkLogView} = createEnvironment();
@@ -1526,7 +1522,7 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
         'Network.emulateNetworkConditionsByRule',
         params => params.matchedNetworkConditions.length > 0 ? {ruleIds: [ruleId]} : {ruleIds: []});
 
-    SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+    SDK.NetworkManager.MultitargetNetworkManager.instance();
     networkLogView = createNetworkLogView();
     renderElementIntoDOM(networkLogView, {includeCommonStyles: true, width: 400, height: 100});
     networkLogView.columns().switchViewMode(true);
@@ -1778,7 +1774,9 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
   });
 });
 
-describeWithEnvironment('Edit and resend as fetch', () => {
+describe('Edit and resend as fetch', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let networkLogView: Network.NetworkLogView.NetworkLogView;
   let connection: MockCDPConnection;
@@ -1787,15 +1785,6 @@ describeWithEnvironment('Edit and resend as fetch', () => {
     connection = new MockCDPConnection();
     connection.setSuccessHandler('Debugger.enable', () => ({} as Protocol.Debugger.EnableResponse));
     connection.setSuccessHandler('Storage.getStorageKey', () => ({} as Protocol.Storage.GetStorageKeyResponse));
-    const dummyStorage = new Common.Settings.SettingsStorage({});
-
-    Common.Settings.Settings.instance({
-      forceNew: true,
-      syncedStorage: dummyStorage,
-      globalStorage: dummyStorage,
-      localStorage: dummyStorage,
-      console: Common.Console.Console.instance(),
-    });
     registerNoopActions(['network.toggle-recording', 'inspector-main.reload']);
 
     sinon.stub(UI.ShortcutRegistry.ShortcutRegistry, 'instance').returns({
@@ -1996,7 +1985,9 @@ describeWithEnvironment('Edit and resend as fetch', () => {
   });
 });
 
-describeWithEnvironment('NetworkLogView placeholder', () => {
+describe('NetworkLogView placeholder', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const START_RECORDING_ID = 'network.toggle-recording';
   const RELOAD_ID = 'inspector-main.reload';
 
@@ -2069,7 +2060,10 @@ describeWithEnvironment('NetworkLogView placeholder', () => {
   });
 });
 
-describeWithEnvironment('NetworkLogView', () => {
+describe('NetworkLogView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupActionRegistry();
   it('renders when actions aren\'t registered', async () => {
     sinon.stub(UI.ShortcutRegistry.ShortcutRegistry, 'instance').returns({
       shortcutTitleForAction: () => 'Ctrl',
@@ -2109,7 +2103,7 @@ describeWithEnvironment('NetworkLogView', () => {
   });
 
   it('configures visual logging for preloaded column in header context menu', () => {
-    SDK.NetworkManager.MultitargetNetworkManager.instance({forceNew: true});
+    SDK.NetworkManager.MultitargetNetworkManager.instance();
     const networkLogView = createNetworkLogView(new UI.FilterBar.FilterBar('network-test'));
     renderElementIntoDOM(networkLogView);
 
@@ -2155,7 +2149,9 @@ describeWithEnvironment('NetworkLogView', () => {
   });
 });
 
-describeWithEnvironment('MoreFiltersDropDownUI', () => {
+describe('MoreFiltersDropDownUI', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('tracks active state and selected filter labels across settings', () => {
     const view = sinon.spy();
     const moreFilters = new Network.NetworkLogView.MoreFiltersDropDownUI(view);

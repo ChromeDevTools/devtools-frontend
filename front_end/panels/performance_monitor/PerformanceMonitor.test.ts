@@ -3,20 +3,24 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 
 import * as PerformanceMonitor from './performance_monitor.js';
 
-describeWithEnvironment('PerformanceMonitor', () => {
+describe('PerformanceMonitor', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let performanceMonitor: PerformanceMonitor.PerformanceMonitor.PerformanceMonitorImpl;
 
@@ -155,7 +159,9 @@ describeWithEnvironment('PerformanceMonitor', () => {
   });
 });
 
-describeWithEnvironment('ControlPane', () => {
+describe('ControlPane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const chartsInfo: PerformanceMonitor.PerformanceMonitor.ChartInfo[] = [
     {
       title: 'Chart1' as unknown as Common.UIString.LocalizedString,

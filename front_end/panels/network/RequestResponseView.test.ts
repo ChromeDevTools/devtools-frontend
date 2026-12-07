@@ -3,19 +3,22 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Network from './network.js';
 
-describeWithEnvironment('RequestResponseView', () => {
+describe('RequestResponseView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('does show WASM disassembly for WASM module requests', async () => {
     const request = createNetworkRequest({
       url: 'http://devtools-frontend.test/module.wasm',

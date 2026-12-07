@@ -9,6 +9,7 @@ devtools_ui_module("extensions") {
   sources = [ "ExtensionManager.ts" ]
   ts_deps = [
     "../../../core/common:bundle",
+    "../../../core/root:bundle",
     "../../../models/extensions:bundle",
     "../../../panels/common:bundle",
   ]

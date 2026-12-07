@@ -1970,40 +1970,41 @@ export const OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW: ObjectPropertiesSectionView
     void contextMenu.show();
   };
 
-  render(html`
+  render(
+      html`
     <devtools-tree
         class="object-properties-section"
         ?hide-overflow=${!input.showOverflow}
         show-selection-on-keyboard-focus
         .template=${
-             input.title ?
-                 html`
+          html`
+      <style>${objectValueStyles}</style>
+      <style>${objectPropertiesSectionStyles}</style>
+      ${
+              input.title ?
+                  html`
       <ul role="tree" class="source-code object-properties-section">
-        <style>${objectValueStyles}</style>
-        <style>${objectPropertiesSectionStyles}</style>
         <li role="treeitem" class="object-properties-section-root-element" toggle-on-click ?open=${
-                     input.objectTree.expanded} @expand=${
-                     (e: UI.TreeOutline.TreeViewElement.ExpandEvent) => input.onExpand(
-                         e.detail.expanded, e.detail.recursively)} @contextmenu=${onRootItemContextMenuHandler}>
+                      input.objectTree.expanded} @expand=${
+                      (e: UI.TreeOutline.TreeViewElement.ExpandEvent) => input.onExpand(
+                          e.detail.expanded, e.detail.recursively)} @contextmenu=${onRootItemContextMenuHandler}>
           ${input.title}
           <ul role="group" ${widget(ObjectTreeWidget, {
-                   objectTree: input.objectTree,
-                   linkifier: input.linkifier,
-                   skipProto: input.skipProto,
-                 })} ${widgetRef(ObjectTreeWidget, () => {})}></ul>
+                    objectTree: input.objectTree,
+                    linkifier: input.linkifier,
+                    skipProto: input.skipProto,
+                  })} ${widgetRef(ObjectTreeWidget, () => {})}></ul>
         </li>
       </ul>` :
-                 html`
+                  html`
       <ul role="tree" class="source-code object-properties-section title-less-mode" open ${
-                     widget(ObjectTreeWidget,
-                            {objectTree: input.objectTree, linkifier: input.linkifier, skipProto: input.skipProto})} ${
-                     /* The empty widgetRef forces the widget to be materialized in the template DOM */
-                     widgetRef(ObjectTreeWidget, () => {})}>
-        <style>${objectValueStyles}</style>
-        <style>${objectPropertiesSectionStyles}</style>
-      </ul>`}>
+                      widget(ObjectTreeWidget,
+                             {objectTree: input.objectTree, linkifier: input.linkifier, skipProto: input.skipProto})} ${
+                      /* The empty widgetRef forces the widget to be materialized in the template DOM */
+                      widgetRef(ObjectTreeWidget, () => {})}>
+      </ul>`}`}>
     </devtools-tree>`,
-         target);
+      target);
 };
 
 export function renderPropertyName(name: string|null, isPrivate?: boolean, title?: string): TemplateResult {
@@ -2136,9 +2137,11 @@ export function defaultObjectPresentation(objectOrTree: SDK.RemoteObject.RemoteO
     propertiesMode: ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
   });
   const object = objectTree.object;
-  const title = html`<span class=${
-      classMap({'source-code': true, ...(!object.hasChildren ? extraClasses : undefined)})}><style>${
-      objectValueStyles}</style>${renderPropertyValue(object, /* wasThrown= */ false, /* showPreview= */ true)}</span>`;
+  const title = html`<span class=${classMap({
+    'source-code': true,
+    ...(!object.hasChildren ? extraClasses : undefined),
+  })}><style>@scope to (devtools-widget > *) { ${objectValueStyles} }</style>${
+      renderPropertyValue(object, /* wasThrown= */ false, /* showPreview= */ true)}</span>`;
   if (!object.hasChildren) {
     return title;
   }

@@ -1581,7 +1581,6 @@ export default defineConfig([
             'front_end/ui/legacy/FilterBar.ts',
             'front_end/ui/legacy/RootView.ts',
             'front_end/ui/legacy/components/data_grid/DataGrid.ts',
-            'front_end/ui/legacy/components/object_ui/ObjectPropertiesSection.ts',
             'front_end/ui/legacy/components/perf_ui/ChartViewport.ts',
             'front_end/ui/legacy/components/perf_ui/OverviewGrid.ts',
             'front_end/ui/legacy/components/perf_ui/TimelineGrid.ts',

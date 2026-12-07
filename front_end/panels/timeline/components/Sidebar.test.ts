@@ -3,19 +3,22 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
 import {getEventPromise, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {getFirstOrError, getInsightOrError} from '../../../testing/InsightHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {allThreadEntriesInTrace} from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 
 import * as Components from './components.js';
 import * as Insights from './insights/insights.js';
 
-describeWithEnvironment('Sidebar', () => {
+describe('Sidebar', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function renderSidebar(
       parsedTrace: Trace.TraceModel.ParsedTrace,
       ): Promise<Components.Sidebar.SidebarWidget> {

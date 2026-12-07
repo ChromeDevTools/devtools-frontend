@@ -7,28 +7,26 @@ import {afterEach, describe, it} from 'mocha';
 
 import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import * as CommentManager from '../../models/comment_manager/comment_manager.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, registerActions} from '../../testing/EnvironmentHelpers.js';
+import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as Timeline from './timeline.js';
 
-describeWithEnvironment('TimelinePanel landing page', () => {
+describe('TimelinePanel landing page', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   let timelinePanel: Timeline.TimelinePanel.TimelinePanel|undefined;
 
   afterEach(() => {
     timelinePanel?.detach();
     timelinePanel = undefined;
     Timeline.TimelinePanel.TimelinePanel.removeInstance();
-    SDK.PageResourceLoader.PageResourceLoader.removeInstance();
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
-    Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
   });
 
   describe('accessibility', () => {
@@ -125,19 +123,9 @@ describeWithEnvironment('TimelinePanel landing page', () => {
 
       const targetManager = SDK.TargetManager.TargetManager.instance();
       const isolateManager = SDK.IsolateManager.IsolateManager.instance();
-      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        workspace,
-        ignoreListManager,
-      });
+      void env.universe.debuggerWorkspaceBinding;
       Timeline.ModificationsManager.ModificationsManager.reset();
-      const resourceLoader = SDK.PageResourceLoader.PageResourceLoader.instance(
-          {forceNew: true, loadOverride: null, maxConcurrentLoads: 500});
+      const resourceLoader = SDK.PageResourceLoader.PageResourceLoader.instance();
 
       timelinePanel = Timeline.TimelinePanel.TimelinePanel.instance({
         forceNew: true,

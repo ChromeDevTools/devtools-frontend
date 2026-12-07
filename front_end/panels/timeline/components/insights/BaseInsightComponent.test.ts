@@ -12,7 +12,10 @@ import * as AIAssistance from '../../../../models/ai_assistance/ai_assistance.js
 import * as Badges from '../../../../models/badges/badges.js';
 import * as Trace from '../../../../models/trace/trace.js';
 import {dispatchClickEvent, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../../testing/RuntimeHelpers.js';
 import * as UI from '../../../../ui/legacy/legacy.js';
 import * as Lit from '../../../../ui/lit/lit.js';
 
@@ -20,7 +23,10 @@ import * as Insights from './insights.js';
 
 const {html} = Lit;
 
-describeWithEnvironment('BaseInsightComponent', () => {
+describe('BaseInsightComponent', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   const {BaseInsightComponent} = Insights.BaseInsightComponent;
   class TestInsightComponentNoAISupport extends BaseInsightComponent<Trace.Insights.Types.InsightModel> {
     override internalName = 'test-insight';

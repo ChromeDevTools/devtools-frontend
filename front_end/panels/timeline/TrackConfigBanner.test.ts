@@ -3,10 +3,11 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import type * as Trace from '../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Timeline from './timeline.js';
@@ -28,7 +29,9 @@ function overlayIsBottomBar(overlay: Trace.Types.Overlays.Overlay|null): overlay
   return overlay?.type === 'BOTTOM_INFO_BAR' && overlay?.infobar instanceof UI.Infobar.Infobar;
 }
 
-describeWithEnvironment('TrackConfigBanner', () => {
+describe('TrackConfigBanner', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('creates the overlay if the user has not seen it for this trace', async () => {
     const trace = fakeParsedTrace();
     const maybeOverlay = createHiddenTracksOverlay(trace, NO_OP_CALLBACKS);

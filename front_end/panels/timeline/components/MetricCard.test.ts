@@ -5,11 +5,11 @@
 import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
 
-import * as Common from '../../../core/common/common.js';
 import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
 import type * as Trace from '../../../models/trace/trace.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as Components from './components.js';
 
@@ -75,18 +75,10 @@ function createMockHistogram() {
   ];
 }
 
-describeWithEnvironment('MetricCard', () => {
+describe('MetricCard', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(async () => {
-    const dummyStorage = new Common.Settings.SettingsStorage({});
-    Common.Settings.Settings.instance({
-      forceNew: true,
-      syncedStorage: dummyStorage,
-      globalStorage: dummyStorage,
-      localStorage: dummyStorage,
-      console: new Common.Console.Console(),
-    });
-
-    CrUXManager.CrUXManager.instance({forceNew: true});
     CrUXManager.CrUXManager.instance().getConfigSetting().set({enabled: true, override: ''});
   });
 

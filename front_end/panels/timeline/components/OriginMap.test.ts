@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
@@ -96,14 +97,16 @@ function createOriginMap(): Components.OriginMap.OriginMap {
   return view;
 }
 
-describeWithEnvironment('OriginMap', () => {
+describe('OriginMap', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let cruxManager: CrUXManager.CrUXManager;
   let targetManager: SDK.TargetManager.TargetManager;
   let mockFieldData: CrUXManager.PageResult;
 
   beforeEach(async () => {
-    cruxManager = CrUXManager.CrUXManager.instance({forceNew: true});
-    targetManager = SDK.TargetManager.TargetManager.instance({forceNew: true});
+    cruxManager = CrUXManager.CrUXManager.instance();
+    targetManager = SDK.TargetManager.TargetManager.instance();
     sinon.stub(cruxManager, 'getFieldDataForPage').callsFake(async () => mockFieldData);
     sinon.stub(targetManager, 'inspectedURL').returns('http://localhost:8080');
 

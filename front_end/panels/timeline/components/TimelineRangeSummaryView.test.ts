@@ -6,11 +6,14 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as TimelineComponents from './components.js';
 
-describeWithEnvironment('TimelineRangeSummaryView', () => {
+describe('TimelineRangeSummaryView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('statsForTimeRange', () => {
     it('correctly aggregates up stats', async () => {
       const mainThread = Trace.Types.Events.ThreadID(1);

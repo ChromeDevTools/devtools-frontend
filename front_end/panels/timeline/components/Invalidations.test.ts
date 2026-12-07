@@ -3,16 +3,19 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {allThreadEntriesInTrace} from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 
 import * as TimelineComponents from './components.js';
 
-describeWithEnvironment('TimelineComponents Invalidations', () => {
+describe('TimelineComponents Invalidations', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('processes and groups invalidations correctly', async function() {
     const parsedTrace = await TraceLoader.traceEngine(this, 'style-invalidation-change-attribute.json.gz');
     const recalcStyleEvent = allThreadEntriesInTrace(parsedTrace).find(event => {

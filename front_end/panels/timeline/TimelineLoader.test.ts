@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as Trace from '../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {makeInstantEvent} from '../../testing/TraceHelpers.js';
 
 import * as Timeline from './timeline.js';
@@ -26,7 +27,9 @@ function getBasicCpuProfileUrl(): Platform.DevToolsPath.UrlString {
   return urlString`${href}`;
 }
 
-describeWithEnvironment('TimelineLoader', () => {
+describe('TimelineLoader', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const loadingStartedSpy = sinon.spy();
   const loadingProgressSpy = sinon.spy();
   const processingStartedSpy = sinon.spy();

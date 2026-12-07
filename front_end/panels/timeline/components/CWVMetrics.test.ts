@@ -3,15 +3,18 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 
 import * as Components from './components.js';
 
-describeWithEnvironment('CWVMetrics', () => {
+describe('CWVMetrics', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders soft navigation badge for soft navigations', async function() {
     const component = new Components.CWVMetrics.CWVMetrics();
     renderElementIntoDOM(component, {includeCommonStyles: true});

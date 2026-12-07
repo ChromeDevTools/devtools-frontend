@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 
 import * as TimelineComponents from './components.js';
 
-describeWithEnvironment('TimelineSummary', () => {
+describe('TimelineSummary', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function setupWidget(): Promise<{
     widget: TimelineComponents.TimelineSummary.CategorySummary,
     view: ViewFunctionStub<typeof TimelineComponents.TimelineSummary.CategorySummary>,

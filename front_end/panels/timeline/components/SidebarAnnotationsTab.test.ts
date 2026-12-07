@@ -3,10 +3,11 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {makeInstantEvent} from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
@@ -24,7 +25,9 @@ async function renderAnnotationsTab(
   return component;
 }
 
-describeWithEnvironment('SidebarAnnotationsTab', () => {
+describe('SidebarAnnotationsTab', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders annotations list in the sidebar', async () => {
     const defaultTraceEvents = [
       makeInstantEvent('thread_name', 0),

@@ -3,15 +3,18 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 
 import {assertScreenshot, renderElementIntoDOM, setColorScheme} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 
 import * as Components from './components.js';
 
-describeWithEnvironment('SidebarInsightsTab', () => {
+describe('SidebarInsightsTab', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   afterEach(() => {
     setColorScheme('light');
   });

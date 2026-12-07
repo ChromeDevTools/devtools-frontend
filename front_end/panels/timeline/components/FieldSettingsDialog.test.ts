@@ -3,12 +3,13 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
@@ -64,12 +65,14 @@ function createFieldSettingsDialog(): Components.FieldSettingsDialog.FieldSettin
   return view;
 }
 
-describeWithEnvironment('FieldSettingsDialog', () => {
+describe('FieldSettingsDialog', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let cruxManager: CrUXManager.CrUXManager;
   let mockFieldData: CrUXManager.PageResult;
 
   beforeEach(async () => {
-    cruxManager = CrUXManager.CrUXManager.instance({forceNew: true});
+    cruxManager = CrUXManager.CrUXManager.instance();
     sinon.stub(cruxManager, 'getFieldDataForPage').callsFake(async () => mockFieldData);
 
     mockFieldData = {

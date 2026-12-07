@@ -2,18 +2,21 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as Protocol from '../../../generated/protocol.js';
 import * as Trace from '../../../models/trace/trace.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as TimelineComponents from './components.js';
 
-describeWithEnvironment('NetworkRequestTooltip', () => {
+describe('NetworkRequestTooltip', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('shows a throttling indicator', async () => {
     const networkRequest = sinon.createStubInstance(SDK.NetworkRequest.NetworkRequest);
     sinon.stub(SDK.TraceObject.RevealableNetworkRequest, 'create')

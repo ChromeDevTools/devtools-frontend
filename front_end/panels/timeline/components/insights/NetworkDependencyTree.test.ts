@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
 import * as Trace from '../../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 
 import * as Insights from './insights.js';
 
-describeWithEnvironment('NetworkDependencyTree', () => {
+describe('NetworkDependencyTree', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let component: Insights.NetworkDependencyTree.NetworkDependencyTree;
 
   beforeEach(() => {

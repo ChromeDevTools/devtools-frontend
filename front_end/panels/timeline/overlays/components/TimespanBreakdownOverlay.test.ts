@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import type * as Trace from '../../../../models/trace/trace.js';
 import {
@@ -12,7 +12,8 @@ import {
   raf,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {
   microsecondsTraceWindow,
 } from '../../../../testing/TraceHelpers.js';
@@ -22,7 +23,9 @@ import * as Components from './components.js';
 
 const {html} = Lit;
 
-describeWithEnvironment('TimespanBreakdownOverlay', () => {
+describe('TimespanBreakdownOverlay', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders the sections with the labels and time', async () => {
     const component = new Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay();
     const sections: Trace.Types.Overlays.TimespanBreakdownEntryBreakdown[] = [

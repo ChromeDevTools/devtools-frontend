@@ -3,18 +3,21 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import {
   getCleanTextContentFromSingleElement,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../../testing/TraceLoader.js';
 
 import * as Insights from './insights.js';
 
-describeWithEnvironment('CLSCulprits component', () => {
+describe('CLSCulprits component', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders unsized image culprits', async function() {
     const traceData = await TraceLoader.traceEngine(this, 'unsized-images.json.gz');
     const firstNavInsights = traceData.insights?.values().next()?.value;

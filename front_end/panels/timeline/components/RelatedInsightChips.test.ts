@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Trace from '../../../models/trace/trace.js';
@@ -12,11 +12,14 @@ import {
   getCleanTextContentFromElements,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as Components from './components.js';
 
-describeWithEnvironment('RelatedInsightChips', () => {
+describe('RelatedInsightChips', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   // Event doesn't matter, so let's keep this test quick and avoid parsing a trace.
   const FAKE_EVENT = {} as unknown as Trace.Types.Events.Event;
 

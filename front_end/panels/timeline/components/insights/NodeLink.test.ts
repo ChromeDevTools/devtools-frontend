@@ -3,13 +3,15 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../../../core/sdk/sdk.js';
 import type * as Protocol from '../../../../generated/protocol.js';
 import {raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../../../testing/MockCDPConnection.js';
 import {html} from '../../../../ui/lit/lit.js';
 import * as PanelsCommon from '../../../common/common.js';
@@ -20,7 +22,9 @@ function nodeId<T extends Protocol.DOM.BackendNodeId|Protocol.DOM.NodeId>(x: num
   return x as T;
 }
 
-describeWithEnvironment('NodeLink', () => {
+describe('NodeLink', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
 
   it('renders a node link', async () => {

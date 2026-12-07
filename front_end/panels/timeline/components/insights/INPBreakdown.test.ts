@@ -3,18 +3,24 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
 import {
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {getInsightOrError} from '../../../../testing/InsightHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../../testing/RuntimeHelpers.js';
 import {TraceLoader} from '../../../../testing/TraceLoader.js';
 
 import * as Insights from './insights.js';
 
-describeWithEnvironment('INP breakdown component', () => {
+describe('INP breakdown component', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   beforeEach(() => {
     // Ensure the environment is setup for AI being supported so we can
     // test the presence of the button being conditional on the insight

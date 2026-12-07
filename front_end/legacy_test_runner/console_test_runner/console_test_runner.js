@@ -55,6 +55,7 @@ ConsoleTestRunner.dumpConsoleMessagesIntoArray = async function(printOriginating
     // the live location within to be resolved initially.
     await uiMessage.formatErrorStackPromiseForTest();
     await TestRunner.waitForPendingLiveLocationUpdates();
+    await UI.Widget.Widget.allUpdatesComplete;
 
     let classNames;
     if (dumpClassNames) {
@@ -139,7 +140,10 @@ ConsoleTestRunner.dumpConsoleTableMessage = function(viewMessage, forceInvalidat
   if (!formattedTable) {
     return false;
   }
-  const table = formattedTable.querySelector('span').shadowRoot;
+  const table = (formattedTable.querySelector('devtools-widget') || formattedTable.querySelector('span'))?.shadowRoot;
+  if (!table) {
+    return false;
+  }
   const headers = table.querySelectorAll('th > div:first-child');
   if (!headers.length) {
     return false;

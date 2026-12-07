@@ -30,6 +30,7 @@ import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import type * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -3069,6 +3070,200 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       toggle.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
       assert.strictEqual(toggle.getAttribute('aria-expanded'), 'true');
       sinon.assert.notCalled(parentClick);
+    });
+  });
+
+  describe('ConsoleTableMessageView', () => {
+    function createTableMessageView(
+        properties: Protocol.Runtime.PropertyPreview[],
+        runtimeModel?: SDK.RuntimeModel.RuntimeModel,
+        ): Console.ConsoleViewMessage.ConsoleTableMessageView {
+      const target = createTarget();
+      const model = runtimeModel ?? target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(model);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          model,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'table',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Table,
+            parameters: [{
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+              objectId: 'table-id' as Protocol.Runtime.RemoteObjectId,
+              description: `Array(${properties.length})`,
+              preview: {
+                type: Protocol.Runtime.ObjectPreviewType.Object,
+                subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+                description: `Array(${properties.length})`,
+                overflow: false,
+                properties,
+              },
+            }],
+          },
+      );
+      return new Console.ConsoleViewMessage.ConsoleTableMessageView(
+          rawMessage,
+          sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver),
+          () => {},
+      );
+    }
+
+    it('renders the table synchronously into shadow DOM with source-code as direct child and defaultFocused false',
+       () => {
+         const tableView = createTableMessageView([
+           {
+             name: '0',
+             type: Protocol.Runtime.PropertyPreviewType.Object,
+             value: 'Object',
+             valuePreview: {
+               type: Protocol.Runtime.ObjectPreviewType.Object,
+               overflow: false,
+               properties: [{name: 'name', type: Protocol.Runtime.PropertyPreviewType.String, value: 'Alice'}],
+             },
+           },
+         ]);
+
+         const contentElement = tableView.contentElement();
+         assert.exists(contentElement.querySelector(':scope > span.source-code'));
+         const deepText = contentElement.deepTextContent();
+         assert.include(deepText, 'name');
+         assert.include(deepText, 'Alice');
+
+         const hostWidgetEl =
+             contentElement.querySelector<UI.Widget.WidgetElement<UI.Widget.Widget>>('devtools-widget');
+         assert.exists(hostWidgetEl);
+         const dataGridWidgetEl =
+             hostWidgetEl.shadowRoot?.querySelector<UI.Widget.WidgetElement<DataGrid.DataGrid.DataGridWidget>>(
+                 'devtools-widget');
+         const dataGridWidget = dataGridWidgetEl?.getWidget();
+         assert.exists(dataGridWidget);
+         assert.isFalse(dataGridWidget.defaultFocused);
+         assert.isNull(dataGridWidget.getDefaultFocusedElement());
+       });
+
+    it('sorts sparse numeric columns as strings rather than treating missing cells as zero', () => {
+      const tableView = createTableMessageView([
+        {
+          name: '0',
+          type: Protocol.Runtime.PropertyPreviewType.Object,
+          value: 'Object',
+          valuePreview: {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            overflow: false,
+            properties: [{name: 'a', type: Protocol.Runtime.PropertyPreviewType.Number, value: '10'}],
+          },
+        },
+        {
+          name: '1',
+          type: Protocol.Runtime.PropertyPreviewType.Object,
+          value: 'Object',
+          valuePreview: {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            overflow: false,
+            properties: [{name: 'b', type: Protocol.Runtime.PropertyPreviewType.Number, value: '2'}],
+          },
+        },
+        {
+          name: '2',
+          type: Protocol.Runtime.PropertyPreviewType.Object,
+          value: 'Object',
+          valuePreview: {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            overflow: false,
+            properties: [{name: 'a', type: Protocol.Runtime.PropertyPreviewType.Number, value: '2'}],
+          },
+        },
+      ]);
+
+      tableView.contentElement();
+      const dataGrid = tableView.getDataGridForTest();
+      assert.exists(dataGrid);
+      const nodes = dataGrid.rootNode().children;
+      assert.isUndefined(nodes[1].data['1']);
+
+      dataGrid.markColumnAsSortedBy('1', DataGrid.DataGrid.Order.Ascending);
+      dataGrid.dispatchEventToListeners(DataGrid.DataGrid.Events.SORTING_CHANGED);
+
+      // StringComparator sorts '10' before '2' (lexicographically) and undefined last, unlike NumericComparator (0, 2, 10).
+      assert.deepEqual(
+          dataGrid.rootNode().children.map(n => n.data['1']),
+          ['10', '2', undefined],
+      );
+    });
+
+    it('populates accessor cell data initially and updates it when the getter is invoked', async () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const callFunctionStub = sinon.stub(SDK.RemoteObject.RemoteObjectImpl.prototype, 'callFunction').resolves({
+        object: SDK.RemoteObject.RemoteObject.fromLocalObject('resolved-val'),
+        wasThrown: false,
+      });
+
+      const tableView =
+          createTableMessageView([{
+                                   name: '0',
+                                   type: Protocol.Runtime.PropertyPreviewType.Object,
+                                   value: 'Object',
+                                   valuePreview: {
+                                     type: Protocol.Runtime.ObjectPreviewType.Object,
+                                     overflow: false,
+                                     properties: [{name: 'x', type: Protocol.Runtime.PropertyPreviewType.Accessor}],
+                                   },
+                                 }],
+                                 runtimeModel);
+
+      const messageEl = tableView.toMessageElement();
+      renderElementIntoDOM(messageEl);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const dataGrid = tableView.getDataGridForTest();
+      assert.exists(dataGrid);
+      const node = dataGrid.rootNode().children[0];
+      assert.strictEqual(node.data['1'], '(...)');
+      assert.include(node.nodeAccessibleText, 'x: (...)');
+
+      const invokeButton = dataGrid.element.querySelector<HTMLElement>('.object-value-calculate-value-button');
+      assert.exists(invokeButton);
+      invokeButton.click();
+      await Promise.resolve();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      sinon.assert.calledOnce(callFunctionStub);
+      assert.strictEqual(node.data['1'], '\'resolved-val\'');
+      assert.include(node.nodeAccessibleText, 'x: \'resolved-val\'');
+      messageEl.remove();
+    });
+
+    it('preserves dataGrid and does not throw when updateMessageElement is called after mounting', async () => {
+      const tableView = createTableMessageView([
+        {
+          name: '0',
+          type: Protocol.Runtime.PropertyPreviewType.Object,
+          value: 'Object',
+          valuePreview: {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            overflow: false,
+            properties: [{name: 'k', type: Protocol.Runtime.PropertyPreviewType.String, value: 'v'}],
+          },
+        },
+      ]);
+
+      const messageEl = tableView.toMessageElement();
+      renderElementIntoDOM(messageEl);
+      await UI.Widget.Widget.allUpdatesComplete;
+      const originalDataGrid = tableView.getDataGridForTest();
+      assert.exists(originalDataGrid);
+
+      assert.doesNotThrow(() => tableView.updateMessageElement());
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(tableView.getDataGridForTest(), originalDataGrid);
+      assert.include(tableView.contentElement().deepTextContent(), 'v');
+      messageEl.remove();
     });
   });
 });

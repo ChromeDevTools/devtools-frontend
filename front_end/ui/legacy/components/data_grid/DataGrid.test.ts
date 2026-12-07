@@ -671,4 +671,36 @@ describe('DataGridImpl', () => {
           [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
     });
   });
+
+  describe('DataGridWidget', () => {
+    it('supports declarative element construction and dataGrid/defaultFocused setters', () => {
+      const columns = [{id: 'col', title: 'Col', sortable: false}] as DataGrid.DataGrid.ColumnDescriptor[];
+      const grid1 = new DataGrid.DataGrid.DataGridImpl({displayName: 'Grid 1', columns});
+      const grid2 = new DataGrid.DataGrid.DataGridImpl({displayName: 'Grid 2', columns});
+
+      const hostElement = document.createElement('div');
+      const widget = new DataGrid.DataGrid.DataGridWidget(hostElement);
+      renderElementIntoDOM(widget);
+
+      assert.isTrue(widget.defaultFocused);
+      widget.defaultFocused = false;
+      assert.isFalse(widget.defaultFocused);
+
+      widget.dataGrid = grid1;
+      assert.strictEqual(widget.dataGrid, grid1);
+      assert.isTrue(widget.element.contains(grid1.element));
+      assert.isNull(widget.getDefaultFocusedElement());
+
+      widget.defaultFocused = true;
+      assert.strictEqual(widget.getDefaultFocusedElement(), grid1.element);
+
+      widget.dataGrid = grid2;
+      assert.strictEqual(widget.dataGrid, grid2);
+      assert.isFalse(widget.element.contains(grid1.element));
+      assert.isTrue(widget.element.contains(grid2.element));
+      assert.strictEqual(widget.getDefaultFocusedElement(), grid2.element);
+
+      widget.detach();
+    });
+  });
 });

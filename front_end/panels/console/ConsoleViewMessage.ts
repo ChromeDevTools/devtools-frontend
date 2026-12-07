@@ -70,7 +70,7 @@ import consoleViewStyles from './consoleView.css.js';
 import type {ConsoleViewportElement} from './ConsoleViewport.js';
 import {SymbolizedErrorWidget} from './SymbolizedErrorWidget.js';
 
-const {ifDefined, styleMap, until} = Directives;
+const {ifDefined, repeat, styleMap, until} = Directives;
 const {widget, widgetRef} = UI.Widget;
 
 /**
@@ -734,6 +734,7 @@ export class ConsoleAccessorParam extends UI.Widget.Widget {
   #object: SDK.RemoteObject.RemoteObject|null = null;
   #propertyPath: string[] = [];
   #renderResult: (result: SDK.RemoteObject.CallFunctionResult) => LitTemplate | null = () => null;
+  #onContentChanged?: () => void;
   #result: LitTemplate|null = null;
   readonly #view: AccessorParamView;
 
@@ -767,6 +768,10 @@ export class ConsoleAccessorParam extends UI.Widget.Widget {
     this.#renderResult = renderResult;
   }
 
+  set onContentChanged(callback: (() => void)|undefined) {
+    this.#onContentChanged = callback;
+  }
+
   async #invokeGetter(): Promise<void> {
     const object = this.#object;
     const propertyPath = this.#propertyPath;
@@ -788,6 +793,7 @@ export class ConsoleAccessorParam extends UI.Widget.Widget {
   override performUpdate(): void {
     const onInvoke = this.#object ? () => void this.#invokeGetter() : null;
     this.#view({result: this.#result, onInvoke}, undefined, this.contentElement);
+    this.#onContentChanged?.();
   }
 }
 
@@ -851,6 +857,133 @@ export const STACK_TRACE_TOGGLE_VIEW: StackTraceToggleView = (input, _output, ta
   // clang-format on
   syncStackTraceAriaLabel(target, input.hasStackTrace, input.stackTableState);
 };
+
+interface TableCellViewInput {
+  columnId: string;
+  content: LitTemplate;
+  isRawText?: boolean;
+  hasValue?: boolean;
+}
+
+export interface TableRowViewInput {
+  cells: readonly TableCellViewInput[];
+}
+
+export const TABLE_ROW_VIEW = (input: TableRowViewInput, _output: undefined, target: HTMLElement): void => {
+  // clang-format off
+  render(html`
+    ${repeat(input.cells, cell => cell.columnId, cell => html`
+      <td class="${cell.columnId}-column"
+          jslog=${VisualLogging.tableCell().track({click: true}).context(
+              Platform.StringUtilities.toKebabCase(cell.columnId))}>
+        ${cell.isRawText ? cell.content : html`<span class="console-message-nowrap-below">${cell.content}</span>`}
+      </td>`)}
+    <td class="corner" aria-hidden="true"></td>`,
+    target);
+  // clang-format on
+};
+
+export type TableRowView = typeof TABLE_ROW_VIEW;
+
+class ConsoleTableDataGridNode extends DataGrid.SortableDataGrid.SortableDataGridNode<ConsoleTableDataGridNode> {
+  readonly #cellSuppliers: ReadonlyArray<(onUpdate: () => void) => TableCellViewInput>;
+  readonly #view: TableRowView;
+  #element: Element|null = null;
+  #cells: readonly TableCellViewInput[] = [];
+
+  constructor(
+      cellSuppliers: ReadonlyArray<(onUpdate: () => void) => TableCellViewInput>,
+      view: TableRowView = TABLE_ROW_VIEW,
+  ) {
+    super();
+    this.selectable = false;
+    this.#cellSuppliers = cellSuppliers;
+    this.#view = view;
+  }
+
+  override createCells(element: Element): void {
+    if (!this.dataGrid || !this.parent) {
+      return;
+    }
+    this.#element = element;
+    const onUpdate = (): void => this.#syncCellData();
+    this.#cells = this.#cellSuppliers.map(supplier => supplier(onUpdate));
+    this.#view({cells: this.#cells}, undefined, element as HTMLElement);
+    this.#syncCellData();
+  }
+
+  #syncCellData(): void {
+    if (!this.dataGrid || !this.#element) {
+      return;
+    }
+    const tdElements = this.#element.querySelectorAll(':scope > td:not(.corner)');
+    const columnsArray = this.dataGrid.visibleColumnsArray;
+    const accessibleTextArray: string[] = [];
+    for (let i = 0; i < columnsArray.length; ++i) {
+      const column = columnsArray[i];
+      const cell = tdElements[i];
+      const hasValue = this.#cells[i]?.hasValue !== false;
+      const text = hasValue ? (cell?.textContent ?? '') : '';
+      this.data[column.id] = hasValue ? text : undefined;
+      accessibleTextArray.push(`${column.title}: ${this.cellAccessibleTextMap.get(column.id) || text}`);
+    }
+    this.nodeAccessibleText = accessibleTextArray.join(', ');
+  }
+}
+
+const TABLE_CONTENT_VIEW =
+    (input: {icon: Icon|null, body: LitTemplate}, _output: undefined, target: HTMLElement): void => {
+      render(html`${input.icon ?? nothing}${input.body}`, target);
+    };
+
+interface TableHostViewInput {
+  dataGrid?: DataGrid.SortableDataGrid.SortableDataGrid<ConsoleTableDataGridNode>;
+}
+
+const TABLE_HOST_VIEW = (input: TableHostViewInput, _output: undefined, shadowTarget: HTMLElement|ShadowRoot): void => {
+  if (!input.dataGrid) {
+    render(nothing, shadowTarget);
+    return;
+  }
+  // clang-format off
+  render(html`
+    <style>${consoleViewStyles}</style>
+    <style>${objectValueStyles}</style>
+    <devtools-widget
+      ${widget(DataGrid.DataGrid.DataGridWidget, {dataGrid: input.dataGrid, defaultFocused: false})}
+      ${widgetRef(DataGrid.DataGrid.DataGridWidget, ensureWidgetCreated)}></devtools-widget>`,
+    shadowTarget);
+  // clang-format on
+};
+
+class ConsoleTableHostWidget extends UI.Widget.Widget<ShadowRoot> {
+  #dataGrid?: DataGrid.SortableDataGrid.SortableDataGrid<ConsoleTableDataGridNode>;
+  readonly #view: typeof TABLE_HOST_VIEW;
+
+  constructor(element?: HTMLElement, view: typeof TABLE_HOST_VIEW = TABLE_HOST_VIEW) {
+    super(element, {useShadowDom: 'pure'});
+    this.#view = view;
+  }
+
+  set dataGrid(dataGrid: DataGrid.SortableDataGrid.SortableDataGrid<ConsoleTableDataGridNode>|undefined) {
+    if (this.#dataGrid === dataGrid) {
+      return;
+    }
+    this.#dataGrid = dataGrid;
+    // Render synchronously so ConsoleViewport height measurement (stickToBottom)
+    // and synchronous deepTextContent() readers see the table immediately.
+    this.performUpdate();
+  }
+
+  override wasShown(): void {
+    super.wasShown();
+    this.requestUpdate();
+  }
+
+  override performUpdate(): void {
+    this.#view({dataGrid: this.#dataGrid}, undefined, this.contentElement);
+  }
+}
 
 export class ConsoleViewMessage implements ConsoleViewportElement {
   protected message: SDK.ConsoleModel.ConsoleMessage;
@@ -1449,7 +1582,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       filterChanged,
       includeNullOrUndefinedValues,
     }): TemplateResult => {
-      return html`<style>${consoleViewStyles}</style>${
+      return html`<style>@scope to (devtools-widget > *) { ${consoleViewStyles} }</style>${
           renderTitleSpan('', false, filterChanged, includeNullOrUndefinedValues)}<span
           class="object-state-note info-note" title=${noteTitle}></span>`;
     };
@@ -1543,9 +1676,10 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   protected renderPropertyPreviewOrAccessor(object: SDK.RemoteObject.RemoteObject|null,
                                             property: Protocol.Runtime.PropertyPreview, propertyPath: Array<{
                                               name: (string | symbol),
-                                            }>): LitTemplate {
+                                            }>,
+                                            onUpdate?: () => void): LitTemplate {
     if (property.type === 'accessor') {
-      return this.formatAsAccessorProperty(object, propertyPath.map(prop => prop.name.toString()));
+      return this.formatAsAccessorProperty(object, propertyPath.map(prop => prop.name.toString()), onUpdate);
     }
     return this.renderPropertyPreview(
         property.type, 'subtype' in property ? property.subtype : undefined, null, property.value);
@@ -1607,11 +1741,21 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     return this.previewFormatter.renderPropertyPreview(type, subtype, className, description);
   }
 
-  private formatAsAccessorProperty(object: SDK.RemoteObject.RemoteObject|null, propertyPath: string[]): LitTemplate {
+  private formatAsAccessorProperty(object: SDK.RemoteObject.RemoteObject|null, propertyPath: string[],
+                                   onUpdate?: () => void): LitTemplate {
     // clang-format off
     return html`<devtools-widget
-      ${widget(ConsoleAccessorParam, {object, propertyPath, renderResult: this.#renderAccessorResult})}
-      ${widgetRef(ConsoleAccessorParam, ensureWidgetCreated)}></devtools-widget>`;
+      ${widget(ConsoleAccessorParam, {
+        object,
+        propertyPath,
+        renderResult: this.#renderAccessorResult,
+        onContentChanged: onUpdate,
+      })}
+      ${widgetRef(ConsoleAccessorParam, widget => {
+        if (onUpdate) {
+          widget.performUpdate();
+        }
+      })}></devtools-widget>`;
     // clang-format on
   }
 
@@ -2604,6 +2748,7 @@ export class ConsoleCommandResult extends ConsoleViewMessage {
 
 export class ConsoleTableMessageView extends ConsoleViewMessage {
   private dataGrid: DataGrid.SortableDataGrid.SortableDataGrid<unknown>|null;
+  #tableHostWidget: ConsoleTableHostWidget|null = null;
 
   constructor(
       consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
@@ -2630,6 +2775,24 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
     }
   }
 
+  override updateMessageElement(): void {
+    const hadContentElement = Boolean(this.contentElementInternal);
+    if (this.#tableHostWidget) {
+      this.#tableHostWidget.detach();
+      this.#tableHostWidget = null;
+    }
+    if (this.contentElementInternal) {
+      TABLE_CONTENT_VIEW({icon: null, body: nothing}, undefined, this.contentElementInternal);
+    }
+    super.updateMessageElement();
+    if (hadContentElement && this.contentElementInternal) {
+      TABLE_CONTENT_VIEW({icon: this.messageIcon, body: this.buildTableMessage()}, undefined,
+                         this.contentElementInternal);
+      this.anchorElement = this.contentElementInternal.querySelector<HTMLElement>('.console-message-anchor');
+      this.updateTimestamp();
+    }
+  }
+
   override contentElement(): HTMLElement {
     const contentElement = this.getContentElement();
     if (contentElement) {
@@ -2640,7 +2803,7 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
     newContentElement.classList.add('console-message');
     this.setContentElement(newContentElement);
 
-    render(html`${this.messageIcon ?? nothing}${this.buildTableMessage()}`, newContentElement);
+    TABLE_CONTENT_VIEW({icon: this.messageIcon, body: this.buildTableMessage()}, undefined, newContentElement);
     this.anchorElement = newContentElement.querySelector<HTMLElement>('.console-message-anchor');
     this.updateTimestamp();
     return newContentElement;
@@ -2656,80 +2819,117 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
       return this.buildMessage();
     }
     const anchorTemplate = this.buildMessageAnchor();
+    if (!this.dataGrid) {
+      const rawValueColumnSymbol = Symbol('rawValueColumn');
+      const columnNames: Array<string|symbol> = [];
+      const preview = actualTable.preview;
+      const rows: Array<{
+        rowName: string,
+        rowValue: Map<string|symbol, (onUpdate: () => void) => LitTemplate>,
+      }> = [];
+      for (let i = 0; i < preview.properties.length; ++i) {
+        const rowProperty = preview.properties[i];
+        let rowSubProperties: Protocol.Runtime.PropertyPreview[];
+        if (rowProperty.valuePreview?.properties.length) {
+          rowSubProperties = rowProperty.valuePreview.properties;
+        } else if (rowProperty.value || rowProperty.value === '') {
+          rowSubProperties =
+              [{name: rawValueColumnSymbol as unknown as string, type: rowProperty.type, value: rowProperty.value}];
+        } else {
+          continue;
+        }
 
-    const rawValueColumnSymbol = Symbol('rawValueColumn');
-    const columnNames: Array<string|symbol> = [];
-    const preview = actualTable.preview;
-    const rows = [];
-    for (let i = 0; i < preview.properties.length; ++i) {
-      const rowProperty = preview.properties[i];
-      let rowSubProperties: Protocol.Runtime.PropertyPreview[];
-      if (rowProperty.valuePreview?.properties.length) {
-        rowSubProperties = rowProperty.valuePreview.properties;
-      } else if (rowProperty.value || rowProperty.value === '') {
-        rowSubProperties =
-            [{name: rawValueColumnSymbol as unknown as string, type: rowProperty.type, value: rowProperty.value}];
-      } else {
-        continue;
-      }
-
-      const rowValue = new Map<string|symbol, HTMLElement>();
-      const maxColumnsToRender = 20;
-      for (let j = 0; j < rowSubProperties.length; ++j) {
-        const cellProperty = rowSubProperties[j];
-        let columnRendered: true|boolean = columnNames.indexOf(cellProperty.name) !== -1;
-        if (!columnRendered) {
-          if (columnNames.length === maxColumnsToRender) {
-            continue;
+        const rowValue = new Map<string|symbol, (onUpdate: () => void) => LitTemplate>();
+        const maxColumnsToRender = 20;
+        for (let j = 0; j < rowSubProperties.length; ++j) {
+          const cellProperty = rowSubProperties[j];
+          let columnRendered: true|boolean = columnNames.indexOf(cellProperty.name) !== -1;
+          if (!columnRendered) {
+            if (columnNames.length === maxColumnsToRender) {
+              continue;
+            }
+            columnRendered = true;
+            columnNames.push(cellProperty.name);
           }
-          columnRendered = true;
-          columnNames.push(cellProperty.name);
+
+          if (columnRendered) {
+            rowValue.set(cellProperty.name,
+                         onUpdate => this.renderPropertyPreviewOrAccessor(actualTable, cellProperty,
+                                                                          [rowProperty, cellProperty], onUpdate));
+          }
         }
+        rows.push({rowName: rowProperty.name, rowValue});
+      }
 
-        if (columnRendered) {
-          const cellElement = document.createElement('span');
-          render(this.renderPropertyPreviewOrAccessor(actualTable, cellProperty, [rowProperty, cellProperty]),
-                 cellElement, {container: {classes: ['console-message-nowrap-below']}});
-          rowValue.set(cellProperty.name, cellElement);
+      const dataColumnNames = [...columnNames];
+      columnNames.unshift(i18nString(UIStrings.index));
+      const columnDisplayNames =
+          columnNames.map(name => name === rawValueColumnSymbol ? i18nString(UIStrings.value) : name.toString());
+
+      if (rows.length && columnDisplayNames.length) {
+        const columns: DataGrid.DataGrid.ColumnDescriptor[] = columnDisplayNames.map(
+            (title, i) => ({id: String(i), title: title as Common.UIString.LocalizedString, sortable: true}));
+        // eslint-disable-next-line @devtools/no-imperative-data-grid
+        const dataGrid = new DataGrid.SortableDataGrid.SortableDataGrid<ConsoleTableDataGridNode>({
+          displayName: i18nString(UIStrings.console),
+          columns,
+        });
+        const rootNode = dataGrid.rootNode();
+        for (const {rowName, rowValue} of rows) {
+          const cellSuppliers: Array<(onUpdate: () => void) => TableCellViewInput> = [
+            () => ({columnId: '0', content: html`${rowName}`, isRawText: true}),
+            ...dataColumnNames.map((colName, j) => {
+              const renderCell = rowValue.get(colName);
+              return (onUpdate: () => void): TableCellViewInput => ({
+                       columnId: String(j + 1),
+                       content: renderCell ? renderCell(onUpdate) : nothing,
+                       isRawText: !renderCell,
+                       hasValue: Boolean(renderCell),
+                     });
+            }),
+          ];
+          rootNode.appendChild(new ConsoleTableDataGridNode(cellSuppliers));
         }
-      }
-      rows.push({rowName: rowProperty.name, rowValue});
-    }
-
-    const flatValues = [];
-    for (const {rowName, rowValue} of rows) {
-      flatValues.push(rowName);
-      for (let j = 0; j < columnNames.length; ++j) {
-        flatValues.push(rowValue.get(columnNames[j]));
-      }
-    }
-    columnNames.unshift(i18nString(UIStrings.index));
-    const columnDisplayNames =
-        columnNames.map(name => name === rawValueColumnSymbol ? i18nString(UIStrings.value) : name.toString());
-
-    let formattedResult: HTMLElement|undefined;
-    if (flatValues.length) {
-      this.dataGrid = DataGrid.SortableDataGrid.SortableDataGrid.create(
-          columnDisplayNames, flatValues, i18nString(UIStrings.console));
-      if (this.dataGrid) {
-        this.dataGrid.setStriped(true);
-        this.dataGrid.setFocusable(false);
-        this.dataGrid.setTableContextMenuCallback(this.populateTableContextMenu.bind(this));
-
-        formattedResult = document.createElement('span');
-        formattedResult.classList.add('console-message-text');
-        const tableElement = formattedResult.createChild('div', 'console-message-formatted-table');
-        const dataGridContainer = document.createElement('span');
-        render(html`${dataGridContainer}${this.formatParameter(actualTable, true, false)}`, tableElement);
-        const shadowRoot = dataGridContainer.attachShadow({mode: 'open'});
-        const dataGridWidget = this.dataGrid.asWidget();
-        dataGridWidget.markAsRoot();
-        dataGridWidget.show(shadowRoot as unknown as Element);
-        dataGridWidget.registerRequiredCSS(consoleViewStyles, objectValueStyles);
-        this.dataGrid.renderInline();
+        dataGrid.addEventListener(DataGrid.DataGrid.Events.SORTING_CHANGED, () => {
+          const nodes = dataGrid.rootNode().children;
+          const sortColumnId = dataGrid.sortColumnId();
+          if (!sortColumnId) {
+            return;
+          }
+          let columnIsNumeric = true;
+          for (let i = 0; i < nodes.length; i++) {
+            if (nodes[i].isCreationNode) {
+              continue;
+            }
+            const value = nodes[i].data[sortColumnId];
+            if (value === undefined || isNaN(Number(value))) {
+              columnIsNumeric = false;
+              break;
+            }
+          }
+          const comparator = columnIsNumeric ? DataGrid.SortableDataGrid.SortableDataGrid.NumericComparator :
+                                               DataGrid.SortableDataGrid.SortableDataGrid.StringComparator;
+          dataGrid.sortNodes(comparator.bind(null, sortColumnId), !dataGrid.isSortOrderAscending());
+        });
+        dataGrid.setStriped(true);
+        dataGrid.setFocusable(false);
+        dataGrid.setTableContextMenuCallback(this.populateTableContextMenu.bind(this));
+        dataGrid.renderInline();
+        this.dataGrid = dataGrid;
       }
     }
-    return html`<span class="source-code">${anchorTemplate ?? nothing}${formattedResult ?? nothing}</span>`;
+
+    const formattedArrayParam = this.dataGrid ? this.formatParameter(actualTable, true, false) : nothing;
+    // clang-format off
+    return html`<span class="source-code">${anchorTemplate ?? nothing}${this.dataGrid
+      ? html`<span class="console-message-text"><div class="console-message-formatted-table"><devtools-widget
+          ${widget(ConsoleTableHostWidget, {dataGrid: this.dataGrid})}
+          ${widgetRef(ConsoleTableHostWidget, host => {
+            this.#tableHostWidget = host;
+          })}></devtools-widget>${
+          formattedArrayParam}</div></span>`
+      : nothing}</span>`;
+    // clang-format on
   }
 
   override approximateFastHeight(): number {

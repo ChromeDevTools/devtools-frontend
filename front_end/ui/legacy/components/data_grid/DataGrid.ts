@@ -2531,33 +2531,71 @@ export class CreationDataGridNode<T> extends DataGridNode<T> {
   }
 }
 
-export class DataGridWidget<T> extends UI.Widget.VBox {
-  readonly dataGrid: DataGridImpl<T>;
-  constructor(dataGrid: DataGridImpl<T>, element?: HTMLElement) {
-    super(element);
-    this.dataGrid = dataGrid;
-    this.element.appendChild(dataGrid.element);
-    this.setDefaultFocusedElement(dataGrid.element);
+export class DataGridWidget<T = any> extends UI.Widget.VBox {
+  #dataGrid?: DataGridImpl<T>;
+  #defaultFocused = true;
+
+  constructor(dataGridOrElement?: DataGridImpl<T>|HTMLElement, element?: HTMLElement) {
+    super(dataGridOrElement instanceof HTMLElement ? dataGridOrElement : element);
     this.registerRequiredCSS(dataGridStyles);
+    if (dataGridOrElement && !(dataGridOrElement instanceof HTMLElement)) {
+      this.dataGrid = dataGridOrElement;
+    }
+  }
+
+  get dataGrid(): DataGridImpl<T> {
+    return this.#dataGrid as DataGridImpl<T>;
+  }
+
+  set dataGrid(dataGrid: DataGridImpl<T>) {
+    if (this.#dataGrid === dataGrid) {
+      return;
+    }
+    if (this.#dataGrid) {
+      if (this.isShowing()) {
+        this.#dataGrid.willHide();
+      }
+      this.#dataGrid.element.remove();
+      const prev = this.#dataGrid as unknown as {dataGridWidget?: DataGridWidget<T>};
+      if (prev.dataGridWidget === this) {
+        prev.dataGridWidget = undefined;
+      }
+    }
+    this.#dataGrid = dataGrid;
+    (dataGrid as unknown as {dataGridWidget?: DataGridWidget<T>}).dataGridWidget = this;
+    this.element.appendChild(dataGrid.element);
+    this.setDefaultFocusedElement(this.#defaultFocused ? dataGrid.element : null);
+    if (this.isShowing()) {
+      dataGrid.wasShown();
+    }
+  }
+
+  get defaultFocused(): boolean {
+    return this.#defaultFocused;
+  }
+
+  set defaultFocused(defaultFocused: boolean) {
+    this.#defaultFocused = defaultFocused;
+    this.setDefaultFocusedElement(defaultFocused && this.#dataGrid ? this.#dataGrid.element : null);
   }
 
   override wasShown(): void {
     super.wasShown();
-    this.dataGrid.wasShown();
+    this.#dataGrid?.wasShown();
   }
 
   override willHide(): void {
-    this.dataGrid.willHide();
+    this.#dataGrid?.willHide();
     super.willHide();
   }
 
   override onResize(): void {
     super.onResize();
-    this.dataGrid.onResize();
+    this.#dataGrid?.onResize();
   }
 
   override elementsToRestoreScrollPositionsFor(): Element[] {
-    return [this.dataGrid.scrollContainer];
+    return this.#dataGrid ? [this.#dataGrid.scrollContainer] : [];
   }
 }
 

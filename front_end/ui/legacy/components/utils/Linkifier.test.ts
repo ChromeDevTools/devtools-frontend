@@ -15,10 +15,9 @@ import * as Bindings from '../../../../models/bindings/bindings.js';
 import * as Breakpoints from '../../../../models/breakpoints/breakpoints.js';
 import * as Workspace from '../../../../models/workspace/workspace.js';
 import {findMenuItemWithLabel} from '../../../../testing/ContextMenuHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-} from '../../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../../../testing/MockConnection.js';
 import {MockDebuggerBackend} from '../../../../testing/MockScopeChain.js';
 import {
@@ -33,6 +32,7 @@ import {
   getInitializedResourceTreeModel,
   navigate,
 } from '../../../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../../../testing/RuntimeHelpers.js';
 import {stubFrame} from '../../../../testing/StackTraceHelpers.js';
 import {TestUniverse} from '../../../../testing/TestUniverse.js';
 import {render} from '../../../lit/lit.js';
@@ -82,7 +82,10 @@ function foo(x) {
 }
 `;
 
-describeWithEnvironment('Linkifier', () => {
+describe('Linkifier', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   function setUpEnvironment() {
     const backend = new MockDebuggerBackend();
     const target = backend.createTarget();
@@ -854,7 +857,10 @@ describeWithEnvironment('Linkifier', () => {
   });
 });
 
-describeWithEnvironment('ContentProviderContextMenuProvider', () => {
+describe('ContentProviderContextMenuProvider', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   it('does not add \'Open in new tab\'-entry for privileged URLs', async () => {
     const provider = new Components.Linkifier.ContentProviderContextMenuProvider();
 
@@ -895,7 +901,10 @@ describeWithEnvironment('ContentProviderContextMenuProvider', () => {
   });
 });
 
-describeWithEnvironment('isRegisteredLinkHandlerScheme', () => {
+describe('isRegisteredLinkHandlerScheme', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   const registrations: Components.Linkifier.LinkHandlerRegistration[] = [];
 
   afterEach(() => {
@@ -953,7 +962,10 @@ describeWithEnvironment('isRegisteredLinkHandlerScheme', () => {
   });
 });
 
-describeWithEnvironment('LinkHandlerSettingUI', () => {
+describe('LinkHandlerSettingUI', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let registrations: Components.Linkifier.LinkHandlerRegistration[] = [];
 
   afterEach(() => {

@@ -10,14 +10,20 @@ import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
 import type * as Root from '../../../core/root/root.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {createFakeSetting, describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {createFakeSetting, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import * as SettingsUI from '../../settings/settings.js';
 
 import * as ThemeSupport from './theme_support.js';
 
 const COLORS_CSS_SELECTOR = 'link[href*=\'//theme/colors.css\']';
 
-describeWithEnvironment('ThemeSupport', () => {
+describe('ThemeSupport', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let themeSupport: ThemeSupport.ThemeSupport;
   let setting: ReturnType<typeof createFakeSetting<string>>;
   let initialRootClasses: string[];

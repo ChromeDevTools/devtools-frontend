@@ -170,6 +170,50 @@ describeWithEnvironment('ChatInput', () => {
       assert.isUndefined(view.input.imageInput);
     });
 
+    it('preserves text and image input when onTextSubmit resolves to false', async () => {
+      const [view, component] = createComponent();
+      const mockTextArea = document.createElement('textarea');
+      (view.input.textAreaRef as {value: HTMLTextAreaElement}).value = mockTextArea;
+      const file = new File(['dummy'], 'dummy.jpg', {type: 'image/jpeg'});
+      await triggerImageUpload(view, file);
+      component.setInputValue('Explain this image');
+      const submitDeferred = Promise.withResolvers<boolean>();
+      component.onTextSubmit = () => submitDeferred.promise;
+
+      view.input.onSubmit(new SubmitEvent('submit', {cancelable: true}));
+      assert.strictEqual(mockTextArea.value, 'Explain this image');
+      assert.isDefined(view.input.imageInput);
+
+      submitDeferred.resolve(false);
+      await submitDeferred.promise;
+
+      assert.strictEqual(mockTextArea.value, 'Explain this image');
+      assert.isDefined(view.input.imageInput);
+    });
+
+    it('clears text and image input when onTextSubmit resolves to true', async () => {
+      const [view, component] = createComponent();
+      const mockTextArea = document.createElement('textarea');
+      (view.input.textAreaRef as {value: HTMLTextAreaElement}).value = mockTextArea;
+      const file = new File(['dummy'], 'dummy.jpg', {type: 'image/jpeg'});
+      await triggerImageUpload(view, file);
+      component.setInputValue('Explain this image');
+      const submitDeferred = Promise.withResolvers<boolean>();
+      component.onTextSubmit = () => submitDeferred.promise;
+
+      const enterEvent = new KeyboardEvent('keydown', {key: 'Enter', cancelable: true});
+      Object.defineProperty(enterEvent, 'target', {value: mockTextArea});
+      view.input.onTextAreaKeyDown(enterEvent);
+      assert.strictEqual(mockTextArea.value, 'Explain this image');
+      assert.isDefined(view.input.imageInput);
+
+      submitDeferred.resolve(true);
+      await submitDeferred.promise;
+
+      assert.strictEqual(mockTextArea.value, '');
+      assert.isUndefined(view.input.imageInput);
+    });
+
     function createImageTransferEvents(): {paste: ClipboardEvent, dragOver: DragEvent, drop: DragEvent} {
       const file = new File(['dummy'], 'dummy.jpg', {type: 'image/jpeg'});
       const dataTransfer = new DataTransfer();
@@ -653,7 +697,7 @@ describeWithEnvironment('ChatInput', () => {
     });
     it('does not trigger onTextSubmit on submit event when input is empty', async () => {
       const [, component] = createComponent();
-      const onTextSubmit = sinon.stub();
+      const onTextSubmit = sinon.stub().returns(true);
       component.onTextSubmit = onTextSubmit;
 
       const event = new SubmitEvent('submit', {cancelable: true});

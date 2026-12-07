@@ -23,7 +23,7 @@ describeWithEnvironment('ChatView', () => {
     node.classNames.returns([]);
     context.getItem.returns(node);
     return {
-      onTextSubmit: noop,
+      onTextSubmit: () => true,
       onInspectElementClick: noop,
       onFeedbackSubmit: noop,
       onCancelClick: noop,

@@ -64,11 +64,16 @@ interface ViewOutput {
 type View = (input: ChatWidgetInput, output: ViewOutput, target: HTMLElement|ShadowRoot) => void;
 
 export interface Props {
+  /**
+   * Called when the user submits a prompt. Returns `true` if the submission was
+   * accepted and the input should clear, or `false` to keep the draft text and
+   * image attachment.
+   */
   onTextSubmit: (
       text: string,
       imageInput?: Host.AidaClient.Part,
       multimodalInputType?: AiAssistanceModel.AiAgent.MultimodalInputType,
-      ) => void;
+      ) => boolean | Promise<boolean>;
   onInspectElementClick: () => void;
   onFeedbackSubmit: (
       rpcId: Host.AidaClient.RpcGlobalId,
@@ -300,10 +305,6 @@ export class ChatView extends HTMLElement {
     }
 
     textArea.focus();
-  }
-
-  setInputValue(text: string): void {
-    this.#output.input?.getWidget()?.setInputValue(text);
   }
 
   restoreScrollPosition(): void {

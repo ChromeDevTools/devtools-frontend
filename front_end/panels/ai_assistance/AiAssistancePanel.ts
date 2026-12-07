@@ -410,12 +410,6 @@ export const enum ViewState {
   EXPLORE_VIEW = 'explore-view',
 }
 
-const enum InlineConsentResult {
-  ACCEPTED = 'accepted',
-  REJECTED = 'rejected',
-  ALREADY_OPEN = 'already-open',
-}
-
 type PanelViewInput = {
   state: ViewState.CHAT_VIEW,
   props: ChatViewProps,
@@ -821,49 +815,44 @@ export class AiAssistancePanel extends UI.Panel.Panel {
             return await this.#conversationSummary.summarizeConversation(markdown,
                                                                          conversation.serverSideLoggingAllowed);
           },
-          onTextSubmit: async (text: string, imageInput?: Host.AidaClient.Part,
-                               multimodalInputType?: AiAssistanceModel.AiAgent.MultimodalInputType) => {
+          onTextSubmit: (text: string, imageInput?: Host.AidaClient.Part,
+                         multimodalInputType?: AiAssistanceModel.AiAgent.MultimodalInputType): boolean |
+              Promise<boolean> => {
             const submit = (): void => {
               void this.#submitQuery(text, imageInput, multimodalInputType);
             };
 
             if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
-              const consentResult = await this.#requestInlineConsent();
-              if (consentResult === InlineConsentResult.ALREADY_OPEN) {
-                return;
-              }
-              if (consentResult === InlineConsentResult.REJECTED) {
-                // `ChatInput#onSubmit` synchronously clears its textarea and fires
-                // `onTextChange('')` right after calling `onTextSubmit`. Restore both
-                // panel state (in case the textarea unmounted) and the live input when
-                // consent does not complete.
-                this.#textInputValue = text;
-                this.#viewOutput.chatView?.setInputValue(text);
-                this.requestUpdate();
-                return;
-              }
-              submit();
-              return;
+              return this.#requestInlineConsent().then(accepted => {
+                if (!accepted) {
+                  return false;
+                }
+                submit();
+                return true;
+              });
             }
 
             const seenSetting = Common.Settings.Settings.instance().resolve(
                 AiAssistanceModel.AiUtils.aiAssistanceV2OptInChangeDialogSeenSettingDescriptor);
             if (!seenSetting.get()) {
-              OptInChangeDialog.show({
-                onGotIt: () => {
-                  seenSetting.set(true);
-                  submit();
-                },
-                onManageSettings: () => {
-                  seenSetting.set(true);
-                  this.#viewOutput.chatView?.setInputValue(text);
-                  void UI.ViewManager.ViewManager.instance().showView('chrome-ai');
-                },
+              return new Promise<boolean>(resolve => {
+                OptInChangeDialog.show({
+                  onGotIt: () => {
+                    seenSetting.set(true);
+                    submit();
+                    resolve(true);
+                  },
+                  onManageSettings: () => {
+                    seenSetting.set(true);
+                    void UI.ViewManager.ViewManager.instance().showView('chrome-ai');
+                    resolve(false);
+                  },
+                });
               });
-              return;
             }
 
             submit();
+            return true;
           },
           onInspectElementClick: this.#handleSelectElementClick.bind(this),
           onFeedbackSubmit: this.#handleFeedbackSubmit.bind(this, conversation),
@@ -1641,12 +1630,9 @@ export class AiAssistancePanel extends UI.Panel.Panel {
    * and re-checks eligibility after awaiting because availability or policy state can change
    * before the user responds.
    */
-  async #requestInlineConsent(): Promise<InlineConsentResult> {
-    if (this.#isShowingConsentDialog) {
-      return InlineConsentResult.ALREADY_OPEN;
-    }
-    if (!this.#isEligibleForInlineConsent()) {
-      return InlineConsentResult.REJECTED;
+  async #requestInlineConsent(): Promise<boolean> {
+    if (this.#isShowingConsentDialog || !this.#isEligibleForInlineConsent()) {
+      return false;
     }
     this.#isShowingConsentDialog = true;
     try {
@@ -1708,7 +1694,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       });
       // Re-check eligibility because account, network, or policy state can change while the modal is open.
       if (!accepted || !this.#isEligibleForInlineConsent()) {
-        return InlineConsentResult.REJECTED;
+        return false;
       }
       // Only opt in and record UMA if the user did not already enable the setting concurrently (e.g. in Settings).
       if (this.#aiAssistanceEnabledSetting.getIfNotDisabled() === false) {
@@ -1720,7 +1706,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
             .set(true);
         Host.userMetrics.aiAssistanceOptIn(Host.UserMetrics.AiAssistanceOptIn.FIRST_PROMPT_DIALOG);
       }
-      return InlineConsentResult.ACCEPTED;
+      return true;
     } finally {
       this.#isShowingConsentDialog = false;
     }
@@ -1814,7 +1800,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         return;
       }
       if (this.#aiAssistanceEnabledSetting.getIfNotDisabled() !== true) {
-        if (await this.#requestInlineConsent() !== InlineConsentResult.ACCEPTED) {
+        if (!await this.#requestInlineConsent()) {
           return;
         }
       }

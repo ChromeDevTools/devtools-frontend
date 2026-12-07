@@ -1,0 +1,70 @@
+# Copyright 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+"""Copybara workflow for syncing chrome-devtools-mcp from DevTools frontend to GitHub.
+
+This configuration defines a one-way iterative sync from DevTools frontend
+(source of truth) under `for_agents/` to the GitHub mirror at:
+https://github.com/ChromeDevTools/chrome-devtools-mcp
+
+Cut-off point:
+Only commits after the initial merge of chrome-devtools-mcp into DevTools
+frontend should be synced:
+  Commit: d2d236b0dc319f81128c9cf730fcd22532176a5d
+  URL: https://chromium.googlesource.com/devtools/devtools-frontend/+/d2d236b0dc319f81128c9cf730fcd22532176a5d
+
+Automation:
+  The sync runs automatically in Copybara-as-a-Service (crbug.com/563106033).
+  The service only runs configs checked into google3, so the registered copy of
+  this workflow lives at:
+    //depot/google3/chrome/devtools/chrome_devtools_mcp/copy.bara.sky
+  Keep `origin_files` and `transformations` identical in both files.
+
+Manual run (fallback, see README.md "Syncing from DevTools Frontend to GitHub"):
+  copybara for_agents/copy.bara.sky default --dry-run
+  copybara for_agents/copy.bara.sky default
+"""
+
+origin_url = "rpc://chromium/devtools/devtools-frontend"
+destination_url = "https://github.com/ChromeDevTools/chrome-devtools-mcp.git"
+
+# Files from DevTools frontend to export
+origin_files = glob(
+    ["for_agents/**"],
+    exclude = [
+        "for_agents/README.chromium",
+        "for_agents/README.chromium.in",
+        "for_agents/OWNERS",
+        "for_agents/DIR_METADATA",
+        "for_agents/copy.bara.sky",
+        "for_agents/licenses/**",
+    ],
+)
+
+# Files controlled in the destination repository
+destination_files = glob(["**"])
+
+core.workflow(
+    name = "default",
+    origin = git.origin(
+        url = origin_url,
+        ref = "refs/heads/main",
+        describe_version = False,
+        partial_fetch = True,
+        first_parent = True,
+    ),
+    destination = git.destination(
+        url = destination_url,
+        fetch = "main",
+        push = "main",
+    ),
+    origin_files = origin_files,
+    destination_files = destination_files,
+    mode = "ITERATIVE",
+    authoring = authoring.pass_thru(
+        default = "Chrome DevTools Team <chrome-devtools-team@google.com>",
+    ),
+    transformations = [
+        core.move("for_agents", ""),
+    ],
+)

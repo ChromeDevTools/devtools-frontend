@@ -20,14 +20,14 @@ export {
 let formatterWorkerPoolInstance: FormatterWorkerPool|undefined;
 
 export class FormatterWorkerPool {
-  private taskQueue: Task[];
-  private workerTasks: Map<Platform.HostRuntime.Worker, Task|null>;
-  private entrypointURL: string;
+  #taskQueue: Task[];
+  #workerTasks: Map<Platform.HostRuntime.Worker, Task|null>;
+  #entrypointURL: string;
 
   constructor(entrypointURL?: string) {
-    this.taskQueue = [];
-    this.workerTasks = new Map();
-    this.entrypointURL =
+    this.#taskQueue = [];
+    this.#workerTasks = new Map();
+    this.#entrypointURL =
         entrypointURL ?? import.meta.resolve('../../entrypoints/formatter_worker/formatter_worker-entrypoint.js');
   }
 
@@ -40,11 +40,11 @@ export class FormatterWorkerPool {
   }
 
   dispose(): void {
-    for (const task of this.taskQueue) {
+    for (const task of this.#taskQueue) {
       console.error('rejecting task');
       task.errorCallback(new Event('Worker terminated'));
     }
-    for (const [worker, task] of this.workerTasks.entries()) {
+    for (const [worker, task] of this.#workerTasks.entries()) {
       task?.errorCallback(new Event('Worker terminated'));
       worker.terminate(/* immediately=*/ true);
     }
@@ -55,37 +55,37 @@ export class FormatterWorkerPool {
     formatterWorkerPoolInstance = undefined;
   }
 
-  private createWorker(): Platform.HostRuntime.Worker {
-    const worker = Platform.HostRuntime.HOST_RUNTIME.createWorker(this.entrypointURL);
-    worker.onmessage = this.onWorkerMessage.bind(this, worker);
-    worker.onerror = this.onWorkerError.bind(this, worker);
+  #createWorker(): Platform.HostRuntime.Worker {
+    const worker = Platform.HostRuntime.HOST_RUNTIME.createWorker(this.#entrypointURL);
+    worker.onmessage = this.#onWorkerMessage.bind(this, worker);
+    worker.onerror = this.#onWorkerError.bind(this, worker);
     return worker;
   }
 
-  private processNextTask(): void {
+  #processNextTask(): void {
     const maxWorkers = Math.max(2, navigator.hardwareConcurrency - 1);
 
-    if (!this.taskQueue.length) {
+    if (!this.#taskQueue.length) {
       return;
     }
 
-    let freeWorker = [...this.workerTasks.keys()].find(worker => !this.workerTasks.get(worker));
-    if (!freeWorker && this.workerTasks.size < maxWorkers) {
-      freeWorker = this.createWorker();
+    let freeWorker = [...this.#workerTasks.keys()].find(worker => !this.#workerTasks.get(worker));
+    if (!freeWorker && this.#workerTasks.size < maxWorkers) {
+      freeWorker = this.#createWorker();
     }
     if (!freeWorker) {
       return;
     }
 
-    const task = this.taskQueue.shift();
+    const task = this.#taskQueue.shift();
     if (task) {
-      this.workerTasks.set(freeWorker, task);
+      this.#workerTasks.set(freeWorker, task);
       freeWorker.postMessage({method: task.method, params: task.params});
     }
   }
 
-  private onWorkerMessage(worker: Platform.HostRuntime.Worker, event: Platform.HostRuntime.WorkerMessageEvent): void {
-    const task = this.workerTasks.get(worker);
+  #onWorkerMessage(worker: Platform.HostRuntime.Worker, event: Platform.HostRuntime.WorkerMessageEvent): void {
+    const task = this.#workerTasks.get(worker);
     if (!task) {
       return;
     }
@@ -94,30 +94,30 @@ export class FormatterWorkerPool {
       return;
     }
 
-    this.workerTasks.set(worker, null);
-    this.processNextTask();
+    this.#workerTasks.set(worker, null);
+    this.#processNextTask();
     task.callback(event.data ? event.data : null);
   }
 
-  private onWorkerError(worker: Platform.HostRuntime.Worker, event: Event): void {
+  #onWorkerError(worker: Platform.HostRuntime.Worker, event: Event): void {
     console.error(event);
-    const task = this.workerTasks.get(worker);
+    const task = this.#workerTasks.get(worker);
     worker.terminate();
-    this.workerTasks.delete(worker);
+    this.#workerTasks.delete(worker);
 
-    const newWorker = this.createWorker();
-    this.workerTasks.set(newWorker, null);
-    this.processNextTask();
+    const newWorker = this.#createWorker();
+    this.#workerTasks.set(newWorker, null);
+    this.#processNextTask();
     if (task) {
       task.errorCallback(event);
     }
   }
 
-  private runChunkedTask(
-      methodName: string, params: Record<string, string>, callback: (arg0: boolean, arg1: unknown) => void): void {
+  #runChunkedTask(methodName: string, params: Record<string, string>,
+                  callback: (arg0: boolean, arg1: unknown) => void): void {
     const task = new Task(methodName, params, onData, () => onData(null), true);
-    this.taskQueue.push(task);
-    this.processNextTask();
+    this.#taskQueue.push(task);
+    this.#processNextTask();
 
     function onData(data: Object|null): void {
       if (!data) {
@@ -131,24 +131,25 @@ export class FormatterWorkerPool {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private runTask(methodName: FormatterActions.FormatterActions, params: Record<string, unknown>): Promise<any> {
+  #runTask(methodName: FormatterActions.FormatterActions, params: Record<string, unknown>): Promise<any> {
     return new Promise((resolve, reject) => {
       const task = new Task(methodName, params, resolve, reject, false);
-      this.taskQueue.push(task);
-      this.processNextTask();
+      this.#taskQueue.push(task);
+      this.#processNextTask();
     });
   }
 
   format(mimeType: string, content: string, indentString: string): Promise<FormatterActions.FormatResult> {
     const parameters = {mimeType, content, indentString};
-    return this.runTask(FormatterActions.FormatterActions.FORMAT, parameters) as Promise<FormatterActions.FormatResult>;
+    return this.#runTask(FormatterActions.FormatterActions.FORMAT, parameters) as
+        Promise<FormatterActions.FormatResult>;
   }
 
   javaScriptSubstitute(expression: string, mapping: FormatterActions.ScopeVariableMapping[]): Promise<string> {
     if (mapping.every(scope => scope.bindings.size === 0)) {
       return Promise.resolve(expression);
     }
-    return this.runTask(FormatterActions.FormatterActions.JAVASCRIPT_SUBSTITUTE, {content: expression, mapping})
+    return this.#runTask(FormatterActions.FormatterActions.JAVASCRIPT_SUBSTITUTE, {content: expression, mapping})
         .then((result: string|{error: string}|null) => {
           if (result && typeof result === 'object') {
             throw new Error(result.error);
@@ -159,12 +160,12 @@ export class FormatterWorkerPool {
 
   javaScriptScopeTree(expression: string, sourceType: 'module'|'script' = 'script'):
       Promise<FormatterActions.ScopeTreeNode|null> {
-    return this.runTask(FormatterActions.FormatterActions.JAVASCRIPT_SCOPE_TREE, {content: expression, sourceType})
+    return this.#runTask(FormatterActions.FormatterActions.JAVASCRIPT_SCOPE_TREE, {content: expression, sourceType})
         .then(result => result || null);
   }
 
   parseCSS(content: string, callback: (arg0: boolean, arg1: FormatterActions.CSSRule[]) => void): void {
-    this.runChunkedTask(FormatterActions.FormatterActions.PARSE_CSS, {content}, onDataChunk);
+    this.#runChunkedTask(FormatterActions.FormatterActions.PARSE_CSS, {content}, onDataChunk);
 
     function onDataChunk(isLastChunk: boolean, data: unknown): void {
       const rules = (data || []) as FormatterActions.CSSRule[];

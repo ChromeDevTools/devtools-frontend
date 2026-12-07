@@ -1900,7 +1900,7 @@ export function maybeCreateNewBadge(promotionId: string): Lit.TemplateResult|und
   return undefined;
 }
 
-export function bindToAction(actionName: string): ReturnType<typeof Directives.ref> {
+export function bindToAction(actionName: string, options?: {disabled?: boolean}): ReturnType<typeof Directives.ref> {
   const action = ActionRegistry.instance().getAction(actionName);
 
   let setEnabled: (enabled: boolean) => void;
@@ -1920,7 +1920,7 @@ export function bindToAction(actionName: string): ReturnType<typeof Directives.r
     }
 
     setEnabled = enabled => {
-      e.disabled = !enabled;
+      e.disabled = Boolean(options?.disabled) || !enabled;
     };
 
     action.addEventListener(ActionRegistration.Events.ENABLED, actionEnabledChanged);
@@ -1928,7 +1928,7 @@ export function bindToAction(actionName: string): ReturnType<typeof Directives.r
     const toggleable = action.toggleable();
     const title = action.title();
     const iconName = action.icon() ?? '';
-    const jslogContext = action.id();
+    const jslogContext = e.hasAttribute('jslog') ? undefined : action.id();
     const toggledIconName = action.toggledIcon() ?? iconName;
     const toggleType = action.toggleWithRedColor() ? Buttons.Button.ToggleType.RED : Buttons.Button.ToggleType.PRIMARY;
     const hasContentChildren = Array.from(e.childNodes)

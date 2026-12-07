@@ -84,6 +84,7 @@ import {Events as TimelineFlameChartViewEvents, TimelineFlameChartView} from './
 import {
   Events as TimelineHistoryManagerEvents,
   type HistoryButtonState,
+  renderHistoryButton,
   TimelineHistoryManager,
 } from './TimelineHistoryManager.js';
 import {TimelineLoader} from './TimelineLoader.js';
@@ -102,7 +103,7 @@ import {UIDevtoolsController} from './UIDevtoolsController.js';
 import {UIDevtoolsUtils} from './UIDevtoolsUtils.js';
 import type * as Utils from './utils/utils.js';
 
-const {bindToSetting} = UI.UIUtils;
+const {bindToAction, bindToSetting} = UI.UIUtils;
 const {widget} = UI.Widget;
 const {live, ref, repeat} = Directives;
 
@@ -416,6 +417,123 @@ const ISOLATE_SELECTOR_VIEW =
         target);
       // clang-format on
     };
+
+export interface MainToolbarViewInput {
+  isNode: boolean;
+  canRecord: boolean;
+  isIdle: boolean;
+  isLoading: boolean;
+  isViewingTrace: boolean;
+  showSidebarToggleButton: boolean;
+  sidebarShown: boolean;
+  onToggleSidebar: () => void;
+  historyButton: HistoryButtonState;
+  onHistoryClick: () => void;
+  isolateSelector: (Omit<IsolateSelectorViewInput, 'disabled'>&{onSelect: (id: string) => void})|null;
+  uiControlsEnabled: boolean;
+  showScreenshotsSetting: Common.Settings.Setting<boolean>;
+  showScreenshotsTitle: string;
+  showMemorySetting: Common.Settings.Setting<boolean>;
+  showMemoryTitle: string;
+  dimThirdPartiesSetting: Common.Settings.Setting<boolean>|null;
+  dimThirdPartiesTitle?: string;
+  thirdPartyCheckboxDisabled: boolean;
+  thirdPartyCheckboxIndeterminate: boolean;
+  annotationsExist: boolean;
+  onClearClick: () => void;
+  onLoadClick: () => void;
+  onSaveToFile: (config: TimelineComponents.ExportTraceOptions.ExportTraceConfig) => Promise<void>;
+  onHomeClick: () => void;
+}
+
+export type MainToolbarView = (input: MainToolbarViewInput, output: undefined, target: HTMLElement) => void;
+
+function renderSidebarToggle(input: MainToolbarViewInput): LitTemplate {
+  const title = input.sidebarShown ? i18nString(UIStrings.hideSidebar) : i18nString(UIStrings.showSidebar);
+  // clang-format off
+  return html`
+    <devtools-button class="toolbar-button"
+        jslog=${VisualLogging.toggleSubpane().track({click: true}).context('timeline.sidebar')}
+        .data=${{
+          variant: Buttons.Button.Variant.ICON,
+          iconName: input.sidebarShown ? 'left-panel-close' : 'left-panel-open',
+          disabled: input.isLoading,
+          title,
+          accessibleLabel: title,
+        } as Buttons.Button.ButtonData}
+        @click=${input.onToggleSidebar}></devtools-button>`;
+  // clang-format on
+}
+
+function renderIsolateSelector(input: Omit<IsolateSelectorViewInput, 'disabled'>&{onSelect: (id: string) => void},
+                               disabled: boolean): LitTemplate {
+  // clang-format off
+  return html`
+    <select title=${input.title} aria-label=${input.title} ?disabled=${disabled}
+        jslog=${VisualLogging.dropDown('isolates').track({change: true})}
+        @change=${(event: Event) => input.onSelect((event.target as HTMLSelectElement).value)}>
+      <option value="" disabled hidden .selected=${live(input.selectedId === null)}>${input.title}</option>
+      ${repeat(input.options, option => option.id, option => html`
+        <option value=${option.id} .selected=${live(option.id === input.selectedId)}>${option.title}</option>`)}
+    </select>`;
+  // clang-format on
+}
+
+function renderMainToolbar(input: MainToolbarViewInput): LitTemplate {
+  const toolbarBtn = (label: Platform.UIString.LocalizedString, iconName: string, disabled: boolean,
+                      jslogContext: string, onClick: () => void): LitTemplate =>
+      html`<devtools-button .title=${label} .accessibleLabel=${label} .iconName=${iconName}
+          .disabled=${disabled} .variant=${Buttons.Button.Variant.TOOLBAR} .jslogContext=${jslogContext}
+          @click=${onClick}></devtools-button>`;
+  const settingCheckbox =
+      (setting: Common.Settings.Setting<boolean>, title: string, tooltip: Platform.UIString.LocalizedString,
+       disabled: boolean, indeterminate = false): LitTemplate =>
+          html`<devtools-checkbox title=${tooltip} .ariaLabel=${title || tooltip}
+          ?disabled=${disabled} .indeterminate=${indeterminate} ${bindToSetting(setting)}>${title}</devtools-checkbox>`;
+  // clang-format off
+  return html`
+    <devtools-toolbar class="timeline-main-toolbar" role="presentation" wrappable>
+      ${input.showSidebarToggleButton ? renderSidebarToggle(input) : nothing}
+      ${input.canRecord || input.isNode ? html`
+        <devtools-button jslog=${VisualLogging.toggle().track({click: true}).context('timeline.toggle-recording')}
+            ${bindToAction('timeline.toggle-recording')}></devtools-button>` : nothing}
+      ${input.canRecord ? html`<devtools-button ${bindToAction('timeline.record-reload')}></devtools-button>` : nothing}
+      ${toolbarBtn(i18nString(UIStrings.clear), 'clear', !input.isIdle, 'timeline.clear', input.onClearClick)}
+      <div class="toolbar-divider"></div>
+      ${toolbarBtn(i18nString(UIStrings.loadTrace), 'import', !input.isIdle, 'timeline.load-from-file', input.onLoadClick)}
+      <devtools-widget class="toolbar-item"
+          ${widget(TimelineComponents.ExportTraceOptions.ExportTraceOptions, {
+            onExport: input.onSaveToFile,
+            buttonEnabled: input.isIdle && input.isViewingTrace,
+            annotationsExist: input.annotationsExist,
+          })}></devtools-widget>
+      ${input.canRecord ? html`
+        <div class="toolbar-divider"></div>
+        ${!input.isNode ? html`
+          ${toolbarBtn(i18nString(UIStrings.backToLiveMetrics), 'home', !(input.isIdle && input.isViewingTrace),
+              'timeline.back-to-live-metrics', input.onHomeClick)}
+          <div class="toolbar-divider"></div>` : nothing}` : nothing}
+      ${renderHistoryButton(input.historyButton, input.onHistoryClick)}
+      <div class="toolbar-divider"></div>
+      ${!input.isNode ? settingCheckbox(input.showScreenshotsSetting, input.showScreenshotsTitle, i18nString(UIStrings.captureScreenshots), input.isLoading || !input.uiControlsEnabled) : nothing}
+      ${input.canRecord ? html`
+        ${settingCheckbox(input.showMemorySetting, input.showMemoryTitle, i18nString(UIStrings.showMemoryTimeline), input.isLoading || !input.uiControlsEnabled)}
+        <devtools-button ${bindToAction('components.collect-garbage', {disabled: input.isLoading})}></devtools-button>` : nothing}
+      <div class="toolbar-divider"></div>
+      ${widget(TimelineComponents.IgnoreListSetting.IgnoreListSetting)}
+      ${input.dimThirdPartiesSetting ? settingCheckbox(input.dimThirdPartiesSetting,
+          input.dimThirdPartiesTitle ?? '', i18nString(UIStrings.thirdPartiesByThirdPartyWeb),
+          input.isLoading || !input.uiControlsEnabled || input.thirdPartyCheckboxDisabled, input.thirdPartyCheckboxIndeterminate) : nothing}
+      ${input.isNode && input.isolateSelector ? html`
+        <div class="toolbar-divider"></div>
+        ${renderIsolateSelector(input.isolateSelector, input.isLoading)}` : nothing}
+    </devtools-toolbar>`;
+  // clang-format on
+}
+
+export const DEFAULT_MAIN_TOOLBAR_VIEW: MainToolbarView = (input, _output, target) => {
+  render(renderMainToolbar(input), target);
+};
 
 export interface RightToolbarViewInput {
   isNode: boolean;

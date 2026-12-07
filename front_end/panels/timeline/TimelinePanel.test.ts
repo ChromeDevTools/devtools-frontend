@@ -1127,6 +1127,191 @@ describe('TimelinePanel', function() {
       radios[1].dispatchEvent(new Event('change'));
       sinon.assert.calledOnceWithExactly(onNavRadioChange, 'classic');
     });
+
+    it('renders clear, load, and export controls in DEFAULT_MAIN_TOOLBAR_VIEW', () => {
+      const host = new UI.Widget.Widget();
+      host.markAsRoot();
+      renderElementIntoDOM(host, {allowMultipleChildren: true});
+      const s = Common.Settings.Settings.instance().createSetting('timeline-show-screenshots', false);
+      const onClearClick = sinon.spy();
+      const onToggleSidebar = sinon.spy();
+      const onHistoryClick = sinon.spy();
+      const noop = (): void => {};
+      Timeline.TimelinePanel.DEFAULT_MAIN_TOOLBAR_VIEW({
+        isNode: false,
+        canRecord: true,
+        isIdle: true,
+        isLoading: false,
+        isViewingTrace: true,
+        showSidebarToggleButton: true,
+        sidebarShown: false,
+        onToggleSidebar,
+        historyButton: {
+          title: 'Live metrics',
+          ariaLabel: 'Show recent timeline sessions',
+          tooltip: 'Show recent timeline sessions',
+          enabled: true,
+        },
+        onHistoryClick,
+        isolateSelector: null,
+        uiControlsEnabled: true,
+        showScreenshotsSetting: s,
+        showScreenshotsTitle: 'Screenshots',
+        showMemorySetting: s,
+        showMemoryTitle: 'Memory',
+        dimThirdPartiesSetting: s,
+        dimThirdPartiesTitle: '3rd parties',
+        thirdPartyCheckboxDisabled: false,
+        thirdPartyCheckboxIndeterminate: false,
+        annotationsExist: true,
+        onClearClick,
+        onLoadClick: noop,
+        onSaveToFile: async () => {},
+        onHomeClick: noop,
+      },
+                                                       undefined, host.contentElement);
+      host.contentElement.querySelector<HTMLElement>('[title="Clear"]')?.click();
+      sinon.assert.calledOnce(onClearClick);
+      const exportOptions = [...host.contentElement.querySelectorAll('devtools-widget')]
+                                .map(el => UI.Widget.Widget.get(el))
+                                .find(w => w instanceof TimelineComponents.ExportTraceOptions.ExportTraceOptions);
+      assert.exists(exportOptions);
+      assert.isTrue(exportOptions.annotationsExist);
+      assert.isTrue(exportOptions.buttonEnabled);
+
+      const sidebarToggle = host.contentElement.querySelector<HTMLElement>('[accessiblelabel="Show sidebar"]');
+      assert.exists(sidebarToggle);
+      sidebarToggle.click();
+      sinon.assert.calledOnce(onToggleSidebar);
+
+      const historyButton = host.contentElement.querySelector<HTMLButtonElement>('.history-dropdown-button');
+      assert.exists(historyButton);
+      assert.strictEqual(historyButton.innerText, 'Live metrics');
+      historyButton.click();
+      sinon.assert.calledOnce(onHistoryClick);
+      assert.isNull(host.contentElement.querySelector('select'));
+      host.detach();
+    });
+
+    it('renders the isolate selector for Node.js in DEFAULT_MAIN_TOOLBAR_VIEW', () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {allowMultipleChildren: true});
+      const s = Common.Settings.Settings.instance().createSetting('timeline-show-screenshots', false);
+      const onSelect = sinon.spy();
+      const noop = (): void => {};
+      Timeline.TimelinePanel.DEFAULT_MAIN_TOOLBAR_VIEW({
+        isNode: true,
+        canRecord: false,
+        isIdle: true,
+        isLoading: false,
+        isViewingTrace: false,
+        showSidebarToggleButton: false,
+        sidebarShown: false,
+        onToggleSidebar: noop,
+        historyButton: {title: 'Node', ariaLabel: 'Node', tooltip: 'Node', enabled: false},
+        onHistoryClick: noop,
+        isolateSelector: {
+          title: 'Select JavaScript VM instance',
+          options: [{id: 'isolate-1', title: 'a.com'}, {id: 'isolate-2', title: 'b.com'}],
+          selectedId: 'isolate-2',
+          onSelect,
+        },
+        uiControlsEnabled: true,
+        showScreenshotsSetting: s,
+        showScreenshotsTitle: 'Screenshots',
+        showMemorySetting: s,
+        showMemoryTitle: 'Memory',
+        dimThirdPartiesSetting: null,
+        thirdPartyCheckboxDisabled: false,
+        thirdPartyCheckboxIndeterminate: false,
+        annotationsExist: false,
+        onClearClick: noop,
+        onLoadClick: noop,
+        onSaveToFile: async () => {},
+        onHomeClick: noop,
+      },
+                                                       undefined, target);
+      assert.isNull(target.querySelector('[accessiblelabel="Show sidebar"]'));
+      const select = target.querySelector('select');
+      assert.exists(select);
+      assert.strictEqual(select.value, 'isolate-2');
+      assert.deepEqual([...select.options].map(option => option.text),
+                       ['Select JavaScript VM instance', 'a.com', 'b.com']);
+      select.value = 'isolate-1';
+      select.dispatchEvent(new Event('change'));
+      sinon.assert.calledOnceWithExactly(onSelect, 'isolate-1');
+    });
+
+    function renderMainToolbar(overrides: Partial<Timeline.TimelinePanel.MainToolbarViewInput> = {},
+                               target: HTMLElement = document.createElement('div')): HTMLElement {
+      const s = Common.Settings.Settings.instance().createSetting('main-toolbar-view-test', false);
+      const noop = (): void => {};
+      Timeline.TimelinePanel.DEFAULT_MAIN_TOOLBAR_VIEW({
+        isNode: false,
+        canRecord: true,
+        isIdle: true,
+        isLoading: false,
+        isViewingTrace: false,
+        showSidebarToggleButton: false,
+        sidebarShown: false,
+        onToggleSidebar: noop,
+        historyButton: {title: 'Trace', ariaLabel: 'Trace', tooltip: 'Trace', enabled: false},
+        onHistoryClick: noop,
+        isolateSelector: null,
+        uiControlsEnabled: true,
+        showScreenshotsSetting: s,
+        showScreenshotsTitle: 'Screenshots',
+        showMemorySetting: s,
+        showMemoryTitle: 'Memory',
+        dimThirdPartiesSetting: s,
+        dimThirdPartiesTitle: 'Dim 3rd parties',
+        thirdPartyCheckboxDisabled: false,
+        thirdPartyCheckboxIndeterminate: false,
+        annotationsExist: false,
+        onClearClick: noop,
+        onLoadClick: noop,
+        onSaveToFile: async () => {},
+        onHomeClick: noop,
+        ...overrides,
+      },
+                                                       undefined, target);
+      return target;
+    }
+
+    it('disables setting checkboxes and collect garbage button while loading in DEFAULT_MAIN_TOOLBAR_VIEW', () => {
+      const gcAction = UI.ActionRegistry.ActionRegistry.instance().getAction('components.collect-garbage');
+      gcAction.setEnabled(true);
+      const target = renderMainToolbar({isLoading: true, isIdle: false, uiControlsEnabled: true});
+
+      const checkboxes = target.querySelectorAll('devtools-checkbox');
+      assert.lengthOf(checkboxes, 3);
+      for (const checkbox of checkboxes) {
+        assert.isTrue(checkbox.disabled);
+      }
+      const collectGarbageButton =
+          [...target.querySelectorAll('devtools-button')].find(b => b.jslogContext === 'components.collect-garbage');
+      assert.exists(collectGarbageButton);
+      assert.isTrue(collectGarbageButton.disabled);
+
+      renderMainToolbar({isLoading: false, isIdle: true, uiControlsEnabled: true}, target);
+      assert.isFalse(collectGarbageButton.disabled);
+      for (const checkbox of checkboxes) {
+        assert.isFalse(checkbox.disabled);
+      }
+    });
+
+    it('preserves host jslog without jslogContext on toggle-recording button across re-renders', () => {
+      const target = renderMainToolbar({isLoading: true, isIdle: false});
+      const recordButton = target.querySelector('devtools-button');
+      assert.exists(recordButton);
+      assert.isUndefined(recordButton.jslogContext);
+      const jslogBefore = recordButton.getAttribute('jslog');
+      assert.include(jslogBefore, 'timeline.toggle-recording');
+
+      renderMainToolbar({isLoading: false, isIdle: true}, target);
+      assert.isUndefined(recordButton.jslogContext);
+      assert.strictEqual(recordButton.getAttribute('jslog'), jslogBefore);
+    });
   });
 
   it('renders and updates the Node.js isolate selector in the main toolbar', async () => {

@@ -77,37 +77,37 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
   modelAdded(networkManager: SDK.NetworkManager.NetworkManager): void {
     const eventListeners = [];
     eventListeners.push(
-        networkManager.addEventListener(SDK.NetworkManager.Events.RequestStarted, this.onRequestStarted, this));
+        networkManager.addEventListener(SDK.NetworkManager.Events.RequestStarted, this.#onRequestStarted, this));
     eventListeners.push(
-        networkManager.addEventListener(SDK.NetworkManager.Events.RequestUpdated, this.onRequestUpdated, this));
+        networkManager.addEventListener(SDK.NetworkManager.Events.RequestUpdated, this.#onRequestUpdated, this));
     eventListeners.push(
-        networkManager.addEventListener(SDK.NetworkManager.Events.RequestRedirected, this.onRequestRedirect, this));
+        networkManager.addEventListener(SDK.NetworkManager.Events.RequestRedirected, this.#onRequestRedirect, this));
     eventListeners.push(
-        networkManager.addEventListener(SDK.NetworkManager.Events.RequestFinished, this.onRequestUpdated, this));
-    eventListeners.push(networkManager.addEventListener(
-        SDK.NetworkManager.Events.MessageGenerated, this.networkMessageGenerated.bind(this, networkManager)));
+        networkManager.addEventListener(SDK.NetworkManager.Events.RequestFinished, this.#onRequestUpdated, this));
+    eventListeners.push(networkManager.addEventListener(SDK.NetworkManager.Events.MessageGenerated,
+                                                        this.#networkMessageGenerated.bind(this, networkManager)));
     eventListeners.push(
-        networkManager.addEventListener(SDK.NetworkManager.Events.ResponseReceived, this.onResponseReceived, this));
+        networkManager.addEventListener(SDK.NetworkManager.Events.ResponseReceived, this.#onResponseReceived, this));
 
     const resourceTreeModel = networkManager.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
     if (resourceTreeModel) {
       eventListeners.push(
-          resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.WillReloadPage, this.willReloadPage, this));
-      eventListeners.push(resourceTreeModel.addEventListener(
-          SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.onPrimaryPageChanged, this));
-      eventListeners.push(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.Load, this.onLoad, this));
-      eventListeners.push(resourceTreeModel.addEventListener(
-          SDK.ResourceTreeModel.Events.DOMContentLoaded, this.onDOMContentLoaded.bind(this, resourceTreeModel)));
+          resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.WillReloadPage, this.#willReloadPage, this));
+      eventListeners.push(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
+                                                             this.#onPrimaryPageChanged, this));
+      eventListeners.push(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.Load, this.#onLoad, this));
+      eventListeners.push(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.DOMContentLoaded,
+                                                             this.#onDOMContentLoaded.bind(this, resourceTreeModel)));
     }
 
     this.#modelListeners.set(networkManager, eventListeners);
   }
 
   modelRemoved(networkManager: SDK.NetworkManager.NetworkManager): void {
-    this.removeNetworkManagerListeners(networkManager);
+    this.#removeNetworkManagerListeners(networkManager);
   }
 
-  private removeNetworkManagerListeners(networkManager: SDK.NetworkManager.NetworkManager): void {
+  #removeNetworkManagerListeners(networkManager: SDK.NetworkManager.NetworkManager): void {
     Common.EventTarget.removeEventListeners(this.#modelListeners.get(networkManager) || []);
   }
 
@@ -121,7 +121,7 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     } else {
       this.#targetManager.unobserveModels(SDK.NetworkManager.NetworkManager, this);
       this.#targetManager.models(SDK.NetworkManager.NetworkManager)
-          .forEach(this.removeNetworkManagerListeners.bind(this));
+          .forEach(this.#removeNetworkManagerListeners.bind(this));
     }
   }
 
@@ -154,9 +154,8 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     return null;
   }
 
-  private requestByManagerAndURL(
-      networkManager: SDK.NetworkManager.NetworkManager,
-      url: Platform.DevToolsPath.UrlString): SDK.NetworkRequest.NetworkRequest|null {
+  #requestByManagerAndURL(networkManager: SDK.NetworkManager.NetworkManager,
+                          url: Platform.DevToolsPath.UrlString): SDK.NetworkRequest.NetworkRequest|null {
     for (const request of this.#requests) {
       if (url === request.url() && networkManager === SDK.NetworkManager.NetworkManager.forRequest(request)) {
         return request;
@@ -165,7 +164,7 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     return null;
   }
 
-  private initializeInitiatorSymbolIfNeeded(request: SDK.NetworkRequest.NetworkRequest): InitiatorData {
+  #initializeInitiatorSymbolIfNeeded(request: SDK.NetworkRequest.NetworkRequest): InitiatorData {
     let initiatorInfo = this.#initiatorData.get(request);
     if (initiatorInfo) {
       return initiatorInfo;
@@ -241,7 +240,7 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
   }
 
   initiatorInfoForRequest(request: SDK.NetworkRequest.NetworkRequest): InitiatorInfo {
-    const initiatorInfo = this.initializeInitiatorSymbolIfNeeded(request);
+    const initiatorInfo = this.#initializeInitiatorSymbolIfNeeded(request);
     if (initiatorInfo.info) {
       return initiatorInfo.info;
     }
@@ -254,19 +253,19 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
     for (const otherRequest of this.#requests) {
       const otherRequestManager = SDK.NetworkManager.NetworkManager.forRequest(otherRequest);
-      if (networkManager === otherRequestManager && this.initiatorChain(otherRequest).has(request)) {
+      if (networkManager === otherRequestManager && this.#initiatorChain(otherRequest).has(request)) {
         // save parent request of otherRequst in order to build the initiator chain table later
-        const initiatorRequest = this.initiatorRequest(otherRequest);
+        const initiatorRequest = this.#initiatorRequest(otherRequest);
         if (initiatorRequest) {
           initiated.set(otherRequest, initiatorRequest);
         }
       }
     }
-    return {initiators: this.initiatorChain(request), initiated};
+    return {initiators: this.#initiatorChain(request), initiated};
   }
 
-  private initiatorChain(request: SDK.NetworkRequest.NetworkRequest): Set<SDK.NetworkRequest.NetworkRequest> {
-    const initiatorDataForRequest = this.initializeInitiatorSymbolIfNeeded(request);
+  #initiatorChain(request: SDK.NetworkRequest.NetworkRequest): Set<SDK.NetworkRequest.NetworkRequest> {
+    const initiatorDataForRequest = this.#initializeInitiatorSymbolIfNeeded(request);
     let initiatorChainCache = initiatorDataForRequest.chain;
     if (initiatorChainCache) {
       return initiatorChainCache;
@@ -276,7 +275,7 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
 
     let checkRequest: SDK.NetworkRequest.NetworkRequest|null = request;
     while (checkRequest) {
-      const initiatorData = this.initializeInitiatorSymbolIfNeeded(checkRequest);
+      const initiatorData = this.#initializeInitiatorSymbolIfNeeded(checkRequest);
       if (initiatorData.chain) {
         initiatorChainCache = initiatorChainCache.union(initiatorData.chain);
         break;
@@ -285,30 +284,30 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
         break;
       }
       initiatorChainCache.add(checkRequest);
-      checkRequest = this.initiatorRequest(checkRequest);
+      checkRequest = this.#initiatorRequest(checkRequest);
     }
     initiatorDataForRequest.chain = initiatorChainCache;
     return initiatorChainCache;
   }
 
-  private initiatorRequest(request: SDK.NetworkRequest.NetworkRequest): SDK.NetworkRequest.NetworkRequest|null {
-    const initiatorData = this.initializeInitiatorSymbolIfNeeded(request);
+  #initiatorRequest(request: SDK.NetworkRequest.NetworkRequest): SDK.NetworkRequest.NetworkRequest|null {
+    const initiatorData = this.#initializeInitiatorSymbolIfNeeded(request);
     if (initiatorData.request !== undefined) {
       return initiatorData.request;
     }
     const url = this.initiatorInfoForRequest(request).url;
     const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
-    initiatorData.request = networkManager ? this.requestByManagerAndURL(networkManager, url) : null;
+    initiatorData.request = networkManager ? this.#requestByManagerAndURL(networkManager, url) : null;
     return initiatorData.request;
   }
 
-  private willReloadPage(): void {
+  #willReloadPage(): void {
     if (!this.#settings.resolve(SDK.SDKSettings.preserveNetworkLogSettingDescriptor).get()) {
       this.reset(true);
     }
   }
 
-  private onPrimaryPageChanged(
+  #onPrimaryPageChanged(
       event: Common.EventTarget.EventTargetEvent<
           {frame: SDK.ResourceTreeModel.ResourceTreeFrame, type: SDK.ResourceTreeModel.PrimaryPageChangeType}>): void {
     const mainFrame = event.data.frame;
@@ -376,12 +375,12 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     for (const request of requestsToAdd) {
       currentPageLoad?.bindRequest(request);
       oldRequestsSet.delete(request);
-      this.addRequest(request);
+      this.#addRequest(request);
     }
 
     if (preserveLog) {
       for (const request of oldRequestsSet) {
-        this.addRequest(request, true);
+        this.#addRequest(request, true);
         request.preserved = true;
       }
     }
@@ -391,7 +390,7 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     }
   }
 
-  private addRequest(request: SDK.NetworkRequest.NetworkRequest, preserveLog?: boolean): void {
+  #addRequest(request: SDK.NetworkRequest.NetworkRequest, preserveLog?: boolean): void {
     this.#requests.push(request);
     this.#requestsSet.add(request);
     const requestList = this.#requestsMap.get(request.requestId());
@@ -400,21 +399,11 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     } else {
       requestList.push(request);
     }
-    this.tryResolvePreflightRequests(request);
+    this.#tryResolvePreflightRequests(request);
     this.dispatchEventToListeners(Events.RequestAdded, {request, preserveLog});
   }
 
-  private removeRequest(request: SDK.NetworkRequest.NetworkRequest): void {
-    const index = this.#requests.indexOf(request);
-    if (index > -1) {
-      this.#requests.splice(index, 1);
-    }
-    this.#requestsSet.delete(request);
-    this.#requestsMap.delete(request.requestId());
-    this.dispatchEventToListeners(Events.RequestRemoved, {request});
-  }
-
-  private tryResolvePreflightRequests(request: SDK.NetworkRequest.NetworkRequest): void {
+  #tryResolvePreflightRequests(request: SDK.NetworkRequest.NetworkRequest): void {
     if (request.isPreflightRequest()) {
       const initiator = request.initiator();
       if (initiator?.requestId) {
@@ -451,11 +440,11 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     this.#requestsMap.clear();
     this.#unresolvedPreflightRequests.clear();
     for (const request of requests) {
-      this.addRequest(request);
+      this.#addRequest(request);
     }
   }
 
-  private onRequestStarted(event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.RequestStartedEvent>): void {
+  #onRequestStarted(event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.RequestStartedEvent>): void {
     const {request, originalRequest} = event.data;
     if (originalRequest) {
       this.#sentNetworkRequests.push(originalRequest);
@@ -466,16 +455,15 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     if (pageLoad) {
       pageLoad.bindRequest(request);
     }
-    this.addRequest(request);
+    this.#addRequest(request);
   }
 
-  private onResponseReceived(event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.ResponseReceivedEvent>):
-      void {
+  #onResponseReceived(event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.ResponseReceivedEvent>): void {
     const response = event.data.response;
     this.#receivedNetworkResponses.push(response);
   }
 
-  private onRequestUpdated(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
+  #onRequestUpdated(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
     const request = event.data;
     if (!this.#requestsSet.has(request)) {
       return;
@@ -484,13 +472,12 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     this.dispatchEventToListeners(Events.RequestUpdated, {request});
   }
 
-  private onRequestRedirect(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
+  #onRequestRedirect(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
     this.#initiatorData.delete(event.data);
   }
 
-  private onDOMContentLoaded(
-      resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel,
-      event: Common.EventTarget.EventTargetEvent<number>): void {
+  #onDOMContentLoaded(resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel,
+                      event: Common.EventTarget.EventTargetEvent<number>): void {
     const networkManager = resourceTreeModel.target().model(SDK.NetworkManager.NetworkManager);
     const pageLoad = networkManager ? this.#pageLoadForManager.get(networkManager) : null;
     if (pageLoad) {
@@ -498,9 +485,8 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     }
   }
 
-  private onLoad(
-      event: Common.EventTarget
-          .EventTargetEvent<{resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel, loadTime: number}>): void {
+  #onLoad(event: Common.EventTarget
+              .EventTargetEvent<{resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel, loadTime: number}>): void {
     const networkManager = event.data.resourceTreeModel.target().model(SDK.NetworkManager.NetworkManager);
     const pageLoad = networkManager ? this.#pageLoadForManager.get(networkManager) : null;
     if (pageLoad) {
@@ -526,9 +512,8 @@ export class NetworkLog extends Common.ObjectWrapper.ObjectWrapper<EventTypes> i
     this.dispatchEventToListeners(Events.Reset, {clearIfPreserved});
   }
 
-  private networkMessageGenerated(
-      networkManager: SDK.NetworkManager.NetworkManager,
-      event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.MessageGeneratedEvent>): void {
+  #networkMessageGenerated(networkManager: SDK.NetworkManager.NetworkManager,
+                           event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.MessageGeneratedEvent>): void {
     const {message, warning, requestId} = event.data;
     const consoleMessage = new SDK.ConsoleModel.ConsoleMessage(
         networkManager.target().model(SDK.RuntimeModel.RuntimeModel), Protocol.Log.LogEntrySource.Network,

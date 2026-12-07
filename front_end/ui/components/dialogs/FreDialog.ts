@@ -35,22 +35,43 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('ui/components/dialogs/FreDialog.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
+export interface FreDialogOptions {
+  header: {
+    iconName: string,
+    text: Platform.UIString.LocalizedString,
+  };
+  reminderItems: Array<{
+    iconName: string,
+    content: Platform.UIString.LocalizedString|Lit.LitTemplate,
+  }>;
+  onLearnMoreClick: () => void;
+  ariaLabel?: string;
+  learnMoreButtonText?: string;
+  learnMoreButtonAriaLabel?: string;
+  jslogContext?: string;
+  closeOnLearnMore?: boolean;
+}
+
 export class FreDialog {
-  static show({header, reminderItems, onLearnMoreClick, ariaLabel, learnMoreButtonText, learnMoreButtonAriaLabel}: {
-    header: {
-      iconName: string,
-      text: Platform.UIString.LocalizedString,
-    },
-    reminderItems: Array<{
-      iconName: string,
-      content: Platform.UIString.LocalizedString|Lit.LitTemplate,
-    }>,
-    onLearnMoreClick: () => void,
-    ariaLabel?: string,
-    learnMoreButtonText?: string,
-    learnMoreButtonAriaLabel?: string,
-  }): Promise<boolean> {
-    const dialog = new UI.Dialog.Dialog();
+  /**
+   * Shows a modal feature-reminder dialog and returns whether the user confirmed.
+   * Resolves `true` when the primary confirm button is clicked, and `false` on
+   * cancel, Escape, outside click, or unexpected hide.
+   *
+   * - `closeOnLearnMore`: When `true`, resolves `false` and hides the dialog
+   *   synchronously before invoking `onLearnMoreClick`.
+   */
+  static show({
+    header,
+    reminderItems,
+    onLearnMoreClick,
+    ariaLabel,
+    learnMoreButtonText,
+    learnMoreButtonAriaLabel,
+    jslogContext,
+    closeOnLearnMore,
+  }: FreDialogOptions): Promise<boolean> {
+    const dialog = new UI.Dialog.Dialog(jslogContext);
     if (ariaLabel) {
       dialog.setAriaLabel(ariaLabel);
     }
@@ -81,10 +102,16 @@ export class FreDialog {
         </main>
         <footer>
           <devtools-button
-            @click=${onLearnMoreClick}
+            @click=${() => {
+              if (closeOnLearnMore) {
+                result.resolve(false);
+                dialog.hide();
+              }
+              onLearnMoreClick();
+            }}
             .jslogContext=${'fre-disclaimer.learn-more'}
             .variant=${Buttons.Button.Variant.OUTLINED}
-            .title=${learnMoreButtonAriaLabel ?? i18nString(UIStrings.learnMore)}
+            .title=${learnMoreButtonAriaLabel ?? learnMoreButtonText ?? i18nString(UIStrings.learnMore)}
             aria-label=${ifDefined(learnMoreButtonAriaLabel)}>
             ${learnMoreButtonText ?? i18nString(UIStrings.learnMore)}
           </devtools-button>

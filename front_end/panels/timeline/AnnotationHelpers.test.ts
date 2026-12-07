@@ -7,7 +7,8 @@ import {describe, it} from 'mocha';
 
 import * as Trace from '../../models/trace/trace.js';
 import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {microsecondsTraceWindow} from '../../testing/TraceHelpers.js';
 
 import * as Timeline from './timeline.js';
@@ -107,7 +108,9 @@ describe('AnnotationHelpers', () => {
     });
   });
 
-  describeWithEnvironment('Aria Announcement', () => {
+  describe('Aria Announcement', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     const {ariaAnnouncementForModifiedEvent} = Timeline.AnnotationHelpers;
     const FAKE_ENTRY_1 = {
       name: 'fake-one',

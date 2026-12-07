@@ -13,10 +13,11 @@ import * as Bindings from '../../models/bindings/bindings.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {
-  describeWithEnvironment,
   registerActions,
   registerNoopActions,
-} from '../../testing/EnvironmentHelpers.js';
+  setupGlobalTestUniverseHooks,
+} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   createContentProviderUISourceCode,
   createFileSystemUISourceCode,
@@ -29,7 +30,9 @@ import * as Sources from './sources.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('SourcesPanel', () => {
+describe('SourcesPanel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   function setUpEnvironment() {
     registerNoopActions([
       'debugger.toggle-pause',
@@ -39,15 +42,7 @@ describeWithEnvironment('SourcesPanel', () => {
       'debugger.step',
       'debugger.toggle-breakpoints-active',
     ]);
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-      forceNew: true,
-      targetManager: SDK.TargetManager.TargetManager.instance(),
-      resourceMapping:
-          new Bindings.ResourceMapping.ResourceMapping(SDK.TargetManager.TargetManager.instance(), workspace),
-      ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true}),
-      workspace,
-    });
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
     const networkPersistenceManager =
         sinon.createStubInstance(Persistence.NetworkPersistenceManager.NetworkPersistenceManager);
     sinon.stub(Persistence.NetworkPersistenceManager.NetworkPersistenceManager, 'instance')

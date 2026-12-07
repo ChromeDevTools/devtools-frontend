@@ -3,16 +3,19 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Trace from '../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {allThreadEntriesInTrace} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 
 import * as Timeline from './timeline.js';
 
-describeWithEnvironment('ModificationsManager', () => {
+describe('ModificationsManager', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('applies modifications when present in a trace file', async function() {
     await TraceLoader.traceEngine(this, 'web-dev-modifications.json.gz', {withModificationsManager: true});
     const modificationsManager = Timeline.ModificationsManager.ModificationsManager.activeManager();

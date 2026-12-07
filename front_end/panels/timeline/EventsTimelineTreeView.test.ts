@@ -8,7 +8,8 @@ import {describe, it} from 'mocha';
 import * as Trace from '../../models/trace/trace.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -28,7 +29,9 @@ class MockViewDelegate implements Timeline.TimelinePanel.TimelineModeViewDelegat
   element = document.createElement('div');
 }
 
-describeWithEnvironment('EventsTimelineTreeView', () => {
+describe('EventsTimelineTreeView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('accessibility', () => {
     it('has no aXe violations', async () => {
       const testData: Trace.Types.Events.Event[] = [

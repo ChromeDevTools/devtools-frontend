@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
@@ -18,9 +18,10 @@ import {assertScreenshot, renderElementIntoDOM, setTestUniverseForWidgets} from 
 import {
   beforeEachWithTeardown,
   createTarget,
-  describeWithEnvironment,
-  registerActions,
 } from '../../testing/EnvironmentHelpers.js';
+import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {
   createContentProviderUISourceCodes,
@@ -34,31 +35,19 @@ import * as Sources from './sources.js';
 
 const {EmptyEncodedPathString, urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('SourcesView', () => {
+describe('SourcesView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEachWithTeardown(
       async () => {
         const actionRegistryInstance = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
-        const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-        const targetManager = SDK.TargetManager.TargetManager.instance();
-        const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-        const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-        Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-          forceNew: true,
-          resourceMapping,
-          targetManager,
-          ignoreListManager,
-          workspace,
-        });
-        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({forceNew: true, workspace});
+        Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
         UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry: actionRegistryInstance});
       },
       () => {
         UI.ActionRegistry.ActionRegistry.removeInstance();
         UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
-        Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
-        Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
-        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.removeInstance();
-        Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.removeInstance();
       });
 
   it('renders the placeholder correctly', async () => {
@@ -70,7 +59,10 @@ describeWithEnvironment('SourcesView', () => {
   });
 });
 
-describeWithEnvironment('SourcesView', () => {
+describe('SourcesView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target1: SDK.Target.Target;
   let target2: SDK.Target.Target;
 
@@ -82,27 +74,14 @@ describeWithEnvironment('SourcesView', () => {
         target2 = createTarget();
         const targetManager = target1.targetManager();
         targetManager.setScopeTarget(target1);
-        const workspace = Workspace.Workspace.WorkspaceImpl.instance();
 
-        const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-        Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance({forceNew: true, resourceMapping, targetManager});
-        const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-        Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-          forceNew: true,
-          resourceMapping,
-          targetManager,
-          ignoreListManager,
-          workspace,
-        });
-        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({forceNew: true, workspace});
+        Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance();
+        Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
       },
       () => {
         UI.ActionRegistry.ActionRegistry.removeInstance();
         UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
-        Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
-        Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
-        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.removeInstance();
-        Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.removeInstance();
       });
 
   it('creates editor tabs only for in-scope uiSourceCodes', async () => {
@@ -452,9 +431,7 @@ describeWithEnvironment('SourcesView', () => {
     }
 
     const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-    const isolatedFileSystemManager = Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.instance({
-      forceNew: true,
-    });
+    const isolatedFileSystemManager = Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.instance();
     const fileSystemWorkspaceBinding =
         new Persistence.FileSystemWorkspaceBinding.FileSystemWorkspaceBinding(isolatedFileSystemManager, workspace);
     isolatedFileSystemManager.addPlatformFileSystem(urlString`snippet://`,
@@ -534,7 +511,6 @@ describeWithEnvironment('SourcesView', () => {
       UI.InspectorView.InspectorView.instance().detach();
       UI.InspectorView.InspectorView.removeInstance();
       fileSystemWorkspaceBinding.dispose();
-      Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.removeInstance();
       UI.Context.Context.instance().setFlavor(SDK.Target.Target, null);
       await UI.Widget.Widget.allUpdatesComplete;
     }

@@ -17,8 +17,10 @@ import * as SourceMapScopes from '../../models/source_map_scopes/source_map_scop
 import * as StackTrace from '../../models/stack_trace/stack_trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, deinitializeGlobalVars, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, deinitializeGlobalVars} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled, spyCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend, parseScopeChain} from '../../testing/MockScopeChain.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {stubFrame} from '../../testing/StackTraceHelpers.js';
@@ -257,7 +259,9 @@ function makeState(doc: string, extensions: CodeMirror.Extension = []) {
   });
 }
 
-describeWithEnvironment('Inline variable view parser', () => {
+describe('Inline variable view parser', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
   it('parses simple identifier', () => {
     const state = makeState('c', CodeMirror.javascript.javascriptLanguage);
     const variables = Sources.DebuggerPlugin.getVariableNamesByLine(state, 0, 1, 1);
@@ -477,7 +481,8 @@ describeWithEnvironment('Inline variable view parser', () => {
      });
 });
 
-describeWithEnvironment('Inline variable view scope value resolution', () => {
+describe('Inline variable view scope value resolution', () => {
+  setupGlobalTestUniverseHooks();
   it('resolves single variable in single scope', () => {
     const value42 = {type: Protocol.Runtime.RemoteObjectType.Number, value: 42} as SDK.RemoteObject.RemoteObject;
     const scopeMappings = [{scopeStart: 0, scopeEnd: 10, variableMap: new Map([['a', value42]])}];
@@ -645,7 +650,8 @@ describeWithEnvironment('Inline variable view scope value resolution', () => {
   });
 });
 
-describeWithEnvironment('ScopeMappingsCache', () => {
+describe('ScopeMappingsCache', () => {
+  setupGlobalTestUniverseHooks();
   const scopeMappings: Sources.DebuggerPlugin.ScopeMapping[] = [{scopeStart: 0, scopeEnd: 10, variableMap: new Map()}];
 
   function setup() {
@@ -1028,7 +1034,9 @@ globalThis.foo = bar + baz;
     });
   });
 
-  describeWithEnvironment('getPopoverRequest', () => {
+  describe('getPopoverRequest', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     const source = ['function f(localVar) {', '  return localVar + obj.prop;', '}'].join('\n');
     const scopes = ['          {           ', '                             ', '}'].join('\n');
 
@@ -1166,7 +1174,9 @@ globalThis.foo = bar + baz;
     });
   });
 
-  describeWithEnvironment('breakpoint gutter markers', () => {
+  describe('breakpoint gutter markers', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     it('updates the condition tooltip when the condition of a breakpoint is edited', async () => {
       const backend = new MockDebuggerBackend();
       const {breakpointManager} = backend.universe;
@@ -1222,7 +1232,8 @@ globalThis.foo = bar + baz;
     });
   });
 
-  describeWithEnvironment('dispose', () => {
+  describe('dispose', () => {
+    setupGlobalTestUniverseHooks();
     it('removes all event listeners it added', () => {
       const backend = new MockDebuggerBackend();
       backend.createTarget();
@@ -1350,7 +1361,7 @@ globalThis.foo = bar + baz;
     });
   });
 
-  describeWithEnvironment('ValueDecoration', () => {
+  describe('ValueDecoration', () => {
     it('renders comma separated name/value pairs', () => {
       const decoration = new Sources.DebuggerPlugin.ValueDecoration([
         ['a', new SDK.RemoteObject.LocalJSONObject(42)],
@@ -1379,7 +1390,9 @@ globalThis.foo = bar + baz;
     });
   });
 
-  describeWithEnvironment('missing debug info infobar', () => {
+  describe('missing debug info infobar', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     it('lists missing debug files and offers to show loaded requests', async () => {
       const backend = new MockDebuggerBackend();
       backend.createTarget();
@@ -1453,7 +1466,9 @@ globalThis.foo = bar + baz;
     });
   });
 
-  describeWithEnvironment('breakpoint edit dialog', () => {
+  describe('breakpoint edit dialog', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     it('shows the dialog as a block widget below the line and removes it when editing finishes', async () => {
       const backend = new MockDebuggerBackend();
       backend.createTarget();
@@ -1523,7 +1538,9 @@ globalThis.foo = bar + baz;
     });
   });
 
-  describeWithEnvironment('infobar attachment', () => {
+  describe('infobar attachment', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     it('attaches multiple infobars idempotently and removes them cleanly', () => {
       const backend = new MockDebuggerBackend();
       backend.createTarget();

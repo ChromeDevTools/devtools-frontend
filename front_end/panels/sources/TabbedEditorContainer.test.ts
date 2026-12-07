@@ -3,21 +3,23 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, describe, it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
-import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createFakeSetting, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createFakeSetting} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
+import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
 import type {TestUniverse} from '../../testing/TestUniverse.js';
 import {createContentProviderUISourceCode, createFileSystemUISourceCode} from '../../testing/UISourceCodeHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -40,40 +42,46 @@ describe('TabbedEditorContainer', () => {
     scrollLineNumber?: number;
   }
 
-  describeWithEnvironment('TabbedEditorContainer View', () => {
+  describe('TabbedEditorContainer View', () => {
+    setupLocaleHooks();
     let testUniverse: TestUniverse;
     let persistence: Persistence.Persistence.PersistenceImpl;
     let tabbedEditorContainer: Sources.TabbedEditorContainer.TabbedEditorContainer;
     let viewStub: ViewFunctionStub<typeof Sources.TabbedEditorContainer.TabbedEditorContainer>;
     const views = new Map<Workspace.UISourceCode.UISourceCode, UI.Widget.Widget>();
 
-    beforeEach(() => {
-      views.clear();
-      const backend = new MockDebuggerBackend();
-      testUniverse = backend.universe;
-      Root.DevToolsContext.setGlobalInstance(testUniverse.context as Root.DevToolsContext.WritableDevToolsContext);
-      persistence = testUniverse.persistence;
-      const actionRegistryInstance = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
-      UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry: actionRegistryInstance});
-      void testUniverse.networkPersistenceManager;
+    beforeEachWithTeardown(
+        () => {
+          views.clear();
+          const backend = new MockDebuggerBackend();
+          testUniverse = backend.universe;
+          Root.DevToolsContext.setGlobalInstance(testUniverse.context as Root.DevToolsContext.WritableDevToolsContext);
+          persistence = testUniverse.persistence;
+          UI.ZoomManager.ZoomManager.instance(
+              {forceNew: true, win: window, frontendHost: Host.InspectorFrontendHost.InspectorFrontendHostInstance});
+          const actionRegistryInstance = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
+          UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry: actionRegistryInstance});
+          void testUniverse.networkPersistenceManager;
 
-      viewStub = createViewFunctionStub(Sources.TabbedEditorContainer.TabbedEditorContainer);
-      const setting = createFakeSetting<LocalSerializedHistoryItem[]>('previously-viewed-files', []);
-      tabbedEditorContainer =
-          new Sources.TabbedEditorContainer.TabbedEditorContainer(undefined, viewStub, uiSourceCode => {
-            let view = views.get(uiSourceCode);
-            if (!view) {
-              view = new UI.Widget.Widget();
-              views.set(uiSourceCode, view);
-            }
-            return view;
-          });
-      tabbedEditorContainer.previouslyViewedFilesSetting = setting;
-    });
-
-    afterEach(() => {
-      Root.DevToolsContext.setGlobalInstance(null);
-    });
+          viewStub = createViewFunctionStub(Sources.TabbedEditorContainer.TabbedEditorContainer);
+          const setting = createFakeSetting<LocalSerializedHistoryItem[]>('previously-viewed-files', []);
+          tabbedEditorContainer =
+              new Sources.TabbedEditorContainer.TabbedEditorContainer(undefined, viewStub, uiSourceCode => {
+                let view = views.get(uiSourceCode);
+                if (!view) {
+                  view = new UI.Widget.Widget();
+                  views.set(uiSourceCode, view);
+                }
+                return view;
+              });
+          tabbedEditorContainer.previouslyViewedFilesSetting = setting;
+        },
+        () => {
+          Root.DevToolsContext.setGlobalInstance(null);
+          UI.ZoomManager.ZoomManager.removeInstance();
+          UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
+          UI.ActionRegistry.ActionRegistry.removeInstance();
+        });
 
     it('renders shortcuts in placeholder', async () => {
       const container = document.createElement('div');
@@ -566,22 +574,14 @@ describe('TabbedEditorContainer', () => {
   });
 });
 
-describeWithEnvironment('TabbedEditorContainer', () => {
+describe('TabbedEditorContainer', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('tabbed editor', () => {
     it('doesn\'t shuffle tabs when bindings are dropped and re-added', () => {
       const actionRegistryInstance = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
-      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-      const targetManager = SDK.TargetManager.TargetManager.instance();
-      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        ignoreListManager,
-        workspace,
-      });
-      Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({forceNew: true, workspace});
+      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+      Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
       UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry: actionRegistryInstance});
 
       const setting =

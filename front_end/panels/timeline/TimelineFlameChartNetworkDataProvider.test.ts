@@ -3,20 +3,21 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import * as sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Trace from '../../models/trace/trace.js';
-import {
-  describeWithEnvironment,
-} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import type * as PerfUi from '../../ui/legacy/components/perf_ui/perf_ui.js';
 
 import * as Timeline from './timeline.js';
 
-describeWithEnvironment('TimelineFlameChartNetworkDataProvider', function() {
+describe('TimelineFlameChartNetworkDataProvider', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders the network track correctly', async function() {
     const dataProvider = new Timeline.TimelineFlameChartNetworkDataProvider.TimelineFlameChartNetworkDataProvider();
     const parsedTrace = await TraceLoader.traceEngine(this, 'load-simple.json.gz');

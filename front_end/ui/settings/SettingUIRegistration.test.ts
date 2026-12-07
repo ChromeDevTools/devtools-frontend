@@ -65,6 +65,30 @@ describe('SettingUIRegistration', () => {
     assert.isTrue(resolved.reloadRequired);
   });
 
+  it('resolves a Setting instance directly', () => {
+    SettingsUI.SettingUIRegistration.register(settingDescriptor, {
+      category: Common.SettingRegistration.SettingCategory.GLOBAL,
+      order: 10,
+      title: () => i18n.i18n.lockedString('Mock Setting Title'),
+    });
+    try {
+      const settings = Common.Settings.Settings.instance({
+        forceNew: true,
+        syncedStorage: new Common.Settings.SettingsStorage({}),
+        globalStorage: new Common.Settings.SettingsStorage({}),
+        localStorage: new Common.Settings.SettingsStorage({}),
+        console: Common.Console.Console.instance({forceNew: true}),
+      });
+      const setting = settings.resolve(settingDescriptor);
+
+      assert.strictEqual(SettingsUI.SettingUIRegistration.resolve(setting).title, 'Mock Setting Title');
+      assert.strictEqual(SettingsUI.SettingUIRegistration.maybeResolve(setting)?.title, 'Mock Setting Title');
+    } finally {
+      Common.Settings.Settings.removeInstance();
+      Common.Console.Console.removeInstance();
+    }
+  });
+
   it('throws an error when resolving an unregistered setting descriptor', () => {
     assert.throws(() => {
       SettingsUI.SettingUIRegistration.resolve(settingDescriptor);

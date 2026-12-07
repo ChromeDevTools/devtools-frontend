@@ -120,15 +120,17 @@ export class SettingUI {
   }
 }
 
-export function maybeResolve(settingDescriptor: Common.Settings.SettingDescriptor<unknown>): SettingUI|null {
-  const settingUI = registeredSettings.get(settingDescriptor.name);
+export function maybeResolve(settingOrDescriptor: Common.Settings.Setting<unknown>|
+                             Common.Settings.SettingDescriptor<unknown>): SettingUI|null {
+  const settingUI = registeredSettings.get(settingOrDescriptor.name);
   return settingUI ? new SettingUI(settingUI.uiDescriptor) : null;
 }
 
-export function resolve(settingDescriptor: Common.Settings.SettingDescriptor<unknown>): SettingUI {
-  const ui = maybeResolve(settingDescriptor);
+export function resolve(settingOrDescriptor: Common.Settings.Setting<unknown>|
+                        Common.Settings.SettingDescriptor<unknown>): SettingUI {
+  const ui = maybeResolve(settingOrDescriptor);
   if (!ui) {
-    throw new Error(`No UI descriptor registered for setting '${settingDescriptor.name}'`);
+    throw new Error(`No UI descriptor registered for setting '${settingOrDescriptor.name}'`);
   }
   return ui;
 }

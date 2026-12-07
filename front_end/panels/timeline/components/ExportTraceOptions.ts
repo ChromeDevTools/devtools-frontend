@@ -76,6 +76,39 @@ export interface ExportTraceConfig {
   shouldCompress: boolean;
 }
 
+export interface ExportTraceSettings {
+  includeAnnotations: Common.Settings.Setting<boolean>;
+  includeResourceContent: Common.Settings.Setting<boolean>;
+  includeSourceMaps: Common.Settings.Setting<boolean>;
+  shouldCompress: Common.Settings.Setting<boolean>;
+}
+
+export function getExportTraceSettings(settings: Common.Settings.Settings =
+                                           Common.Settings.Settings.instance()): ExportTraceSettings {
+  return {
+    includeAnnotations: settings.createSetting('export-performance-trace-include-annotations', true,
+                                               Common.Settings.SettingStorageType.SESSION),
+    includeResourceContent: settings.createSetting('export-performance-trace-include-resources', false,
+                                                   Common.Settings.SettingStorageType.SESSION),
+    includeSourceMaps: settings.createSetting('export-performance-trace-include-sourcemaps', false,
+                                              Common.Settings.SettingStorageType.SESSION),
+    shouldCompress: settings.createSetting('export-performance-trace-should-compress', true,
+                                           Common.Settings.SettingStorageType.SYNCED),
+  };
+}
+
+export function getCurrentExportTraceConfig(settings: Common.Settings.Settings =
+                                                Common.Settings.Settings.instance()): ExportTraceConfig {
+  const {includeAnnotations, includeResourceContent, includeSourceMaps, shouldCompress} =
+      getExportTraceSettings(settings);
+  return {
+    includeResourceContent: includeResourceContent.get(),
+    includeSourceMaps: includeSourceMaps.get(),
+    addModifications: includeAnnotations.get(),
+    shouldCompress: shouldCompress.get(),
+  };
+}
+
 export interface ExportTraceOptionsState {
   dialogState: Dialogs.Dialog.DialogState;
   includeAnnotations: boolean;
@@ -247,22 +280,11 @@ export class ExportTraceOptions extends UI.Widget.Widget {
   #buttonEnabled = false;
   #annotationsExist = false;
 
-  static readonly #includeAnnotationsSettingString: string = 'export-performance-trace-include-annotations';
-  static readonly #includeResourceContentSettingString: string = 'export-performance-trace-include-resources';
-  static readonly #includeSourceMapsSettingString: string = 'export-performance-trace-include-sourcemaps';
-  static readonly #shouldCompressSettingString: string = 'export-performance-trace-should-compress';
-
-  readonly #includeAnnotationsSetting: Common.Settings.Setting<boolean> =
-      Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeAnnotationsSettingString, true,
-                                                        Common.Settings.SettingStorageType.SESSION);
-  readonly #includeResourceContentSetting: Common.Settings.Setting<boolean> =
-      Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeResourceContentSettingString, false,
-                                                        Common.Settings.SettingStorageType.SESSION);
-  readonly #includeSourceMapsSetting: Common.Settings.Setting<boolean> =
-      Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeSourceMapsSettingString, false,
-                                                        Common.Settings.SettingStorageType.SESSION);
-  readonly #shouldCompressSetting: Common.Settings.Setting<boolean> = Common.Settings.Settings.instance().createSetting(
-      ExportTraceOptions.#shouldCompressSettingString, true, Common.Settings.SettingStorageType.SYNCED);
+  readonly #settings = getExportTraceSettings();
+  readonly #includeAnnotationsSetting: Common.Settings.Setting<boolean> = this.#settings.includeAnnotations;
+  readonly #includeResourceContentSetting: Common.Settings.Setting<boolean> = this.#settings.includeResourceContent;
+  readonly #includeSourceMapsSetting: Common.Settings.Setting<boolean> = this.#settings.includeSourceMaps;
+  readonly #shouldCompressSetting: Common.Settings.Setting<boolean> = this.#settings.shouldCompress;
 
   #dialogState: Dialogs.Dialog.DialogState = Dialogs.Dialog.DialogState.COLLAPSED;
   #includeAnnotations = this.#includeAnnotationsSetting.get();

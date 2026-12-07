@@ -75,6 +75,9 @@ describe('TimelinePanel', function() {
                               SettingsUI.TimelineSettings.timelineCaptureLayersAndPicturesSettingDescriptor,
                               SettingsUI.TimelineSettings.timelineDisableJsSamplingSettingDescriptor,
                               SettingsUI.TimelineSettings.timelineScreenshotCaptureModeSettingDescriptor,
+                              SettingsUI.TimelineSettings.timelineShowScreenshotsSettingDescriptor,
+                              SettingsUI.TimelineSettings.timelineShowMemorySettingDescriptor,
+                              SettingsUI.TimelineSettings.timelineDimThirdPartiesSettingDescriptor,
                               SettingsUI.TimelineSettings.timelineShowExtensionDataSettingDescriptor,
     ]) {
       SettingsUI.SettingUIRegistration.register(descriptor, {});
@@ -248,7 +251,7 @@ describe('TimelinePanel', function() {
     context.setFlavor(AIAssistance.AIContext.AgentFocus,
                       AIAssistance.AIContext.AgentFocus.fromParsedTrace(mockParsedTrace));
 
-    const clearButton = timeline.element.querySelector('[aria-label="Clear"]');
+    const clearButton = timeline.element.querySelector('[title="Clear"]');
     assert.isOk(clearButton);
     dispatchClickEvent(clearButton);
 
@@ -1127,7 +1130,6 @@ describe('TimelinePanel', function() {
       radios[1].dispatchEvent(new Event('change'));
       sinon.assert.calledOnceWithExactly(onNavRadioChange, 'classic');
     });
-
     it('renders clear, load, and export controls in DEFAULT_MAIN_TOOLBAR_VIEW', () => {
       const host = new UI.Widget.Widget();
       host.markAsRoot();
@@ -1311,6 +1313,36 @@ describe('TimelinePanel', function() {
       renderMainToolbar({isLoading: false, isIdle: true}, target);
       assert.isUndefined(recordButton.jslogContext);
       assert.strictEqual(recordButton.getAttribute('jslog'), jslogBefore);
+    });
+  });
+
+  it('reads export trace settings in handleSaveToFileAction', async () => {
+    const exportSettings = TimelineComponents.ExportTraceOptions.getExportTraceSettings();
+    const previous = {
+      includeResourceContent: exportSettings.includeResourceContent.get(),
+      includeSourceMaps: exportSettings.includeSourceMaps.get(),
+      includeAnnotations: exportSettings.includeAnnotations.get(),
+      shouldCompress: exportSettings.shouldCompress.get(),
+    };
+    registerTestTeardown(() => {
+      exportSettings.includeResourceContent.set(previous.includeResourceContent);
+      exportSettings.includeSourceMaps.set(previous.includeSourceMaps);
+      exportSettings.includeAnnotations.set(previous.includeAnnotations);
+      exportSettings.shouldCompress.set(previous.shouldCompress);
+    });
+    exportSettings.includeResourceContent.set(true);
+    exportSettings.includeSourceMaps.set(true);
+    exportSettings.includeAnnotations.set(false);
+    exportSettings.shouldCompress.set(false);
+
+    const saveToFileStub = sinon.stub(timeline, 'saveToFile').resolves();
+    await timeline.handleSaveToFileAction();
+
+    sinon.assert.calledOnceWithExactly(saveToFileStub, {
+      includeResourceContent: true,
+      includeSourceMaps: true,
+      addModifications: false,
+      shouldCompress: false,
     });
   });
 

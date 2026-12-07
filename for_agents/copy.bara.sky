@@ -20,7 +20,7 @@ Automation:
     //depot/google3/chrome/devtools/chrome_devtools_mcp/copy.bara.sky
   Keep `origin_files` and `transformations` identical in both files.
 
-Manual run (fallback, see README.md "Syncing from DevTools Frontend to GitHub"):
+Manual run (fallback, see CONTRIBUTING.md "Syncing from DevTools Frontend to GitHub"):
   copybara for_agents/copy.bara.sky default --dry-run
   copybara for_agents/copy.bara.sky default
 """

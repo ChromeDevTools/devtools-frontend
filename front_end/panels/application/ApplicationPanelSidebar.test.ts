@@ -13,16 +13,13 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
 import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-  expectConsoleLogs,
-  updateHostConfig,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, expectConsoleLogs, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createResource, getMainFrame, mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -34,7 +31,10 @@ const {html} = Lit;
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('ApplicationPanelSidebar', () => {
+describe('ApplicationPanelSidebar', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   let tabTarget: SDK.Target.Target;
 
@@ -361,7 +361,7 @@ describeWithEnvironment('ApplicationPanelSidebar', () => {
       isEnabled: false,
       requiresChromeRestart: false,
     });
-    SDK.FrameManager.FrameManager.instance({forceNew: true});
+    SDK.FrameManager.FrameManager.instance();
     Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
     const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
     assert.isFalse(sidebar.isShowing());
@@ -490,7 +490,10 @@ describeWithEnvironment('ApplicationPanelSidebar', () => {
   });
 });
 
-describeWithEnvironment('IDBDatabaseTreeElement', () => {
+describe('IDBDatabaseTreeElement', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   beforeEach(() => {
     const connection = new MockCDPConnection();
@@ -515,11 +518,14 @@ describeWithEnvironment('IDBDatabaseTreeElement', () => {
   });
 });
 
-describeWithEnvironment('ResourcesSection', () => {
+describe('ResourcesSection', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   const tests = (inScope: boolean) => () => {
     let target: SDK.Target.Target;
     beforeEach(() => {
-      SDK.FrameManager.FrameManager.instance({forceNew: true});
+      SDK.FrameManager.FrameManager.instance();
       const connection = new MockCDPConnection();
       mockResourceTree(connection);
       target = createTarget({connection});
@@ -568,7 +574,10 @@ describeWithEnvironment('ResourcesSection', () => {
   describe('out of scope', tests(false));
 });
 
-describeWithEnvironment('IndexedDBTreeElement live update', () => {
+describe('IndexedDBTreeElement live update', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   let model: Application.IndexedDBModel.IndexedDBModel;
   let sidebar: Application.ApplicationPanelSidebar.ApplicationPanelSidebar;

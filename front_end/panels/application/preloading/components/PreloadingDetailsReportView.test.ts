@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../../../core/platform/platform.js';
@@ -15,7 +15,8 @@ import {
   getCleanTextContentFromElements,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import type * as ReportView from '../../../../ui/components/report_view/report_view.js';
 
 import * as PreloadingComponents from './components.js';
@@ -41,7 +42,9 @@ const renderPreloadingDetailsReportView =
 
 // Note that testing Inspect/Activate buttons requires setup for targets.
 // These are tested in test/unittests/front_end/panels/application/preloading/PreloadingView.test.ts.
-describeWithEnvironment('PreloadingDetailsReportView', () => {
+describe('PreloadingDetailsReportView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders place holder if not selected', async () => {
     const data = null;
 

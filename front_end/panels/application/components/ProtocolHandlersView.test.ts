@@ -12,7 +12,7 @@ import {
   raf,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as ApplicationComponents from './components.js';
@@ -30,7 +30,9 @@ async function renderProtocolHandlersComponent(
   return component;
 }
 
-describeWithEnvironment('ProtocolHandlersView', () => {
+describe('ProtocolHandlersView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders view when protocols are detected', async () => {
     const protocols = [
       {

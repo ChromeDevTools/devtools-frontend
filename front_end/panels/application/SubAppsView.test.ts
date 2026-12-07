@@ -10,7 +10,8 @@ import {
   getValuesOfAllBodyRows,
 } from '../../testing/DataGridHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Application from './application.js';
 
@@ -37,7 +38,9 @@ function getInternalDataGridShadowRoot(component: Application.SubAppsView.SubApp
   return dataGrid.shadowRoot!;
 }
 
-describeWithEnvironment('SubAppsView', () => {
+describe('SubAppsView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders merged column when manifestId matches startUrl for all items', async () => {
     const subApps: Application.SubAppsView.SubAppEntry[] = [
       {

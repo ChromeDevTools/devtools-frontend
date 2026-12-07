@@ -3,17 +3,20 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Host from '../../../core/host/host.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as ApplicationComponents from './components.js';
 
-describeWithEnvironment('CrashReportContextGrid', () => {
+describe('CrashReportContextGrid', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let viewFunction: ViewFunctionStub<typeof ApplicationComponents.CrashReportContextGrid.CrashReportContextGrid>;
   let component: ApplicationComponents.CrashReportContextGrid.CrashReportContextGrid;
 

@@ -3,18 +3,21 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as i18n from '../../../../core/i18n/i18n.js';
 import * as Platform from '../../../../core/platform/platform.js';
-import {describeWithEnvironment} from '../../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 
 import * as PreloadingComponents from './components.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('PreloadingDisabledInfobar', () => {
+describe('PreloadingDisabledInfobar', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders nothing when enabled', async () => {
     const view = createViewFunctionStub(PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar);
     const component = new PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar(

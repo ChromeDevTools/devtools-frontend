@@ -3,14 +3,16 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Resources from './application.js';
 
@@ -60,7 +62,9 @@ class ExtensionStorageListener {
   }
 }
 
-describeWithEnvironment('ExtensionStorageModel', () => {
+describe('ExtensionStorageModel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let extensionStorageModel: Resources.ExtensionStorageModel.ExtensionStorageModel;
   let extensionStorage: Resources.ExtensionStorageModel.ExtensionStorage;
   let target: SDK.Target.Target;

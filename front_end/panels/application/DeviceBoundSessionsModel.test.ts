@@ -3,17 +3,21 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Application from './application.js';
 
-describeWithEnvironment('DeviceBoundSessionsModel', () => {
+describe('DeviceBoundSessionsModel', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let model: Application.DeviceBoundSessionsModel.DeviceBoundSessionsModel;
   let target: SDK.Target.Target;
   let networkManager: SDK.NetworkManager.NetworkManager;

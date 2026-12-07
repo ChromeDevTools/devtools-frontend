@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../../core/sdk/sdk.js';
@@ -16,7 +16,9 @@ import {
   getCleanTextContentFromElements,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../../testing/MockConnection.js';
 import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import type * as ReportView from '../../../ui/components/report_view/report_view.js';
@@ -335,7 +337,9 @@ function getRuleSetDetails(view: Resources.PreloadingView.PreloadingRuleSetView)
   return getChildWidget(view, PreloadingComponents.RuleSetDetailsView.RuleSetDetailsView);
 }
 
-describeWithEnvironment('PreloadingRuleSetView', () => {
+describe('PreloadingRuleSetView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(() => {
     SDK.ChildTargetManager.ChildTargetManager.install();
   });
@@ -577,7 +581,9 @@ function getPreloadingDetails(view: Resources.PreloadingView.PreloadingAttemptVi
   return getChildWidget(view, PreloadingComponents.PreloadingDetailsReportView.PreloadingDetailsReportView);
 }
 
-describeWithEnvironment('PreloadingAttemptView', () => {
+describe('PreloadingAttemptView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(() => {
     SDK.ChildTargetManager.ChildTargetManager.install();
   });
@@ -1947,7 +1953,9 @@ describeWithEnvironment('PreloadingAttemptView', () => {
   });
 });
 
-describeWithEnvironment('PreloadingSummaryView', () => {
+describe('PreloadingSummaryView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(() => {
     SDK.ChildTargetManager.ChildTargetManager.install();
   });
@@ -2097,7 +2105,9 @@ describeWithEnvironment('PreloadingSummaryView', () => {
   });
 });
 
-describeWithEnvironment('applyFilterText', () => {
+describe('applyFilterText', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const createRow = (
                         id: string,
                         action: Protocol.Preload.SpeculationAction,

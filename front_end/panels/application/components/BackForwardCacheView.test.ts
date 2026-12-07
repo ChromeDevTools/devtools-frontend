@@ -14,7 +14,9 @@ import {
   raf,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {getMainFrame, navigate} from '../../../testing/ResourceTreeHelpers.js';
 import {createViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 
@@ -28,7 +30,9 @@ async function renderBackForwardCacheView(): Promise<ApplicationComponents.BackF
   return component;
 }
 
-describeWithEnvironment('BackForwardCacheView', () => {
+describe('BackForwardCacheView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel;
 

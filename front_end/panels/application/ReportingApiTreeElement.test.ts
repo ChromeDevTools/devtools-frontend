@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
 
-describeWithEnvironment('ReportingApiTreeElement', () => {
+describe('ReportingApiTreeElement', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('has children for reports and context', () => {
     const panel = {
       showView: () => {},

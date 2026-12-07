@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
@@ -13,13 +13,17 @@ import {
   getCleanTextContentFromElements,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import {html, render} from '../../ui/lit/lit.js';
 
 import * as Application from './application.js';
 
-describeWithEnvironment('OpenedWindowDetailsView', () => {
+describe('OpenedWindowDetailsView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const targetInfo: Protocol.Target.TargetInfo = {
     targetId: 'target-id' as Protocol.Target.TargetID,
     type: 'page',
@@ -141,7 +145,9 @@ describeWithEnvironment('OpenedWindowDetailsView', () => {
   });
 });
 
-describeWithEnvironment('WorkerDetailsView', () => {
+describe('WorkerDetailsView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('passes worker details and COEP status to the view', async () => {
     const target = createTarget({id: 'worker-id' as Protocol.Target.TargetID});
     const networkManager = target.model(SDK.NetworkManager.NetworkManager);

@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
@@ -20,15 +20,18 @@ import {
   getElementWithinComponent,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as ReportView from '../../ui/components/report_view/report_view.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
 
-describeWithEnvironment('IDBDatabaseView', () => {
+describe('IDBDatabaseView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('renders with a title and top-level site', async function() {
     if (this.timeout() > 0) {
       this.timeout(10000);
@@ -233,7 +236,9 @@ describeWithEnvironment('IDBDatabaseView', () => {
   });
 });
 
-describeWithEnvironment('IDBDataView', () => {
+describe('IDBDataView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   async function performActionAndWaitForSettle(component: Application.IndexedDBViews.IDBDataView,
                                                action: () => void|Promise<void>) {
     interface DataViewWithTestHook {

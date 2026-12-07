@@ -22,7 +22,6 @@ import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 
 import * as Console from './console.js';
 import consoleViewStyles from './consoleView.css.js';
-import symbolizedErrorWidgetStyles from './symbolizedErrorWidget.css.js';
 
 const {urlString} = Platform.DevToolsPath;
 
@@ -69,8 +68,7 @@ describe('SymbolizedErrorWidget', function() {
     const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
     widget.ignoreListManager = universe.ignoreListManager;
     widget.error = error;
-    renderElementIntoDOM(
-        widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
     await widget.updateComplete;
 
     const actualText = getCleanText(widget);
@@ -102,8 +100,7 @@ describe('SymbolizedErrorWidget', function() {
     const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
     widget.ignoreListManager = universe.ignoreListManager;
     widget.error = error;
-    renderElementIntoDOM(
-        widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
     await widget.updateComplete;
 
     const actualText = getCleanText(widget);
@@ -137,8 +134,7 @@ Caused by: Error: cause error
     const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
     widget.ignoreListManager = universe.ignoreListManager;
     widget.error = error;
-    renderElementIntoDOM(widget,
-                         {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
     await widget.updateComplete;
 
     const actualText = getCleanText(widget);
@@ -159,8 +155,7 @@ Caused by: Error: cause error
     const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
     widget.ignoreListManager = universe.ignoreListManager;
     widget.error = error;
-    renderElementIntoDOM(widget,
-                         {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
     await widget.updateComplete;
 
     assert.notInclude(widget.contentElement.textContent, '[object Object]');
@@ -187,8 +182,7 @@ Caused by: Error: cause error
     const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
     widget.ignoreListManager = universe.ignoreListManager;
     widget.error = error;
-    renderElementIntoDOM(widget,
-                         {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
     await widget.updateComplete;
 
     const actualText = getCleanText(widget);
@@ -414,8 +408,7 @@ Caused by: Error: cause error
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(
-          widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const expectedTextHidden = `Error: some error
@@ -436,6 +429,29 @@ Caused by: Error: cause error
     at foo (example.com/a.js:1:1)
     at bar (example.com/b.js:2:2)`;
       assert.strictEqual(getCleanText(widget), expectedTextShown);
+    });
+
+    it('keeps all frames visible when every frame is ignore-listed', async () => {
+      const url1 = urlString`http://example.com/a.js`;
+      const url2 = urlString`http://example.com/b.js`;
+      universe.ignoreListManager.ignoreListURL(url1);
+      universe.ignoreListManager.ignoreListURL(url2);
+
+      const error = stubSymbolizedError('Error: some error', [
+        {name: 'foo', url: url1, line: 0, column: 0},
+        {name: 'bar', url: url2, line: 1, column: 1},
+      ]);
+
+      const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
+      widget.ignoreListManager = universe.ignoreListManager;
+      widget.error = error;
+      renderElementIntoDOM(widget, {includeCommonStyles: true});
+      await widget.updateComplete;
+
+      const expectedText = `Error: some error
+    at foo (example.com/a.js:1:1)
+    at bar (example.com/b.js:2:2)`;
+      assert.strictEqual(getCleanText(widget), expectedText);
     });
   });
 
@@ -533,8 +549,7 @@ Caused by: Error: cause error
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -573,8 +588,7 @@ Caused by: Error: cause error
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -609,8 +623,7 @@ Caused by: Error: cause error
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -653,8 +666,7 @@ Caused by: Error: cause error
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -699,8 +711,7 @@ Caused by: Error: The absolute root cause
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -724,8 +735,7 @@ Caused by: Error: The absolute root cause
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -746,8 +756,7 @@ Caused by: Error: The absolute root cause
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -784,8 +793,7 @@ Caused by: Error: The absolute root cause
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -826,8 +834,7 @@ Caused by: Error: Root cause inside eval in third-party
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -866,8 +873,7 @@ Caused by: Error: Root cause inside eval in third-party
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);
@@ -917,8 +923,7 @@ Caused by: Error: Root cause inside eval in third-party
       const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
       widget.ignoreListManager = universe.ignoreListManager;
       widget.error = error;
-      renderElementIntoDOM(widget,
-                           {includeCommonStyles: true, extraStyles: [consoleViewStyles, symbolizedErrorWidgetStyles]});
+      renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
       await widget.updateComplete;
 
       const actualText = getCleanText(widget);

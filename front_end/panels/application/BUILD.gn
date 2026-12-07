@@ -135,7 +135,6 @@ devtools_ui_module("application") {
     ":css_files",
     "../../ui/legacy:css_files",
     "../../ui/legacy/components/data_grid:css_files",
-    "../console:css_files",
   ]
 }
 

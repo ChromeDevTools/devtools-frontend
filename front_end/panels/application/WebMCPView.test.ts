@@ -25,7 +25,11 @@ import {
   deinitializeGlobalVars,
   initializeGlobalVars,
 } from '../../testing/EnvironmentHelpers.js';
-import {StubStackTrace} from '../../testing/StackTraceHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {StubParsedErrorStackTrace, StubStackTrace} from '../../testing/StackTraceHelpers.js';
+import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -1574,5 +1578,85 @@ describe('WebMCPView JSON Editor', () => {
     assert.isTrue(inputs.length > 0, 'Should render suggestion inputs for parameters');
 
     await assertScreenshot('application/webmcp-json-editor.png');
+  });
+});
+
+describe('WebMCPView additional baselines', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupSettingsHooks();
+
+  let universe: TestUniverse;
+
+  beforeEach(() => {
+    universe = new TestUniverse();
+    sinon.stub(Workspace.Workspace.WorkspaceImpl, 'instance').returns(universe.workspace);
+    sinon.stub(Workspace.IgnoreListManager.IgnoreListManager, 'instance').returns(universe.ignoreListManager);
+  });
+
+  afterEach(() => {
+    universe.dispose();
+  });
+
+  it('renders output schema in ToolDetailsWidget without overflow', async () => {
+    const sdkTarget = universe.createTarget();
+    const properties: Record<string, {type: string}> = {};
+    for (let i = 0; i < 6; i++) {
+      properties[`a_very_long_property_name_${i}`] = {type: 'string'};
+    }
+    const tool = createTool('my-tool', 'my description', 'frame1' as Protocol.Page.FrameId, sdkTarget, undefined,
+                            undefined, {type: 'object', properties});
+
+    const widget = new Application.WebMCPView.ToolDetailsWidget();
+    renderElementIntoDOM(widget, {includeCommonStyles: true, width: 300, height: 250});
+    widget.tool = tool;
+    await widget.updateComplete;
+
+    const tree = widget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('.value.schema devtools-tree');
+    assert.exists(tree);
+    while (tree.getInternalTreeOutlineForTest().rootElement().childCount() === 0) {
+      await raf();
+    }
+    await raf();
+
+    await assertScreenshot('application/webmcp_tool_details_output_schema.png');
+  });
+
+  it('renders errorText in PayloadWidget', async () => {
+    const widget = new Application.WebMCPView.PayloadWidget();
+    renderElementIntoDOM(widget, {includeCommonStyles: true, width: 600, height: 400});
+    widget.errorText = 'Permission denied\nCheck credentials';
+    await widget.updateComplete;
+    await raf();
+
+    await assertScreenshot('application/webmcp_payload_error_text.png');
+  });
+
+  it('renders symbolizedError with cause in PayloadWidget', async () => {
+    const causeStackTrace = StubParsedErrorStackTrace.create([
+      {name: 'innerFn', url: 'http://localhost/inner.js', line: 4, column: 2},
+    ]);
+    const causeError = new Bindings.SymbolizedError.SymbolizedErrorObject(
+        'Error: Root cause failure',
+        causeStackTrace,
+        null,
+    );
+    const mainStackTrace = StubParsedErrorStackTrace.create([
+      {name: 'outerFn', url: 'http://localhost/outer.js', line: 9, column: 4},
+      {name: 'Array.map', url: ''},
+    ]);
+    const mainError = new Bindings.SymbolizedError.SymbolizedErrorObject(
+        'TypeError: Cannot read properties of undefined',
+        mainStackTrace,
+        causeError,
+    );
+
+    const widget = new Application.WebMCPView.PayloadWidget();
+    renderElementIntoDOM(widget, {includeCommonStyles: true, width: 600, height: 400});
+    widget.symbolizedError = Promise.resolve(mainError);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+
+    await assertScreenshot('application/webmcp_payload_symbolized_error.png');
   });
 });

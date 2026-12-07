@@ -827,7 +827,7 @@ function syncStackTraceAriaLabel(root: HTMLElement, hasStackTrace: boolean, stac
     wrapper.removeAttribute('aria-label');
     return;
   }
-  const messageText = wrapper.querySelector('.source-code')?.textContent ?? '';
+  const messageText = wrapper.querySelector('.source-code')?.deepTextContent() ?? '';
   UI.ARIAUtils.setLabel(wrapper, messageText ? `${messageText} ${stackTableState}` : stackTableState);
 }
 

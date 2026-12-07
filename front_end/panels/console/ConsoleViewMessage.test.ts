@@ -2989,6 +2989,66 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       assert.include(traceWrapper.getAttribute('aria-label') ?? '', 'console.trace Stack table expanded');
     });
 
+    it('omits style tag text from stack-trace wrapper aria-label for symbolized errors', async () => {
+      const connection = new MockCDPConnection([]);
+      mockResourceTree(connection);
+      const target = createTarget({connection});
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
+      const targetManager = SDK.TargetManager.TargetManager.instance();
+      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
+      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
+      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
+        forceNew: true,
+        resourceMapping,
+        targetManager,
+        ignoreListManager,
+        workspace,
+      });
+      const stackTrace = createStackTrace(['SCRIPT_ID::fn::http://example.com/a.js::1::1']);
+      const errorText = 'Error: boom\n    at fn (http://example.com/a.js:1:1)';
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          errorText,
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+            stackTrace,
+            parameters: [
+              {
+                type: Protocol.Runtime.RemoteObjectType.Object,
+                subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+                className: 'Error',
+                description: errorText,
+              },
+            ],
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const element = message.toMessageElement();
+      renderElementIntoDOM(element);
+      await message.formatErrorStackPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const wrapper = element.querySelector<HTMLElement>('.console-message-stack-trace-wrapper');
+      assert.exists(wrapper);
+      assert.exists(wrapper.querySelector('.source-code style'));
+
+      wrapper.querySelector<HTMLElement>(':scope > div')?.click();
+      const expandedLabel = wrapper.getAttribute('aria-label') ?? '';
+      assert.include(expandedLabel, 'Stack table expanded');
+      assert.notInclude(expandedLabel, '@scope');
+      assert.notInclude(expandedLabel, 'formatted-stack-frame');
+
+      wrapper.querySelector<HTMLElement>(':scope > div')?.click();
+      const collapsedLabel = wrapper.getAttribute('aria-label') ?? '';
+      assert.include(collapsedLabel, 'Stack table collapsed');
+      assert.notInclude(collapsedLabel, '@scope');
+      assert.notInclude(collapsedLabel, 'formatted-stack-frame');
+    });
+
     it('omits stack trace toggle attributes and icon when there is no stack trace', () => {
       const target = createTarget();
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);

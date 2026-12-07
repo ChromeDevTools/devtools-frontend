@@ -4,45 +4,54 @@
  * found in the LICENSE file.
  */
 
-.symbolized-error-widget {
-  white-space: pre-wrap;
-  word-break: break-all;
-
-  --display-formatted-stack-frame-default: block;
-  --display-ignored-formatted-stack-frame-local: var(--display-ignored-formatted-stack-frame, none);
-
-  &.show-hidden-rows {
-    --display-ignored-formatted-stack-frame-local: var(--display-formatted-stack-frame-default);
+@scope to (devtools-widget > *) {
+  :scope {
+    display: inline;
   }
-}
 
-.symbolized-error-widget .formatted-stack-frame {
-  display: var(--display-formatted-stack-frame-default);
+  .symbolized-error-widget {
+    white-space: pre-wrap;
+    word-break: break-all;
 
-  &:has(.ignore-list-link) {
-    display: var(--display-ignored-formatted-stack-frame-local);
-    opacity: 60%;
+    --display-formatted-stack-frame-default: block;
+    --display-ignored-formatted-stack-frame-local: var(
+      --display-ignored-formatted-stack-frame,
+      var(--display-formatted-stack-frame-default)
+    );
 
-    /* Subsequent builtin stack frames are also treated as ignored */
-    & + .formatted-builtin-stack-frame {
-      display: var(--display-ignored-formatted-stack-frame-local);
-      opacity: 60%;
+    &:has(.formatted-stack-frame .devtools-link:not(.ignore-list-link)):not(.show-hidden-rows) {
+      --display-ignored-formatted-stack-frame-local: var(--display-ignored-formatted-stack-frame, none);
+    }
+
+    &.show-hidden-rows {
+      --display-ignored-formatted-stack-frame-local: var(--display-formatted-stack-frame-default);
     }
   }
-}
 
-.symbolized-error-widget .formatted-builtin-stack-frame {
-  display: var(--display-formatted-stack-frame-default);
-}
+  .symbolized-error-widget .formatted-stack-frame {
+    display: var(--display-formatted-stack-frame-default);
 
-.symbolized-error-widget-host {
-  display: inline;
-}
+    &:has(.ignore-list-link) {
+      display: var(--display-ignored-formatted-stack-frame-local);
+      opacity: 60%;
 
-.symbolized-error-header {
-  display: block;
-}
+      /* Subsequent builtin stack frames are also treated as ignored */
+      & + .formatted-builtin-stack-frame {
+        display: var(--display-ignored-formatted-stack-frame-local);
+        opacity: 60%;
+      }
+    }
+  }
 
-.error-message-text {
-  display: inline;
+  .symbolized-error-widget .formatted-builtin-stack-frame {
+    display: var(--display-formatted-stack-frame-default);
+  }
+
+  .symbolized-error-header {
+    display: block;
+  }
+
+  .error-message-text {
+    display: inline;
+  }
 }

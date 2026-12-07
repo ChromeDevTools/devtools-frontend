@@ -12,6 +12,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 
 import {ConsoleViewMessage, getLongStringVisibleLength, getMaxTokenizableStringLength} from './ConsoleViewMessage.js';
+import symbolizedErrorWidgetStyles from './symbolizedErrorWidget.css.js';
 
 const {html, render} = Lit;
 const {widget} = UI.Widget;
@@ -166,9 +167,11 @@ const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement)
 
   // clang-format off
   render(
-      html`<span class="symbolized-error-widget">${renderError(input.error, false)}</span>`,
+      html`
+        <style>${symbolizedErrorWidgetStyles}</style>
+        <span class="symbolized-error-widget">${renderError(input.error, false)}</span>
+      `,
       target,
-      {container: {classes: ['symbolized-error-widget-host']}},
   );
   // clang-format on
 };

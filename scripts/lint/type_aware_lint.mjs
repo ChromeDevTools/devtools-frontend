@@ -4,8 +4,10 @@
 
 import {ESLint} from 'eslint';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {Worker} from 'node:worker_threads';
 import ts from 'typescript';
 
 import {devtoolsRootPath} from '../devtools_paths.js';
@@ -17,6 +19,9 @@ import {devtoolsRootPath} from '../devtools_paths.js';
 export const TIER_A_OVERRIDES = new Set([
   '@typescript-eslint/naming-convention',
 ]);
+
+const MAX_DEFAULT_JOBS = 8;
+const BYTES_PER_WORKER = 3 * 1024 ** 3;
 
 /**
  * @typedef {{meta?: {docs?: {requiresTypeChecking?: boolean}}}} RuleDefinition
@@ -48,6 +53,40 @@ export function getTypeAwareRules(configs) {
     }
   }
   return rules;
+}
+
+function getAvailableMemoryBytes() {
+  const total = os.totalmem();
+  const constrained = typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : 0;
+  return Number.isFinite(constrained) && constrained > 0 ? Math.min(total, constrained) : total;
+}
+
+/**
+ * Caps default worker count by both CPU cores and available system memory (~3 GiB
+ * per worker) so 16 GiB bots stay within memory limits.
+ * @param {{cpus?: number, totalMemBytes?: number}} [system]
+ * @returns {number}
+ */
+export function computeDefaultJobs({
+  cpus = os.availableParallelism(),
+  totalMemBytes = getAvailableMemoryBytes(),
+} = {}) {
+  const byMemory = Math.floor(totalMemBytes / BYTES_PER_WORKER);
+  return Math.max(1, Math.min(cpus, MAX_DEFAULT_JOBS, byMemory));
+}
+
+/**
+ * Normalizes an optional worker count to a positive integer, falling back to
+ * `computeDefaultJobs` for missing, non-finite, or non-positive inputs.
+ * @param {number | undefined} jobs
+ * @param {{cpus?: number, totalMemBytes?: number}} [system]
+ * @returns {number}
+ */
+export function normalizeJobs(jobs, system) {
+  if (typeof jobs === 'number' && Number.isFinite(jobs) && jobs >= 1) {
+    return Math.floor(jobs);
+  }
+  return computeDefaultJobs(system);
 }
 
 function isWithinDir(parentDir, filePath) {
@@ -272,54 +311,93 @@ export function loadTsconfigPaths(tsconfigsListPath) {
   return entries.map(entry => path.resolve(listDir, entry));
 }
 
-const parseConfigHost = {
-  ...ts.sys,
-  onUnRecoverableConfigFileDiagnostic(diagnostic) {
-    throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-  },
-};
-
-async function lintProject(project, {rootDir, baseConfig, ruleFilter, validatedRefs}) {
-  const parsed = ts.getParsedCommandLineOfConfigFile(project.tsconfigPath, undefined, parseConfigHost);
-  if (!parsed) {
-    throw new Error(`Could not parse tsconfig: ${project.tsconfigPath}`);
+async function runWorkerPool(projects, {rootDir, typeAwareRules, jobs, verbose}) {
+  const workerUrl = new URL('./type_aware_lint_worker.mjs', import.meta.url);
+  const workerCount = Math.min(Math.floor(jobs), projects.length);
+  if (!Number.isFinite(workerCount) || workerCount <= 0) {
+    return {results: [], errors: []};
   }
-  if (parsed.errors.length > 0) {
-    const formatted = parsed.errors.map(d => ts.flattenDiagnosticMessageText(d.messageText, '\n')).join('\n');
-    throw new Error(`Errors parsing ${project.tsconfigPath}:\n${formatted}`);
+  const queue = [...projects].sort((a, b) => b.files.length - a.files.length);
+  let nextIndex = 0;
+  let completed = 0;
+  const allResults = [];
+  const errors = [];
+
+  await new Promise(resolveAll => {
+    let activeWorkers = workerCount;
+
+    const markExited = () => {
+      activeWorkers--;
+      if (activeWorkers <= 0) {
+        resolveAll();
+      }
+    };
+
+    for (let i = 0; i < workerCount; i++) {
+      const worker = new Worker(workerUrl, {
+        workerData: {rootDir, typeAwareRules},
+      });
+      let currentProject = null;
+      let doneSent = false;
+      let errorRecorded = false;
+      let exited = false;
+
+      const dispatchNext = () => {
+        if (nextIndex < queue.length) {
+          currentProject = queue[nextIndex++];
+          worker.postMessage({type: 'lint', tsconfigPath: currentProject.tsconfigPath, files: currentProject.files});
+        } else {
+          currentProject = null;
+          doneSent = true;
+          worker.postMessage({type: 'done'});
+        }
+      };
+
+      worker.on('message', msg => {
+        if (msg.type === 'result') {
+          completed++;
+          currentProject = null;
+          allResults.push(...msg.results);
+          if (verbose) {
+            const rel = path.relative(rootDir, msg.tsconfigPath);
+            console.log(`[type-aware-lint]: (${completed}/${queue.length}) ${rel} (${msg.durationMs}ms)`);
+          }
+          dispatchNext();
+        } else if (msg.type === 'error') {
+          completed++;
+          currentProject = null;
+          errors.push(`Failed to lint ${msg.tsconfigPath}:\n${msg.error}`);
+          dispatchNext();
+        }
+      });
+
+      worker.on('error', err => {
+        errorRecorded = true;
+        const context = currentProject ? ` while linting ${currentProject.tsconfigPath}` : '';
+        errors.push(`Worker error${context}: ${err.stack ?? err.message}`);
+        void worker.terminate();
+      });
+
+      worker.on('exit', code => {
+        if (!errorRecorded && (code !== 0 || !doneSent)) {
+          const context = currentProject ? ` while linting ${currentProject.tsconfigPath}` : '';
+          errors.push(`Worker exited unexpectedly with code ${code}${context}`);
+        }
+        if (!exited) {
+          exited = true;
+          markExited();
+        }
+      });
+
+      dispatchNext();
+    }
+  });
+
+  if (completed < queue.length) {
+    errors.push(`Lint run aborted with ${queue.length - completed} of ${queue.length} project(s) unfinished.`);
   }
 
-  const program = ts.createProgram({
-    rootNames: parsed.fileNames,
-    options: parsed.options,
-    projectReferences: parsed.projectReferences,
-  });
-  validateProgram(program, parsed, project.tsconfigPath, validatedRefs);
-
-  const eslint = new ESLint({
-    cwd: rootDir,
-    fix: false,
-    cache: false,
-    warnIgnored: false,
-    overrideConfigFile: true,
-    overrideConfig: [
-      ...baseConfig,
-      {
-        files: ['**/*.ts'],
-        languageOptions: {
-          parserOptions: {
-            project: null,
-            projectService: false,
-            programs: [program],
-          },
-        },
-      },
-    ],
-    ruleFilter,
-  });
-
-  const results = await eslint.lintFiles(project.files);
-  return results.filter(r => r.errorCount + r.warningCount > 0 || r.usedDeprecatedRules.length > 0);
+  return {results: allResults, errors};
 }
 
 /**
@@ -328,6 +406,7 @@ async function lintProject(project, {rootDir, baseConfig, ruleFilter, validatedR
  * @param {{
  *   tsconfigs: string | string[],
  *   genDir?: string,
+ *   jobs?: number,
  *   verbose?: boolean,
  *   rootDir?: string,
  * }} options
@@ -335,7 +414,7 @@ async function lintProject(project, {rootDir, baseConfig, ruleFilter, validatedR
  */
 export async function runTypeAwareLint(
     targetPaths,
-    {tsconfigs, genDir, verbose = false, rootDir = devtoolsRootPath()},
+    {tsconfigs, genDir, jobs, verbose = false, rootDir = devtoolsRootPath()},
 ) {
   const startTime = performance.now();
   const tsconfigPaths = typeof tsconfigs === 'string'
@@ -344,8 +423,7 @@ export async function runTypeAwareLint(
 
   const configUrl = pathToFileURL(path.join(rootDir, 'eslint.config.mjs')).href;
   const {default: eslintConfig} = await import(configUrl);
-  const typeAwareSet = getTypeAwareRules(eslintConfig);
-  const ruleFilter = ({ruleId}) => typeAwareSet.has(ruleId);
+  const typeAwareRules = [...getTypeAwareRules(eslintConfig)];
 
   const eslint = new ESLint({cwd: rootDir});
   const {projects, totalFiles} = await planProjects({
@@ -369,32 +447,20 @@ export async function runTypeAwareLint(
     return {status: true, output: '', totalFiles: 0, projectCount: 0, failureCount: 0};
   }
 
+  const workerCount = normalizeJobs(jobs);
   if (verbose) {
-    console.log(`[type-aware-lint]: Linting ${totalFiles} files across ${projects.length} projects`);
+    console.log(
+        `[type-aware-lint]: Linting ${totalFiles} files across ${projects.length} projects with ${
+            Math.min(workerCount, projects.length)} workers`,
+    );
   }
 
-  const results = [];
-  const errors = [];
-  const validatedRefs = new Set();
-  for (let i = 0; i < projects.length; i++) {
-    const project = projects[i];
-    const projectStart = performance.now();
-    try {
-      const projectResults =
-          await lintProject(project, {rootDir, baseConfig: eslintConfig, ruleFilter, validatedRefs});
-      results.push(...projectResults);
-      if (verbose) {
-        const rel = path.relative(rootDir, project.tsconfigPath);
-        console.log(
-            `[type-aware-lint]: (${i + 1}/${projects.length}) ${rel} (${
-                Math.round(performance.now() - projectStart)}ms)`,
-        );
-      }
-    } catch (err) {
-      const message = err instanceof Error ? (err.stack ?? err.message) : String(err);
-      errors.push(`Failed to lint ${project.tsconfigPath}:\n${message}`);
-    }
-  }
+  const {results, errors} = await runWorkerPool(projects, {
+    rootDir,
+    typeAwareRules,
+    jobs: workerCount,
+    verbose,
+  });
 
   results.sort((a, b) => a.filePath.localeCompare(b.filePath));
   const cleanedResults = suppressFixableCounts(results);

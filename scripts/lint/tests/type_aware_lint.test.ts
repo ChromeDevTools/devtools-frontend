@@ -10,13 +10,18 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import {
+  computeDefaultJobs,
   getTypeAwareRules,
   loadTsconfigPaths,
+  normalizeJobs,
   planProjects,
   runTypeAwareLint,
   suppressFixableCounts,
   writeIsolatedScriptTestOutput,
 } from '../type_aware_lint.mjs';
+import {createProgramLoader} from '../type_aware_lint_worker.mjs';
+
+const GiB = 1024 ** 3;
 
 describe('type_aware_lint', () => {
   describe('getTypeAwareRules', () => {
@@ -51,6 +56,43 @@ describe('type_aware_lint', () => {
         '@devtools/validate-timing-types',
         '@typescript-eslint/no-floating-promises',
       ]);
+    });
+  });
+
+  describe('computeDefaultJobs', () => {
+    it('caps by CPU count when memory is plentiful', () => {
+      assert.strictEqual(computeDefaultJobs({cpus: 4, totalMemBytes: 64 * GiB}), 4);
+    });
+
+    it('caps at 8 on high-core, high-memory hosts', () => {
+      assert.strictEqual(computeDefaultJobs({cpus: 128, totalMemBytes: 256 * GiB}), 8);
+    });
+
+    it('caps by total memory (~3 GiB per worker) on constrained bots', () => {
+      assert.strictEqual(computeDefaultJobs({cpus: 8, totalMemBytes: 16 * GiB}), 5);
+      assert.strictEqual(computeDefaultJobs({cpus: 8, totalMemBytes: 12 * GiB}), 4);
+      assert.strictEqual(computeDefaultJobs({cpus: 8, totalMemBytes: 8 * GiB}), 2);
+    });
+
+    it('returns at least 1 worker even on low-memory hosts', () => {
+      assert.strictEqual(computeDefaultJobs({cpus: 4, totalMemBytes: GiB}), 1);
+    });
+  });
+
+  describe('normalizeJobs', () => {
+    const system = {cpus: 8, totalMemBytes: 16 * GiB};
+
+    it('floors positive finite values', () => {
+      assert.strictEqual(normalizeJobs(3, system), 3);
+      assert.strictEqual(normalizeJobs(2.5, system), 2);
+    });
+
+    it('falls back to default on invalid inputs', () => {
+      assert.strictEqual(normalizeJobs(undefined, system), 5);
+      assert.strictEqual(normalizeJobs(Number.NaN, system), 5);
+      assert.strictEqual(normalizeJobs(Number.POSITIVE_INFINITY, system), 5);
+      assert.strictEqual(normalizeJobs(0, system), 5);
+      assert.strictEqual(normalizeJobs(-2, system), 5);
     });
   });
 
@@ -455,11 +497,12 @@ describe('type_aware_lint', () => {
       };
     }
 
-    it('runs only type-aware rules, sorts findings, and suppresses --fix hints', async () => {
+    it('runs only type-aware rules across workers, sorts findings, and suppresses --fix hints', async () => {
       const ws = createLintWorkspace();
       try {
         const result = await runTypeAwareLint([], {
           tsconfigs: ws.manifestPath,
+          jobs: 2,
           rootDir: ws.repoRoot,
         });
 
@@ -480,6 +523,7 @@ describe('type_aware_lint', () => {
       try {
         const result = await runTypeAwareLint([path.join(ws.repoRoot, 'src', 'a', 'clean.ts')], {
           tsconfigs: ws.manifestPath,
+          jobs: 1,
           rootDir: ws.repoRoot,
         });
 
@@ -505,6 +549,7 @@ describe('type_aware_lint', () => {
 
         const result = await runTypeAwareLint([], {
           tsconfigs: [brokenTsconfig],
+          jobs: 1,
           rootDir: ws.repoRoot,
         });
 
@@ -531,6 +576,7 @@ describe('type_aware_lint', () => {
         const result = await runTypeAwareLint([], {
           tsconfigs: [missingTsconfig],
           genDir: ws.genDir,
+          jobs: 1,
           rootDir: ws.repoRoot,
         });
 
@@ -586,6 +632,7 @@ describe('type_aware_lint', () => {
         const result = await runTypeAwareLint([], {
           tsconfigs: [consumerTsconfig],
           genDir: ws.genDir,
+          jobs: 1,
           rootDir: ws.repoRoot,
         });
 
@@ -684,6 +731,7 @@ describe('type_aware_lint', () => {
         const result = await runTypeAwareLint([], {
           tsconfigs: [consumer1Tsconfig, consumer2Tsconfig],
           genDir: ws.genDir,
+          jobs: 1,
           rootDir: ws.repoRoot,
         });
 
@@ -692,6 +740,104 @@ describe('type_aware_lint', () => {
         assert.include(result.output, consumer1Tsconfig);
         assert.include(result.output, consumer2Tsconfig);
         assert.include(result.output, 'util.d.ts');
+      } finally {
+        ws.cleanup();
+      }
+    });
+
+    it('reuses a single worker across multiple projects sharing referenced .d.ts files', async () => {
+      const ws = createLintWorkspace();
+      try {
+        fs.mkdirSync(path.join(ws.repoRoot, 'src', 'shared'), {recursive: true});
+        fs.mkdirSync(path.join(ws.genDir, 'shared'), {recursive: true});
+        fs.writeFileSync(
+            path.join(ws.repoRoot, 'src', 'shared', 'shared.ts'),
+            'export function getCount(): number { return 1; }\nexport function getLabel(): string { return "ok"; }\n',
+        );
+        const sharedDtsPath = path.join(ws.genDir, 'shared', 'shared.d.ts');
+        fs.writeFileSync(
+            sharedDtsPath,
+            'export declare function getCount(): number;\nexport declare function getLabel(): string;\n',
+        );
+        const sharedRefPath = path.join(ws.genDir, 'shared', 'shared-tsconfig.ref.json');
+        fs.writeFileSync(
+            sharedRefPath,
+            JSON.stringify({
+              compilerOptions: {
+                composite: true,
+                declaration: true,
+                emitDeclarationOnly: true,
+                rootDir: '../../../../src/shared',
+                outDir: '.',
+                declarationDir: '.',
+              },
+              files: ['../../../../src/shared/shared.ts'],
+            }),
+        );
+
+        const consumerA = path.join(ws.repoRoot, 'src', 'a', 'consumer_a.ts');
+        const consumerB = path.join(ws.repoRoot, 'src', 'b', 'consumer_b.ts');
+        fs.writeFileSync(
+            consumerA,
+            `import {getCount, getLabel} from '../shared/shared.js';\nexport const aNum = getCount();\nexport const aStr = getLabel();\n`,
+        );
+        fs.writeFileSync(
+            consumerB,
+            `import {getCount, getLabel} from '../shared/shared.js';\nexport const bNum = getCount();\nexport const bStr = getLabel();\n`,
+        );
+
+        const tsconfigRefA = path.join(ws.genDir, 'a', 'ref-a-tsconfig.json');
+        const tsconfigRefB = path.join(ws.genDir, 'b', 'ref-b-tsconfig.json');
+        const commonOptions = {
+          noLib: true,
+          target: 'ES2023',
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          disableSourceOfProjectReferenceRedirect: true,
+          rootDirs: ['../../../..', '..'],
+        };
+        fs.writeFileSync(
+            tsconfigRefA,
+            JSON.stringify({
+              compilerOptions: commonOptions,
+              files: ['../../../../src/a/consumer_a.ts'],
+              references: [{path: '../shared/shared-tsconfig.ref.json'}],
+            }),
+        );
+        fs.writeFileSync(
+            tsconfigRefB,
+            JSON.stringify({
+              compilerOptions: commonOptions,
+              files: ['../../../../src/b/consumer_b.ts'],
+              references: [{path: '../shared/shared-tsconfig.ref.json'}],
+            }),
+        );
+
+        // Verify cache hits directly via the worker's program loader.
+        const loader = createProgramLoader();
+        const programA = loader.createProgramForTsconfig(tsconfigRefA);
+        const programB = loader.createProgramForTsconfig(tsconfigRefB);
+        assert.isDefined(programA.getSourceFile(sharedDtsPath));
+        assert.strictEqual(programA.getSourceFile(sharedDtsPath), programB.getSourceFile(sharedDtsPath));
+        assert.isAtLeast(loader.stats.dtsCacheHits, 1);
+        assert.isAtLeast(loader.stats.parsedConfigCacheHits, 1);
+        assert.isTrue(loader.validatedRefs.has(path.resolve(sharedRefPath)));
+
+        // Verify end-to-end single-worker reuse across both projects (jobs: 1 < 2 projects).
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [tsconfigRefB, tsconfigRefA],
+          genDir: ws.genDir,
+          jobs: 1,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.strictEqual(result.totalFiles, 2);
+        assert.strictEqual(result.projectCount, 2);
+        assert.strictEqual(result.failureCount, 2);
+        assert.include(result.output, 'consumer_a.ts');
+        assert.include(result.output, 'consumer_b.ts');
+        assert.isBelow(result.output.indexOf('consumer_a.ts'), result.output.indexOf('consumer_b.ts'));
       } finally {
         ws.cleanup();
       }
@@ -760,6 +906,50 @@ describe('type_aware_lint', () => {
         assert.deepEqual(errJson.num_failures_by_type, {FAIL: 1});
       } finally {
         fs.rmSync(tmpRoot, {recursive: true, force: true});
+      }
+    });
+
+    it('fails with diagnostic context if a worker exits prematurely with code 0', async () => {
+      const ws = createLintWorkspace();
+      try {
+        const parserUrl = import.meta.resolve('@typescript-eslint/parser');
+        fs.writeFileSync(
+            path.join(ws.repoRoot, 'eslint.config.mjs'),
+            [
+              `import tsParser from ${JSON.stringify(parserUrl)};`,
+              'export default [',
+              '  {',
+              '    files: ["**/*.ts"],',
+              '    plugins: {',
+              '      "@test": {',
+              '        rules: {',
+              '          "exit-early": {',
+              '            meta: {type: "problem", docs: {requiresTypeChecking: true}, schema: []},',
+              '            create() {',
+              '              return {Program() { process.exit(0); }};',
+              '            },',
+              '          },',
+              '        },',
+              '      },',
+              '    },',
+              '    languageOptions: {parser: tsParser},',
+              '    rules: {"@test/exit-early": "error"},',
+              '  },',
+              '];',
+            ].join('\n'),
+        );
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: ws.manifestPath,
+          jobs: 1,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.include(result.output, 'Worker exited unexpectedly with code 0 while linting');
+        assert.include(result.output, 'unfinished');
+      } finally {
+        ws.cleanup();
       }
     });
   });

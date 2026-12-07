@@ -21,6 +21,11 @@ const flags = yargs(hideBin(process.argv))
       type: 'string',
       describe: 'Path to write JSON Test Results Format v3 summary for Swarming.',
     })
+    .option('jobs', {
+      alias: 'j',
+      type: 'number',
+      describe: 'Number of worker threads.',
+    })
     .option('verbose', {
       alias: 'v',
       type: 'boolean',
@@ -34,6 +39,12 @@ const flags = yargs(hideBin(process.argv))
         array: true,
         default: [],
       });
+    })
+    .check(argv => {
+      if (argv.jobs !== undefined && (!Number.isFinite(argv.jobs) || argv.jobs < 1)) {
+        throw new Error('--jobs must be a positive number.');
+      }
+      return true;
     })
     // Intentionally omit .strict() so CQ test runners can pass standard bot flags.
     .parseSync();
@@ -56,6 +67,7 @@ function maybeWriteIsolatedOutput(numFailures, interrupted) {
 runTypeAwareLint(files, {
   tsconfigs: flags.tsconfigs,
   genDir: flags.genDir,
+  jobs: flags.jobs,
   verbose: flags.verbose,
 })
     .then(({status, output, failureCount}) => {

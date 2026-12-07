@@ -164,7 +164,7 @@ autoninja -C out/Default test/lint:devtools_linter
 out/Default/bin/run_devtools_linter
 ```
 
-Pass one or more files or directories to restrict the run (use `-v` for per-project timings):
+Pass one or more files or directories to restrict the run (use `-v` for per-project timings and `-j <N>` to override worker concurrency):
 
 ```bash
 out/Default/bin/run_devtools_linter -v front_end/core/common

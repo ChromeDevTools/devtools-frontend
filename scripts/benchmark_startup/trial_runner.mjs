@@ -130,6 +130,7 @@ export async function seedPanelPreference(userDataDir, panel) {
  *   panel?: string,
  *   minimalTrace: boolean,
  *   timeoutMs: number,
+ *   signal?: AbortSignal,
  *   spawnProcess?: typeof spawn,
  *   connectCdp?: typeof CdpClient.connect,
  * }} options Trial execution options.
@@ -148,9 +149,14 @@ export async function runSingleTrial(options) {
     panel = 'elements',
     minimalTrace,
     timeoutMs,
+    signal,
     spawnProcess = spawn,
     connectCdp = CdpClient.connect,
   } = options;
+
+  if (signal?.aborted) {
+    throw new Error('Trial aborted.');
+  }
 
   const prefsPath = path.join(userDataDir, 'Default', 'Preferences');
   let hasExistingPrefs = false;
@@ -188,6 +194,18 @@ export async function runSingleTrial(options) {
 
   const proc = spawnProcess(binary, chromeArgs, {stdio: ['ignore', 'ignore', 'pipe']});
   let client = null;
+  let onAbort = null;
+  const abortPromise = signal ? new Promise((_, reject) => {
+    if (signal.aborted) {
+      reject(new Error('Trial aborted.'));
+      return;
+    }
+    onAbort = () => reject(new Error('Trial aborted.'));
+    signal.addEventListener('abort', onAbort, {once: true});
+  }) : null;
+  abortPromise?.catch(() => {});
+  const raceAbort = promise => (abortPromise ? Promise.race([promise, abortPromise]) : promise);
+
   try {
     const wsUrl = await new Promise((resolve, reject) => {
       let stderrBuf = '';
@@ -196,6 +214,7 @@ export async function runSingleTrial(options) {
         proc.stderr.off('data', onData);
         proc.off('error', onError);
         proc.off('exit', onExit);
+        signal?.removeEventListener('abort', onWsAbort);
       };
       const onData = chunk => {
         stderrBuf += chunk.toString();
@@ -211,20 +230,35 @@ export async function runSingleTrial(options) {
         cleanup();
         reject(err);
       };
-      const onExit = (code, signal) => {
+      const onExit = (code, exitSignal) => {
         cleanup();
-        reject(new Error(`Chrome exited prematurely (code=${code}, signal=${signal}): ${stderrBuf}`));
+        reject(new Error(`Chrome exited prematurely (code=${code}, signal=${exitSignal}): ${stderrBuf}`));
+      };
+      const onWsAbort = () => {
+        cleanup();
+        reject(new Error('Trial aborted.'));
       };
       const timer = setTimeout(() => {
         cleanup();
         reject(new Error('Timed out waiting for Chrome DevTools WS URL.'));
       }, 15000);
+      if (signal?.aborted) {
+        onWsAbort();
+        return;
+      }
+      signal?.addEventListener('abort', onWsAbort, {once: true});
       proc.stderr.on('data', onData);
       proc.once('error', onError);
       proc.once('exit', onExit);
     });
 
-    client = await connectCdp(wsUrl);
+    const connectPromise = connectCdp(wsUrl);
+    connectPromise.then(c => {
+      if (signal?.aborted) {
+        c.close();
+      }
+    }, () => {});
+    client = await raceAbort(connectPromise);
     const dtSessions = new Set();
     const observerCode = buildObserverScript({minElementRows, panel});
     const expectedMarks = panel === 'elements' ? 3 : 2;
@@ -274,15 +308,15 @@ export async function runSingleTrial(options) {
       }
     });
 
-    await client.send('Target.setAutoAttach', {autoAttach: true, waitForDebuggerOnStart, flatten: true});
-    await client.send('Tracing.start', {
+    await raceAbort(client.send('Target.setAutoAttach', {autoAttach: true, waitForDebuggerOnStart, flatten: true}));
+    await raceAbort(client.send('Tracing.start', {
       traceConfig: {
         includedCategories: minimalTrace ? MINIMAL_TRACE_CATEGORIES : TRACE_CATEGORIES,
         recordingMode: 'recordUntilFull',
       },
-    });
+    }));
 
-    await client.send('Target.createTarget', {url: testUrl});
+    await raceAbort(client.send('Target.createTarget', {url: testUrl}));
 
     let timedOut = false;
     let trialTimer = null;
@@ -293,8 +327,8 @@ export async function runSingleTrial(options) {
             `Chrome exited while waiting for startup marks (code=${proc.exitCode}, signal=${proc.signalCode}).`));
         return;
       }
-      onTrialProcExit = (code, signal) => {
-        reject(new Error(`Chrome exited while waiting for startup marks (code=${code}, signal=${signal}).`));
+      onTrialProcExit = (code, exitSignal) => {
+        reject(new Error(`Chrome exited while waiting for startup marks (code=${code}, signal=${exitSignal}).`));
       };
       proc.once('exit', onTrialProcExit);
     });
@@ -304,6 +338,7 @@ export async function runSingleTrial(options) {
         allMarked,
         client.closed,
         trialExit,
+        ...(abortPromise ? [abortPromise] : []),
         new Promise(resolve => {
           trialTimer = setTimeout(() => {
             timedOut = true;
@@ -354,8 +389,8 @@ export async function runSingleTrial(options) {
 
     let traceComplete;
     try {
-      await client.send('Tracing.end');
-      traceComplete = await Promise.race([traceDone, client.closed]);
+      await raceAbort(client.send('Tracing.end'));
+      traceComplete = await Promise.race([traceDone, client.closed, ...(abortPromise ? [abortPromise] : [])]);
     } finally {
       if (traceTimer) {
         clearTimeout(traceTimer);
@@ -375,11 +410,16 @@ export async function runSingleTrial(options) {
       events,
     };
   } finally {
+    if (signal && onAbort) {
+      signal.removeEventListener('abort', onAbort);
+    }
     const hasExited = () => proc.exitCode !== null || proc.signalCode !== null || !proc.pid;
+    const shouldGracefullyClose = Boolean(client && !signal?.aborted);
     // Ask Chrome to close gracefully without blocking before arming
     // gracefulTimer, so V8 code caches and Preferences flush in --warm mode
-    // while a closed/hung WS cannot stall cleanup.
-    if (client && !hasExited()) {
+    // while a closed/hung WS cannot stall cleanup. On abort, terminate Chrome
+    // immediately so callers can delete userDataDir after Chrome exits.
+    if (shouldGracefullyClose && !hasExited()) {
       client.send('Browser.close').catch(() => {});
     }
     await new Promise(resolve => {
@@ -387,7 +427,7 @@ export async function runSingleTrial(options) {
         resolve();
         return;
       }
-      const gracefulDelayMs = client ? 3000 : 0;
+      const gracefulDelayMs = shouldGracefullyClose ? 3000 : 0;
       let killTimer = null;
       const gracefulTimer = setTimeout(() => {
         client?.close();

@@ -18,6 +18,7 @@
   },
   "scripts": {
     "bake-strings": "vpython3 scripts/tools/bake_strings.py",
+    "benchmark-startup": "vpython3 third_party/node/node.py --output scripts/benchmark_startup/cli.mjs",
     "build": "vpython3 third_party/node/node.py --output scripts/run_build.mjs",
     "check-external-links": "vpython3 third_party/node/node.py --output scripts/check_external_links.js",
     "check-gn": "vpython3 third_party/node/node.py --output scripts/gn_deps_verifier/cli.ts",

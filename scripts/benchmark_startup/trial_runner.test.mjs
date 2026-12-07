@@ -428,5 +428,53 @@ describe('benchmark_startup/trial_runner', () => {
         assert.deepStrictEqual(signals, ['SIGTERM']);
       });
     });
+
+    it('terminates Chrome immediately via SIGTERM before rejecting when AbortSignal fires', async () => {
+      await withTempProfile(async userDataDir => {
+        const proc = createFakeProcess();
+        const signals = [];
+        const origKill = proc.kill;
+        proc.kill = signal => {
+          signals.push(signal);
+          origKill(signal);
+        };
+        const abortController = new AbortController();
+        const cdp = createFakeCdp(method => {
+          if (method === 'Target.createTarget') {
+            queueMicrotask(() => abortController.abort());
+          }
+        });
+
+        let abortErr = null;
+        try {
+          await runSingleTrial({
+            binary: '/fake/chrome',
+            frontendDir: '/fake/front_end',
+            testUrl: 'http://127.0.0.1:9999/',
+            userDataDir,
+            headless: true,
+            cpuThrottle: 1,
+            minElementRows: 1,
+            panel: 'console',
+            minimalTrace: false,
+            timeoutMs: 60_000,
+            signal: abortController.signal,
+            spawnProcess: () => {
+              queueMicrotask(() => {
+                proc.stderr.emit('data', Buffer.from('DevTools listening on ws://127.0.0.1:9222/devtools/browser/6\n'));
+              });
+              return proc;
+            },
+            connectCdp: async () => cdp,
+          });
+        } catch (err) {
+          abortErr = err;
+        }
+        assert.match(abortErr?.message ?? '', /Trial aborted/);
+        assert.deepStrictEqual(signals, ['SIGTERM']);
+        assert.isUndefined(cdp.calls.find(c => c.method === 'Browser.close'));
+        assert.isUndefined(cdp.calls.find(c => c.method === 'Tracing.end'));
+      });
+    });
   });
 });

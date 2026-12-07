@@ -418,7 +418,7 @@ function setUpLifecycleTracking<WidgetT extends AnyWidget>(element: HTMLElement)
   } else {
     tracker = document.createElement('devtools-widget') as WidgetElement<WidgetT>;
     tracker.style.display = 'none';
-    element.appendChild(tracker);
+    element.prepend(tracker);
   }
 
   tracker.onDisconnect = () => {

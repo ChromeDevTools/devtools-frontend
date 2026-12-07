@@ -1230,6 +1230,50 @@ describeWithEnvironment('Widget', () => {
       assert.instanceOf(widget, TestWidget);
     });
 
+    it('instantiates the parent widget before child widgets inside a non-devtools-widget element', () => {
+      const events: string[] = [];
+      class ParentVBox extends UI.Widget.VBox {
+        constructor(element?: HTMLElement) {
+          super(element);
+          events.push('parent:construct');
+        }
+
+        override wasShown(): void {
+          super.wasShown();
+          events.push('parent:wasShown');
+        }
+      }
+      class ChildWidget extends UI.Widget.Widget {
+        constructor(element?: HTMLElement) {
+          super(element);
+          events.push('child:construct');
+        }
+
+        override wasShown(): void {
+          super.wasShown();
+          events.push('child:wasShown');
+        }
+      }
+
+      const outer = renderElementIntoDOM(new UI.Widget.Widget());
+      Lit.render(html`<div ${UI.Widget.widget(ParentVBox)}><devtools-widget ${
+                     UI.Widget.widget(ChildWidget)}></devtools-widget></div>`,
+                 outer.contentElement);
+
+      const div = outer.contentElement.querySelector('div');
+      assert.exists(div);
+      const parentVBox = UI.Widget.Widget.get(div);
+      assert.instanceOf(parentVBox, ParentVBox);
+      const childElement = div.lastElementChild;
+      assert.exists(childElement);
+      const childWidget = UI.Widget.Widget.get(childElement);
+      assert.instanceOf(childWidget, ChildWidget);
+
+      assert.strictEqual(childWidget.parentWidget(), parentVBox);
+      assert.strictEqual(parentVBox.parentWidget(), outer);
+      assert.deepEqual(events, ['parent:construct', 'parent:wasShown', 'child:construct', 'child:wasShown']);
+    });
+
     it('passes and updates widget parameters', async () => {
       const container = document.createElement('div');
       renderElementIntoDOM(container);

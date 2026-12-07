@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
@@ -15,7 +15,6 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   allThreadEntriesInTrace,
   getMainThread,
-  setupIgnoreListManagerEnvironment,
 } from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import * as PerfUi from '../../ui/legacy/components/perf_ui/perf_ui.js';
@@ -28,10 +27,7 @@ const {urlString} = Platform.DevToolsPath;
 
 describe('TimelineFlameChartDataProvider', function() {
   setupLocaleHooks();
-  setupGlobalTestUniverseHooks();
-  beforeEach(() => {
-    setupIgnoreListManagerEnvironment();
-  });
+  const env = setupGlobalTestUniverseHooks();
 
   it('shows initiator arrows when an event that has them is selected', async function() {
     const dataProvider = new Timeline.TimelineFlameChartDataProvider.TimelineFlameChartDataProvider();
@@ -254,7 +250,7 @@ describe('TimelineFlameChartDataProvider', function() {
 
   describe('ignoring frames', function() {
     it('removes entries from the data that match the ignored URL', async function() {
-      const {ignoreListManager} = setupIgnoreListManagerEnvironment();
+      const {ignoreListManager} = env.universe;
 
       const dataProvider = new Timeline.TimelineFlameChartDataProvider.TimelineFlameChartDataProvider();
       const parsedTrace = await TraceLoader.traceEngine(this, 'react-hello-world.json.gz');

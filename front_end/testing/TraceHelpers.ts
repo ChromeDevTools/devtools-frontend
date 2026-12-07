@@ -4,17 +4,14 @@
 
 import type * as Mocha from 'mocha';
 
-import * as SDK from '../core/sdk/sdk.js';
 import * as Bindings from '../models/bindings/bindings.js';
 import * as Trace from '../models/trace/trace.js';
-import * as Workspace from '../models/workspace/workspace.js';
 import * as Timeline from '../panels/timeline/timeline.js';
 import * as PerfUI from '../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../ui/legacy/legacy.js';
 
 import {raf, renderElementIntoDOM} from './DOMHelpers.js';
 import {initializeGlobalVars} from './EnvironmentHelpers.js';
-import {isTestUniverseGlobalContext} from './TestUniverse.js';
 import {TraceLoader} from './TraceLoader.js';
 
 export * from './TraceHelpersCore.js';
@@ -290,27 +287,4 @@ export function renderWidgetInVbox(widget: UI.Widget.Widget, opts: {
   widget.markAsRoot();
   widget.show(target);
   renderElementIntoDOM(target, {includeCommonStyles: true});
-}
-
-export function setupIgnoreListManagerEnvironment(): {
-  ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager,
-} {
-  if (isTestUniverseGlobalContext()) {
-    // Ensure DebuggerWorkspaceBinding is instantiated on the universe too.
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
-    return {ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance()};
-  }
-  const targetManager = SDK.TargetManager.TargetManager.instance({forceNew: true});
-  const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-  const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-  const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-    forceNew: true,
-    resourceMapping,
-    targetManager,
-    workspace,
-    ignoreListManager,
-  });
-
-  return {ignoreListManager};
 }

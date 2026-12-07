@@ -19,7 +19,6 @@ import {
   makeInstantEvent,
   microsecondsTraceWindow,
   MockFlameChartDelegate,
-  setupIgnoreListManagerEnvironment,
 } from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
@@ -86,7 +85,6 @@ describe('Overlays', () => {
   let showFreDialogStub: sinon.SinonStub<Parameters<typeof Dialogs.FreDialog.FreDialog.show>, Promise<boolean>>;
   beforeEach(() => {
     showFreDialogStub = sinon.stub(Dialogs.FreDialog.FreDialog, 'show');
-    setupIgnoreListManagerEnvironment();
   });
 
   it('can calculate the x position of an event based on the dimensions and its timestamp', async () => {

@@ -15,7 +15,6 @@ import {
   allThreadEntriesInTrace,
   makeMockRendererHandlerData as makeRendererHandlerData,
   makeProfileCall,
-  setupIgnoreListManagerEnvironment,
 } from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
@@ -33,7 +32,6 @@ function initTrackAppender(
   threadAppenders: Timeline.ThreadAppender.ThreadAppender[],
   compatibilityTracksAppender: Timeline.CompatibilityTracksAppender.CompatibilityTracksAppender,
 } {
-  setupIgnoreListManagerEnvironment();
   const entityMapper = new Trace.EntityMapper.EntityMapper(parsedTrace);
   const compatibilityTracksAppender = new Timeline.CompatibilityTracksAppender.CompatibilityTracksAppender(
       flameChartData, parsedTrace, entryData, entryTypeByLevel, entityMapper);

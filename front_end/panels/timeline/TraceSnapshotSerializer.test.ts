@@ -7,7 +7,6 @@ import {beforeEach, describe, it} from 'mocha';
 
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import {setupIgnoreListManagerEnvironment} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
@@ -20,7 +19,6 @@ describe('TraceSnapshotSerializer', function() {
   beforeEach(() => {
     SettingsUI.SettingUIRegistration.register(SettingsUI.TimelineSettings.timelineCaptureSelectorStatsSettingDescriptor,
                                               {});
-    setupIgnoreListManagerEnvironment();
   });
 
   it('captures engine insights, flamechart, decorateEntry canvas calls, details, and trees', async function() {

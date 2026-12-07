@@ -9,6 +9,7 @@
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
+import * as Root from '../../core/root/root.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as TraceSourceMapsResolver from '../../models/trace_source_maps_resolver/trace_source_maps_resolver.js';
 /* eslint-disable @devtools/es-modules-import */
@@ -19,7 +20,7 @@ import {
   initializeGlobalVars,
   resetHostConfig,
 } from '../../testing/EnvironmentHelpers.js';
-import {setupIgnoreListManagerEnvironment} from '../../testing/TraceHelpers.js';
+import {TestUniverse} from '../../testing/TestUniverse.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import {stopTrackingAsyncActivity} from '../../testing/TrackAsyncOperations.js';
 /* eslint-enable @devtools/es-modules-import */
@@ -50,12 +51,14 @@ export async function installTraceSnapshotHarness(): Promise<CaptureTrace> {
 
   return async (fixture, isCorpus, collectionLimit) => {
     await initializeGlobalVars();
+    let universe: TestUniverse|undefined;
     try {
       resetHostConfig();
       await setupTestDOM();
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.events = new Common.ObjectWrapper.ObjectWrapper();
       ThemeSupport.ThemeSupport.instance({forceNew: true, setting: createFakeSetting('ui-theme', 'default')});
-      setupIgnoreListManagerEnvironment();
+      universe = new TestUniverse();
+      Root.DevToolsContext.setGlobalInstance(universe.globalContextForTest);
 
       let parsedTrace: Trace.TraceModel.ParsedTrace;
       try {
@@ -93,6 +96,8 @@ export async function installTraceSnapshotHarness(): Promise<CaptureTrace> {
       Timeline.ModificationsManager.ModificationsManager.reset();
       TraceLoader.resetCache();
       cleanTestDOM();
+      universe?.dispose();
+      Root.DevToolsContext.setGlobalInstance(null);
       await deinitializeGlobalVars();
     }
   };

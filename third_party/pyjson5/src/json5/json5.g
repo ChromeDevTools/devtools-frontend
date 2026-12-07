@@ -4,7 +4,7 @@ sp             = ws*
 
 ws             = '\u0020' | eol | comment
                | '\u0009' | '\u000B' | '\u000C' | '\u00A0' | '\uFEFF'
-               | anything:x ?( is_unicat(x, 'Zs') ) -> x
+               | ~~(anything:x ?( is_unicat(x, 'Zs') )) anything:x -> x
 
 eol            = '\u000D' '\u000A' | '\u000D' | '\u000A'
                | '\u2028' | '\u2029'
@@ -52,6 +52,8 @@ esc_char       = 'b'                                 -> '\u0008'
                | squote                              -> '\u0027'
                | dquote                              -> '\u0022'
                | bslash                              -> '\u005C'
+               | ~('x'|'u'|digit|eol) anything:c     -> c
+               | '0' ~digit                          -> '\u0000'
                | hex_esc:c                           -> c
                | unicode_esc:c                       -> c
 

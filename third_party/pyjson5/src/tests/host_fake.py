@@ -16,7 +16,7 @@ import io
 import sys
 
 if sys.version_info[0] < 3:
-    # pylint: disable=redefined-builtin
+    # pylint: disable=redefined-builtin, invalid-name
     str = unicode
 
 
@@ -54,15 +54,6 @@ class FakeHost(object):
 
     def dirname(self, path):
         return '/'.join(path.split('/')[:-1])
-
-    def fileinput(self, files=None):
-        if files:
-            for f in files:
-                for l in self.read_text_file(f).splitlines():
-                    yield l
-        else:
-            for l in self.stdin.readlines():
-                yield l
 
     def getcwd(self):
         return self.cwd

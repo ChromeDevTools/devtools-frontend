@@ -3,14 +3,17 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as SDK from '../../core/sdk/sdk.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('CSSRuleValidator', () => {
+describe('CSSRuleValidator', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const tests = [
     {
       description:

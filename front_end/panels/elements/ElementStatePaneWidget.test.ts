@@ -7,15 +7,17 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
-import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('ElementStatePaneWidget', () => {
+describe('ElementStatePaneWidget', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let view: Elements.ElementStatePaneWidget.ElementStatePaneWidget;
 
@@ -387,9 +389,7 @@ describeWithEnvironment('ElementStatePaneWidget', () => {
 
   describe('ButtonProvider', () => {
     it('shows the pane in the DOM', async () => {
-      const universe = new TestUniverse();
-      setTestUniverseForWidgets(universe);
-      sinon.stub(IssuesManager.IssuesManager.IssuesManager, 'instance').returns(universe.issuesManager);
+      setTestUniverseForWidgets(env.universe);
 
       const elementsPanel = Elements.ElementsPanel.ElementsPanel.instance({forceNew: true});
       elementsPanel.stylesWidget.detach();

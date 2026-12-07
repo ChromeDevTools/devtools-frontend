@@ -68,10 +68,7 @@ devtools_entrypoint("meta") {
 devtools_ui_module("unittests") {
   testonly = true
 
-  sources = [
-    "DeveloperResourcesView.test.ts",
-    "developer_resources.test.ts",
-  ]
+  sources = [ "DeveloperResourcesView.test.ts" ]
 
   ts_deps = [
     ":bundle",

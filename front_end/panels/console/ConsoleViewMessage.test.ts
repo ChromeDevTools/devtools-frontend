@@ -12,7 +12,6 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
 import * as Workspace from '../../models/workspace/workspace.js';
@@ -21,14 +20,14 @@ import {
   createStackTrace,
 } from '../../testing/ConsoleHelpers.js';
 import {raf, renderElementIntoDOM, stripLitHtmlCommentNodes} from '../../testing/DOMHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import type * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
@@ -44,7 +43,11 @@ import consoleViewStyles from './consoleView.css.js';
 
 const {html} = Lit;
 
-describeWithEnvironment('ConsoleViewMessage', () => {
+describe('ConsoleViewMessage', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupActionRegistry();
   describe('anchor rendering', () => {
     it('links to the top frame for normal console message', () => {
       const target = createTarget();
@@ -147,22 +150,7 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
       assert.exists(runtimeModel);
 
-      const targetManager = SDK.TargetManager.TargetManager.instance();
-      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(
-          targetManager,
-          workspace,
-      );
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({
-        forceNew: true,
-      });
-      const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        ignoreListManager,
-        workspace,
-      });
+      const debuggerWorkspaceBinding = env.universe.debuggerWorkspaceBinding;
 
       const linkifier = new Components.Linkifier.Linkifier(100, false);
       linkifier.targetAdded(target);
@@ -452,7 +440,7 @@ describeWithEnvironment('ConsoleViewMessage', () => {
           runtimeModel, Common.Console.FrontendMessageSource.ConsoleAPI, Protocol.Log.LogEntryLevel.Error, 'boom',
           {type: Protocol.Runtime.ConsoleAPICalledEventType.Error});
       const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
+      const ignoreListManager = env.universe.ignoreListManager;
       const addChangeListener = sinon.spy(ignoreListManager, 'addChangeListener');
       const removeChangeListener = sinon.spy(ignoreListManager, 'removeChangeListener');
       const activeIgnoreListListeners = (): number => addChangeListener.callCount - removeChangeListener.callCount;
@@ -1065,21 +1053,7 @@ describeWithEnvironment('ConsoleViewMessage', () => {
     ];
 
     beforeEach(() => {
-      const targetManager = SDK.TargetManager.TargetManager.instance();
-      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(
-          targetManager,
-          Workspace.Workspace.WorkspaceImpl.instance(),
-      );
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({
-        forceNew: true,
-      });
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        ignoreListManager,
-        workspace: Workspace.Workspace.WorkspaceImpl.instance(),
-      });
+      void env.universe.debuggerWorkspaceBinding;
     });
 
     it('shows everything with no links when nothing is ignore listed', async () => {
@@ -1368,7 +1342,7 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       );
 
       const element = message.toMessageElement();
-      const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+      const debuggerWorkspaceBinding = env.universe.debuggerWorkspaceBinding;
       await debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
 
       const anchor = element.querySelector('.console-message-anchor');
@@ -2963,17 +2937,7 @@ describeWithEnvironment('ConsoleViewMessage', () => {
     });
 
     it('derives the stack-trace wrapper aria-label from rendered .source-code text', () => {
-      const targetManager = SDK.TargetManager.TargetManager.instance();
-      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        ignoreListManager,
-        workspace,
-      });
+      void env.universe.debuggerWorkspaceBinding;
       const target = createTarget();
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
       const stackTrace = createStackTrace(['SCRIPT_ID::fn::http://example.com/a.js::1::1']);
@@ -3041,17 +3005,7 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       mockResourceTree(connection);
       const target = createTarget({connection});
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
-      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-      const targetManager = SDK.TargetManager.TargetManager.instance();
-      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        ignoreListManager,
-        workspace,
-      });
+      void env.universe.debuggerWorkspaceBinding;
       const stackTrace = createStackTrace(['SCRIPT_ID::fn::http://example.com/a.js::1::1']);
       const errorText = 'Error: boom\n    at fn (http://example.com/a.js:1:1)';
       const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
@@ -3122,17 +3076,7 @@ describeWithEnvironment('ConsoleViewMessage', () => {
     });
 
     it('does not toggle or consume clicks while editing or when text is selected', () => {
-      const targetManager = SDK.TargetManager.TargetManager.instance();
-      const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-      const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-      const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-      Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        ignoreListManager,
-        workspace,
-      });
+      void env.universe.debuggerWorkspaceBinding;
       const target = createTarget();
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
       const stackTrace = createStackTrace(['SCRIPT_ID::foo::https://example.com/a.js::1::1']);

@@ -3,21 +3,21 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
 import * as DeveloperResources from './developer_resources.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('DeveloperResourcesView', () => {
-  beforeEach(() => {
-    SDK.PageResourceLoader.PageResourceLoader.instance({forceNew: true, loadOverride: null, maxConcurrentLoads: 1});
-  });
+describe('DeveloperResourcesView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
 
   it('allows selecting resources', async () => {
     const extensionId = 'extensionId';

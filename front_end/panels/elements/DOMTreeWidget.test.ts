@@ -11,14 +11,16 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import type * as ChangeTracker from '../../models/change_tracker/change_tracker.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import {assertScreenshot, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createCSSStyle, getMatchedStyles, ruleMatch} from '../../testing/StyleHelpers.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import type {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Highlighting from '../../ui/components/highlighting/highlighting.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -27,16 +29,16 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('DOMTreeWidget', () => {
+describe('DOMTreeWidget', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   let universe: TestUniverse;
 
   beforeEach(() => {
-    universe = new TestUniverse();
+    universe = env.universe;
     setTestUniverseForWidgets(universe);
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
     target = createTarget();
   });
 

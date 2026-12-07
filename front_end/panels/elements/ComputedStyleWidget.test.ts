@@ -10,7 +10,8 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createStubbedDomNodeWithModels} from '../../testing/StyleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -101,7 +102,9 @@ async function getDisplayedProperties(widgetOrTreeData: Elements.ComputedStyleWi
   return matchedPropertyNames;
 }
 
-describeWithEnvironment('ComputedStyleWidget', () => {
+describe('ComputedStyleWidget', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let computedStyleWidget: Elements.ComputedStyleWidget.ComputedStyleWidget|undefined;
 
   afterEach(() => {

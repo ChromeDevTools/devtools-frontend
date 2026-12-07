@@ -9,34 +9,34 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import {raf, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-  updateHostConfig,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import type {TestUniverse} from '../../testing/TestUniverse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as Elements from './elements.js';
 
-describeWithEnvironment('ElementsPanel', () => {
+describe('ElementsPanel', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   let connection: MockCDPConnection;
   let universe: TestUniverse;
 
   beforeEach(() => {
-    universe = new TestUniverse();
+    universe = env.universe;
     setTestUniverseForWidgets(universe);
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
+    void universe.debuggerWorkspaceBinding;
+    void universe.cssWorkspaceBinding;
     connection = new MockCDPConnection();
     target = createTarget({connection});
     connection.setSuccessHandler('DOM.requestChildNodes', () => ({}));

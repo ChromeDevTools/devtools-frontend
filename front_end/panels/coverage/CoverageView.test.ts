@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
@@ -11,10 +11,12 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
-import * as Workspace from '../../models/workspace/workspace.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment, registerNoopActions} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {activate, getMainFrame, navigate} from '../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -41,18 +43,8 @@ const isShowingBfcachePage = (view: Coverage.CoverageView.CoverageView) => {
 const setupTargetAndModels = () => {
   const target = createTarget();
 
-  const workspace = Workspace.Workspace.WorkspaceImpl.instance({forceNew: true});
-  const targetManager = SDK.TargetManager.TargetManager.instance();
-  const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-  const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({forceNew: true});
-  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-    forceNew: true,
-    resourceMapping,
-    targetManager,
-    ignoreListManager,
-    workspace,
-  });
-  Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance({forceNew: true, resourceMapping, targetManager});
+  Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+  Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance();
 
   const coverageModel = target.model(Coverage.CoverageModel.CoverageModel);
   assert.exists(coverageModel);
@@ -91,7 +83,10 @@ const setupTargetAndModels = () => {
   return {startSpy, stopSpy, target};
 };
 
-describeWithEnvironment('CoverageView', () => {
+describe('CoverageView', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupGlobalTestUniverseHooks();
   beforeEach(() => {
     registerNoopActions([
       'coverage.clear',

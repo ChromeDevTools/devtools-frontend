@@ -2,12 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Platform from '../../core/platform/platform.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -15,7 +16,9 @@ import * as Elements from './elements.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-describeWithEnvironment('ImagePreviewPopover', () => {
+describe('ImagePreviewPopover', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let clock: sinon.SinonFakeTimers;
 
   beforeEach(() => {

@@ -10,7 +10,9 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {getMatchedStylesWithBlankRule} from '../../testing/StyleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -98,7 +100,9 @@ function getLineText(lines: LitTemplate[]) {
   return text;
 }
 
-describeWithEnvironment('CSSValueTraceView', () => {
+describe('CSSValueTraceView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let connection: MockCDPConnection;
   beforeEach(() => {
     connection = new MockCDPConnection();

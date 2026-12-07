@@ -2,11 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Platform from '../../core/platform/platform.js';
 import {assertScreenshot} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   renderWidgetInVbox,
 } from '../../testing/TraceHelpers.js';
@@ -32,7 +33,9 @@ function makeItem(
   };
 }
 
-describeWithEnvironment('CoverageListView', () => {
+describe('CoverageListView', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('basic rendering', async () => {
     const view = new Coverage.CoverageListView.CoverageListView();
     renderWidgetInVbox(view);

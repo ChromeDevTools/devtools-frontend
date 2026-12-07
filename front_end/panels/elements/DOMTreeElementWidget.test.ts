@@ -13,23 +13,20 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Badges from '../../models/badges/badges.js';
-import * as Bindings from '../../models/bindings/bindings.js';
 import type * as ChangeTracker from '../../models/change_tracker/change_tracker.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {findMenuItemWithLabel} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
-import {
-  createTarget,
-  describeWithEnvironment,
-  registerActions,
-  updateHostConfig,
-} from '../../testing/EnvironmentHelpers.js';
+import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {MockIssuesModel} from '../../testing/MockIssuesModel.js';
-import {TestUniverse} from '../../testing/TestUniverse.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import type {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Adorners from '../../ui/components/adorners/adorners.js';
 import * as Highlighting from '../../ui/components/highlighting/highlighting.js';
@@ -144,15 +141,16 @@ describe('DOMTreeElementWidget', () => {
   });
 });
 
-describeWithEnvironment('DOMTreeElementWidget', () => {
+describe('DOMTreeElementWidget', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let universe: TestUniverse;
 
   beforeEach(() => {
-    universe = new TestUniverse();
+    universe = env.universe;
     setTestUniverseForWidgets(universe);
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
+    void universe.debuggerWorkspaceBinding;
     registerActions([{
       actionId: 'freestyler.element-panel-context',
       title: () => 'Debug with AI' as Platform.UIString.LocalizedString,
@@ -1005,7 +1003,10 @@ describeWithEnvironment('DOMTreeElementWidget', () => {
   });
 });
 
-describeWithEnvironment('DOMTreeElementWidget highlighting', () => {
+describe('DOMTreeElementWidget highlighting', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let domModel: SDK.DOMModel.DOMModel;
   let domTree: Elements.DOMTreeWidget.DOMTreeWidget;
   let containerNode: SDK.DOMModel.DOMNode;
@@ -1077,11 +1078,8 @@ describeWithEnvironment('DOMTreeElementWidget highlighting', () => {
   }
 
   beforeEach(async () => {
-    const universe = new TestUniverse();
+    const universe = env.universe;
     setTestUniverseForWidgets(universe);
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
     const target = universe.createTarget();
     domModel = target.model(SDK.DOMModel.DOMModel)!;
     sinon.stub(domModel, 'requestDocument').resolves(null);
@@ -1312,7 +1310,10 @@ describeWithEnvironment('DOMTreeElementWidget highlighting', () => {
   });
 });
 
-describeWithEnvironment('DOMTreeElementWidget in Snapshot Mode', () => {
+describe('DOMTreeElementWidget in Snapshot Mode', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   let domModel: SDK.DOMModel.DOMModel;
   let node: SDK.DOMModel.DOMNode;
@@ -1329,11 +1330,8 @@ describeWithEnvironment('DOMTreeElementWidget in Snapshot Mode', () => {
   }
 
   beforeEach(() => {
-    const universe = new TestUniverse();
+    const universe = env.universe;
     setTestUniverseForWidgets(universe);
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
     target = universe.createTarget();
     domModel = target.model(SDK.DOMModel.DOMModel)!;
     node = new SDK.DOMModel.DOMNode(domModel);
@@ -1583,7 +1581,10 @@ describeWithEnvironment('DOMTreeElementWidget in Snapshot Mode', () => {
   });
 });
 
-describeWithEnvironment('DOMTreeElementWidget issue management', () => {
+describe('DOMTreeElementWidget issue management', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let universe: TestUniverse;
   let target: SDK.Target.Target;
   let testDomModel: SDK.DOMModel.DOMModel;
@@ -1594,11 +1595,8 @@ describeWithEnvironment('DOMTreeElementWidget issue management', () => {
   let mockModel: SDK.IssuesModel.IssuesModel;
 
   beforeEach(() => {
-    universe = new TestUniverse();
+    universe = env.universe;
     setTestUniverseForWidgets(universe);
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
     target = universe.createTarget();
     testDomModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
     domIssuesManager = universe.domIssuesManager;
@@ -2298,7 +2296,10 @@ describeWithEnvironment('DOMTreeElementWidget issue management', () => {
   });
 });
 
-describeWithEnvironment('DOMTreeElementWidget Change Tracking', () => {
+describe('DOMTreeElementWidget Change Tracking', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let target: SDK.Target.Target;
   let testDomModel: SDK.DOMModel.DOMModel;
   let universe: TestUniverse;
@@ -2378,13 +2379,10 @@ describeWithEnvironment('DOMTreeElementWidget Change Tracking', () => {
         enabled: true,
       },
     });
-    universe = new TestUniverse();
+    universe = env.universe;
     universe.commentManager.setAgentAttached(true);
     tracker = universe.changeTracker;
     setTestUniverseForWidgets(universe);
-    sinon.stub(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, 'instance')
-        .returns(universe.debuggerWorkspaceBinding);
-    sinon.stub(Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding, 'instance').returns(universe.cssWorkspaceBinding);
     target = universe.createTarget();
     testDomModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
 

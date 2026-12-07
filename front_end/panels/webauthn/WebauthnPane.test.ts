@@ -9,13 +9,17 @@ import sinon from 'sinon';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled} from '../../testing/ExpectStubCall.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import type * as UI from '../../ui/legacy/legacy.js';
 
 import type * as WebauthnModule from './webauthn.js';
 
-describeWithEnvironment('WebAuthn pane', () => {
+describe('WebAuthn pane', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   // eslint-disable-next-line @typescript-eslint/naming-convention
   let Webauthn: typeof WebauthnModule;
 

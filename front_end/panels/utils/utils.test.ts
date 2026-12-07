@@ -9,14 +9,17 @@ import * as Common from '../../core/common/common.js';
 import type * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import * as Diff from '../../third_party/diff/diff.js';
 import {render} from '../../ui/lit/lit.js';
 
 import * as PanelUtils from './utils.js';
 
-describeWithEnvironment('panels/utils', () => {
+describe('panels/utils', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('formats CSS changes from diff arrays', async () => {
     const original = `
       .container {

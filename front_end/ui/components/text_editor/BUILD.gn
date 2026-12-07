@@ -112,7 +112,6 @@ devtools_ui_module("unittests") {
     "../../../models/ai_code_generation:bundle",
     "../../../models/bindings:bundle",
     "../../../models/source_map_scopes:bundle",
-    "../../../models/workspace:bundle",
     "../../../testing",
     "../../../third_party/codemirror.next:bundle",
     "../../../third_party/source-map-scopes-codec:bundle",

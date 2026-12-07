@@ -3,17 +3,20 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
 import * as Protocol from '../../../generated/protocol.js';
 import * as IssuesManager from '../../../models/issues_manager/issues_manager.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as Marked from '../../../third_party/marked/marked.js';
 
 import * as MarkdownView from './markdown_view.js';
 
-describeWithEnvironment('MarkdownPlaceholderLitRenderer', () => {
+describe('MarkdownPlaceholderLitRenderer', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('keeps standard <devtools-markdown-view> unaware of placeholders unless tokenizeWithPlaceholders and MarkdownPlaceholderLitRenderer are used',
      () => {
        const rawMarkdown = 'Invalid value for {PLACEHOLDER_Type} attribute.';

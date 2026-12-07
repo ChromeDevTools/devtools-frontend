@@ -7,7 +7,8 @@ import {describe, it} from 'mocha';
 
 import * as i18n from '../../../core/i18n/i18n.js';
 import {dispatchClickEvent, dispatchInputEvent, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as Buttons from '../buttons/buttons.js';
 import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
@@ -54,7 +55,9 @@ describe('TypeToAllowDialog.matchesPhrase', () => {
   }
 });
 
-describeWithEnvironment('TypeToAllowDialog', () => {
+describe('TypeToAllowDialog', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('accepts double-quoted confirmation phrase via DOM input and Allow button', async () => {
     // Provide inspector and button styles for the document-attached UI.Dialog glass pane.
     renderElementIntoDOM(document.createElement('div'), {includeCommonStyles: true});

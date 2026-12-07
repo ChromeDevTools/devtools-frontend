@@ -3,12 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Protocol from '../../generated/protocol.js';
 import type * as Trace from '../../models/trace/trace.js';
-import {createTarget, describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {makeInstantEvent} from '../../testing/TraceHelpers.js';
 
@@ -30,7 +32,9 @@ const fakeEvents = [
   makeInstantEvent('test-event-2', 2),
 ];
 
-describeWithEnvironment('TracingManager', () => {
+describe('TracingManager', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let connection: MockCDPConnection;
   let lastStartRequest: Protocol.Tracing.StartRequest|null = null;
   beforeEach(() => {

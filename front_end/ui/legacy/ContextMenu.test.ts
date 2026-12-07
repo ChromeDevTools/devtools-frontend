@@ -3,14 +3,15 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import {dispatchMouseUpEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment, registerNoopActions} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
+import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Lit from '../lit/lit.js';
 import * as VisualLogging from '../visual_logging/visual_logging.js';
 
@@ -25,7 +26,9 @@ function getContextMenuElement(): HTMLElement {
   return softMenuElement;
 }
 
-describeWithEnvironment('ContextMenu', () => {
+describe('ContextMenu', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let menuItems: UI.SoftContextMenu.SoftContextMenuDescriptor[];
   beforeEach(() => {
     menuItems = [
@@ -237,7 +240,9 @@ describeWithEnvironment('ContextMenu', () => {
   });
 });
 
-describeWithEnvironment('MenuButton', function() {
+describe('MenuButton', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('passes the accessible label and tooltip to the button', () => {
     const container = document.createElement('div');
 

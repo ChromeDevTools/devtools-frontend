@@ -6,12 +6,15 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {html} from '../../ui/lit/lit.js';
 
 import * as UI from './legacy.js';
 
-describeWithEnvironment('Dialog', () => {
+describe('Dialog', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   describe('Dialog stacking', () => {
     it('should hide an existing dialog when a new one is shown without stacking', () => {
       const dialog1 = new UI.Dialog.Dialog();

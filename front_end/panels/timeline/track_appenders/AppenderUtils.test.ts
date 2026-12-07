@@ -6,12 +6,15 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {defaultTraceEvent} from '../../../testing/TraceHelpers.js';
 import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as Timeline from '../timeline.js';
 
-describeWithEnvironment('AppenderUtils', () => {
+describe('AppenderUtils', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const defaultGroupStyle = {
     padding: 4,
     height: 17,

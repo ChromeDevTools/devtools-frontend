@@ -2,11 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {it} from 'mocha';
+import {describe, it} from 'mocha';
 
-import {describeWithEnvironment} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 
-describeWithEnvironment('WebAudio', () => {
+describe('WebAudio', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   it('module can be imported', async () => {
     await import('./web_audio.js');
   });

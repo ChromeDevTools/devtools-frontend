@@ -5,7 +5,8 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 
 import * as Utils from './utils.js';
@@ -274,7 +275,9 @@ describe('Treemap', () => {
     });
   });
 
-  describeWithEnvironment('createTreemapData', () => {
+  describe('createTreemapData', () => {
+    setupLocaleHooks();
+    setupGlobalTestUniverseHooks();
     it('works (source maps)', async function() {
       const parsedTrace = await TraceLoader.traceEngine(this, 'dupe-js.json.gz');
       const data = Utils.Treemap.createTreemapData(parsedTrace.data.Scripts, new Map())

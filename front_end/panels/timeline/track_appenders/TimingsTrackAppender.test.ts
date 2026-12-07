@@ -6,7 +6,8 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as ThemeSupport from '../../../ui/legacy/theme_support/theme_support.js';
@@ -24,7 +25,9 @@ function initTrackAppender(
   return compatibilityTracksAppender.timingsTrackAppender();
 }
 
-describeWithEnvironment('TimingTrackAppender', function() {
+describe('TimingTrackAppender', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let parsedTrace: Trace.TraceModel.ParsedTrace;
   let timingsTrackAppender: Timeline.TimingsTrackAppender.TimingsTrackAppender;
   let entryData: Trace.Types.Events.Event[] = [];

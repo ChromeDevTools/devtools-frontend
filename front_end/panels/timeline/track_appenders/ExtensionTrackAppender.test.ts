@@ -6,7 +6,8 @@ import {assert} from 'chai';
 import {after, afterEach, before, beforeEach, describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {
   createTraceExtensionDataFromPerformanceAPITestInput,
   getBaseTraceHandlerData,
@@ -29,7 +30,9 @@ function initTrackAppender(
       Timeline.ExtensionTrackAppender.ExtensionTrackAppender[];
 }
 
-describeWithEnvironment('ExtensionTrackAppender', function() {
+describe('ExtensionTrackAppender', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let parsedTrace: Trace.TraceModel.ParsedTrace;
   let extensionTrackAppenders: Timeline.ExtensionTrackAppender.ExtensionTrackAppender[];
   let entryData: Trace.Types.Events.Event[] = [];

@@ -6,14 +6,15 @@ import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
 
 import type * as Common from '../../../core/common/common.js';
-import {
-  createFakeSetting,
-  describeWithEnvironment,
-} from '../../../testing/EnvironmentHelpers.js';
+import {createFakeSetting} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as TextEditor from './text_editor.js';
 
-describeWithEnvironment('AutocompleteHistory', () => {
+describe('AutocompleteHistory', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let setting: Common.Settings.Setting<string[]>;
   let history: TextEditor.AutocompleteHistory.AutocompleteHistory;
 
@@ -327,5 +328,4 @@ describeWithEnvironment('AutocompleteHistory', () => {
       assert.strictEqual(history.next(''), 'entry 2');
     });
   });
-
 });

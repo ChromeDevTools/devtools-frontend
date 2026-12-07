@@ -8,13 +8,17 @@ import {describe, it} from 'mocha';
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import * as Trace from '../../../models/trace/trace.js';
-import {createTarget, describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {createTarget} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../../testing/MockCDPConnection.js';
 import {defaultTraceEvent, makeCompleteEvent, makeInstantEvent} from '../../../testing/TraceHelpers.js';
 
 import * as Utils from './utils.js';
 
-describeWithEnvironment('EntryNodes', function() {
+describe('EntryNodes', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   const dummyParsedTrace = {} as Trace.TraceModel.ParsedTrace;
 
   describe('nodeIdsForEvent', () => {

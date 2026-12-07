@@ -10,7 +10,10 @@ import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
 import * as AiCodeCompletion from '../../../models/ai_code_completion/ai_code_completion.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import * as CodeMirror from '../../../third_party/codemirror.next/codemirror.next.js';
 
 import {AiCodeCompletionProvider, Config, TextEditor} from './text_editor.js';
@@ -40,7 +43,10 @@ function createEditorWithProvider(doc: string, config: AiCodeCompletionProvider.
   return {editor, provider};
 }
 
-describeWithEnvironment('AiCodeCompletionProvider', () => {
+describe('AiCodeCompletionProvider', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   let clock: sinon.SinonFakeTimers;
   let checkAccessPreconditionsStub: sinon.SinonStub;
   let originalPoll: () => Promise<void>;

@@ -10,7 +10,10 @@ import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
 import * as AiCodeGeneration from '../../../models/ai_code_generation/ai_code_generation.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
-import {describeWithEnvironment, updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {setupUserMetricHooks} from '../../../testing/UserMetricsHelpers.js';
 import * as CodeMirror from '../../../third_party/codemirror.next/codemirror.next.js';
 import * as UI from '../../legacy/legacy.js';
@@ -57,7 +60,10 @@ function dispatchCtrlI(editor: TextEditor.TextEditor) {
   editor.editor.contentDOM.dispatchEvent(event);
 }
 
-describeWithEnvironment('AiCodeGenerationProvider', () => {
+describe('AiCodeGenerationProvider', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   setupUserMetricHooks();
   let clock: sinon.SinonFakeTimers;
   let generateCodeStub: sinon.SinonStub;

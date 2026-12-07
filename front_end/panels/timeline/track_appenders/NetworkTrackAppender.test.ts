@@ -6,13 +6,16 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 
 import * as Trace from '../../../models/trace/trace.js';
-import {describeWithEnvironment} from '../../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as TimelineComponents from '../components/components.js';
 import * as Timeline from '../timeline.js';
 
-describeWithEnvironment('NetworkTrackAppender', function() {
+describe('NetworkTrackAppender', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
   let parsedTrace: Trace.TraceModel.ParsedTrace;
   let networkTrackAppender: Timeline.NetworkTrackAppender.NetworkTrackAppender;
   let flameChartData = PerfUI.FlameChart.FlameChartTimelineData.createEmpty();

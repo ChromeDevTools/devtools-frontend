@@ -30,7 +30,7 @@ export class SourceMapsResolver extends EventTarget {
   readonly #debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding;
   readonly #targetManager: SDK.TargetManager.TargetManager;
 
-  private executionContextNamesByOrigin = new Map<Platform.DevToolsPath.UrlString, string>();
+  #executionContextNamesByOrigin = new Map<Platform.DevToolsPath.UrlString, string>();
   #parsedTrace: Trace.TraceModel.ParsedTrace;
   #entityMapper: Trace.EntityMapper.EntityMapper|null = null;
 
@@ -276,9 +276,9 @@ export class SourceMapsResolver extends EventTarget {
   #updateExtensionNames(): void {
     for (const runtimeModel of this.#targetManager.models(SDK.RuntimeModel.RuntimeModel)) {
       for (const context of runtimeModel.executionContexts()) {
-        this.executionContextNamesByOrigin.set(context.origin, context.name);
+        this.#executionContextNamesByOrigin.set(context.origin, context.name);
       }
     }
-    this.#entityMapper?.updateExtensionEntitiesWithName(this.executionContextNamesByOrigin);
+    this.#entityMapper?.updateExtensionEntitiesWithName(this.#executionContextNamesByOrigin);
   }
 }

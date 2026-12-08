@@ -10,6 +10,8 @@ import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {getMainThread} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -224,5 +226,74 @@ describe('TimelineMiniMap', function() {
     assert.isNull(resetInput.initialBreadcrumb);
     assert.isNull(resetInput.activeBreadcrumb);
     assert.isNull(minimap.breadcrumbs);
+  });
+});
+
+describe('TimelineMiniMap styling', function() {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  it('hides the minimap when no trace is active', async () => {
+    const minimap = new Timeline.TimelineMiniMap.TimelineMiniMap();
+    renderElementIntoDOM(minimap, {includeCommonStyles: true, width: 600, height: 200});
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.isTrue(minimap.contentElement.classList.contains('no-trace-active'));
+    assert.strictEqual(getComputedStyle(minimap.contentElement).display, 'none');
+  });
+
+  it('renders highlighted bounds and bracket overlay', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz');
+    const minimap = new Timeline.TimelineMiniMap.TimelineMiniMap();
+    renderElementIntoDOM(minimap, {includeCommonStyles: true, width: 600, height: 200});
+
+    minimap.setData({
+      parsedTrace,
+      settings: {
+        showMemory: true,
+        showScreenshots: true,
+      },
+    });
+    const mainThread = getMainThread(parsedTrace.data.Renderer);
+    const zoomedWindow = Trace.Extras.MainThreadActivity.calculateWindow(
+        parsedTrace.data.Meta.traceBounds,
+        mainThread.entries,
+    );
+    TraceBounds.TraceBounds.BoundsManager.instance().setTimelineVisibleWindow(zoomedWindow);
+    await UI.Widget.Widget.allUpdatesComplete;
+    minimap.highlightBounds(zoomedWindow, true);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+
+    await assertScreenshot('timeline/minimap_highlighted_bounds.png');
+  });
+
+  it('renders breadcrumbs above the overview pane', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+    const minimap = new Timeline.TimelineMiniMap.TimelineMiniMap();
+    renderElementIntoDOM(minimap, {includeCommonStyles: true, width: 600, height: 200});
+
+    minimap.setData({
+      parsedTrace,
+      settings: {
+        showMemory: true,
+        showScreenshots: true,
+      },
+    });
+    const mainThread = getMainThread(parsedTrace.data.Renderer);
+    const zoomedWindow = Trace.Extras.MainThreadActivity.calculateWindow(
+        parsedTrace.data.Meta.traceBounds,
+        mainThread.entries,
+    );
+    minimap.addBreadcrumb({
+      startTime: Trace.Helpers.Timing.microToMilli(zoomedWindow.min),
+      endTime: Trace.Helpers.Timing.microToMilli(zoomedWindow.max),
+    });
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    await raf();
+
+    await assertScreenshot('timeline/minimap_with_breadcrumbs.png');
   });
 });

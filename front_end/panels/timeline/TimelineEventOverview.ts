@@ -11,6 +11,8 @@ import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 import {Directives, html, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
+import timelineEventOverviewStyles from './timelineEventOverview.css.js';
+
 const {ifDefined, ref} = Directives;
 
 interface OverviewStripViewInput {
@@ -30,6 +32,7 @@ type OverviewStripView = (input: OverviewStripViewInput, output: OverviewStripVi
 const OVERVIEW_STRIP_VIEW: OverviewStripView = (input, output, target) => {
   // clang-format off
   render(html`
+    <style>${timelineEventOverviewStyles}</style>
     ${input.title ? html`<div class="timeline-overview-strip-title">${input.title}</div>` : nothing}
     ${input.hasBackgroundCanvas ? html`
       <canvas

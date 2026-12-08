@@ -13,6 +13,7 @@ import * as ThemeSupport from '../../theme_support/theme_support.js';
 import {Events as OverviewGridEvents, OverviewGrid, type WindowChangedWithPositionEvent} from './OverviewGrid.js';
 import {TimelineOverviewCalculator} from './TimelineOverviewCalculator.js';
 import timelineOverviewInfoStyles from './timelineOverviewInfo.css.js';
+import timelineOverviewPaneStyles from './timelineOverviewPane.css.js';
 
 const {ref, styleMap} = Directives;
 
@@ -145,6 +146,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       <polygon ?hidden=${!highlight?.withBracket} fill=${input.highlightBracketColor}
           points=${highlight?.withBracket ? bracketPoints(highlight) : nothing}></polygon>
     </svg>
+    <style>${timelineOverviewPaneStyles}</style>
   `, target, {
     container: {
       attributes: {id: `${input.prefix}-overview-pane`},

@@ -1649,7 +1649,6 @@ export default defineConfig([
             'front_end/panels/profiler/ProfileLauncherView.ts',
             'front_end/panels/profiler/ProfilesPanel.ts',
             'front_end/panels/timeline/ThirdPartyTreeView.ts',
-            'front_end/panels/timeline/TimelineMiniMap.ts',
             'front_end/panels/timeline/TimelinePanel.ts',
             'front_end/panels/timeline/TimelineTreeView.ts',
             'front_end/ui/legacy/FilterBar.ts',

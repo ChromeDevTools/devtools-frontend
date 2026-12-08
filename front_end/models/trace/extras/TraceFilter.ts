@@ -13,17 +13,17 @@ export class VisibleEventsFilter extends TraceFilter {
   // Real traces contain ~15 distinct category strings; memoizing the substring
   // checks avoids scanning event.cat on every event in hot tree-build loops.
   static #categoryToEventName = new Map<string, Types.Events.Name|null>();
-  private readonly visibleTypes: Set<string>;
+  readonly #visibleTypes: Set<string>;
   constructor(visibleTypes: string[]) {
     super();
-    this.visibleTypes = new Set(visibleTypes);
+    this.#visibleTypes = new Set(visibleTypes);
   }
 
   accept(event: Types.Events.Event): boolean {
     if (Types.Extensions.isSyntheticExtensionEntry(event)) {
       return true;
     }
-    return this.visibleTypes.has(VisibleEventsFilter.eventType(event));
+    return this.#visibleTypes.has(VisibleEventsFilter.eventType(event));
   }
 
   static eventType(event: Types.Events.Event): Types.Events.Name {

@@ -1472,7 +1472,6 @@ export default defineConfig([
             'front_end/panels/application/preloading/PreloadingView.ts',
             'front_end/panels/browser_debugger/CategorizedBreakpointsSidebarPane.ts',
             'front_end/panels/common/ExtensionServer.ts',
-            'front_end/panels/common/ExtensionView.ts',
             'front_end/panels/console/ConsoleContextSelector.ts',
             'front_end/panels/console/ConsolePrompt.ts',
             'front_end/panels/console/ConsoleView.ts',

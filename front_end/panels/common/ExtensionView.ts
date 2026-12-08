@@ -96,13 +96,12 @@ export class ExtensionView extends UI.Widget.Widget {
   override performUpdate(): Promise<void>|void {
     this.#hasRendered = true;
     const output: ViewOutput = {};
-    this.#view(
-        {
-          src: this.#src,
-          className: this.#className,
-          onLoad: this.onLoad.bind(this),
-        },
-        output, this.element);
+    this.#view({
+      src: this.#src,
+      className: this.#className,
+      onLoad: this.#onLoad.bind(this),
+    },
+               output, this.element);
     this.#getContentWindow = output.getContentWindow;
   }
 
@@ -125,7 +124,7 @@ export class ExtensionView extends UI.Widget.Widget {
     }
   }
 
-  private onLoad(): void {
+  #onLoad(): void {
     const contentWindow = this.#getContentWindow?.();
     if (!contentWindow) {
       return;

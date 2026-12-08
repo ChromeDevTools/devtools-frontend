@@ -6,7 +6,6 @@ import * as Host from '../../../core/host/host.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as LHModel from '../../lighthouse/lighthouse.js';
 import {LighthouseContext} from '../contexts/LighthouseContext.js';
-import type {LighthouseCategoryArg} from '../data_formatters/LighthouseFormatter.js';
 
 import {
   type BaseToolCapability,
@@ -23,7 +22,7 @@ import {
 
 export interface RunLighthouseArgs extends ToolArgs {
   explanation: string;
-  categoryId: LighthouseCategoryArg;
+  categoryId: 'all'|LHModel.RunTypes.CategoryId;
   mode?: LHModel.RunTypes.RunMode;
 }
 

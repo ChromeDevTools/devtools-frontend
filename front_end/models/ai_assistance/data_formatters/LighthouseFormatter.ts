@@ -12,7 +12,7 @@ import {bytes, millis} from './UnitFormatters.js';
 const PASS_THRESHOLD = 0.9;
 
 // Cap per-audit detail sections so large reports fit within the prompt budget.
-// Single-category `getLighthouseAudits` calls bypass `MAX_FUNCTION_RESULT_BYTE_LENGTH`.
+// `getLighthouseAudits` calls bypass `MAX_FUNCTION_RESULT_BYTE_LENGTH`.
 const MAX_TABLE_ITEMS = 10;
 const MAX_SUB_ITEMS = 5;
 const MAX_NON_LONGEST_SIBLINGS = 3;
@@ -22,12 +22,6 @@ const AUDIT_TABLE_COLUMN_KEYS = new Map<string, ReadonlySet<string>>([
   // keep the output concise (omitting inputSchema, source, and element).
   ['webmcp-registered-tools', new Set(['tool', 'description'])],
 ]);
-
-/**
- * Category argument for Lighthouse tools, accepting a specific category ID or `'all'`
- * to target a full report across all standard categories.
- */
-export type LighthouseCategoryArg = 'all'|LHModel.RunTypes.CategoryId;
 
 /**
  * A formatter that takes a raw Lighthouse report JSON and creates a markdown
@@ -158,19 +152,6 @@ export class LighthouseFormatter {
       default:
         return Number(audit.score) >= PASS_THRESHOLD;
     }
-  }
-
-  /**
-   * Formats a Lighthouse report for an AI Agent. If categoryId is 'all', returns
-   * each category's audits. Otherwise, returns audits for the specified category.
-   * The output does not include the report summary, because the conversation
-   * context already sends it.
-   */
-  formatReport(report: LHModel.ReporterTypes.ReportJSON, categoryId: LighthouseCategoryArg): string {
-    if (categoryId === 'all') {
-      return Object.values(report.categories).map(category => this.audits(report, category)).join('\n\n');
-    }
-    return this.audits(report, categoryId);
   }
 
   /**

@@ -69,21 +69,6 @@ describe('LighthouseFormatter', function() {
     snapshotTester.assert(this, output);
   });
 
-  it('formats report for a specific category', function() {
-    const formatter = new AiAssistance.LighthouseFormatter.LighthouseFormatter();
-    const output = formatter.formatReport(report, 'performance');
-    assert.include(output, '# Audits for Performance');
-  });
-
-  it('formats full report across all categories when categoryId is "all"', function() {
-    const formatter = new AiAssistance.LighthouseFormatter.LighthouseFormatter();
-    const output = formatter.formatReport(report, 'all');
-    assert.notInclude(output, '# Lighthouse Report Summary');
-    assert.notInclude(output, '## Category Scores');
-    assert.include(output, '# Audits for Performance');
-    assert.include(output, '# Audits for Accessibility');
-  });
-
   it('excludes audits without a score from the failing audits list', function() {
     const unscoredReport = {
       ...report,

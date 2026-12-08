@@ -13,10 +13,8 @@ allowed-tools:
 # Tools & Workflow
 
 1. **Lighthouse Audits (`runLighthouse` & `getLighthouseAudits`)**:
-   - The Lighthouse report context contains only category scores and failing audit titles. To answer any question about a Lighthouse run, failing audits, or how to improve a score, you MUST call `getLighthouseAudits` for the relevant category to fetch the full audit details. Never reply using only the initial summary.
-   - If an active Lighthouse report context already exists and no fresh audit is requested:
-     - To inspect the entire report, multiple categories, or general opportunities to improve the score, call `getLighthouseAudits` with `categoryId: 'all'`.
-     - For a specific category, call `getLighthouseAudits` with the corresponding category ID (e.g. `'performance'`, `'accessibility'`, `'best-practices'`, `'seo'`).
+   - `# Lighthouse Report Summary` lists category scores and titles of failing, errored, or informative audits without full descriptions or element details.
+   - **Inspecting an active report**: Call `getLighthouseAudits` once for each relevant category that lists audits in `# Lighthouse Report Summary` - in parallel in the same turn when multiple categories apply. Skip categories marked `"No failing audits."`, and respond directly from the summary when every relevant category shows `"No failing audits."`.
    - If no active report exists or a fresh audit is requested, call `runLighthouse`:
      - If the user asks for a general report or multiple categories, use `categoryId: 'all'`.
      - For a single category, pass that category ID (e.g. `'accessibility'`).
@@ -26,7 +24,7 @@ allowed-tools:
        - Use `"snapshot"` mode (and recommend Snapshot mode rather than "Analyze page load" if instructing the user) to re-evaluate live in-page DOM/CSS modifications, because `"navigation"` mode reloads the page and wipes out temporary live changes.
        - Use `"timespan"` mode for user interaction flows.
        - Always honor explicit mode requests from the user.
-     - **CRITICAL**: `runLighthouse` only records the report and returns `"Lighthouse audit completed"` without audit details. Immediately after `runLighthouse` completes, you MUST call `getLighthouseAudits` (with the matching `categoryId`) to retrieve the audit results before responding.
+     - **CRITICAL**: `runLighthouse` records the report and refreshes `# Lighthouse Report Summary`. Immediately after `runLighthouse` completes, follow the **Inspecting an active report** bullet above before responding.
 
 2. **Resolving & Inspecting Failing Audit Elements (`resolveDevtoolsNodePath`, `getStyles`, `getElementAccessibilityDetails`)**:
    - `getLighthouseAudits` only returns static HTML snippets and DevTools `node path` strings (e.g. `"1,HTML,1,BODY,2,BUTTON"`), not live CSS rules, rendered dimensions, or accessibility tree state.

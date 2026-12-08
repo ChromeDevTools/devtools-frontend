@@ -104,17 +104,17 @@ const DEFAULT_VIEW: View = (input, _output, target) => {
 
 export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher {
   #view: View;
-  private readonly playerStatuses: Map<string, PlayerStatus>;
-  private readonly playerEntriesWithHostnameFrameTitle: Set<string>;
-  private readonly mainContainer?: MainView;
-  private currentlySelectedPlayerID: string|null;
+  readonly #playerStatuses: Map<string, PlayerStatus>;
+  readonly #playerEntriesWithHostnameFrameTitle: Set<string>;
+  readonly #mainContainer?: MainView;
+  #currentlySelectedPlayerID: string|null;
   readonly #processedEventCounts = new Map<string, number>();
   #onSelectPlayer?: (playerID: string) => void;
   #onHidePlayer?: (playerID: string) => void;
   #onHideOtherPlayers?: (playerID: string) => void;
   #onSavePlayerInfo?: (playerID: string) => void;
-  readonly #boundSelectPlayer = this.selectPlayer.bind(this);
-  readonly #boundRightClickPlayer = this.rightClickPlayer.bind(this);
+  readonly #boundSelectPlayer = this.#selectPlayer.bind(this);
+  readonly #boundRightClickPlayer = this.#rightClickPlayer.bind(this);
 
   constructor(mainContainerOrElement?: MainView|HTMLElement, view: View = DEFAULT_VIEW) {
     const element = mainContainerOrElement instanceof HTMLElement ? mainContainerOrElement : undefined;
@@ -122,27 +122,27 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
     this.#view = view;
     this.setMinimumSize(100, 25);
 
-    this.playerStatuses = new Map();
-    this.playerEntriesWithHostnameFrameTitle = new Set();
+    this.#playerStatuses = new Map();
+    this.#playerEntriesWithHostnameFrameTitle = new Set();
 
     // Container where new panels can be added based on clicks.
     if (mainContainerOrElement && !(mainContainerOrElement instanceof HTMLElement)) {
-      this.mainContainer = mainContainerOrElement;
+      this.#mainContainer = mainContainerOrElement;
     }
 
-    this.currentlySelectedPlayerID = null;
+    this.#currentlySelectedPlayerID = null;
     this.requestUpdate();
   }
 
   set players(players: Map<string, PlayerData>) {
-    for (const playerID of Array.from(this.playerStatuses.keys())) {
+    for (const playerID of Array.from(this.#playerStatuses.keys())) {
       if (!players.has(playerID)) {
         this.deletePlayer(playerID);
         this.#processedEventCounts.delete(playerID);
       }
     }
     for (const [playerID, data] of players) {
-      if (!this.playerStatuses.has(playerID)) {
+      if (!this.#playerStatuses.has(playerID)) {
         this.addMediaElementItem(playerID);
       }
       for (const [name, value] of data.properties) {
@@ -158,10 +158,10 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
   }
 
   set selectedPlayerID(playerID: string|null) {
-    if (this.currentlySelectedPlayerID === playerID) {
+    if (this.#currentlySelectedPlayerID === playerID) {
       return;
     }
-    this.currentlySelectedPlayerID = playerID;
+    this.#currentlySelectedPlayerID = playerID;
     this.requestUpdate();
   }
 
@@ -183,8 +183,8 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
 
   override performUpdate(): void {
     const input: ViewInput = {
-      players: Array.from(this.playerStatuses.values()),
-      selectedPlayerID: this.currentlySelectedPlayerID,
+      players: Array.from(this.#playerStatuses.values()),
+      selectedPlayerID: this.#currentlySelectedPlayerID,
       onPlayerClick: this.#boundSelectPlayer,
       onPlayerContextMenu: this.#boundRightClickPlayer,
     };
@@ -192,81 +192,81 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
   }
 
   selectPlayerById(playerID: string): void {
-    if (this.playerStatuses.has(playerID)) {
-      this.selectPlayer(playerID);
+    if (this.#playerStatuses.has(playerID)) {
+      this.#selectPlayer(playerID);
     }
   }
 
-  private selectPlayer(playerID: string): void {
-    this.mainContainer?.renderMainPanel(playerID);
+  #selectPlayer(playerID: string): void {
+    this.#mainContainer?.renderMainPanel(playerID);
     this.#onSelectPlayer?.(playerID);
-    this.currentlySelectedPlayerID = playerID;
+    this.#currentlySelectedPlayerID = playerID;
     this.requestUpdate();
   }
 
-  private rightClickPlayer(playerID: string, event: Event): void {
+  #rightClickPlayer(playerID: string, event: Event): void {
     const contextMenu = new UI.ContextMenu.ContextMenu(event);
     contextMenu.headerSection().appendItem(i18nString(UIStrings.hidePlayer), () => {
-      this.mainContainer?.markPlayerForDeletion(playerID);
+      this.#mainContainer?.markPlayerForDeletion(playerID);
       this.#onHidePlayer?.(playerID);
     }, {jslogContext: 'hide-player'});
     contextMenu.headerSection().appendItem(i18nString(UIStrings.hideAllOthers), () => {
-      this.mainContainer?.markOtherPlayersForDeletion(playerID);
+      this.#mainContainer?.markOtherPlayersForDeletion(playerID);
       this.#onHideOtherPlayers?.(playerID);
     }, {jslogContext: 'hide-all-others'});
     contextMenu.headerSection().appendItem(i18nString(UIStrings.savePlayerInfo), () => {
-      this.mainContainer?.exportPlayerData(playerID);
+      this.#mainContainer?.exportPlayerData(playerID);
       this.#onSavePlayerInfo?.(playerID);
     }, {jslogContext: 'save-player-info'});
     void contextMenu.show();
   }
 
-  private setMediaElementFrameTitle(playerID: string, frameTitle: string, isHostname: boolean): void {
+  #setMediaElementFrameTitle(playerID: string, frameTitle: string, isHostname: boolean): void {
     // Only remove the title from the set if we aren't setting a hostname title.
     // Otherwise, if it has a non-hostname title, and the requested new title is
     // a hostname, just drop it.
-    if (this.playerEntriesWithHostnameFrameTitle.has(playerID)) {
+    if (this.#playerEntriesWithHostnameFrameTitle.has(playerID)) {
       if (!isHostname) {
-        this.playerEntriesWithHostnameFrameTitle.delete(playerID);
+        this.#playerEntriesWithHostnameFrameTitle.delete(playerID);
       }
     } else if (isHostname) {
       return;
     }
 
-    if (!this.playerStatuses.has(playerID)) {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    const playerStatus = this.playerStatuses.get(playerID);
+    const playerStatus = this.#playerStatuses.get(playerID);
     if (playerStatus) {
       playerStatus.frameTitle = frameTitle;
       this.requestUpdate();
     }
   }
 
-  private setMediaElementPlayerTitle(playerID: string, playerTitle: string): void {
-    if (!this.playerStatuses.has(playerID)) {
+  #setMediaElementPlayerTitle(playerID: string, playerTitle: string): void {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    const playerStatus = this.playerStatuses.get(playerID);
+    const playerStatus = this.#playerStatuses.get(playerID);
     if (playerStatus) {
       playerStatus.playerTitle = playerTitle;
       this.requestUpdate();
     }
   }
 
-  private setMediaElementPlayerIcon(playerID: string, iconName: string): void {
-    if (!this.playerStatuses.has(playerID)) {
+  #setMediaElementPlayerIcon(playerID: string, iconName: string): void {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    const playerStatus = this.playerStatuses.get(playerID);
+    const playerStatus = this.#playerStatuses.get(playerID);
     if (playerStatus) {
       playerStatus.iconName = iconName;
       this.requestUpdate();
     }
   }
 
-  private formatAndEvaluate(playerID: string, func: (...args: any[]) => unknown, candidate: string, min: number,
-                            max: number): void {
+  #formatAndEvaluate(playerID: string, func: (...args: any[]) => unknown, candidate: string, min: number,
+                     max: number): void {
     if (candidate.length <= min) {
       return;
     }
@@ -277,7 +277,7 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
   }
 
   addMediaElementItem(playerID: string): void {
-    this.playerStatuses.set(playerID, {
+    this.#playerStatuses.set(playerID, {
       playerTitle: 'PlayerTitle',
       frameTitle: 'FrameTitle',
       playerID,
@@ -286,15 +286,15 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
       titleEdited: false,
       iconName: 'pause',
     });
-    this.playerEntriesWithHostnameFrameTitle.add(playerID);
+    this.#playerEntriesWithHostnameFrameTitle.add(playerID);
     this.requestUpdate();
   }
 
   deletePlayer(playerID: string): void {
-    if (!this.playerStatuses.has(playerID)) {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    this.playerStatuses.delete(playerID);
+    this.#playerStatuses.delete(playerID);
     this.requestUpdate();
   }
 
@@ -317,22 +317,22 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
       }
       const url = parsed.url;
       const videoName = url.substring(url.lastIndexOf('/') + 1);
-      this.formatAndEvaluate(playerID, this.setMediaElementPlayerTitle, videoName, 1, 20);
+      this.#formatAndEvaluate(playerID, this.#setMediaElementPlayerTitle, videoName, 1, 20);
       return;
     }
 
     if (eventType === 'kPlay') {
-      this.setMediaElementPlayerIcon(playerID, 'play');
+      this.#setMediaElementPlayerIcon(playerID, 'play');
       return;
     }
 
     if (eventType === 'kPause' || eventType === 'kEnded') {
-      this.setMediaElementPlayerIcon(playerID, 'pause');
+      this.#setMediaElementPlayerIcon(playerID, 'pause');
       return;
     }
 
     if (eventType === 'kWebMediaPlayerDestroyed') {
-      this.setMediaElementPlayerIcon(playerID, 'cross');
+      this.#setMediaElementPlayerIcon(playerID, 'cross');
       return;
     }
   }
@@ -346,7 +346,7 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
     if (property.name === PlayerPropertyKeys.FRAME_URL) {
       try {
         const frameTitle = new URL(property.value).hostname;
-        this.formatAndEvaluate(playerID, this.setMediaElementFrameTitle, frameTitle, 1, 20);
+        this.#formatAndEvaluate(playerID, this.#setMediaElementFrameTitle, frameTitle, 1, 20);
       } catch {
         // Ignore invalid URLs.
       }
@@ -360,7 +360,7 @@ export class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher 
     // preferable to just drop it. Titles longer than 20 will have the first
     // 17 characters kept and an ellipsis appended.
     if (property.name === PlayerPropertyKeys.FRAME_TITLE && property.value) {
-      this.formatAndEvaluate(playerID, this.setMediaElementFrameTitle, property.value, 1, 20);
+      this.#formatAndEvaluate(playerID, this.#setMediaElementFrameTitle, property.value, 1, 20);
       return;
     }
   }

@@ -84,14 +84,14 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 };
 
 export class PlayerEventsView extends UI.Widget.VBox {
-  private firstEventTime: number;
+  #firstEventTime: number;
   #view: View;
   #parsedEvents: EventDisplayRow[] = [];
 
   constructor(view: View = DEFAULT_VIEW) {
     super();
     this.#view = view;
-    this.firstEventTime = 0;
+    this.#firstEventTime = 0;
     this.requestUpdate();
   }
 
@@ -108,11 +108,11 @@ export class PlayerEventsView extends UI.Widget.VBox {
   }
 
   onEvent(event: PlayerEvent): void {
-    if (this.firstEventTime === 0 && typeof event.timestamp === 'number') {
-      this.firstEventTime = event.timestamp;
+    if (this.#firstEventTime === 0 && typeof event.timestamp === 'number') {
+      this.#firstEventTime = event.timestamp;
     }
 
-    event = this.subtractFirstEventTime(event);
+    event = this.#subtractFirstEventTime(event);
     const stringified = event.value;
     try {
       const json = JSON.parse(stringified);
@@ -130,9 +130,9 @@ export class PlayerEventsView extends UI.Widget.VBox {
     }
   }
 
-  private subtractFirstEventTime(event: PlayerEvent): PlayerEvent {
+  #subtractFirstEventTime(event: PlayerEvent): PlayerEvent {
     if (typeof event.timestamp === 'number') {
-      event.displayTimestamp = (event.timestamp - this.firstEventTime).toFixed(3);
+      event.displayTimestamp = (event.timestamp - this.#firstEventTime).toFixed(3);
     }
     return event;
   }

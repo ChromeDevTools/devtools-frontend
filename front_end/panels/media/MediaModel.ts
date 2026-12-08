@@ -29,28 +29,28 @@ export interface EventTypes {
 }
 
 export class MediaModel extends SDK.SDKModel.SDKModel<EventTypes> implements ProtocolProxyApi.MediaDispatcher {
-  private enabled: boolean;
-  private readonly agent: ProtocolProxyApi.MediaApi;
+  #enabled: boolean;
+  readonly #agent: ProtocolProxyApi.MediaApi;
 
   constructor(target: SDK.Target.Target) {
     super(target);
 
-    this.enabled = false;
-    this.agent = target.mediaAgent();
+    this.#enabled = false;
+    this.#agent = target.mediaAgent();
 
     target.registerMediaDispatcher(this);
   }
 
   override async resumeModel(): Promise<void> {
-    if (!this.enabled) {
+    if (!this.#enabled) {
       return await Promise.resolve();
     }
-    await this.agent.invoke_enable();
+    await this.#agent.invoke_enable();
   }
 
   ensureEnabled(): void {
-    void this.agent.invoke_enable();
-    this.enabled = true;
+    void this.#agent.invoke_enable();
+    this.#enabled = true;
   }
 
   playerPropertiesChanged(event: Protocol.Media.PlayerPropertiesChangedEvent): void {

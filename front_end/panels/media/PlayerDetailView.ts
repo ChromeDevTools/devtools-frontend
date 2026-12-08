@@ -58,10 +58,10 @@ export const enum PlayerDetailViewTabs {
 }
 
 export class PlayerDetailView extends UI.TabbedPane.TabbedPane implements TriggerHandler {
-  private readonly eventView: PlayerEventsView;
-  private readonly propertyView: PlayerPropertiesView;
-  private readonly messageView: PlayerMessagesView;
-  private readonly timelineView: PlayerEventsTimeline;
+  readonly #eventView: PlayerEventsView;
+  readonly #propertyView: PlayerPropertiesView;
+  readonly #messageView: PlayerMessagesView;
+  readonly #timelineView: PlayerEventsTimeline;
   #processedEventsCount = 0;
   #processedMessagesCount = 0;
   #processedErrorsCount = 0;
@@ -69,18 +69,18 @@ export class PlayerDetailView extends UI.TabbedPane.TabbedPane implements Trigge
   constructor(element?: HTMLElement) {
     super(element);
 
-    this.eventView = new PlayerEventsView();
-    this.propertyView = new PlayerPropertiesView();
-    this.messageView = new PlayerMessagesView();
-    this.timelineView = new PlayerEventsTimeline();
+    this.#eventView = new PlayerEventsView();
+    this.#propertyView = new PlayerPropertiesView();
+    this.#messageView = new PlayerMessagesView();
+    this.#timelineView = new PlayerEventsTimeline();
 
-    this.appendTab(PlayerDetailViewTabs.PROPERTIES, i18nString(UIStrings.properties), this.propertyView,
+    this.appendTab(PlayerDetailViewTabs.PROPERTIES, i18nString(UIStrings.properties), this.#propertyView,
                    i18nString(UIStrings.playerProperties));
-    this.appendTab(PlayerDetailViewTabs.EVENTS, i18nString(UIStrings.events), this.eventView,
+    this.appendTab(PlayerDetailViewTabs.EVENTS, i18nString(UIStrings.events), this.#eventView,
                    i18nString(UIStrings.playerEvents));
-    this.appendTab(PlayerDetailViewTabs.MESSAGES, i18nString(UIStrings.messages), this.messageView,
+    this.appendTab(PlayerDetailViewTabs.MESSAGES, i18nString(UIStrings.messages), this.#messageView,
                    i18nString(UIStrings.playerMessages));
-    this.appendTab(PlayerDetailViewTabs.TIMELINE, i18nString(UIStrings.timeline), this.timelineView,
+    this.appendTab(PlayerDetailViewTabs.TIMELINE, i18nString(UIStrings.timeline), this.#timelineView,
                    i18nString(UIStrings.playerTimeline));
   }
 
@@ -100,19 +100,19 @@ export class PlayerDetailView extends UI.TabbedPane.TabbedPane implements Trigge
   }
 
   onProperty(property: Protocol.Media.PlayerProperty): void {
-    this.propertyView.onProperty(property);
+    this.#propertyView.onProperty(property);
   }
 
   onError(error: Protocol.Media.PlayerError): void {
-    this.messageView.addError(error);
+    this.#messageView.addError(error);
   }
 
   onMessage(message: Protocol.Media.PlayerMessage): void {
-    this.messageView.addMessage(message);
+    this.#messageView.addMessage(message);
   }
 
   onEvent(event: PlayerEvent): void {
-    this.eventView.onEvent(event);
-    this.timelineView.onEvent(event);
+    this.#eventView.onEvent(event);
+    this.#timelineView.onEvent(event);
   }
 }

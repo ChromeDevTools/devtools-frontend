@@ -7,9 +7,11 @@ import {after, before, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Trace from '../../models/trace/trace.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {deinitializeGlobalVars, initializeGlobalVars} from '../../testing/EnvironmentHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
+import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Timeline from './timeline.js';
 
@@ -162,5 +164,49 @@ describe('Third party tree', function() {
     };
     treeView.activeSelection = sel;
     sinon.assert.callCount(buildSpy, 1);
+  });
+
+  async function renderThirdPartyTreeView(
+      context: Mocha.Context,
+      traceName: string,
+      options: {width: number, height: number, maxRows?: number} = {width: 600, height: 240},
+      ): Promise<Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget> {
+    const parsedTrace = await TraceLoader.traceEngine(context, traceName);
+    const mapper = new Trace.EntityMapper.EntityMapper(parsedTrace);
+    const events = [...mapper.mappings().eventsByEntity.values()].flat().sort((a, b) => a.ts - b.ts);
+    // Mount inside a shadow-DOM host so :host-scoped rules in thirdPartyTreeView.css apply,
+    // matching how TimelineRangeSummaryView hosts ThirdPartyTreeViewWidget.
+    const host = new UI.Widget.VBox({useShadowDom: true});
+    const treeView = new Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget();
+    if (options.maxRows !== undefined) {
+      treeView.maxRows = options.maxRows;
+    }
+    treeView.model = {selectedEvents: events, parsedTrace, entityMapper: mapper};
+    treeView.activeSelection = {bounds: parsedTrace.data.Meta.traceBounds};
+    renderElementIntoDOM(host, {
+      includeCommonStyles: true,
+      width: options.width,
+      height: options.height,
+    });
+    treeView.show(host.contentElement);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await RenderCoordinator.done();
+    return treeView;
+  }
+
+  it('renders a non-empty third-party table', async function() {
+    const treeView = await renderThirdPartyTreeView(this, 'lantern/paul/trace.json.gz', {width: 600, height: 180});
+    assert.isAbove(treeView.dataGrid.rootNode().children.length, 3);
+    (document.activeElement as HTMLElement | null)?.blur();
+    await assertScreenshot('timeline/third_party_tree_view.png');
+  });
+
+  it('clamps the rendered table height when maxRows is set', async function() {
+    const treeView =
+        await renderThirdPartyTreeView(this, 'lantern/paul/trace.json.gz', {width: 600, height: 140, maxRows: 3});
+    assert.isTrue(treeView.element.classList.contains('has-max-rows'));
+    assert.lengthOf(treeView.dataGrid.rootNode().children, 3);
+    (document.activeElement as HTMLElement | null)?.blur();
+    await assertScreenshot('timeline/third_party_tree_view_max_rows.png');
   });
 });

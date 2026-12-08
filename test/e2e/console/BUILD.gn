@@ -31,6 +31,7 @@ node_ts_library("console") {
     "console-proxy.test.ts",
     "console-repl-mode.test.ts",
     "console-stack-trace.test.ts",
+    "console-table.test.ts",
     "console-time.test.ts",
     "console-truncate-long-messages.test.ts",
     "console-trusted-types.test.ts",

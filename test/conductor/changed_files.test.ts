@@ -11,10 +11,13 @@ import * as path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 import {
+  buildUnmatchedTestPolicy,
+  classifyUnmatchedTest,
   discoverChangedFiles,
   formatFailureOutput,
   formatReplayCommand,
   isCandidateTestFile,
+  isHarnessFixturePath,
   shouldIncludeFrontendInNode,
   type TestRunnerSummary,
 } from './changed_files.js';
@@ -206,6 +209,113 @@ describe('changed_files', () => {
         isLuci: true,
         isolatedScriptTestOutput: '/tmp/output.json',
       }));
+    });
+  });
+
+  describe('isHarnessFixturePath', () => {
+    it('matches test/harness and nested files without matching sibling prefixes', () => {
+      assert.isTrue(isHarnessFixturePath('test/harness'));
+      assert.isTrue(isHarnessFixturePath('test/harness/unit/flaky_repeat.test.ts'));
+      assert.isFalse(isHarnessFixturePath('test/harness_other/foo.test.ts'));
+    });
+  });
+
+  describe('buildUnmatchedTestPolicy', () => {
+    it('errors on all unmatched tests and checks manifests for local explicit runs', () => {
+      assert.deepEqual(buildUnmatchedTestPolicy({changed: false, isLuci: false}), {
+        excludedSuite: 'error',
+        unwiredTest: 'error',
+        matchExcludedSuitesByPathOnly: false,
+      });
+    });
+
+    it('skips excluded suites while keeping errors strict for LUCI explicit runs', () => {
+      assert.deepEqual(buildUnmatchedTestPolicy({changed: false, isLuci: true}), {
+        excludedSuite: 'skip',
+        unwiredTest: 'error',
+        matchExcludedSuitesByPathOnly: false,
+      });
+    });
+
+    it('skips excluded suites by path and warns on unwired tests under --changed', () => {
+      assert.deepEqual(buildUnmatchedTestPolicy({changed: true, isLuci: false}), {
+        excludedSuite: 'skip',
+        unwiredTest: 'warn',
+        matchExcludedSuitesByPathOnly: true,
+      });
+    });
+  });
+
+  describe('classifyUnmatchedTest', () => {
+    it('skips an excluded-suite test when policy is skip', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'front_end/panels/network/NetworkPanel.test.ts',
+            matchesExcludedSuite: true,
+            policy: buildUnmatchedTestPolicy({changed: false, isLuci: true}),
+          }),
+          {kind: 'skip'},
+      );
+    });
+
+    it('errors on an excluded-suite test when policy is error', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'front_end/panels/network/NetworkPanel.test.ts',
+            matchesExcludedSuite: true,
+            policy: buildUnmatchedTestPolicy({changed: false, isLuci: false}),
+          }),
+          {
+            kind: 'error',
+            message:
+                'Test \'front_end/panels/network/NetworkPanel.test.ts\' belongs to a suite not enabled under --node-unit-tests.',
+          },
+      );
+    });
+
+    it('errors on an explicit test/harness/ fixture pointing to scripts/test_harness.py', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'test/harness/unit/flaky_repeat.test.ts',
+            matchesExcludedSuite: false,
+            policy: buildUnmatchedTestPolicy({changed: false, isLuci: true}),
+          }),
+          {
+            kind: 'error',
+            message:
+                'Test \'test/harness/unit/flaky_repeat.test.ts\' is a test harness fixture driven by scripts/test_harness.py and is not run by ./dt test.',
+          },
+      );
+    });
+
+    it('warns on an unwired test file under --changed', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'front_end/panels/network/Unwired.test.ts',
+            matchesExcludedSuite: false,
+            policy: buildUnmatchedTestPolicy({changed: true, isLuci: false}),
+          }),
+          {
+            kind: 'warn',
+            message:
+                'Skipping unwired or excluded test file \'front_end/panels/network/Unwired.test.ts\' — run ./dt verify-cl to check BUILD.gn wiring',
+          },
+      );
+    });
+
+    it('errors on an unwired test file on LUCI explicit runs', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'front_end/panels/network/Unwired.test.ts',
+            matchesExcludedSuite: false,
+            policy: buildUnmatchedTestPolicy({changed: false, isLuci: true}),
+          }),
+          {
+            kind: 'error',
+            message:
+                'No test suite matched \'front_end/panels/network/Unwired.test.ts\' — run ./dt verify-cl to check BUILD.gn wiring',
+          },
+      );
     });
   });
 

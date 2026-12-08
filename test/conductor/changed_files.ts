@@ -48,6 +48,100 @@ export function shouldIncludeFrontendInNode(options: FrontendNodeRoutingOptions)
       (!options.debug && !options.autoWatch && !options.isLuci && !options.isolatedScriptTestOutput);
 }
 
+/**
+ * Controls how `test/run.ts` handles a test file (passed on the CLI or discovered by
+ * `--changed`, as opposed to a glob expansion like `front_end/**\/*.test.ts`) that does not
+ * belong to any active suite.
+ */
+export interface UnmatchedTestPolicy {
+  /**
+   * File belongs to a suite excluded by the active flags (for example, a Karma-only test
+   * under `--node-unit-tests`, or an E2E test under `--changed`).
+   * - `'error'` (local explicit runs): fail fast so running `--node-unit-tests <KarmaTest>`
+   *   does not exit 0 without executing the requested test.
+   * - `'skip'` (`--changed` and LUCI): skip the file and continue, because `--changed`
+   *   intentionally skips slow suites and LUCI flake detection passes every modified test file
+   *   to `--node-unit-tests` even when a CL only edits Karma tests.
+   */
+  excludedSuite: 'skip'|'error';
+
+  /**
+   * File is not registered in any suite's `BUILD.gn` manifest. `'warn'` under `--changed`
+   * (reminding the caller to run `./dt verify-cl`); `'error'` when passed explicitly.
+   */
+  unwiredTest: 'warn'|'error';
+
+  /**
+   * Match excluded suites by directory path instead of reading their generated `tests.txt`
+   * manifests. True under `--changed` so checkouts that do not build slow suites (such as
+   * `test/perf` or `test/ai_evals` in Chromium) do not fail with `ENOENT`.
+   */
+  matchExcludedSuitesByPathOnly: boolean;
+}
+
+/**
+ * Returns whether a repository-relative POSIX path points to `test/harness` or a fixture
+ * file inside it (driven by `scripts/test_harness.py` rather than `./dt test`).
+ */
+export function isHarnessFixturePath(repoRelPath: string): boolean {
+  return repoRelPath === 'test/harness' || repoRelPath.startsWith('test/harness/');
+}
+
+/**
+ * Builds the unmatched-test handling policy for a test runner invocation based on
+ * `--changed` discovery mode and the LUCI CI environment.
+ */
+export function buildUnmatchedTestPolicy(options: {changed: boolean, isLuci: boolean}): UnmatchedTestPolicy {
+  return {
+    excludedSuite: options.changed || options.isLuci ? 'skip' : 'error',
+    unwiredTest: options.changed ? 'warn' : 'error',
+    matchExcludedSuitesByPathOnly: options.changed,
+  };
+}
+
+/**
+ * Classifies a test file that matched no active suite into a skip, warning, or error action.
+ *
+ * Precedence: explicit `test/harness/` fixtures always error; files matching an excluded suite
+ * follow `policy.excludedSuite`; remaining unwired files follow `policy.unwiredTest`.
+ */
+export function classifyUnmatchedTest(input: {
+  repoRelPath: string,
+  matchesExcludedSuite: boolean,
+  policy: UnmatchedTestPolicy,
+}): {kind: 'skip'}|{
+  kind: 'warn'|'error', message: string,
+}
+{
+  const {repoRelPath, matchesExcludedSuite, policy} = input;
+  if (isHarnessFixturePath(repoRelPath)) {
+    return {
+      kind: 'error',
+      message: `Test '${
+          repoRelPath}' is a test harness fixture driven by scripts/test_harness.py and is not run by ./dt test.`,
+    };
+  }
+  if (matchesExcludedSuite) {
+    if (policy.excludedSuite === 'skip') {
+      return {kind: 'skip'};
+    }
+    return {
+      kind: 'error',
+      message: `Test '${repoRelPath}' belongs to a suite not enabled under --node-unit-tests.`,
+    };
+  }
+  if (policy.unwiredTest === 'warn') {
+    return {
+      kind: 'warn',
+      message: `Skipping unwired or excluded test file '${repoRelPath}' — run ./dt verify-cl to check BUILD.gn wiring`,
+    };
+  }
+  return {
+    kind: 'error',
+    message: `No test suite matched '${repoRelPath}' — run ./dt verify-cl to check BUILD.gn wiring`,
+  };
+}
+
 function resolveBaseRef(rootDir: string, baseRef?: string): string {
   const explicit = baseRef?.trim();
   if (explicit) {

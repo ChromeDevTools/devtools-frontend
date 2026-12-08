@@ -10,11 +10,14 @@ import yargs from 'yargs';
 import unparse from 'yargs-unparser';
 
 import {
+  buildUnmatchedTestPolicy,
+  classifyUnmatchedTest,
   discoverChangedFiles,
   FAST_CHANGED_SUITES,
   formatFailureOutput,
   formatReplayCommand,
   isCandidateTestFile,
+  isHarnessFixturePath,
   shouldIncludeFrontendInNode,
   type SuiteName,
   type SuiteRunSummary,
@@ -663,7 +666,7 @@ function main() {
     new ScriptTests(firstScriptDir, ...restScriptDirs),
   ];
   type TestSuite = (typeof allSuites)[number];
-  const isSuiteEnabled = (suite: TestSuite) => {
+  const isSuiteActive = (suite: TestSuite) => {
     if (options['node-unit-tests'] && suite.suiteName === 'unit') {
       return false;
     }
@@ -672,8 +675,8 @@ function main() {
     }
     return true;
   };
-  const enabledSuites = allSuites.filter(isSuiteEnabled);
-  const disabledSuites = allSuites.filter(suite => !isSuiteEnabled(suite));
+  const activeSuites = allSuites.filter(isSuiteActive);
+  const excludedSuites = allSuites.filter(suite => !isSuiteActive(suite));
 
   let changedTestIds: TestId[] = [];
   if (options['changed']) {
@@ -684,16 +687,19 @@ function main() {
       console.error(error instanceof Error ? error.message : String(error));
       return 2;
     }
-    changedTestIds = changedFiles.filter(relPath => isCandidateTestFile(relPath) && !isFixturePath(relPath))
+    // Exclude test/harness/ because it holds intentionally failing fixtures driven by scripts/test_harness.py.
+    changedTestIds = changedFiles
+                         .filter(relPath => isCandidateTestFile(relPath) && !isFixturePath(relPath) &&
+                                     !isHarnessFixturePath(relPath))
                          .map(relPath => TestId.create(path.join(SOURCE_ROOT, relPath)))
                          .filter((id): id is TestId => id !== null);
   }
 
-  const hasChangedEnabledCandidate =
-      Boolean(options['changed']) && changedTestIds.some(id => enabledSuites.some(suite => suite.containsPath(id)));
-  // Under --changed, skip ninja when no changed test falls under an enabled suite so
+  const hasChangedActiveCandidate =
+      Boolean(options['changed']) && changedTestIds.some(id => activeSuites.some(suite => suite.containsPath(id)));
+  // Under --changed, skip ninja when no changed test falls under an active suite so
   // docs-only, production-only, or e2e-only CLs exit cleanly without triggering a build.
-  const shouldRunNinja = !options['skip-ninja'] && (!options['changed'] || hasChangedEnabledCandidate);
+  const shouldRunNinja = !options['skip-ninja'] && (!options['changed'] || hasChangedActiveCandidate);
   if (shouldRunNinja) {
     // For a devtools only checkout, it is fast enough to build everything. For
     // a chromium checkout we want to build only the targets that are needed.
@@ -751,12 +757,12 @@ function main() {
   }
 
   const skippedSet = new Set<string>();
-  const harnessDir = path.join(SOURCE_ROOT, 'test', 'harness');
-  // Disabled suites never run under --changed, so classify them by path without reading
-  // potentially unbuilt manifests (e.g. test/perf or test/ai_evals in Chromium checkouts).
-  const skipManifestForDisabled = Boolean(options['changed']);
+  const unmatchedTestPolicy = buildUnmatchedTestPolicy({
+    changed: Boolean(options['changed']),
+    isLuci: TestConfig.isLuci,
+  });
   for (const {testId, fromGlob} of resolvedInputs) {
-    const matchingSuites = enabledSuites.filter(kind => kind.match(testId));
+    const matchingSuites = activeSuites.filter(kind => kind.match(testId));
     if (matchingSuites.length > 0) {
       for (const suite of matchingSuites) {
         suites.get(suite)?.push(testId) ?? suites.set(suite, [testId]);
@@ -768,26 +774,23 @@ function main() {
     }
 
     const repoRelPath = toRepoRelPath(testId.pathPair.sourcePath);
-    // `test/harness` contains runner meta-tests invoked directly rather than via `allSuites`.
-    const isHarness = isContainedInDirectory(testId.pathPair.sourcePath, harnessDir);
-    const matchesDisabled =
-        disabledSuites.some(suite => skipManifestForDisabled ? suite.containsPath(testId) : suite.match(testId));
-    if (isHarness || matchesDisabled) {
-      if (options['changed'] || (matchesDisabled && TestConfig.isLuci)) {
+    const matchesExcludedSuite = excludedSuites.some(
+        suite => unmatchedTestPolicy.matchExcludedSuitesByPathOnly ? suite.containsPath(testId) : suite.match(testId));
+    const action = classifyUnmatchedTest({
+      repoRelPath,
+      matchesExcludedSuite,
+      policy: unmatchedTestPolicy,
+    });
+    switch (action.kind) {
+      case 'skip':
         skippedSet.add(repoRelPath);
-      } else if (isHarness) {
-        recordInputError(`Test '${repoRelPath}' is a harness meta-test and is not run by ./dt test.`);
-      } else {
-        recordInputError(`Test '${repoRelPath}' belongs to a suite not enabled under --node-unit-tests.`);
-      }
-      continue;
-    }
-
-    if (options['changed']) {
-      console.error(
-          `Skipping unwired or excluded test file '${repoRelPath}' — run ./dt verify-cl to check BUILD.gn wiring`);
-    } else {
-      recordInputError(`No test suite matched '${repoRelPath}' — run ./dt verify-cl to check BUILD.gn wiring`);
+        break;
+      case 'warn':
+        console.error(action.message);
+        break;
+      case 'error':
+        recordInputError(action.message);
+        break;
     }
   }
 

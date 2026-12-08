@@ -1,0 +1,6 @@
+monorail: {
+  component: "Platform>DevTools>CD4A"
+}
+buganizer_public: {
+  component_id: 2369434
+}

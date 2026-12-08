@@ -76,18 +76,28 @@ describe('Cache', function() {
     });
 
     it('should return expires header if defined and max-age is not defined', () => {
-      const now = Date.now();
-      const future = new Date(now + 5000).toUTCString();
+      const responseTime = Date.UTC(2024, 2, 7, 21, 17, 2, 250);
+      const future = new Date(Date.UTC(2024, 2, 7, 21, 17, 7)).toUTCString();
       const headers = [{name: 'expires', value: future}];
       const cacheControl = null;
-      assert.strictEqual(Trace.Insights.Cache.computeCacheLifetimeInSeconds(headers, cacheControl), 5);
+      assert.strictEqual(Trace.Insights.Cache.computeCacheLifetimeInSeconds(headers, cacheControl, responseTime), 5);
     });
 
-    it('should handle negative max-age', () => {
-      const past = new Date(Date.now() - 5000).toUTCString();
+    it('should handle negative expires lifetime', () => {
+      const responseTime = Date.UTC(2024, 2, 7, 21, 17, 7);
+      const past = new Date(Date.UTC(2024, 2, 7, 21, 17, 2)).toUTCString();
       const headers = [{name: 'expires', value: past}];
       const cacheControl = null;
-      assert.strictEqual(Trace.Insights.Cache.computeCacheLifetimeInSeconds(headers, cacheControl), -5);
+      assert.strictEqual(Trace.Insights.Cache.computeCacheLifetimeInSeconds(headers, cacheControl, responseTime), -5);
+    });
+
+    it('should fall back to date header when responseTime is not provided', () => {
+      const headers = [
+        {name: 'Date', value: 'Thu, 07 Mar 2024 21:17:02 GMT'},
+        {name: 'Expires', value: 'Thu, 07 Mar 2024 21:27:02 GMT'},
+      ];
+      const cacheControl = null;
+      assert.strictEqual(Trace.Insights.Cache.computeCacheLifetimeInSeconds(headers, cacheControl), 600);
     });
 
     it('should return null if neither max-age nor expires is defined', () => {
@@ -218,6 +228,50 @@ describe('Cache', function() {
 
       assert.deepEqual(relatedEvents?.length, 1);
       assert.deepEqual(insight.wastedBytes, 0);
+    });
+
+    it('generateInsight - uses request responseTime for expires header', async function() {
+      const {data, insights} = await processTrace(this, 'lcp-images.json.gz');
+      const navigation = getFirstOrError(data.Meta.navigationsByNavigationId.values());
+      const insightSet = getFirstOrError(insights.values());
+
+      // Clone app.css without cache-control so TTL is computed from its historical expires header.
+      const appCss = data.NetworkRequests.byTime.find(
+          r => r.args.data.url === 'https://chromedevtools.github.io/performance-stories/lcp-large-image/app.css');
+      assert.exists(appCss);
+      assert.isNumber(appCss.args.data.responseTime);
+
+      const appCssWithoutCacheControl: Trace.Types.Events.SyntheticNetworkRequest = {
+        ...appCss,
+        args: {
+          ...appCss.args,
+          data: {
+            ...appCss.args.data,
+            responseHeaders:
+                appCss.args.data.responseHeaders?.filter(h => h.name.toLowerCase() !== 'cache-control') ?? null,
+          },
+        },
+      };
+      const modifiedData: Trace.Handlers.Types.HandlerData = {
+        ...data,
+        NetworkRequests: {
+          ...data.NetworkRequests,
+          byTime: data.NetworkRequests.byTime.map(r => (r === appCss ? appCssWithoutCacheControl : r)),
+        },
+      };
+
+      const insight = Trace.Insights.Cache.generateInsight(modifiedData, {
+        options: {},
+        bounds: insightSet.bounds,
+        frameId: data.Meta.mainFrameId,
+        navigation,
+        navigationId: navigation.args.data?.navigationId,
+      });
+
+      assert.strictEqual(insight.state, 'fail');
+      assert.lengthOf(insight.requests, 1);
+      assert.strictEqual(insight.requests[0].request, appCssWithoutCacheControl);
+      assert.strictEqual(insight.requests[0].ttl, 600);
     });
   });
 });

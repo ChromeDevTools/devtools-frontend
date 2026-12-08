@@ -577,6 +577,7 @@ export async function finalize(): Promise<void> {
               resourceType: finalSendRequest.args.data.resourceType ?? Protocol.Network.ResourceType.Other,
               statusCode: request.receiveResponse?.args.data.statusCode ?? 0,
               responseHeaders: request.receiveResponse?.args.data.headers ?? null,
+              responseTime: request.receiveResponse?.args.data.responseTime,
               fetchPriorityHint: finalSendRequest.args.data.fetchPriorityHint ?? 'auto',
               initiator: finalSendRequest.args.data.initiator,
               stackTrace: finalSendRequest.args.data.stackTrace?.map(

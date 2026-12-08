@@ -449,6 +449,8 @@ export interface SyntheticNetworkRequest extends Complete, SyntheticBased<Phase.
       stackTrace?: CallFrame[],
       /** Server response time according to Lightrider. */
       lrServerResponseTime?: Milli,
+      /** Wall-clock time (in Unix epoch milliseconds) when the response was received. */
+      responseTime?: Milli,
     },
   };
   cat: 'loading';

@@ -613,7 +613,7 @@ export default function(config: any): void {
                      watched: true,
                    })),
       {
-        pattern: path.join(GEN_DIR, 'front_end/Images/*.{svg,png}'),
+        pattern: path.join(GEN_DIR, 'front_end/Images/*.{svg,png,avif}'),
         served: true,
         included: false,
       },

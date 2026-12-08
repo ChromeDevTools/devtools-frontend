@@ -13,7 +13,7 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import {Category, IsLong} from './TimelineFilters.js';
 import type {TimelineModeViewDelegate} from './TimelinePanel.js';
 import {selectionIsEvent, type TimelineSelection} from './TimelineSelection.js';
-import {type GridNode, TimelineTreeView} from './TimelineTreeView.js';
+import {DEFAULT_VIEW, type GridNode, TimelineTreeView, type View} from './TimelineTreeView.js';
 import {TimelineUIUtils} from './TimelineUIUtils.js';
 
 function renderNodeDetails(details: Promise<DocumentFragment>): LitTemplate {
@@ -78,19 +78,38 @@ const UIStrings = {
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/timeline/EventsTimelineTreeView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+
+type EventsTreeViewDelegate = Pick<TimelineModeViewDelegate, 'highlightEvent'>;
+
 export class EventsTimelineTreeView extends TimelineTreeView {
   private readonly filtersControl: Filters;
-  private readonly delegate: Pick<TimelineModeViewDelegate, 'highlightEvent'>;
+  #delegate?: EventsTreeViewDelegate;
   private currentTree!: Trace.Extras.TraceTree.Node;
   #eventToTreeNode = new WeakMap<Trace.Types.Events.Event, Trace.Extras.TraceTree.Node>();
-  constructor(delegate: Pick<TimelineModeViewDelegate, 'highlightEvent'>, element?: HTMLElement) {
-    super(element, `${VisualLogging.pane('event-log').track({resize: true})}`);
+  constructor(element?: HTMLElement, delegate?: EventsTreeViewDelegate, view?: View);
+  constructor(delegate: EventsTreeViewDelegate, view?: View);
+  constructor(element?: HTMLElement, view?: View);
+  constructor(
+      elementOrDelegate?: HTMLElement|EventsTreeViewDelegate,
+      delegateOrView?: EventsTreeViewDelegate|View,
+      view: View = DEFAULT_VIEW,
+  ) {
+    const element = elementOrDelegate instanceof HTMLElement ? elementOrDelegate : undefined;
+    const delegate = elementOrDelegate && !(elementOrDelegate instanceof HTMLElement) ?
+        elementOrDelegate :
+        (typeof delegateOrView === 'object' ? delegateOrView : undefined);
+    const resolvedView = typeof delegateOrView === 'function' ? delegateOrView : view;
+    super(element, `${VisualLogging.pane('event-log').track({resize: true})}`, resolvedView);
     this.filtersControl = new Filters();
     this.filtersControl.addEventListener(Events.FILTER_CHANGED, this.onFilterChanged, this);
     this.init();
-    this.delegate = delegate;
+    this.#delegate = delegate;
     this.dataGrid.markColumnAsSortedBy('start-time', DataGrid.DataGrid.Order.Ascending);
     this.detailsSidebarVisible = true;
+  }
+
+  set delegate(delegate: EventsTreeViewDelegate|undefined) {
+    this.#delegate = delegate;
   }
 
   override filters(): Trace.Extras.TraceFilter.TraceFilter[] {
@@ -173,7 +192,7 @@ export class EventsTimelineTreeView extends TimelineTreeView {
   }
 
   override onHover(node: Trace.Extras.TraceTree.Node|null): void {
-    this.delegate.highlightEvent(node?.event ?? null);
+    this.#delegate?.highlightEvent(node?.event ?? null);
   }
 }
 

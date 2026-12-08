@@ -13,6 +13,7 @@ import {deinitializeGlobalVars, initializeGlobalVars} from '../../testing/Enviro
 import {allThreadEntriesInTrace, renderWidgetInVbox} from '../../testing/TraceHelpers.js';
 import {makeCompleteEvent} from '../../testing/TraceHelpersCore.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -59,7 +60,7 @@ describe('TimelineTreeView', function() {
 
     it('Creates a tree from nestable async events', function() {
       const parsedTrace = syncLikeTimingsParsedTrace;
-      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(mockViewDelegate);
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, mockViewDelegate);
       const consoleTimings = [...parsedTrace.data.UserTimings.consoleTimings];
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       const tree = eventTreeView.buildTree();
@@ -76,7 +77,7 @@ describe('TimelineTreeView', function() {
 
     it('shows instant events as nodes', function() {
       const parsedTrace = userTimingsParsedTrace;
-      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(mockViewDelegate);
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, mockViewDelegate);
       const consoleTimings = [...parsedTrace.data.UserTimings.performanceMarks];
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       const tree = eventTreeView.buildTree();
@@ -88,9 +89,11 @@ describe('TimelineTreeView', function() {
       assert.strictEqual(secondNode.event?.name, 'mark3');
     });
 
-    it('can filter events by text', function() {
+    it('can filter events by text', async function() {
       const parsedTrace = userTimingsParsedTrace;
-      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(mockViewDelegate);
+      const view = createViewFunctionStub(Timeline.EventsTimelineTreeView.EventsTimelineTreeView);
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, view);
+      const input = await view.nextInput;
       const consoleTimings = [...parsedTrace.data.UserTimings.performanceMarks];
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       let tree = eventTreeView.buildTree();
@@ -98,7 +101,7 @@ describe('TimelineTreeView', function() {
         return childNode.event?.name || 'NO_EVENT_FOR_NODE';
       });
       assert.deepEqual(topLevelChildren, ['mark1', 'mark3']);
-      eventTreeView.textFilterUI?.setValue('mark1', true);
+      input.onTextFilterChanged('mark1');
       tree = eventTreeView.buildTree();
       const newTopLevelChildren = Array.from(tree.children().values(), childNode => {
         return childNode.event?.name || 'NO_EVENT_FOR_NODE';
@@ -108,7 +111,7 @@ describe('TimelineTreeView', function() {
 
     it('can filter and hide entire categories', function() {
       const parsedTrace = userTimingsParsedTrace;
-      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(mockViewDelegate);
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, mockViewDelegate);
       const performanceTimingEvents = [...parsedTrace.data.UserTimings.performanceMeasures];
       eventTreeView.model = {selectedEvents: performanceTimingEvents, parsedTrace, entityMapper: null};
       let tree = eventTreeView.buildTree();
@@ -128,7 +131,7 @@ describe('TimelineTreeView', function() {
 
     it('selects events from activeSelection and preserves selection across filter changes', async function() {
       const parsedTrace = syncLikeTimingsParsedTrace;
-      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(mockViewDelegate);
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, mockViewDelegate);
       const consoleTimings = [...parsedTrace.data.UserTimings.consoleTimings];
       const startTime = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min);
       const endTime = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.max);
@@ -167,7 +170,7 @@ describe('TimelineTreeView', function() {
 
     it('looks up and selects events without walking grid nodes', async function() {
       const parsedTrace = syncLikeTimingsParsedTrace;
-      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(mockViewDelegate);
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, mockViewDelegate);
       const consoleTimings = [...parsedTrace.data.UserTimings.consoleTimings];
       const startTime = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min);
       const endTime = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.max);
@@ -210,6 +213,13 @@ describe('TimelineTreeView', function() {
       assert.strictEqual(selectedNode.profileNode.event, thirdEvent);
       sinon.assert.notCalled(gridNodeForEventSpy);
       eventTreeView.detach();
+    });
+
+    it('does not treat view function as delegate when constructed with (undefined, view)', async function() {
+      const view = createViewFunctionStub(Timeline.EventsTimelineTreeView.EventsTimelineTreeView);
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, view);
+      await view.nextInput;
+      assert.doesNotThrow(() => eventTreeView.onHover(null));
     });
   });
 
@@ -408,29 +418,35 @@ describe('TimelineTreeView', function() {
 
       renderWidgetInVbox(callTreeView, {flexAuto: true});
       callTreeView.detailsSidebarVisible = true;
-      assert.isNotNull(callTreeView.detailsView.element.querySelector('.empty-state'));
+      await UI.Widget.Widget.allUpdatesComplete;
+      const sidebar = callTreeView.contentElement.querySelector('[slot="sidebar"]');
+      assert.exists(sidebar);
+      assert.isNotNull(sidebar.querySelector('.empty-state'));
 
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       callTreeView.activeSelection = Timeline.TimelineSelection.selectionFromRangeMilliSeconds(startTime, endTime);
+      await UI.Widget.Widget.allUpdatesComplete;
       await RenderCoordinator.done();
 
-      assert.isNull(callTreeView.detailsView.element.querySelector('.empty-state'));
-      assert.isNotNull(callTreeView.detailsView.element.querySelector('devtools-data-grid'));
-      assert.isNotNull(callTreeView.detailsView.element.querySelector('.timeline-stack-view-header'));
+      assert.isNull(sidebar.querySelector('.empty-state'));
+      assert.isNotNull(sidebar.querySelector('devtools-data-grid'));
+      assert.isNotNull(sidebar.querySelector('.timeline-stack-view-header'));
 
       // Filtering out all rows shows the placeholder; clearing the filter restores details.
       callTreeView.textFilter().setRegExp(/non-existent-event-name/);
       callTreeView.refreshTree();
-      assert.isNotNull(callTreeView.detailsView.element.querySelector('.empty-state'));
-      assert.isNull(callTreeView.detailsView.element.querySelector('devtools-data-grid'));
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isNotNull(sidebar.querySelector('.empty-state'));
+      assert.isNull(sidebar.querySelector('devtools-data-grid'));
 
       callTreeView.textFilter().setRegExp(null);
       callTreeView.refreshTree();
+      await UI.Widget.Widget.allUpdatesComplete;
       await RenderCoordinator.done();
 
-      assert.isNull(callTreeView.detailsView.element.querySelector('.empty-state'));
-      assert.isNotNull(callTreeView.detailsView.element.querySelector('devtools-data-grid'));
-      assert.isNotNull(callTreeView.detailsView.element.querySelector('.timeline-stack-view-header'));
+      assert.isNull(sidebar.querySelector('.empty-state'));
+      assert.isNotNull(sidebar.querySelector('devtools-data-grid'));
+      assert.isNotNull(sidebar.querySelector('.timeline-stack-view-header'));
       callTreeView.detach();
     });
 
@@ -997,9 +1013,11 @@ describe('TimelineTreeView', function() {
         parsedTrace,
         entityMapper: null,
       };
+      await UI.Widget.Widget.allUpdatesComplete;
       await RenderCoordinator.done();
 
-      const sidebar = callTreeView.detailsView.element;
+      const sidebar = callTreeView.contentElement.querySelector('[slot="sidebar"]');
+      assert.exists(sidebar);
       assert.strictEqual(sidebar.querySelector('.timeline-stack-view-header')?.textContent, 'Heaviest stack');
       const dataGrid = sidebar.querySelector('devtools-data-grid');
       assert.exists(dataGrid);

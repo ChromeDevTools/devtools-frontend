@@ -192,7 +192,8 @@ export async function toggleCaseSensitive(devToolsPage: DevToolsPage): Promise<v
 }
 
 export async function toggleRegExButtonBottomUp(devToolsPage: DevToolsPage): Promise<void> {
-  const regexButton = await devToolsPage.waitFor('.timeline-tree-view [aria-label="Use regular expression"]');
+  const timelineTree = await devToolsPage.waitFor('.timeline-tree-view');
+  const regexButton = await devToolsPage.waitForAria('Use regular expression', timelineTree);
   await regexButton.click();
   await expectVeEvents(
       devToolsPage,

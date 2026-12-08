@@ -368,7 +368,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           id=${Tab.EventLog}
           label=${i18nString(UIStrings.eventLog)}
           ${widget<(element: HTMLElement) => EventsTimelineTreeView, 'model'>(
-            element => new EventsTimelineTreeView({highlightEvent: input.onEventLogEventHovered}, element),
+            element => new EventsTimelineTreeView(element, {highlightEvent: input.onEventLogEventHovered}),
             treeViewParams(input, Tab.EventLog))}
           @TreeRowHovered=${onTreeRowHovered}
           @TreeRowClicked=${onTreeRowClicked}></devtools-widget>

@@ -11,8 +11,8 @@
 
 .paused-status {
   margin: var(--sys-size-4);
-  padding: var(--sys-size-3) 10px;
-  border-radius: 10px;
+  padding: var(--sys-size-3) var(--sys-size-5);
+  border-radius: var(--sys-shape-corner-small);
   background-color: var(--sys-color-yellow-container);
   color: var(--sys-color-on-yellow-container);
 }
@@ -22,14 +22,19 @@
   color: var(--sys-color-on-surface-error);
 }
 
+.status-main,
+.status-sub:not(:empty) {
+  /* devtools-icon.medium width (--sys-size-8) minus left offset (--sys-size-1) plus icon-to-text gap (--sys-size-3) */
+  padding-left: calc(var(--sys-size-8) - var(--sys-size-1) + var(--sys-size-3));
+}
+
 .status-main {
-  padding-left: 18px;
+  line-height: var(--sys-typescale-body4-line-height);
   position: relative;
 }
 
 .status-sub:not(:empty) {
-  padding-left: 15px;
-  padding-top: 5px;
+  padding-top: var(--sys-size-3);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -43,15 +48,17 @@
 
 .paused-status.error-reason .status-sub {
   color: var(--sys-color-error);
-  line-height: 11px;
-  max-height: 27px;
+  line-height: var(--sys-typescale-monospace-line-height);
+  /* 4px padding-top plus 2 lines of monospace error text (box-sizing: border-box) */
+  max-height: calc(var(--sys-size-3) + 2 * var(--sys-typescale-monospace-line-height) * var(--monospace-font-size));
   user-select: text;
 }
 
 devtools-icon {
   position: absolute;
   left: calc(-1 * var(--sys-size-1));
-  top: calc(-1 * var(--sys-size-1));
+  /* Center devtools-icon.medium (--sys-size-8) vertically with the first line of .status-main */
+  top: calc((var(--sys-typescale-body4-line-height) - var(--sys-size-8)) / 2);
 }
 
 devtools-icon[name="info"] {

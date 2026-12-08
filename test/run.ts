@@ -773,7 +773,7 @@ function main() {
     const matchesDisabled =
         disabledSuites.some(suite => skipManifestForDisabled ? suite.containsPath(testId) : suite.match(testId));
     if (isHarness || matchesDisabled) {
-      if (options['changed']) {
+      if (options['changed'] || (matchesDisabled && TestConfig.isLuci)) {
         skippedSet.add(repoRelPath);
       } else if (isHarness) {
         recordInputError(`Test '${repoRelPath}' is a harness meta-test and is not run by ./dt test.`);
@@ -791,7 +791,7 @@ function main() {
     }
   }
 
-  if (suites.size === 0 && rawTests.length > 0 && inputErrors.length === 0) {
+  if (suites.size === 0 && rawTests.length > 0 && inputErrors.length === 0 && skippedSet.size === 0) {
     recordInputError(`No tests matched: ${rawTests.join(', ')}`);
   }
 
@@ -831,7 +831,7 @@ function main() {
       skippedTestFiles,
       inputErrors,
     });
-  } else if (skippedTestFiles.length > 0 && options['changed']) {
+  } else if (skippedTestFiles.length > 0) {
     console.error(`Skipping test file(s) outside enabled suites: ${skippedTestFiles.join(', ')}`);
   }
   return ok ? 0 : 1;

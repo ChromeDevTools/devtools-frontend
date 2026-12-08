@@ -704,10 +704,11 @@ export class AiAssistancePanel extends UI.Panel.Panel {
   }
 
   #getToolbarInput(): ToolbarViewInput {
+    const showChatActions = this.#shouldShowChatActions();
     return {
       isLoading: this.#isLoading,
-      showChatActions: this.#shouldShowChatActions(),
-      showActiveConversationActions: Boolean(this.#conversation && !this.#conversation.isEmpty),
+      showChatActions,
+      showActiveConversationActions: showChatActions && Boolean(this.#conversation && !this.#conversation.isEmpty),
       onNewChatClick: this.#handleNewChatRequest.bind(this),
       populateHistoryMenu: this.#populateHistoryMenu.bind(this),
       onDeleteClick: this.#onDeleteClicked.bind(this),
@@ -808,6 +809,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
           markdownRenderer,
           conversationMarkdown: conversation.getConversationMarkdown(),
           generateConversationSummary: async (markdown: string) => {
+            // Block stale callbacks from sending AIDA summary requests before the opt-out re-render completes.
+            if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+              throw new Error('AI assistance is disabled');
+            }
             if (!this.#conversationSummary) {
               this.#conversationSummary = new AiAssistanceModel.ConversationSummary.ConversationSummary({
                 aidaClient: this.#aidaClient,
@@ -1200,12 +1205,15 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         UI.Context.Context.instance().flavor(LighthousePanel.LighthousePanel.ActiveLighthouseReport));
     this.#selectedStorage =
         createStorageContext(UI.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem));
-    this.#updateConversationState(this.#conversation);
+    // Reconcile opt-outs that happened while hidden, since `willHide()` detaches the setting listener.
+    if (!this.#resetConversationIfOptedOut()) {
+      this.#updateConversationState(this.#conversation);
+    }
 
     AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().addEventListener(
         AiAssistanceModel.AiHistoryStorage.Events.HISTORY_DELETED, this.#onHistoryDeleted, this);
-    this.#aiAssistanceEnabledSetting.addEventListener(AiAssistanceModel.AiSetting.Events.CHANGED, this.requestUpdate,
-                                                      this);
+    this.#aiAssistanceEnabledSetting.addEventListener(AiAssistanceModel.AiSetting.Events.CHANGED,
+                                                      this.#handleAiAssistanceSettingChanged);
     Host.AidaClient.HostConfigTracker.instance().addEventListener(
         Host.AidaClient.Events.AIDA_AVAILABILITY_CHANGED, this.#handleAidaAvailabilityChange);
     const initialAvailability = Host.AidaClient.HostConfigTracker.instance().aidaAvailability;
@@ -1254,8 +1262,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     super.willHide();
     AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().removeEventListener(
         AiAssistanceModel.AiHistoryStorage.Events.HISTORY_DELETED, this.#onHistoryDeleted, this);
-    this.#aiAssistanceEnabledSetting.removeEventListener(AiAssistanceModel.AiSetting.Events.CHANGED, this.requestUpdate,
-                                                         this);
+    this.#aiAssistanceEnabledSetting.removeEventListener(AiAssistanceModel.AiSetting.Events.CHANGED,
+                                                         this.#handleAiAssistanceSettingChanged);
     Host.AidaClient.HostConfigTracker.instance().removeEventListener(
         Host.AidaClient.Events.AIDA_AVAILABILITY_CHANGED, this.#handleAidaAvailabilityChange);
     this.#toggleSearchElementAction?.removeEventListener(
@@ -1296,6 +1304,32 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       this.#timelinePanelInstance = null;
     }
   }
+
+  /**
+   * Clears any active or in-flight conversation and walkthrough when AI assistance is opted out.
+   *
+   * Inline first-prompt consent keeps the panel in `CHAT_VIEW` after opt-out instead of switching to
+   * `DISABLED_VIEW`. Checking `#isLoading` aborts an in-flight first turn before messages are recorded,
+   * while idle empty conversations are left untouched. Returns `true` when state was reset and an update
+   * was already scheduled.
+   */
+  #resetConversationIfOptedOut(): boolean {
+    if (this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+      return false;
+    }
+    if (!this.#isLoading && (!this.#conversation || this.#conversation.isEmpty)) {
+      return false;
+    }
+    this.#resetWalkthrough();
+    this.#updateConversationState();
+    return true;
+  }
+
+  #handleAiAssistanceSettingChanged = (): void => {
+    if (!this.#resetConversationIfOptedOut()) {
+      this.requestUpdate();
+    }
+  };
 
   #updateAidaAvailability(aidaAvailability: Host.AidaClient.AidaAccessPreconditions): void {
     if (aidaAvailability !== this.#aidaAvailability) {
@@ -1517,6 +1551,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       rating: Host.AidaClient.Rating,
       feedback?: string,
       ): void {
+    // Block stale callbacks from sending AIDA feedback events before the opt-out re-render completes.
+    if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+      return;
+    }
     void this.#aidaClient.registerClientEvent({
       corresponding_aida_rpc_global_id: rpcId,
       disable_user_content_logging: !conversation.serverSideLoggingAllowed,
@@ -1995,7 +2033,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       imageInput?: Host.AidaClient.Part,
       multimodalInputType?: AiAssistanceModel.AiAgent.MultimodalInputType,
       ): Promise<void> {
-    if (!this.#conversation) {
+    if (!this.#conversation || !this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
       return;
     }
     // Cancel any previous in-flight query.
@@ -2025,15 +2063,27 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       };
     }
 
-    await this.#consumeResponseStream(
-        this.#conversation.run(
-            text,
-            {
-              signal,
-              multimodalInput,
-            },
-            ),
-    );
+    // Keep an opt-out listener attached for the duration of the run so opting out while the panel is
+    // hidden aborts in-flight tool execution and follow-up AIDA calls immediately.
+    const handleOptOutDuringRun = (): void => {
+      this.#resetConversationIfOptedOut();
+    };
+    this.#aiAssistanceEnabledSetting.addEventListener(AiAssistanceModel.AiSetting.Events.CHANGED,
+                                                      handleOptOutDuringRun);
+    try {
+      await this.#consumeResponseStream(
+          this.#conversation.run(
+              text,
+              {
+                signal,
+                multimodalInput,
+              },
+              ),
+      );
+    } finally {
+      this.#aiAssistanceEnabledSetting.removeEventListener(AiAssistanceModel.AiSetting.Events.CHANGED,
+                                                           handleOptOutDuringRun);
+    }
   }
 
   /**

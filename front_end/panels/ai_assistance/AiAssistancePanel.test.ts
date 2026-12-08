@@ -2731,6 +2731,160 @@ describeWithEnvironment('AI Assistance Panel', () => {
       sinon.assert.notCalled(showFreDialogStub);
       sinon.assert.notCalled(aidaClient.doConversation as sinon.SinonStub);
     });
+
+    async function createActiveOptedInConversation(): Promise<{
+      panel: AiAssistancePanel.AiAssistancePanel,
+      view: ViewFunctionStub<typeof AiAssistancePanel.AiAssistancePanel>,
+      aidaClient: Host.AidaClient.AidaClient,
+      activeInput: Extract<AiAssistancePanel.ViewInput, {state: AiAssistancePanel.ViewState.CHAT_VIEW}>,
+    }> {
+      setupEligibleUnoptedInPanel();
+      aiAssistanceEnabledSetting().set(true);
+      v2OptInSeenSetting().set(true);
+      const aidaClient = mockAidaClient([[{explanation: 'Element details'}]]);
+      const {panel, view} = await createAiAssistancePanel({aidaClient});
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      void view.input.props.onTextSubmit('Explain this element');
+      const activeInput = await waitForSubmittedPrompt(panel, view);
+      assert(activeInput.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      return {panel, view, aidaClient, activeInput};
+    }
+
+    for (const {label, hidePanel} of [{label: 'while panel is visible', hidePanel: false},
+                                      {label: 'while panel is hidden', hidePanel: true},
+    ]) {
+      it(`resets conversation and walkthrough when opting out ${label}`, async () => {
+        const {panel, view, activeInput} = await createActiveOptedInConversation();
+        const modelMessage = activeInput.props.messages[1];
+        assert.exists(modelMessage);
+        assert(modelMessage.entity === AiAssistancePanel.ChatMessage.ChatMessageEntity.MODEL);
+        activeInput.props.walkthrough.onOpen(modelMessage);
+        await panel.updateComplete;
+
+        assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+        assert.isTrue(view.input.showActiveConversationActions);
+        assert.isTrue(view.input.props.walkthrough.isExpanded);
+
+        if (hidePanel) {
+          panel.willHide();
+          aiAssistanceEnabledSetting().set(false);
+          panel.wasShown();
+        } else {
+          aiAssistanceEnabledSetting().set(false);
+        }
+        await panel.updateComplete;
+
+        assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+        assert.isEmpty(view.input.props.messages);
+        assert.isFalse(view.input.showChatActions);
+        assert.isFalse(view.input.showActiveConversationActions);
+        assert.isFalse(view.input.props.walkthrough.isExpanded);
+        assert.isNull(view.input.props.walkthrough.activeSidebarMessage);
+      });
+
+      it(`aborts an in-flight query and resets conversation when opting out ${label}`, async () => {
+        setupEligibleUnoptedInPanel();
+        aiAssistanceEnabledSetting().set(true);
+        v2OptInSeenSetting().set(true);
+        const requestStarted = Promise.withResolvers<AbortSignal|undefined>();
+        const requestAborted = Promise.withResolvers<void>();
+        const aidaClient = sinon.createStubInstance(Host.AidaClient.AidaClient);
+        aidaClient.doConversation.callsFake(async function*(
+            _request: Host.AidaClient.DoConversationRequest,
+            options?: {signal?: AbortSignal},
+        ) {
+          try {
+            requestStarted.resolve(options?.signal);
+            await new Promise<void>(resolve => {
+              if (options?.signal?.aborted) {
+                resolve();
+                return;
+              }
+              options?.signal?.addEventListener('abort', () => resolve(), {once: true});
+            });
+            if (options?.signal?.aborted) {
+              throw new Host.AidaClient.AidaAbortError();
+            }
+            yield {
+              explanation: '',
+              metadata: {},
+              completed: true,
+            };
+          } finally {
+            requestAborted.resolve();
+          }
+        });
+        const {panel, view} = await createAiAssistancePanel({aidaClient});
+
+        assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+        void view.input.props.onTextSubmit('Explain this element');
+        const signal = await requestStarted.promise;
+        assert.exists(signal);
+        assert.isFalse(signal.aborted);
+
+        if (hidePanel) {
+          panel.willHide();
+        }
+        aiAssistanceEnabledSetting().set(false);
+
+        assert.isTrue(signal.aborted);
+        await requestAborted.promise;
+        if (hidePanel) {
+          panel.wasShown();
+        }
+        await panel.updateComplete;
+
+        assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+        assert.isFalse(view.input.isLoading);
+        assert.isEmpty(view.input.props.messages);
+      });
+    }
+
+    it('skips feedback AIDA requests when opted out', async () => {
+      const {panel, aidaClient, activeInput} = await createActiveOptedInConversation();
+      const {onFeedbackSubmit} = activeInput.props;
+
+      aiAssistanceEnabledSetting().set(false);
+      await panel.updateComplete;
+
+      onFeedbackSubmit(123, Host.AidaClient.Rating.POSITIVE);
+      sinon.assert.notCalled(aidaClient.registerClientEvent as sinon.SinonStub);
+    });
+
+    it('rejects conversation summary without calling AIDA when opted out', async () => {
+      const {panel, aidaClient, activeInput} = await createActiveOptedInConversation();
+      const {generateConversationSummary} = activeInput.props;
+
+      aiAssistanceEnabledSetting().set(false);
+      await panel.updateComplete;
+
+      let summaryError: unknown;
+      try {
+        await generateConversationSummary('# Conversation');
+      } catch (err) {
+        summaryError = err;
+      }
+      assert.instanceOf(summaryError, Error);
+      assert.strictEqual(summaryError.message, 'AI assistance is disabled');
+      sinon.assert.calledOnce(aidaClient.doConversation as sinon.SinonStub);
+    });
+
+    it('hides active conversation toolbar actions when account becomes unavailable', async () => {
+      const {panel, view} = await createActiveOptedInConversation();
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.isTrue(view.input.showActiveConversationActions);
+
+      Host.AidaClient.HostConfigTracker.instance().dispatchEventToListeners(
+          Host.AidaClient.Events.AIDA_AVAILABILITY_CHANGED,
+          Host.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL,
+      );
+      await panel.updateComplete;
+
+      assert.isFalse(view.input.showChatActions);
+      assert.isFalse(view.input.showActiveConversationActions);
+    });
   });
 
   describe('toolbar actions', () => {

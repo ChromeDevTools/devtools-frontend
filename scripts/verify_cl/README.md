@@ -1,24 +1,29 @@
 # `verify_cl`
 
-Static verification checks for DevTools, executed directly by Node.js without requiring a full Ninja build.
+Verification checks for DevTools CLs, executed directly by Node.js. By default, checks are static and require no Ninja build; pass `--run-tests` to also execute changed or specified tests across unit, node-unit, and script runners.
 
 ## Usage
 
 ```bash
-./dt verify-cl [options]
+./dt verify-cl [options] [files...]
 ```
 
 Options:
 
 - `--json`: Output a machine-readable JSON report to `stdout`.
 - `--root <dir>`: Repository root directory (defaults to the `devtools-frontend` checkout root).
+- `--run-tests`: Run changed or explicit `[files...]` tests via `test/run.ts` with repeat and shuffle enabled.
+- `--repeat <count>`: Number of repetitions per test when `--run-tests` is set (integer `>= 1`, default `3`).
+- `--shuffle-seed <seed>`: Deterministic uint32 shuffle seed in `[0, 0xffffffff]` when `--run-tests` is set (passes `--shuffle` if omitted).
+- `--skip-ninja`: Pass `--skip-ninja` to the test runner when `--run-tests` is set.
+- `[files...]`: Explicit test files or directories to run instead of git changed-file discovery (requires `--run-tests`).
 
 ## Output Schema and Exit Codes
 
 Exit codes:
 
-- `0`: No orphan test errors (`ok === true`; non-blocking warnings may still be present).
-- `1`: One or more orphan test errors (`ok === false`).
+- `0`: No blocking errors (`ok === true`; non-blocking warnings may still be present).
+- `1`: One or more blocking errors (`ok === false`).
 - `2`: Usage or runtime error (details written to `stderr`).
 
 JSON output (`--json`; entries in `warnings` use the same `{code, file, message, reference}` shape as `findings`):
@@ -38,10 +43,13 @@ JSON output (`--json`; entries in `warnings` use the same `{code, file, message,
 }
 ```
 
+When `--run-tests` is passed, `--json` also includes `executedTestFiles` (the deduplicated list of test files executed by the runner).
+
 ## Modules
 
 - `gn_reader.ts`: Disk-only `GnBuildReader` for parsing `BUILD.gn` target metadata (`resolvedSources`, `allDeps`, `testonly`) and querying test-graph reachability and unresolved dependency labels via `getReachableTargets()`. Strips trailing toolchain suffixes and assumes conditionals in `BUILD.gn` use additive (`+=`) assignments on dependencies rather than branch-overwriting assignments.
 - `checks/orphan_test_manifest.ts`: Verifies test files on disk are wired into their GN test manifest roots.
+- `checks/run_tests.ts`: Delegates changed or explicit test execution to `scripts/run_on_target.mjs gen/test/run.js --summary-json=...` and maps suite failures and skipped slow suites into `verify-cl` findings and warnings.
 - `cli.ts`: CLI entrypoint for `./dt verify-cl`.
 
 ## orphan-test-manifest
@@ -75,6 +83,21 @@ Blocking errors (reported in `findings`, exit code `1`):
 Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
 
 - `unresolved-gn-target`: Static traversal from a manifest root encountered a transitive GN dependency label that could not be resolved to a literal target (for example, a typo or a target defined inside a `foreach`/template block). To avoid false-positive `unwired-test-file` and `unreachable-foundation-test-target` findings for files potentially wired behind that target, orphan and foundation checks are skipped under that label's directory — unless the label sits at the domain's top-level directory or an ancestor, in which case all domain checks stay active. Verify the label exists in `BUILD.gn` or update the dependency so `GnBuildReader` can traverse it statically.
+
+## run-tests
+
+Enabled by passing `--run-tests`. After running `orphan-test-manifest`, `./dt verify-cl` invokes `scripts/run_on_target.mjs gen/test/run.js` with `--repeat` (default `3`), `--shuffle` (or `--shuffle-seed=<seed>`), and `--summary-json=<tmp>`.
+
+- When no positional `[files...]` are passed, `test/run.ts --changed` discovers changed test files via git (against upstream or `origin/main`) and routes them across Karma (`unit`), Node foundation (`node-unit`), and script (`scripts`) runners under one shared shuffle seed. In Cog or non-git checkouts, git discovery fails with exit code `2` and callers should pass explicit `[files...]` instead.
+
+Blocking errors (reported in `findings`, exit code `1`):
+
+- `test-failure`: A test suite or runner invocation failed (including repeat/shuffle test failures, Ninja build errors, runner crashes, or unmatched explicit files). Suite failures report the suite name, repeat/seed parameters, a `Replay: ./dt test ...` command, and the stripped failure output tail.
+
+Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
+
+- `skipped-test-file`: A changed test file belongs to a slower suite skipped by `test/run.ts --changed` (such as `e2e` or `perf`). Run it directly with `./dt test <file>`.
+- `no-tests-run`: `--run-tests` succeeded without executing any unit, node-unit, or script test files (for example, a docs-only or production-only CL under `--changed`).
 
 ## Presubmit Integration
 

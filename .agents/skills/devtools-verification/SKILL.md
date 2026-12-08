@@ -44,6 +44,7 @@ Run the scripts from the root `package.json` (`test`, `lint`, `verify-cl`, `buil
 - Run `./dt verify-cl` to execute fast, zero-build CL verification checks (currently `orphan-test-manifest`, which verifies that `*.test.ts` and `*.test.api.ts` files are wired into their `BUILD.gn` targets and reachable from test manifests).
 - Pass `--json` (`./dt verify-cl --json`) for structured `{ok, findings, warnings}` output (exit `0` = pass, `1` = blocking findings, `2` = runtime/usage error).
 - Because `./dt verify-cl` requires no Ninja build and works in Cog/non-git checkouts, run it after adding or wiring tests/`BUILD.gn` targets and before uploading a CL. See `scripts/verify_cl/README.md` for check details and remediation steps.
+- When you add or modify unit, foundation, or script tests, run `./dt verify-cl --run-tests` before uploading to run touched tests across Karma, `--node-unit-tests`, and script runners with repeat and shuffle enabled (pass explicit test file paths in Cog/non-git checkouts; see `scripts/verify_cl/README.md#run-tests`).
 
 ## Fetching Tryjob Results, Failure Logs, & Screenshot Goldens
 

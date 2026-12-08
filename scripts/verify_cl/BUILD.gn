@@ -17,10 +17,12 @@ ts_type_check("verify_cl") {
 
   sources = [
     "checks/orphan_test_manifest.ts",
+    "checks/run_tests.ts",
     "cli.ts",
     "gn_reader.ts",
     "tests/gn_reader.test.ts",
     "tests/orphan_test_manifest.test.ts",
+    "tests/run_tests.test.ts",
   ]
 
   inputs = typescript_yargs_types_inputs + [

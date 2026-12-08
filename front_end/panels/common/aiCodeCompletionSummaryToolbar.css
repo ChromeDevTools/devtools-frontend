@@ -7,7 +7,9 @@
 @scope to (devtools-widget > *) {
   .ai-code-completion-summary-toolbar {
     display: flex;
-    height: 26px;
+    /* 28px outer toolbar track (--sys-size-12) minus 2px vertical inset (--sys-size-2),
+     * matching --toolbar-height in toolbar.css. */
+    min-height: calc(var(--sys-size-12) - var(--sys-size-2));
     background-color: var(--sys-color-cdt-base-container);
     padding: var(--sys-size-2) var(--sys-size-5);
     align-items: center;
@@ -51,22 +53,13 @@
 
     @container (width < 545px) {
       &.has-disclaimer.has-recitation-notice {
-        height: 46px;
         flex-direction: column;
         align-items: flex-start;
-
-        .ai-code-completion-disclaimer {
-          height: 26px;
-          margin-bottom: -3px;
-          margin-top: var(--sys-size-2);
-          flex-shrink: 1;
-        }
+        gap: var(--sys-size-4);
 
         .ai-code-completion-recitation-notice {
-          height: 26px;
           padding-left: 0;
           border-left: 0;
-          margin-top: -3px;
         }
       }
     }

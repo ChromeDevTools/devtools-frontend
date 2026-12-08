@@ -135,7 +135,7 @@ function runProcess(exe: string, args: string[], options: childProcess.SpawnSync
   return result;
 }
 
-function ninja(stdio: 'inherit'|'pipe', ...args: string[]) {
+function ninja(stdio: 'inherit'|'pipe'): number {
   let buildRoot = path.dirname(GEN_DIR);
   while (!fs.existsSync(path.join(buildRoot, 'args.gn'))) {
     const parent = path.dirname(buildRoot);
@@ -144,11 +144,26 @@ function ninja(stdio: 'inherit'|'pipe', ...args: string[]) {
     }
     buildRoot = parent;
   }
+  // Standalone checkouts build everything. Chromium checkouts build only the DevTools
+  // test targets, prefixed by DevTools's repo-relative path (e.g. `third_party/devtools-frontend/src`).
+  const devtoolsDir = path.relative(CHECKOUT_ROOT, SOURCE_ROOT).split(path.sep).join('/');
+  const targets = BUILD_WITH_CHROMIUM ?
+      [
+        'chrome',
+        `${devtoolsDir}/test:test`,
+        `${devtoolsDir}/scripts/hosted_mode:hosted_mode`,
+        `${devtoolsDir}/test/api:devtools_api_tests`,
+        `${devtoolsDir}/test/e2e:devtools_e2e_tests`,
+        `${devtoolsDir}/test/scripts:devtools_script_tests`,
+        `${devtoolsDir}/test/unit:devtools_node_unit_tests`,
+        `${devtoolsDir}/test/unit:devtools_unit_tests`,
+      ] :
+      [];
   // autoninja can't always find ninja if not run from the checkout root, so
   // run it from there and pass the build root as an argument.
   const [exe, ninjaArgs]: [string, string[]] = os.platform() === 'win32' ?
-      [process.env.ComSpec ?? 'cmd.exe', ['/c', 'autoninja.bat', '-C', buildRoot, ...args]] :
-      ['autoninja', ['-C', buildRoot, ...args]];
+      [process.env.ComSpec ?? 'cmd.exe', ['/c', 'autoninja.bat', '-C', buildRoot, ...targets]] :
+      ['autoninja', ['-C', buildRoot, ...targets]];
   const result = runProcess(exe, ninjaArgs, {
     encoding: 'utf-8',
     cwd: CHECKOUT_ROOT,
@@ -168,8 +183,7 @@ function ninja(stdio: 'inherit'|'pipe', ...args: string[]) {
       process.stderr.write(result.stderr);
     }
   }
-  const {output: [, output]} = result;
-  return {status: exitStatus, output};
+  return exitStatus;
 }
 
 interface RunResult {
@@ -621,27 +635,14 @@ function writeSummaryJson(filePath: string, summary: TestRunnerSummary): void {
   }
 }
 
-/**
- * TODO(333423685)
- * - watch
- **/
-function main() {
-  const rawTests = asArray(options['tests']);
-  if (options['changed'] && rawTests.length > 0) {
-    console.error('Cannot combine --changed with explicit test file arguments.');
-    return 2;
-  }
+interface TestSuite {
+  readonly suiteName: SuiteName;
+  containsPath(testId: TestId): boolean;
+  match(testId: TestId): boolean;
+  run(tests: TestId[]): RunResult;
+}
 
-  let summaryJsonPath: string|undefined;
-  if (options['summary-json'] !== undefined) {
-    const trimmed = options['summary-json'].trim();
-    if (!trimmed) {
-      console.error('--summary-json requires a non-empty file path.');
-      return 2;
-    }
-    summaryJsonPath = path.resolve(trimmed);
-  }
-  captureSuiteOutput = Boolean(summaryJsonPath);
+function selectSuites(): {activeSuites: TestSuite[], excludedSuites: TestSuite[]} {
   const karmaTests = new KarmaTests(path.join(GEN_DIR, 'front_end'), path.join(GEN_DIR, 'inspector_overlay'));
   // Run front_end foundation tests in Node alongside Karma for local interactive runs.
   const includeFrontendInNode = shouldIncludeFrontendInNode({
@@ -655,7 +656,7 @@ function main() {
       new MochaFrontendTests(path.join(GEN_DIR, 'front_end'), path.join(GEN_DIR, 'mcp')) :
       new MochaFrontendTests(path.join(GEN_DIR, 'mcp'));
   const [firstScriptDir, ...restScriptDirs] = SCRIPT_TEST_DIRECTORIES.map(dir => path.join(SOURCE_ROOT, dir));
-  const allSuites = [
+  const allSuites: TestSuite[] = [
     new MochaApiTests(path.join(GEN_DIR, 'front_end')),
     karmaTests,
     mochaFrontendTests,
@@ -665,8 +666,7 @@ function main() {
     new MochaTests('perf', path.join(GEN_DIR, 'test/perf')),
     new ScriptTests(firstScriptDir, ...restScriptDirs),
   ];
-  type TestSuite = (typeof allSuites)[number];
-  const isSuiteActive = (suite: TestSuite) => {
+  const isSuiteActive = (suite: TestSuite): boolean => {
     if (options['node-unit-tests'] && suite.suiteName === 'unit') {
       return false;
     }
@@ -675,80 +675,55 @@ function main() {
     }
     return true;
   };
-  const activeSuites = allSuites.filter(isSuiteActive);
-  const excludedSuites = allSuites.filter(suite => !isSuiteActive(suite));
+  return {
+    activeSuites: allSuites.filter(isSuiteActive),
+    excludedSuites: allSuites.filter(suite => !isSuiteActive(suite)),
+  };
+}
 
-  let changedTestIds: TestId[] = [];
-  if (options['changed']) {
-    let changedFiles: string[];
-    try {
-      changedFiles = discoverChangedFiles(SOURCE_ROOT);
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
-      return 2;
-    }
-    // Exclude test/harness/ because it holds intentionally failing fixtures driven by scripts/test_harness.py.
-    changedTestIds = changedFiles
-                         .filter(relPath => isCandidateTestFile(relPath) && !isFixturePath(relPath) &&
-                                     !isHarnessFixturePath(relPath))
-                         .map(relPath => TestId.create(path.join(SOURCE_ROOT, relPath)))
-                         .filter((id): id is TestId => id !== null);
-  }
-
-  const hasChangedActiveCandidate =
-      Boolean(options['changed']) && changedTestIds.some(id => activeSuites.some(suite => suite.containsPath(id)));
-  // Under --changed, skip ninja when no changed test falls under an active suite so
-  // docs-only, production-only, or e2e-only CLs exit cleanly without triggering a build.
-  const shouldRunNinja = !options['skip-ninja'] && (!options['changed'] || hasChangedActiveCandidate);
-  if (shouldRunNinja) {
-    // For a devtools only checkout, it is fast enough to build everything. For
-    // a chromium checkout we want to build only the targets that are needed.
-    // The location of DevTools inside of the chromium checkout, as a GN label
-    // prefix (e.g. `third_party/devtools`).
-    const devtoolsDir = path.relative(CHECKOUT_ROOT, SOURCE_ROOT).split(path.sep).join('/');
-    const targets = BUILD_WITH_CHROMIUM ?
-        [
-          'chrome',
-          `${devtoolsDir}/test:test`,
-          `${devtoolsDir}/scripts/hosted_mode:hosted_mode`,
-          `${devtoolsDir}/test/api:devtools_api_tests`,
-          `${devtoolsDir}/test/e2e:devtools_e2e_tests`,
-          `${devtoolsDir}/test/scripts:devtools_script_tests`,
-          `${devtoolsDir}/test/unit:devtools_node_unit_tests`,
-          `${devtoolsDir}/test/unit:devtools_unit_tests`,
-        ] :
-        [];
-    const {status} = ninja(isAIAgent() || summaryJsonPath ? 'pipe' : 'inherit', ...targets);
-    if (status !== 0) {
-      return status;
-    }
-  }
-
-  const isGlob = (input: string) => /[*?[{]/.test(input);
-  const suites = new Map<TestSuite, TestId[]>();
-  const resolvedInputs: Array<{testId: TestId, fromGlob: boolean}> = [];
+/**
+ * Resolves CLI or `--changed` test inputs, buckets them into active suites, classifies unmatched
+ * explicit test files via the unmatched-test policy, and records an error if explicit inputs
+ * matched nothing.
+ *
+ * Must run after any ninja build because `suite.match()` reads generated build manifests.
+ */
+function matchTestsToSuites(params: {
+  input: {kind: 'changed', testIds: TestId[]}|{kind: 'explicit', rawTests: string[]},
+  activeSuites: TestSuite[],
+  excludedSuites: TestSuite[],
+}): {
+  suites: Map<TestSuite, TestId[]>,
+  skippedTestFiles: string[],
+  inputErrors: string[],
+} {
+  const {input, activeSuites, excludedSuites} = params;
+  const isChanged = input.kind === 'changed';
   const inputErrors: string[] = [];
-  const recordInputError = (message: string) => {
+  const recordInputError = (message: string): void => {
     console.error(message);
     inputErrors.push(message);
   };
-  if (options['changed']) {
-    for (const testId of changedTestIds) {
-      resolvedInputs.push({testId, fromGlob: false});
-    }
+
+  let resolvedInputs: Array<{testId: TestId, fromGlob: boolean}>;
+  if (input.kind === 'changed') {
+    resolvedInputs = input.testIds.map(testId => ({testId, fromGlob: false}));
   } else {
-    const tests = rawTests.length > 0 ? rawTests : ['front_end', 'test/e2e'].map(f => path.join(SOURCE_ROOT, f));
+    const isGlob = (value: string): boolean => /[*?[{]/.test(value);
+    const tests =
+        input.rawTests.length > 0 ? input.rawTests : ['front_end', 'test/e2e'].map(f => path.join(SOURCE_ROOT, f));
     const expanded = tests.flatMap(t => {
       if (TEST_ID_REGEX.test(t) || !isGlob(t)) {
-        return [{input: t, fromGlob: false}];
+        return [{rawInput: t, fromGlob: false}];
       }
-      return fs.globSync(t).map(match => ({input: match, fromGlob: true}));
+      return fs.globSync(t).map(match => ({rawInput: match, fromGlob: true}));
     });
-    for (const {input, fromGlob} of expanded) {
-      const testId = TestId.create(input);
+    resolvedInputs = [];
+    for (const {rawInput, fromGlob} of expanded) {
+      const testId = TestId.create(rawInput);
       if (!testId) {
         if (!fromGlob) {
-          recordInputError(`Could not locate the test input for '${input}'`);
+          recordInputError(`Could not locate the test input for '${rawInput}'`);
         }
         continue;
       }
@@ -756,11 +731,12 @@ function main() {
     }
   }
 
-  const skippedSet = new Set<string>();
   const unmatchedTestPolicy = buildUnmatchedTestPolicy({
-    changed: Boolean(options['changed']),
+    changed: isChanged,
     isLuci: TestConfig.isLuci,
   });
+  const suites = new Map<TestSuite, TestId[]>();
+  const skippedSet = new Set<string>();
   for (const {testId, fromGlob} of resolvedInputs) {
     const matchingSuites = activeSuites.filter(kind => kind.match(testId));
     if (matchingSuites.length > 0) {
@@ -794,10 +770,22 @@ function main() {
     }
   }
 
-  if (suites.size === 0 && rawTests.length > 0 && inputErrors.length === 0 && skippedSet.size === 0) {
-    recordInputError(`No tests matched: ${rawTests.join(', ')}`);
+  if (input.kind === 'explicit' && input.rawTests.length > 0 && suites.size === 0 && inputErrors.length === 0 &&
+      skippedSet.size === 0) {
+    recordInputError(`No tests matched: ${input.rawTests.join(', ')}`);
   }
 
+  return {
+    suites,
+    skippedTestFiles: Array.from(skippedSet).sort(),
+    inputErrors,
+  };
+}
+
+function executeSuites(suites: Map<TestSuite, TestId[]>, summaryJsonPath: string|undefined): {
+  runs: SuiteRunSummary[],
+  allPassed: boolean,
+} {
   const runs: SuiteRunSummary[] = [];
   let allPassed = true;
   for (const [suite, files] of suites) {
@@ -823,7 +811,68 @@ function main() {
       }
     }
   }
-  const skippedTestFiles = Array.from(skippedSet).sort();
+  return {runs, allPassed};
+}
+
+/**
+ * TODO(333423685)
+ * - watch
+ **/
+function main() {
+  const rawTests = asArray(options['tests']);
+  if (options['changed'] && rawTests.length > 0) {
+    console.error('Cannot combine --changed with explicit test file arguments.');
+    return 2;
+  }
+
+  let summaryJsonPath: string|undefined;
+  if (options['summary-json'] !== undefined) {
+    const trimmed = options['summary-json'].trim();
+    if (!trimmed) {
+      console.error('--summary-json requires a non-empty file path.');
+      return 2;
+    }
+    summaryJsonPath = path.resolve(trimmed);
+  }
+  captureSuiteOutput = Boolean(summaryJsonPath);
+
+  const {activeSuites, excludedSuites} = selectSuites();
+
+  let changedTestIds: TestId[]|undefined;
+  if (options['changed']) {
+    let changedFiles: string[];
+    try {
+      changedFiles = discoverChangedFiles(SOURCE_ROOT);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      return 2;
+    }
+    // Exclude test/harness/ because it holds intentionally failing fixtures driven by scripts/test_harness.py.
+    changedTestIds = changedFiles
+                         .filter(relPath => isCandidateTestFile(relPath) && !isFixturePath(relPath) &&
+                                     !isHarnessFixturePath(relPath))
+                         .map(relPath => TestId.create(path.join(SOURCE_ROOT, relPath)))
+                         .filter((id): id is TestId => id !== null);
+  }
+
+  const hasChangedActiveCandidate =
+      changedTestIds?.some(id => activeSuites.some(suite => suite.containsPath(id))) ?? false;
+  // Under --changed, skip ninja when no changed test falls under an active suite so
+  // docs-only, production-only, or e2e-only CLs exit cleanly without triggering a build.
+  if (!options['skip-ninja'] && (!changedTestIds || hasChangedActiveCandidate)) {
+    const status = ninja(isAIAgent() || summaryJsonPath ? 'pipe' : 'inherit');
+    if (status !== 0) {
+      return status;
+    }
+  }
+
+  const {suites, skippedTestFiles, inputErrors} = matchTestsToSuites({
+    input: changedTestIds ? {kind: 'changed', testIds: changedTestIds} : {kind: 'explicit', rawTests},
+    activeSuites,
+    excludedSuites,
+  });
+  const {runs, allPassed} = executeSuites(suites, summaryJsonPath);
+
   const ok = allPassed && inputErrors.length === 0;
   if (summaryJsonPath) {
     writeSummaryJson(summaryJsonPath, {

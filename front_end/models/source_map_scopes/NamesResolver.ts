@@ -660,8 +660,8 @@ class ScopeWithSourceMappedVariables implements SDK.DebuggerModel.ScopeChainEntr
 }
 
 export class RemoteObject extends SDK.RemoteObject.RemoteObject {
-  private readonly scope: SDK.DebuggerModel.ScopeChainEntry;
-  private readonly object: SDK.RemoteObject.RemoteObject;
+  readonly #scope: SDK.DebuggerModel.ScopeChainEntry;
+  readonly #object: SDK.RemoteObject.RemoteObject;
   readonly #debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding;
   #allPropertiesPromise?: Promise<SDK.RemoteObject.GetPropertiesResult>;
   #cachedWithPreview = false;
@@ -669,49 +669,49 @@ export class RemoteObject extends SDK.RemoteObject.RemoteObject {
   constructor(scope: SDK.DebuggerModel.ScopeChainEntry,
               debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding) {
     super();
-    this.scope = scope;
-    this.object = scope.object();
+    this.#scope = scope;
+    this.#object = scope.object();
     this.#debuggerWorkspaceBinding = debuggerWorkspaceBinding;
   }
 
   override customPreview(): Protocol.Runtime.CustomPreview|null {
-    return this.object.customPreview();
+    return this.#object.customPreview();
   }
 
   override get objectId(): Protocol.Runtime.RemoteObjectId|undefined {
-    return this.object.objectId;
+    return this.#object.objectId;
   }
 
   override get type(): string {
-    return this.object.type;
+    return this.#object.type;
   }
 
   override get subtype(): string|undefined {
-    return this.object.subtype;
+    return this.#object.subtype;
   }
 
-  override get value(): typeof this.object.value {
-    return this.object.value;
+  override get value(): SDK.RemoteObject.RemoteObject['value'] {
+    return this.#object.value;
   }
 
   override get description(): string|undefined {
-    return this.object.description;
+    return this.#object.description;
   }
 
   override get hasChildren(): boolean {
-    return this.object.hasChildren;
+    return this.#object.hasChildren;
   }
 
   override get preview(): Protocol.Runtime.ObjectPreview|undefined {
-    return this.object.preview;
+    return this.#object.preview;
   }
 
   override arrayLength(): number {
-    return this.object.arrayLength();
+    return this.#object.arrayLength();
   }
 
   override getOwnProperties(generatePreview: boolean): Promise<SDK.RemoteObject.GetPropertiesResult> {
-    return this.object.getOwnProperties(generatePreview);
+    return this.#object.getOwnProperties(generatePreview);
   }
 
   override async getAllProperties(accessorPropertiesOnly: boolean, generatePreview: boolean):
@@ -728,8 +728,8 @@ export class RemoteObject extends SDK.RemoteObject.RemoteObject {
 
   async #resolveAllProperties(accessorPropertiesOnly: boolean,
                               generatePreview: boolean): Promise<SDK.RemoteObject.GetPropertiesResult> {
-    const allProperties = await this.object.getAllProperties(accessorPropertiesOnly, generatePreview);
-    const {variableMapping} = await resolveDebuggerScope(this.scope, this.#debuggerWorkspaceBinding);
+    const allProperties = await this.#object.getAllProperties(accessorPropertiesOnly, generatePreview);
+    const {variableMapping} = await resolveDebuggerScope(this.#scope, this.#debuggerWorkspaceBinding);
 
     const properties = allProperties.properties;
     const internalProperties = allProperties.internalProperties;
@@ -744,7 +744,7 @@ export class RemoteObject extends SDK.RemoteObject.RemoteObject {
       Promise<string|undefined> {
     this.#allPropertiesPromise = undefined;
     this.#cachedWithPreview = false;
-    const {variableMapping} = await resolveDebuggerScope(this.scope, this.#debuggerWorkspaceBinding);
+    const {variableMapping} = await resolveDebuggerScope(this.#scope, this.#debuggerWorkspaceBinding);
 
     let name;
     if (typeof argumentName === 'string') {
@@ -760,40 +760,40 @@ export class RemoteObject extends SDK.RemoteObject.RemoteObject {
         break;
       }
     }
-    return await this.object.setPropertyValue(actualName, value);
+    return await this.#object.setPropertyValue(actualName, value);
   }
 
   override async deleteProperty(name: Protocol.Runtime.CallArgument): Promise<string|undefined> {
     this.#allPropertiesPromise = undefined;
     this.#cachedWithPreview = false;
-    return await this.object.deleteProperty(name);
+    return await this.#object.deleteProperty(name);
   }
 
   override callFunction<T, U>(
       functionDeclaration: (this: U, ...args: any[]) => T,
       args?: Protocol.Runtime.CallArgument[]): Promise<SDK.RemoteObject.CallFunctionResult> {
-    return this.object.callFunction(functionDeclaration, args);
+    return this.#object.callFunction(functionDeclaration, args);
   }
 
   override callFunctionJSON<T, U>(
       functionDeclaration: (this: U, ...args: any[]) => T, args?: Protocol.Runtime.CallArgument[]): Promise<T|null> {
-    return this.object.callFunctionJSON(functionDeclaration, args);
+    return this.#object.callFunctionJSON(functionDeclaration, args);
   }
 
   override release(): void {
-    this.object.release();
+    this.#object.release();
   }
 
   override debuggerModel(): SDK.DebuggerModel.DebuggerModel {
-    return this.object.debuggerModel();
+    return this.#object.debuggerModel();
   }
 
   override runtimeModel(): SDK.RuntimeModel.RuntimeModel {
-    return this.object.runtimeModel();
+    return this.#object.runtimeModel();
   }
 
   override isNode(): boolean {
-    return this.object.isNode();
+    return this.#object.isNode();
   }
 }
 

@@ -1312,7 +1312,6 @@ export default defineConfig([
             'front_end/models/breakpoints/BreakpointManager.ts',
             'front_end/models/persistence/Automapping.ts',
             'front_end/models/persistence/IsolatedFileSystemManager.ts',
-            'front_end/models/source_map_scopes/NamesResolver.ts',
             'front_end/models/trace/extras/TraceFilter.ts',
             'front_end/models/trace/extras/TraceTree.ts',
             'front_end/models/trace/handlers/FramesHandler.ts',

@@ -52,7 +52,7 @@
 }
 
 .heap-snapshot-view .data-grid span.percent-column {
-  width: 35px !important; /* stylelint-disable-line declaration-no-important */
+  width: var(--sys-size-14) !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .heap-snapshot-view .object-value-object,
@@ -66,7 +66,7 @@
 }
 
 .heap-snapshot-view td.object-column .objects-count {
-  margin-left: 10px;
+  margin-left: var(--sys-size-5);
   font-size: var(--sys-typescale-body5-size);
   color: var(--sys-color-token-subtle);
 }
@@ -87,7 +87,8 @@
 .heap-snapshot-view .heap-snapshot-view-resizer {
   background-color: var(--sys-color-surface1);
   display: flex;
-  flex: 0 0 21px;
+  align-items: center;
+  flex: 0 0 var(--sys-size-10);
 }
 
 .heap-snapshot-view td.object-column > div > span {
@@ -101,9 +102,6 @@
 }
 
 .heap-snapshot-view .heap-snapshot-view-resizer .title > span {
-  display: inline-block;
-  padding-top: 3px;
-  vertical-align: middle;
   margin-left: var(--sys-size-3);
   margin-right: var(--sys-size-5);
 }
@@ -190,7 +188,7 @@
 }
 
 .heap-snapshot-stats-pie-chart {
-  margin: var(--sys-size-6) 30px;
+  margin: var(--sys-size-6) var(--sys-size-12);
   flex-shrink: 0;
 }
 
@@ -215,7 +213,7 @@
 }
 
 .no-heap-allocation-stack {
-  padding: 5px;
+  padding: var(--sys-size-3);
 }
 
 @media (forced-colors: active) {

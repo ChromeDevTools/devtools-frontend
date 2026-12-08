@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import * as Common from '../../../../core/common/common.js';
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
-import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
@@ -131,6 +131,84 @@ describe('ColorPicker aka Spectrum', () => {
     spectrum.color = Common.Color.parse('oklch(0 0 0)') as Common.Color.Color;
     assert.strictEqual(parseFloat(alphaSlider.style.left), alphaOneLeft,
                        'alpha slider should be at 1 when alpha is omitted');
+  });
+
+  describe('screenshots', () => {
+    async function finishAnimations(root: Element): Promise<void> {
+      await raf();
+      function finishInRoot(node: Element|ShadowRoot): void {
+        if (node instanceof ShadowRoot) {
+          for (const animation of node.getAnimations()) {
+            animation.finish();
+          }
+        } else {
+          for (const animation of node.getAnimations({subtree: true})) {
+            animation.finish();
+          }
+          if (node.shadowRoot) {
+            finishInRoot(node.shadowRoot);
+          }
+        }
+        for (const element of node.querySelectorAll('*')) {
+          if (element.shadowRoot) {
+            finishInRoot(element.shadowRoot);
+          }
+        }
+      }
+      finishInRoot(root);
+      await raf();
+    }
+
+    async function renderSpectrumWithContrast(): Promise<ColorPicker.Spectrum.Spectrum> {
+      const contrastInfo = new ColorPicker.ContrastInfo.ContrastInfo({
+        backgroundColors: ['#f4f6f9'],
+        computedFontSize: '14px',
+        computedFontWeight: '400',
+      });
+      const spectrum = new ColorPicker.Spectrum.Spectrum(contrastInfo);
+      spectrum.color = Common.Color.parse('rgba(88, 128, 214, 0.85)') as Common.Color.Color;
+      renderElementIntoDOM(spectrum, {includeCommonStyles: true});
+      await doubleRaf();
+      await finishAnimations(spectrum.element);
+      return spectrum;
+    }
+
+    it('renders default color picker', async () => {
+      await renderSpectrumWithContrast();
+      await assertScreenshot('color_picker/spectrum_default.png');
+    });
+
+    it('renders expanded contrast details', async () => {
+      const spectrum = await renderSpectrumWithContrast();
+      const contrastContainer =
+          spectrum.contentElement.querySelector<HTMLElement>('.spectrum-contrast-details div.container');
+      assert.exists(contrastContainer);
+      contrastContainer.click();
+      await doubleRaf();
+      await finishAnimations(spectrum.element);
+      const contrastLine = spectrum.contentElement.querySelector('.spectrum-contrast-line');
+      assert.exists(contrastLine);
+      assert.isNotEmpty(contrastLine.getAttribute('d'));
+      await assertScreenshot('color_picker/spectrum_contrast_details.png');
+    });
+
+    it('renders palette switcher panel', async () => {
+      const spectrum = await renderSpectrumWithContrast();
+      spectrum.addPalette({
+        title: 'Theme',
+        mutable: false,
+        matchUserFormat: true,
+        colors: ['#1a73e8', '#e8710a', '#188038', '#d93025', '#9334e6'],
+        colorNames: ['--primary', '--warning', '--success', '--error', '--accent'],
+      });
+      const paletteSwitcher = spectrum.contentElement.querySelector<HTMLElement>('.spectrum-palette-switcher');
+      assert.exists(paletteSwitcher);
+      paletteSwitcher.click();
+      await doubleRaf();
+      await finishAnimations(spectrum.element);
+      assert.isTrue(spectrum.contentElement.classList.contains('palette-panel-showing'));
+      await assertScreenshot('color_picker/spectrum_palette_panel.png');
+    });
   });
 });
 

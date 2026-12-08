@@ -947,12 +947,12 @@ export class Spectrum extends UI.Widget.VBox {
     this.numPaletteRowsShown = rowsNeeded;
     const paletteColorHeight = 12;
     const paletteMargin = 12;
-    let paletteTop = 236;
+    let paletteTop = 240;
     if (this.contrastDetails) {
       if (this.contrastDetails.expanded()) {
-        paletteTop += 78;
+        paletteTop += 80;
       } else {
-        paletteTop += 36;
+        paletteTop += 32;
       }
     }
     this.element.style.height = (paletteTop + paletteMargin + (paletteColorHeight + paletteMargin) * rowsNeeded) + 'px';

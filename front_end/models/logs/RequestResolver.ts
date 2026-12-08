@@ -19,24 +19,23 @@ import {Events as NetworkLogEvents, type NetworkLog} from './NetworkLog.js';
  */
 export class RequestResolver extends
     Common.ResolverBase.ResolverBase<Protocol.Network.RequestId, SDK.NetworkRequest.NetworkRequest> {
-  private networkListener: Common.EventTarget.EventDescriptor|null = null;
-  private networkLog: NetworkLog;
+  #networkListener: Common.EventTarget.EventDescriptor|null = null;
+  #networkLog: NetworkLog;
 
   constructor(networkLog: NetworkLog) {
     super();
-    this.networkLog = networkLog;
+    this.#networkLog = networkLog;
   }
 
   protected getForId(id: Protocol.Network.RequestId): SDK.NetworkRequest.NetworkRequest|null {
-    const requests = this.networkLog.requestsForId(id);
+    const requests = this.#networkLog.requestsForId(id);
     if (requests.length > 0) {
       return requests[0];
     }
     return null;
   }
 
-  private onRequestAdded(event: Common.EventTarget.EventTargetEvent<{request: SDK.NetworkRequest.NetworkRequest}>):
-      void {
+  #onRequestAdded(event: Common.EventTarget.EventTargetEvent<{request: SDK.NetworkRequest.NetworkRequest}>): void {
     const {request} = event.data;
     const backendRequestId = request.backendRequestId();
     if (backendRequestId) {
@@ -45,17 +44,18 @@ export class RequestResolver extends
   }
 
   protected override startListening(): void {
-    if (this.networkListener) {
+    if (this.#networkListener) {
       return;
     }
-    this.networkListener = this.networkLog.addEventListener(NetworkLogEvents.RequestAdded, this.onRequestAdded, this);
+    this.#networkListener =
+        this.#networkLog.addEventListener(NetworkLogEvents.RequestAdded, this.#onRequestAdded, this);
   }
 
   protected override stopListening(): void {
-    if (!this.networkListener) {
+    if (!this.#networkListener) {
       return;
     }
-    Common.EventTarget.removeEventListeners([this.networkListener]);
-    this.networkListener = null;
+    Common.EventTarget.removeEventListeners([this.#networkListener]);
+    this.#networkListener = null;
   }
 }

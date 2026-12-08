@@ -1310,7 +1310,6 @@ export default defineConfig([
             'front_end/core/sdk/NetworkRequest.ts',
             'front_end/core/sdk/ServiceWorkerCacheModel.ts',
             'front_end/models/breakpoints/BreakpointManager.ts',
-            'front_end/models/logs/RequestResolver.ts',
             'front_end/models/persistence/Automapping.ts',
             'front_end/models/persistence/IsolatedFileSystem.ts',
             'front_end/models/persistence/IsolatedFileSystemManager.ts',

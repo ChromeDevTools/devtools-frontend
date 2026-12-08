@@ -6,28 +6,28 @@
 
 @scope to (devtools-widget > *) {
 .add-network-target-button {
-  margin: 10px 25px;
+  margin: var(--sys-size-6) var(--sys-size-11);
   align-self: center;
 }
 
 .network-discovery-list {
   flex: none;
-  max-width: 600px;
-  max-height: 202px;
-  margin: var(--sys-size-9) 0 5px;
+  max-width: var(--sys-size-35);
+  max-height: var(--sys-size-26);
+  margin: var(--sys-size-9) 0 var(--sys-size-3);
 }
 
 .network-discovery-list-empty {
   flex: auto;
-  height: 30px;
+  height: var(--sys-size-12);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .network-discovery-list-item {
-  padding: 3px 5px;
-  height: 30px;
+  padding: var(--sys-size-2) var(--sys-size-3);
+  height: var(--sys-size-12);
   display: flex;
   align-items: center;
   position: relative;
@@ -41,8 +41,8 @@
 .network-discovery-footer {
   margin: 0;
   overflow: hidden;
-  max-width: 500px;
-  padding: 3px;
+  max-width: var(--sys-size-34);
+  padding: var(--sys-size-3);
 }
 
 .network-discovery-footer > * {
@@ -56,18 +56,18 @@
 }
 
 .network-discovery-view {
-  min-width: 400px;
+  min-width: var(--sys-size-32);
   text-align: left;
 }
 
 .node-panel-center {
-  max-width: 600px;
-  padding-top: 50px;
+  max-width: var(--sys-size-35);
+  padding-top: var(--sys-size-16);
   text-align: center;
 }
 
 .node-panel-logo {
-  width: 400px;
-  margin-bottom: 50px;
+  width: var(--sys-size-32);
+  margin-bottom: var(--sys-size-16);
 }
 }

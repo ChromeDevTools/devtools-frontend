@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import * as i18n from '../../core/i18n/i18n.js';
-import * as Platform from '../../core/platform/platform.js';
+import type * as Platform from '../../core/platform/platform.js';
 import * as DevToolsState from '../../models/devtools_state/devtools_state.js';
 import * as EmulationModel from '../../models/emulation/emulation.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -293,64 +293,59 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format on
 };
 
-function pillTitle(state: DevToolsState.State.State): Platform.UIString.LocalizedString {
-  switch (state.kind) {
-    case DevToolsState.State.StateKind.CPU_THROTTLING:
-      return i18nString(UIStrings.cpuThrottling, {PH1: cpuThrottlingRateFormatter.format(Number(state.value))});
-    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
-      return i18nString(UIStrings.networkThrottling, {PH1: String(state.value)});
-    case DevToolsState.State.StateKind.USER_AGENT: {
-      const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(state.value));
+/** Functions that create the content for a state pill. */
+interface PillConfig {
+  /**
+   * Formats the pill label. May insert `State.value` into the title string.
+   * Uses `unknown` because each `StateKind` stores a different value type.
+   */
+  title: (value: unknown) => Platform.UIString.LocalizedString;
+  /** Tooltip and accessible name for the pill's reset button. */
+  resetTitle: () => Platform.UIString.LocalizedString;
+  /**
+   * Builds dropdown items for pills that open a menu on click instead of revealing directly.
+   * Uses `State.value` to get the items, such as overridden files.
+   */
+  menuItems?: (value: unknown, stateManager: DevToolsState.StateManager.StateManager) => PillMenuItem[];
+}
+
+/** Maps each `StateKind` to the functions creating its status bar pill. */
+const PILL_CONFIGS: Readonly<Record<DevToolsState.State.StateKind, PillConfig>> = {
+  [DevToolsState.State.StateKind.CPU_THROTTLING]: {
+    title: value => i18nString(UIStrings.cpuThrottling, {PH1: cpuThrottlingRateFormatter.format(Number(value))}),
+    resetTitle: () => i18nString(UIStrings.stopCpuThrottling),
+  },
+  [DevToolsState.State.StateKind.NETWORK_THROTTLING]: {
+    title: value => i18nString(UIStrings.networkThrottling, {PH1: String(value)}),
+    resetTitle: () => i18nString(UIStrings.resetNetworkThrottling),
+  },
+  [DevToolsState.State.StateKind.USER_AGENT]: {
+    title: value => {
+      const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(value));
       return i18nString(UIStrings.userAgent, {PH1: preset?.title ?? i18nString(UIStrings.customUserAgent)});
-    }
-    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
-      return i18nString(UIStrings.localOverrides, {PH1: (state.value as string[]).length});
-    case DevToolsState.State.StateKind.CACHE_DISABLED:
-      return i18nString(UIStrings.cacheDisabled);
-    case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
-      return i18nString(UIStrings.javaScriptDisabled);
-    default:
-      Platform.assertNever(state.kind, 'Unknown state');
-  }
-}
-
-function pillResetTitle(state: DevToolsState.State.State): Platform.UIString.LocalizedString {
-  switch (state.kind) {
-    case DevToolsState.State.StateKind.CPU_THROTTLING:
-      return i18nString(UIStrings.stopCpuThrottling);
-    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
-      return i18nString(UIStrings.resetNetworkThrottling);
-    case DevToolsState.State.StateKind.USER_AGENT:
-      return i18nString(UIStrings.resetUserAgent);
-    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
-      return i18nString(UIStrings.disableLocalOverrides);
-    case DevToolsState.State.StateKind.CACHE_DISABLED:
-      return i18nString(UIStrings.enableCache);
-    case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
-      return i18nString(UIStrings.enableJavaScript);
-    default:
-      Platform.assertNever(state.kind, 'Unknown state');
-  }
-}
-
-function toPill(state: DevToolsState.State.State, stateManager: DevToolsState.StateManager.StateManager): Pill {
-  let menuItems: PillMenuItem[] = [];
-  if (state.kind === DevToolsState.State.StateKind.LOCAL_OVERRIDES) {
-    menuItems = (state.value as string[]).map(file => ({
-                                                title: file,
-                                                jslogContext: 'devtools-override',
-                                                onSelect: () => void stateManager.reveal(state.kind, file),
-                                              }));
-  }
-  return {
-    id: state.kind,
-    title: pillTitle(state),
-    resetTitle: pillResetTitle(state),
-    onReveal: () => void stateManager.reveal(state.kind),
-    onReset: () => stateManager.reset(state.kind),
-    menuItems,
-  };
-}
+    },
+    resetTitle: () => i18nString(UIStrings.resetUserAgent),
+  },
+  [DevToolsState.State.StateKind.LOCAL_OVERRIDES]: {
+    title: value => i18nString(UIStrings.localOverrides, {PH1: (value as string[]).length}),
+    resetTitle: () => i18nString(UIStrings.disableLocalOverrides),
+    menuItems: (value, stateManager) =>
+        (value as string[]).map(file => ({
+                                  title: file,
+                                  jslogContext: 'devtools-override',
+                                  onSelect: () =>
+                                      void stateManager.reveal(DevToolsState.State.StateKind.LOCAL_OVERRIDES, file),
+                                })),
+  },
+  [DevToolsState.State.StateKind.CACHE_DISABLED]: {
+    title: () => i18nString(UIStrings.cacheDisabled),
+    resetTitle: () => i18nString(UIStrings.enableCache),
+  },
+  [DevToolsState.State.StateKind.JAVASCRIPT_DISABLED]: {
+    title: () => i18nString(UIStrings.javaScriptDisabled),
+    resetTitle: () => i18nString(UIStrings.enableJavaScript),
+  },
+};
 
 function countFittingPills(pillWidths: Array<() => number>, maxWidth: number, gap: number): number {
   let usedWidth = 0;
@@ -432,7 +427,7 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
   }
 
   override performUpdate(): void {
-    const pills: Pill[] = this.#stateManager.nonDefaultStates().map(state => toPill(state, this.#stateManager));
+    const pills = this.#toPills();
     const onResetAll = (): void => {
       for (const pill of pills) {
         pill.onReset();
@@ -481,5 +476,21 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
     const displayedCount = Math.min(this.#visiblePillCount, pillWidths.length);
     this.#visiblePillCount = nextCount < pillWidths.length ? nextCount : Infinity;
     return nextCount !== displayedCount;
+  }
+
+  #toPills(): Pill[] {
+    return this.#stateManager.nonDefaultStates().map(({kind, value}) => this.#toPill(kind, value));
+  }
+
+  #toPill(kind: DevToolsState.State.StateKind, value: unknown): Pill {
+    const config = PILL_CONFIGS[kind];
+    return {
+      id: kind,
+      title: config.title(value),
+      resetTitle: config.resetTitle(),
+      onReveal: () => void this.#stateManager.reveal(kind),
+      onReset: () => this.#stateManager.reset(kind),
+      menuItems: config.menuItems?.(value, this.#stateManager) ?? [],
+    };
   }
 }

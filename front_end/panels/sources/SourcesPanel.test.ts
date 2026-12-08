@@ -3,27 +3,41 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
+import * as Host from '../../core/host/host.js';
+import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
+import {
+  assertScreenshot,
+  doubleRaf,
+  renderElementIntoDOM,
+  setTestUniverseForWidgets,
+} from '../../testing/DOMHelpers.js';
 import {
   registerActions,
   registerNoopActions,
   setupGlobalTestUniverseHooks,
 } from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
+import {TestUniverse} from '../../testing/TestUniverse.js';
 import {
   createContentProviderUISourceCode,
   createFileSystemUISourceCode,
 } from '../../testing/UISourceCodeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
 import * as Sources from './sources.js';
@@ -409,5 +423,195 @@ describe('SourcesPanel', () => {
       assert.isNull(view.input.sourcesView);
       assert.strictEqual(panelView.input.sourcesView, panel.sourcesView());
     });
+  });
+});
+
+describe('SourcesPanel.DEFAULT_VIEW', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  const DEBUGGER_ACTIONS: UI.ActionRegistration.ActionRegistration[] = [
+    {
+      actionId: 'debugger.toggle-pause',
+      category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+      iconClass: UI.ActionRegistration.IconClass.LARGEICON_PAUSE,
+      toggleable: true,
+      toggledIconClass: UI.ActionRegistration.IconClass.LARGEICON_RESUME,
+      options: [
+        {value: true, title: () => 'Pause script execution' as Platform.UIString.LocalizedString},
+        {value: false, title: () => 'Resume script execution' as Platform.UIString.LocalizedString},
+      ],
+    },
+    {
+      actionId: 'debugger.step-over',
+      category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+      iconClass: UI.ActionRegistration.IconClass.LARGEICON_STEP_OVER,
+      title: () => 'Step over next function call' as Platform.UIString.LocalizedString,
+    },
+    {
+      actionId: 'debugger.step-into',
+      category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+      iconClass: UI.ActionRegistration.IconClass.LARGE_ICON_STEP_INTO,
+      title: () => 'Step into next function call' as Platform.UIString.LocalizedString,
+    },
+    {
+      actionId: 'debugger.step-out',
+      category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+      iconClass: UI.ActionRegistration.IconClass.LARGE_ICON_STEP_OUT,
+      title: () => 'Step out of current function' as Platform.UIString.LocalizedString,
+    },
+    {
+      actionId: 'debugger.step',
+      category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+      iconClass: UI.ActionRegistration.IconClass.LARGE_ICON_STEP,
+      title: () => 'Step' as Platform.UIString.LocalizedString,
+    },
+    {
+      actionId: 'debugger.toggle-breakpoints-active',
+      category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+      iconClass: UI.ActionRegistration.IconClass.BREAKPOINT_CROSSED,
+      toggledIconClass: UI.ActionRegistration.IconClass.BREAKPOINT_CROSSED_FILLED,
+      toggleable: true,
+      options: [
+        {value: true, title: () => 'Deactivate breakpoints' as Platform.UIString.LocalizedString},
+        {value: false, title: () => 'Activate breakpoints' as Platform.UIString.LocalizedString},
+      ],
+    },
+  ];
+
+  let universe: TestUniverse;
+
+  beforeEachWithTeardown(
+      () => {
+        for (const action of DEBUGGER_ACTIONS) {
+          UI.ActionRegistration.maybeRemoveActionExtension(action.actionId);
+          UI.ActionRegistration.registerActionExtension(action);
+        }
+        const actionRegistry = UI.ActionRegistry.ActionRegistry.instance();
+        UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: null, actionRegistry});
+        UI.ZoomManager.ZoomManager.instance({
+          forceNew: null,
+          win: window,
+          frontendHost: Host.InspectorFrontendHost.InspectorFrontendHostInstance,
+        });
+        universe = new TestUniverse();
+        setTestUniverseForWidgets(universe);
+      },
+      () => {
+        universe.dispose();
+        UI.ZoomManager.ZoomManager.removeInstance();
+        for (const action of DEBUGGER_ACTIONS) {
+          UI.ActionRegistration.maybeRemoveActionExtension(action.actionId);
+        }
+        UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
+        UI.ActionRegistry.ActionRegistry.reset();
+      });
+
+  beforeEach(() => {
+    const togglePause = UI.ActionRegistry.ActionRegistry.instance().getAction('debugger.toggle-pause');
+    togglePause.setEnabled(true);
+    togglePause.setToggled(true);
+    for (const id of ['debugger.step-over', 'debugger.step-into', 'debugger.step-out', 'debugger.step']) {
+      UI.ActionRegistry.ActionRegistry.instance().getAction(id).setEnabled(true);
+    }
+    const toggleBreakpoints =
+        UI.ActionRegistry.ActionRegistry.instance().getAction('debugger.toggle-breakpoints-active');
+    toggleBreakpoints.setEnabled(true);
+    toggleBreakpoints.setToggled(false);
+  });
+
+  function createSimpleView(id: Lowercase<string>, title: string, widget: UI.Widget.Widget): UI.View.View {
+    const view = new UI.View.SimpleView({title: i18n.i18n.lockedString(title), viewId: id});
+    sinon.stub(view, 'widget').resolves(widget);
+    sinon.stub(view, 'toolbarItems').resolves(Lit.nothing);
+    return view;
+  }
+
+  async function renderSourcesPanelView(isVertical: boolean, width: number): Promise<UI.Widget.VBox> {
+    const panel = new UI.Widget.VBox();
+    panel.element.classList.add('panel', 'sources');
+    renderElementIntoDOM(panel, {includeCommonStyles: true, width, height: 400});
+    if (panel.element.parentElement) {
+      panel.element.parentElement.style.position = 'relative';
+    }
+
+    const navigatorTabbedPane = new UI.TabbedPane.TabbedPane();
+    navigatorTabbedPane.element.classList.add('navigator-tabbed-pane');
+    navigatorTabbedPane.setMinimumSize(100, 25);
+    navigatorTabbedPane.appendTab('navigator-network', 'Page',
+                                  new UI.EmptyWidget.EmptyWidget('No files', 'Page files'));
+
+    const debuggerPausedMessage = new Sources.DebuggerPausedMessage.DebuggerPausedMessage(undefined, [
+      universe.eventBreakpointsManager,
+      universe.debuggerWorkspaceBinding,
+      universe.breakpointManager,
+      universe.settings,
+    ]);
+    const pausedDetails = new SDK.DebuggerModel.DebuggerPausedDetails(
+        sinon.createStubInstance(SDK.DebuggerModel.DebuggerModel),
+        [],
+        Protocol.Debugger.PausedEventReason.EventListener,
+        {eventName: 'instrumentation:setTimeout'},
+        [],
+    );
+    await debuggerPausedMessage.render(pausedDetails, universe.debuggerWorkspaceBinding, universe.breakpointManager);
+    await debuggerPausedMessage.updateComplete;
+
+    const stackedPane = new UI.StackedPane.StackedPane(() => null, () => {});
+    stackedPane.element.classList.add('y-overflow-only');
+    const tallContent = new UI.Widget.VBox();
+    tallContent.element.style.height = '260px';
+    tallContent.element.textContent = 'Breakpoint item';
+    const breakpointsView = createSimpleView('sources.js-breakpoints', 'Breakpoints', tallContent);
+    const callStackView = createSimpleView('sources.callstack', 'Call Stack', new UI.Widget.VBox());
+    stackedPane.appendView(breakpointsView);
+    stackedPane.appendView(callStackView);
+    await stackedPane.expandView(breakpointsView);
+
+    let debuggerSidebarTabbedPane: UI.TabbedPane.TabbedPane|null = null;
+    if (!isVertical) {
+      debuggerSidebarTabbedPane = new UI.TabbedPane.TabbedPane();
+      debuggerSidebarTabbedPane.appendTab('sources.scope-chain', 'Scope',
+                                          new UI.EmptyWidget.EmptyWidget('Not paused', ''));
+      debuggerSidebarTabbedPane.appendTab('sources.watch', 'Watch',
+                                          new UI.EmptyWidget.EmptyWidget('No watch expressions', ''));
+    }
+
+    Sources.SourcesPanel.DEFAULT_VIEW(
+        {
+          isVertical,
+          isNavigatorSidebarOpen: true,
+          isDebuggerSidebarOpen: true,
+          isTraceApp: false,
+          navigatorTabbedPane,
+          sourcesView: null,
+          debuggerPausedMessage,
+          sidebarPaneStackWidget: stackedPane,
+          debuggerSidebarTabbedPane,
+          onNavigatorSplitChange: () => {},
+          onDebuggerSplitChange: () => {},
+          onTerminateExecution: () => {},
+          onLongResume: () => {},
+        },
+        undefined,
+        panel.contentElement,
+    );
+
+    await UI.Widget.Widget.flushPendingUpdatesForTesting();
+    await doubleRaf();
+    return panel;
+  }
+
+  it('renders horizontal layout with navigator, debug toolbar, paused message, and stacked pane', async () => {
+    await renderSourcesPanelView(/* isVertical= */ false, 600);
+
+    await assertScreenshot('sources/sources-panel-horizontal.png');
+  });
+
+  it('renders vertical layout with navigator, debug toolbar, paused message, and stacked pane', async () => {
+    await renderSourcesPanelView(/* isVertical= */ true, 800);
+
+    await assertScreenshot('sources/sources-panel-vertical.png');
   });
 });

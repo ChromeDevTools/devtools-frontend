@@ -1648,7 +1648,6 @@ export default defineConfig([
             'front_end/panels/profiler/HeapProfileView.ts',
             'front_end/panels/profiler/ProfileLauncherView.ts',
             'front_end/panels/profiler/ProfilesPanel.ts',
-            'front_end/panels/sources/SourcesPanel.ts',
             'front_end/panels/timeline/ThirdPartyTreeView.ts',
             'front_end/panels/timeline/TimelineMiniMap.ts',
             'front_end/panels/timeline/TimelinePanel.ts',

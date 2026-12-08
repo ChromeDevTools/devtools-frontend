@@ -10,7 +10,7 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AutofillManager from '../../models/autofill_manager/autofill_manager.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import type {TestUniverse} from '../../testing/TestUniverse.js';
@@ -309,17 +309,21 @@ describe('AutofillView', () => {
     const autofillManager = sinon.createStubInstance(AutofillManager.AutofillManager.AutofillManager);
     autofillManager.getLastFilledAddressForm.returns(null);
     const autofillView = new Autofill.AutofillView.AutofillView(autofillManager);
-    renderElementIntoDOM(autofillView);
-    await autofillView.updateComplete;
+    renderElementIntoDOM(autofillView, {includeCommonStyles: true, width: 600, height: 400});
+    await UI.Widget.Widget.allUpdatesComplete;
 
+    const main = autofillView.contentElement.querySelector('main');
+    assert.isNotNull(main);
+    assert.isAtMost(main.scrollHeight, main.clientHeight);
     assert.isNotNull(autofillView.contentElement.querySelector('.top-left-corner'));
     assert.isNotNull(autofillView.contentElement.querySelector('.placeholder-container'));
+    await assertScreenshot('autofill/autofill_view_empty.png');
   });
 
   it('renders default view correctly with filled address form', async () => {
     const autofillManager = sinon.createStubInstance(AutofillManager.AutofillManager.AutofillManager);
     autofillManager.getLastFilledAddressForm.returns({
-      address: '1 Test Road',
+      address: 'Crocodile\n1 Test Road',
       filledFields: [
         {
           htmlType: 'text',
@@ -331,15 +335,31 @@ describe('AutofillView', () => {
           fieldId: 1 as Protocol.DOM.BackendNodeId,
           frameId: '1' as Protocol.Page.FrameId,
         },
+        {
+          htmlType: 'text',
+          id: 'street',
+          name: 'street',
+          value: '1 Test Road',
+          autofillType: 'Street address',
+          fillingStrategy: Protocol.Autofill.FillingStrategy.AutocompleteAttribute,
+          fieldId: 2 as Protocol.DOM.BackendNodeId,
+          frameId: '1' as Protocol.Page.FrameId,
+        },
       ],
-      matches: [{startIndex: 0, endIndex: 9, filledFieldIndex: 0}],
+      matches: [
+        {startIndex: 0, endIndex: 9, filledFieldIndex: 0},
+        {startIndex: 10, endIndex: 21, filledFieldIndex: 1},
+      ],
     });
     const autofillView = new Autofill.AutofillView.AutofillView(autofillManager);
-    renderElementIntoDOM(autofillView);
-    await autofillView.updateComplete;
+    renderElementIntoDOM(autofillView, {includeCommonStyles: true, width: 600, height: 400});
+    await UI.Widget.Widget.allUpdatesComplete;
 
     assert.isNotNull(autofillView.contentElement.querySelector('.header'));
+    assert.isNotNull(autofillView.contentElement.querySelector('.label-container'));
+    assert.isNotNull(autofillView.contentElement.querySelector('.feedback'));
     assert.isNotNull(autofillView.contentElement.querySelector('.address'));
     assert.isNotNull(autofillView.contentElement.querySelector('.grid-wrapper'));
+    await assertScreenshot('autofill/autofill_view_populated.png');
   });
 });

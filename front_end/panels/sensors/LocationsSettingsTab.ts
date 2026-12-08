@@ -382,7 +382,7 @@ export const DEFAULT_VIEW = (input: LocationsViewInput, _output: undefined, targ
 
 export type View = typeof DEFAULT_VIEW;
 export class LocationsSettingsTab extends UI.Widget.VBox {
-  private readonly customSetting: Common.Settings.Setting<LocationDescription[]>;
+  readonly #customSetting: Common.Settings.Setting<LocationDescription[]>;
   #view: View;
   #activeDialogState?: {
     location: LocationDescription,
@@ -397,10 +397,10 @@ export class LocationsSettingsTab extends UI.Widget.VBox {
     });
     this.#view = view;
 
-    this.customSetting =
+    this.#customSetting =
         Common.Settings.Settings.instance().resolve(SettingsUI.EmulationSettings.emulationLocationsSettingDescriptor);
     const list =
-        this.customSetting.get().map(location => replaceLocationTitles(location, this.customSetting.defaultValue));
+        this.#customSetting.get().map(location => replaceLocationTitles(location, this.#customSetting.defaultValue));
 
     function replaceLocationTitles(location: LocationDescription,
                                    defaultValues: LocationDescription[]): LocationDescription {
@@ -423,13 +423,13 @@ export class LocationsSettingsTab extends UI.Widget.VBox {
       return location;
     }
 
-    this.customSetting.set(list);
-    this.customSetting.addChangeListener(this.locationsUpdated, this);
+    this.#customSetting.set(list);
+    this.#customSetting.addChangeListener(this.#locationsUpdated, this);
   }
 
   override wasShown(): void {
     super.wasShown();
-    this.locationsUpdated();
+    this.#locationsUpdated();
   }
 
   override performUpdate(): void {
@@ -440,26 +440,26 @@ export class LocationsSettingsTab extends UI.Widget.VBox {
         location: state.location,
         isNew: state.isNew,
         errors: state.errors,
-        onSave: (updatedLocation: LocationDescription) => this.saveDialog(updatedLocation),
-        onCancel: () => this.closeDialog(),
-        onValidateErrors: (errors: LocationValidationErrors) => this.updateDialogErrors(errors),
+        onSave: (updatedLocation: LocationDescription) => this.#saveDialog(updatedLocation),
+        onCancel: () => this.#closeDialog(),
+        onValidateErrors: (errors: LocationValidationErrors) => this.#updateDialogErrors(errors),
       };
     }
 
     const viewInput: LocationsViewInput = {
-      locations: this.customSetting.get(),
-      onAddLocation: () => this.addButtonClicked(),
-      onEditLocation: (index: number) => this.editLocationClicked(index),
-      onRemoveLocation: (index: number) => this.removeLocationClicked(index),
+      locations: this.#customSetting.get(),
+      onAddLocation: () => this.#addButtonClicked(),
+      onEditLocation: (index: number) => this.#editLocationClicked(index),
+      onRemoveLocation: (index: number) => this.#removeLocationClicked(index),
       activeDialog: activeDialogInput,
     };
     this.#view(viewInput, undefined, this.contentElement as HTMLElement);
   }
-  private locationsUpdated(): void {
+  #locationsUpdated(): void {
     this.requestUpdate();
   }
 
-  private addButtonClicked(): void {
+  #addButtonClicked(): void {
     this.#activeDialogState = {
       location: {
         title: '',
@@ -474,8 +474,8 @@ export class LocationsSettingsTab extends UI.Widget.VBox {
     this.requestUpdate();
   }
 
-  private editLocationClicked(index: number): void {
-    const list = this.customSetting.get();
+  #editLocationClicked(index: number): void {
+    const list = this.#customSetting.get();
     const location = list[index];
     if (!location) {
       return;
@@ -488,33 +488,33 @@ export class LocationsSettingsTab extends UI.Widget.VBox {
     this.requestUpdate();
   }
 
-  private removeLocationClicked(index: number): void {
-    const list = this.customSetting.get();
+  #removeLocationClicked(index: number): void {
+    const list = this.#customSetting.get();
     list.splice(index, 1);
-    this.customSetting.set(list);
+    this.#customSetting.set(list);
   }
 
-  private saveDialog(updatedLocation: LocationDescription): void {
+  #saveDialog(updatedLocation: LocationDescription): void {
     if (!this.#activeDialogState) {
       return;
     }
 
-    const list = this.customSetting.get();
+    const list = this.#customSetting.get();
     if (this.#activeDialogState.isNew) {
       list.push(updatedLocation);
     } else if (this.#activeDialogState.index !== undefined) {
       list[this.#activeDialogState.index] = updatedLocation;
     }
     this.#activeDialogState = undefined;
-    this.customSetting.set(list);
+    this.#customSetting.set(list);
   }
 
-  private closeDialog(): void {
+  #closeDialog(): void {
     this.#activeDialogState = undefined;
     this.requestUpdate();
   }
 
-  private updateDialogErrors(errors: LocationValidationErrors): void {
+  #updateDialogErrors(errors: LocationValidationErrors): void {
     if (this.#activeDialogState) {
       this.#activeDialogState.errors = errors;
       this.requestUpdate();

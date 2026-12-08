@@ -9,6 +9,8 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Logs from '../../models/logs/logs.js';
+import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
+import * as Trace from '../../models/trace/trace.js';
 import * as Tracing from '../../services/tracing/tracing.js';
 import {
   createTarget,
@@ -25,6 +27,42 @@ import * as PanelUtils from '../utils/utils.js';
 
 import * as NetworkForward from './forward/forward.js';
 import * as Network from './network.js';
+
+function makeScreenshot(ts: number): Trace.Types.Events.Screenshot {
+  return {
+    cat: 'disabled-by-default-devtools.screenshot',
+    name: Trace.Types.Events.Name.SCREENSHOT,
+    ph: Trace.Types.Events.Phase.INSTANT,
+    pid: Trace.Types.Events.ProcessID(1),
+    tid: Trace.Types.Events.ThreadID(1),
+    ts: Trace.Types.Timing.Micro(ts),
+    s: Trace.Types.Events.Scope.GLOBAL,
+    args: {
+      snapshot: `frame-${ts}`,
+      source_id: 1,
+      frame_sequence: ts,
+      expected_display_time: ts,
+    },
+  };
+}
+
+async function recordFilmStrip(
+    recorder: Network.NetworkPanel.FilmStripRecorder,
+    tracingManager: Tracing.TracingManager.TracingManager,
+    events: Trace.Types.Events.Screenshot[],
+    ): Promise<Trace.Extras.FilmStrip.Data> {
+  recorder.startRecording();
+  tracingManager.eventsCollected(events);
+  const filmStripPromise = new Promise<Trace.Extras.FilmStrip.Data>(resolve => {
+    recorder.stopRecording(resolve);
+  });
+  tracingManager.tracingComplete();
+  return await filmStripPromise;
+}
+
+function screenshotTimestamps(filmStrip: Trace.Extras.FilmStrip.Data): number[] {
+  return filmStrip.frames.map(frame => frame.screenshotEvent.ts);
+}
 
 describeWithEnvironment('NetworkPanel', () => {
   let target: SDK.Target.Target;
@@ -251,6 +289,28 @@ describeWithEnvironment('NetworkPanel', () => {
     sinon.assert.calledOnceWithExactly(showViewStub, 'network');
     assert.strictEqual(document.activeElement, throttlingSelect);
     sinon.assert.calledOnceWithExactly(highlightStub, throttlingSelect);
+  });
+
+  it('deletes parsed screenshot traces after each film strip recording', async () => {
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const tracingManager = target.model(Tracing.TracingManager.TracingManager);
+    assert.exists(tracingManager);
+
+    const createModelSpy = sinon.spy(Trace.TraceModel.Model, 'createWithSubsetOfHandlers');
+    const timeCalculator = new NetworkTimeCalculator.NetworkTimeCalculator(true);
+    const filmStripView = new PerfUI.FilmStripView.FilmStripView();
+    const recorder = new Network.NetworkPanel.FilmStripRecorder(timeCalculator, filmStripView);
+
+    sinon.assert.calledOnce(createModelSpy);
+    const traceModel = createModelSpy.firstCall.returnValue;
+
+    const firstFilmStrip = await recordFilmStrip(recorder, tracingManager, [makeScreenshot(1)]);
+    assert.deepEqual(screenshotTimestamps(firstFilmStrip), [1]);
+    assert.strictEqual(traceModel.size(), 0);
+
+    const secondFilmStrip = await recordFilmStrip(recorder, tracingManager, [makeScreenshot(2), makeScreenshot(3)]);
+    assert.deepEqual(screenshotTimestamps(secondFilmStrip), [2, 3]);
+    assert.strictEqual(traceModel.size(), 0);
   });
 });
 

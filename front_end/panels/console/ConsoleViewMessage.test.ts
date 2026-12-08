@@ -35,6 +35,7 @@ import type * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.j
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
+import * as Settings from '../../ui/settings/settings.js';
 import * as Elements from '../elements/elements.js';
 
 import * as Console from './console.js';
@@ -2049,6 +2050,52 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       assert.exists(formattedCommand);
       assert.strictEqual(formattedCommand.textContent, 'var\uFFFD i = 0;');
     });
+
+    it('renders and removes the timestamp when the setting changes', () => {
+      const timestampsSetting = Common.Settings.Settings.instance().resolve(
+          Settings.ConsoleSettings.consoleTimestampsEnabledSettingDescriptor);
+      timestampsSetting.set(true);
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel, Common.Console.FrontendMessageSource.ConsoleAPI, Protocol.Log.LogEntryLevel.Info, '1 + 1',
+          {type: SDK.ConsoleModel.FrontendMessageType.Command, timestamp: 0});
+      const commandMessage = new Console.ConsoleViewMessage.ConsoleCommand(
+          rawMessage, sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver), /* onResize */ () => {});
+      const contentElement = commandMessage.contentElement();
+
+      const timestamp = contentElement.querySelector('.console-timestamp');
+      assert.exists(timestamp);
+      assert.strictEqual(timestamp.nextElementSibling, contentElement.querySelector('.command-result-icon'));
+
+      timestampsSetting.set(false);
+      commandMessage.updateTimestamp();
+
+      assert.notExists(contentElement.querySelector('.console-timestamp'));
+    });
+  });
+
+  describe('ConsoleGroupViewMessage', () => {
+    it('keeps the group content unfocusable after re-rendering', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel, Common.Console.FrontendMessageSource.ConsoleAPI, Protocol.Log.LogEntryLevel.Info, 'group',
+          {type: Protocol.Runtime.ConsoleAPICalledEventType.StartGroup});
+      const groupMessage = new Console.ConsoleViewMessage.ConsoleGroupViewMessage(
+          rawMessage, sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver), /* onToggle */ () => {},
+          /* onResize */ () => {});
+      groupMessage.toMessageElement();
+      assert.strictEqual(groupMessage.contentElement().tabIndex, -1);
+
+      groupMessage.updateTimestamp();
+
+      assert.strictEqual(groupMessage.contentElement().tabIndex, -1);
+    });
   });
 
   describe('ES2025 format', () => {
@@ -3324,6 +3371,150 @@ describeWithEnvironment('ConsoleViewMessage', () => {
       assert.strictEqual(tableView.getDataGridForTest(), originalDataGrid);
       assert.include(tableView.contentElement().deepTextContent(), 'v');
       messageEl.remove();
+    });
+  });
+
+  describe('content box rendering', () => {
+    it('reverts and reapplies search highlights across content box re-renders', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'hello world',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            parameters: ['hello world'],
+            timestamp: 1700000000000,
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const el = message.toMessageElement();
+
+      message.setSearchRegex(/hello/gi);
+      assert.strictEqual(message.searchCount(), 1);
+      assert.lengthOf(el.querySelectorAll('.highlighted-search-result'), 1);
+
+      const timestampsSetting = Common.Settings.Settings.instance().resolve(
+          Settings.ConsoleSettings.consoleTimestampsEnabledSettingDescriptor);
+      timestampsSetting.set(true);
+      try {
+        message.updateTimestamp();
+        assert.exists(el.querySelector('.console-timestamp'));
+        assert.strictEqual(message.searchCount(), 1);
+        const highlights = el.querySelectorAll('.highlighted-search-result');
+        assert.lengthOf(highlights, 1);
+        assert.strictEqual(highlights[0].textContent, 'hello');
+        assert.include(el.querySelector('.console-message-text')?.textContent ?? '', 'hello world');
+      } finally {
+        timestampsSetting.set(false);
+      }
+    });
+
+    it('renders message-level icons and removes them on updateMessageElement when no longer applicable', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+
+      const warnRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Warning,
+          'warn text',
+          {type: Protocol.Runtime.ConsoleAPICalledEventType.Warning, parameters: ['warn text']},
+      );
+      const {message: warnMsg} = createConsoleViewMessageWithStubDeps(warnRaw);
+      const warnEl = warnMsg.toMessageElement();
+      const warnIcon = warnEl.querySelector('devtools-icon.message-level-icon');
+      assert.exists(warnIcon);
+      assert.strictEqual(warnIcon.getAttribute('name'), 'warning-filled');
+
+      warnRaw.level = Protocol.Log.LogEntryLevel.Info;
+      warnMsg.updateMessageElement();
+      assert.isNull(warnEl.querySelector('devtools-icon.message-level-icon'));
+
+      const errRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          'err text',
+          {type: Protocol.Runtime.ConsoleAPICalledEventType.Error, parameters: ['err text']},
+      );
+      const errIcon = createConsoleViewMessageWithStubDeps(errRaw).message.toMessageElement().querySelector(
+          'devtools-icon.message-level-icon');
+      assert.exists(errIcon);
+      assert.strictEqual(errIcon.getAttribute('name'), 'cross-circle-filled');
+
+      const logpointRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'logpoint text',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            parameters: ['logpoint text'],
+            stackTrace: createStackTrace([
+              `SCRIPT_ID::foo::${SDK.DebuggerModel.LOGPOINT_SOURCE_URL}::1::1`,
+              'SCRIPT_ID::bar::https://example.com/a.js::1::1',
+            ]),
+          },
+      );
+      const logpointIcon = createConsoleViewMessageWithStubDeps(logpointRaw)
+                               .message.toMessageElement()
+                               .querySelector('devtools-icon.message-level-icon');
+      assert.exists(logpointIcon);
+      assert.strictEqual(logpointIcon.getAttribute('name'), 'console-logpoint');
+    });
+
+    it('renders ConsoleCommandResult with command-result class and icon', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Protocol.Log.LogEntrySource.Javascript,
+          Protocol.Log.LogEntryLevel.Info,
+          '42',
+          {
+            type: SDK.ConsoleModel.FrontendMessageType.Result,
+            parameters: [{type: Protocol.Runtime.RemoteObjectType.Number, value: 42, description: '42'}],
+          },
+      );
+      const linkifier = sinon.createStubInstance(Components.Linkifier.Linkifier);
+      const requestResolver = sinon.createStubInstance(Logs.RequestResolver.RequestResolver);
+      const issueResolver = sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver);
+      const resultMsg = new Console.ConsoleViewMessage.ConsoleCommandResult(rawMessage, linkifier, requestResolver,
+                                                                            issueResolver, () => {});
+      const el = resultMsg.toMessageElement();
+
+      const contentEl = el.querySelector('.console-message');
+      assert.exists(contentEl);
+      assert.isTrue(contentEl.classList.contains('console-user-command-result'));
+      const icon = contentEl.querySelector('devtools-icon.command-result-icon');
+      assert.exists(icon);
+      assert.strictEqual(icon.getAttribute('name'), 'chevron-left-dot');
+    });
+
+    it('places .console-message directly after .nesting-level-marker without a wrapper element', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'nested log',
+          {type: Protocol.Runtime.ConsoleAPICalledEventType.Log, parameters: ['nested log']},
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      message.setInSimilarGroup(true, false);
+      const el = message.toMessageElement();
+
+      const marker = el.querySelector('.nesting-level-marker');
+      assert.exists(marker);
+      assert.isTrue(marker.nextElementSibling?.classList.contains('console-message'));
     });
   });
 });

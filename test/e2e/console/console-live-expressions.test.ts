@@ -56,10 +56,10 @@ describe('The Console Tab', () => {
 
     // Wait for the console to contain both results.
     await devToolsPage.waitForFunction(async () => {
-      const messages = await devToolsPage.evaluate(() => {
-        return Array.from(document.querySelectorAll('.console-user-command-result'));
+      const count = await devToolsPage.evaluate(() => {
+        return document.querySelectorAll('.console-user-command-result').length;
       });
-      return messages.length === 2;
+      return count === 2;
     });
 
     const messages = await getCurrentConsoleMessages(devToolsPage, false, undefined, undefined);

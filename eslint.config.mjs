@@ -1489,8 +1489,6 @@ export default defineConfig([
             'front_end/panels/media/PlayerMessagesView.ts',
             'front_end/panels/media/TickingFlameChart.ts',
             'front_end/panels/media/TickingFlameChartHelpers.ts',
-            'front_end/panels/mobile_throttling/ThrottlingManager.ts',
-            'front_end/panels/mobile_throttling/ThrottlingSettingsTab.ts',
             'front_end/panels/network/BinaryResourceView.ts',
             'front_end/panels/network/EventSourceMessagesView.ts',
             'front_end/panels/network/NetworkFrameGrouper.ts',

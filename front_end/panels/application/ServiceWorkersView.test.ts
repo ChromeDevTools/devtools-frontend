@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
@@ -433,5 +434,56 @@ describe('ServiceWorkersView', () => {
     content = view.contentElement.textContent;
     assert.notInclude(content, SCOPE_1);
     assert.include(content, SCOPE_2);
+  });
+});
+
+describe('ServiceWorkersView view', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  async function renderToolbarView(initialBypass = false): Promise<{
+    setting: Common.Settings.Setting<boolean>,
+    checkbox: UI.UIUtils.CheckboxLabel,
+  }> {
+    const setting = Common.Settings.Settings.instance().createSetting('bypass-service-worker', false);
+    if (initialBypass) {
+      setting.set(true);
+    }
+    const container = renderElementIntoDOM(document.createElement('div'));
+    Application.ServiceWorkersView.DEFAULT_VIEW({
+      canManageServiceWorkers: true,
+      sections: [],
+    },
+                                                undefined, container);
+    await UI.Widget.Widget.allUpdatesComplete;
+    const checkboxes = Array.from(container.querySelectorAll<UI.UIUtils.CheckboxLabel>('devtools-checkbox'));
+    const checkbox = checkboxes.find(element => element.textContent?.trim() === 'Bypass for network');
+    assert.instanceOf(checkbox, UI.UIUtils.CheckboxLabel);
+    return {setting, checkbox};
+  }
+
+  it('reflects the bypass-service-worker setting on the "Bypass for network" checkbox', async () => {
+    const {setting, checkbox} = await renderToolbarView(true);
+    assert.isTrue(checkbox.checked);
+
+    setting.set(false);
+    assert.isFalse(checkbox.checked);
+
+    setting.set(true);
+    assert.isTrue(checkbox.checked);
+  });
+
+  it('updates the bypass-service-worker setting when toggling the "Bypass for network" checkbox', async () => {
+    const {setting, checkbox} = await renderToolbarView();
+    assert.isFalse(checkbox.checked);
+    assert.isFalse(setting.get());
+
+    checkbox.click();
+    assert.isTrue(checkbox.checked);
+    assert.isTrue(setting.get());
+
+    checkbox.click();
+    assert.isFalse(checkbox.checked);
+    assert.isFalse(setting.get());
   });
 });

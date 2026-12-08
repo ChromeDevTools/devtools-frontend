@@ -4738,6 +4738,54 @@ describe('InterceptedRequest', () => {
       assert.isNull(noThrottlingPreset, 'RTT 59 should be null');
     });
   });
+
+  describe('bypass-service-worker setting', () => {
+    function setupBypassServiceWorkerTest(initialBypass = false) {
+      const universe = new TestUniverse();
+      const setting = universe.settings.createSetting('bypass-service-worker', false);
+      if (initialBypass) {
+        setting.set(true);
+      }
+      const connection = new MockCDPConnection();
+      const setBypassSpy = sinon.spy();
+      connection.setSuccessHandler('Network.setBypassServiceWorker', params => {
+        setBypassSpy(params);
+        return {};
+      });
+      const target = universe.createTarget({connection});
+      return {setting, setBypassSpy, target};
+    }
+
+    it('forwards setting changes to Network.setBypassServiceWorker', () => {
+      const {setting, setBypassSpy} = setupBypassServiceWorkerTest();
+      sinon.assert.notCalled(setBypassSpy);
+
+      setting.set(true);
+      sinon.assert.calledOnceWithExactly(setBypassSpy, {bypass: true});
+
+      setting.set(false);
+      sinon.assert.calledTwice(setBypassSpy);
+      sinon.assert.calledWithExactly(setBypassSpy.secondCall, {bypass: false});
+    });
+
+    it('applies enabled setting on NetworkManager construction', () => {
+      const {setBypassSpy} = setupBypassServiceWorkerTest(true);
+      sinon.assert.calledOnceWithExactly(setBypassSpy, {bypass: true});
+    });
+
+    it('stops forwarding setting changes after dispose', () => {
+      const {setting, setBypassSpy, target} = setupBypassServiceWorkerTest();
+
+      setting.set(true);
+      sinon.assert.calledOnceWithExactly(setBypassSpy, {bypass: true});
+
+      target.dispose('test');
+      setBypassSpy.resetHistory();
+
+      setting.set(false);
+      sinon.assert.notCalled(setBypassSpy);
+    });
+  });
 });
 
 describe('NetworkManager disposal', () => {

@@ -30,7 +30,7 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     this.#breakpointManager = breakpointManager;
     this.#breakpointManager.addUpdateBindingsCallback(this.#setupBindings.bind(this));
 
-    this.#mapping = new Automapping(this.#workspace, this.onStatusAdded.bind(this), this.onStatusRemoved.bind(this));
+    this.#mapping = new Automapping(this.#workspace, this.#onStatusAdded.bind(this), this.#onStatusRemoved.bind(this));
   }
 
   static instance(): PersistenceImpl {
@@ -88,30 +88,31 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTyp
 
     binding.fileSystem.forceLoadOnCheckContent();
 
-    binding.network.addEventListener(
-        Workspace.UISourceCode.Events.WorkingCopyCommitted, this.onWorkingCopyCommitted, this);
-    binding.fileSystem.addEventListener(
-        Workspace.UISourceCode.Events.WorkingCopyCommitted, this.onWorkingCopyCommitted, this);
-    binding.network.addEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.onWorkingCopyChanged, this);
-    binding.fileSystem.addEventListener(
-        Workspace.UISourceCode.Events.WorkingCopyChanged, this.onWorkingCopyChanged, this);
+    binding.network.addEventListener(Workspace.UISourceCode.Events.WorkingCopyCommitted, this.#onWorkingCopyCommitted,
+                                     this);
+    binding.fileSystem.addEventListener(Workspace.UISourceCode.Events.WorkingCopyCommitted,
+                                        this.#onWorkingCopyCommitted, this);
+    binding.network.addEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.#onWorkingCopyChanged,
+                                     this);
+    binding.fileSystem.addEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.#onWorkingCopyChanged,
+                                        this);
 
     this.#filePathPrefixesToBindingCount.add(binding.fileSystem.url());
 
-    await this.moveBreakpoints(binding.fileSystem, binding.network);
+    await this.#moveBreakpoints(binding.fileSystem, binding.network);
 
     console.assert(!binding.fileSystem.isDirty() || !binding.network.isDirty());
     if (binding.fileSystem.isDirty()) {
-      this.syncWorkingCopy(binding.fileSystem);
+      this.#syncWorkingCopy(binding.fileSystem);
     } else if (binding.network.isDirty() && !binding.network.workingCopyIsPageDriven()) {
-      this.syncWorkingCopy(binding.network);
+      this.#syncWorkingCopy(binding.network);
     } else if (binding.network.hasCommits() && binding.network.content() !== binding.fileSystem.content()) {
       binding.network.setWorkingCopy(binding.network.content());
-      this.syncWorkingCopy(binding.network);
+      this.#syncWorkingCopy(binding.network);
     }
 
-    this.notifyBindingEvent(binding.network);
-    this.notifyBindingEvent(binding.fileSystem);
+    this.#notifyBindingEvent(binding.network);
+    this.#notifyBindingEvent(binding.fileSystem);
     this.dispatchEventToListeners(Events.BindingCreated, binding);
   }
 
@@ -126,40 +127,40 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     bindings.delete(binding.network);
     bindings.delete(binding.fileSystem);
 
-    binding.network.removeEventListener(
-        Workspace.UISourceCode.Events.WorkingCopyCommitted, this.onWorkingCopyCommitted, this);
-    binding.fileSystem.removeEventListener(
-        Workspace.UISourceCode.Events.WorkingCopyCommitted, this.onWorkingCopyCommitted, this);
-    binding.network.removeEventListener(
-        Workspace.UISourceCode.Events.WorkingCopyChanged, this.onWorkingCopyChanged, this);
-    binding.fileSystem.removeEventListener(
-        Workspace.UISourceCode.Events.WorkingCopyChanged, this.onWorkingCopyChanged, this);
+    binding.network.removeEventListener(Workspace.UISourceCode.Events.WorkingCopyCommitted,
+                                        this.#onWorkingCopyCommitted, this);
+    binding.fileSystem.removeEventListener(Workspace.UISourceCode.Events.WorkingCopyCommitted,
+                                           this.#onWorkingCopyCommitted, this);
+    binding.network.removeEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.#onWorkingCopyChanged,
+                                        this);
+    binding.fileSystem.removeEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.#onWorkingCopyChanged,
+                                           this);
 
     this.#filePathPrefixesToBindingCount.remove(binding.fileSystem.url());
     await this.#breakpointManager.copyBreakpoints(binding.network, binding.fileSystem);
 
-    this.notifyBindingEvent(binding.network);
-    this.notifyBindingEvent(binding.fileSystem);
+    this.#notifyBindingEvent(binding.network);
+    this.#notifyBindingEvent(binding.fileSystem);
     this.dispatchEventToListeners(Events.BindingRemoved, binding);
   }
 
-  private onStatusAdded(status: AutomappingStatus): Promise<void> {
+  #onStatusAdded(status: AutomappingStatus): Promise<void> {
     const binding = new PersistenceBinding(status.network, status.fileSystem);
     statusBindings.set(status, binding);
     return this.#addBinding(binding);
   }
 
-  private async onStatusRemoved(status: AutomappingStatus): Promise<void> {
+  async #onStatusRemoved(status: AutomappingStatus): Promise<void> {
     const binding = statusBindings.get(status) as PersistenceBinding;
     await this.#removeBinding(binding);
   }
 
-  private onWorkingCopyChanged(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void {
+  #onWorkingCopyChanged(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void {
     const uiSourceCode = event.data;
-    this.syncWorkingCopy(uiSourceCode);
+    this.#syncWorkingCopy(uiSourceCode);
   }
 
-  private syncWorkingCopy(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
+  #syncWorkingCopy(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
     const binding = bindings.get(uiSourceCode);
     if (!binding || mutedWorkingCopies.has(binding)) {
       return;
@@ -200,8 +201,8 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     }
   }
 
-  private onWorkingCopyCommitted(
-      event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.WorkingCopyCommittedEvent>): void {
+  #onWorkingCopyCommitted(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.WorkingCopyCommittedEvent>):
+      void {
     const uiSourceCode = event.data.uiSourceCode;
     const newContent = event.data.content;
     this.syncContent(uiSourceCode, newContent, Boolean(event.data.encoded));
@@ -260,8 +261,8 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTyp
   private contentSyncedForTest(): void {
   }
 
-  private async moveBreakpoints(from: Workspace.UISourceCode.UISourceCode, to: Workspace.UISourceCode.UISourceCode):
-      Promise<void> {
+  async #moveBreakpoints(from: Workspace.UISourceCode.UISourceCode,
+                         to: Workspace.UISourceCode.UISourceCode): Promise<void> {
     const breakpoints = this.#breakpointManager.breakpointLocationsForUISourceCode(from).map(
         breakpointLocation => breakpointLocation.breakpoint);
     await Promise.all(breakpoints.map(async breakpoint => {
@@ -305,7 +306,7 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     this.#subscribedBindingEventListeners.delete(uiSourceCode, listener);
   }
 
-  private notifyBindingEvent(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
+  #notifyBindingEvent(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
     if (!this.#subscribedBindingEventListeners.has(uiSourceCode)) {
       return;
     }
@@ -333,12 +334,12 @@ export class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<EventTyp
 class FilePathPrefixesBindingCounts {
   #prefixCounts = new Map<string, number>();
 
-  private getPlatformCanonicalFilePath(path: Platform.DevToolsPath.UrlString): Platform.DevToolsPath.UrlString {
+  #getPlatformCanonicalFilePath(path: Platform.DevToolsPath.UrlString): Platform.DevToolsPath.UrlString {
     return Host.Platform.isWin() ? Common.ParsedURL.ParsedURL.toLowerCase(path) : path;
   }
 
   add(filePath: Platform.DevToolsPath.UrlString): void {
-    filePath = this.getPlatformCanonicalFilePath(filePath);
+    filePath = this.#getPlatformCanonicalFilePath(filePath);
     let relative = '';
     for (const token of filePath.split('/')) {
       relative += token + '/';
@@ -348,7 +349,7 @@ class FilePathPrefixesBindingCounts {
   }
 
   remove(filePath: Platform.DevToolsPath.UrlString): void {
-    filePath = this.getPlatformCanonicalFilePath(filePath);
+    filePath = this.#getPlatformCanonicalFilePath(filePath);
     let relative = '';
     for (const token of filePath.split('/')) {
       relative += token + '/';
@@ -362,7 +363,7 @@ class FilePathPrefixesBindingCounts {
   }
 
   hasBindingPrefix(filePath: Platform.DevToolsPath.UrlString): boolean {
-    filePath = this.getPlatformCanonicalFilePath(filePath);
+    filePath = this.#getPlatformCanonicalFilePath(filePath);
     if (!filePath.endsWith('/')) {
       filePath = Common.ParsedURL.ParsedURL.concatenate(filePath, '/');
     }

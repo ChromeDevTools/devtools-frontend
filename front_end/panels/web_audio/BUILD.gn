@@ -63,7 +63,6 @@ devtools_ui_module("unittests") {
     "WebAudioModel.test.ts",
     "WebAudioView.test.ts",
     "WebAudioViewA11y.test.ts",
-    "web_audio.test.ts",
   ]
 
   ts_deps = [

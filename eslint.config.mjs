@@ -1180,7 +1180,6 @@ export default defineConfig([
       'front_end/panels/utils/utils.test.ts',
       'front_end/panels/web_audio/WebAudioModel.test.ts',
       'front_end/panels/web_audio/WebAudioView.test.ts',
-      'front_end/panels/web_audio/web_audio.test.ts',
       'front_end/panels/webauthn/WebauthnPane.test.ts',
       'front_end/panels/whats_new/ReleaseNoteView.test.ts',
       'front_end/services/tracing/FreshRecording.test.ts',

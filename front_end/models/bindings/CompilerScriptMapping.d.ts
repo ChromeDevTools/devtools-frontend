@@ -28,8 +28,6 @@ export declare class CompilerScriptMapping implements DebuggerSourceMapping {
     #private;
     constructor(debuggerModel: SDK.DebuggerModel.DebuggerModel, workspace: Workspace.Workspace.WorkspaceImpl, debuggerWorkspaceBinding: DebuggerWorkspaceBinding);
     setFunctionRanges(uiSourceCode: Workspace.UISourceCode.UISourceCode, ranges: SDK.SourceMapFunctionRanges.NamedFunctionRange[]): void;
-    private addStubUISourceCode;
-    private removeStubUISourceCode;
     /** @returns whether `uiSourceCode` is a placeholder for a script whose source map is still loading. */
     isStubUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean;
     getLocationRangesForSameSourceLocation(rawLocation: SDK.DebuggerModel.Location): SDK.DebuggerModel.LocationRange[];
@@ -89,51 +87,6 @@ export declare class CompilerScriptMapping implements DebuggerSourceMapping {
      *         is not provided by this {@link CompilerScriptMapping} instance.
      */
     getMappedLines(uiSourceCode: Workspace.UISourceCode.UISourceCode): Set<number> | null;
-    /**
-     * Invoked by the {@link SDK.SourceMapManager.SourceMapManager} whenever it starts loading the
-     * source map for a given {@link SDK.Script.Script}. The `CompilerScriptMapping` will set up a
-     * {@link Workspace.UISourceCode.UISourceCode} stub for the time that the source map is being
-     * loaded to avoid showing the generated code when the DevTools front-end is stopped early (for
-     * example on a breakpoint).
-     *
-     * @param event holds the {@link SDK.Script.Script} whose source map is being loaded.
-     */
-    private sourceMapWillAttach;
-    /**
-     * Invoked by the {@link SDK.SourceMapManager.SourceMapManager} after an attempt to load the
-     * source map for a given {@link SDK.Script.Script} failed. The `CompilerScriptMapping` will
-     * remove the {@link Workspace.UISourceCode.UISourceCode} stub, and from this time on won't
-     * report any mappings for the `client` script.
-     *
-     * @param event holds the {@link SDK.Script.Script} whose source map failed to load.
-     */
-    private sourceMapFailedToAttach;
-    /**
-     * Invoked by the {@link SDK.SourceMapManager.SourceMapManager} after an attempt to load the
-     * source map for a given {@link SDK.Script.Script} succeeded. The `CompilerScriptMapping` will
-     * now create {@link Workspace.UISourceCode.UISourceCode}s for all the sources mentioned in the
-     * `sourceMap`.
-     *
-     * In case of a conflict this method creates a new {@link Workspace.UISourceCode.UISourceCode}
-     * and copies over all the mappings from the other source maps that were registered for the
-     * same URL and which are compatible (agree on the content and ignore-list hint for the given
-     * URL). If they are considered incompatible, the original `UISourceCode` will simply be
-     * removed and a new mapping will be established, unless the original `UISourceCode` is
-     * mapped by a newer script, which happens when source maps finish loading out of parse order.
-     *
-     * @param event holds the {@link SDK.Script.Script} and its {@link SDK.SourceMap.SourceMap}.
-     */
-    private sourceMapAttached;
-    /**
-     * Invoked by the {@link SDK.SourceMapManager.SourceMapManager} when the source map for a given
-     * {@link SDK.Script.Script} is removed, which could be either because the target is execution
-     * context was destroyed, or the user manually asked to replace the source map for a given
-     * script.
-     *
-     * @param event holds the {@link SDK.Script.Script} and {@link SDK.SourceMap.SourceMap} that
-     *              should be detached.
-     */
-    private sourceMapDetached;
     scriptsForUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): SDK.Script.Script[];
     sourceMapURLsForUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): Platform.DevToolsPath.UrlString[];
     private sourceMapAttachedForTest;

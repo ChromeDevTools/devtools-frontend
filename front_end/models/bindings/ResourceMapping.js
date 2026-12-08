@@ -64,12 +64,12 @@ export class ResourceMapping {
             this.#modelToInfo.delete(resourceTreeModel);
         }
     }
-    infoForTarget(target) {
+    #infoForTarget(target) {
         const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
         return resourceTreeModel ? this.#modelToInfo.get(resourceTreeModel) || null : null;
     }
     uiSourceCodeForScript(script) {
-        const info = this.infoForTarget(script.debuggerModel.target());
+        const info = this.#infoForTarget(script.debuggerModel.target());
         if (!info) {
             return null;
         }
@@ -82,7 +82,7 @@ export class ResourceMapping {
         if (!header) {
             return null;
         }
-        const info = this.infoForTarget(cssLocation.cssModel().target());
+        const info = this.#infoForTarget(cssLocation.cssModel().target());
         if (!info) {
             return null;
         }
@@ -103,7 +103,7 @@ export class ResourceMapping {
         if (!script) {
             return null;
         }
-        const info = this.infoForTarget(jsLocation.debuggerModel.target());
+        const info = this.#infoForTarget(jsLocation.debuggerModel.target());
         if (!info) {
             return null;
         }
@@ -244,7 +244,7 @@ export class ResourceMapping {
         if (!script) {
             return null;
         }
-        const info = this.infoForTarget(script.debuggerModel.target());
+        const info = this.#infoForTarget(script.debuggerModel.target());
         if (!info) {
             return null;
         }
@@ -328,22 +328,22 @@ class ModelInfo {
         this.#cssModel = cssModel;
         for (const frame of resourceTreeModel.frames()) {
             for (const resource of frame.getResourcesMap().values()) {
-                this.addResource(resource);
+                this.#addResource(resource);
             }
         }
         this.#eventListeners = [
-            resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.ResourceAdded, this.resourceAdded, this),
-            resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameWillNavigate, this.frameWillNavigate, this),
-            resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameDetached, this.frameDetached, this),
+            resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.ResourceAdded, this.#resourceAdded, this),
+            resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameWillNavigate, this.#frameWillNavigate, this),
+            resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameDetached, this.#frameDetached, this),
             this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, event => {
-                this.#styleSheetChangedPromise = this.styleSheetChanged(event);
+                this.#styleSheetChangedPromise = this.#styleSheetChanged(event);
             }, this),
         ];
     }
     styleSheetChangedPromiseForTest() {
         return this.#styleSheetChangedPromise;
     }
-    async styleSheetChanged(event) {
+    async #styleSheetChanged(event) {
         const header = this.#cssModel.styleSheetHeaderForId(event.data.styleSheetId);
         if (!header || !header.isInline || (header.isInline && header.isMutable)) {
             return;
@@ -354,7 +354,7 @@ class ModelInfo {
         }
         await binding.styleSheetChanged(header, event.data.edit || null);
     }
-    acceptsResource(resource) {
+    #acceptsResource(resource) {
         const resourceType = resource.resourceType();
         // Only load selected resource types from resources.
         if (resourceType !== Common.ResourceType.resourceTypes.Image &&
@@ -381,11 +381,11 @@ class ModelInfo {
         }
         return true;
     }
-    resourceAdded(event) {
-        this.addResource(event.data);
+    #resourceAdded(event) {
+        this.#addResource(event.data);
     }
-    addResource(resource) {
-        if (!this.acceptsResource(resource)) {
+    #addResource(resource) {
+        if (!this.#acceptsResource(resource)) {
             return;
         }
         let binding = this.#bindings.get(resource.url);
@@ -397,9 +397,9 @@ class ModelInfo {
             binding.addResource(resource);
         }
     }
-    removeFrameResources(frame) {
+    #removeFrameResources(frame) {
         for (const resource of frame.resources()) {
-            if (!this.acceptsResource(resource)) {
+            if (!this.#acceptsResource(resource)) {
                 continue;
             }
             const binding = this.#bindings.get(resource.url);
@@ -415,11 +415,11 @@ class ModelInfo {
             }
         }
     }
-    frameWillNavigate(event) {
-        this.removeFrameResources(event.data);
+    #frameWillNavigate(event) {
+        this.#removeFrameResources(event.data);
     }
-    frameDetached(event) {
-        this.removeFrameResources(event.data.frame);
+    #frameDetached(event) {
+        this.#removeFrameResources(event.data.frame);
     }
     resetForTest() {
         for (const binding of this.#bindings.values()) {
@@ -458,11 +458,11 @@ class Binding {
         }
         this.#project.addUISourceCodeWithProvider(this.#uiSourceCode, this, resourceMetadata(resource), resource.mimeType);
         void Promise.all([
-            ...this.inlineScripts().map(script => this.#debuggerLocationUpdater?.updateLocations(script)),
-            ...this.inlineStyles().map(style => this.#cssLocationUpdater?.updateLocations(style)),
+            ...this.#inlineScripts().map(script => this.#debuggerLocationUpdater?.updateLocations(script)),
+            ...this.#inlineStyles().map(style => this.#cssLocationUpdater?.updateLocations(style)),
         ]);
     }
-    inlineStyles() {
+    #inlineStyles() {
         const target = NetworkProject.targetForUISourceCode(this.#uiSourceCode);
         const stylesheets = [];
         if (!target) {
@@ -479,7 +479,7 @@ class Binding {
         }
         return stylesheets;
     }
-    inlineScripts() {
+    #inlineScripts() {
         const target = NetworkProject.targetForUISourceCode(this.#uiSourceCode);
         if (!target) {
             return [];
@@ -497,13 +497,13 @@ class Binding {
         } // There is already a styleSheetChanged loop running
         const content = await this.#uiSourceCode.requestContentData();
         if (!TextUtils.ContentData.ContentData.isError(content)) {
-            await this.innerStyleSheetChanged(content.text);
+            await this.#innerStyleSheetChanged(content.text);
         }
         this.#edits = [];
     }
-    async innerStyleSheetChanged(content) {
-        const scripts = this.inlineScripts();
-        const styles = this.inlineStyles();
+    async #innerStyleSheetChanged(content) {
+        const scripts = this.#inlineScripts();
+        const styles = this.#inlineStyles();
         let text = new TextUtils.Text.Text(content);
         for (const data of this.#edits) {
             const edit = data.edit;
@@ -554,25 +554,25 @@ class Binding {
     dispose() {
         this.#project.removeUISourceCode(this.#uiSourceCode.url());
         void Promise.all([
-            ...this.inlineScripts().map(script => this.#debuggerLocationUpdater?.updateLocations(script)),
-            ...this.inlineStyles().map(style => this.#cssLocationUpdater?.updateLocations(style)),
+            ...this.#inlineScripts().map(script => this.#debuggerLocationUpdater?.updateLocations(script)),
+            ...this.#inlineStyles().map(style => this.#cssLocationUpdater?.updateLocations(style)),
         ]);
     }
-    firstResource() {
+    #firstResource() {
         console.assert(this.resources.size > 0);
         return this.resources.values().next().value;
     }
     contentURL() {
-        return this.firstResource().contentURL();
+        return this.#firstResource().contentURL();
     }
     contentType() {
-        return this.firstResource().contentType();
+        return this.#firstResource().contentType();
     }
     requestContentData() {
-        return this.firstResource().requestContentData();
+        return this.#firstResource().requestContentData();
     }
     searchInContent(query, caseSensitive, isRegex) {
-        return this.firstResource().searchInContent(query, caseSensitive, isRegex);
+        return this.#firstResource().searchInContent(query, caseSensitive, isRegex);
     }
 }
 //# sourceMappingURL=ResourceMapping.js.map

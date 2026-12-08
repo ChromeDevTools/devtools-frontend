@@ -20,8 +20,8 @@ export type RequestDurationState = {
 export declare function requestDurationState(request: SDK.NetworkRequest.NetworkRequest): RequestDurationState;
 /**
  * A tool that lists network requests recorded by DevTools.
- * Returns a compact semicolon-delimited table (including resource type) of requests initiated by the
- * conversation's established origin, optionally filtered by `resourceTypes`.
+ * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
+ * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
  */
 export declare class ListNetworkRequestsTool implements DataTool<ListNetworkRequestsArgs, string, BaseToolCapability & OriginLockCapability> {
     #private;
@@ -36,8 +36,8 @@ export declare class ListNetworkRequestsTool implements DataTool<ListNetworkRequ
     };
     /**
      * Handles the request to list network requests.
-     * Returns a compact semicolon-delimited table (including resource type) of requests initiated by
-     * the conversation's established origin, optionally filtered by `resourceTypes`.
+     * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
+     * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
      */
     handler(params: ListNetworkRequestsArgs, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<string>>;
 }

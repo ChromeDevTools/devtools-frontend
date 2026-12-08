@@ -3626,14 +3626,14 @@ var Log2 = class _Log {
       entryPromises.push(Entry.build(request, options));
     }
     const entries = await Promise.all(entryPromises);
-    return { version: "1.2", creator: log.creator(), pages: log.buildPages(requests), entries };
+    return { version: "1.2", creator: log.#creator(), pages: log.#buildPages(requests), entries };
   }
-  creator() {
+  #creator() {
     const userAgent = Platform2.HostRuntime.HOST_RUNTIME.getUserAgent();
     const webKitVersion = /AppleWebKit\/([^ ]+)/.exec(userAgent);
     return { name: "WebInspector", version: webKitVersion ? webKitVersion[1] : "n/a" };
   }
-  buildPages(requests) {
+  #buildPages(requests) {
     const seenIdentifiers = /* @__PURE__ */ new Set();
     const pages = [];
     for (let i = 0; i < requests.length; ++i) {
@@ -3643,22 +3643,22 @@ var Log2 = class _Log {
         continue;
       }
       seenIdentifiers.add(page.id);
-      pages.push(this.convertPage(page, request));
+      pages.push(this.#convertPage(page, request));
     }
     return pages;
   }
-  convertPage(page, request) {
+  #convertPage(page, request) {
     return {
       startedDateTime: _Log.pseudoWallTime(request, page.startTime).toJSON(),
       id: "page_" + page.id,
       title: page.url,
       pageTimings: {
-        onContentLoad: this.pageEventTime(page, page.contentLoadTime),
-        onLoad: this.pageEventTime(page, page.loadTime)
+        onContentLoad: this.#pageEventTime(page, page.contentLoadTime),
+        onLoad: this.#pageEventTime(page, page.loadTime)
       }
     };
   }
-  pageEventTime(page, time) {
+  #pageEventTime(page, time) {
     const startTime = page.startTime;
     if (time === -1 || startTime === -1) {
       return -1;
@@ -3667,27 +3667,27 @@ var Log2 = class _Log {
   }
 };
 var Entry = class _Entry {
-  request;
+  #request;
   constructor(request) {
-    this.request = request;
+    this.#request = request;
   }
   static toMilliseconds(time) {
     return time === -1 ? -1 : time * 1e3;
   }
   static async build(request, options) {
     const harEntry = new _Entry(request);
-    let ipAddress = harEntry.request.remoteAddress();
+    let ipAddress = harEntry.#request.remoteAddress();
     const portPositionInString = ipAddress.lastIndexOf(":");
     const connection = portPositionInString !== -1 ? ipAddress.substring(portPositionInString + 1) : void 0;
     if (portPositionInString !== -1) {
       ipAddress = ipAddress.substr(0, portPositionInString);
     }
-    const timings = harEntry.buildTimings();
+    const timings = harEntry.#buildTimings();
     let time = 0;
     for (const t of [timings.blocked, timings.dns, timings.connect, timings.send, timings.wait, timings.receive]) {
       time += Math.max(t, 0);
     }
-    const initiator = harEntry.request.initiator();
+    const initiator = harEntry.#request.initiator();
     let exportedInitiator = null;
     if (initiator) {
       exportedInitiator = {
@@ -3707,17 +3707,17 @@ var Entry = class _Entry {
       }
     }
     const entry = {
-      _initialPriority: harEntry.request.initialPriority(),
+      _initialPriority: harEntry.#request.initialPriority(),
       _initiator: exportedInitiator,
-      _priority: harEntry.request.priority(),
-      _resourceType: harEntry.request.resourceType().name(),
+      _priority: harEntry.#request.priority(),
+      _resourceType: harEntry.#request.resourceType().name(),
       cache: {},
       connection,
-      request: await harEntry.buildRequest(),
-      response: harEntry.buildResponse(),
+      request: await harEntry.#buildRequest(),
+      response: harEntry.#buildResponse(),
       // IPv6 address should not have square brackets per (https://tools.ietf.org/html/rfc2373#section-2.2).
       serverIPAddress: ipAddress.replace(/\[\]/g, ""),
-      startedDateTime: Log2.pseudoWallTime(harEntry.request, harEntry.request.issueTime()).toJSON(),
+      startedDateTime: Log2.pseudoWallTime(harEntry.#request, harEntry.#request.issueTime()).toJSON(),
       time,
       timings
     };
@@ -3727,32 +3727,32 @@ var Entry = class _Entry {
       entry.request.cookies = [];
       entry.request.headers = entry.request.headers.filter(({ name }) => !["authorization", "cookie"].includes(name.toLocaleLowerCase()));
     }
-    if (harEntry.request.cached()) {
-      entry._fromCache = harEntry.request.cachedInMemory() ? "memory" : "disk";
+    if (harEntry.#request.cached()) {
+      entry._fromCache = harEntry.#request.cachedInMemory() ? "memory" : "disk";
     } else {
       delete entry._fromCache;
     }
-    if (harEntry.request.connectionId !== "0") {
-      entry._connectionId = harEntry.request.connectionId;
+    if (harEntry.#request.connectionId !== "0") {
+      entry._connectionId = harEntry.#request.connectionId;
     } else {
       delete entry._connectionId;
     }
-    const page = SDK3.PageLoad.PageLoad.forRequest(harEntry.request);
+    const page = SDK3.PageLoad.PageLoad.forRequest(harEntry.#request);
     if (page) {
       entry.pageref = "page_" + page.id;
     } else {
       delete entry.pageref;
     }
-    if (harEntry.request.resourceType() === Common2.ResourceType.resourceTypes.WebSocket) {
+    if (harEntry.#request.resourceType() === Common2.ResourceType.resourceTypes.WebSocket) {
       const messages = [];
-      for (const message of harEntry.request.frames()) {
+      for (const message of harEntry.#request.frames()) {
         messages.push({ type: message.type, time: message.time, opcode: message.opCode, data: message.text });
       }
       entry._webSocketMessages = messages;
     } else {
       delete entry._webSocketMessages;
     }
-    const eventSourceMessages = harEntry.request.eventSourceMessages();
+    const eventSourceMessages = harEntry.#request.eventSourceMessages();
     if (eventSourceMessages?.length) {
       const messages = [];
       for (const message of eventSourceMessages) {
@@ -3772,21 +3772,21 @@ var Entry = class _Entry {
     }
     return entry;
   }
-  async buildRequest() {
-    const headersText = this.request.requestHeadersText();
+  async #buildRequest() {
+    const headersText = this.#request.requestHeadersText();
     const res = {
-      method: this.request.requestMethod,
-      url: this.buildRequestURL(this.request.url()),
-      httpVersion: this.request.requestHttpVersion(),
-      headers: this.request.requestHeaders(),
-      queryString: this.buildParameters(this.request.queryParameters || []),
-      cookies: this.buildCookies(
-        this.request.includedRequestCookies().map((includedRequestCookie) => includedRequestCookie.cookie)
+      method: this.#request.requestMethod,
+      url: this.#buildRequestURL(this.#request.url()),
+      httpVersion: this.#request.requestHttpVersion(),
+      headers: this.#request.requestHeaders(),
+      queryString: this.#buildParameters(this.#request.queryParameters || []),
+      cookies: this.#buildCookies(
+        this.#request.includedRequestCookies().map((includedRequestCookie) => includedRequestCookie.cookie)
       ),
       headersSize: headersText ? headersText.length : -1,
-      bodySize: await this.requestBodySize()
+      bodySize: await this.#requestBodySize()
     };
-    const postData = await this.buildPostData();
+    const postData = await this.#buildPostData();
     if (postData) {
       res.postData = postData;
     } else {
@@ -3794,32 +3794,32 @@ var Entry = class _Entry {
     }
     return res;
   }
-  buildResponse() {
-    const headersText = this.request.responseHeadersText;
+  #buildResponse() {
+    const headersText = this.#request.responseHeadersText;
     return {
-      status: this.request.statusCode,
-      statusText: this.request.statusText,
-      httpVersion: this.request.responseHttpVersion(),
-      headers: this.request.responseHeaders,
-      cookies: this.buildCookies(this.request.responseCookies),
-      content: this.buildContent(),
-      redirectURL: this.request.responseHeaderValue("Location") || "",
+      status: this.#request.statusCode,
+      statusText: this.#request.statusText,
+      httpVersion: this.#request.responseHttpVersion(),
+      headers: this.#request.responseHeaders,
+      cookies: this.#buildCookies(this.#request.responseCookies),
+      content: this.#buildContent(),
+      redirectURL: this.#request.responseHeaderValue("Location") || "",
       headersSize: headersText ? headersText.length : -1,
       bodySize: this.responseBodySize,
-      _transferSize: this.request.transferSize,
-      _error: this.request.localizedFailDescription,
-      _fetchedViaServiceWorker: this.request.fetchedViaServiceWorker,
-      _responseCacheStorageCacheName: this.request.getResponseCacheStorageCacheName(),
-      _serviceWorkerResponseSource: this.request.serviceWorkerResponseSource(),
-      _serviceWorkerRouterRuleIdMatched: this.request.serviceWorkerRouterInfo?.ruleIdMatched ?? void 0,
-      _serviceWorkerRouterMatchedSourceType: this.request.serviceWorkerRouterInfo?.matchedSourceType ?? void 0,
-      _serviceWorkerRouterActualSourceType: this.request.serviceWorkerRouterInfo?.actualSourceType ?? void 0
+      _transferSize: this.#request.transferSize,
+      _error: this.#request.localizedFailDescription,
+      _fetchedViaServiceWorker: this.#request.fetchedViaServiceWorker,
+      _responseCacheStorageCacheName: this.#request.getResponseCacheStorageCacheName(),
+      _serviceWorkerResponseSource: this.#request.serviceWorkerResponseSource(),
+      _serviceWorkerRouterRuleIdMatched: this.#request.serviceWorkerRouterInfo?.ruleIdMatched ?? void 0,
+      _serviceWorkerRouterMatchedSourceType: this.#request.serviceWorkerRouterInfo?.matchedSourceType ?? void 0,
+      _serviceWorkerRouterActualSourceType: this.#request.serviceWorkerRouterInfo?.actualSourceType ?? void 0
     };
   }
-  buildContent() {
+  #buildContent() {
     const content = {
-      size: this.request.resourceSize,
-      mimeType: this.request.mimeType || "x-unknown"
+      size: this.#request.resourceSize,
+      mimeType: this.#request.mimeType || "x-unknown"
     };
     const compression = this.responseCompression;
     if (typeof compression === "number") {
@@ -3829,10 +3829,10 @@ var Entry = class _Entry {
     }
     return content;
   }
-  buildTimings() {
-    const timing = this.request.timing;
-    const issueTime = this.request.issueTime();
-    const startTime = this.request.startTime;
+  #buildTimings() {
+    const timing = this.#request.timing;
+    const issueTime = this.#request.issueTime();
+    const startTime = this.#request.startTime;
     const result = {
       blocked: -1,
       dns: -1,
@@ -3880,52 +3880,52 @@ var Entry = class _Entry {
       result._workerRespondWithSettled = timing.workerRespondWithSettled;
       result._workerRouterEvaluationStart = timing.workerRouterEvaluationStart;
       result._workerCacheLookupStart = timing.workerCacheLookupStart;
-    } else if (this.request.responseReceivedTime === -1) {
-      result.blocked = _Entry.toMilliseconds(this.request.endTime - issueTime);
+    } else if (this.#request.responseReceivedTime === -1) {
+      result.blocked = _Entry.toMilliseconds(this.#request.endTime - issueTime);
       return result;
     }
     const requestTime = timing ? timing.requestTime : startTime;
     const waitStart = highestTime;
-    const waitEnd = _Entry.toMilliseconds(this.request.responseReceivedTime - requestTime);
+    const waitEnd = _Entry.toMilliseconds(this.#request.responseReceivedTime - requestTime);
     result.wait = waitEnd - waitStart;
     const receiveStart = waitEnd;
-    const receiveEnd = _Entry.toMilliseconds(this.request.endTime - requestTime);
+    const receiveEnd = _Entry.toMilliseconds(this.#request.endTime - requestTime);
     result.receive = Math.max(receiveEnd - receiveStart, 0);
     return result;
     function leastNonNegative(values) {
       return values.reduce((best, value) => value >= 0 && value < best ? value : best, Infinity);
     }
   }
-  async buildPostData() {
-    const postData = await this.request.requestFormData();
+  async #buildPostData() {
+    const postData = await this.#request.requestFormData();
     if (!postData) {
       return null;
     }
-    const res = { mimeType: this.request.requestContentType() || "", text: postData, params: void 0 };
-    const formParameters = await this.request.formParameters();
+    const res = { mimeType: this.#request.requestContentType() || "", text: postData, params: void 0 };
+    const formParameters = await this.#request.formParameters();
     if (formParameters) {
-      res.params = this.buildParameters(formParameters);
+      res.params = this.#buildParameters(formParameters);
     } else {
       delete res.params;
     }
     return res;
   }
-  buildParameters(parameters) {
+  #buildParameters(parameters) {
     return parameters.slice();
   }
-  buildRequestURL(url) {
+  #buildRequestURL(url) {
     return Common2.ParsedURL.ParsedURL.split(url, "#", 2)[0];
   }
-  buildCookies(cookies) {
-    return cookies.map(this.buildCookie.bind(this));
+  #buildCookies(cookies) {
+    return cookies.map(this.#buildCookie.bind(this));
   }
-  buildCookie(cookie) {
+  #buildCookie(cookie) {
     const c = {
       name: cookie.name(),
       value: cookie.value(),
       path: cookie.path(),
       domain: cookie.domain(),
-      expires: cookie.expiresDate(Log2.pseudoWallTime(this.request, this.request.startTime)),
+      expires: cookie.expiresDate(Log2.pseudoWallTime(this.#request, this.#request.startTime)),
       httpOnly: cookie.httpOnly(),
       secure: cookie.secure()
     };
@@ -3941,30 +3941,30 @@ var Entry = class _Entry {
     }
     return c;
   }
-  async requestBodySize() {
-    const postData = await this.request.requestFormData();
+  async #requestBodySize() {
+    const postData = await this.#request.requestFormData();
     if (!postData) {
       return 0;
     }
     return new TextEncoder().encode(postData).length;
   }
   get responseBodySize() {
-    if (this.request.cached() || this.request.statusCode === 304) {
+    if (this.#request.cached() || this.#request.statusCode === 304) {
       return 0;
     }
-    if (!this.request.responseHeadersText) {
+    if (!this.#request.responseHeadersText) {
       return -1;
     }
-    return this.request.transferSize - this.request.responseHeadersText.length;
+    return this.#request.transferSize - this.#request.responseHeadersText.length;
   }
   get responseCompression() {
-    if (this.request.cached() || this.request.statusCode === 304 || this.request.statusCode === 206) {
+    if (this.#request.cached() || this.#request.statusCode === 304 || this.#request.statusCode === 206) {
       return;
     }
-    if (!this.request.responseHeadersText) {
+    if (!this.#request.responseHeadersText) {
       return;
     }
-    return this.request.resourceSize - this.responseBodySize;
+    return this.#request.resourceSize - this.responseBodySize;
   }
 };
 

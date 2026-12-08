@@ -2178,7 +2178,7 @@ var timelineFlamechartPopover_css_default = `/*
 var TimelineFlameChartView_exports = {};
 __export(TimelineFlameChartView_exports, {
   ColorBy: () => ColorBy,
-  DEFAULT_VIEW: () => DEFAULT_VIEW9,
+  DEFAULT_VIEW: () => DEFAULT_VIEW10,
   Events: () => Events4,
   FlameChartStyle: () => FlameChartStyle,
   SORT_ORDER_PAGE_LOAD_MARKERS: () => SORT_ORDER_PAGE_LOAD_MARKERS,
@@ -3415,8 +3415,7 @@ var TimelineCommentController = class {
 // ../../front_end/panels/timeline/TimelineDetailsView.ts
 var TimelineDetailsView_exports = {};
 __export(TimelineDetailsView_exports, {
-  EXTRA_TAB_VIEW: () => EXTRA_TAB_VIEW,
-  SUMMARY_TAB_VIEW: () => SUMMARY_TAB_VIEW,
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
   Tab: () => Tab,
   TimelineDetailsPane: () => TimelineDetailsPane
 });
@@ -3585,6 +3584,7 @@ __export(TimelinePanel_exports, {
   BottomUpProfileRevealer: () => BottomUpProfileRevealer,
   CPUThrottlingRevealer: () => CPUThrottlingRevealer,
   CoreVitalsRevealer: () => CoreVitalsRevealer,
+  DEFAULT_MAIN_TOOLBAR_VIEW: () => DEFAULT_MAIN_TOOLBAR_VIEW,
   DEFAULT_RIGHT_TOOLBAR_VIEW: () => DEFAULT_RIGHT_TOOLBAR_VIEW,
   DEFAULT_SETTINGS_PANE_VIEW: () => DEFAULT_SETTINGS_PANE_VIEW,
   EventRevealer: () => EventRevealer,
@@ -10187,7 +10187,7 @@ var UIDevtoolsController = class extends TimelineController {
 };
 
 // ../../front_end/panels/timeline/TimelinePanel.ts
-var { bindToSetting: bindToSetting2 } = UI9.UIUtils;
+var { bindToAction, bindToSetting: bindToSetting2 } = UI9.UIUtils;
 var { widget: widget2 } = UI9.Widget;
 var { live, ref: ref4, repeat } = Directives4;
 var UIStrings17 = {
@@ -10443,6 +10443,86 @@ var ISOLATE_SELECTOR_VIEW = (input, _output, target) => {
           <option value=${option.id} .selected=${live(option.id === input.selectedId)}>${option.title}</option>`)}`,
     target
   );
+};
+function renderSidebarToggle(input) {
+  const title = input.sidebarShown ? i18nString17(UIStrings17.hideSidebar) : i18nString17(UIStrings17.showSidebar);
+  return html6`
+    <devtools-button class="toolbar-button"
+        jslog=${VisualLogging5.toggleSubpane().track({ click: true }).context("timeline.sidebar")}
+        .data=${{
+    variant: Buttons3.Button.Variant.ICON,
+    iconName: input.sidebarShown ? "left-panel-close" : "left-panel-open",
+    disabled: input.isLoading,
+    title,
+    accessibleLabel: title
+  }}
+        @click=${input.onToggleSidebar}></devtools-button>`;
+}
+function renderIsolateSelector(input, disabled) {
+  return html6`
+    <select title=${input.title} aria-label=${input.title} ?disabled=${disabled}
+        jslog=${VisualLogging5.dropDown("isolates").track({ change: true })}
+        @change=${(event) => input.onSelect(event.target.value)}>
+      <option value="" disabled hidden .selected=${live(input.selectedId === null)}>${input.title}</option>
+      ${repeat(input.options, (option) => option.id, (option) => html6`
+        <option value=${option.id} .selected=${live(option.id === input.selectedId)}>${option.title}</option>`)}
+    </select>`;
+}
+function renderMainToolbar(input) {
+  const toolbarBtn = (label, iconName, disabled, jslogContext, onClick) => html6`<devtools-button .title=${label} .accessibleLabel=${label} .iconName=${iconName}
+          .disabled=${disabled} .variant=${Buttons3.Button.Variant.TOOLBAR} .jslogContext=${jslogContext}
+          @click=${onClick}></devtools-button>`;
+  const settingCheckbox = (setting, title, tooltip, disabled, indeterminate = false) => html6`<devtools-checkbox title=${tooltip} .ariaLabel=${title || tooltip}
+          ?disabled=${disabled} .indeterminate=${indeterminate} ${bindToSetting2(setting)}>${title}</devtools-checkbox>`;
+  return html6`
+    <devtools-toolbar class="timeline-main-toolbar" role="presentation" wrappable>
+      ${input.showSidebarToggleButton ? renderSidebarToggle(input) : nothing4}
+      ${input.canRecord || input.isNode ? html6`
+        <devtools-button jslog=${VisualLogging5.toggle().track({ click: true }).context("timeline.toggle-recording")}
+            ${bindToAction("timeline.toggle-recording")}></devtools-button>` : nothing4}
+      ${input.canRecord ? html6`<devtools-button ${bindToAction("timeline.record-reload")}></devtools-button>` : nothing4}
+      ${toolbarBtn(i18nString17(UIStrings17.clear), "clear", !input.isIdle, "timeline.clear", input.onClearClick)}
+      <div class="toolbar-divider"></div>
+      ${toolbarBtn(i18nString17(UIStrings17.loadTrace), "import", !input.isIdle, "timeline.load-from-file", input.onLoadClick)}
+      <devtools-widget class="toolbar-item"
+          ${widget2(TimelineComponents3.ExportTraceOptions.ExportTraceOptions, {
+    onExport: input.onSaveToFile,
+    buttonEnabled: input.isIdle && input.isViewingTrace,
+    annotationsExist: input.annotationsExist
+  })}></devtools-widget>
+      ${input.canRecord ? html6`
+        <div class="toolbar-divider"></div>
+        ${!input.isNode ? html6`
+          ${toolbarBtn(
+    i18nString17(UIStrings17.backToLiveMetrics),
+    "home",
+    !(input.isIdle && input.isViewingTrace),
+    "timeline.back-to-live-metrics",
+    input.onHomeClick
+  )}
+          <div class="toolbar-divider"></div>` : nothing4}` : nothing4}
+      ${renderHistoryButton(input.historyButton, input.onHistoryClick)}
+      <div class="toolbar-divider"></div>
+      ${!input.isNode ? settingCheckbox(input.showScreenshotsSetting, input.showScreenshotsTitle, i18nString17(UIStrings17.captureScreenshots), input.isLoading || !input.uiControlsEnabled) : nothing4}
+      ${input.canRecord ? html6`
+        ${settingCheckbox(input.showMemorySetting, input.showMemoryTitle, i18nString17(UIStrings17.showMemoryTimeline), input.isLoading || !input.uiControlsEnabled)}
+        <devtools-button ${bindToAction("components.collect-garbage", { disabled: input.isLoading })}></devtools-button>` : nothing4}
+      <div class="toolbar-divider"></div>
+      ${widget2(TimelineComponents3.IgnoreListSetting.IgnoreListSetting)}
+      ${input.dimThirdPartiesSetting ? settingCheckbox(
+    input.dimThirdPartiesSetting,
+    input.dimThirdPartiesTitle ?? "",
+    i18nString17(UIStrings17.thirdPartiesByThirdPartyWeb),
+    input.isLoading || !input.uiControlsEnabled || input.thirdPartyCheckboxDisabled,
+    input.thirdPartyCheckboxIndeterminate
+  ) : nothing4}
+      ${input.isNode && input.isolateSelector ? html6`
+        <div class="toolbar-divider"></div>
+        ${renderIsolateSelector(input.isolateSelector, input.isLoading)}` : nothing4}
+    </devtools-toolbar>`;
+}
+var DEFAULT_MAIN_TOOLBAR_VIEW = (input, _output, target) => {
+  render6(renderMainToolbar(input), target);
 };
 function renderRightToolbar(input) {
   const { settingsToggle } = input;
@@ -15344,10 +15424,6 @@ var timelineDetailsView_css_default = `/*
     cursor: pointer;
   }
 
-  .timeline-details-view-block:first-child > .timeline-details-chip-title {
-    font-size: var(--sys-typescale-body3-size);
-  }
-
   /* This is the coloured box that shows next to the event name */
   .timeline-details-chip-title > div {
     width: var(--sys-size-7);
@@ -19124,6 +19200,7 @@ function renderPaintProfilerTab(paintProfiler, output) {
     output.setPaintProfilerEvent = (paintProfilerModel, event) => {
       paintProfilerView.setEvent(paintProfilerModel, event);
     };
+    output.resetPaintProfiler = () => paintProfilerView.reset();
   })}></devtools-widget>`;
 }
 function renderSelectorStatsTab(selectorStats, output) {
@@ -19136,9 +19213,10 @@ function renderSelectorStatsTab(selectorStats, output) {
     output.setSelectorStatsEvents = (events) => selectorStatsView.setAggregatedEvents(events);
   })}></devtools-widget>`;
 }
-var EXTRA_TAB_VIEW = (templateInput, _output, target) => {
-  render12(templateInput, target);
-};
+function treeViewParams(input, tab) {
+  const activeSelection = input.rangeSelections.get(tab);
+  return activeSelection ? { model: input.treeViewModel, activeSelection } : { model: input.treeViewModel };
+}
 var SummaryContentDirective = class extends Directive.Directive {
   #summary;
   render(_summary, renderContent) {
@@ -19153,52 +19231,119 @@ var SummaryContentDirective = class extends Directive.Directive {
   }
 };
 var summaryContent = Directive.directive(SummaryContentDirective);
-var SUMMARY_TAB_VIEW = (input, _output, target) => {
-  const renderContent = () => {
-    const summaryInput = {
-      ...input.summary,
-      onTreeRowHovered: input.onTreeRowHovered,
-      onBottomUpButtonClicked: input.onBottomUpButtonClicked,
-      onTreeRowClicked: input.onTreeRowClicked
+var DEFAULT_VIEW9 = (input, output, target) => {
+  const renderSummary = () => {
+    const renderContent = () => {
+      const summaryInput = {
+        ...input.summary,
+        onTreeRowHovered: input.onTreeRowHovered,
+        onBottomUpButtonClicked: input.onBottomUpButtonClicked,
+        onTreeRowClicked: input.onTreeRowClicked
+      };
+      return html13`
+        ${Directives9.until(renderSelectedEventDetails(summaryInput))}
+        ${input.summary.selectedRange ? generateRangeSummaryDetails(summaryInput) : nothing8}
+        <devtools-widget data-related-insight-chips ${widget6(
+        TimelineComponents5.RelatedInsightChips.RelatedInsightChips,
+        {
+          activeEvent: input.summary.selectedEvent,
+          eventToInsightsMap: input.summary.eventToRelatedInsightsMap
+        }
+      )}></devtools-widget>`;
     };
     return html13`
-          <style>${timelineDetailsView_css_default}</style>
-          ${Directives9.until(renderSelectedEventDetails(summaryInput))}
-          ${input.summary.selectedRange ? generateRangeSummaryDetails(summaryInput) : nothing8}
-          <devtools-widget data-related-insight-chips ${widget6(
-      TimelineComponents5.RelatedInsightChips.RelatedInsightChips,
-      {
-        activeEvent: input.summary.selectedEvent,
-        eventToInsightsMap: input.summary.eventToRelatedInsightsMap
-      }
-    )}></devtools-widget>`;
+      <div
+          id=${"details" /* Details */}
+          label=${i18nString23(UIStrings23.summary)}
+          class="timeline-details-view timeline-details-view-body"
+          jslog=${VisualLogging11.pane("details").track({ resize: true })}>
+        ${summaryContent(input.summary, renderContent)}
+      </div>`;
   };
-  render12(html13`
-        <div
-            id=${"details" /* Details */}
-            label=${i18nString23(UIStrings23.summary)}
-            class="timeline-details-view timeline-details-view-body"
-            jslog=${VisualLogging11.pane("details").track({ resize: true })}>
-          ${summaryContent(input.summary, renderContent)}
-        </div>`, target);
-};
-var SummaryTabWidget = class extends UI15.Widget.VBox {
-  elementsToRestoreScrollPositionsFor() {
-    const summaryElement = this.contentElement.querySelector(`#${"details" /* Details */}`);
-    return summaryElement ? [summaryElement] : [];
+  if (input.headerHidden) {
+    render12(
+      html13`<style>${timelineDetailsView_css_default}</style>${renderSummary()}`,
+      target,
+      { container: { classes: ["timeline-details"] } }
+    );
+    return;
   }
+  const onTreeRowHovered = (event) => input.onTreeRowHovered(event.detail.node, event.detail.events);
+  const onTreeRowClicked = (event) => input.onTreeRowClicked(event.detail.node, event.detail.events);
+  render12(
+    html13`
+    <style>${timelineDetailsView_css_default}</style>
+    <devtools-tabbed-pane
+        .selectedTab=${Directives9.live(input.selectedTab)}
+        .headerJslog=${`${VisualLogging11.toolbar("sidebar").track({
+      keydown: "ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space"
+    })}`}
+        ${widgetRef3(UI15.TabbedPane.TabbedPane, (tabbedPane) => {
+      output.focusSelectedTabHeader = () => tabbedPane.focusSelectedTabHeader();
+      output.highlightEventInTreeView = (event) => {
+        if (tabbedPane.visibleView instanceof TimelineTreeView) {
+          tabbedPane.visibleView.highlightEventInTree(event);
+        }
+      };
+      output.revealNodeInBottomUpTree = (node, groupBySetting) => {
+        if (tabbedPane.visibleView instanceof BottomUpTimelineTreeView) {
+          revealNodeInBottomUpTree(tabbedPane.visibleView, node, groupBySetting);
+        }
+      };
+    })}
+        @select=${(event) => {
+      if (event.target === event.currentTarget && isTab(event.detail.tabId)) {
+        input.onTabSelected(event.detail.tabId, Boolean(event.detail.isUserGesture));
+      }
+    }}
+        @close=${(event) => {
+      if (event.target === event.currentTarget && event.detail.isUserGesture && isTab(event.detail.tabId)) {
+        input.onTabClosed(event.detail.tabId);
+      }
+    }}>
+      ${renderSummary()}
+      <devtools-widget
+          id=${"bottom-up" /* BottomUp */}
+          label=${i18nString23(UIStrings23.bottomup)}
+          ${widget6(
+      BottomUpTimelineTreeView,
+      treeViewParams(input, "bottom-up" /* BottomUp */)
+    )}
+          @TreeRowHovered=${onTreeRowHovered}
+          @TreeRowClicked=${onTreeRowClicked}></devtools-widget>
+      <devtools-widget
+          id=${"call-tree" /* CallTree */}
+          label=${i18nString23(UIStrings23.callTree)}
+          ${widget6(
+      CallTreeTimelineTreeView,
+      treeViewParams(input, "call-tree" /* CallTree */)
+    )}
+          @TreeRowHovered=${onTreeRowHovered}
+          @TreeRowClicked=${onTreeRowClicked}></devtools-widget>
+      <devtools-widget
+          id=${"event-log" /* EventLog */}
+          label=${i18nString23(UIStrings23.eventLog)}
+          ${widget6(
+      (element) => new EventsTimelineTreeView({ highlightEvent: input.onEventLogEventHovered }, element),
+      treeViewParams(input, "event-log" /* EventLog */)
+    )}
+          @TreeRowHovered=${onTreeRowHovered}
+          @TreeRowClicked=${onTreeRowClicked}></devtools-widget>
+      ${input.showLayerViewer ? renderLayerViewerTab(input.onPaintProfilerRequested, output) : nothing8}
+      ${input.paintProfiler ? renderPaintProfilerTab(input.paintProfiler, output) : nothing8}
+      ${input.selectorStats ? renderSelectorStatsTab(input.selectorStats, output) : nothing8}
+    </devtools-tabbed-pane>`,
+    target,
+    { container: { classes: ["timeline-details"] } }
+  );
 };
 var TimelineDetailsPaneBase = Common15.ObjectWrapper.eventMixin(
   UI15.Widget.VBox
 );
 var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPaneBase {
   delegate;
-  #summaryTabView;
-  #extraTabView;
-  #closingExtraTab = false;
+  #view;
   #detailsLinkifier = new Components3.Linkifier.Linkifier();
-  tabbedPane;
-  defaultDetailsWidget;
   #summary = {
     selectedEvent: null,
     eventToRelatedInsightsMap: null,
@@ -19211,18 +19356,13 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   };
   #renderedSummary = { ...this.#summary };
   #summaryNeedsUpdate = false;
-  rangeDetailViews;
   #selectedEvents = null;
   #output = {};
-  #extraTabHosts = /* @__PURE__ */ new Map();
-  #extraTabCloseable = /* @__PURE__ */ new Map();
   #headerHidden = false;
   #tabHistory = ["details" /* Details */];
   #preferredTab = "details" /* Details */;
   #treeViewModel = { selectedEvents: null, parsedTrace: null, entityMapper: null };
-  #renderedTreeViewModel = null;
   #rangeSelections = /* @__PURE__ */ new Map();
-  #renderedRangeSelections = /* @__PURE__ */ new Map();
   #paintProfilerTab = null;
   #layerViewerShown = false;
   #selectorStatsShown = false;
@@ -19230,6 +19370,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   #pendingPaintProfilerSource = null;
   #pendingSelectorStatsEvents = null;
   #selection = null;
+  #needsUpdate = true;
   #hasPendingWindowUpdate = false;
   #debouncedUpdateContentsFromWindow = Common15.Debouncer.debounce(() => this.updateContentsFromWindow(), 100);
   #parsedTrace = null;
@@ -19255,135 +19396,41 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     });
     return pane7;
   }
-  constructor(delegateOrElement, summaryTabView = SUMMARY_TAB_VIEW, extraTabView = EXTRA_TAB_VIEW) {
-    super(delegateOrElement instanceof HTMLElement ? delegateOrElement : void 0);
-    if (delegateOrElement && !(delegateOrElement instanceof HTMLElement)) {
-      this.delegate = delegateOrElement;
-    }
-    this.#summaryTabView = summaryTabView;
-    this.#extraTabView = extraTabView;
-    this.registerRequiredCSS(timelineDetailsView_css_default);
-    this.element.classList.add("timeline-details");
-    this.tabbedPane = new UI15.TabbedPane.TabbedPane();
-    this.tabbedPane.show(this.element);
-    this.tabbedPane.headerElement().setAttribute(
-      "jslog",
-      `${VisualLogging11.toolbar("sidebar").track({ keydown: "ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space" })}`
-    );
-    this.defaultDetailsWidget = new SummaryTabWidget();
-    this.appendTab("details" /* Details */, i18nString23(UIStrings23.summary), this.defaultDetailsWidget);
-    this.rangeDetailViews = /* @__PURE__ */ new Map();
-    const bottomUpView = new BottomUpTimelineTreeView();
-    this.appendTab("bottom-up" /* BottomUp */, i18nString23(UIStrings23.bottomup), bottomUpView);
-    this.rangeDetailViews.set("bottom-up" /* BottomUp */, bottomUpView);
-    const callTreeView = new CallTreeTimelineTreeView();
-    this.appendTab("call-tree" /* CallTree */, i18nString23(UIStrings23.callTree), callTreeView);
-    this.rangeDetailViews.set("call-tree" /* CallTree */, callTreeView);
-    const eventsView = new EventsTimelineTreeView({
-      highlightEvent: (event) => this.delegate?.highlightEvent(event)
-    });
-    this.appendTab("event-log" /* EventLog */, i18nString23(UIStrings23.eventLog), eventsView);
-    this.rangeDetailViews.set("event-log" /* EventLog */, eventsView);
-    this.rangeDetailViews.values().forEach((view) => {
-      view.addEventListener(
-        TimelineTreeView.Events.TREE_ROW_HOVERED,
-        (node) => this.dispatchEventToListeners(TimelineTreeView.Events.TREE_ROW_HOVERED, node.data)
-      );
-      view.addEventListener(TimelineTreeView.Events.TREE_ROW_CLICKED, (node) => {
-        this.dispatchEventToListeners(TimelineTreeView.Events.TREE_ROW_CLICKED, node.data);
-      });
-    });
-    this.tabbedPane.addEventListener(UI15.TabbedPane.Events.TabSelected, this.tabSelected, this);
-    this.tabbedPane.addEventListener(UI15.TabbedPane.Events.TabClosed, (event) => {
-      if (!this.#closingExtraTab && isTab(event.data.tabId)) {
-        this.#onTabClosed(event.data.tabId);
-      }
-    });
+  constructor(elementOrDelegate, view = DEFAULT_VIEW9) {
+    const isElement = elementOrDelegate === void 0 || elementOrDelegate instanceof HTMLElement;
+    super(isElement ? elementOrDelegate : void 0);
+    this.delegate = isElement ? void 0 : elementOrDelegate;
+    this.#view = view;
     this.requestUpdate();
   }
+  requestUpdate() {
+    this.#needsUpdate = true;
+    super.requestUpdate();
+  }
   performUpdate() {
-    const output = {};
-    this.#summaryTabView(
-      {
-        summary: this.#renderedSummary,
-        onTreeRowHovered: this.#onTreeRowHovered,
-        onTreeRowClicked: this.#onTreeRowClicked,
-        onBottomUpButtonClicked: this.#onBottomUpButtonClicked
-      },
-      void 0,
-      this.defaultDetailsWidget.contentElement
-    );
+    this.#needsUpdate = false;
     const parsedTrace = this.#parsedTrace;
-    this.#syncExtraTab(
-      "layer-viewer" /* LayerViewer */,
-      i18nString23(UIStrings23.layers),
-      false,
-      this.#layerViewerShown ? renderLayerViewerTab(this.#onPaintProfilerRequested, output) : null,
-      output
-    );
-    this.#syncExtraTab(
-      "paint-profiler" /* PaintProfiler */,
-      i18nString23(UIStrings23.paintProfiler),
-      Boolean(this.#paintProfilerTab?.closeable),
-      this.#paintProfilerTab && parsedTrace ? renderPaintProfilerTab({ parsedTrace, closeable: this.#paintProfilerTab.closeable }, output) : null,
-      output
-    );
-    this.#syncExtraTab(
-      "selector-stats" /* SelectorStats */,
-      i18nString23(UIStrings23.selectorStats),
-      false,
-      this.#selectorStatsShown && parsedTrace ? renderSelectorStatsTab({ parsedTrace }, output) : null,
-      output
-    );
+    const input = {
+      headerHidden: this.#headerHidden,
+      selectedTab: this.#selectedTab(),
+      summary: this.#renderedSummary,
+      treeViewModel: this.#treeViewModel,
+      rangeSelections: this.#rangeSelections,
+      paintProfiler: this.#paintProfilerTab && parsedTrace ? { parsedTrace, closeable: this.#paintProfilerTab.closeable } : null,
+      showLayerViewer: this.#layerViewerShown,
+      selectorStats: this.#selectorStatsShown && parsedTrace ? { parsedTrace } : null,
+      onTabSelected: this.#onTabSelected,
+      onTabClosed: this.#onTabClosed,
+      onTreeRowHovered: this.#onTreeRowHovered,
+      onTreeRowClicked: this.#onTreeRowClicked,
+      onBottomUpButtonClicked: this.#onBottomUpButtonClicked,
+      onEventLogEventHovered: this.#onEventLogEventHovered,
+      onPaintProfilerRequested: this.#onPaintProfilerRequested
+    };
+    const output = {};
+    this.#view(input, output, this.contentElement);
     this.#output = output;
     this.#flushPendingTabData();
-    const modelChanged = this.#renderedTreeViewModel !== this.#treeViewModel;
-    this.#renderedTreeViewModel = this.#treeViewModel;
-    for (const [tabId, view] of this.rangeDetailViews.entries()) {
-      if (modelChanged) {
-        view.model = this.#treeViewModel;
-      }
-      if (isTab(tabId) && isRangeTab(tabId)) {
-        const activeSel = this.#rangeSelections.get(tabId);
-        if (activeSel && this.#renderedRangeSelections.get(tabId) !== activeSel) {
-          this.#renderedRangeSelections.set(tabId, activeSel);
-          view.activeSelection = activeSel;
-        }
-      }
-    }
-    this.tabbedPane.headerElement().classList.toggle("hidden", this.#headerHidden);
-    const targetTab = this.#selectedTab();
-    if (this.tabbedPane.hasTab(targetTab) && this.tabbedPane.selectedTabId !== targetTab) {
-      this.tabbedPane.selectTab(targetTab);
-    }
-  }
-  #closeTabbedPaneExtraTab(tab) {
-    if (!this.tabbedPane.hasTab(tab)) {
-      return;
-    }
-    this.#closingExtraTab = true;
-    try {
-      this.tabbedPane.closeTab(tab, false);
-    } finally {
-      this.#closingExtraTab = false;
-    }
-    this.#extraTabCloseable.delete(tab);
-  }
-  #clearExtraTabHosts() {
-    for (const tab of [...this.#extraTabHosts.keys()]) {
-      this.#closeTabbedPaneExtraTab(tab);
-    }
-    for (const host of this.#extraTabHosts.values()) {
-      for (const widgetElement of host.contentElement.querySelectorAll("devtools-widget")) {
-        const childWidget = UI15.Widget.Widget.get(widgetElement);
-        if (childWidget instanceof TimelinePaintProfilerView) {
-          childWidget.reset();
-          childWidget.performUpdate();
-        }
-      }
-    }
-    this.#extraTabHosts.clear();
-    this.#output = {};
   }
   #setPendingPaintProfilerSource(source) {
     if (this.#pendingPaintProfilerSource && "snapshot" in this.#pendingPaintProfilerSource && (!source || !("snapshot" in source) || source.snapshot !== this.#pendingPaintProfilerSource.snapshot)) {
@@ -19391,24 +19438,12 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     }
     this.#pendingPaintProfilerSource = source;
   }
-  #syncExtraTab(tab, title, closeable, tpl, output) {
-    if (!tpl) {
-      this.#closeTabbedPaneExtraTab(tab);
-      return;
-    }
-    let host = this.#extraTabHosts.get(tab);
-    if (!host) {
-      host = new UI15.Widget.VBox();
-      this.#extraTabHosts.set(tab, host);
-    }
-    this.#extraTabView(tpl, output, host.contentElement);
-    if (this.tabbedPane.hasTab(tab) && this.#extraTabCloseable.get(tab) !== closeable) {
-      this.#closeTabbedPaneExtraTab(tab);
-    }
-    if (!this.tabbedPane.hasTab(tab)) {
-      this.tabbedPane.appendTab(tab, title, host, void 0, void 0, closeable);
-      this.#extraTabCloseable.set(tab, closeable);
-    }
+  // Used by third_party/blink/web_tests/http/tests/devtools/a11y-axe-core/performance/performance-pane-a11y-test.js.
+  get tabbedPane() {
+    return this.contentElement.querySelector(":scope > devtools-tabbed-pane")?.getWidget();
+  }
+  shouldHideOnDetach() {
+    return false;
   }
   #onTreeRowHovered = (node, events) => {
     this.dispatchEventToListeners(TimelineTreeView.Events.TREE_ROW_HOVERED, { node, events });
@@ -19419,8 +19454,14 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   #onBottomUpButtonClicked = (node) => {
     this.selectTab("bottom-up" /* BottomUp */, node, AggregatedTimelineTreeView.GroupBy.ThirdParties);
   };
+  #onEventLogEventHovered = (event) => {
+    this.delegate?.highlightEvent(event);
+  };
   wasShown() {
     super.wasShown();
+    if (this.#needsUpdate) {
+      this.requestUpdate();
+    }
     TraceBounds13.TraceBounds.onChange(this.#onTraceBoundsChangeBound);
     const micro = TraceBounds13.TraceBounds.BoundsManager.instance().state()?.micro;
     const prev = this.#boundsStateWhenHidden;
@@ -19464,7 +19505,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   }
   async #revealSelectedTab(tabName, node, groupBySetting) {
     await this.updateComplete;
-    this.tabbedPane.focusSelectedTabHeader();
+    this.#output.focusSelectedTabHeader?.();
     switch (tabName) {
       case "call-tree" /* CallTree */:
       case "event-log" /* EventLog */:
@@ -19478,9 +19519,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
         break;
       }
       case "bottom-up" /* BottomUp */: {
-        if (this.tabbedPane.visibleView instanceof BottomUpTimelineTreeView) {
-          revealNodeInBottomUpTree(this.tabbedPane.visibleView, node, groupBySetting);
-        }
+        this.#output.revealNodeInBottomUpTree?.(node, groupBySetting);
         break;
       }
       default: {
@@ -19489,16 +19528,14 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     }
   }
   getDetailsContentElementForTest() {
-    const summaryElement = this.element.querySelector(`#${"details" /* Details */}`);
+    const summaryElement = this.contentElement.querySelector(`#${"details" /* Details */}`);
     if (!summaryElement) {
       throw new Error("The summary view is not rendered.");
     }
     return summaryElement;
   }
   revealEventInTreeView(event) {
-    if (this.tabbedPane.visibleView instanceof TimelineTreeView) {
-      this.tabbedPane.visibleView.highlightEventInTree(event);
-    }
+    this.#output.highlightEventInTreeView?.(event);
   }
   async #onTraceBoundsChange(event) {
     if (event.updateType === "MINIMAP_BOUNDS") {
@@ -19519,7 +19556,6 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     void this.setModel(data);
   }
   async setModel(data) {
-    const traceChanged = this.#parsedTrace !== data.parsedTrace;
     this.#modelInput = data;
     this.#parsedTrace = data.parsedTrace;
     if (data.parsedTrace) {
@@ -19537,11 +19573,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     this.#summary.parsedTrace = this.#parsedTrace;
     this.#summary.entityMapper = this.#entityMapper;
     this.#closeExtraTabs();
-    if (traceChanged) {
-      this.#clearExtraTabHosts();
-    }
     this.#rangeSelections.clear();
-    this.#renderedRangeSelections.clear();
     this.#treeViewModel = {
       selectedEvents: data.selectedEvents,
       parsedTrace: data.parsedTrace,
@@ -19578,24 +19610,25 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     const visibleWindow = traceBoundsState.milli.timelineTraceWindow;
     const selectedTab = this.#selectedTab();
     if (isRangeTab(selectedTab)) {
-      const activeSel = this.#selection || selectionFromRangeMilliSeconds(visibleWindow.min, visibleWindow.max);
-      this.#rangeSelections.set(selectedTab, activeSel);
+      this.#rangeSelections.set(
+        selectedTab,
+        this.#selection || selectionFromRangeMilliSeconds(visibleWindow.min, visibleWindow.max)
+      );
       this.requestUpdate();
     }
   }
-  appendTab(id, tabTitle, view, isCloseable) {
-    this.tabbedPane.appendTab(id, tabTitle, view, void 0, void 0, isCloseable);
-    this.#onTabAppended(id);
-    if (this.tabbedPane.selectedTabId !== this.#selectedTab()) {
-      this.tabbedPane.selectTab(this.#selectedTab());
-    }
-  }
   headerElement() {
-    return this.tabbedPane.headerElement();
+    if (!this.tabbedPane) {
+      this.performUpdate();
+    }
+    const tabbedPane = this.tabbedPane;
+    if (!tabbedPane) {
+      throw new Error("The details view header is not rendered.");
+    }
+    return tabbedPane.headerElement();
   }
   hideHeader() {
     this.#headerHidden = true;
-    this.tabbedPane.headerElement().classList.add("hidden");
     this.requestUpdate();
   }
   /**
@@ -19681,14 +19714,6 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     }
     this.updateContents();
   }
-  tabSelected(event) {
-    if (this.#closingExtraTab) {
-      return;
-    }
-    if (isTab(event.data.tabId)) {
-      this.#onTabSelected(event.data.tabId, Boolean(event.data.isUserGesture));
-    }
-  }
   #selectedTab() {
     if (this.#headerHidden) {
       return "details" /* Details */;
@@ -19721,6 +19746,9 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     }
   }
   #onTabSelected = (tab, isUserGesture) => {
+    if (!isUserGesture) {
+      return;
+    }
     const previousTab = this.#selectedTab();
     this.#recordSelectedTab(tab);
     let needsUpdate = previousTab !== tab;
@@ -19738,6 +19766,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     }
   };
   #closeExtraTabs() {
+    this.#output.resetPaintProfiler?.();
     this.#paintProfilerTab = null;
     this.#layerViewerShown = false;
     this.#selectorStatsShown = false;
@@ -19767,6 +19796,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
   }
   #onTabClosed = (tab) => {
     if (tab === "paint-profiler" /* PaintProfiler */) {
+      this.#output.resetPaintProfiler?.();
       this.#paintProfilerTab = null;
       this.#setPendingPaintProfilerSource(null);
     } else if (tab === "layer-viewer" /* LayerViewer */) {
@@ -19776,7 +19806,6 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     } else {
       return;
     }
-    this.#extraTabCloseable.delete(tab);
     this.#tabHistory = this.#tabHistory.filter((previousTab) => previousTab !== tab);
     this.requestUpdate();
   };
@@ -20876,7 +20905,7 @@ var SORT_ORDER_PAGE_LOAD_MARKERS = {
 };
 var TIMESTAMP_THRESHOLD_MS = Trace34.Types.Timing.Micro(10);
 var { widget: widget7, widgetRef: widgetRef4 } = UI17.Widget;
-var DEFAULT_VIEW9 = (input, output, target) => {
+var DEFAULT_VIEW10 = (input, output, target) => {
   let detailsSplit;
   let networkSplit;
   const container = {
@@ -21090,7 +21119,7 @@ var TimelineFlameChartView = class extends TimelineFlameChartViewBase {
   #onTreeRowClicked = (data) => {
     this.#updateFlameChartDimmerWithEvents(this.#treeRowClickDimmer, data.events ?? data.node?.events ?? null);
   };
-  constructor(element, [commentManager], view = DEFAULT_VIEW9) {
+  constructor(element, [commentManager], view = DEFAULT_VIEW10) {
     super(element);
     this.#view = view;
     this.#parsedTrace = null;

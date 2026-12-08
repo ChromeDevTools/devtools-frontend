@@ -3429,8 +3429,7 @@ var objectValue_css_default = `/*
   background-color: var(--sys-color-state-hover-on-subtle);
 }
 
-.object-value-function-prefix,
-.object-value-boolean {
+.object-value-function-prefix {
   color: var(--sys-color-token-attribute-value);
 }
 
@@ -3439,19 +3438,13 @@ var objectValue_css_default = `/*
 }
 
 .object-value-function.linkified:hover {
-  --override-linkified-hover-background: rgb(0 0 0 / 10%);
-
-  background-color: var(--override-linkified-hover-background);
+  background-color: var(--app-color-object-function-hover-background);
   cursor: pointer;
 }
 
-.theme-with-dark-background .object-value-function.linkified:hover,
-:host-context(.theme-with-dark-background) .object-value-function.linkified:hover {
-  --override-linkified-hover-background: rgb(230 230 230 / 10%);
-}
-
-.object-value-number {
-  color: var(--sys-color-token-attribute-value);
+.object-value-number,
+.object-value-boolean {
+  color: var(--app-color-object-primitive);
 }
 
 .object-value-bigint {
@@ -3489,15 +3482,6 @@ var objectValue_css_default = `/*
 .object-properties-section-custom-section {
   display: inline-flex;
   flex-direction: column;
-}
-
-.theme-with-dark-background .object-value-number,
-:host-context(.theme-with-dark-background) .object-value-number,
-.theme-with-dark-background .object-value-boolean,
-:host-context(.theme-with-dark-background) .object-value-boolean {
-  --override-primitive-dark-mode-color: hsl(252deg 100% 75%);
-
-  color: var(--override-primitive-dark-mode-color);
 }
 
 .object-properties-section .object-description {
@@ -5123,10 +5107,11 @@ var OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW = (input, _output, target) => {
         class="object-properties-section"
         ?hide-overflow=${!input.showOverflow}
         show-selection-on-keyboard-focus
-        .template=${input.title ? html2`
+        .template=${html2`
+      <style>${objectValue_css_default}</style>
+      <style>${objectPropertiesSection_css_default}</style>
+      ${input.title ? html2`
       <ul role="tree" class="source-code object-properties-section">
-        <style>${objectValue_css_default}</style>
-        <style>${objectPropertiesSection_css_default}</style>
         <li role="treeitem" class="object-properties-section-root-element" toggle-on-click ?open=${input.objectTree.expanded} @expand=${(e) => input.onExpand(
       e.detail.expanded,
       e.detail.recursively
@@ -5146,9 +5131,7 @@ var OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW = (input, _output, target) => {
     )} ${/* The empty widgetRef forces the widget to be materialized in the template DOM */
     widgetRef(ObjectTreeWidget, () => {
     })}>
-        <style>${objectValue_css_default}</style>
-        <style>${objectPropertiesSection_css_default}</style>
-      </ul>`}>
+      </ul>`}`}>
     </devtools-tree>`,
     target
   );
@@ -5263,7 +5246,10 @@ function defaultObjectPresentation(objectOrTree, linkifier, skipProto, readOnly,
     propertiesMode: 1 /* OWN_AND_INTERNAL_AND_INHERITED */
   });
   const object = objectTree.object;
-  const title = html2`<span class=${classMap({ "source-code": true, ...!object.hasChildren ? extraClasses : void 0 })}><style>${objectValue_css_default}</style>${renderPropertyValue(
+  const title = html2`<span class=${classMap({
+    "source-code": true,
+    ...!object.hasChildren ? extraClasses : void 0
+  })}><style>@scope to (devtools-widget > *) { ${objectValue_css_default} }</style>${renderPropertyValue(
     object,
     /* wasThrown= */
     false,

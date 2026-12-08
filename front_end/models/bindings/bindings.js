@@ -335,22 +335,22 @@ var CompilerScriptMapping = class {
     this.#eventListeners = [
       this.#sourceMapManager.addEventListener(
         SDK2.SourceMapManager.Events.SourceMapWillAttach,
-        this.sourceMapWillAttach,
+        this.#sourceMapWillAttach,
         this
       ),
       this.#sourceMapManager.addEventListener(
         SDK2.SourceMapManager.Events.SourceMapFailedToAttach,
-        this.sourceMapFailedToAttach,
+        this.#sourceMapFailedToAttach,
         this
       ),
       this.#sourceMapManager.addEventListener(
         SDK2.SourceMapManager.Events.SourceMapAttached,
-        this.sourceMapAttached,
+        this.#sourceMapAttached,
         this
       ),
       this.#sourceMapManager.addEventListener(
         SDK2.SourceMapManager.Events.SourceMapDetached,
-        this.sourceMapDetached,
+        this.#sourceMapDetached,
         this
       )
     ];
@@ -364,7 +364,7 @@ var CompilerScriptMapping = class {
       }
     }
   }
-  addStubUISourceCode(script) {
+  #addStubUISourceCode(script) {
     const stubUISourceCode = this.#stubProject.addContentProvider(
       Common2.ParsedURL.ParsedURL.concatenate(script.sourceURL, ":sourcemap"),
       TextUtils2.StaticContentProvider.StaticContentProvider.fromString(
@@ -376,7 +376,7 @@ var CompilerScriptMapping = class {
     );
     this.#stubUISourceCodes.set(script, stubUISourceCode);
   }
-  removeStubUISourceCode(script) {
+  #removeStubUISourceCode(script) {
     const uiSourceCode = this.#stubUISourceCodes.get(script);
     this.#stubUISourceCodes.delete(script);
     if (uiSourceCode) {
@@ -678,9 +678,9 @@ var CompilerScriptMapping = class {
    *
    * @param event holds the {@link SDK.Script.Script} whose source map is being loaded.
    */
-  sourceMapWillAttach(event) {
+  #sourceMapWillAttach(event) {
     const { client: script } = event.data;
-    this.addStubUISourceCode(script);
+    this.#addStubUISourceCode(script);
     void this.#debuggerWorkspaceBinding.updateLocations(script);
     if (this.#ignoreListManager.isUserIgnoreListedURL(script.sourceURL, { isContentScript: script.isContentScript() })) {
       this.#sourceMapManager.cancelAttachSourceMap(script);
@@ -694,9 +694,9 @@ var CompilerScriptMapping = class {
    *
    * @param event holds the {@link SDK.Script.Script} whose source map failed to load.
    */
-  sourceMapFailedToAttach(event) {
+  #sourceMapFailedToAttach(event) {
     const { client: script } = event.data;
-    this.removeStubUISourceCode(script);
+    this.#removeStubUISourceCode(script);
     void this.#debuggerWorkspaceBinding.updateLocations(script);
   }
   /**
@@ -714,10 +714,10 @@ var CompilerScriptMapping = class {
    *
    * @param event holds the {@link SDK.Script.Script} and its {@link SDK.SourceMap.SourceMap}.
    */
-  sourceMapAttached(event) {
+  #sourceMapAttached(event) {
     const { client: script, sourceMap } = event.data;
     const scripts = /* @__PURE__ */ new Set([script]);
-    this.removeStubUISourceCode(script);
+    this.#removeStubUISourceCode(script);
     const target = script.target();
     const securityOrigin = script.securityOrigin();
     const originPart = securityOrigin.isOpaque() ? "" : `:${securityOrigin.siteId()}`;
@@ -810,7 +810,7 @@ var CompilerScriptMapping = class {
    * @param event holds the {@link SDK.Script.Script} and {@link SDK.SourceMap.SourceMap} that
    *              should be detached.
    */
-  sourceMapDetached(event) {
+  #sourceMapDetached(event) {
     const { client: script, sourceMap } = event.data;
     const project = this.#sourceMapToProject.get(sourceMap);
     if (!project) {
@@ -960,19 +960,19 @@ var SASSSourceMapping = class {
     this.#eventListeners = [
       this.#sourceMapManager.addEventListener(
         SDK3.SourceMapManager.Events.SourceMapAttached,
-        this.sourceMapAttached,
+        this.#sourceMapAttached,
         this
       ),
       this.#sourceMapManager.addEventListener(
         SDK3.SourceMapManager.Events.SourceMapDetached,
-        this.sourceMapDetached,
+        this.#sourceMapDetached,
         this
       )
     ];
   }
   sourceMapAttachedForTest(_sourceMap) {
   }
-  async sourceMapAttached(event) {
+  async #sourceMapAttached(event) {
     const header = event.data.client;
     const sourceMap = event.data.sourceMap;
     const project = this.#project;
@@ -993,7 +993,7 @@ var SASSSourceMapping = class {
     await this.#cssWorkspaceBinding.updateLocations(header);
     this.sourceMapAttachedForTest(sourceMap);
   }
-  async sourceMapDetached(event) {
+  async #sourceMapDetached(event) {
     const header = event.data.client;
     const sourceMap = event.data.sourceMap;
     const bindings = this.#bindings;
@@ -1084,7 +1084,7 @@ var Binding = class {
     this.referringSourceMaps = [];
     this.uiSourceCode = null;
   }
-  recreateUISourceCodeIfNeeded(frameId) {
+  #recreateUISourceCodeIfNeeded(frameId) {
     const sourceMap = this.referringSourceMaps[this.referringSourceMaps.length - 1];
     const contentType = Common3.ResourceType.resourceTypes.SourceMapStyleSheet;
     const embeddedContent = sourceMap.embeddedContentByURL(this.#url);
@@ -1112,7 +1112,7 @@ var Binding = class {
       NetworkProject.addFrameAttribution(this.uiSourceCode, frameId);
     }
     this.referringSourceMaps.push(sourceMap);
-    this.recreateUISourceCodeIfNeeded(frameId);
+    this.#recreateUISourceCodeIfNeeded(frameId);
   }
   removeSourceMap(sourceMap, frameId) {
     const uiSourceCode = this.uiSourceCode;
@@ -1125,7 +1125,7 @@ var Binding = class {
       this.#project.removeUISourceCode(uiSourceCode.url());
       this.uiSourceCode = null;
     } else {
-      this.recreateUISourceCodeIfNeeded(frameId);
+      this.#recreateUISourceCodeIfNeeded(frameId);
     }
   }
   getReferringSourceMaps() {
@@ -1231,9 +1231,9 @@ var StylesSourceMapping = class {
     );
     NetworkProject.setTargetForProject(this.#project, target);
     this.#eventListeners = [
-      this.#cssModel.addEventListener(SDK5.CSSModel.Events.StyleSheetAdded, this.styleSheetAdded, this),
-      this.#cssModel.addEventListener(SDK5.CSSModel.Events.StyleSheetRemoved, this.styleSheetRemoved, this),
-      this.#cssModel.addEventListener(SDK5.CSSModel.Events.StyleSheetChanged, this.styleSheetChanged, this)
+      this.#cssModel.addEventListener(SDK5.CSSModel.Events.StyleSheetAdded, this.#styleSheetAdded, this),
+      this.#cssModel.addEventListener(SDK5.CSSModel.Events.StyleSheetRemoved, this.#styleSheetRemoved, this),
+      this.#cssModel.addEventListener(SDK5.CSSModel.Events.StyleSheetChanged, this.#styleSheetChanged, this)
     ];
   }
   addSourceMap(sourceUrl, sourceMapUrl) {
@@ -1241,7 +1241,7 @@ var StylesSourceMapping = class {
   }
   rawLocationToUILocation(rawLocation) {
     const header = rawLocation.header();
-    if (!header || !this.acceptsHeader(header)) {
+    if (!header || !this.#acceptsHeader(header)) {
       return null;
     }
     const styleFile = this.#styleFiles.get(header.resourceURL());
@@ -1278,7 +1278,7 @@ var StylesSourceMapping = class {
     }
     return rawLocations;
   }
-  acceptsHeader(header) {
+  #acceptsHeader(header) {
     if (header.isConstructedByNew()) {
       return false;
     }
@@ -1291,9 +1291,9 @@ var StylesSourceMapping = class {
     }
     return true;
   }
-  styleSheetAdded(event) {
+  #styleSheetAdded(event) {
     const header = event.data;
-    if (!this.acceptsHeader(header)) {
+    if (!this.#acceptsHeader(header)) {
       return;
     }
     const url = header.resourceURL();
@@ -1305,9 +1305,9 @@ var StylesSourceMapping = class {
       styleFile.addHeader(header);
     }
   }
-  styleSheetRemoved(event) {
+  #styleSheetRemoved(event) {
     const header = event.data;
-    if (!this.acceptsHeader(header)) {
+    if (!this.#acceptsHeader(header)) {
       return;
     }
     const url = header.resourceURL();
@@ -1321,9 +1321,9 @@ var StylesSourceMapping = class {
       }
     }
   }
-  styleSheetChanged(event) {
+  #styleSheetChanged(event) {
     const header = this.#cssModel.styleSheetHeaderForId(event.data.styleSheetId);
-    if (!header || !this.acceptsHeader(header)) {
+    if (!header || !this.#acceptsHeader(header)) {
       return;
     }
     const styleFile = this.#styleFiles.get(header.resourceURL());
@@ -1370,12 +1370,12 @@ var StyleFile = class {
     this.#eventListeners = [
       this.uiSourceCode.addEventListener(
         Workspace9.UISourceCode.Events.WorkingCopyChanged,
-        this.workingCopyChanged,
+        this.#workingCopyChanged,
         this
       ),
       this.uiSourceCode.addEventListener(
         Workspace9.UISourceCode.Events.WorkingCopyCommitted,
-        this.workingCopyCommitted,
+        this.#workingCopyCommitted,
         this
       )
     ];
@@ -1399,7 +1399,7 @@ var StyleFile = class {
     if (!edit) {
       this.#hasPageDrivenChanges = true;
     }
-    const mirrorContentBound = this.mirrorContent.bind(
+    const mirrorContentBound = this.#mirrorContent.bind(
       this,
       header,
       true
@@ -1407,11 +1407,11 @@ var StyleFile = class {
     );
     void this.#throttler.schedule(mirrorContentBound, Common5.Throttler.Scheduling.DEFAULT);
   }
-  workingCopyCommitted() {
+  #workingCopyCommitted() {
     if (this.#isAddingRevision) {
       return;
     }
-    const mirrorContentBound = this.mirrorContent.bind(
+    const mirrorContentBound = this.#mirrorContent.bind(
       this,
       this.uiSourceCode,
       true
@@ -1419,11 +1419,11 @@ var StyleFile = class {
     );
     void this.#throttler.schedule(mirrorContentBound, Common5.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
   }
-  workingCopyChanged() {
+  #workingCopyChanged() {
     if (this.#isAddingRevision || this.uiSourceCode.workingCopyIsPageDriven()) {
       return;
     }
-    const mirrorContentBound = this.mirrorContent.bind(
+    const mirrorContentBound = this.#mirrorContent.bind(
       this,
       this.uiSourceCode,
       false
@@ -1431,7 +1431,7 @@ var StyleFile = class {
     );
     void this.#throttler.schedule(mirrorContentBound, Common5.Throttler.Scheduling.DEFAULT);
   }
-  async mirrorContent(fromProvider, majorChange) {
+  async #mirrorContent(fromProvider, majorChange) {
     if (this.#terminated) {
       this.styleFileSyncedForTest();
       return;
@@ -7590,12 +7590,12 @@ var ResourceMapping = class {
       this.#modelToInfo.delete(resourceTreeModel);
     }
   }
-  infoForTarget(target) {
+  #infoForTarget(target) {
     const resourceTreeModel = target.model(SDK14.ResourceTreeModel.ResourceTreeModel);
     return resourceTreeModel ? this.#modelToInfo.get(resourceTreeModel) || null : null;
   }
   uiSourceCodeForScript(script) {
-    const info = this.infoForTarget(script.debuggerModel.target());
+    const info = this.#infoForTarget(script.debuggerModel.target());
     if (!info) {
       return null;
     }
@@ -7608,7 +7608,7 @@ var ResourceMapping = class {
     if (!header) {
       return null;
     }
-    const info = this.infoForTarget(cssLocation.cssModel().target());
+    const info = this.#infoForTarget(cssLocation.cssModel().target());
     if (!info) {
       return null;
     }
@@ -7629,7 +7629,7 @@ var ResourceMapping = class {
     if (!script) {
       return null;
     }
-    const info = this.infoForTarget(jsLocation.debuggerModel.target());
+    const info = this.#infoForTarget(jsLocation.debuggerModel.target());
     if (!info) {
       return null;
     }
@@ -7774,7 +7774,7 @@ var ResourceMapping = class {
     if (!script) {
       return null;
     }
-    const info = this.infoForTarget(script.debuggerModel.target());
+    const info = this.#infoForTarget(script.debuggerModel.target());
     if (!info) {
       return null;
     }
@@ -7868,17 +7868,17 @@ var ModelInfo2 = class {
     this.#cssModel = cssModel;
     for (const frame of resourceTreeModel.frames()) {
       for (const resource of frame.getResourcesMap().values()) {
-        this.addResource(resource);
+        this.#addResource(resource);
       }
     }
     this.#eventListeners = [
-      resourceTreeModel.addEventListener(SDK14.ResourceTreeModel.Events.ResourceAdded, this.resourceAdded, this),
-      resourceTreeModel.addEventListener(SDK14.ResourceTreeModel.Events.FrameWillNavigate, this.frameWillNavigate, this),
-      resourceTreeModel.addEventListener(SDK14.ResourceTreeModel.Events.FrameDetached, this.frameDetached, this),
+      resourceTreeModel.addEventListener(SDK14.ResourceTreeModel.Events.ResourceAdded, this.#resourceAdded, this),
+      resourceTreeModel.addEventListener(SDK14.ResourceTreeModel.Events.FrameWillNavigate, this.#frameWillNavigate, this),
+      resourceTreeModel.addEventListener(SDK14.ResourceTreeModel.Events.FrameDetached, this.#frameDetached, this),
       this.#cssModel.addEventListener(
         SDK14.CSSModel.Events.StyleSheetChanged,
         (event) => {
-          this.#styleSheetChangedPromise = this.styleSheetChanged(event);
+          this.#styleSheetChangedPromise = this.#styleSheetChanged(event);
         },
         this
       )
@@ -7887,7 +7887,7 @@ var ModelInfo2 = class {
   styleSheetChangedPromiseForTest() {
     return this.#styleSheetChangedPromise;
   }
-  async styleSheetChanged(event) {
+  async #styleSheetChanged(event) {
     const header = this.#cssModel.styleSheetHeaderForId(event.data.styleSheetId);
     if (!header || !header.isInline || header.isInline && header.isMutable) {
       return;
@@ -7898,7 +7898,7 @@ var ModelInfo2 = class {
     }
     await binding.styleSheetChanged(header, event.data.edit || null);
   }
-  acceptsResource(resource) {
+  #acceptsResource(resource) {
     const resourceType = resource.resourceType();
     if (resourceType !== Common13.ResourceType.resourceTypes.Image && resourceType !== Common13.ResourceType.resourceTypes.Font && resourceType !== Common13.ResourceType.resourceTypes.Document && resourceType !== Common13.ResourceType.resourceTypes.Manifest && resourceType !== Common13.ResourceType.resourceTypes.Fetch && resourceType !== Common13.ResourceType.resourceTypes.XHR) {
       return false;
@@ -7914,11 +7914,11 @@ var ModelInfo2 = class {
     }
     return true;
   }
-  resourceAdded(event) {
-    this.addResource(event.data);
+  #resourceAdded(event) {
+    this.#addResource(event.data);
   }
-  addResource(resource) {
-    if (!this.acceptsResource(resource)) {
+  #addResource(resource) {
+    if (!this.#acceptsResource(resource)) {
       return;
     }
     let binding = this.#bindings.get(resource.url);
@@ -7929,9 +7929,9 @@ var ModelInfo2 = class {
       binding.addResource(resource);
     }
   }
-  removeFrameResources(frame) {
+  #removeFrameResources(frame) {
     for (const resource of frame.resources()) {
-      if (!this.acceptsResource(resource)) {
+      if (!this.#acceptsResource(resource)) {
         continue;
       }
       const binding = this.#bindings.get(resource.url);
@@ -7946,11 +7946,11 @@ var ModelInfo2 = class {
       }
     }
   }
-  frameWillNavigate(event) {
-    this.removeFrameResources(event.data);
+  #frameWillNavigate(event) {
+    this.#removeFrameResources(event.data);
   }
-  frameDetached(event) {
-    this.removeFrameResources(event.data.frame);
+  #frameDetached(event) {
+    this.#removeFrameResources(event.data.frame);
   }
   resetForTest() {
     for (const binding of this.#bindings.values()) {
@@ -7989,11 +7989,11 @@ var Binding2 = class {
     }
     this.#project.addUISourceCodeWithProvider(this.#uiSourceCode, this, resourceMetadata(resource), resource.mimeType);
     void Promise.all([
-      ...this.inlineScripts().map((script) => this.#debuggerLocationUpdater?.updateLocations(script)),
-      ...this.inlineStyles().map((style) => this.#cssLocationUpdater?.updateLocations(style))
+      ...this.#inlineScripts().map((script) => this.#debuggerLocationUpdater?.updateLocations(script)),
+      ...this.#inlineStyles().map((style) => this.#cssLocationUpdater?.updateLocations(style))
     ]);
   }
-  inlineStyles() {
+  #inlineStyles() {
     const target = NetworkProject.targetForUISourceCode(this.#uiSourceCode);
     const stylesheets = [];
     if (!target) {
@@ -8010,7 +8010,7 @@ var Binding2 = class {
     }
     return stylesheets;
   }
-  inlineScripts() {
+  #inlineScripts() {
     const target = NetworkProject.targetForUISourceCode(this.#uiSourceCode);
     if (!target) {
       return [];
@@ -8028,13 +8028,13 @@ var Binding2 = class {
     }
     const content = await this.#uiSourceCode.requestContentData();
     if (!TextUtils9.ContentData.ContentData.isError(content)) {
-      await this.innerStyleSheetChanged(content.text);
+      await this.#innerStyleSheetChanged(content.text);
     }
     this.#edits = [];
   }
-  async innerStyleSheetChanged(content) {
-    const scripts = this.inlineScripts();
-    const styles = this.inlineStyles();
+  async #innerStyleSheetChanged(content) {
+    const scripts = this.#inlineScripts();
+    const styles = this.#inlineStyles();
     let text = new TextUtils9.Text.Text(content);
     for (const data of this.#edits) {
       const edit = data.edit;
@@ -8085,25 +8085,25 @@ var Binding2 = class {
   dispose() {
     this.#project.removeUISourceCode(this.#uiSourceCode.url());
     void Promise.all([
-      ...this.inlineScripts().map((script) => this.#debuggerLocationUpdater?.updateLocations(script)),
-      ...this.inlineStyles().map((style) => this.#cssLocationUpdater?.updateLocations(style))
+      ...this.#inlineScripts().map((script) => this.#debuggerLocationUpdater?.updateLocations(script)),
+      ...this.#inlineStyles().map((style) => this.#cssLocationUpdater?.updateLocations(style))
     ]);
   }
-  firstResource() {
+  #firstResource() {
     console.assert(this.resources.size > 0);
     return this.resources.values().next().value;
   }
   contentURL() {
-    return this.firstResource().contentURL();
+    return this.#firstResource().contentURL();
   }
   contentType() {
-    return this.firstResource().contentType();
+    return this.#firstResource().contentType();
   }
   requestContentData() {
-    return this.firstResource().requestContentData();
+    return this.#firstResource().requestContentData();
   }
   searchInContent(query, caseSensitive, isRegex) {
-    return this.firstResource().searchInContent(query, caseSensitive, isRegex);
+    return this.#firstResource().searchInContent(query, caseSensitive, isRegex);
   }
 };
 

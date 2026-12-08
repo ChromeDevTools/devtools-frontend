@@ -44,22 +44,22 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('models/persistence/IsolatedFileSystem.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class IsolatedFileSystem extends PlatformFileSystem {
-    manager;
+    #manager;
     #embedderPath;
-    domFileSystem;
-    excludedFoldersSetting;
+    #domFileSystem;
+    #excludedFoldersSetting;
     #excludedFolders;
-    excludedEmbedderFolders = [];
+    #excludedEmbedderFolders = [];
     #initialFilePaths = new Set();
     #initialGitFolders = new Set();
-    fileLocks = new Map();
+    #fileLocks = new Map();
     constructor(manager, path, embedderPath, domFileSystem, type, automatic, settings) {
         super(path, type, automatic);
-        this.manager = manager;
+        this.#manager = manager;
         this.#embedderPath = embedderPath;
-        this.domFileSystem = domFileSystem;
-        this.excludedFoldersSetting = settings.createLocalSetting('workspace-excluded-folders', {});
-        this.#excludedFolders = new Set(this.excludedFoldersSetting.get()[path] || []);
+        this.#domFileSystem = domFileSystem;
+        this.#excludedFoldersSetting = settings.createLocalSetting('workspace-excluded-folders', {});
+        this.#excludedFolders = new Set(this.#excludedFoldersSetting.get()[path] || []);
     }
     static async create(manager, path, embedderPath, type, name, rootURL, automatic, settings) {
         const domFileSystem = Host.InspectorFrontendHost.InspectorFrontendHostInstance.isolatedFileSystem(name, rootURL);
@@ -67,7 +67,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
             return null;
         }
         const fileSystem = new _a(manager, path, embedderPath, domFileSystem, type, automatic, settings);
-        return await fileSystem.initializeFilePaths().then(() => fileSystem).catch(error => {
+        return await fileSystem.#initializeFilePaths().then(() => fileSystem).catch(error => {
             console.error(error);
             return null;
         });
@@ -75,14 +75,14 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     static errorMessage(error) {
         return i18nString(UIStrings.fileSystemErrorS, { PH1: error.message });
     }
-    serializedFileOperation(path, operation) {
-        const promise = Promise.resolve(this.fileLocks.get(path)).then(() => operation.call(null));
-        this.fileLocks.set(path, promise);
+    #serializedFileOperation(path, operation) {
+        const promise = Promise.resolve(this.#fileLocks.get(path)).then(() => operation.call(null));
+        this.#fileLocks.set(path, promise);
         return promise;
     }
     getMetadata(path) {
         const { promise, resolve } = Promise.withResolvers();
-        this.domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded, errorHandler);
+        this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded, errorHandler);
         return promise;
         function fileEntryLoaded(entry) {
             entry.getMetadata(resolve, errorHandler);
@@ -102,12 +102,10 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     embedderPath() {
         return this.#embedderPath;
     }
-    initializeFilePaths() {
+    #initializeFilePaths() {
         return new Promise(fulfill => {
             let pendingRequests = 1;
-            const boundInnerCallback = innerCallback.bind(this);
-            this.requestEntries(Platform.DevToolsPath.EmptyRawPathString, boundInnerCallback);
-            function innerCallback(entries) {
+            const innerCallback = (entries) => {
                 for (let i = 0; i < entries.length; ++i) {
                     const entry = entries[i];
                     if (!entry.isDirectory) {
@@ -124,22 +122,23 @@ export class IsolatedFileSystem extends PlatformFileSystem {
                         }
                         if (this.isFileExcluded(Common.ParsedURL.ParsedURL.concatenate(Common.ParsedURL.ParsedURL.rawPathToEncodedPathString(entry.fullPath), '/'))) {
                             const url = Common.ParsedURL.ParsedURL.concatenate(this.path(), Common.ParsedURL.ParsedURL.rawPathToEncodedPathString(entry.fullPath));
-                            this.excludedEmbedderFolders.push(Common.ParsedURL.ParsedURL.urlToRawPathString(url, Host.Platform.isWin()));
+                            this.#excludedEmbedderFolders.push(Common.ParsedURL.ParsedURL.urlToRawPathString(url, Host.Platform.isWin()));
                             continue;
                         }
                         ++pendingRequests;
-                        this.requestEntries(entry.fullPath, boundInnerCallback);
+                        this.#requestEntries(entry.fullPath, innerCallback);
                     }
                 }
                 if ((--pendingRequests === 0)) {
                     fulfill();
                 }
-            }
+            };
+            this.#requestEntries(Platform.DevToolsPath.EmptyRawPathString, innerCallback);
         });
     }
-    async createFoldersIfNotExist(folderPath) {
+    async #createFoldersIfNotExist(folderPath) {
         // Fast-path. If parent directory already exists we return it immidiatly.
-        let dirEntry = await new Promise(resolve => this.domFileSystem.root.getDirectory(folderPath, undefined, resolve, () => resolve(null)));
+        let dirEntry = await new Promise(resolve => this.#domFileSystem.root.getDirectory(folderPath, undefined, resolve, () => resolve(null)));
         if (dirEntry) {
             return dirEntry;
         }
@@ -156,8 +155,8 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
     #createFolderIfNeeded(path) {
         return new Promise(resolve => {
-            this.domFileSystem.root.getDirectory(path, { create: true }, dirEntry => resolve(dirEntry), error => {
-                this.domFileSystem.root.getFile(path, undefined, () => this.dispatchEventToListeners("file-system-error" /* PlatformFileSystemEvents.FILE_SYSTEM_ERROR */, i18nString(UIStrings.createDirFailedBecausePathIsFile, { PH1: path })), () => this.dispatchEventToListeners("file-system-error" /* PlatformFileSystemEvents.FILE_SYSTEM_ERROR */, i18nString(UIStrings.createDirFailed, { PH1: path })));
+            this.#domFileSystem.root.getDirectory(path, { create: true }, dirEntry => resolve(dirEntry), error => {
+                this.#domFileSystem.root.getFile(path, undefined, () => this.dispatchEventToListeners("file-system-error" /* PlatformFileSystemEvents.FILE_SYSTEM_ERROR */, i18nString(UIStrings.createDirFailedBecausePathIsFile, { PH1: path })), () => this.dispatchEventToListeners("file-system-error" /* PlatformFileSystemEvents.FILE_SYSTEM_ERROR */, i18nString(UIStrings.createDirFailed, { PH1: path })));
                 const errorMessage = _a.errorMessage(error);
                 console.error(errorMessage + ' trying to create directory \'' + path + '\'');
                 resolve(null);
@@ -165,11 +164,11 @@ export class IsolatedFileSystem extends PlatformFileSystem {
         });
     }
     async createFile(path, name) {
-        const dirEntry = await this.createFoldersIfNotExist(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path));
+        const dirEntry = await this.#createFoldersIfNotExist(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path));
         if (!dirEntry) {
             return null;
         }
-        const fileEntry = await this.serializedFileOperation(path, createFileCandidate.bind(this, name || 'NewFile'));
+        const fileEntry = await this.#serializedFileOperation(path, createFileCandidate.bind(this, name || 'NewFile'));
         if (!fileEntry) {
             return null;
         }
@@ -192,7 +191,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
     deleteFile(path) {
         const { promise, resolve } = Promise.withResolvers();
-        this.domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded.bind(this), errorHandler.bind(this));
+        this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded.bind(this), errorHandler.bind(this));
         return promise;
         function fileEntryLoaded(fileEntry) {
             fileEntry.remove(fileEntryRemoved, errorHandler.bind(this));
@@ -208,7 +207,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
     deleteDirectoryRecursively(path) {
         const { promise, resolve } = Promise.withResolvers();
-        this.domFileSystem.root.getDirectory(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, dirEntryLoaded.bind(this), errorHandler.bind(this));
+        this.#domFileSystem.root.getDirectory(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, dirEntryLoaded.bind(this), errorHandler.bind(this));
         return promise;
         function dirEntryLoaded(dirEntry) {
             dirEntry.removeRecursively(dirEntryRemoved, errorHandler.bind(this));
@@ -224,7 +223,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
     requestFileBlob(path) {
         return new Promise(resolve => {
-            this.domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, entry => {
+            this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, entry => {
                 entry.file(resolve, errorHandler.bind(this));
             }, errorHandler.bind(this));
             function errorHandler(error) {
@@ -239,9 +238,9 @@ export class IsolatedFileSystem extends PlatformFileSystem {
         });
     }
     requestFileContent(path) {
-        return this.serializedFileOperation(path, () => this.innerRequestFileContent(path));
+        return this.#serializedFileOperation(path, () => this.#innerRequestFileContent(path));
     }
-    async innerRequestFileContent(path) {
+    async #innerRequestFileContent(path) {
         const blob = await this.requestFileBlob(path);
         if (!blob) {
             return { error: i18nString(UIStrings.blobCouldNotBeLoaded) };
@@ -264,10 +263,10 @@ export class IsolatedFileSystem extends PlatformFileSystem {
             const promise = new Promise(x => {
                 resolve = x;
             });
-            this.domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), { create: true }, fileEntryLoaded.bind(this), errorHandler.bind(this));
+            this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), { create: true }, fileEntryLoaded.bind(this), errorHandler.bind(this));
             return promise;
         };
-        void this.serializedFileOperation(path, innerSetFileContent);
+        void this.#serializedFileOperation(path, innerSetFileContent);
         function fileEntryLoaded(entry) {
             entry.createWriter(fileWriterCreated.bind(this), errorHandler.bind(this));
         }
@@ -301,7 +300,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
         }
         let fileEntry;
         let dirEntry;
-        this.domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded.bind(this), errorHandler.bind(this));
+        this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded.bind(this), errorHandler.bind(this));
         function fileEntryLoaded(entry) {
             if (entry.name === newName) {
                 callback(false);
@@ -333,7 +332,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
             callback(false);
         }
     }
-    readDirectory(dirEntry, callback) {
+    #readDirectory(dirEntry, callback) {
         const dirReader = dirEntry.createReader();
         let entries = [];
         function innerCallback(results) {
@@ -355,42 +354,39 @@ export class IsolatedFileSystem extends PlatformFileSystem {
             callback([]);
         }
     }
-    requestEntries(path, callback) {
-        this.domFileSystem.root.getDirectory(path, undefined, innerCallback.bind(this), errorHandler);
-        function innerCallback(dirEntry) {
-            this.readDirectory(dirEntry, callback);
-        }
+    #requestEntries(path, callback) {
+        this.#domFileSystem.root.getDirectory(path, undefined, dirEntry => this.#readDirectory(dirEntry, callback), errorHandler);
         function errorHandler(error) {
             const errorMessage = _a.errorMessage(error);
             console.error(errorMessage + ' when requesting entry \'' + path + '\'');
             callback([]);
         }
     }
-    saveExcludedFolders() {
-        const settingValue = this.excludedFoldersSetting.get();
+    #saveExcludedFolders() {
+        const settingValue = this.#excludedFoldersSetting.get();
         settingValue[this.path()] = [...this.#excludedFolders];
-        this.excludedFoldersSetting.set(settingValue);
+        this.#excludedFoldersSetting.set(settingValue);
     }
     addExcludedFolder(path) {
         this.#excludedFolders.add(path);
-        this.saveExcludedFolders();
-        this.manager.dispatchEventToListeners(Events.ExcludedFolderAdded, path);
+        this.#saveExcludedFolders();
+        this.#manager.dispatchEventToListeners(Events.ExcludedFolderAdded, path);
     }
     removeExcludedFolder(path) {
         this.#excludedFolders.delete(path);
-        this.saveExcludedFolders();
-        this.manager.dispatchEventToListeners(Events.ExcludedFolderRemoved, path);
+        this.#saveExcludedFolders();
+        this.#manager.dispatchEventToListeners(Events.ExcludedFolderRemoved, path);
     }
     fileSystemRemoved() {
-        const settingValue = this.excludedFoldersSetting.get();
+        const settingValue = this.#excludedFoldersSetting.get();
         delete settingValue[this.path()];
-        this.excludedFoldersSetting.set(settingValue);
+        this.#excludedFoldersSetting.set(settingValue);
     }
     isFileExcluded(folderPath) {
         if (this.#excludedFolders.has(folderPath)) {
             return true;
         }
-        const regex = (this.manager.workspaceFolderExcludePatternSetting()).asRegExp();
+        const regex = (this.#manager.workspaceFolderExcludePatternSetting()).asRegExp();
         return Boolean(regex?.test(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(folderPath)));
     }
     excludedFolders() {
@@ -398,7 +394,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
     searchInPath(query, progress) {
         return new Promise(resolve => {
-            const requestId = this.manager.registerCallback(innerCallback);
+            const requestId = this.#manager.registerCallback(innerCallback);
             Host.InspectorFrontendHost.InspectorFrontendHostInstance.searchInPath(requestId, this.#embedderPath, query);
             function innerCallback(files) {
                 resolve(files.map(path => Common.ParsedURL.ParsedURL.rawPathToUrlString(path)));
@@ -408,8 +404,8 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
     indexContent(progress) {
         progress.totalWork = 1;
-        const requestId = this.manager.registerProgress(progress);
-        Host.InspectorFrontendHost.InspectorFrontendHostInstance.indexPath(requestId, this.#embedderPath, JSON.stringify(this.excludedEmbedderFolders));
+        const requestId = this.#manager.registerProgress(progress);
+        Host.InspectorFrontendHost.InspectorFrontendHostInstance.indexPath(requestId, this.#embedderPath, JSON.stringify(this.#excludedEmbedderFolders));
     }
     mimeFromPath(path) {
         return Common.ResourceType.ResourceType.mimeFromURL(path) || 'text/plain';

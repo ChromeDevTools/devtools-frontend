@@ -15,6 +15,7 @@
   "files": [
     "../../../../../front_end/testing/ConsoleHelpers.test.ts",
     "../../../../../front_end/testing/DOMHelpers.test.ts",
+    "../../../../../front_end/testing/GlobalUniverseHelpers.test.ts",
     "../../../../../front_end/testing/MockCDPConnection.test.ts",
     "../../../../../front_end/testing/MockScopeChain.test.ts",
     "../../../../../front_end/testing/MutationHelpers.test.ts",
@@ -31,10 +32,22 @@
       "path": "testing-tsconfig.ref.json"
     },
     {
+      "path": "../core/common/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../core/platform/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../core/protocol_client/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../core/sdk/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../generated/generated-tsconfig.ref.json"
+    },
+    {
+      "path": "../ui/legacy/bundle-tsconfig.ref.json"
     },
     {
       "path": "../ui/lit/bundle-tsconfig.ref.json"

@@ -30,8 +30,6 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-// TODO(crbug.com/1172300) Ignored during the jsdoc to ts migration)
-/* eslint-disable @typescript-eslint/naming-convention */
 import '../../ui/components/buttons/buttons.js';
 import '../../ui/kit/kit.js';
 import * as Common from '../../core/common/common.js';
@@ -363,6 +361,7 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/network/NetworkDataGridNode.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+/* eslint-disable @typescript-eslint/naming-convention */
 export var Events;
 (function (Events) {
     // RequestSelected might fire twice for the same "activation"
@@ -407,7 +406,7 @@ export class NetworkNode extends DataGrid.SortableDataGrid.SortableDataGridNode 
         return false;
     }
     backgroundColor() {
-        const bgColors = _backgroundColors;
+        const bgColors = backgroundColors;
         const hasFocus = document.hasFocus();
         const isSelected = this.dataGrid && this.dataGrid.element === document.activeElement;
         const isWarning = this.isWarning();
@@ -528,7 +527,7 @@ export class NetworkNode extends DataGrid.SortableDataGrid.SortableDataGridNode 
         return this.#requestOrFirstKnownChildRequestInternal;
     }
 }
-export const _backgroundColors = {
+export const backgroundColors = {
     Default: '--color-grid-default',
     Stripe: '--color-grid-stripe',
     Navigation: '--network-grid-navigation-color',
@@ -743,6 +742,7 @@ export class NetworkRequestNode extends NetworkNode {
         }
         return 0;
     }
+    /* eslint-disable @typescript-eslint/naming-convention */
     static NameComparator(a, b) {
         const aName = a.displayName().toLowerCase();
         const bName = b.displayName().toLowerCase();
@@ -1082,6 +1082,7 @@ export class NetworkRequestNode extends NetworkNode {
         const bValue = bRequest.overrideTypes.join(', ');
         return aValue.localeCompare(bValue) || aRequest.identityCompare(bRequest);
     }
+    /* eslint-enable @typescript-eslint/naming-convention */
     static isConsoleOriginated(request) {
         const resourceType = request.resourceType();
         if (resourceType !== Common.ResourceType.resourceTypes.Fetch &&

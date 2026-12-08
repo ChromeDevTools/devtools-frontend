@@ -65,10 +65,6 @@ export default `/*
     cursor: pointer;
   }
 
-  .timeline-details-view-block:first-child > .timeline-details-chip-title {
-    font-size: var(--sys-typescale-body3-size);
-  }
-
   /* This is the coloured box that shows next to the event name */
   .timeline-details-chip-title > div {
     width: var(--sys-size-7);

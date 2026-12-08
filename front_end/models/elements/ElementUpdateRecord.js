@@ -2,28 +2,28 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 export class ElementUpdateRecord {
-    modifiedAttributes;
-    removedAttributes;
+    #modifiedAttributes;
+    #removedAttributes;
     #hasChangedChildren;
     #hasRemovedChildren;
     #charDataModified;
     attributeModified(attrName) {
-        if (this.removedAttributes?.has(attrName)) {
-            this.removedAttributes.delete(attrName);
+        if (this.#removedAttributes?.has(attrName)) {
+            this.#removedAttributes.delete(attrName);
         }
-        if (!this.modifiedAttributes) {
-            this.modifiedAttributes = (new Set());
+        if (!this.#modifiedAttributes) {
+            this.#modifiedAttributes = (new Set());
         }
-        this.modifiedAttributes.add(attrName);
+        this.#modifiedAttributes.add(attrName);
     }
     attributeRemoved(attrName) {
-        if (this.modifiedAttributes?.has(attrName)) {
-            this.modifiedAttributes.delete(attrName);
+        if (this.#modifiedAttributes?.has(attrName)) {
+            this.#modifiedAttributes.delete(attrName);
         }
-        if (!this.removedAttributes) {
-            this.removedAttributes = (new Set());
+        if (!this.#removedAttributes) {
+            this.#removedAttributes = (new Set());
         }
-        this.removedAttributes.add(attrName);
+        this.#removedAttributes.add(attrName);
     }
     nodeInserted(_node) {
         this.#hasChangedChildren = true;
@@ -39,11 +39,11 @@ export class ElementUpdateRecord {
         this.#hasChangedChildren = true;
     }
     isAttributeModified(attributeName) {
-        return this.modifiedAttributes?.has(attributeName) ?? false;
+        return this.#modifiedAttributes?.has(attributeName) ?? false;
     }
     hasRemovedAttributes() {
-        return this.removedAttributes !== null && this.removedAttributes !== undefined &&
-            Boolean(this.removedAttributes.size);
+        return this.#removedAttributes !== null && this.#removedAttributes !== undefined &&
+            Boolean(this.#removedAttributes.size);
     }
     isCharDataModified() {
         return Boolean(this.#charDataModified);

@@ -8,9 +8,6 @@ export interface LanguageExtensionPolicy {
 }
 export declare class LanguageExtensionEndpoint implements Bindings.DebuggerLanguagePlugins.DebuggerLanguagePlugin {
     #private;
-    private readonly supportedScriptTypes;
-    private readonly endpoint;
-    private readonly extensionOrigin;
     readonly allowFileAccess: boolean;
     readonly name: string;
     constructor(extensionOrigin: string, name: string, supportedScriptTypes: {

@@ -49,8 +49,7 @@ export interface ViewInput {
     onContextRemoved: (() => void) | null;
     onContextAdd: (() => void) | null;
 }
-export type ViewOutput = undefined;
-export declare const DEFAULT_VIEW: (input: ViewInput, _output: ViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: (input: ViewInput, _output: undefined, target: HTMLElement) => void;
 /**
  * ChatInput is a presenter for the input area in the AI Assistance panel.
  */

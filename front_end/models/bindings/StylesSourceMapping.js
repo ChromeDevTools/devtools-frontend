@@ -20,9 +20,9 @@ export class StylesSourceMapping {
         this.#project = new ContentProviderBasedProject(workspace, 'css:' + target.id(), Workspace.Workspace.projectTypes.Network, '', false /* isServiceProject */);
         NetworkProject.setTargetForProject(this.#project, target);
         this.#eventListeners = [
-            this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.styleSheetAdded, this),
-            this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.styleSheetRemoved, this),
-            this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.styleSheetChanged, this),
+            this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.#styleSheetAdded, this),
+            this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.#styleSheetRemoved, this),
+            this.#cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.#styleSheetChanged, this),
         ];
     }
     addSourceMap(sourceUrl, sourceMapUrl) {
@@ -30,7 +30,7 @@ export class StylesSourceMapping {
     }
     rawLocationToUILocation(rawLocation) {
         const header = rawLocation.header();
-        if (!header || !this.acceptsHeader(header)) {
+        if (!header || !this.#acceptsHeader(header)) {
             return null;
         }
         const styleFile = this.#styleFiles.get(header.resourceURL());
@@ -69,7 +69,7 @@ export class StylesSourceMapping {
         }
         return rawLocations;
     }
-    acceptsHeader(header) {
+    #acceptsHeader(header) {
         if (header.isConstructedByNew()) {
             return false;
         }
@@ -82,9 +82,9 @@ export class StylesSourceMapping {
         }
         return true;
     }
-    styleSheetAdded(event) {
+    #styleSheetAdded(event) {
         const header = event.data;
-        if (!this.acceptsHeader(header)) {
+        if (!this.#acceptsHeader(header)) {
             return;
         }
         const url = header.resourceURL();
@@ -97,9 +97,9 @@ export class StylesSourceMapping {
             styleFile.addHeader(header);
         }
     }
-    styleSheetRemoved(event) {
+    #styleSheetRemoved(event) {
         const header = event.data;
-        if (!this.acceptsHeader(header)) {
+        if (!this.#acceptsHeader(header)) {
             return;
         }
         const url = header.resourceURL();
@@ -114,9 +114,9 @@ export class StylesSourceMapping {
             }
         }
     }
-    styleSheetChanged(event) {
+    #styleSheetChanged(event) {
         const header = this.#cssModel.styleSheetHeaderForId(event.data.styleSheetId);
-        if (!header || !this.acceptsHeader(header)) {
+        if (!header || !this.#acceptsHeader(header)) {
             return;
         }
         const styleFile = this.#styleFiles.get(header.resourceURL());
@@ -161,8 +161,8 @@ export class StyleFile {
         }
         this.#project.addUISourceCodeWithProvider(this.uiSourceCode, this, metadata, 'text/css');
         this.#eventListeners = [
-            this.uiSourceCode.addEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.workingCopyChanged, this),
-            this.uiSourceCode.addEventListener(Workspace.UISourceCode.Events.WorkingCopyCommitted, this.workingCopyCommitted, this),
+            this.uiSourceCode.addEventListener(Workspace.UISourceCode.Events.WorkingCopyChanged, this.#workingCopyChanged, this),
+            this.uiSourceCode.addEventListener(Workspace.UISourceCode.Events.WorkingCopyCommitted, this.#workingCopyCommitted, this),
         ];
     }
     addHeader(header) {
@@ -184,24 +184,24 @@ export class StyleFile {
         if (!edit) {
             this.#hasPageDrivenChanges = true;
         }
-        const mirrorContentBound = this.mirrorContent.bind(this, header, true /* majorChange */);
+        const mirrorContentBound = this.#mirrorContent.bind(this, header, true /* majorChange */);
         void this.#throttler.schedule(mirrorContentBound, "Default" /* Common.Throttler.Scheduling.DEFAULT */);
     }
-    workingCopyCommitted() {
+    #workingCopyCommitted() {
         if (this.#isAddingRevision) {
             return;
         }
-        const mirrorContentBound = this.mirrorContent.bind(this, this.uiSourceCode, true /* majorChange */);
+        const mirrorContentBound = this.#mirrorContent.bind(this, this.uiSourceCode, true /* majorChange */);
         void this.#throttler.schedule(mirrorContentBound, "AsSoonAsPossible" /* Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE */);
     }
-    workingCopyChanged() {
+    #workingCopyChanged() {
         if (this.#isAddingRevision || this.uiSourceCode.workingCopyIsPageDriven()) {
             return;
         }
-        const mirrorContentBound = this.mirrorContent.bind(this, this.uiSourceCode, false /* majorChange */);
+        const mirrorContentBound = this.#mirrorContent.bind(this, this.uiSourceCode, false /* majorChange */);
         void this.#throttler.schedule(mirrorContentBound, "Default" /* Common.Throttler.Scheduling.DEFAULT */);
     }
-    async mirrorContent(fromProvider, majorChange) {
+    async #mirrorContent(fromProvider, majorChange) {
         if (this.#terminated) {
             this.styleFileSyncedForTest();
             return;

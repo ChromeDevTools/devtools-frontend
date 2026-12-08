@@ -938,7 +938,8 @@ export class Widget {
         //
         // overrideHideOnDetach will override hideOnDetach and the client takes
         // responsibility for the consequences.
-        const removeFromDOM = Boolean(overrideHideOnDetach) || !this.shouldHideOnDetach();
+        const keepInDOM = Boolean(this.element.parentElement) && trackerDetachingWidgets.has(this);
+        const removeFromDOM = Boolean(overrideHideOnDetach) || (!keepInDOM && !this.shouldHideOnDetach());
         if (this.#visible) {
             this.#hideWidget(removeFromDOM);
         }

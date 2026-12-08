@@ -13,15 +13,9 @@ export declare class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<
     addBindingForTest(binding: PersistenceBinding): Promise<void>;
     removeBinding(binding: PersistenceBinding): Promise<void>;
     removeBindingForTest(binding: PersistenceBinding): Promise<void>;
-    private onStatusAdded;
-    private onStatusRemoved;
-    private onWorkingCopyChanged;
-    private syncWorkingCopy;
-    private onWorkingCopyCommitted;
     syncContent(uiSourceCode: Workspace.UISourceCode.UISourceCode, newContent: string, encoded: boolean): void;
     static rewrapNodeJSContent(uiSourceCode: Workspace.UISourceCode.UISourceCode, currentContent: string, newContent: string): string;
     private contentSyncedForTest;
-    private moveBreakpoints;
     hasUnsavedCommittedChanges(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean;
     binding(uiSourceCode: Workspace.UISourceCode.UISourceCode): PersistenceBinding | null;
     /**
@@ -31,7 +25,6 @@ export declare class PersistenceImpl extends Common.ObjectWrapper.ObjectWrapper<
     hasEditableContent(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean;
     subscribeForBindingEvent(uiSourceCode: Workspace.UISourceCode.UISourceCode, listener: () => void): void;
     unsubscribeFromBindingEvent(uiSourceCode: Workspace.UISourceCode.UISourceCode, listener: () => void): void;
-    private notifyBindingEvent;
     fileSystem(uiSourceCode: Workspace.UISourceCode.UISourceCode): Workspace.UISourceCode.UISourceCode | null;
     network(uiSourceCode: Workspace.UISourceCode.UISourceCode): Workspace.UISourceCode.UISourceCode | null;
     filePathHasBindings(filePath: Platform.DevToolsPath.UrlString): boolean;

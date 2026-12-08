@@ -11,10 +11,6 @@ export declare class StylesSourceMapping implements SourceMapping {
     addSourceMap(sourceUrl: Platform.DevToolsPath.UrlString, sourceMapUrl: Platform.DevToolsPath.UrlString): void;
     rawLocationToUILocation(rawLocation: SDK.CSSModel.CSSLocation): Workspace.UISourceCode.UILocation | null;
     uiLocationToRawLocations(uiLocation: Workspace.UISourceCode.UILocation): SDK.CSSModel.CSSLocation[];
-    private acceptsHeader;
-    private styleSheetAdded;
-    private styleSheetRemoved;
-    private styleSheetChanged;
     dispose(): void;
 }
 export declare class StyleFile implements TextUtils.ContentProvider.ContentProvider {
@@ -25,9 +21,6 @@ export declare class StyleFile implements TextUtils.ContentProvider.ContentProvi
     addHeader(header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader): void;
     removeHeader(header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader): void;
     styleSheetChanged(header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader, edit?: SDK.CSSModel.Edit): void;
-    private workingCopyCommitted;
-    private workingCopyChanged;
-    private mirrorContent;
     private styleFileSyncedForTest;
     dispose(): void;
     contentURL(): Platform.DevToolsPath.UrlString;

@@ -1076,20 +1076,20 @@ __export(ExtensionEndpoint_exports, {
 });
 var isUndefined = (result) => result === void 0;
 var ExtensionEndpoint = class {
-  port;
-  nextRequestId = 0;
-  pendingRequests;
+  #port;
+  #nextRequestId = 0;
+  #pendingRequests;
   constructor(port) {
-    this.port = port;
-    this.port.addEventListener("message", (event) => this.onResponse(event));
-    this.port.start?.();
-    this.port.unref?.();
-    this.pendingRequests = /* @__PURE__ */ new Map();
+    this.#port = port;
+    this.#port.addEventListener("message", (event) => this.#onResponse(event));
+    this.#port.start?.();
+    this.#port.unref?.();
+    this.#pendingRequests = /* @__PURE__ */ new Map();
   }
   sendRequest(method, parameters, validate = isUndefined) {
     return new Promise((resolve, reject) => {
-      const requestId = this.nextRequestId++;
-      this.pendingRequests.set(requestId, {
+      const requestId = this.#nextRequestId++;
+      this.#pendingRequests.set(requestId, {
         resolve: (result) => {
           if (!validate(result)) {
             reject(new Error(`Extension returned malformed ${method} result`));
@@ -1099,29 +1099,29 @@ var ExtensionEndpoint = class {
         },
         reject
       });
-      this.port.postMessage({ requestId, method, parameters });
+      this.#port.postMessage({ requestId, method, parameters });
     });
   }
   disconnect() {
-    for (const { reject } of this.pendingRequests.values()) {
+    for (const { reject } of this.#pendingRequests.values()) {
       reject(new Error("Extension endpoint disconnected"));
     }
-    this.pendingRequests.clear();
-    this.port.close();
+    this.#pendingRequests.clear();
+    this.#port.close();
   }
-  onResponse(event) {
+  #onResponse(event) {
     const data = event.data;
     if ("event" in data) {
       this.handleEvent(data);
       return;
     }
     const { requestId, result, error } = data;
-    const pendingRequest = this.pendingRequests.get(requestId);
+    const pendingRequest = this.#pendingRequests.get(requestId);
     if (!pendingRequest) {
       console.error(`No pending request ${requestId}`);
       return;
     }
-    this.pendingRequests.delete(requestId);
+    this.#pendingRequests.delete(requestId);
     if (error) {
       pendingRequest.reject(new Error(error.message));
     } else {
@@ -1352,35 +1352,35 @@ var isGetFunctionInfoResult = (value) => {
   return "frames" in value || "missingSymbolFiles" in value;
 };
 var LanguageExtensionEndpointImpl = class extends ExtensionEndpoint {
-  plugin;
+  #plugin;
   #pluginManager;
   constructor(plugin, port, pluginManager) {
     super(port);
-    this.plugin = plugin;
+    this.#plugin = plugin;
     this.#pluginManager = pluginManager;
   }
   handleEvent({ event }) {
     switch (event) {
       case PrivateAPI.LanguageExtensionPluginEvents.UnregisteredLanguageExtensionPlugin: {
         this.disconnect();
-        this.#pluginManager.removePlugin(this.plugin);
+        this.#pluginManager.removePlugin(this.#plugin);
         break;
       }
     }
   }
 };
 var LanguageExtensionEndpoint = class {
-  supportedScriptTypes;
-  endpoint;
-  extensionOrigin;
+  #supportedScriptTypes;
+  #endpoint;
+  #extensionOrigin;
   #canInspectScript;
   allowFileAccess;
   name;
   constructor(extensionOrigin, name, supportedScriptTypes, port, pluginManager, policy) {
     this.name = name;
-    this.extensionOrigin = extensionOrigin;
-    this.supportedScriptTypes = supportedScriptTypes;
-    this.endpoint = new LanguageExtensionEndpointImpl(this, port, pluginManager);
+    this.#extensionOrigin = extensionOrigin;
+    this.#supportedScriptTypes = supportedScriptTypes;
+    this.#endpoint = new LanguageExtensionEndpointImpl(this, port, pluginManager);
     this.allowFileAccess = policy.allowFileAccess;
     this.#canInspectScript = policy.canInspectScript;
   }
@@ -1403,21 +1403,21 @@ var LanguageExtensionEndpoint = class {
       return false;
     }
     const language = script.scriptLanguage();
-    return language !== null && script.debugSymbols !== null && language === this.supportedScriptTypes.language && this.supportedScriptTypes.symbol_types.includes(script.debugSymbols.type);
+    return language !== null && script.debugSymbols !== null && language === this.#supportedScriptTypes.language && this.#supportedScriptTypes.symbol_types.includes(script.debugSymbols.type);
   }
   createPageResourceLoadInitiator() {
     return {
       target: null,
       frameId: null,
-      extensionId: this.extensionOrigin,
-      initiatorUrl: this.extensionOrigin
+      extensionId: this.#extensionOrigin,
+      initiatorUrl: this.#extensionOrigin
     };
   }
   /**
    * Notify the plugin about a new script
    */
   addRawModule(rawModuleId, symbolsURL, rawModule) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.AddRawModule,
       { rawModuleId, symbolsURL, rawModule },
       isAddRawModuleResult
@@ -1427,13 +1427,13 @@ var LanguageExtensionEndpoint = class {
    * Notifies the plugin that a script is removed.
    */
   removeRawModule(rawModuleId) {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.RemoveRawModule, { rawModuleId });
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.RemoveRawModule, { rawModuleId });
   }
   /**
    * Find locations in raw modules from a location in a source file
    */
   sourceLocationToRawLocation(sourceLocation) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.SourceLocationToRawLocation,
       { sourceLocation },
       (value) => Array.isArray(value) && value.every(isRawLocationRange)
@@ -1443,20 +1443,20 @@ var LanguageExtensionEndpoint = class {
    * Find locations in source files from a location in a raw module
    */
   rawLocationToSourceLocation(rawLocation) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.RawLocationToSourceLocation,
       { rawLocation },
       (value) => Array.isArray(value) && value.every(isSourceLocation)
     );
   }
   getScopeInfo(type) {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetScopeInfo, { type }, isScopeInfo);
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.GetScopeInfo, { type }, isScopeInfo);
   }
   /**
    * List all variables in lexical scope at a given location in a raw module
    */
   listVariablesInScope(rawLocation) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.ListVariablesInScope,
       { rawLocation },
       (value) => Array.isArray(value) && value.every(isVariable)
@@ -1466,7 +1466,7 @@ var LanguageExtensionEndpoint = class {
    * List all function names (including inlined frames) at location
    */
   getFunctionInfo(rawLocation) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.GetFunctionInfo,
       { rawLocation },
       isGetFunctionInfoResult
@@ -1477,7 +1477,7 @@ var LanguageExtensionEndpoint = class {
    *  that rawLocation is in.
    */
   getInlinedFunctionRanges(rawLocation) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.GetInlinedFunctionRanges,
       { rawLocation },
       (value) => Array.isArray(value) && value.every(isRawLocationRange)
@@ -1488,35 +1488,35 @@ var LanguageExtensionEndpoint = class {
    *  called by the function or inline frame that rawLocation is in.
    */
   getInlinedCalleesRanges(rawLocation) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.GetInlinedCalleesRanges,
       { rawLocation },
       (value) => Array.isArray(value) && value.every(isRawLocationRange)
     );
   }
   async getMappedLines(rawModuleId, sourceFileURL) {
-    return await this.endpoint.sendRequest(
+    return await this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.GetMappedLines,
       { rawModuleId, sourceFileURL },
       (value) => value === void 0 || isNumberArray(value)
     );
   }
   async evaluate(expression, context, stopId) {
-    return await this.endpoint.sendRequest(
+    return await this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.FormatValue,
       { expression, context, stopId },
       (value) => value === null || isRemoteObject(value) || isForeignObject(value)
     );
   }
   getProperties(objectId) {
-    return this.endpoint.sendRequest(
+    return this.#endpoint.sendRequest(
       PrivateAPI.LanguageExtensionPluginCommands.GetProperties,
       { objectId },
       (value) => Array.isArray(value) && value.every(isPropertyDescriptor)
     );
   }
   releaseObject(objectId) {
-    return this.endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.ReleaseObject, { objectId });
+    return this.#endpoint.sendRequest(PrivateAPI.LanguageExtensionPluginCommands.ReleaseObject, { objectId });
   }
 };
 
@@ -1527,30 +1527,30 @@ __export(RecorderExtensionEndpoint_exports, {
 });
 var isString2 = (value) => typeof value === "string";
 var RecorderExtensionEndpoint = class extends ExtensionEndpoint {
-  name;
-  mediaType;
-  capabilities;
+  #name;
+  #mediaType;
+  #capabilities;
   #extensionOrigin;
   #recorderPluginManager;
   constructor(name, port, capabilities, extensionOrigin, recorderPluginManager, mediaType) {
     super(port);
-    this.name = name;
-    this.mediaType = mediaType;
-    this.capabilities = capabilities;
+    this.#name = name;
+    this.#mediaType = mediaType;
+    this.#capabilities = capabilities;
     this.#extensionOrigin = extensionOrigin;
     this.#recorderPluginManager = recorderPluginManager;
   }
   getName() {
-    return this.name;
+    return this.#name;
   }
   getOrigin() {
     return this.#extensionOrigin;
   }
   getCapabilities() {
-    return this.capabilities;
+    return this.#capabilities;
   }
   getMediaType() {
-    return this.mediaType;
+    return this.#mediaType;
   }
   handleEvent({ event }) {
     switch (event) {

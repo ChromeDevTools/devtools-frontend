@@ -20,13 +20,13 @@ import {
 } from "../../entrypoints/formatter_actions/formatter_actions.js";
 var formatterWorkerPoolInstance;
 var FormatterWorkerPool = class _FormatterWorkerPool {
-  taskQueue;
-  workerTasks;
-  entrypointURL;
+  #taskQueue;
+  #workerTasks;
+  #entrypointURL;
   constructor(entrypointURL) {
-    this.taskQueue = [];
-    this.workerTasks = /* @__PURE__ */ new Map();
-    this.entrypointURL = entrypointURL ?? import.meta.resolve("../../entrypoints/formatter_worker/formatter_worker-entrypoint.js");
+    this.#taskQueue = [];
+    this.#workerTasks = /* @__PURE__ */ new Map();
+    this.#entrypointURL = entrypointURL ?? import.meta.resolve("../../entrypoints/formatter_worker/formatter_worker-entrypoint.js");
   }
   static instance(opts) {
     if (!formatterWorkerPoolInstance || opts?.forceNew) {
@@ -35,11 +35,11 @@ var FormatterWorkerPool = class _FormatterWorkerPool {
     return formatterWorkerPoolInstance;
   }
   dispose() {
-    for (const task of this.taskQueue) {
+    for (const task of this.#taskQueue) {
       console.error("rejecting task");
       task.errorCallback(new Event("Worker terminated"));
     }
-    for (const [worker, task] of this.workerTasks.entries()) {
+    for (const [worker, task] of this.#workerTasks.entries()) {
       task?.errorCallback(new Event("Worker terminated"));
       worker.terminate(
         /* immediately=*/
@@ -51,32 +51,32 @@ var FormatterWorkerPool = class _FormatterWorkerPool {
     formatterWorkerPoolInstance?.dispose();
     formatterWorkerPoolInstance = void 0;
   }
-  createWorker() {
-    const worker = Platform.HostRuntime.HOST_RUNTIME.createWorker(this.entrypointURL);
-    worker.onmessage = this.onWorkerMessage.bind(this, worker);
-    worker.onerror = this.onWorkerError.bind(this, worker);
+  #createWorker() {
+    const worker = Platform.HostRuntime.HOST_RUNTIME.createWorker(this.#entrypointURL);
+    worker.onmessage = this.#onWorkerMessage.bind(this, worker);
+    worker.onerror = this.#onWorkerError.bind(this, worker);
     return worker;
   }
-  processNextTask() {
+  #processNextTask() {
     const maxWorkers = Math.max(2, navigator.hardwareConcurrency - 1);
-    if (!this.taskQueue.length) {
+    if (!this.#taskQueue.length) {
       return;
     }
-    let freeWorker = [...this.workerTasks.keys()].find((worker) => !this.workerTasks.get(worker));
-    if (!freeWorker && this.workerTasks.size < maxWorkers) {
-      freeWorker = this.createWorker();
+    let freeWorker = [...this.#workerTasks.keys()].find((worker) => !this.#workerTasks.get(worker));
+    if (!freeWorker && this.#workerTasks.size < maxWorkers) {
+      freeWorker = this.#createWorker();
     }
     if (!freeWorker) {
       return;
     }
-    const task = this.taskQueue.shift();
+    const task = this.#taskQueue.shift();
     if (task) {
-      this.workerTasks.set(freeWorker, task);
+      this.#workerTasks.set(freeWorker, task);
       freeWorker.postMessage({ method: task.method, params: task.params });
     }
   }
-  onWorkerMessage(worker, event) {
-    const task = this.workerTasks.get(worker);
+  #onWorkerMessage(worker, event) {
+    const task = this.#workerTasks.get(worker);
     if (!task) {
       return;
     }
@@ -84,26 +84,26 @@ var FormatterWorkerPool = class _FormatterWorkerPool {
       task.callback(event.data);
       return;
     }
-    this.workerTasks.set(worker, null);
-    this.processNextTask();
+    this.#workerTasks.set(worker, null);
+    this.#processNextTask();
     task.callback(event.data ? event.data : null);
   }
-  onWorkerError(worker, event) {
+  #onWorkerError(worker, event) {
     console.error(event);
-    const task = this.workerTasks.get(worker);
+    const task = this.#workerTasks.get(worker);
     worker.terminate();
-    this.workerTasks.delete(worker);
-    const newWorker = this.createWorker();
-    this.workerTasks.set(newWorker, null);
-    this.processNextTask();
+    this.#workerTasks.delete(worker);
+    const newWorker = this.#createWorker();
+    this.#workerTasks.set(newWorker, null);
+    this.#processNextTask();
     if (task) {
       task.errorCallback(event);
     }
   }
-  runChunkedTask(methodName, params, callback) {
+  #runChunkedTask(methodName, params, callback) {
     const task = new Task(methodName, params, onData, () => onData(null), true);
-    this.taskQueue.push(task);
-    this.processNextTask();
+    this.#taskQueue.push(task);
+    this.#processNextTask();
     function onData(data) {
       if (!data) {
         callback(true, null);
@@ -115,22 +115,22 @@ var FormatterWorkerPool = class _FormatterWorkerPool {
     }
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  runTask(methodName, params) {
+  #runTask(methodName, params) {
     return new Promise((resolve, reject) => {
       const task = new Task(methodName, params, resolve, reject, false);
-      this.taskQueue.push(task);
-      this.processNextTask();
+      this.#taskQueue.push(task);
+      this.#processNextTask();
     });
   }
   format(mimeType, content, indentString) {
     const parameters = { mimeType, content, indentString };
-    return this.runTask(FormatterActions.FormatterActions.FORMAT, parameters);
+    return this.#runTask(FormatterActions.FormatterActions.FORMAT, parameters);
   }
   javaScriptSubstitute(expression, mapping) {
     if (mapping.every((scope) => scope.bindings.size === 0)) {
       return Promise.resolve(expression);
     }
-    return this.runTask(FormatterActions.FormatterActions.JAVASCRIPT_SUBSTITUTE, { content: expression, mapping }).then((result) => {
+    return this.#runTask(FormatterActions.FormatterActions.JAVASCRIPT_SUBSTITUTE, { content: expression, mapping }).then((result) => {
       if (result && typeof result === "object") {
         throw new Error(result.error);
       }
@@ -138,10 +138,10 @@ var FormatterWorkerPool = class _FormatterWorkerPool {
     });
   }
   javaScriptScopeTree(expression, sourceType = "script") {
-    return this.runTask(FormatterActions.FormatterActions.JAVASCRIPT_SCOPE_TREE, { content: expression, sourceType }).then((result) => result || null);
+    return this.#runTask(FormatterActions.FormatterActions.JAVASCRIPT_SCOPE_TREE, { content: expression, sourceType }).then((result) => result || null);
   }
   parseCSS(content, callback) {
-    this.runChunkedTask(FormatterActions.FormatterActions.PARSE_CSS, { content }, onDataChunk);
+    this.#runChunkedTask(FormatterActions.FormatterActions.PARSE_CSS, { content }, onDataChunk);
     function onDataChunk(isLastChunk, data) {
       const rules = data || [];
       callback(isLastChunk, rules);
@@ -215,25 +215,25 @@ var IdentityFormatterSourceMapping = class {
   }
 };
 var FormatterSourceMappingImpl = class {
-  originalLineEndings;
-  formattedLineEndings;
-  mapping;
+  #originalLineEndings;
+  #formattedLineEndings;
+  #mapping;
   constructor(originalLineEndings, formattedLineEndings, mapping) {
-    this.originalLineEndings = originalLineEndings;
-    this.formattedLineEndings = formattedLineEndings;
-    this.mapping = mapping;
+    this.#originalLineEndings = originalLineEndings;
+    this.#formattedLineEndings = formattedLineEndings;
+    this.#mapping = mapping;
   }
   originalToFormatted(lineNumber, columnNumber) {
-    const originalPosition = locationToPosition(this.originalLineEndings, lineNumber, columnNumber || 0);
-    const formattedPosition = this.convertPosition(this.mapping.original, this.mapping.formatted, originalPosition);
-    return positionToLocation(this.formattedLineEndings, formattedPosition);
+    const originalPosition = locationToPosition(this.#originalLineEndings, lineNumber, columnNumber || 0);
+    const formattedPosition = this.#convertPosition(this.#mapping.original, this.#mapping.formatted, originalPosition);
+    return positionToLocation(this.#formattedLineEndings, formattedPosition);
   }
   formattedToOriginal(lineNumber, columnNumber) {
-    const formattedPosition = locationToPosition(this.formattedLineEndings, lineNumber, columnNumber || 0);
-    const originalPosition = this.convertPosition(this.mapping.formatted, this.mapping.original, formattedPosition);
-    return positionToLocation(this.originalLineEndings, originalPosition);
+    const formattedPosition = locationToPosition(this.#formattedLineEndings, lineNumber, columnNumber || 0);
+    const originalPosition = this.#convertPosition(this.#mapping.formatted, this.#mapping.original, formattedPosition);
+    return positionToLocation(this.#originalLineEndings, originalPosition);
   }
-  convertPosition(positions1, positions2, position) {
+  #convertPosition(positions1, positions2, position) {
     const index = Platform2.ArrayUtilities.upperBound(positions1, position, Platform2.ArrayUtilities.DEFAULT_COMPARATOR) - 1;
     let convertedPosition = positions2[index] + position - positions1[index];
     if (index < positions2.length - 1 && convertedPosition > positions2[index + 1]) {

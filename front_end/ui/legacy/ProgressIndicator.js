@@ -43,7 +43,7 @@ export class ProgressIndicator extends HTMLElement {
         this.classList.add('progress-indicator');
         // By default we show the stop button, but this can be controlled by
         // using the 'no-stop-button' attribute on the element.
-        if (!this.hasAttribute('no-stop-button')) {
+        if (!this.#stopButton && !this.hasAttribute('no-stop-button')) {
             this.#stopButton = this.#contentElement.createChild('button', 'progress-indicator-shadow-stop-button');
             this.#stopButton.addEventListener('click', () => {
                 this.canceled = true;

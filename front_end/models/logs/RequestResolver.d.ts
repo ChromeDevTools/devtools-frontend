@@ -12,11 +12,9 @@ import { type NetworkLog } from './NetworkLog.js';
  * this class.
  */
 export declare class RequestResolver extends Common.ResolverBase.ResolverBase<Protocol.Network.RequestId, SDK.NetworkRequest.NetworkRequest> {
-    private networkListener;
-    private networkLog;
+    #private;
     constructor(networkLog: NetworkLog);
     protected getForId(id: Protocol.Network.RequestId): SDK.NetworkRequest.NetworkRequest | null;
-    private onRequestAdded;
     protected startListening(): void;
     protected stopListening(): void;
 }

@@ -81,6 +81,9 @@
       "path": "../../ui/components/icon_button/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../ui/geometry/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../ui/kit/bundle-tsconfig.ref.json"
     },
     {

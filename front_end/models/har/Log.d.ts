@@ -5,28 +5,15 @@ export interface BuildOptions {
     sanitize: boolean;
 }
 export declare class Log {
+    #private;
     static pseudoWallTime(request: SDK.NetworkRequest.NetworkRequest, monotonicTime: number): Date;
     static build(requests: SDK.NetworkRequest.NetworkRequest[], options: BuildOptions): Promise<LogDTO>;
-    private creator;
-    private buildPages;
-    private convertPage;
-    private pageEventTime;
 }
 export declare class Entry {
-    private request;
+    #private;
     constructor(request: SDK.NetworkRequest.NetworkRequest);
     static toMilliseconds(time: number): number;
     static build(request: SDK.NetworkRequest.NetworkRequest, options: BuildOptions): Promise<EntryDTO>;
-    private buildRequest;
-    private buildResponse;
-    private buildContent;
-    private buildTimings;
-    private buildPostData;
-    private buildParameters;
-    private buildRequestURL;
-    private buildCookies;
-    private buildCookie;
-    private requestBodySize;
     get responseBodySize(): number;
     get responseCompression(): number | undefined;
 }

@@ -819,6 +819,7 @@ services/tracing/FreshRecording.test.js
 services/tracing/TracingManager.test.js
 testing/ConsoleHelpers.test.js
 testing/DOMHelpers.test.js
+testing/GlobalUniverseHelpers.test.js
 testing/MockCDPConnection.test.js
 testing/MockScopeChain.test.js
 testing/MutationHelpers.test.js

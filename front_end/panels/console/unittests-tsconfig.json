@@ -126,6 +126,9 @@
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../ui/legacy/components/data_grid/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../ui/legacy/components/object_ui/bundle-tsconfig.ref.json"
     },
     {

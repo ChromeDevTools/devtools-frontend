@@ -19,6 +19,19 @@ import { StorageBucketsTreeParentElement } from './StorageBucketsTreeElement.js'
 import { type SubAppEntry } from './SubAppsView.js';
 import { TrustTokensTreeElement } from './TrustTokensTreeElement.js';
 import { WebMCPTreeElement } from './WebMCPTreeElement.js';
+export interface SidebarSection {
+    title: Platform.UIString.LocalizedString;
+    jslogContext: string;
+    ariaLabel?: string;
+    children: readonly UI.TreeOutline.TreeElement[];
+}
+export interface ViewInput {
+    sections: readonly SidebarSection[];
+    onTreeElementHover: (treeElement: UI.TreeOutline.TreeElement | undefined) => void;
+    onMouseLeave: () => void;
+}
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export declare class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.TargetManager.Observer {
     #private;
     panel: ResourcesPanel;
@@ -56,7 +69,8 @@ export declare class ApplicationPanelSidebar extends UI.Widget.VBox implements S
     private domains;
     private target?;
     private previousHoveredElement?;
-    constructor(panel: ResourcesPanel);
+    constructor(element: HTMLElement | undefined, panel: ResourcesPanel, view?: View);
+    constructor(panel: ResourcesPanel, view?: View);
     private get sidebarTree();
     private get applicationTreeElement();
     wasShown(): void;

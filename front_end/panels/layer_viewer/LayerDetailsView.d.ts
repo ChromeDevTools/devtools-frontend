@@ -9,8 +9,7 @@ export interface ViewInput {
     onScrollRectClick: (index: number, event: Event) => void;
     onPaintProfilerRequested: () => void;
 }
-export type ViewOutput = undefined;
-export declare const DEFAULT_VIEW: (input: ViewInput, _output: ViewOutput, target: DocumentFragment) => void;
+export declare const DEFAULT_VIEW: (input: ViewInput, _output: undefined, target: DocumentFragment) => void;
 declare const LayerDetailsViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.Widget<ShadowRoot>>;
 export declare class LayerDetailsView extends LayerDetailsViewBase implements LayerView {
     #private;

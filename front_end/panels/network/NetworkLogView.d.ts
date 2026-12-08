@@ -43,7 +43,7 @@ export declare class NetworkLogView extends NetworkLogViewBase implements SDK.Ta
     private recording;
     private readonly resourceCategoryFilterUI;
     private dataGrid;
-    constructor(filterBar: UI.FilterBar.FilterBar, progressBarContainer: Element, networkLogLargeRowsSetting: Common.Settings.Setting<boolean>, view?: View);
+    constructor(filterBar: UI.FilterBar.FilterBar, createProgressIndicator: () => Common.Progress.Progress, networkLogLargeRowsSetting: Common.Settings.Setting<boolean>, view?: View);
     performUpdate(): void;
     private static subdomains;
     private static createRequestDomainFilter;

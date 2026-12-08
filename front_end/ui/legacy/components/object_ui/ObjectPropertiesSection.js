@@ -1640,11 +1640,12 @@ export const OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW = (input, _output, target) =
         class="object-properties-section"
         ?hide-overflow=${!input.showOverflow}
         show-selection-on-keyboard-focus
-        .template=${input.title ?
+        .template=${html `
+      <style>${objectValueStyles}</style>
+      <style>${objectPropertiesSectionStyles}</style>
+      ${input.title ?
         html `
       <ul role="tree" class="source-code object-properties-section">
-        <style>${objectValueStyles}</style>
-        <style>${objectPropertiesSectionStyles}</style>
         <li role="treeitem" class="object-properties-section-root-element" toggle-on-click ?open=${input.objectTree.expanded} @expand=${(e) => input.onExpand(e.detail.expanded, e.detail.recursively)} @contextmenu=${onRootItemContextMenuHandler}>
           ${input.title}
           <ul role="group" ${widget(ObjectTreeWidget, {
@@ -1658,9 +1659,7 @@ export const OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW = (input, _output, target) =
       <ul role="tree" class="source-code object-properties-section title-less-mode" open ${widget(ObjectTreeWidget, { objectTree: input.objectTree, linkifier: input.linkifier, skipProto: input.skipProto })} ${
         /* The empty widgetRef forces the widget to be materialized in the template DOM */
         widgetRef(ObjectTreeWidget, () => { })}>
-        <style>${objectValueStyles}</style>
-        <style>${objectPropertiesSectionStyles}</style>
-      </ul>`}>
+      </ul>`}`}>
     </devtools-tree>`, target);
 };
 export function renderPropertyName(name, isPrivate, title) {
@@ -1777,7 +1776,10 @@ export function defaultObjectPresentation(objectOrTree, linkifier, skipProto, re
         propertiesMode: 1 /* ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED */,
     });
     const object = objectTree.object;
-    const title = html `<span class=${classMap({ 'source-code': true, ...(!object.hasChildren ? extraClasses : undefined) })}><style>${objectValueStyles}</style>${renderPropertyValue(object, /* wasThrown= */ false, /* showPreview= */ true)}</span>`;
+    const title = html `<span class=${classMap({
+        'source-code': true,
+        ...(!object.hasChildren ? extraClasses : undefined),
+    })}><style>@scope to (devtools-widget > *) { ${objectValueStyles} }</style>${renderPropertyValue(object, /* wasThrown= */ false, /* showPreview= */ true)}</span>`;
     if (!object.hasChildren) {
         return title;
     }

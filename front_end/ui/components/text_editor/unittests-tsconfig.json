@@ -99,9 +99,6 @@
       "path": "../../../models/source_map_scopes/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../../models/workspace/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../../testing/testing-tsconfig.ref.json"
     },
     {

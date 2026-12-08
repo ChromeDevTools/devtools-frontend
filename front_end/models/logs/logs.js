@@ -2931,46 +2931,46 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
   modelAdded(networkManager) {
     const eventListeners = [];
     eventListeners.push(
-      networkManager.addEventListener(SDK.NetworkManager.Events.RequestStarted, this.onRequestStarted, this)
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestStarted, this.#onRequestStarted, this)
     );
     eventListeners.push(
-      networkManager.addEventListener(SDK.NetworkManager.Events.RequestUpdated, this.onRequestUpdated, this)
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestUpdated, this.#onRequestUpdated, this)
     );
     eventListeners.push(
-      networkManager.addEventListener(SDK.NetworkManager.Events.RequestRedirected, this.onRequestRedirect, this)
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestRedirected, this.#onRequestRedirect, this)
     );
     eventListeners.push(
-      networkManager.addEventListener(SDK.NetworkManager.Events.RequestFinished, this.onRequestUpdated, this)
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestFinished, this.#onRequestUpdated, this)
     );
     eventListeners.push(networkManager.addEventListener(
       SDK.NetworkManager.Events.MessageGenerated,
-      this.networkMessageGenerated.bind(this, networkManager)
+      this.#networkMessageGenerated.bind(this, networkManager)
     ));
     eventListeners.push(
-      networkManager.addEventListener(SDK.NetworkManager.Events.ResponseReceived, this.onResponseReceived, this)
+      networkManager.addEventListener(SDK.NetworkManager.Events.ResponseReceived, this.#onResponseReceived, this)
     );
     const resourceTreeModel = networkManager.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
     if (resourceTreeModel) {
       eventListeners.push(
-        resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.WillReloadPage, this.willReloadPage, this)
+        resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.WillReloadPage, this.#willReloadPage, this)
       );
       eventListeners.push(resourceTreeModel.addEventListener(
         SDK.ResourceTreeModel.Events.PrimaryPageChanged,
-        this.onPrimaryPageChanged,
+        this.#onPrimaryPageChanged,
         this
       ));
-      eventListeners.push(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.Load, this.onLoad, this));
+      eventListeners.push(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.Load, this.#onLoad, this));
       eventListeners.push(resourceTreeModel.addEventListener(
         SDK.ResourceTreeModel.Events.DOMContentLoaded,
-        this.onDOMContentLoaded.bind(this, resourceTreeModel)
+        this.#onDOMContentLoaded.bind(this, resourceTreeModel)
       ));
     }
     this.#modelListeners.set(networkManager, eventListeners);
   }
   modelRemoved(networkManager) {
-    this.removeNetworkManagerListeners(networkManager);
+    this.#removeNetworkManagerListeners(networkManager);
   }
-  removeNetworkManagerListeners(networkManager) {
+  #removeNetworkManagerListeners(networkManager) {
     Common.EventTarget.removeEventListeners(this.#modelListeners.get(networkManager) || []);
   }
   setIsRecording(enabled) {
@@ -2982,7 +2982,7 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
       this.#targetManager.observeModels(SDK.NetworkManager.NetworkManager, this);
     } else {
       this.#targetManager.unobserveModels(SDK.NetworkManager.NetworkManager, this);
-      this.#targetManager.models(SDK.NetworkManager.NetworkManager).forEach(this.removeNetworkManagerListeners.bind(this));
+      this.#targetManager.models(SDK.NetworkManager.NetworkManager).forEach(this.#removeNetworkManagerListeners.bind(this));
     }
   }
   requestForURL(url) {
@@ -3006,7 +3006,7 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     }
     return null;
   }
-  requestByManagerAndURL(networkManager, url) {
+  #requestByManagerAndURL(networkManager, url) {
     for (const request of this.#requests) {
       if (url === request.url() && networkManager === SDK.NetworkManager.NetworkManager.forRequest(request)) {
         return request;
@@ -3014,7 +3014,7 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     }
     return null;
   }
-  initializeInitiatorSymbolIfNeeded(request) {
+  #initializeInitiatorSymbolIfNeeded(request) {
     let initiatorInfo = this.#initiatorData.get(request);
     if (initiatorInfo) {
       return initiatorInfo;
@@ -3085,7 +3085,7 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     return initiatorInfo.info;
   }
   initiatorInfoForRequest(request) {
-    const initiatorInfo = this.initializeInitiatorSymbolIfNeeded(request);
+    const initiatorInfo = this.#initializeInitiatorSymbolIfNeeded(request);
     if (initiatorInfo.info) {
       return initiatorInfo.info;
     }
@@ -3096,17 +3096,17 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
     for (const otherRequest of this.#requests) {
       const otherRequestManager = SDK.NetworkManager.NetworkManager.forRequest(otherRequest);
-      if (networkManager === otherRequestManager && this.initiatorChain(otherRequest).has(request)) {
-        const initiatorRequest = this.initiatorRequest(otherRequest);
+      if (networkManager === otherRequestManager && this.#initiatorChain(otherRequest).has(request)) {
+        const initiatorRequest = this.#initiatorRequest(otherRequest);
         if (initiatorRequest) {
           initiated.set(otherRequest, initiatorRequest);
         }
       }
     }
-    return { initiators: this.initiatorChain(request), initiated };
+    return { initiators: this.#initiatorChain(request), initiated };
   }
-  initiatorChain(request) {
-    const initiatorDataForRequest = this.initializeInitiatorSymbolIfNeeded(request);
+  #initiatorChain(request) {
+    const initiatorDataForRequest = this.#initializeInitiatorSymbolIfNeeded(request);
     let initiatorChainCache = initiatorDataForRequest.chain;
     if (initiatorChainCache) {
       return initiatorChainCache;
@@ -3114,7 +3114,7 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     initiatorChainCache = /* @__PURE__ */ new Set();
     let checkRequest = request;
     while (checkRequest) {
-      const initiatorData = this.initializeInitiatorSymbolIfNeeded(checkRequest);
+      const initiatorData = this.#initializeInitiatorSymbolIfNeeded(checkRequest);
       if (initiatorData.chain) {
         initiatorChainCache = initiatorChainCache.union(initiatorData.chain);
         break;
@@ -3123,27 +3123,27 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
         break;
       }
       initiatorChainCache.add(checkRequest);
-      checkRequest = this.initiatorRequest(checkRequest);
+      checkRequest = this.#initiatorRequest(checkRequest);
     }
     initiatorDataForRequest.chain = initiatorChainCache;
     return initiatorChainCache;
   }
-  initiatorRequest(request) {
-    const initiatorData = this.initializeInitiatorSymbolIfNeeded(request);
+  #initiatorRequest(request) {
+    const initiatorData = this.#initializeInitiatorSymbolIfNeeded(request);
     if (initiatorData.request !== void 0) {
       return initiatorData.request;
     }
     const url = this.initiatorInfoForRequest(request).url;
     const networkManager = SDK.NetworkManager.NetworkManager.forRequest(request);
-    initiatorData.request = networkManager ? this.requestByManagerAndURL(networkManager, url) : null;
+    initiatorData.request = networkManager ? this.#requestByManagerAndURL(networkManager, url) : null;
     return initiatorData.request;
   }
-  willReloadPage() {
+  #willReloadPage() {
     if (!this.#settings.resolve(SDK.SDKSettings.preserveNetworkLogSettingDescriptor).get()) {
       this.reset(true);
     }
   }
-  onPrimaryPageChanged(event) {
+  #onPrimaryPageChanged(event) {
     const mainFrame = event.data.frame;
     const manager = mainFrame.resourceTreeModel().target().model(SDK.NetworkManager.NetworkManager);
     if (!manager || mainFrame.resourceTreeModel().target().parentTarget()?.type() === SDK.Target.Type.FRAME) {
@@ -3195,11 +3195,11 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     for (const request of requestsToAdd) {
       currentPageLoad?.bindRequest(request);
       oldRequestsSet.delete(request);
-      this.addRequest(request);
+      this.#addRequest(request);
     }
     if (preserveLog) {
       for (const request of oldRequestsSet) {
-        this.addRequest(request, true);
+        this.#addRequest(request, true);
         request.preserved = true;
       }
     }
@@ -3207,7 +3207,7 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
       this.#pageLoadForManager.set(manager, currentPageLoad);
     }
   }
-  addRequest(request, preserveLog) {
+  #addRequest(request, preserveLog) {
     this.#requests.push(request);
     this.#requestsSet.add(request);
     const requestList = this.#requestsMap.get(request.requestId());
@@ -3216,19 +3216,10 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     } else {
       requestList.push(request);
     }
-    this.tryResolvePreflightRequests(request);
+    this.#tryResolvePreflightRequests(request);
     this.dispatchEventToListeners("RequestAdded" /* RequestAdded */, { request, preserveLog });
   }
-  removeRequest(request) {
-    const index = this.#requests.indexOf(request);
-    if (index > -1) {
-      this.#requests.splice(index, 1);
-    }
-    this.#requestsSet.delete(request);
-    this.#requestsMap.delete(request.requestId());
-    this.dispatchEventToListeners("RequestRemoved" /* RequestRemoved */, { request });
-  }
-  tryResolvePreflightRequests(request) {
+  #tryResolvePreflightRequests(request) {
     if (request.isPreflightRequest()) {
       const initiator = request.initiator();
       if (initiator?.requestId) {
@@ -3263,10 +3254,10 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     this.#requestsMap.clear();
     this.#unresolvedPreflightRequests.clear();
     for (const request of requests) {
-      this.addRequest(request);
+      this.#addRequest(request);
     }
   }
-  onRequestStarted(event) {
+  #onRequestStarted(event) {
     const { request, originalRequest } = event.data;
     if (originalRequest) {
       this.#sentNetworkRequests.push(originalRequest);
@@ -3277,30 +3268,30 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     if (pageLoad) {
       pageLoad.bindRequest(request);
     }
-    this.addRequest(request);
+    this.#addRequest(request);
   }
-  onResponseReceived(event) {
+  #onResponseReceived(event) {
     const response = event.data.response;
     this.#receivedNetworkResponses.push(response);
   }
-  onRequestUpdated(event) {
+  #onRequestUpdated(event) {
     const request = event.data;
     if (!this.#requestsSet.has(request)) {
       return;
     }
     this.dispatchEventToListeners("RequestUpdated" /* RequestUpdated */, { request });
   }
-  onRequestRedirect(event) {
+  #onRequestRedirect(event) {
     this.#initiatorData.delete(event.data);
   }
-  onDOMContentLoaded(resourceTreeModel, event) {
+  #onDOMContentLoaded(resourceTreeModel, event) {
     const networkManager = resourceTreeModel.target().model(SDK.NetworkManager.NetworkManager);
     const pageLoad = networkManager ? this.#pageLoadForManager.get(networkManager) : null;
     if (pageLoad) {
       pageLoad.contentLoadTime = event.data;
     }
   }
-  onLoad(event) {
+  #onLoad(event) {
     const networkManager = event.data.resourceTreeModel.target().model(SDK.NetworkManager.NetworkManager);
     const pageLoad = networkManager ? this.#pageLoadForManager.get(networkManager) : null;
     if (pageLoad) {
@@ -3322,7 +3313,7 @@ var NetworkLog = class _NetworkLog extends Common.ObjectWrapper.ObjectWrapper {
     }
     this.dispatchEventToListeners("Reset" /* Reset */, { clearIfPreserved });
   }
-  networkMessageGenerated(networkManager, event) {
+  #networkMessageGenerated(networkManager, event) {
     const { message, warning, requestId } = event.data;
     const consoleMessage = new SDK.ConsoleModel.ConsoleMessage(
       networkManager.target().model(SDK.RuntimeModel.RuntimeModel),
@@ -3454,20 +3445,20 @@ __export(RequestResolver_exports, {
 });
 import * as Common3 from "../../core/common/common.js";
 var RequestResolver = class extends Common3.ResolverBase.ResolverBase {
-  networkListener = null;
-  networkLog;
+  #networkListener = null;
+  #networkLog;
   constructor(networkLog) {
     super();
-    this.networkLog = networkLog;
+    this.#networkLog = networkLog;
   }
   getForId(id) {
-    const requests = this.networkLog.requestsForId(id);
+    const requests = this.#networkLog.requestsForId(id);
     if (requests.length > 0) {
       return requests[0];
     }
     return null;
   }
-  onRequestAdded(event) {
+  #onRequestAdded(event) {
     const { request } = event.data;
     const backendRequestId = request.backendRequestId();
     if (backendRequestId) {
@@ -3475,17 +3466,17 @@ var RequestResolver = class extends Common3.ResolverBase.ResolverBase {
     }
   }
   startListening() {
-    if (this.networkListener) {
+    if (this.#networkListener) {
       return;
     }
-    this.networkListener = this.networkLog.addEventListener("RequestAdded" /* RequestAdded */, this.onRequestAdded, this);
+    this.#networkListener = this.#networkLog.addEventListener("RequestAdded" /* RequestAdded */, this.#onRequestAdded, this);
   }
   stopListening() {
-    if (!this.networkListener) {
+    if (!this.#networkListener) {
       return;
     }
-    Common3.EventTarget.removeEventListeners([this.networkListener]);
-    this.networkListener = null;
+    Common3.EventTarget.removeEventListeners([this.#networkListener]);
+    this.#networkListener = null;
   }
 };
 export {

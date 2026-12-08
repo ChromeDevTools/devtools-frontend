@@ -4,8 +4,7 @@ export interface ViewInput {
     objectTree: ObjectUI.ObjectPropertiesSection.ObjectTree;
     parsedJSON: ParsedJSON;
 }
-export type ViewOutput = undefined;
-declare const DEFAULT_VIEW: (input: ViewInput, _output: ViewOutput, target: HTMLElement) => void;
+declare const DEFAULT_VIEW: (input: ViewInput, _output: undefined, target: HTMLElement) => void;
 type View = typeof DEFAULT_VIEW;
 export declare class JSONView extends UI.Widget.VBox implements UI.SearchableView.Searchable {
     #private;

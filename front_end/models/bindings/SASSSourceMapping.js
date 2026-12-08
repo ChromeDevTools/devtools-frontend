@@ -21,13 +21,13 @@ export class SASSSourceMapping {
         NetworkProject.setTargetForProject(this.#project, target);
         this.#bindings = new Map();
         this.#eventListeners = [
-            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapAttached, this.sourceMapAttached, this),
-            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapDetached, this.sourceMapDetached, this),
+            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapAttached, this.#sourceMapAttached, this),
+            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapDetached, this.#sourceMapDetached, this),
         ];
     }
     sourceMapAttachedForTest(_sourceMap) {
     }
-    async sourceMapAttached(event) {
+    async #sourceMapAttached(event) {
         const header = event.data.client;
         const sourceMap = event.data.sourceMap;
         const project = this.#project;
@@ -43,7 +43,7 @@ export class SASSSourceMapping {
         await this.#cssWorkspaceBinding.updateLocations(header);
         this.sourceMapAttachedForTest(sourceMap);
     }
-    async sourceMapDetached(event) {
+    async #sourceMapDetached(event) {
         const header = event.data.client;
         const sourceMap = event.data.sourceMap;
         const bindings = this.#bindings;
@@ -135,7 +135,7 @@ class Binding {
         this.referringSourceMaps = [];
         this.uiSourceCode = null;
     }
-    recreateUISourceCodeIfNeeded(frameId) {
+    #recreateUISourceCodeIfNeeded(frameId) {
         const sourceMap = this.referringSourceMaps[this.referringSourceMaps.length - 1];
         const contentType = Common.ResourceType.resourceTypes.SourceMapStyleSheet;
         const embeddedContent = sourceMap.embeddedContentByURL(this.#url);
@@ -163,7 +163,7 @@ class Binding {
             NetworkProject.addFrameAttribution(this.uiSourceCode, frameId);
         }
         this.referringSourceMaps.push(sourceMap);
-        this.recreateUISourceCodeIfNeeded(frameId);
+        this.#recreateUISourceCodeIfNeeded(frameId);
     }
     removeSourceMap(sourceMap, frameId) {
         const uiSourceCode = this.uiSourceCode;
@@ -177,7 +177,7 @@ class Binding {
             this.uiSourceCode = null;
         }
         else {
-            this.recreateUISourceCodeIfNeeded(frameId);
+            this.#recreateUISourceCodeIfNeeded(frameId);
         }
     }
     getReferringSourceMaps() {

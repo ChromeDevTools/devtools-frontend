@@ -76,6 +76,7 @@ export declare class ConsoleAccessorParam extends UI.Widget.Widget {
     set propertyPath(propertyPath: string[]);
     /** Renders the getter's result, or returns null to keep showing the invoke button. */
     set renderResult(renderResult: (result: SDK.RemoteObject.CallFunctionResult) => LitTemplate | null);
+    set onContentChanged(callback: (() => void) | undefined);
     performUpdate(): void;
 }
 type ResolvedStackTrace = Awaited<ReturnType<Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding['createStackTraceFromProtocolRuntime']>>;
@@ -92,6 +93,17 @@ interface StackTraceToggleViewInput {
 }
 type StackTraceToggleView = (input: StackTraceToggleViewInput, output: undefined, target: HTMLElement) => void;
 export declare const STACK_TRACE_TOGGLE_VIEW: StackTraceToggleView;
+interface TableCellViewInput {
+    columnId: string;
+    content: LitTemplate;
+    isRawText?: boolean;
+    hasValue?: boolean;
+}
+export interface TableRowViewInput {
+    cells: readonly TableCellViewInput[];
+}
+export declare const TABLE_ROW_VIEW: (input: TableRowViewInput, _output: undefined, target: HTMLElement) => void;
+export type TableRowView = typeof TABLE_ROW_VIEW;
 export declare class ConsoleViewMessage implements ConsoleViewportElement {
     #private;
     protected message: SDK.ConsoleModel.ConsoleMessage;
@@ -149,7 +161,7 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     private contextMenuEventFired;
     protected renderPropertyPreviewOrAccessor(object: SDK.RemoteObject.RemoteObject | null, property: Protocol.Runtime.PropertyPreview, propertyPath: Array<{
         name: (string | symbol);
-    }>): LitTemplate;
+    }>, onUpdate?: () => void): LitTemplate;
     private formatParameterAsNode;
     private formattedParameterAsNodeForTest;
     private formatParameterAsString;
@@ -244,10 +256,12 @@ export declare class ConsoleCommandResult extends ConsoleViewMessage {
     contentElement(): HTMLElement;
 }
 export declare class ConsoleTableMessageView extends ConsoleViewMessage {
+    #private;
     private dataGrid;
     constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
     wasShown(): void;
     onResize(): void;
+    updateMessageElement(): void;
     contentElement(): HTMLElement;
     private buildTableMessage;
     approximateFastHeight(): number;

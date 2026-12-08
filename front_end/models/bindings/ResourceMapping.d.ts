@@ -17,7 +17,6 @@ export declare class ResourceMapping implements SDK.TargetManager.SDKModelObserv
     set cssLocationUpdater(cssLocationUpdater: CSSLocationUpdater);
     modelAdded(resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel): void;
     modelRemoved(resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel): void;
-    private infoForTarget;
     uiSourceCodeForScript(script: SDK.Script.Script): Workspace.UISourceCode.UISourceCode | null;
     cssLocationToUILocation(cssLocation: SDK.CSSModel.CSSLocation): Workspace.UISourceCode.UILocation | null;
     jsLocationToUILocation(jsLocation: SDK.DebuggerModel.Location): Workspace.UISourceCode.UILocation | null;

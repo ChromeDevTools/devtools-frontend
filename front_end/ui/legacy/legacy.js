@@ -3045,7 +3045,8 @@ var Widget = class _Widget {
       return;
     }
     cancelUpdate(this);
-    const removeFromDOM = Boolean(overrideHideOnDetach) || !this.shouldHideOnDetach();
+    const keepInDOM = Boolean(this.element.parentElement) && trackerDetachingWidgets.has(this);
+    const removeFromDOM = Boolean(overrideHideOnDetach) || !keepInDOM && !this.shouldHideOnDetach();
     if (this.#visible) {
       this.#hideWidget(removeFromDOM);
     } else if (removeFromDOM) {
@@ -6559,7 +6560,7 @@ var Events6 = /* @__PURE__ */ ((Events12) => {
   return Events12;
 })(Events6 || {});
 var TabbedPaneTab = class {
-  closeable;
+  #closeable;
   previewFeature = false;
   tabbedPane;
   #id;
@@ -6583,7 +6584,7 @@ var TabbedPaneTab = class {
   dragStartX;
   #jslogContext;
   constructor(tabbedPane, id2, title, closeable, previewFeature, view, tooltip, jslogContext) {
-    this.closeable = closeable;
+    this.#closeable = closeable;
     this.previewFeature = previewFeature;
     this.tabbedPane = tabbedPane;
     this.#id = id2;
@@ -6592,6 +6593,26 @@ var TabbedPaneTab = class {
     this.#view = view;
     this.shown = false;
     this.#jslogContext = jslogContext;
+  }
+  get closeable() {
+    return this.#closeable;
+  }
+  set closeable(closeable) {
+    if (this.#closeable === closeable) {
+      return;
+    }
+    this.#closeable = closeable;
+    if (this.#tabElement) {
+      this.#tabElement.classList.toggle("closeable", closeable);
+      const existingCloseButton = this.#tabElement.querySelector(".close-button");
+      if (closeable && !existingCloseButton) {
+        this.#tabElement.appendChild(this.createCloseIconButton());
+      } else if (!closeable && existingCloseButton) {
+        existingCloseButton.remove();
+      }
+    }
+    delete this.measuredWidth;
+    this.tabbedPane.requestUpdate();
   }
   get id() {
     return this.#id;
@@ -7291,9 +7312,7 @@ var TabbedPaneElement = class extends WidgetElement {
           if (tab.jslogContext !== void 0) {
             existingTab.jslogContext = tab.jslogContext;
           }
-          if (tab.isCloseable !== void 0) {
-            existingTab.closeable = tab.isCloseable;
-          }
+          existingTab.closeable = tab.isCloseable ?? this.#closeableTabs;
           if (tab.previewFeature !== void 0) {
             existingTab.previewFeature = tab.previewFeature;
           }
@@ -18070,7 +18089,7 @@ function maybeCreateNewBadge(promotionId) {
   }
   return void 0;
 }
-function bindToAction(actionName) {
+function bindToAction(actionName, options) {
   const action6 = ActionRegistry.instance().getAction(actionName);
   let setEnabled;
   let toggled;
@@ -18087,13 +18106,13 @@ function bindToAction(actionName) {
       return;
     }
     setEnabled = (enabled) => {
-      e.disabled = !enabled;
+      e.disabled = Boolean(options?.disabled) || !enabled;
     };
     action6.addEventListener("Enabled" /* ENABLED */, actionEnabledChanged);
     const toggleable = action6.toggleable();
     const title = action6.title();
     const iconName = action6.icon() ?? "";
-    const jslogContext = action6.id();
+    const jslogContext = e.hasAttribute("jslog") ? void 0 : action6.id();
     const toggledIconName = action6.toggledIcon() ?? iconName;
     const toggleType = action6.toggleWithRedColor() ? Buttons7.Button.ToggleType.RED : Buttons7.Button.ToggleType.PRIMARY;
     const hasContentChildren = Array.from(e.childNodes).some((node) => !(node instanceof Buttons7.Button.Button) && (node.nodeType !== Node.TEXT_NODE || Boolean(node.textContent?.trim())));
@@ -21808,7 +21827,7 @@ var ProgressIndicator = class extends HTMLElement {
   }
   connectedCallback() {
     this.classList.add("progress-indicator");
-    if (!this.hasAttribute("no-stop-button")) {
+    if (!this.#stopButton && !this.hasAttribute("no-stop-button")) {
       this.#stopButton = this.#contentElement.createChild("button", "progress-indicator-shadow-stop-button");
       this.#stopButton.addEventListener("click", () => {
         this.canceled = true;

@@ -4,30 +4,30 @@
 import { ExtensionEndpoint } from './ExtensionEndpoint.js';
 const isString = (value) => typeof value === 'string';
 export class RecorderExtensionEndpoint extends ExtensionEndpoint {
-    name;
-    mediaType;
-    capabilities;
+    #name;
+    #mediaType;
+    #capabilities;
     #extensionOrigin;
     #recorderPluginManager;
     constructor(name, port, capabilities, extensionOrigin, recorderPluginManager, mediaType) {
         super(port);
-        this.name = name;
-        this.mediaType = mediaType;
-        this.capabilities = capabilities;
+        this.#name = name;
+        this.#mediaType = mediaType;
+        this.#capabilities = capabilities;
         this.#extensionOrigin = extensionOrigin;
         this.#recorderPluginManager = recorderPluginManager;
     }
     getName() {
-        return this.name;
+        return this.#name;
     }
     getOrigin() {
         return this.#extensionOrigin;
     }
     getCapabilities() {
-        return this.capabilities;
+        return this.#capabilities;
     }
     getMediaType() {
-        return this.mediaType;
+        return this.#mediaType;
     }
     handleEvent({ event }) {
         switch (event) {

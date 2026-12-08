@@ -1,7 +1,6 @@
 // Copyright 2021 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 /*
  * Copyright (C) 2007, 2008, 2010 Apple Inc.  All rights reserved.
  * Copyright (C) 2009 Joseph Pecoraro
@@ -71,11 +70,11 @@ const { ifDefined, repeat } = Directives;
 const { clonedRef } = UI.UIUtils;
 function syncSectionChildren(listItem, title, children) {
     if (!listItem) {
-        return undefined;
+        return;
     }
     const sectionTreeElement = UI.TreeOutline.TreeElement.getTreeElementBylistItemNode(listItem);
     if (!sectionTreeElement) {
-        return undefined;
+        return;
     }
     sectionTreeElement.setCollapsible(false);
     UI.ARIAUtils.markAsHeading(sectionTreeElement.listItemElement, 3);
@@ -95,7 +94,6 @@ function syncSectionChildren(listItem, title, children) {
             sectionTreeElement.insertChild(child, i);
         }
     }
-    return sectionTreeElement;
 }
 const UIStrings = {
     /**
@@ -322,13 +320,48 @@ function nameForExtensionStorageArea(storageArea) {
             throw new Error(`Unrecognized storage type: ${storageArea}`);
     }
 }
+export const DEFAULT_VIEW = (input, _output, target) => {
+    // clang-format off
+    render(html `
+    <devtools-tree
+      class="resources-sidebar filter-all"
+      autofocus
+      navigation-variant
+      hide-overflow
+      @mousemove=${(event) => {
+        const targetNode = event.composedPath()[0];
+        if (!(targetNode instanceof Node)) {
+            return;
+        }
+        const listNode = UI.UIUtils.enclosingNodeOrSelfWithNodeName(targetNode, 'li');
+        input.onTreeElementHover(listNode ? UI.TreeOutline.TreeElement.getTreeElementBylistItemNode(listNode) : undefined);
+    }}
+      @mouseleave=${input.onMouseLeave}
+      .template=${html `
+        <style>${resourcesSidebarStyles}</style>
+        <ul role="tree" aria-label=${i18nString(UIStrings.applicationSidebarPanel)}>
+          ${repeat(input.sections, section => section.jslogContext, section => html `
+            <li role="treeitem"
+                class="storage-group-list-item always-parent"
+                aria-label=${ifDefined(section.ariaLabel)}
+                jslog-context=${section.jslogContext}
+                selectable="false"
+                open
+                ${clonedRef(el => syncSectionChildren(el, section.title, section.children))}>
+              ${section.title}
+              <ul role="group" aria-label=${section.title}></ul>
+            </li>`)}
+        </ul>`}
+    ></devtools-tree>`, target, { container: { attributes: { style: 'contain: layout style;' } } });
+    // clang-format on
+};
 export class ApplicationPanelSidebar extends UI.Widget.VBox {
     panel;
+    #view;
     #applicationChildren = [];
     #storageChildren = [];
     #backgroundServiceChildren = [];
     #manifestTreeElement;
-    #framesSectionElement;
     serviceWorkersTreeElement;
     localStorageListTreeElement;
     sessionStorageListTreeElement;
@@ -364,8 +397,11 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
     // Holds main frame target.
     target;
     previousHoveredElement;
-    constructor(panel) {
-        super();
+    constructor(elementOrPanel, panelOrView, view = DEFAULT_VIEW) {
+        const isElement = elementOrPanel instanceof HTMLElement || elementOrPanel === undefined;
+        const panel = (isElement ? panelOrView : elementOrPanel);
+        super(isElement ? elementOrPanel : undefined);
+        this.#view = (isElement ? view : panelOrView) ?? DEFAULT_VIEW;
         this.panel = panel;
         const manifestTreeElement = new AppManifestTreeElement(panel);
         this.#manifestTreeElement = manifestTreeElement;
@@ -486,7 +522,7 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
             if (this.isShowing()) {
                 this.requestUpdate();
             }
-        }, () => this.#framesSectionElement);
+        }, () => this.sidebarTree?.rootElement().lastChild() ?? undefined);
         this.domStorageTreeElements = new Map();
         this.extensionIdToStorageTreeParentElement = new Map();
         this.extensionStorageTreeElements = new Map();
@@ -545,52 +581,34 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
         this.requestUpdate();
     }
     performUpdate() {
-        const sections = [
-            { title: i18nString(UIStrings.application), jslogContext: 'application', children: this.#applicationChildren },
-            { title: i18nString(UIStrings.storage), jslogContext: 'storage', children: this.#storageChildren },
-            {
-                title: i18nString(UIStrings.backgroundServices),
-                jslogContext: 'background-services',
-                children: this.#backgroundServiceChildren,
-            },
-            {
-                title: i18nString(UIStrings.frames),
-                jslogContext: 'frames',
-                ariaLabel: 'Resources Section',
-                children: this.resourcesSection.topLevelFrameTreeElements(),
-            },
-        ];
-        // clang-format off
-        render(html `
-      <devtools-tree
-        class="resources-sidebar filter-all"
-        autofocus
-        navigation-variant
-        hide-overflow
-        @mousemove=${this.#onMouseMove}
-        @mouseleave=${this.#onMouseLeave}
-        .template=${html `
-          <style>${resourcesSidebarStyles}</style>
-          <ul role="tree" aria-label=${i18nString(UIStrings.applicationSidebarPanel)}>
-            ${repeat(sections, section => section.jslogContext, section => html `
-              <li role="treeitem"
-                  class="storage-group-list-item always-parent"
-                  aria-label=${ifDefined(section.ariaLabel)}
-                  jslog-context=${section.jslogContext}
-                  selectable="false"
-                  open
-                  ${clonedRef(el => {
-            const sectionTreeElement = syncSectionChildren(el, section.title, section.children);
-            if (section.jslogContext === 'frames') {
-                this.#framesSectionElement = sectionTreeElement;
-            }
-        })}>
-                ${section.title}
-                <ul role="group" aria-label=${section.title}></ul>
-              </li>`)}
-          </ul>`}
-      ></devtools-tree>`, this.contentElement, { container: { attributes: { style: 'contain: layout style;' } } });
-        // clang-format on
+        const input = {
+            sections: [
+                {
+                    title: i18nString(UIStrings.application),
+                    jslogContext: 'application',
+                    children: this.#applicationChildren,
+                },
+                {
+                    title: i18nString(UIStrings.storage),
+                    jslogContext: 'storage',
+                    children: this.#storageChildren,
+                },
+                {
+                    title: i18nString(UIStrings.backgroundServices),
+                    jslogContext: 'background-services',
+                    children: this.#backgroundServiceChildren,
+                },
+                {
+                    title: i18nString(UIStrings.frames),
+                    jslogContext: 'frames',
+                    ariaLabel: 'Resources Section',
+                    children: this.resourcesSection.topLevelFrameTreeElements(),
+                },
+            ],
+            onTreeElementHover: this.#onTreeElementHover,
+            onMouseLeave: this.#onMouseLeave,
+        };
+        this.#view(input, undefined, this.contentElement);
     }
     targetAdded(target) {
         if (target !== target.outermostTarget()) {
@@ -926,14 +944,6 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
             this.previousHoveredElement = element;
             element.hovered = true;
         }
-    };
-    #onMouseMove = (event) => {
-        const targetNode = event.composedPath()[0];
-        if (!(targetNode instanceof Node)) {
-            return;
-        }
-        const listNode = UI.UIUtils.enclosingNodeOrSelfWithNodeName(targetNode, 'li');
-        this.#onTreeElementHover(listNode ? UI.TreeOutline.TreeElement.getTreeElementBylistItemNode(listNode) : undefined);
     };
     #onMouseLeave = () => {
         if (this.previousHoveredElement) {

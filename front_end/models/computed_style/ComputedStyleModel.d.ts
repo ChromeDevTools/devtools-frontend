@@ -8,9 +8,6 @@ import * as SDK from '../../core/sdk/sdk.js';
  */
 export declare class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
-    private eventListeners;
-    private frameResizedTimer?;
-    private computedStylePromise?;
     constructor(node?: SDK.DOMModel.DOMNode | null);
     get node(): SDK.DOMModel.DOMNode | null;
     set node(node: SDK.DOMModel.DOMNode | null);
@@ -19,12 +16,6 @@ export declare class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapp
      * Clears all event listeners to ensure the instance can be GC'd without leaking memory.
      */
     dispose(): void;
-    private updateModel;
-    private onCSSModelChanged;
-    private onComputedStyleChanged;
-    private onDOMModelChanged;
-    private onFrameResized;
-    private elementNode;
     fetchComputedStyle(): Promise<ComputedStyle | null>;
     /**
      * Fetches the CSS cascade for the node, including matched rules, inherited

@@ -2547,28 +2547,61 @@ var CreationDataGridNode = class extends DataGridNode {
   }
 };
 var DataGridWidget = class extends UI.Widget.VBox {
-  dataGrid;
-  constructor(dataGrid, element) {
-    super(element);
-    this.dataGrid = dataGrid;
-    this.element.appendChild(dataGrid.element);
-    this.setDefaultFocusedElement(dataGrid.element);
+  #dataGrid;
+  #defaultFocused = true;
+  constructor(dataGridOrElement, element) {
+    super(dataGridOrElement instanceof HTMLElement ? dataGridOrElement : element);
     this.registerRequiredCSS(dataGrid_css_default);
+    if (dataGridOrElement && !(dataGridOrElement instanceof HTMLElement)) {
+      this.dataGrid = dataGridOrElement;
+    }
+  }
+  get dataGrid() {
+    return this.#dataGrid;
+  }
+  set dataGrid(dataGrid) {
+    if (this.#dataGrid === dataGrid) {
+      return;
+    }
+    if (this.#dataGrid) {
+      if (this.isShowing()) {
+        this.#dataGrid.willHide();
+      }
+      this.#dataGrid.element.remove();
+      const prev = this.#dataGrid;
+      if (prev.dataGridWidget === this) {
+        prev.dataGridWidget = void 0;
+      }
+    }
+    this.#dataGrid = dataGrid;
+    dataGrid.dataGridWidget = this;
+    this.element.appendChild(dataGrid.element);
+    this.setDefaultFocusedElement(this.#defaultFocused ? dataGrid.element : null);
+    if (this.isShowing()) {
+      dataGrid.wasShown();
+    }
+  }
+  get defaultFocused() {
+    return this.#defaultFocused;
+  }
+  set defaultFocused(defaultFocused) {
+    this.#defaultFocused = defaultFocused;
+    this.setDefaultFocusedElement(defaultFocused && this.#dataGrid ? this.#dataGrid.element : null);
   }
   wasShown() {
     super.wasShown();
-    this.dataGrid.wasShown();
+    this.#dataGrid?.wasShown();
   }
   willHide() {
-    this.dataGrid.willHide();
+    this.#dataGrid?.willHide();
     super.willHide();
   }
   onResize() {
     super.onResize();
-    this.dataGrid.onResize();
+    this.#dataGrid?.onResize();
   }
   elementsToRestoreScrollPositionsFor() {
-    return [this.dataGrid.scrollContainer];
+    return this.#dataGrid ? [this.#dataGrid.scrollContainer] : [];
   }
 };
 

@@ -13,20 +13,20 @@ import { Events as NetworkLogEvents } from './NetworkLog.js';
  * this class.
  */
 export class RequestResolver extends Common.ResolverBase.ResolverBase {
-    networkListener = null;
-    networkLog;
+    #networkListener = null;
+    #networkLog;
     constructor(networkLog) {
         super();
-        this.networkLog = networkLog;
+        this.#networkLog = networkLog;
     }
     getForId(id) {
-        const requests = this.networkLog.requestsForId(id);
+        const requests = this.#networkLog.requestsForId(id);
         if (requests.length > 0) {
             return requests[0];
         }
         return null;
     }
-    onRequestAdded(event) {
+    #onRequestAdded(event) {
         const { request } = event.data;
         const backendRequestId = request.backendRequestId();
         if (backendRequestId) {
@@ -34,17 +34,18 @@ export class RequestResolver extends Common.ResolverBase.ResolverBase {
         }
     }
     startListening() {
-        if (this.networkListener) {
+        if (this.#networkListener) {
             return;
         }
-        this.networkListener = this.networkLog.addEventListener(NetworkLogEvents.RequestAdded, this.onRequestAdded, this);
+        this.#networkListener =
+            this.#networkLog.addEventListener(NetworkLogEvents.RequestAdded, this.#onRequestAdded, this);
     }
     stopListening() {
-        if (!this.networkListener) {
+        if (!this.#networkListener) {
             return;
         }
-        Common.EventTarget.removeEventListeners([this.networkListener]);
-        this.networkListener = null;
+        Common.EventTarget.removeEventListeners([this.#networkListener]);
+        this.#networkListener = null;
     }
 }
 //# sourceMappingURL=RequestResolver.js.map

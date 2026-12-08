@@ -263,6 +263,7 @@ export class StylePropertiesSection {
     #manuallyCollapsed = false;
     #statusElement;
     #lastInheritedNode = null;
+    #selectorEditor = null;
     constructor(stylesContainer, matchedStyles, style, sectionIdx, computedStyles, parentsComputedStyles, computedStyleExtraFields, customHeaderText) {
         this.#customHeaderText = customHeaderText;
         this.stylesContainer = stylesContainer;
@@ -1452,8 +1453,8 @@ export class StylePropertiesSection {
         return selectors.map(selector => ({ ...selector, filterMatch: Boolean(filterRegex?.test(selector.text)) }));
     }
     #renderSelectorElements() {
+        render(nothing, this.#specificityTooltips);
         if (!this.#selectors) {
-            render(nothing, this.#specificityTooltips);
             return;
         }
         const selectors = this.#withFilterMatches(this.#selectors);
@@ -1761,7 +1762,7 @@ export class StylePropertiesSection {
             }
         }
         const config = new UI.InplaceEditor.Config(this.editingSelectorCommitted.bind(this), this.editingSelectorCancelled.bind(this), undefined);
-        UI.InplaceEditor.InplaceEditor.startEditing(this.selectorElement, config);
+        this.#selectorEditor = UI.InplaceEditor.InplaceEditor.startEditing(this.selectorElement, config);
         const selection = element.getComponentSelection();
         if (selection) {
             selection.selectAllChildren(element);
@@ -1874,6 +1875,7 @@ export class StylePropertiesSection {
         return selectorElement;
     }
     editingSelectorEnded() {
+        this.#selectorEditor = null;
         this.stylesContainer.setEditingStyle(false);
         if (this.styleInternal.parentRule instanceof SDK.CSSRule.CSSStyleRule &&
             this.selectorElement.firstChild?.nodeType !== Node.COMMENT_NODE) {
@@ -1886,6 +1888,12 @@ export class StylePropertiesSection {
         }
     }
     editingSelectorCancelled() {
+        if (this.#selectorEditor && UI.UIUtils.isBeingEdited(this.selectorElement)) {
+            const editor = this.#selectorEditor;
+            this.#selectorEditor = null;
+            editor.cancel();
+            return;
+        }
         this.editingSelectorEnded();
         // Mark the selectors in group if necessary.
         // This is overridden by BlankStylePropertiesSection.

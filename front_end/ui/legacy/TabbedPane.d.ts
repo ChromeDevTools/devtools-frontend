@@ -173,7 +173,6 @@ export interface EventTypes {
 }
 export declare class TabbedPaneTab {
     #private;
-    closeable: boolean;
     previewFeature: boolean;
     private readonly tabbedPane;
     shown: boolean;
@@ -184,6 +183,8 @@ export declare class TabbedPaneTab {
     private titleElement?;
     private dragStartX?;
     constructor(tabbedPane: TabbedPane, id: string, title: string, closeable: boolean, previewFeature: boolean, view: AnyWidget, tooltip?: string, jslogContext?: string);
+    get closeable(): boolean;
+    set closeable(closeable: boolean);
     get id(): string;
     get title(): string;
     set title(title: string);

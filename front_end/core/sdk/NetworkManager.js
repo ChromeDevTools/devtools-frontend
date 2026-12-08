@@ -106,6 +106,7 @@ const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined
 const requestToManagerMap = new WeakMap();
 const requestToExecutionContextMap = new WeakMap();
 const requestToExtraHTTPHeaderNamesMap = new WeakMap();
+const fetchOrXHRRequests = new WeakSet();
 /** Resource types eligible for resend with full fidelity. */
 const FULL_FIDELITY_RESEND_TYPES = new Set([
     Common.ResourceType.resourceTypes.XHR,
@@ -126,6 +127,20 @@ const PARTIAL_FIDELITY_RESEND_TYPES = new Set([
     Common.ResourceType.resourceTypes.Document,
     Common.ResourceType.resourceTypes.Prefetch,
     Common.ResourceType.resourceTypes.Ping,
+]);
+/**
+ * Headers excluded when resending via fetch(): headers set automatically by
+ * the browser and browser-injected credential/variations headers.
+ */
+const RESEND_EXCLUDED_HEADERS = new Set([
+    'host',
+    'connection',
+    'content-length',
+    'cookie',
+    'origin',
+    'referer',
+    'proxy-authorization',
+    'x-client-data',
 ]);
 const CONNECTION_TYPES = new Map([
     ['2g', "cellular2g" /* Protocol.Network.ConnectionType.Cellular2g */],
@@ -261,15 +276,21 @@ export class NetworkManager extends SDKModel {
         for (const name of Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders())) {
             extraHeaderNames.add(name.toLowerCase());
         }
+        const canHavePageAuth = fetchOrXHRRequests.has(request);
         for (const { name, value } of request.provisionalRequestHeaders()) {
             // Skip HTTP/2+ pseudo-headers (e.g. :authority, :method, :path, :scheme).
             if (name.startsWith(':')) {
                 continue;
             }
-            // Skip headers the browser sets automatically for fetch.
             const lower = name.toLowerCase();
-            if (lower === 'host' || lower === 'connection' || lower === 'content-length' || lower === 'cookie' ||
-                lower === 'origin' || lower === 'referer' || extraHeaderNames.has(lower)) {
+            // Skip browser-managed headers, DevTools extra headers, and
+            // browser-injected credential/variations headers. Pages can only attach
+            // Authorization via fetch() or XHR (which may fall through here when
+            // response MIME overrides resourceType), so drop it on all other
+            // requests as defense in depth against browser-originated
+            // requestWillBeSent events.
+            if (RESEND_EXCLUDED_HEADERS.has(lower) || (lower === 'authorization' && !canHavePageAuth) ||
+                extraHeaderNames.has(lower)) {
                 continue;
             }
             headers.push([name, value]);
@@ -893,6 +914,9 @@ export class NetworkDispatcher {
         this.updateNetworkRequestWithRequest(networkRequest, request);
         networkRequest.setIssueTime(timestamp, wallTime);
         networkRequest.setResourceType(type ? Common.ResourceType.resourceTypes[type] : Common.ResourceType.resourceTypes.Other);
+        if (type === "Fetch" /* Protocol.Network.ResourceType.Fetch */ || type === "XHR" /* Protocol.Network.ResourceType.XHR */) {
+            fetchOrXHRRequests.add(networkRequest);
+        }
         if (request.trustTokenParams) {
             networkRequest.setTrustTokenParams(request.trustTokenParams);
         }

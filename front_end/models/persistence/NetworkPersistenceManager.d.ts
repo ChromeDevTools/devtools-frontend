@@ -20,11 +20,6 @@ export declare class NetworkPersistenceManager extends Common.ObjectWrapper.Obje
     active(): boolean;
     project(): Workspace.Workspace.Project | null;
     originalContentForUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<string | null> | null;
-    private enabledChanged;
-    private uiSourceCodeRenamedListener;
-    private uiSourceCodeRemovedListener;
-    private uiSourceCodeAdded;
-    private updateActiveProject;
     encodedPathFromUrl(url: Platform.DevToolsPath.UrlString, ignoreInactive?: boolean): Platform.DevToolsPath.EncodedPathString;
     rawPathFromUrl(url: Platform.DevToolsPath.UrlString, ignoreInactive?: boolean): Platform.DevToolsPath.RawPathString;
     static encodeEncodedPathToLocalPathParts(encodedPath: Platform.DevToolsPath.EncodedPathString): string[];
@@ -37,20 +32,12 @@ export declare class NetworkPersistenceManager extends Common.ObjectWrapper.Obje
      * UISourceCode is not in the overrides folder. Returns an empty string if no host can be read.
      */
     hostForOverrideFile(uiSourceCode: Workspace.UISourceCode.UISourceCode): string | null;
-    private decodeLocalPathToUrlPath;
-    private onUISourceCodeWorkingCopyCommitted;
     isActiveHeaderOverrides(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean;
     isUISourceCodeOverridable(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean;
     setupAndStartLocalOverrides(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<boolean>;
     saveUISourceCodeForOverrides(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void>;
     private fileCreatedForTest;
-    private patternForFileSystemUISourceCode;
-    private isForbiddenFileUrl;
     static isForbiddenNetworkUrl(urlString: Platform.DevToolsPath.UrlString): boolean;
-    private onUISourceCodeAdded;
-    private canHandleNetworkUISourceCode;
-    private networkUISourceCodeAdded;
-    private filesystemUISourceCodeAdded;
     generateHeaderPatterns(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<{
         headerPatterns: Set<string>;
         path: Platform.DevToolsPath.EncodedPathString;
@@ -58,16 +45,10 @@ export declare class NetworkPersistenceManager extends Common.ObjectWrapper.Obje
     }>;
     updateInterceptionPatternsForTests(): Promise<void>;
     updateInterceptionPatterns(): void;
-    private onUISourceCodeRemoved;
-    private networkUISourceCodeRemoved;
     hasMatchingNetworkUISourceCodeForHeaderOverridesFile(headersFile: Workspace.UISourceCode.UISourceCode): boolean;
-    private filesystemUISourceCodeRemoved;
     setProject(project: Workspace.Workspace.Project | null): Promise<void>;
-    private onProjectAdded;
-    private onProjectRemoved;
     mergeHeaders(baseHeaders: Protocol.Fetch.HeaderEntry[], overrideHeaders: Protocol.Fetch.HeaderEntry[]): Protocol.Fetch.HeaderEntry[];
     handleHeaderInterception(interceptedRequest: SDK.NetworkManager.InterceptedRequest): Protocol.Fetch.HeaderEntry[];
-    private interceptionHandler;
 }
 export declare const HEADERS_FILENAME = ".headers";
 export declare const enum Events {

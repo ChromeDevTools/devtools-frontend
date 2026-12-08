@@ -265,7 +265,9 @@ export declare class PromotionManager {
  * shadow root.
  */
 export declare function maybeCreateNewBadge(promotionId: string): Lit.TemplateResult | undefined;
-export declare function bindToAction(actionName: string): ReturnType<typeof Directives.ref>;
+export declare function bindToAction(actionName: string, options?: {
+    disabled?: boolean;
+}): ReturnType<typeof Directives.ref>;
 export declare const cloneCustomElement: <T extends HTMLElement>(element: T, deep?: boolean) => T;
 export declare class HTMLElementWithLightDOMTemplate extends HTMLElement {
     #private;

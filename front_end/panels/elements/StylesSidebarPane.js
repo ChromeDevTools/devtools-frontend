@@ -799,12 +799,12 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
                 renderCurrentView();
             }
         }) : undefined;
-        if (rebuildCascade) {
+        if (postRebuild) {
             this.#completedCascadeGeneration = Math.max(this.#completedCascadeGeneration, targetCascadeGeneration);
         }
         renderCurrentView();
         postRebuild?.();
-        if (rebuildCascade) {
+        if (postRebuild) {
             // Hide all popovers when scrolling.
             // Styles and Computed panels both have popover (e.g. imagePreviewPopover),
             // so we need to bind both scroll events.
@@ -844,13 +844,16 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
         signal?.throwIfAborted();
         const postRebuildSections = await this.innerRebuildUpdate(signal, this.matchedStyles, computedStyles, parentsComputedStyles, computedStyleExtraFields);
         signal?.throwIfAborted();
+        if (!postRebuildSections) {
+            return undefined;
+        }
         const isInitialUpdate = !this.initialUpdateCompleted;
         if (isInitialUpdate) {
             this.initialUpdateCompleted = true;
             this.#toolbarItems.push(this.createRenderingShortcuts());
         }
         return () => {
-            postRebuildSections?.();
+            postRebuildSections();
             if (isInitialUpdate) {
                 this.dispatchEventToListeners("InitialUpdateCompleted" /* Events.INITIAL_UPDATE_COMPLETED */);
             }
@@ -1152,10 +1155,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
         // ElementsSidebarPane's throttler schedules this method. Usually,
         // rebuild is suppressed while editing (see onCSSModelChanged()), but we need a
         // 'force' flag since the currently running throttler process cannot be canceled.
-        if (this.needsForceUpdate) {
-            this.needsForceUpdate = false;
-        }
-        else if (this.isEditingStyle || this.userOperation) {
+        if (!this.needsForceUpdate && (this.isEditingStyle || this.userOperation)) {
             return;
         }
         const focusedIndex = this.focusedSectionIndex();
@@ -1171,13 +1171,15 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
         const prevSections = this.sectionBlocks.map(block => block.sections).flat();
         this.hasMatchedStyles = matchedStyles !== null && node !== null;
         if (!this.hasMatchedStyles) {
+            this.needsForceUpdate = false;
             this.sectionBlocks = [];
             this.#showSpinner = false;
             this.#showNoMatches = true;
-            return;
+            return () => { };
         }
         const blocks = await this.rebuildSectionsForMatchedStyleRules(signal, matchedStyles, computedStyles, parentsComputedStyles, computedStyleExtraFields);
         signal?.throwIfAborted();
+        this.needsForceUpdate = false;
         this.sectionBlocks = blocks;
         // Style sections maybe re-created when flexbox editor is activated.
         // With the following code we re-bind the flexbox editor to the new
@@ -1566,7 +1568,12 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
             blankSection.startEditingSelector();
             void this.updateComplete.then(() => {
                 if (blankSection.element.isConnected) {
-                    blankSection.element.querySelector('[contenteditable]')?.focus();
+                    const editable = blankSection.element.querySelector('[contenteditable]');
+                    if (editable) {
+                        editable.scrollIntoViewIfNeeded(false);
+                        editable.focus();
+                        editable.getComponentSelection()?.selectAllChildren(editable);
+                    }
                 }
             });
         }

@@ -64,38 +64,13 @@ export declare class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<
     modelAdded(emulationModel: SDK.EmulationModel.EmulationModel): void;
     modelRemoved(emulationModel: SDK.EmulationModel.EmulationModel): void;
     inspectedURL(): string | null;
-    private onFrameChange;
-    private onFrameNavigated;
-    private onScreenOrientationLockChanged;
-    private applyOrientationLock;
     isScreenOrientationLocked(): boolean;
-    private scaleSettingChanged;
-    private widthSettingChanged;
-    private heightSettingChanged;
-    private uaSettingChanged;
-    private deviceScaleFactorSettingChanged;
-    private preferredScaledWidth;
-    private preferredScaledHeight;
-    private currentSafeAreaInsets;
-    private applySafeAreaInsets;
-    private getScreenOrientationType;
-    private calculateAndEmulate;
-    private calculateFitScale;
     setSizeAndScaleToFit(width: number, height: number): void;
-    private applyUserAgent;
-    private applyDeviceMetrics;
     exitHingeMode(): void;
-    private getScreenshotFileName;
     captureScreenshot(): Promise<void>;
     captureFullSizeScreenshot(): Promise<void>;
     captureAreaScreenshot(clip?: Protocol.Page.Viewport): Promise<void>;
     saveScreenshot(screenshot: string): Promise<void>;
-    private applyTouch;
-    private showDeviceOverlaysIfApplicable;
-    private currentDisplayCutout;
-    private toDisplayCutout;
-    private getDisplayFeatureOrientation;
-    private getDisplayFeature;
     /**
      * Heuristic to keep the default mobile User Agent fresh and aligned with the adoption bell curve.
      * Android: We target N-1 versions (where N is the latest) to represent the plurality of global users.

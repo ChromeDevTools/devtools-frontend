@@ -660,7 +660,7 @@ export class NetworkLogView extends NetworkLogViewBase {
     #networkOnlyThirdPartySetting;
     #networkResourceTypeFiltersSetting;
     #networkShowOptionsToGenerateHarWithSensitiveData;
-    #progressBarContainer;
+    #createProgressIndicator;
     #networkLogLargeRowsSetting;
     #rowHeight;
     #timeCalculator;
@@ -709,7 +709,7 @@ export class NetworkLogView extends NetworkLogViewBase {
     #filterBar;
     #textFilterSetting;
     #networkRequestToNode;
-    constructor(filterBar, progressBarContainer, networkLogLargeRowsSetting, view = DEFAULT_VIEW) {
+    constructor(filterBar, createProgressIndicator, networkLogLargeRowsSetting, view = DEFAULT_VIEW) {
         super();
         this.#view = view;
         this.setMinimumSize(50, 64);
@@ -728,7 +728,7 @@ export class NetworkLogView extends NetworkLogViewBase {
         this.#networkResourceTypeFiltersSetting =
             Common.Settings.Settings.instance().createSetting('network-resource-type-filters', {});
         this.#networkShowOptionsToGenerateHarWithSensitiveData = Common.Settings.Settings.instance().resolve(Settings.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor);
-        this.#progressBarContainer = progressBarContainer;
+        this.#createProgressIndicator = createProgressIndicator;
         this.#networkLogLargeRowsSetting = networkLogLargeRowsSetting;
         this.#networkLogLargeRowsSetting.addChangeListener(updateRowHeight.bind(this), this);
         function updateRowHeight() {
@@ -1931,10 +1931,14 @@ export class NetworkLogView extends NetworkLogViewBase {
         if (!await stream.open(Common.ParsedURL.ParsedURL.concatenate(filename, '.har'))) {
             return;
         }
-        const progressIndicator = this.#progressBarContainer.createChild('devtools-progress');
-        await HAR.Writer.Writer.write(stream, this.#harRequests(), options, progressIndicator);
-        progressIndicator.done = true;
-        void stream.close();
+        const progressIndicator = this.#createProgressIndicator();
+        try {
+            await HAR.Writer.Writer.write(stream, this.#harRequests(), options, progressIndicator);
+        }
+        finally {
+            progressIndicator.done = true;
+            void stream.close();
+        }
     }
     async #handleCreateResponseHeaderOverrideClick(request) {
         const requestLocation = NetworkForward.UIRequestLocation.UIRequestLocation.responseHeaderMatch(request, { name: '', value: '' });

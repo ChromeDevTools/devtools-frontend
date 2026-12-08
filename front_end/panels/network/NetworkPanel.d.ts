@@ -28,6 +28,33 @@ export declare class BackendLinking {
         url: URL;
     } | null;
 }
+export interface ProgressViewInput {
+    title: string;
+    worked: number;
+    totalWork: number;
+    onCancel: () => void;
+}
+export interface ToolbarViewInput {
+    isSidebarOpen: boolean;
+    showSettingsPane: boolean;
+    showOptionsToGenerateHarWithSensitiveData: boolean;
+    filterButton?: HTMLElement;
+    preserveLogSetting: Common.Settings.Setting<boolean>;
+    disableCacheSetting: Common.Settings.Setting<boolean>;
+    showSettingsPaneSetting: Common.Settings.Setting<boolean>;
+    onSearchToggleClick: () => void;
+    onOpenNetworkConditions: () => void;
+    onImportHarClick: () => void;
+    onExportHarSanitized: () => void;
+    onPopulateExportHarMenu: (contextMenu: UI.ContextMenu.ContextMenu) => void;
+    progress: ProgressViewInput | null;
+}
+export interface ToolbarViewOutput {
+    focusSearchToggle?: () => void;
+    focusAndHighlightThrottling?: () => void;
+}
+export type ToolbarView = (input: ToolbarViewInput, output: ToolbarViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_TOOLBAR_VIEW: ToolbarView;
 export interface SettingsPaneViewInput {
     showSettingsPane: boolean;
     largeRowsSetting: Common.Settings.Setting<boolean>;
@@ -51,8 +78,6 @@ export declare class NetworkPanel extends UI.Panel.Panel implements UI.ContextMe
     private filmStripView;
     private filmStripRecorder;
     private currentRequest;
-    private readonly panelToolbar;
-    private readonly rightToolbar;
     private readonly filterBar;
     private readonly filmStripPlaceholderElement;
     private readonly overviewPane;
@@ -61,14 +86,13 @@ export declare class NetworkPanel extends UI.Panel.Panel implements UI.ContextMe
     private readonly calculator;
     private splitWidget;
     private readonly sidebarLocation;
-    private readonly progressBarContainer;
     networkLogView: NetworkLogView;
     private readonly detailsWidget;
     private preserveLogSetting;
     recordLogSetting: Common.Settings.Setting<boolean>;
     private readonly displayScreenshotDelay;
     readonly backendLinking: BackendLinking | null;
-    constructor(displayScreenshotDelay: number, settingsPaneView?: SettingsPaneView);
+    constructor(displayScreenshotDelay: number, settingsPaneView?: SettingsPaneView, toolbarView?: ToolbarView);
     static instance(opts?: {
         forceNew: boolean;
         displayScreenshotDelay?: number;
@@ -77,13 +101,10 @@ export declare class NetworkPanel extends UI.Panel.Panel implements UI.ContextMe
         filterType: NetworkForward.UIFilter.FilterType | null;
         filterValue: string;
     }>): Promise<void>;
-    throttlingSelectForTest(): UI.Toolbar.ToolbarItem;
     revealNetworkThrottling(): void;
     private updateNetworkLogWindow;
     private onWindowChanged;
     private searchToggleClick;
-    private setupToolbarButtons;
-    private createThrottlingConditionsSelect;
     toggleRecord(toggled: boolean): void;
     private filmStripAvailable;
     private onNetworkLogReset;

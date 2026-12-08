@@ -826,12 +826,17 @@ var freDialog_css_default = `/*
 
 @scope to (devtools-widget > *) {
   .fre-disclaimer {
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    max-height: 100%;
+    box-sizing: border-box;
     width: var(--sys-size-33);
     padding: var(--sys-size-9);
 
     header {
       display: flex;
+      flex-shrink: 0;
       gap: var(--sys-size-8);
       margin-bottom: var(--sys-size-6);
       align-items: center;
@@ -863,6 +868,8 @@ var freDialog_css_default = `/*
     }
 
     .reminder-container {
+      min-height: 0;
+      overflow-y: auto;
       border-radius: var(--sys-size-6);
       background-color: var(--sys-color-surface4);
       padding: var(--sys-size-9);
@@ -882,6 +889,7 @@ var freDialog_css_default = `/*
         font: var(--sys-typescale-body5-regular);
 
         devtools-icon.reminder-icon {
+          flex-shrink: 0;
           width: var(--sys-size-8);
           height: var(--sys-size-8);
         }
@@ -895,6 +903,7 @@ var freDialog_css_default = `/*
 
     footer {
       display: flex;
+      flex-shrink: 0;
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
@@ -934,8 +943,25 @@ var UIStrings2 = {
 var str_2 = i18n3.i18n.registerUIStrings("ui/components/dialogs/FreDialog.ts", UIStrings2);
 var i18nString2 = i18n3.i18n.getLocalizedString.bind(void 0, str_2);
 var FreDialog = class {
-  static show({ header, reminderItems, onLearnMoreClick, ariaLabel, learnMoreButtonText, learnMoreButtonAriaLabel }) {
-    const dialog2 = new UI2.Dialog.Dialog();
+  /**
+   * Shows a modal feature-reminder dialog and returns whether the user confirmed.
+   * Resolves `true` when the primary confirm button is clicked, and `false` on
+   * cancel, Escape, outside click, or unexpected hide.
+   *
+   * - `closeOnLearnMore`: When `true`, resolves `false` and hides the dialog
+   *   synchronously before invoking `onLearnMoreClick`.
+   */
+  static show({
+    header,
+    reminderItems,
+    onLearnMoreClick,
+    ariaLabel,
+    learnMoreButtonText,
+    learnMoreButtonAriaLabel,
+    jslogContext,
+    closeOnLearnMore
+  }) {
+    const dialog2 = new UI2.Dialog.Dialog(jslogContext);
     if (ariaLabel) {
       dialog2.setAriaLabel(ariaLabel);
     }
@@ -965,10 +991,16 @@ var FreDialog = class {
         </main>
         <footer>
           <devtools-button
-            @click=${onLearnMoreClick}
+            @click=${() => {
+      if (closeOnLearnMore) {
+        result.resolve(false);
+        dialog2.hide();
+      }
+      onLearnMoreClick();
+    }}
             .jslogContext=${"fre-disclaimer.learn-more"}
             .variant=${Buttons2.Button.Variant.OUTLINED}
-            .title=${learnMoreButtonAriaLabel ?? i18nString2(UIStrings2.learnMore)}
+            .title=${learnMoreButtonAriaLabel ?? learnMoreButtonText ?? i18nString2(UIStrings2.learnMore)}
             aria-label=${ifDefined(learnMoreButtonAriaLabel)}>
             ${learnMoreButtonText ?? i18nString2(UIStrings2.learnMore)}
           </devtools-button>

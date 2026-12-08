@@ -48,10 +48,10 @@ export class CompilerScriptMapping {
         this.#stubProject =
             new ContentProviderBasedProject(workspace, 'jsSourceMaps:stub:' + debuggerModel.target().id(), Workspace.Workspace.projectTypes.Service, '', true /* isServiceProject */);
         this.#eventListeners = [
-            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapWillAttach, this.sourceMapWillAttach, this),
-            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapFailedToAttach, this.sourceMapFailedToAttach, this),
-            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapAttached, this.sourceMapAttached, this),
-            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapDetached, this.sourceMapDetached, this),
+            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapWillAttach, this.#sourceMapWillAttach, this),
+            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapFailedToAttach, this.#sourceMapFailedToAttach, this),
+            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapAttached, this.#sourceMapAttached, this),
+            this.#sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapDetached, this.#sourceMapDetached, this),
         ];
     }
     setFunctionRanges(uiSourceCode, ranges) {
@@ -64,11 +64,11 @@ export class CompilerScriptMapping {
             }
         }
     }
-    addStubUISourceCode(script) {
+    #addStubUISourceCode(script) {
         const stubUISourceCode = this.#stubProject.addContentProvider(Common.ParsedURL.ParsedURL.concatenate(script.sourceURL, ':sourcemap'), TextUtils.StaticContentProvider.StaticContentProvider.fromString(script.sourceURL, Common.ResourceType.resourceTypes.Script, '\n\n\n\n\n// Please wait a bit.\n// Compiled script is not shown while source map is being loaded!'), 'text/javascript');
         this.#stubUISourceCodes.set(script, stubUISourceCode);
     }
-    removeStubUISourceCode(script) {
+    #removeStubUISourceCode(script) {
         const uiSourceCode = this.#stubUISourceCodes.get(script);
         this.#stubUISourceCodes.delete(script);
         if (uiSourceCode) {
@@ -378,10 +378,10 @@ export class CompilerScriptMapping {
      *
      * @param event holds the {@link SDK.Script.Script} whose source map is being loaded.
      */
-    sourceMapWillAttach(event) {
+    #sourceMapWillAttach(event) {
         const { client: script } = event.data;
         // Create stub UISourceCode for the time source mapping is being loaded.
-        this.addStubUISourceCode(script);
+        this.#addStubUISourceCode(script);
         void this.#debuggerWorkspaceBinding.updateLocations(script);
         if (this.#ignoreListManager.isUserIgnoreListedURL(script.sourceURL, { isContentScript: script.isContentScript() })) {
             this.#sourceMapManager.cancelAttachSourceMap(script);
@@ -395,9 +395,9 @@ export class CompilerScriptMapping {
      *
      * @param event holds the {@link SDK.Script.Script} whose source map failed to load.
      */
-    sourceMapFailedToAttach(event) {
+    #sourceMapFailedToAttach(event) {
         const { client: script } = event.data;
-        this.removeStubUISourceCode(script);
+        this.#removeStubUISourceCode(script);
         void this.#debuggerWorkspaceBinding.updateLocations(script);
     }
     /**
@@ -415,10 +415,10 @@ export class CompilerScriptMapping {
      *
      * @param event holds the {@link SDK.Script.Script} and its {@link SDK.SourceMap.SourceMap}.
      */
-    sourceMapAttached(event) {
+    #sourceMapAttached(event) {
         const { client: script, sourceMap } = event.data;
         const scripts = new Set([script]);
-        this.removeStubUISourceCode(script);
+        this.#removeStubUISourceCode(script);
         const target = script.target();
         const securityOrigin = script.securityOrigin();
         const originPart = securityOrigin.isOpaque() ? '' : `:${securityOrigin.siteId()}`;
@@ -523,7 +523,7 @@ export class CompilerScriptMapping {
      * @param event holds the {@link SDK.Script.Script} and {@link SDK.SourceMap.SourceMap} that
      *              should be detached.
      */
-    sourceMapDetached(event) {
+    #sourceMapDetached(event) {
         const { client: script, sourceMap } = event.data;
         const project = this.#sourceMapToProject.get(sourceMap);
         if (!project) {

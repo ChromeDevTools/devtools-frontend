@@ -35468,6 +35468,7 @@ var i18nLazyString = i18n19.i18n.getLazilyComputedLocalizedString.bind(void 0, s
 var requestToManagerMap = /* @__PURE__ */ new WeakMap();
 var requestToExecutionContextMap = /* @__PURE__ */ new WeakMap();
 var requestToExtraHTTPHeaderNamesMap = /* @__PURE__ */ new WeakMap();
+var fetchOrXHRRequests = /* @__PURE__ */ new WeakSet();
 var FULL_FIDELITY_RESEND_TYPES = /* @__PURE__ */ new Set([
   Common28.ResourceType.resourceTypes.XHR,
   Common28.ResourceType.resourceTypes.Fetch,
@@ -35486,6 +35487,16 @@ var PARTIAL_FIDELITY_RESEND_TYPES = /* @__PURE__ */ new Set([
   Common28.ResourceType.resourceTypes.Document,
   Common28.ResourceType.resourceTypes.Prefetch,
   Common28.ResourceType.resourceTypes.Ping
+]);
+var RESEND_EXCLUDED_HEADERS = /* @__PURE__ */ new Set([
+  "host",
+  "connection",
+  "content-length",
+  "cookie",
+  "origin",
+  "referer",
+  "proxy-authorization",
+  "x-client-data"
 ]);
 var CONNECTION_TYPES = /* @__PURE__ */ new Map([
   ["2g", Network.ConnectionType.Cellular2g],
@@ -35598,12 +35609,13 @@ var NetworkManager = class _NetworkManager extends SDKModel {
     for (const name of Object.keys(target.targetManager().getNetworkManager().extraHTTPHeaders())) {
       extraHeaderNames.add(name.toLowerCase());
     }
+    const canHavePageAuth = fetchOrXHRRequests.has(request);
     for (const { name, value } of request.provisionalRequestHeaders()) {
       if (name.startsWith(":")) {
         continue;
       }
       const lower = name.toLowerCase();
-      if (lower === "host" || lower === "connection" || lower === "content-length" || lower === "cookie" || lower === "origin" || lower === "referer" || extraHeaderNames.has(lower)) {
+      if (RESEND_EXCLUDED_HEADERS.has(lower) || lower === "authorization" && !canHavePageAuth || extraHeaderNames.has(lower)) {
         continue;
       }
       headers.push([name, value]);
@@ -36233,6 +36245,9 @@ var NetworkDispatcher = class {
     networkRequest.setResourceType(
       type ? Common28.ResourceType.resourceTypes[type] : Common28.ResourceType.resourceTypes.Other
     );
+    if (type === Network.ResourceType.Fetch || type === Network.ResourceType.XHR) {
+      fetchOrXHRRequests.add(networkRequest);
+    }
     if (request.trustTokenParams) {
       networkRequest.setTrustTokenParams(request.trustTokenParams);
     }

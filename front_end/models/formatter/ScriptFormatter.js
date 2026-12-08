@@ -47,25 +47,25 @@ class IdentityFormatterSourceMapping {
     }
 }
 class FormatterSourceMappingImpl {
-    originalLineEndings;
-    formattedLineEndings;
-    mapping;
+    #originalLineEndings;
+    #formattedLineEndings;
+    #mapping;
     constructor(originalLineEndings, formattedLineEndings, mapping) {
-        this.originalLineEndings = originalLineEndings;
-        this.formattedLineEndings = formattedLineEndings;
-        this.mapping = mapping;
+        this.#originalLineEndings = originalLineEndings;
+        this.#formattedLineEndings = formattedLineEndings;
+        this.#mapping = mapping;
     }
     originalToFormatted(lineNumber, columnNumber) {
-        const originalPosition = locationToPosition(this.originalLineEndings, lineNumber, columnNumber || 0);
-        const formattedPosition = this.convertPosition(this.mapping.original, this.mapping.formatted, originalPosition);
-        return positionToLocation(this.formattedLineEndings, formattedPosition);
+        const originalPosition = locationToPosition(this.#originalLineEndings, lineNumber, columnNumber || 0);
+        const formattedPosition = this.#convertPosition(this.#mapping.original, this.#mapping.formatted, originalPosition);
+        return positionToLocation(this.#formattedLineEndings, formattedPosition);
     }
     formattedToOriginal(lineNumber, columnNumber) {
-        const formattedPosition = locationToPosition(this.formattedLineEndings, lineNumber, columnNumber || 0);
-        const originalPosition = this.convertPosition(this.mapping.formatted, this.mapping.original, formattedPosition);
-        return positionToLocation(this.originalLineEndings, originalPosition);
+        const formattedPosition = locationToPosition(this.#formattedLineEndings, lineNumber, columnNumber || 0);
+        const originalPosition = this.#convertPosition(this.#mapping.formatted, this.#mapping.original, formattedPosition);
+        return positionToLocation(this.#originalLineEndings, originalPosition);
     }
-    convertPosition(positions1, positions2, position) {
+    #convertPosition(positions1, positions2, position) {
         const index = Platform.ArrayUtilities.upperBound(positions1, position, Platform.ArrayUtilities.DEFAULT_COMPARATOR) - 1;
         let convertedPosition = positions2[index] + position - positions1[index];
         if (index < positions2.length - 1 && convertedPosition > positions2[index + 1]) {

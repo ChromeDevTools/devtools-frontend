@@ -194,6 +194,12 @@
   --app-color-element-sidebar-subtitle: var(--ref-palette-neutral50);
 
   /**
+   * Colors for object value presentation.
+   */
+  --app-color-object-primitive: var(--sys-color-token-attribute-value);
+  --app-color-object-function-hover-background: rgb(0 0 0 / 10%);
+
+  /**
   * Gradient colors for Google AI, used in the Global AI button in promotion enabled state
   */
   --app-color-google-ai-blue: #4285f4;
@@ -342,6 +348,12 @@
      * Colors for element panel sidebar subtitle
      */
     --app-color-element-sidebar-subtitle: var(--sys-color-token-subtle);
+
+    /**
+     * Colors for object value presentation.
+     */
+    --app-color-object-primitive: hsl(252deg 100% 75%);
+    --app-color-object-function-hover-background: rgb(230 230 230 / 10%);
 
     /**
     * Combobox image.

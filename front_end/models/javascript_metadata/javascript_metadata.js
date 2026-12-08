@@ -9712,8 +9712,8 @@ __export(JavaScriptMetadata_exports, {
 });
 import * as Root from "../../core/root/root.js";
 var JavaScriptMetadataImpl = class _JavaScriptMetadataImpl {
-  uniqueFunctions;
-  receiverMethods;
+  #uniqueFunctions;
+  #receiverMethods;
   static instance(opts = { forceNew: null }) {
     const { forceNew } = opts;
     if (!Root.DevToolsContext.globalInstance().has(_JavaScriptMetadataImpl) || forceNew) {
@@ -9722,35 +9722,35 @@ var JavaScriptMetadataImpl = class _JavaScriptMetadataImpl {
     return Root.DevToolsContext.globalInstance().get(_JavaScriptMetadataImpl);
   }
   constructor() {
-    this.uniqueFunctions = /* @__PURE__ */ new Map();
-    this.receiverMethods = /* @__PURE__ */ new Map();
+    this.#uniqueFunctions = /* @__PURE__ */ new Map();
+    this.#receiverMethods = /* @__PURE__ */ new Map();
     for (const nativeFunction of NativeFunctions) {
       if (!nativeFunction.receivers) {
-        this.uniqueFunctions.set(nativeFunction.name, nativeFunction.signatures);
+        this.#uniqueFunctions.set(nativeFunction.name, nativeFunction.signatures);
         continue;
       }
       for (const receiver of nativeFunction.receivers) {
-        let method = this.receiverMethods.get(receiver);
+        let method = this.#receiverMethods.get(receiver);
         if (!method) {
           method = /* @__PURE__ */ new Map();
-          this.receiverMethods.set(receiver, method);
+          this.#receiverMethods.set(receiver, method);
         }
         method.set(nativeFunction.name, nativeFunction.signatures);
       }
     }
   }
   signaturesForNativeFunction(name) {
-    return this.uniqueFunctions.get(name) || null;
+    return this.#uniqueFunctions.get(name) || null;
   }
   signaturesForInstanceMethod(name, receiverClassName) {
-    const instanceMethod = this.receiverMethods.get(receiverClassName);
+    const instanceMethod = this.#receiverMethods.get(receiverClassName);
     if (!instanceMethod) {
       return null;
     }
     return instanceMethod.get(name) || null;
   }
   signaturesForStaticMethod(name, receiverConstructorName) {
-    const staticMethod = this.receiverMethods.get(receiverConstructorName + "Constructor");
+    const staticMethod = this.#receiverMethods.get(receiverConstructorName + "Constructor");
     if (!staticMethod) {
       return null;
     }

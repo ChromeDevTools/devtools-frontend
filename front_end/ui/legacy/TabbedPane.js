@@ -1072,7 +1072,7 @@ export var Events;
     /* eslint-enable @typescript-eslint/naming-convention */
 })(Events || (Events = {}));
 export class TabbedPaneTab {
-    closeable;
+    #closeable;
     previewFeature = false;
     tabbedPane;
     #id;
@@ -1096,7 +1096,7 @@ export class TabbedPaneTab {
     dragStartX;
     #jslogContext;
     constructor(tabbedPane, id, title, closeable, previewFeature, view, tooltip, jslogContext) {
-        this.closeable = closeable;
+        this.#closeable = closeable;
         this.previewFeature = previewFeature;
         this.tabbedPane = tabbedPane;
         this.#id = id;
@@ -1105,6 +1105,27 @@ export class TabbedPaneTab {
         this.#view = view;
         this.shown = false;
         this.#jslogContext = jslogContext;
+    }
+    get closeable() {
+        return this.#closeable;
+    }
+    set closeable(closeable) {
+        if (this.#closeable === closeable) {
+            return;
+        }
+        this.#closeable = closeable;
+        if (this.#tabElement) {
+            this.#tabElement.classList.toggle('closeable', closeable);
+            const existingCloseButton = this.#tabElement.querySelector('.close-button');
+            if (closeable && !existingCloseButton) {
+                this.#tabElement.appendChild(this.createCloseIconButton());
+            }
+            else if (!closeable && existingCloseButton) {
+                existingCloseButton.remove();
+            }
+        }
+        delete this.measuredWidth;
+        this.tabbedPane.requestUpdate();
     }
     get id() {
         return this.#id;
@@ -1815,9 +1836,7 @@ export class TabbedPaneElement extends WidgetElement {
                     if (tab.jslogContext !== undefined) {
                         existingTab.jslogContext = tab.jslogContext;
                     }
-                    if (tab.isCloseable !== undefined) {
-                        existingTab.closeable = tab.isCloseable;
-                    }
+                    existingTab.closeable = tab.isCloseable ?? this.#closeableTabs;
                     if (tab.previewFeature !== undefined) {
                         existingTab.previewFeature = tab.previewFeature;
                     }

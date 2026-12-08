@@ -9102,6 +9102,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
   #manuallyCollapsed = false;
   #statusElement;
   #lastInheritedNode = null;
+  #selectorEditor = null;
   constructor(stylesContainer, matchedStyles, style, sectionIdx, computedStyles, parentsComputedStyles, computedStyleExtraFields, customHeaderText) {
     this.#customHeaderText = customHeaderText;
     this.stylesContainer = stylesContainer;
@@ -10285,8 +10286,8 @@ var StylePropertiesSection = class _StylePropertiesSection {
     return selectors.map((selector) => ({ ...selector, filterMatch: Boolean(filterRegex?.test(selector.text)) }));
   }
   #renderSelectorElements() {
+    render6(nothing4, this.#specificityTooltips);
     if (!this.#selectors) {
-      render6(nothing4, this.#specificityTooltips);
       return;
     }
     const selectors = this.#withFilterMatches(this.#selectors);
@@ -10582,7 +10583,7 @@ ${allDeclarationText}
       this.editingSelectorCancelled.bind(this),
       void 0
     );
-    UI9.InplaceEditor.InplaceEditor.startEditing(this.selectorElement, config);
+    this.#selectorEditor = UI9.InplaceEditor.InplaceEditor.startEditing(this.selectorElement, config);
     const selection = element.getComponentSelection();
     if (selection) {
       selection.selectAllChildren(element);
@@ -10698,6 +10699,7 @@ ${allDeclarationText}
     return selectorElement;
   }
   editingSelectorEnded() {
+    this.#selectorEditor = null;
     this.stylesContainer.setEditingStyle(false);
     if (this.styleInternal.parentRule instanceof SDK5.CSSRule.CSSStyleRule && this.selectorElement.firstChild?.nodeType !== Node.COMMENT_NODE) {
       const nextSelectorElement = this.#createSelectorElement(this.selectorElement.className);
@@ -10707,6 +10709,12 @@ ${allDeclarationText}
     }
   }
   editingSelectorCancelled() {
+    if (this.#selectorEditor && UI9.UIUtils.isBeingEdited(this.selectorElement)) {
+      const editor = this.#selectorEditor;
+      this.#selectorEditor = null;
+      editor.cancel();
+      return;
+    }
     this.editingSelectorEnded();
     this.markSelectorMatches();
   }
@@ -12485,12 +12493,12 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
         renderCurrentView();
       }
     }) : void 0;
-    if (rebuildCascade) {
+    if (postRebuild) {
       this.#completedCascadeGeneration = Math.max(this.#completedCascadeGeneration, targetCascadeGeneration);
     }
     renderCurrentView();
     postRebuild?.();
-    if (rebuildCascade) {
+    if (postRebuild) {
       const scrollerElementLists = this.element.enclosingNodeOrSelfWithClass("style-panes-wrapper")?.parentElement?.querySelectorAll(".style-panes-wrapper");
       if (scrollerElementLists && scrollerElementLists.length > 0) {
         for (const element of scrollerElementLists) {
@@ -12535,13 +12543,16 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       computedStyleExtraFields
     );
     signal?.throwIfAborted();
+    if (!postRebuildSections) {
+      return void 0;
+    }
     const isInitialUpdate = !this.initialUpdateCompleted;
     if (isInitialUpdate) {
       this.initialUpdateCompleted = true;
       this.#toolbarItems.push(this.createRenderingShortcuts());
     }
     return () => {
-      postRebuildSections?.();
+      postRebuildSections();
       if (isInitialUpdate) {
         this.dispatchEventToListeners("InitialUpdateCompleted" /* INITIAL_UPDATE_COMPLETED */);
       }
@@ -12819,9 +12830,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     }
   }
   async innerRebuildUpdate(signal, matchedStyles, computedStyles, parentsComputedStyles, computedStyleExtraFields) {
-    if (this.needsForceUpdate) {
-      this.needsForceUpdate = false;
-    } else if (this.isEditingStyle || this.userOperation) {
+    if (!this.needsForceUpdate && (this.isEditingStyle || this.userOperation)) {
       return;
     }
     const focusedIndex = this.focusedSectionIndex();
@@ -12840,10 +12849,12 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     const prevSections = this.sectionBlocks.map((block) => block.sections).flat();
     this.hasMatchedStyles = matchedStyles !== null && node !== null;
     if (!this.hasMatchedStyles) {
+      this.needsForceUpdate = false;
       this.sectionBlocks = [];
       this.#showSpinner = false;
       this.#showNoMatches = true;
-      return;
+      return () => {
+      };
     }
     const blocks = await this.rebuildSectionsForMatchedStyleRules(
       signal,
@@ -12853,6 +12864,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       computedStyleExtraFields
     );
     signal?.throwIfAborted();
+    this.needsForceUpdate = false;
     this.sectionBlocks = blocks;
     const newSections = this.sectionBlocks.map((block) => block.sections).flat();
     const styleEditorWidget = StyleEditorWidget.instance();
@@ -13285,7 +13297,12 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       blankSection.startEditingSelector();
       void this.updateComplete.then(() => {
         if (blankSection.element.isConnected) {
-          blankSection.element.querySelector("[contenteditable]")?.focus();
+          const editable = blankSection.element.querySelector("[contenteditable]");
+          if (editable) {
+            editable.scrollIntoViewIfNeeded(false);
+            editable.focus();
+            editable.getComponentSelection()?.selectAllChildren(editable);
+          }
         }
       });
     }

@@ -49,6 +49,12 @@ export declare class TestUniverse implements Foundation.Universe.Universe {
     constructor(options?: CreationOptions);
     get<T>(ctor: Root.DevToolsContext.ConstructorT<T>): T;
     /**
+     * A context that resolves, and creates on demand, all instances through this universe. Install it
+     * with `Root.DevToolsContext.setGlobalInstance()` so that legacy `Foo.instance()` accessors return
+     * this universe's instances. Prefer `setupGlobalTestUniverseHooks()`, which also cleans up.
+     */
+    get globalContextForTest(): Root.DevToolsContext.WritableDevToolsContext;
+    /**
      * Convenience shortcut for `createTarget({targetManager: testUniverse.targetManager})`
      */
     createTarget(options?: Parameters<typeof createTarget>[0]): SDK.Target.Target;

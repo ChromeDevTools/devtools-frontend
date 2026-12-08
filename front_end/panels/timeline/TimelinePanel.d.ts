@@ -13,6 +13,7 @@ import * as TimelineComponents from './components/components.js';
 import { type IsolateOption } from './IsolateSelector.js';
 import { type Client } from './TimelineController.js';
 import { TimelineFlameChartView } from './TimelineFlameChartView.js';
+import { type HistoryButtonState } from './TimelineHistoryManager.js';
 import { type TimelineSelection } from './TimelineSelection.js';
 import type * as Utils from './utils/utils.js';
 declare const TimelinePanelBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Panel.Panel>;
@@ -29,6 +30,37 @@ export interface IsolateSelectorViewInput {
     selectedId: string | null;
     disabled: boolean;
 }
+export interface MainToolbarViewInput {
+    isNode: boolean;
+    canRecord: boolean;
+    isIdle: boolean;
+    isLoading: boolean;
+    isViewingTrace: boolean;
+    showSidebarToggleButton: boolean;
+    sidebarShown: boolean;
+    onToggleSidebar: () => void;
+    historyButton: HistoryButtonState;
+    onHistoryClick: () => void;
+    isolateSelector: (Omit<IsolateSelectorViewInput, 'disabled'> & {
+        onSelect: (id: string) => void;
+    }) | null;
+    uiControlsEnabled: boolean;
+    showScreenshotsSetting: Common.Settings.Setting<boolean>;
+    showScreenshotsTitle: string;
+    showMemorySetting: Common.Settings.Setting<boolean>;
+    showMemoryTitle: string;
+    dimThirdPartiesSetting: Common.Settings.Setting<boolean> | null;
+    dimThirdPartiesTitle?: string;
+    thirdPartyCheckboxDisabled: boolean;
+    thirdPartyCheckboxIndeterminate: boolean;
+    annotationsExist: boolean;
+    onClearClick: () => void;
+    onLoadClick: () => void;
+    onSaveToFile: (config: TimelineComponents.ExportTraceOptions.ExportTraceConfig) => Promise<void>;
+    onHomeClick: () => void;
+}
+export type MainToolbarView = (input: MainToolbarViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_MAIN_TOOLBAR_VIEW: MainToolbarView;
 export interface RightToolbarViewInput {
     isNode: boolean;
     canRecord: boolean;

@@ -5913,6 +5913,7 @@ import * as Logs from "../logs/logs.js";
 import * as NetworkTimeCalculator from "../network_time_calculator/network_time_calculator.js";
 var MAX_HEADERS_SIZE = 1e3;
 var MAX_BODY_SIZE = 1e4;
+var ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
 function sanitizeHeaders(headers) {
   return headers.map((header) => {
     if (NetworkRequestFormatter.allowHeader(header.name)) {
@@ -6073,8 +6074,11 @@ ${dataAsText}`;
 
 ${responseBody}`;
     }
+    const requestMethod = this.#request.requestMethod.replace(ASCII_CONTROL_CHARS_REGEX, "").trim();
+    const requestMethodLine = requestMethod ? `Request method: ${requestMethod}
+` : "";
     return `Request: ${this.#request.url()}
-${this.formatRequestHeaders()}
+${requestMethodLine}${this.formatRequestHeaders()}
 
 ${this.formatResponseHeaders()}${responseBody}
 
@@ -8522,7 +8526,7 @@ var TRACE_EVENT_KEY_REGEX = /^[a-z]+-\d+$/;
 var GetNetworkRequestDetailsTool = class {
   name = "getNetworkRequestDetails" /* GET_NETWORK_REQUEST_DETAILS */;
   permissionPrompt = "never" /* NEVER */;
-  description = "Retrieves the full headers, timing, status, body, and initiator chain details of a specific network request by ID.";
+  description = "Retrieves the request method, full headers, timing, status, body, and initiator chain details of a specific network request by ID.";
   #networkLog;
   constructor(networkLog) {
     this.#networkLog = networkLog;
@@ -9761,7 +9765,7 @@ var lockedString17 = i18n35.i18n.lockedString;
 var VALID_RESOURCE_TYPES = new Set(
   Object.values(Common4.ResourceType.resourceTypes).filter((type) => !type.isFromSourceMap()).map((type) => type.name())
 );
-var ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
+var ASCII_CONTROL_CHARS_REGEX2 = /[\x00-\x1f\x7f]+/g;
 function parseResourceTypes(rawTypes) {
   if (rawTypes === void 0 || rawTypes === null) {
     return { types: null };
@@ -9785,7 +9789,7 @@ function parseResourceTypes(rawTypes) {
     if (VALID_RESOURCE_TYPES.has(normalized)) {
       types.add(normalized);
     } else {
-      const displayToken = normalized === "" || raw.search(ASCII_CONTROL_CHARS_REGEX) !== -1 ? JSON.stringify(raw) : raw;
+      const displayToken = normalized === "" || raw.search(ASCII_CONTROL_CHARS_REGEX2) !== -1 ? JSON.stringify(raw) : raw;
       invalid.add(displayToken);
     }
   }
@@ -9862,6 +9866,10 @@ function formatRequestDuration(request) {
       Platform8.assertNever(state, "Unknown RequestDurationState type");
   }
 }
+function formatRequestMethod(rawMethod) {
+  const cleanMethod = rawMethod.replace(ASCII_CONTROL_CHARS_REGEX2, "").replaceAll(";", "").trim();
+  return cleanMethod || "-";
+}
 function normalizeDisplayResourceTypes(rawResourceTypes) {
   if (!Array.isArray(rawResourceTypes)) {
     return [];
@@ -9872,7 +9880,7 @@ function normalizeDisplayResourceTypes(rawResourceTypes) {
     if (typeof rawType !== "string") {
       continue;
     }
-    const normalized = rawType.replace(ASCII_CONTROL_CHARS_REGEX, "").trim().toLowerCase();
+    const normalized = rawType.replace(ASCII_CONTROL_CHARS_REGEX2, "").trim().toLowerCase();
     if (normalized !== "") {
       typesSet.add(normalized);
     }
@@ -9885,7 +9893,7 @@ function formatUnmatchedTypeCounts(counts) {
 var ListNetworkRequestsTool = class {
   name = "listNetworkRequests" /* LIST_NETWORK_REQUESTS */;
   permissionPrompt = "never" /* NEVER */;
-  description = "Returns a compact semicolon-delimited table of requests initiated by the conversation's established origin, including request ID, resource type, URL, HTTP status code, duration, and transfer size. Optionally filters the returned requests by resourceTypes.";
+  description = "Returns a compact semicolon-delimited table (id;type;method;url;status;duration;size \u2014 request ID, resource type, HTTP method, URL, HTTP status code, duration, and transfer size) of requests initiated by the conversation's established origin. Optionally filters the returned requests by resourceTypes.";
   #networkLog;
   constructor(networkLog) {
     this.#networkLog = networkLog;
@@ -9922,8 +9930,8 @@ var ListNetworkRequestsTool = class {
   }
   /**
    * Handles the request to list network requests.
-   * Returns a compact semicolon-delimited table (including resource type) of requests initiated by
-   * the conversation's established origin, optionally filtered by `resourceTypes`.
+   * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
+   * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
    */
   async handler(params, context) {
     const originLock = context.getOriginLock();
@@ -9971,14 +9979,17 @@ var ListNetworkRequestsTool = class {
       };
     }
     const baseOrigin = resolveBaseOrigin(establishedOrigin, requestsToShow);
-    const HEADER = "id;type;url;status;duration;size";
+    const HEADER = "id;type;method;url;status;duration;size";
     const lines = baseOrigin ? [`origin: ${baseOrigin} (omitted from same-origin /... URLs)`, HEADER] : [HEADER];
     for (const request of requestsToShow) {
       const id = request.requestId().replace(/[\r\n]+/g, "");
       const type = request.resourceType().name();
+      const method = formatRequestMethod(request.requestMethod);
       const url = formatRequestUrl(request.url(), baseOrigin);
       const duration = formatRequestDuration(request);
-      lines.push(`${id};${type};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
+      lines.push(
+        `${id};${type};${method};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`
+      );
     }
     return {
       result: lines.join("\n"),
@@ -16167,7 +16178,7 @@ var skill2 = {
     "listNetworkRequests",
     "getNetworkRequestDetails"
   ],
-  "instructions": '# Tools & Workflow\n\n1. **Discover Requests (`listNetworkRequests`)**:\n   - Call `listNetworkRequests` to list recorded requests initiated by the active origin as `id;type;url;status;duration;size` rows, where same-origin URLs omit the `origin` prefix and long query or `data:` URLs end with `...<truncated>`.\n   - Pass `resourceTypes` when the user targets a clear request kind (for example, `["fetch", "xhr"]` for API calls, `["websocket", "eventsource", "fetch", "xhr"]` for live updates, `["texttrack", "fetch", "xhr"]` for captions, or `["script"]`, `["stylesheet"]`, `["font"]`, `["document"]`) or when narrowing a noisy log. Omit `resourceTypes` for open-ended discovery (such as general failures or assets that may appear under unexpected types like `image` beacons), and widen to an unfiltered call or use the returned `Recorded types` counts if a filtered call misses what you need.\n   - Inspect the returned list for resource `type`, URLs, status codes, durations, transfer sizes, and unique request `id` values.\n\n2. **Inspect Request Details (`getNetworkRequestDetails`)**:\n   - Call `getNetworkRequestDetails` with the specific request `id` to obtain the full untruncated URL, full headers, timing phases (queueing, connection stalled, proxy negotiation, DNS lookup, initial connection including SSL, request sent, waiting for server response, content download, and total duration), status text, response body, and request initiator chain.\n   - If `# Selected network request` was provided in this conversation, it already contains this full output for its `Request ID`; do not call `getNetworkRequestDetails` for that same `id` unless its status was `pending`.\n\n# Considerations\n\n* **Privacy**: If the request or response payload contains sensitive personal data, authorization tokens, or API secrets, redact or generalize it in your response.\n* **Internal IDs**: `Request ID` and `id` values are internal DevTools lookup keys (distinct from HTTP `X-Request-Id` headers); refer to requests by URL in your response and never output raw `Request ID` values as text.\n* **Origin Lock**: Only requests initiated by the conversation\'s established origin can be inspected. Selecting a cross-origin file locks the conversation to that file\'s origin rather than the page origin.\n* **Recording**: DevTools only records requests made while DevTools is open and network recording is enabled (and the log has not been cleared). If `listNetworkRequests` reports that no requests have been recorded, ask the user to ensure network recording is enabled, reload the page or repeat the action that triggers the request, and try again.'
+  "instructions": '# Tools & Workflow\n\n1. **Discover Requests (`listNetworkRequests`)**:\n   - Call `listNetworkRequests` to list recorded requests initiated by the active origin, where same-origin URLs omit the `origin` prefix and long query or `data:` URLs end with `...<truncated>`.\n   - Pass `resourceTypes` when the user targets a clear request kind (for example, `["fetch", "xhr"]` for API calls, `["websocket", "eventsource", "fetch", "xhr"]` for live updates, `["texttrack", "fetch", "xhr"]` for captions, or `["script"]`, `["stylesheet"]`, `["font"]`, `["document"]`) or when narrowing a noisy log. Omit `resourceTypes` for open-ended discovery (such as general failures or assets that may appear under unexpected types like `image` beacons), and widen to an unfiltered call or use the returned `Recorded types` counts if a filtered call misses what you need.\n\n2. **Inspect Request Details (`getNetworkRequestDetails`)**:\n   - Call `getNetworkRequestDetails` with the specific request `id` to obtain the full untruncated URL, full headers, timing phases (queueing, connection stalled, proxy negotiation, DNS lookup, initial connection including SSL, request sent, waiting for server response, content download, and total duration), status text, response body, and request initiator chain.\n   - If `# Selected network request` was provided in this conversation, it already contains this full output for its `Request ID`; do not call `getNetworkRequestDetails` for that same `id` unless its status was `pending`.\n\n# Considerations\n\n* **Privacy**: If the request or response payload contains sensitive personal data, authorization tokens, or API secrets, redact or generalize it in your response.\n* **Internal IDs**: `Request ID` and `id` values are internal DevTools lookup keys (distinct from HTTP `X-Request-Id` headers); refer to requests by URL in your response and never output raw `Request ID` values as text.\n* **Origin Lock**: Only requests initiated by the conversation\'s established origin can be inspected. Selecting a cross-origin file locks the conversation to that file\'s origin rather than the page origin.\n* **Recording**: DevTools only records requests made while DevTools is open and network recording is enabled (and the log has not been cleared). If `listNetworkRequests` reports that no requests have been recorded, ask the user to ensure network recording is enabled, reload the page or repeat the action that triggers the request, and try again.'
 };
 
 // gen/front_end/models/ai_assistance/skills/performance.skill.js

@@ -260,9 +260,13 @@ export declare class CreationDataGridNode<T> extends DataGridNode<T> {
     isCreationNode: boolean;
     constructor(data?: Record<string, any> | null, hasChildren?: boolean);
 }
-export declare class DataGridWidget<T> extends UI.Widget.VBox {
-    readonly dataGrid: DataGridImpl<T>;
-    constructor(dataGrid: DataGridImpl<T>, element?: HTMLElement);
+export declare class DataGridWidget<T = any> extends UI.Widget.VBox {
+    #private;
+    constructor(dataGridOrElement?: DataGridImpl<T> | HTMLElement, element?: HTMLElement);
+    get dataGrid(): DataGridImpl<T>;
+    set dataGrid(dataGrid: DataGridImpl<T>);
+    get defaultFocused(): boolean;
+    set defaultFocused(defaultFocused: boolean);
     wasShown(): void;
     willHide(): void;
     onResize(): void;

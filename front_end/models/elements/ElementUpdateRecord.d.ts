@@ -1,8 +1,6 @@
 import type * as SDK from '../../core/sdk/sdk.js';
 export declare class ElementUpdateRecord {
     #private;
-    private modifiedAttributes?;
-    private removedAttributes?;
     attributeModified(attrName: string): void;
     attributeRemoved(attrName: string): void;
     nodeInserted(_node: SDK.DOMModel.DOMNode): void;

@@ -172,4 +172,8 @@ export default `/*
   }
 }
 
+.network-throttling-select {
+  max-width: 160px;
+}
+
 /*# sourceURL=${import.meta.resolve('./networkPanel.css')} */`;

@@ -1619,7 +1619,7 @@ export function maybeCreateNewBadge(promotionId) {
     }
     return undefined;
 }
-export function bindToAction(actionName) {
+export function bindToAction(actionName, options) {
     const action = ActionRegistry.instance().getAction(actionName);
     let setEnabled;
     let toggled;
@@ -1636,13 +1636,13 @@ export function bindToAction(actionName) {
             return;
         }
         setEnabled = enabled => {
-            e.disabled = !enabled;
+            e.disabled = Boolean(options?.disabled) || !enabled;
         };
         action.addEventListener("Enabled" /* ActionRegistration.Events.ENABLED */, actionEnabledChanged);
         const toggleable = action.toggleable();
         const title = action.title();
         const iconName = action.icon() ?? '';
-        const jslogContext = action.id();
+        const jslogContext = e.hasAttribute('jslog') ? undefined : action.id();
         const toggledIconName = action.toggledIcon() ?? iconName;
         const toggleType = action.toggleWithRedColor() ? "red-toggle" /* Buttons.Button.ToggleType.RED */ : "primary-toggle" /* Buttons.Button.ToggleType.PRIMARY */;
         const hasContentChildren = Array.from(e.childNodes)

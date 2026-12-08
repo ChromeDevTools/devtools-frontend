@@ -60,35 +60,35 @@ const isGetFunctionInfoResult = (value) => {
     return 'frames' in value || 'missingSymbolFiles' in value;
 };
 class LanguageExtensionEndpointImpl extends ExtensionEndpoint {
-    plugin;
+    #plugin;
     #pluginManager;
     constructor(plugin, port, pluginManager) {
         super(port);
-        this.plugin = plugin;
+        this.#plugin = plugin;
         this.#pluginManager = pluginManager;
     }
     handleEvent({ event }) {
         switch (event) {
             case "unregisteredLanguageExtensionPlugin" /* PrivateAPI.LanguageExtensionPluginEvents.UnregisteredLanguageExtensionPlugin */: {
                 this.disconnect();
-                this.#pluginManager.removePlugin(this.plugin);
+                this.#pluginManager.removePlugin(this.#plugin);
                 break;
             }
         }
     }
 }
 export class LanguageExtensionEndpoint {
-    supportedScriptTypes;
-    endpoint;
-    extensionOrigin;
+    #supportedScriptTypes;
+    #endpoint;
+    #extensionOrigin;
     #canInspectScript;
     allowFileAccess;
     name;
     constructor(extensionOrigin, name, supportedScriptTypes, port, pluginManager, policy) {
         this.name = name;
-        this.extensionOrigin = extensionOrigin;
-        this.supportedScriptTypes = supportedScriptTypes;
-        this.endpoint = new LanguageExtensionEndpointImpl(this, port, pluginManager);
+        this.#extensionOrigin = extensionOrigin;
+        this.#supportedScriptTypes = supportedScriptTypes;
+        this.#endpoint = new LanguageExtensionEndpointImpl(this, port, pluginManager);
         this.allowFileAccess = policy.allowFileAccess;
         this.#canInspectScript = policy.canInspectScript;
     }
@@ -115,81 +115,81 @@ export class LanguageExtensionEndpoint {
             return false;
         }
         const language = script.scriptLanguage();
-        return language !== null && script.debugSymbols !== null && language === this.supportedScriptTypes.language &&
-            this.supportedScriptTypes.symbol_types.includes(script.debugSymbols.type);
+        return language !== null && script.debugSymbols !== null && language === this.#supportedScriptTypes.language &&
+            this.#supportedScriptTypes.symbol_types.includes(script.debugSymbols.type);
     }
     createPageResourceLoadInitiator() {
         return {
             target: null,
             frameId: null,
-            extensionId: this.extensionOrigin,
-            initiatorUrl: this.extensionOrigin,
+            extensionId: this.#extensionOrigin,
+            initiatorUrl: this.#extensionOrigin,
         };
     }
     /**
      * Notify the plugin about a new script
      */
     addRawModule(rawModuleId, symbolsURL, rawModule) {
-        return this.endpoint.sendRequest("addRawModule" /* PrivateAPI.LanguageExtensionPluginCommands.AddRawModule */, { rawModuleId, symbolsURL, rawModule }, isAddRawModuleResult);
+        return this.#endpoint.sendRequest("addRawModule" /* PrivateAPI.LanguageExtensionPluginCommands.AddRawModule */, { rawModuleId, symbolsURL, rawModule }, isAddRawModuleResult);
     }
     /**
      * Notifies the plugin that a script is removed.
      */
     removeRawModule(rawModuleId) {
-        return this.endpoint.sendRequest("removeRawModule" /* PrivateAPI.LanguageExtensionPluginCommands.RemoveRawModule */, { rawModuleId });
+        return this.#endpoint.sendRequest("removeRawModule" /* PrivateAPI.LanguageExtensionPluginCommands.RemoveRawModule */, { rawModuleId });
     }
     /**
      * Find locations in raw modules from a location in a source file
      */
     sourceLocationToRawLocation(sourceLocation) {
-        return this.endpoint.sendRequest("sourceLocationToRawLocation" /* PrivateAPI.LanguageExtensionPluginCommands.SourceLocationToRawLocation */, { sourceLocation }, (value) => Array.isArray(value) && value.every(isRawLocationRange));
+        return this.#endpoint.sendRequest("sourceLocationToRawLocation" /* PrivateAPI.LanguageExtensionPluginCommands.SourceLocationToRawLocation */, { sourceLocation }, (value) => Array.isArray(value) && value.every(isRawLocationRange));
     }
     /**
      * Find locations in source files from a location in a raw module
      */
     rawLocationToSourceLocation(rawLocation) {
-        return this.endpoint.sendRequest("rawLocationToSourceLocation" /* PrivateAPI.LanguageExtensionPluginCommands.RawLocationToSourceLocation */, { rawLocation }, (value) => Array.isArray(value) && value.every(isSourceLocation));
+        return this.#endpoint.sendRequest("rawLocationToSourceLocation" /* PrivateAPI.LanguageExtensionPluginCommands.RawLocationToSourceLocation */, { rawLocation }, (value) => Array.isArray(value) && value.every(isSourceLocation));
     }
     getScopeInfo(type) {
-        return this.endpoint.sendRequest("getScopeInfo" /* PrivateAPI.LanguageExtensionPluginCommands.GetScopeInfo */, { type }, isScopeInfo);
+        return this.#endpoint.sendRequest("getScopeInfo" /* PrivateAPI.LanguageExtensionPluginCommands.GetScopeInfo */, { type }, isScopeInfo);
     }
     /**
      * List all variables in lexical scope at a given location in a raw module
      */
     listVariablesInScope(rawLocation) {
-        return this.endpoint.sendRequest("listVariablesInScope" /* PrivateAPI.LanguageExtensionPluginCommands.ListVariablesInScope */, { rawLocation }, (value) => Array.isArray(value) && value.every(isVariable));
+        return this.#endpoint.sendRequest("listVariablesInScope" /* PrivateAPI.LanguageExtensionPluginCommands.ListVariablesInScope */, { rawLocation }, (value) => Array.isArray(value) && value.every(isVariable));
     }
     /**
      * List all function names (including inlined frames) at location
      */
     getFunctionInfo(rawLocation) {
-        return this.endpoint.sendRequest("getFunctionInfo" /* PrivateAPI.LanguageExtensionPluginCommands.GetFunctionInfo */, { rawLocation }, isGetFunctionInfoResult);
+        return this.#endpoint.sendRequest("getFunctionInfo" /* PrivateAPI.LanguageExtensionPluginCommands.GetFunctionInfo */, { rawLocation }, isGetFunctionInfoResult);
     }
     /**
      * Find locations in raw modules corresponding to the inline function
      *  that rawLocation is in.
      */
     getInlinedFunctionRanges(rawLocation) {
-        return this.endpoint.sendRequest("getInlinedFunctionRanges" /* PrivateAPI.LanguageExtensionPluginCommands.GetInlinedFunctionRanges */, { rawLocation }, (value) => Array.isArray(value) && value.every(isRawLocationRange));
+        return this.#endpoint.sendRequest("getInlinedFunctionRanges" /* PrivateAPI.LanguageExtensionPluginCommands.GetInlinedFunctionRanges */, { rawLocation }, (value) => Array.isArray(value) && value.every(isRawLocationRange));
     }
     /**
      * Find locations in raw modules corresponding to inline functions
      *  called by the function or inline frame that rawLocation is in.
      */
     getInlinedCalleesRanges(rawLocation) {
-        return this.endpoint.sendRequest("getInlinedCalleesRanges" /* PrivateAPI.LanguageExtensionPluginCommands.GetInlinedCalleesRanges */, { rawLocation }, (value) => Array.isArray(value) && value.every(isRawLocationRange));
+        return this.#endpoint.sendRequest("getInlinedCalleesRanges" /* PrivateAPI.LanguageExtensionPluginCommands.GetInlinedCalleesRanges */, { rawLocation }, (value) => Array.isArray(value) && value.every(isRawLocationRange));
     }
     async getMappedLines(rawModuleId, sourceFileURL) {
-        return await this.endpoint.sendRequest("getMappedLines" /* PrivateAPI.LanguageExtensionPluginCommands.GetMappedLines */, { rawModuleId, sourceFileURL }, (value) => value === undefined || isNumberArray(value));
+        return await this.#endpoint.sendRequest("getMappedLines" /* PrivateAPI.LanguageExtensionPluginCommands.GetMappedLines */, { rawModuleId, sourceFileURL }, (value) => value === undefined || isNumberArray(value));
     }
     async evaluate(expression, context, stopId) {
-        return await this.endpoint.sendRequest("formatValue" /* PrivateAPI.LanguageExtensionPluginCommands.FormatValue */, { expression, context, stopId }, (value) => value === null || isRemoteObject(value) || isForeignObject(value));
+        return await this.#endpoint.sendRequest("formatValue" /* PrivateAPI.LanguageExtensionPluginCommands.FormatValue */, { expression, context, stopId }, (value) => value === null || isRemoteObject(value) || isForeignObject(value));
     }
     getProperties(objectId) {
-        return this.endpoint.sendRequest("getProperties" /* PrivateAPI.LanguageExtensionPluginCommands.GetProperties */, { objectId }, (value) => Array.isArray(value) && value.every(isPropertyDescriptor));
+        return this.#endpoint.sendRequest("getProperties" /* PrivateAPI.LanguageExtensionPluginCommands.GetProperties */, { objectId }, (value) => Array.isArray(value) && value.every(isPropertyDescriptor));
     }
     releaseObject(objectId) {
-        return this.endpoint.sendRequest("releaseObject" /* PrivateAPI.LanguageExtensionPluginCommands.ReleaseObject */, { objectId });
+        return this.#endpoint.sendRequest("releaseObject" /* PrivateAPI.LanguageExtensionPluginCommands.ReleaseObject */, { objectId });
     }
 }
 //# sourceMappingURL=LanguageExtensionEndpoint.js.map

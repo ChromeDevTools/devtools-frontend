@@ -4,14 +4,11 @@ interface EventMessage {
 }
 type ResultValidator<T> = (result: unknown) => result is T;
 export declare class ExtensionEndpoint {
-    private readonly port;
-    private nextRequestId;
-    private pendingRequests;
+    #private;
     constructor(port: Platform.HostRuntime.WorkerMessagePort);
     sendRequest(method: string, parameters: unknown): Promise<void>;
     sendRequest<ReturnType>(method: string, parameters: unknown, validate: ResultValidator<ReturnType>): Promise<ReturnType>;
     protected disconnect(): void;
-    private onResponse;
     protected handleEvent(_event: EventMessage): void;
 }
 export {};

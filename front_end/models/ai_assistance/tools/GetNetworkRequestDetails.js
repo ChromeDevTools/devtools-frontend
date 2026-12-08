@@ -19,12 +19,12 @@ const lockedString = i18n.i18n.lockedString;
 const TRACE_EVENT_KEY_REGEX = /^[a-z]+-\d+$/;
 /**
  * A tool that retrieves detailed information about a specific network request.
- * The details include request/response headers, status code, timings, the response body, and the request initiator chain.
+ * The details include the request method, request/response headers, status code, timings, the response body, and the request initiator chain.
  */
 export class GetNetworkRequestDetailsTool {
     name = "getNetworkRequestDetails" /* ToolName.GET_NETWORK_REQUEST_DETAILS */;
     permissionPrompt = "never" /* PermissionPrompt.NEVER */;
-    description = 'Retrieves the full headers, timing, status, body, and initiator chain details of a specific network request by ID.';
+    description = 'Retrieves the request method, full headers, timing, status, body, and initiator chain details of a specific network request by ID.';
     #networkLog;
     constructor(networkLog) {
         this.#networkLog = networkLog;

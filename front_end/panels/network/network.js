@@ -610,7 +610,7 @@ function renderItem({
   lookUpRequestCount
 }) {
   const { enabled, originalOrUpgradedURLPattern, constructorStringOrWildcardURL, wildcardURL } = condition;
-  const toggle4 = (e) => {
+  const toggle5 = (e) => {
     e.consume(true);
     onToggle(condition);
   };
@@ -641,7 +641,7 @@ function renderItem({
   };
   return html2`
     <devtools-checkbox class=blocked-url-checkbox
-      @change=${toggle4}
+      @change=${toggle5}
       title=${i18nString2(UIStrings2.enableThrottlingToggleLabel, { PH1: constructorStringOrWildcardURL })}
       .checked=${live(enabled)}
       ?disabled=${!editable || !originalOrUpgradedURLPattern}
@@ -4781,7 +4781,7 @@ __export(NetworkDataGridNode_exports, {
   NetworkNode: () => NetworkNode,
   NetworkRequestNode: () => NetworkRequestNode,
   RequestPanelBehavior: () => RequestPanelBehavior,
-  _backgroundColors: () => _backgroundColors
+  backgroundColors: () => backgroundColors
 });
 import "../../ui/components/buttons/buttons.js";
 import "../../ui/kit/kit.js";
@@ -5157,7 +5157,7 @@ var NetworkNode = class extends DataGrid.SortableDataGrid.SortableDataGridNode {
     return false;
   }
   backgroundColor() {
-    const bgColors = _backgroundColors;
+    const bgColors = backgroundColors;
     const hasFocus = document.hasFocus();
     const isSelected = this.dataGrid && this.dataGrid.element === document.activeElement;
     const isWarning = this.isWarning();
@@ -5284,7 +5284,7 @@ var NetworkNode = class extends DataGrid.SortableDataGrid.SortableDataGridNode {
     return this.#requestOrFirstKnownChildRequestInternal;
   }
 };
-var _backgroundColors = {
+var backgroundColors = {
   Default: "--color-grid-default",
   Stripe: "--color-grid-stripe",
   Navigation: "--network-grid-navigation-color",
@@ -5492,6 +5492,7 @@ var NetworkRequestNode = class _NetworkRequestNode extends NetworkNode {
     }
     return 0;
   }
+  /* eslint-disable @typescript-eslint/naming-convention */
   static NameComparator(a, b) {
     const aName = a.displayName().toLowerCase();
     const bName = b.displayName().toLowerCase();
@@ -5822,6 +5823,7 @@ var NetworkRequestNode = class _NetworkRequestNode extends NetworkNode {
     const bValue = bRequest.overrideTypes.join(", ");
     return aValue.localeCompare(bValue) || aRequest.identityCompare(bRequest);
   }
+  /* eslint-enable @typescript-eslint/naming-convention */
   static isConsoleOriginated(request) {
     const resourceType = request.resourceType();
     if (resourceType !== Common5.ResourceType.resourceTypes.Fetch && resourceType !== Common5.ResourceType.resourceTypes.XHR) {
@@ -6555,7 +6557,7 @@ import * as Platform14 from "../../core/platform/platform.js";
 import * as SDK17 from "../../core/sdk/sdk.js";
 import * as NetworkForward6 from "./forward/forward.js";
 import * as UI24 from "../../ui/legacy/legacy.js";
-import { Directives as Directives16, html as html23, nothing as nothing14, render as render22 } from "../../ui/lit/lit.js";
+import { Directives as Directives16, html as html23, nothing as nothing15, render as render22 } from "../../ui/lit/lit.js";
 import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
 import * as NetworkComponents2 from "./components/components.js";
 
@@ -6907,7 +6909,7 @@ import * as SDK13 from "../../core/sdk/sdk.js";
 import * as Persistence2 from "../../models/persistence/persistence.js";
 import * as Workspace3 from "../../models/workspace/workspace.js";
 import * as NetworkForward5 from "./forward/forward.js";
-import * as Buttons7 from "../../ui/components/buttons/buttons.js";
+import * as Buttons8 from "../../ui/components/buttons/buttons.js";
 import * as UI17 from "../../ui/legacy/legacy.js";
 import * as Lit3 from "../../ui/lit/lit.js";
 import * as VisualLogging13 from "../../ui/visual_logging/visual_logging.js";
@@ -7130,6 +7132,7 @@ __export(NetworkPanel_exports, {
   ActionDelegate: () => ActionDelegate2,
   BackendLinking: () => BackendLinking2,
   DEFAULT_SETTINGS_PANE_VIEW: () => DEFAULT_SETTINGS_PANE_VIEW,
+  DEFAULT_TOOLBAR_VIEW: () => DEFAULT_TOOLBAR_VIEW,
   FilmStripRecorder: () => FilmStripRecorder,
   NetworkLogWithFilterRevealer: () => NetworkLogWithFilterRevealer,
   NetworkPanel: () => NetworkPanel,
@@ -7152,9 +7155,10 @@ import * as Trace2 from "../../models/trace/trace.js";
 import * as Workspace2 from "../../models/workspace/workspace.js";
 import * as NetworkForward4 from "./forward/forward.js";
 import * as Tracing2 from "../../services/tracing/tracing.js";
+import * as Buttons6 from "../../ui/components/buttons/buttons.js";
 import * as PerfUI5 from "../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as UI15 from "../../ui/legacy/legacy.js";
-import { Directives as Directives11, html as html13, render as render13 } from "../../ui/lit/lit.js";
+import { Directives as Directives11, html as html13, nothing as nothing9, render as render13 } from "../../ui/lit/lit.js";
 import * as Settings12 from "../../ui/settings/settings.js";
 import * as VisualLogging12 from "../../ui/visual_logging/visual_logging.js";
 import * as MobileThrottling3 from "../mobile_throttling/mobile_throttling.js";
@@ -10753,8 +10757,8 @@ var NetworkLogViewColumns = class _NetworkLogViewColumns {
     this.#dataGrid.setHeaderContextMenuCallback(this.#headerContextMenu.bind(this));
     this.activeWaterfallSortId = "startTime" /* StartTime */;
     this.#dataGrid.markColumnAsSortedBy(INITIAL_SORT_COLUMN, DataGrid2.DataGrid.Order.Ascending);
-    const widget10 = this.#dataGrid.asWidget();
-    widget10.setMinimumSize(150, 0);
+    const widget11 = this.#dataGrid.asWidget();
+    widget11.setMinimumSize(150, 0);
   }
   setupWaterfall() {
     this.waterfallColumn = new NetworkWaterfallColumn(this.networkLogView.calculator());
@@ -12238,7 +12242,7 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
   #networkOnlyThirdPartySetting;
   #networkResourceTypeFiltersSetting;
   #networkShowOptionsToGenerateHarWithSensitiveData;
-  #progressBarContainer;
+  #createProgressIndicator;
   #networkLogLargeRowsSetting;
   #rowHeight;
   #timeCalculator;
@@ -12287,7 +12291,7 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
   #filterBar;
   #textFilterSetting;
   #networkRequestToNode;
-  constructor(filterBar, progressBarContainer, networkLogLargeRowsSetting, view = DEFAULT_VIEW11) {
+  constructor(filterBar, createProgressIndicator, networkLogLargeRowsSetting, view = DEFAULT_VIEW11) {
     super();
     this.#view = view;
     this.setMinimumSize(50, 64);
@@ -12302,7 +12306,7 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     this.#networkShowOptionsToGenerateHarWithSensitiveData = Common12.Settings.Settings.instance().resolve(
       Settings10.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor
     );
-    this.#progressBarContainer = progressBarContainer;
+    this.#createProgressIndicator = createProgressIndicator;
     this.#networkLogLargeRowsSetting = networkLogLargeRowsSetting;
     this.#networkLogLargeRowsSetting.addChangeListener(updateRowHeight.bind(this), this);
     function updateRowHeight() {
@@ -13598,8 +13602,8 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     if (!consoleViewWrapper) {
       return;
     }
-    const widget10 = await consoleViewWrapper.widget();
-    const consoleView = widget10;
+    const widget11 = await consoleViewWrapper.widget();
+    const consoleView = widget11;
     if (typeof consoleView.insertIntoPrompt !== "function") {
       return;
     }
@@ -13656,10 +13660,13 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     if (!await stream.open(Common12.ParsedURL.ParsedURL.concatenate(filename, ".har"))) {
       return;
     }
-    const progressIndicator = this.#progressBarContainer.createChild("devtools-progress");
-    await HAR.Writer.Writer.write(stream, this.#harRequests(), options, progressIndicator);
-    progressIndicator.done = true;
-    void stream.close();
+    const progressIndicator = this.#createProgressIndicator();
+    try {
+      await HAR.Writer.Writer.write(stream, this.#harRequests(), options, progressIndicator);
+    } finally {
+      progressIndicator.done = true;
+      void stream.close();
+    }
   }
   async #handleCreateResponseHeaderOverrideClick(request) {
     const requestLocation = NetworkForward2.UIRequestLocation.UIRequestLocation.responseHeaderMatch(request, { name: "", value: "" });
@@ -14483,6 +14490,10 @@ var networkPanel_css_default = `/*
   }
 }
 
+.network-throttling-select {
+  max-width: 160px;
+}
+
 /*# sourceURL=${import.meta.resolve("./networkPanel.css")} */`;
 
 // ../../front_end/panels/network/NetworkSearchScope.ts
@@ -14652,7 +14663,8 @@ var NetworkSearchResult = class {
 };
 
 // ../../front_end/panels/network/NetworkPanel.ts
-var { bindToSetting } = UI15.UIUtils;
+var { bindToAction: bindToAction2, bindToSetting } = UI15.UIUtils;
+var { widget: widget5, widgetRef } = UI15.Widget;
 var UIStrings15 = {
   /**
    * @description Text to close something
@@ -14855,6 +14867,93 @@ var BackendLinking2 = class {
     return null;
   }
 };
+function renderToolbar(input, output) {
+  const toolbarBtn = (iconName, title, jslogContext) => ({
+    variant: Buttons6.Button.Variant.TOOLBAR,
+    iconName,
+    title,
+    accessibleLabel: title,
+    jslogContext
+  });
+  return html13`
+    <devtools-toolbar role="presentation" wrappable jslog=${VisualLogging12.toolbar("network-main")}>
+      <devtools-button ${bindToAction2("network.toggle-recording")}></devtools-button>
+      <devtools-button ${bindToAction2("network.clear")}></devtools-button>
+      <div class="toolbar-divider"></div>
+      ${input.filterButton ?? nothing9}
+      <devtools-button
+          .data=${{
+    variant: Buttons6.Button.Variant.ICON_TOGGLE,
+    iconName: "search",
+    toggledIconName: "search",
+    toggleType: Buttons6.Button.ToggleType.PRIMARY,
+    toggled: input.isSidebarOpen,
+    toggleOnClick: false,
+    title: i18nString14(UIStrings15.search),
+    accessibleLabel: i18nString14(UIStrings15.search)
+  }}
+          jslog=${VisualLogging12.toggle("search").track({ click: true })}
+          ${Directives11.ref((el) => {
+    output.focusSearchToggle = el instanceof HTMLElement ? () => el.focus() : void 0;
+  })}
+          @click=${input.onSearchToggleClick}></devtools-button>
+      <div class="toolbar-divider"></div>
+      <devtools-checkbox title=${i18nString14(UIStrings15.doNotClearLogOnPageReload)}
+          ${bindToSetting(input.preserveLogSetting)}>${i18nString14(UIStrings15.preserveLog)}</devtools-checkbox>
+      <div class="toolbar-divider"></div>
+      <devtools-checkbox title=${i18nString14(UIStrings15.disableCacheWhileDevtoolsIsOpen)}
+          ${bindToSetting(input.disableCacheSetting)}>${i18nString14(UIStrings15.disableCache)}</devtools-checkbox>
+      <select class="network-throttling-select" title=${i18nString14(UIStrings15.throttling)}
+          ${widget5(MobileThrottling3.NetworkThrottlingSelector.NetworkThrottlingSelect, {
+    title: i18nString14(UIStrings15.throttling),
+    bindToGlobalConditions: true
+  })}
+          ${widgetRef(MobileThrottling3.NetworkThrottlingSelector.NetworkThrottlingSelect, (select) => {
+    output.focusAndHighlightThrottling = () => select.focusAndHighlight();
+  })}></select>
+      <devtools-button .data=${toolbarBtn("network-settings", i18nString14(UIStrings15.moreNetworkConditions), "network-conditions")}
+          @click=${input.onOpenNetworkConditions}></devtools-button>
+      <div class="toolbar-divider"></div>
+      <devtools-button .data=${toolbarBtn("import", i18nString14(UIStrings15.importHarFile), "import-har")}
+          @click=${input.onImportHarClick}></devtools-button>
+      ${input.showOptionsToGenerateHarWithSensitiveData ? html13`
+        <devtools-menu-button icon-name="download"
+            .accessibleLabel=${i18nString14(UIStrings15.exportHar)} .jslogContext=${"export-har-menu"}
+            .populateMenuCall=${input.onPopulateExportHarMenu}></devtools-menu-button>
+      ` : html13`
+        <devtools-button .data=${toolbarBtn("download", i18nString14(UIStrings15.exportHarSanitized), "export-har")}
+            @click=${input.onExportHarSanitized}></devtools-button>
+      `}
+    </devtools-toolbar>
+    <devtools-toolbar role="presentation">
+      ${input.progress ? html13`
+        <div>
+          <devtools-progress
+              .title=${input.progress.title}
+              .worked=${input.progress.worked}
+              .totalWork=${input.progress.totalWork}
+              @canceled=${input.progress.onCancel}>
+          </devtools-progress>
+        </div>
+        <div class="toolbar-divider"></div>` : nothing9}
+      <devtools-button
+          .data=${{
+    variant: Buttons6.Button.Variant.ICON_TOGGLE,
+    iconName: "gear",
+    toggledIconName: "gear-filled",
+    toggleType: Buttons6.Button.ToggleType.PRIMARY,
+    toggled: input.showSettingsPane,
+    toggleOnClick: false,
+    title: i18nString14(UIStrings15.networkSettings),
+    accessibleLabel: i18nString14(UIStrings15.networkSettings)
+  }}
+          jslog=${VisualLogging12.toggle("network-settings").track({ click: true })}
+          ${bindToSetting(input.showSettingsPaneSetting, { jslog: false })}></devtools-button>
+    </devtools-toolbar>`;
+}
+var DEFAULT_TOOLBAR_VIEW = (input, output, target) => {
+  render13(renderToolbar(input, output), target);
+};
 function renderSettingsPane(input, output) {
   return html13`
     <div class="network-settings-pane" ?hidden=${!input.showSettingsPane}>
@@ -14895,8 +14994,11 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
   filmStripView;
   filmStripRecorder;
   currentRequest;
-  panelToolbar;
-  rightToolbar;
+  #toolbarContainer;
+  #toolbarOutput = {};
+  #disableCacheSetting;
+  #showOptionsToGenerateHarWithSensitiveDataSetting;
+  #outerSplitWidget;
   filterBar;
   #showSettingsPaneSetting;
   filmStripPlaceholderElement;
@@ -14906,7 +15008,7 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
   calculator;
   splitWidget;
   sidebarLocation;
-  progressBarContainer;
+  #exportProgress = null;
   networkLogView;
   #settingsPaneContainer = document.createElement("div");
   #settingsPaneOutput = {};
@@ -14914,13 +15016,14 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
   detailsWidget;
   preserveLogSetting;
   recordLogSetting;
-  #throttlingSelector;
   displayScreenshotDelay;
   backendLinking;
   #settingsPaneView;
-  constructor(displayScreenshotDelay, settingsPaneView = DEFAULT_SETTINGS_PANE_VIEW) {
+  #toolbarView;
+  constructor(displayScreenshotDelay, settingsPaneView = DEFAULT_SETTINGS_PANE_VIEW, toolbarView = DEFAULT_TOOLBAR_VIEW) {
     super("network");
     this.#settingsPaneView = settingsPaneView;
+    this.#toolbarView = toolbarView;
     this.registerRequiredCSS(networkPanel_css_default);
     const backendLinkingSetting = Common13.Settings.Settings.instance().maybeResolve(backendLinkingRulesSettingDescriptor);
     this.backendLinking = "setting" in backendLinkingSetting ? new BackendLinking2(backendLinkingSetting.setting) : null;
@@ -14934,14 +15037,12 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
     this.filmStripRecorder = null;
     this.currentRequest = null;
     const panel3 = new UI15.Widget.VBox();
-    const networkToolbarContainer = panel3.contentElement.createChild("div", "network-toolbar-container");
-    networkToolbarContainer.role = "toolbar";
-    this.panelToolbar = networkToolbarContainer.createChild("devtools-toolbar");
-    this.panelToolbar.role = "presentation";
-    this.panelToolbar.wrappable = true;
-    this.panelToolbar.setAttribute("jslog", `${VisualLogging12.toolbar("network-main")}`);
-    this.rightToolbar = networkToolbarContainer.createChild("devtools-toolbar");
-    this.rightToolbar.role = "presentation";
+    this.#toolbarContainer = panel3.contentElement.createChild("div", "network-toolbar-container");
+    this.#toolbarContainer.role = "toolbar";
+    this.#disableCacheSetting = Common13.Settings.Settings.instance().resolve(SDK12.SDKSettings.cacheDisabledSettingDescriptor);
+    this.#showOptionsToGenerateHarWithSensitiveDataSetting = Common13.Settings.Settings.instance().resolve(
+      Settings12.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor
+    );
     this.filterBar = new UI15.FilterBar.FilterBar("network-panel", true);
     this.filterBar.show(panel3.contentElement);
     this.filterBar.addEventListener(UI15.FilterBar.FilterBarEvents.CHANGED, this.handleFilterChanged.bind(this));
@@ -14964,9 +15065,17 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
     panel3.setDefaultFocusedChild(this.filterBar);
     const initialSidebarWidth = 225;
     const splitWidget = new UI15.SplitWidget.SplitWidget(true, false, "network-panel-sidebar-state", initialSidebarWidth);
+    this.#outerSplitWidget = splitWidget;
     splitWidget.hideSidebar();
     splitWidget.enableShowModeSaving();
     splitWidget.show(this.element);
+    splitWidget.addEventListener(UI15.SplitWidget.Events.SHOW_MODE_CHANGED, async () => {
+      this.requestUpdate();
+      await this.updateComplete;
+      if (splitWidget.showMode() === UI15.SplitWidget.ShowMode.ONLY_MAIN) {
+        this.#toolbarOutput.focusSearchToggle?.();
+      }
+    });
     this.sidebarLocation = UI15.ViewManager.ViewManager.instance().createTabbedLocation(async () => {
       void UI15.ViewManager.ViewManager.instance().showView("network");
       splitWidget.showBoth();
@@ -14990,8 +15099,7 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
     splitWidget.setMainWidget(panel3);
     splitWidget.setDefaultFocusedChild(panel3);
     this.setDefaultFocusedChild(splitWidget);
-    this.progressBarContainer = document.createElement("div");
-    this.networkLogView = new NetworkLogView(this.filterBar, this.progressBarContainer, this.#networkLogLargeRowsSetting);
+    this.networkLogView = new NetworkLogView(this.filterBar, () => this.#createExportProgress(), this.#networkLogLargeRowsSetting);
     this.splitWidget.setSidebarWidget(this.networkLogView);
     this.detailsWidget = new UI15.Widget.VBox();
     this.detailsWidget.element.classList.add("network-details-view");
@@ -15002,8 +15110,6 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
     this.preserveLogSetting = Common13.Settings.Settings.instance().resolve(SDK12.SDKSettings.preserveNetworkLogSettingDescriptor);
     this.recordLogSetting = Common13.Settings.Settings.instance().resolve(Logs6.NetworkLog.recordNetworkLogSettingDescriptor);
     this.recordLogSetting.addChangeListener(({ data }) => this.toggleRecord(data));
-    this.#throttlingSelector = this.createThrottlingConditionsSelect();
-    this.setupToolbarButtons(splitWidget);
     this.toggleRecord(this.recordLogSetting.get());
     this.#toggleShowOverview();
     this.#toggleLargerRequests();
@@ -15059,11 +15165,36 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
     panel3.filterBar.setting().set(true);
     panel3.filterBar.focus();
   }
-  throttlingSelectForTest() {
-    return this.#throttlingSelector.toolbarItem;
-  }
   revealNetworkThrottling() {
-    this.#throttlingSelector.widget.focusAndHighlight();
+    this.#toolbarOutput.focusAndHighlightThrottling?.();
+  }
+  #createExportProgress() {
+    const delegate = new Common13.Progress.Progress();
+    const progress = new Common13.Progress.ProgressProxy(
+      delegate,
+      () => {
+        if (this.#exportProgress === delegate) {
+          this.#exportProgress = null;
+          this.requestUpdate();
+        }
+      },
+      () => this.requestUpdate()
+    );
+    this.#exportProgress = delegate;
+    this.requestUpdate();
+    return progress;
+  }
+  #populateExportHarMenu(contextMenu) {
+    contextMenu.defaultSection().appendItem(
+      i18nString14(UIStrings15.exportHarSanitized),
+      this.networkLogView.exportAll.bind(this.networkLogView, { sanitize: true }),
+      { jslogContext: "export-har" }
+    );
+    contextMenu.defaultSection().appendItem(
+      i18nString14(UIStrings15.exportHarWithSensitiveData),
+      this.networkLogView.exportAll.bind(this.networkLogView, { sanitize: false }),
+      { jslogContext: "export-har-with-sensitive-data" }
+    );
   }
   updateNetworkLogWindow(startTimeMs, endTimeMs) {
     const startTime = Math.max(this.calculator.minimumBoundary(), startTimeMs / 1e3);
@@ -15080,116 +15211,6 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
   async searchToggleClick() {
     const action3 = UI15.ActionRegistry.ActionRegistry.instance().getAction("network.search");
     await action3.execute();
-  }
-  setupToolbarButtons(splitWidget) {
-    const searchToggle = new UI15.Toolbar.ToolbarToggle(i18nString14(UIStrings15.search), "search", void 0, "search");
-    function updateSidebarToggle() {
-      const isSidebarShowing = splitWidget.showMode() !== UI15.SplitWidget.ShowMode.ONLY_MAIN;
-      searchToggle.setToggled(isSidebarShowing);
-      if (!isSidebarShowing) {
-        searchToggle.element.focus();
-      }
-    }
-    this.panelToolbar.appendToolbarItem(UI15.Toolbar.Toolbar.createActionButton(this.toggleRecordAction));
-    this.panelToolbar.appendToolbarItem(UI15.Toolbar.Toolbar.createActionButton("network.clear"));
-    this.panelToolbar.appendSeparator();
-    this.panelToolbar.appendToolbarItem(this.filterBar.filterButton());
-    updateSidebarToggle();
-    splitWidget.addEventListener(UI15.SplitWidget.Events.SHOW_MODE_CHANGED, updateSidebarToggle);
-    searchToggle.addEventListener(UI15.Toolbar.ToolbarButton.Events.CLICK, () => {
-      void this.searchToggleClick();
-    });
-    this.panelToolbar.appendToolbarItem(searchToggle);
-    this.panelToolbar.appendSeparator();
-    this.panelToolbar.appendToolbarItem(new UI15.Toolbar.ToolbarSettingCheckbox(
-      this.preserveLogSetting,
-      i18nString14(UIStrings15.doNotClearLogOnPageReload),
-      i18nString14(UIStrings15.preserveLog)
-    ));
-    this.panelToolbar.appendSeparator();
-    const disableCacheCheckbox = new UI15.Toolbar.ToolbarSettingCheckbox(
-      Common13.Settings.Settings.instance().resolve(SDK12.SDKSettings.cacheDisabledSettingDescriptor),
-      i18nString14(UIStrings15.disableCacheWhileDevtoolsIsOpen),
-      i18nString14(UIStrings15.disableCache)
-    );
-    this.panelToolbar.appendToolbarItem(disableCacheCheckbox);
-    this.panelToolbar.appendToolbarItem(this.#throttlingSelector.toolbarItem);
-    const networkConditionsButton = new UI15.Toolbar.ToolbarButton(
-      i18nString14(UIStrings15.moreNetworkConditions),
-      "network-settings",
-      void 0,
-      "network-conditions"
-    );
-    networkConditionsButton.addEventListener(UI15.Toolbar.ToolbarButton.Events.CLICK, () => {
-      void UI15.ViewManager.ViewManager.instance().showView("network.config");
-    }, this);
-    this.panelToolbar.appendToolbarItem(networkConditionsButton);
-    this.rightToolbar.appendToolbarItem(new UI15.Toolbar.ToolbarItem(this.progressBarContainer));
-    this.rightToolbar.appendSeparator();
-    this.rightToolbar.appendToolbarItem(new UI15.Toolbar.ToolbarSettingToggle(
-      this.#showSettingsPaneSetting,
-      "gear",
-      i18nString14(UIStrings15.networkSettings),
-      "gear-filled",
-      "network-settings"
-    ));
-    const exportHarContextMenu = (contextMenu) => {
-      contextMenu.defaultSection().appendItem(
-        i18nString14(UIStrings15.exportHarSanitized),
-        this.networkLogView.exportAll.bind(this.networkLogView, { sanitize: true }),
-        { jslogContext: "export-har" }
-      );
-      contextMenu.defaultSection().appendItem(
-        i18nString14(UIStrings15.exportHarWithSensitiveData),
-        this.networkLogView.exportAll.bind(this.networkLogView, { sanitize: false }),
-        { jslogContext: "export-har-with-sensitive-data" }
-      );
-    };
-    this.panelToolbar.appendSeparator();
-    const importHarButton = new UI15.Toolbar.ToolbarButton(i18nString14(UIStrings15.importHarFile), "import", void 0, "import-har");
-    importHarButton.addEventListener(
-      UI15.Toolbar.ToolbarButton.Events.CLICK,
-      () => this.#settingsPaneOutput.openFileSelector?.(),
-      this
-    );
-    this.panelToolbar.appendToolbarItem(importHarButton);
-    const exportHarButton = new UI15.Toolbar.ToolbarButton(i18nString14(UIStrings15.exportHarSanitized), "download", void 0, "export-har");
-    exportHarButton.addEventListener(
-      UI15.Toolbar.ToolbarButton.Events.CLICK,
-      this.networkLogView.exportAll.bind(this.networkLogView, { sanitize: true }),
-      this
-    );
-    this.panelToolbar.appendToolbarItem(exportHarButton);
-    const exportHarMenuButton = new UI15.Toolbar.ToolbarMenuButton(
-      exportHarContextMenu,
-      /* isIconDropdown */
-      true,
-      /* useSoftMenu */
-      false,
-      "export-har-menu",
-      "download"
-    );
-    exportHarMenuButton.setTitle(i18nString14(UIStrings15.exportHar));
-    this.panelToolbar.appendToolbarItem(exportHarMenuButton);
-    const networkShowOptionsToGenerateHarWithSensitiveData = Common13.Settings.Settings.instance().resolve(
-      Settings12.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor
-    );
-    const updateShowOptionsToGenerateHarWithSensitiveData = () => {
-      const showOptionsToGenerateHarWithSensitiveData = networkShowOptionsToGenerateHarWithSensitiveData.get();
-      exportHarButton.setVisible(!showOptionsToGenerateHarWithSensitiveData);
-      exportHarMenuButton.setVisible(showOptionsToGenerateHarWithSensitiveData);
-    };
-    networkShowOptionsToGenerateHarWithSensitiveData.addChangeListener(updateShowOptionsToGenerateHarWithSensitiveData);
-    updateShowOptionsToGenerateHarWithSensitiveData();
-  }
-  createThrottlingConditionsSelect() {
-    const toolbarItem = new UI15.Toolbar.ToolbarItem(document.createElement("div"));
-    toolbarItem.setMaxWidth(160);
-    const widget10 = MobileThrottling3.NetworkThrottlingSelector.NetworkThrottlingSelect.createForGlobalConditions(
-      toolbarItem.element,
-      i18nString14(UIStrings15.throttling)
-    );
-    return { toolbarItem, widget: widget10 };
   }
   toggleRecord(toggled) {
     this.toggleRecordAction.setToggled(toggled);
@@ -15291,6 +15312,44 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
     return this.networkLogView.elementsToRestoreScrollPositionsFor();
   }
   performUpdate() {
+    const isSidebarOpen = this.#outerSplitWidget.showMode() !== UI15.SplitWidget.ShowMode.ONLY_MAIN;
+    this.#toolbarView(
+      {
+        isSidebarOpen,
+        showSettingsPane: this.#showSettingsPaneSetting.get(),
+        showOptionsToGenerateHarWithSensitiveData: this.#showOptionsToGenerateHarWithSensitiveDataSetting.get(),
+        filterButton: this.filterBar.filterButton().element,
+        preserveLogSetting: this.preserveLogSetting,
+        disableCacheSetting: this.#disableCacheSetting,
+        showSettingsPaneSetting: this.#showSettingsPaneSetting,
+        onSearchToggleClick: () => {
+          void this.searchToggleClick();
+        },
+        onOpenNetworkConditions: () => {
+          void UI15.ViewManager.ViewManager.instance().showView("network.config");
+        },
+        onImportHarClick: () => {
+          this.#settingsPaneOutput.openFileSelector?.();
+        },
+        onExportHarSanitized: () => {
+          void this.networkLogView.exportAll({ sanitize: true });
+        },
+        onPopulateExportHarMenu: this.#populateExportHarMenu.bind(this),
+        progress: this.#exportProgress ? {
+          title: this.#exportProgress.title ?? "",
+          worked: this.#exportProgress.worked,
+          totalWork: this.#exportProgress.totalWork,
+          onCancel: () => {
+            if (this.#exportProgress) {
+              this.#exportProgress.canceled = true;
+              this.requestUpdate();
+            }
+          }
+        } : null
+      },
+      this.#toolbarOutput,
+      this.#toolbarContainer
+    );
     this.#settingsPaneView(
       {
         showSettingsPane: this.#showSettingsPaneSetting.get(),
@@ -15310,11 +15369,13 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
     super.wasShown();
     UI15.Context.Context.instance().setFlavor(_NetworkPanel, this);
     this.#showSettingsPaneSetting.addChangeListener(this.requestUpdate, this);
+    this.#showOptionsToGenerateHarWithSensitiveDataSetting.addChangeListener(this.requestUpdate, this);
     this.requestUpdate();
     UI15.UIUserMetrics.UIUserMetrics.instance().panelLoaded("network", "DevTools.Launch.Network");
   }
   willHide() {
     this.#showSettingsPaneSetting.removeChangeListener(this.requestUpdate, this);
+    this.#showOptionsToGenerateHarWithSensitiveDataSetting.removeChangeListener(this.requestUpdate, this);
     UI15.Context.Context.instance().setFlavor(_NetworkPanel, null);
     super.willHide();
   }
@@ -15652,8 +15713,10 @@ var RequestLocationRevealer = class {
 };
 var NetworkThrottlingRevealer = class {
   async reveal() {
+    const panel3 = NetworkPanel.instance();
     await UI15.ViewManager.ViewManager.instance().showView("network");
-    NetworkPanel.instance().revealNetworkThrottling();
+    await panel3.updateComplete;
+    panel3.revealNetworkThrottling();
   }
 };
 var searchNetworkViewInstance;
@@ -15686,7 +15749,7 @@ __export(ShowMoreDetailsWidget_exports, {
   ShowMoreDetailsWidget: () => ShowMoreDetailsWidget
 });
 import * as i18n31 from "../../core/i18n/i18n.js";
-import * as Buttons6 from "../../ui/components/buttons/buttons.js";
+import * as Buttons7 from "../../ui/components/buttons/buttons.js";
 import * as UI16 from "../../ui/legacy/legacy.js";
 import * as Lit2 from "../../ui/lit/lit.js";
 var UIStrings16 = {
@@ -15719,7 +15782,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
             @contextmenu=${onContextMenuShowMore}
             >${input.showMore ? input.text : input.text.substr(0, MAX_LENGTH)}</span>
           ${!input.showMore && input.text.length > MAX_LENGTH ? html14`<devtools-button
-            .variant=${Buttons6.Button.Variant.OUTLINED}
+            .variant=${Buttons7.Button.Variant.OUTLINED}
             .jslogContext=${"show-more"}
             @click=${input.onToggle}>
             ${i18nString15(UIStrings16.showMore)}
@@ -15769,7 +15832,7 @@ var ShowMoreDetailsWidget = class extends UI16.Widget.Widget {
 
 // ../../front_end/panels/network/RequestHeadersView.ts
 var { render: render15, html: html15 } = Lit3;
-var { widget: widget5 } = UI17.Widget;
+var { widget: widget6 } = UI17.Widget;
 var UIStrings17 = {
   /**
    * @description Text in Request Headers View of the Network panel
@@ -15945,7 +16008,7 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
       forceOpen: input.toReveal?.section === NetworkForward5.UIRequestLocation.UIHeaderSection.REQUEST,
       loggingContext: "request-headers",
       contents: input.showRequestHeadersText && requestHeadersText ? renderRawHeaders(requestHeadersText) : html15`
-          <devtools-widget ${widget5(NetworkComponents.RequestHeaderSection.RequestHeaderSection, {
+          <devtools-widget ${widget6(NetworkComponents.RequestHeaderSection.RequestHeaderSection, {
         request: input.request,
         toReveal: input.toReveal
       })} jslog=${VisualLogging13.section("request-headers")}></devtools-widget>`
@@ -16142,8 +16205,8 @@ function renderBackendLinkButton({ backendLink }) {
   return html15`
     <devtools-button
       class="backend-link-button"
-      .variant=${Buttons7.Button.Variant.PRIMARY}
-      .size=${Buttons7.Button.Size.SMALL}
+      .variant=${Buttons8.Button.Variant.PRIMARY}
+      .size=${Buttons8.Button.Size.SMALL}
       jslog=${VisualLogging13.action("open-backend-link").track({ click: true })}
       title=${backendLink.url}
       @click=${(event) => {
@@ -16191,7 +16254,7 @@ function renderHeaderOverridesLink(input) {
 }
 function renderRawHeaders(text) {
   return html15`<div class="row raw-headers-row"><devtools-widget  class=raw-headers
-      ${widget5(ShowMoreDetailsWidget, { text })}></devtools-widget></div>`;
+      ${widget6(ShowMoreDetailsWidget, { text })}></devtools-widget></div>`;
 }
 function renderGeneralRow(input, name, value, id, classNames) {
   const isHighlighted = input.toReveal?.section === NetworkForward5.UIRequestLocation.UIHeaderSection.GENERAL && name.toLowerCase() === input.toReveal?.header?.toLowerCase();
@@ -16268,7 +16331,7 @@ import * as i18n35 from "../../core/i18n/i18n.js";
 import * as Platform10 from "../../core/platform/platform.js";
 import * as SDK14 from "../../core/sdk/sdk.js";
 import * as TextUtils5 from "../../core/text_utils/text_utils.js";
-import * as Buttons8 from "../../ui/components/buttons/buttons.js";
+import * as Buttons9 from "../../ui/components/buttons/buttons.js";
 import * as ObjectUI2 from "../../ui/legacy/components/object_ui/object_ui.js";
 
 // gen/front_end/ui/legacy/components/object_ui/objectPropertiesSection.css.js
@@ -16394,8 +16457,7 @@ var objectValue_css_default = `/*
   background-color: var(--sys-color-state-hover-on-subtle);
 }
 
-.object-value-function-prefix,
-.object-value-boolean {
+.object-value-function-prefix {
   color: var(--sys-color-token-attribute-value);
 }
 
@@ -16404,19 +16466,13 @@ var objectValue_css_default = `/*
 }
 
 .object-value-function.linkified:hover {
-  --override-linkified-hover-background: rgb(0 0 0 / 10%);
-
-  background-color: var(--override-linkified-hover-background);
+  background-color: var(--app-color-object-function-hover-background);
   cursor: pointer;
 }
 
-.theme-with-dark-background .object-value-function.linkified:hover,
-:host-context(.theme-with-dark-background) .object-value-function.linkified:hover {
-  --override-linkified-hover-background: rgb(230 230 230 / 10%);
-}
-
-.object-value-number {
-  color: var(--sys-color-token-attribute-value);
+.object-value-number,
+.object-value-boolean {
+  color: var(--app-color-object-primitive);
 }
 
 .object-value-bigint {
@@ -16456,15 +16512,6 @@ var objectValue_css_default = `/*
   flex-direction: column;
 }
 
-.theme-with-dark-background .object-value-number,
-:host-context(.theme-with-dark-background) .object-value-number,
-.theme-with-dark-background .object-value-boolean,
-:host-context(.theme-with-dark-background) .object-value-boolean {
-  --override-primitive-dark-mode-color: hsl(252deg 100% 75%);
-
-  color: var(--override-primitive-dark-mode-color);
-}
-
 .object-properties-section .object-description {
   color: var(--sys-color-token-subtle);
 }
@@ -16494,7 +16541,7 @@ var objectValue_css_default = `/*
 
 // ../../front_end/panels/network/RequestPayloadView.ts
 import * as UI18 from "../../ui/legacy/legacy.js";
-import { Directives as Directives12, html as html16, nothing as nothing11, render as render16 } from "../../ui/lit/lit.js";
+import { Directives as Directives12, html as html16, nothing as nothing12, render as render16 } from "../../ui/lit/lit.js";
 import * as VisualLogging14 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/network/requestPayloadTree.css.js
@@ -16652,7 +16699,7 @@ var requestPayloadView_css_default = `/*
 
 // ../../front_end/panels/network/RequestPayloadView.ts
 var { classMap: classMap4 } = Directives12;
-var { widget: widget6 } = UI18.Widget;
+var { widget: widget7 } = UI18.Widget;
 var { ifExpanded } = UI18.TreeOutline;
 var UIStrings18 = {
   /**
@@ -16709,7 +16756,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
   const createViewSourceToggle = (viewSource, callback) => html16`<devtools-button
       class="payload-toggle"
       jslog=${VisualLogging14.action().track({ click: true }).context("source-parse")}
-      .variant=${Buttons8.Button.Variant.OUTLINED}
+      .variant=${Buttons9.Button.Variant.OUTLINED}
       @click=${(e) => {
     e.consume();
     callback(!viewSource);
@@ -16727,7 +16774,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
     const copy = () => input.copyValue(text);
     return html16`<li role=treeitem
       @contextmenu=${copyValueContextmenu(i18nString17(UIStrings18.copyPayload), () => text, "copy-payload")}>
-        <devtools-widget class='payload-value source-code' ${widget6(ShowMoreDetailsWidget, { text, copy })}>
+        <devtools-widget class='payload-value source-code' ${widget7(ShowMoreDetailsWidget, { text, copy })}>
         </devtools-widget>
       </li>`;
   };
@@ -16767,7 +16814,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
           @expand=${(e) => input.onPayloadToggle(e.detail.expanded, e.detail.recursively)}
           @contextmenu=${onPayloadContextMenu}>
         ${objectTree.object.description}
-        ${objectTree.object.hasChildren ? ObjectUI2.ObjectPropertiesSection.renderObjectTree(objectTree) : nothing11}
+        ${objectTree.object.hasChildren ? ObjectUI2.ObjectPropertiesSection.renderObjectTree(objectTree) : nothing12}
       </li>
     `;
   };
@@ -16824,7 +16871,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
             class=payload-toggle
             ?hidden=${input.viewQueryParamSource}
             jslog=${VisualLogging14.action().track({ click: true }).context("decode-encode")}
-            .variant=${Buttons8.Button.Variant.OUTLINED}
+            .variant=${Buttons9.Button.Variant.OUTLINED}
             @click=${(e) => {
     e.consume();
     input.setDecodeQueryParameters(!input.decodeQueryParameters);
@@ -16857,7 +16904,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
             class=payload-toggle
             ?hidden=${input.viewFormParamSource}
             jslog=${VisualLogging14.action().track({ click: true }).context("decode-encode")}
-            .variant=${Buttons8.Button.Variant.OUTLINED}
+            .variant=${Buttons9.Button.Variant.OUTLINED}
             @click=${(e) => {
     e.consume();
     input.setDecodeFormParameters(!input.decodeFormParameters);
@@ -16890,7 +16937,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
    ${input.binaryPayloadContentData ? html16`
      <div class="raw-payload-section"
           jslog=${VisualLogging14.section().context("binary-request-payload")}>
-       ${widget6((element) => {
+       ${widget7((element) => {
     const streamingContent = TextUtils5.StreamingContentData.StreamingContentData.from(
       input.binaryPayloadContentData
     );
@@ -16901,7 +16948,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       element
     );
   })}
-     </div>` : nothing11}
+     </div>` : nothing12}
    `, target, {
     container: {
       classes: ["request-payload-view"],
@@ -17139,7 +17186,7 @@ __export(RequestHTMLView_exports, {
   RequestHTMLView: () => RequestHTMLView
 });
 import * as UI19 from "../../ui/legacy/legacy.js";
-import { html as html17, nothing as nothing12, render as render17 } from "../../ui/lit/lit.js";
+import { html as html17, nothing as nothing13, render as render17 } from "../../ui/lit/lit.js";
 
 // gen/front_end/panels/network/requestHTMLView.css.js
 var requestHTMLView_css_default = `/*
@@ -17170,7 +17217,7 @@ var DEFAULT_VIEW15 = (input, _output, target) => {
         <!-- @ts-ignore -->
         <iframe class="html-preview-frame" sandbox
           csp="default-src 'none';img-src data:;style-src 'unsafe-inline'" src=${input.dataURL}
-          tabindex="-1" role="presentation"></iframe>` : nothing12}
+          tabindex="-1" role="presentation"></iframe>` : nothing13}
     </div>`,
     target
   );
@@ -17226,7 +17273,7 @@ import * as Common16 from "../../core/common/common.js";
 import * as Host9 from "../../core/host/host.js";
 import * as i18n37 from "../../core/i18n/i18n.js";
 import * as UI20 from "../../ui/legacy/legacy.js";
-import { Directives as Directives13, html as html18, nothing as nothing13, render as render18 } from "../../ui/lit/lit.js";
+import { Directives as Directives13, html as html18, nothing as nothing14, render as render18 } from "../../ui/lit/lit.js";
 
 // gen/front_end/panels/network/signedExchangeInfoTree.css.js
 var signedExchangeInfoTree_css_default = `/*
@@ -17443,7 +17490,7 @@ var str_19 = i18n37.i18n.registerUIStrings("panels/network/SignedExchangeInfoVie
 var i18nString18 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
 var DEFAULT_VIEW16 = (input, _output, target) => {
   if (!input) {
-    render18(nothing13, target);
+    render18(nothing14, target);
     return;
   }
   const { formatHeader, formatHeaderForHexData } = SignedExchangeInfoView;
@@ -17464,7 +17511,7 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
       input.errors.map((errorMessage) => renderLeaf(html18`
                   <devtools-icon name="cross-circle-filled" class="prompt-icon small"></devtools-icon><div
                       class="error-log">${errorMessage}</div>`))
-    ) : nothing13}
+    ) : nothing14}
             ${renderCategory2(
       html18`<div class="header-name">${i18nString18(UIStrings19.signedHttpExchange)}</div><devtools-link
                     href="https://github.com/WICG/webpackage"
@@ -17474,7 +17521,7 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
                   ${renderLeaf(html18`${formatHeader(i18nString18(UIStrings19.requestUrl), input.header.requestUrl)}${input.header.hasRedirectDestination ? html18`<devtools-link
                           class="header-toggle devtools-link"
                           jslogcontext="redirect-destination-request"
-                          @click=${input.onViewRequest}>${i18n37.i18n.lockedString("View request")}</devtools-link>` : nothing13}`)}
+                          @click=${input.onViewRequest}>${i18n37.i18n.lockedString("View request")}</devtools-link>` : nothing14}`)}
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.responseCode), input.header.responseCode))}
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.headerIntegrityHash), input.header.headerIntegrity))}
                   <li role="treeitem" open selectable="false">
@@ -17483,9 +17530,9 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
                       <ul role="group">
                         ${input.header.responseHeaders.map((header) => renderLeaf(formatHeader(header.name, header.value)))}
                       </ul>
-                    ` : nothing13}
+                    ` : nothing14}
                   </li>
-                ` : nothing13
+                ` : nothing14
     )}
             ${(input.header?.signatures ?? []).map((signature) => renderCategory2(
       i18nString18(UIStrings19.signature),
@@ -17496,13 +17543,13 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
                     ${formatHeader(i18nString18(UIStrings19.certificateUrl), signature.certUrl, signature.hasCertUrlError)}${signature.certificates ? html18`<devtools-link
                           class="devtools-link header-toggle"
                           jslogcontext="view-certificate"
-                          @click=${() => input.onViewCertificate(signature.certificates ?? [])}>${i18nString18(UIStrings19.viewCertificate)}</devtools-link>` : nothing13}`) : nothing13}
+                          @click=${() => input.onViewCertificate(signature.certificates ?? [])}>${i18nString18(UIStrings19.viewCertificate)}</devtools-link>` : nothing14}`) : nothing14}
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.integrity), signature.integrity, signature.hasIntegrityError))}
                   ${signature.certSha256 ? renderLeaf(formatHeaderForHexData(
         i18nString18(UIStrings19.certificateSha),
         signature.certSha256,
         signature.hasCertSha256Error
-      )) : nothing13}
+      )) : nothing14}
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.validityUrl), signature.validityUrl, signature.hasValidityUrlError))}
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.date), signature.date, signature.hasTimestampsError))}
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.expires), signature.expires, signature.hasTimestampsError))}
@@ -17516,7 +17563,7 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.validUntil), input.securityDetails.validUntil))}
                   ${renderLeaf(formatHeader(i18nString18(UIStrings19.issuer), input.securityDetails.issuer))}
                 `
-    ) : nothing13}
+    ) : nothing14}
           </ul>
         `}></devtools-tree>
       `,
@@ -17630,7 +17677,7 @@ var SignedExchangeInfoView = class extends UI20.Widget.VBox {
 };
 
 // ../../front_end/panels/network/RequestPreviewView.ts
-var { widget: widget7 } = UI21.Widget;
+var { widget: widget8 } = UI21.Widget;
 var { repeat: repeat4 } = Directives14;
 var UIStrings20 = {
   /**
@@ -17652,41 +17699,41 @@ var i18nString19 = i18n39.i18n.getLocalizedString.bind(void 0, str_20);
 var DEFAULT_VIEW17 = (input, _output, target) => {
   let previewTemplate;
   if (input.hasSignedExchange) {
-    previewTemplate = html19`${widget7(SignedExchangeInfoView, { request: input.request })}`;
+    previewTemplate = html19`${widget8(SignedExchangeInfoView, { request: input.request })}`;
   } else if (input.error !== null) {
-    previewTemplate = html19`${widget7(UI21.EmptyWidget.EmptyWidget, {
+    previewTemplate = html19`${widget8(UI21.EmptyWidget.EmptyWidget, {
       header: i18nString19(UIStrings20.failedToLoadResponseData),
       text: input.error
     })}`;
   } else if (input.parsedJSON) {
-    previewTemplate = html19`${widget7(SourceFrame2.JSONView.SearchableJsonView, { parsedJSON: input.parsedJSON })}`;
+    previewTemplate = html19`${widget8(SourceFrame2.JSONView.SearchableJsonView, { parsedJSON: input.parsedJSON })}`;
   } else if (input.htmlDataURL) {
-    previewTemplate = html19`${widget7(RequestHTMLView, { dataURL: input.htmlDataURL })}`;
+    previewTemplate = html19`${widget8(RequestHTMLView, { dataURL: input.htmlDataURL })}`;
   } else if (input.resourceType === Common17.ResourceType.resourceTypes.Image) {
-    previewTemplate = html19`${widget7(
+    previewTemplate = html19`${widget8(
       (element) => new SourceFrame2.ImageView.ImageView(input.mimeType, input.request, element),
       { showToolbar: true }
     )}`;
   } else if (input.resourceType === Common17.ResourceType.resourceTypes.Font) {
-    previewTemplate = html19`${widget7(
+    previewTemplate = html19`${widget8(
       (element) => new SourceFrame2.FontView.FontView(input.mimeType, input.request, element),
       { showToolbar: true }
     )}`;
   } else if (!input.isTextContent) {
-    previewTemplate = html19`${widget7(UI21.EmptyWidget.EmptyWidget, {
+    previewTemplate = html19`${widget8(UI21.EmptyWidget.EmptyWidget, {
       header: i18nString19(UIStrings20.previewNotAvailable),
       text: ""
     })}`;
   } else if (!input.hasTextContent) {
-    previewTemplate = html19`${widget7(UI21.EmptyWidget.EmptyWidget, {
+    previewTemplate = html19`${widget8(UI21.EmptyWidget.EmptyWidget, {
       header: i18nString19(UIStrings20.nothingToPreview),
       text: ""
     })}`;
   } else if (input.parsedXML) {
     const parsedXML = input.parsedXML;
-    previewTemplate = html19`${widget7((element) => SourceFrame2.XMLView.XMLView.createSearchableView(parsedXML, element))}`;
+    previewTemplate = html19`${widget8((element) => SourceFrame2.XMLView.XMLView.createSearchableView(parsedXML, element))}`;
   } else {
-    previewTemplate = html19`${widget7(
+    previewTemplate = html19`${widget8(
       (element) => new SourceFrame2.ResourceSourceFrame.SearchableContainer(
         input.request,
         input.highlighterType,
@@ -17858,32 +17905,32 @@ var UIStrings21 = {
 };
 var str_21 = i18n41.i18n.registerUIStrings("panels/network/RequestResponseView.ts", UIStrings21);
 var i18nString20 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
-var { widgetRef, widget: widget8 } = UI22.Widget;
+var { widgetRef: widgetRef2, widget: widget9 } = UI22.Widget;
 var DEFAULT_VIEW18 = (input, output, target) => {
   let widgetTemplate;
   if (TextUtils7.StreamingContentData.isError(input.contentData)) {
-    widgetTemplate = html20`${widget8((element) => new UI22.EmptyWidget.EmptyWidget(
+    widgetTemplate = html20`${widget9((element) => new UI22.EmptyWidget.EmptyWidget(
       i18nString20(UIStrings21.failedToLoadResponseData),
       input.contentData.error,
       element
     ))}`;
   } else if (input.request.statusCode === 204 || input.request.failed) {
-    widgetTemplate = html20`${widget8((element) => new UI22.EmptyWidget.EmptyWidget(
+    widgetTemplate = html20`${widget9((element) => new UI22.EmptyWidget.EmptyWidget(
       i18nString20(UIStrings21.noPreview),
       i18nString20(UIStrings21.thisRequestHasNoResponseData),
       element
     ))}`;
   } else if (input.renderAsText) {
-    widgetTemplate = html20`<devtools-widget ${widget8((element) => new SourceFrame3.ResourceSourceFrame.SearchableContainer(
+    widgetTemplate = html20`<devtools-widget ${widget9((element) => new SourceFrame3.ResourceSourceFrame.SearchableContainer(
       input.request,
       input.mimeType,
       element
     ))}
-                    ${widgetRef(SourceFrame3.ResourceSourceFrame.SearchableContainer, (widget10) => {
-      output.revealPosition = widget10.revealPosition.bind(widget10);
+                    ${widgetRef2(SourceFrame3.ResourceSourceFrame.SearchableContainer, (widget11) => {
+      output.revealPosition = widget11.revealPosition.bind(widget11);
     })}></devtools-widget>`;
   } else {
-    widgetTemplate = html20`${widget8((element) => new BinaryResourceView(
+    widgetTemplate = html20`${widget9((element) => new BinaryResourceView(
       input.contentData,
       input.request.url(),
       input.request.resourceType(),
@@ -17981,7 +18028,7 @@ import * as Host11 from "../../core/host/host.js";
 import * as i18n43 from "../../core/i18n/i18n.js";
 import * as Platform11 from "../../core/platform/platform.js";
 import * as TextUtils9 from "../../core/text_utils/text_utils.js";
-import * as Buttons9 from "../../ui/components/buttons/buttons.js";
+import * as Buttons10 from "../../ui/components/buttons/buttons.js";
 import * as DataGrid6 from "../../ui/legacy/components/data_grid/data_grid.js";
 import * as SourceFrame4 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI23 from "../../ui/legacy/legacy.js";
@@ -18117,7 +18164,7 @@ var DEFAULT_VIEW19 = (input, _output, target) => {
         <devtools-toolbar class="resource-chunk-view-toolbar" jslog=${VisualLogging16.toolbar()}>
           <devtools-button
               .data=${{
-      variant: Buttons9.Button.Variant.TOOLBAR,
+      variant: Buttons10.Button.Variant.TOOLBAR,
       iconName: "clear",
       title: i18nString21(UIStrings22.clearAll),
       jslogContext: "network.clear-all"
@@ -18865,7 +18912,7 @@ var ResourceFrameNode = class extends DataGridItem {
 };
 
 // ../../front_end/panels/network/NetworkItemView.ts
-var { widget: widget9, widgetRef: widgetRef2 } = UI24.Widget;
+var { widget: widget10, widgetRef: widgetRef3 } = UI24.Widget;
 var UIStrings25 = {
   /**
    * @description Title of a tab in network item view of the Network panel for
@@ -19025,7 +19072,7 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.connectionInfo)}
           tab-tooltip=${i18nString24(UIStrings25.connectionInfo)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION) ? widget9(NetworkComponents2.DirectSocketConnectionView.DirectSocketConnectionView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION) ? widget10(NetworkComponents2.DirectSocketConnectionView.DirectSocketConnectionView, { request: input.request }) : nothing15}
         </div>
       ` : html23`
         <div
@@ -19036,17 +19083,17 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT)}>
           ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT) ? html23`
             <devtools-widget
-              ${widget9(RequestHeadersView, { request: input.request })}
-              ${widgetRef2(RequestHeadersView, (w) => {
+              ${widget10(RequestHeadersView, { request: input.request })}
+              ${widgetRef3(RequestHeadersView, (w) => {
     output.revealHeader = w.revealHeader.bind(w);
   })}>
             </devtools-widget>
-          ` : nothing14}
+          ` : nothing15}
         </div>
         ${input.hasOverriddenHeaders ? html23`
           <div slot=${`suffix-${NetworkForward6.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT}`} class="status-dot"
                title=${i18nString24(UIStrings25.containsOverriddenHeaders)}></div>
-        ` : nothing14}
+        ` : nothing15}
       `}
       ${input.hasPayload ? html23`
         <div
@@ -19055,9 +19102,9 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.payload)}
           tab-tooltip=${i18nString24(UIStrings25.payload)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD) ? widget9(RequestPayloadView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD) ? widget10(RequestPayloadView, { request: input.request }) : nothing15}
         </div>
-      ` : nothing14}
+      ` : nothing15}
       ${input.isWebSocket ? html23`
         <div
           id=${NetworkForward6.UIRequestLocation.UIRequestTabs.WS_FRAMES}
@@ -19065,7 +19112,7 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.messages)}
           tab-tooltip=${i18nString24(UIStrings25.websocketMessages)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.WS_FRAMES)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.WS_FRAMES) ? widget9(ResourceWebSocketFrameView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.WS_FRAMES) ? widget10(ResourceWebSocketFrameView, { request: input.request }) : nothing15}
         </div>
       ` : input.isDirectSocket ? html23`
         <div
@@ -19074,7 +19121,7 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.messages)}
           tab-tooltip=${i18nString24(UIStrings25.directsocketMessages)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CHUNKS)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CHUNKS) ? widget9(ResourceDirectSocketChunkView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CHUNKS) ? widget10(ResourceDirectSocketChunkView, { request: input.request }) : nothing15}
         </div>
       ` : input.isEventStream ? html23`
         <div
@@ -19082,7 +19129,7 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           class="vbox flex-auto"
           label=${i18nString24(UIStrings25.eventstream)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.EVENT_SOURCE)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.EVENT_SOURCE) ? widget9(EventSourceMessagesView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.EVENT_SOURCE) ? widget10(EventSourceMessagesView, { request: input.request }) : nothing15}
         </div>
         <div
           id=${NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE}
@@ -19092,12 +19139,12 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE)}>
           ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) ? html23`
             <devtools-widget
-              ${widget9(RequestResponseView, { request: input.request })}
-              ${widgetRef2(RequestResponseView, (w) => {
+              ${widget10(RequestResponseView, { request: input.request })}
+              ${widgetRef3(RequestResponseView, (w) => {
     output.revealResponseBody = w.revealPosition.bind(w);
   })}>
             </devtools-widget>
-          ` : nothing14}
+          ` : nothing15}
         </div>
       ` : html23`
         <div
@@ -19106,12 +19153,12 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.preview)}
           tab-tooltip=${i18nString24(UIStrings25.responsePreview)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW) ? widget9(RequestPreviewView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW) ? widget10(RequestPreviewView, { request: input.request }) : nothing15}
         </div>
         ${input.hasSignedExchangeErrors ? html23`
           <devtools-icon slot=${`icon-${NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW}`} class="small" name="cross-circle-filled"
                          title=${i18nString24(UIStrings25.signedexchangeError)}></devtools-icon>
-        ` : nothing14}
+        ` : nothing15}
         <div
           id=${NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE}
           class="vbox flex-auto"
@@ -19120,17 +19167,17 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE)}>
           ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) ? html23`
             <devtools-widget
-              ${widget9(RequestResponseView, { request: input.request })}
-              ${widgetRef2(RequestResponseView, (w) => {
+              ${widget10(RequestResponseView, { request: input.request })}
+              ${widgetRef3(RequestResponseView, (w) => {
     output.revealResponseBody = w.revealPosition.bind(w);
   })}>
             </devtools-widget>
-          ` : nothing14}
+          ` : nothing15}
         </div>
         ${input.hasOverriddenContent ? html23`
           <div slot=${`suffix-${NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE}`} class="status-dot"
                title=${i18nString24(UIStrings25.responseIsOverridden)}></div>
-        ` : nothing14}
+        ` : nothing15}
       `}
       <div
         id=${NetworkForward6.UIRequestLocation.UIRequestTabs.INITIATOR}
@@ -19138,7 +19185,7 @@ var DEFAULT_VIEW20 = (input, output, target) => {
         label=${i18nString24(UIStrings25.initiator)}
         tab-tooltip=${i18nString24(UIStrings25.requestInitiatorCallStack)}
         ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.INITIATOR)}>
-        ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.INITIATOR) ? widget9(RequestInitiatorView, { request: input.request }) : nothing14}
+        ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.INITIATOR) ? widget10(RequestInitiatorView, { request: input.request }) : nothing15}
       </div>
       <div
         id=${NetworkForward6.UIRequestLocation.UIRequestTabs.TIMING}
@@ -19146,7 +19193,7 @@ var DEFAULT_VIEW20 = (input, output, target) => {
         label=${i18nString24(UIStrings25.timing)}
         tab-tooltip=${i18nString24(UIStrings25.requestAndResponseTimeline)}
         ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.TIMING)}>
-        ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.TIMING) ? widget9(RequestTimingView, { request: input.request, calculator: input.calculator }) : nothing14}
+        ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.TIMING) ? widget10(RequestTimingView, { request: input.request, calculator: input.calculator }) : nothing15}
       </div>
       ${input.hasTrustTokens ? html23`
         <div
@@ -19155,12 +19202,12 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.trustTokens)}
           tab-tooltip=${i18nString24(UIStrings25.trustTokenOperationDetails)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.TRUST_TOKENS)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.TRUST_TOKENS) ? widget9(NetworkComponents2.RequestTrustTokensView.RequestTrustTokensView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.TRUST_TOKENS) ? widget10(NetworkComponents2.RequestTrustTokensView.RequestTrustTokensView, { request: input.request }) : nothing15}
         </div>
         ${input.hasUnsuccessfulTrustToken ? html23`
           <devtools-icon slot=${`icon-${NetworkForward6.UIRequestLocation.UIRequestTabs.TRUST_TOKENS}`} class="small" name="cross-circle-filled"></devtools-icon>
-        ` : nothing14}
-      ` : nothing14}
+        ` : nothing15}
+      ` : nothing15}
       ${input.hasCookies ? html23`
         <div
           id=${NetworkForward6.UIRequestLocation.UIRequestTabs.COOKIES}
@@ -19168,13 +19215,13 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.cookies)}
           tab-tooltip=${i18nString24(UIStrings25.requestAndResponseCookies)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.COOKIES)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.COOKIES) ? widget9(RequestCookiesView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.COOKIES) ? widget10(RequestCookiesView, { request: input.request }) : nothing15}
         </div>
         ${input.hasThirdPartyCookiePhaseoutIssue ? html23`
           <devtools-icon slot=${`suffix-${NetworkForward6.UIRequestLocation.UIRequestTabs.COOKIES}`} class="small" name="warning-filled"
                          title=${i18nString24(UIStrings25.thirdPartyPhaseout)}></devtools-icon>
-        ` : nothing14}
-      ` : nothing14}
+        ` : nothing15}
+      ` : nothing15}
       ${input.hasDeviceBoundSessions ? html23`
         <div
           id=${NetworkForward6.UIRequestLocation.UIRequestTabs.DEVICE_BOUND_SESSIONS}
@@ -19182,9 +19229,9 @@ var DEFAULT_VIEW20 = (input, output, target) => {
           label=${i18nString24(UIStrings25.deviceBoundSessions)}
           tab-tooltip=${i18nString24(UIStrings25.deviceBoundSessions)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.DEVICE_BOUND_SESSIONS)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.DEVICE_BOUND_SESSIONS) ? widget9(RequestDeviceBoundSessionsView, { request: input.request }) : nothing14}
+          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.DEVICE_BOUND_SESSIONS) ? widget10(RequestDeviceBoundSessionsView, { request: input.request }) : nothing15}
         </div>
-      ` : nothing14}
+      ` : nothing15}
     </devtools-tabbed-pane>
   `, target);
   target.querySelector("devtools-tabbed-pane")?.tabs;

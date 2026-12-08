@@ -418,6 +418,7 @@ var Button = class _Button extends HTMLElement {
   };
   #internals = this.attachInternals();
   #slotRef = Lit.Directives.createRef();
+  #validationPending = false;
   constructor() {
     super();
     this.setAttribute("role", "presentation");
@@ -464,6 +465,8 @@ var Button = class _Button extends HTMLElement {
     this.#props.jslogContext = data.jslogContext;
     this.#props.longClickable = data.longClickable;
     this.#props.inverseColorTheme = data.inverseColorTheme;
+    this.#validationPending = false;
+    this.#validateIcon();
     this.#render();
   }
   get iconName() {
@@ -472,6 +475,7 @@ var Button = class _Button extends HTMLElement {
   set iconName(iconName) {
     this.#props.iconName = iconName;
     this.#render();
+    this.#scheduleIconValidation();
   }
   set toggledIconName(toggledIconName) {
     this.#props.toggledIconName = toggledIconName;
@@ -487,6 +491,7 @@ var Button = class _Button extends HTMLElement {
   set variant(variant) {
     this.#props.variant = variant;
     this.#render();
+    this.#scheduleIconValidation();
   }
   set size(size) {
     this.#props.size = size;
@@ -595,6 +600,8 @@ var Button = class _Button extends HTMLElement {
     this.#render();
   }
   connectedCallback() {
+    this.#validationPending = false;
+    this.#validateIcon();
     this.#render();
   }
   #onClick(event) {
@@ -620,6 +627,29 @@ var Button = class _Button extends HTMLElement {
   #isToolbarVariant() {
     return this.#props.variant === "toolbar" /* TOOLBAR */ || this.#props.variant === "primary_toolbar" /* PRIMARY_TOOLBAR */;
   }
+  #validateIcon() {
+    if (this.#isToolbarVariant() && !this.#props.iconName) {
+      throw new Error("Toolbar button requires an icon");
+    }
+    if (this.#props.variant === "icon" /* ICON */ && !this.#props.iconName) {
+      throw new Error("Icon button requires an icon");
+    }
+  }
+  #scheduleIconValidation() {
+    if (!this.isConnected || this.#validationPending) {
+      return;
+    }
+    this.#validationPending = true;
+    queueMicrotask(() => {
+      if (!this.#validationPending) {
+        return;
+      }
+      this.#validationPending = false;
+      if (this.isConnected) {
+        this.#validateIcon();
+      }
+    });
+  }
   #render() {
     const nodes = this.#slotRef.value?.assignedNodes();
     const isEmpty = nodes?.every(
@@ -628,21 +658,11 @@ var Button = class _Button extends HTMLElement {
     if (!this.#props.variant) {
       throw new Error("Button requires a variant to be defined");
     }
-    if (this.#isToolbarVariant()) {
-      if (!this.#props.iconName) {
-        throw new Error("Toolbar button requires an icon");
-      }
-      if (!isEmpty) {
-        throw new Error("Toolbar button does not accept children");
-      }
+    if (this.#isToolbarVariant() && !isEmpty) {
+      throw new Error("Toolbar button does not accept children");
     }
-    if (this.#props.variant === "icon" /* ICON */) {
-      if (!this.#props.iconName) {
-        throw new Error("Icon button requires an icon");
-      }
-      if (!isEmpty) {
-        throw new Error("Icon button does not accept children");
-      }
+    if (this.#props.variant === "icon" /* ICON */ && !isEmpty) {
+      throw new Error("Icon button does not accept children");
     }
     const hasIcon = Boolean(this.#props.iconName);
     const classes = {

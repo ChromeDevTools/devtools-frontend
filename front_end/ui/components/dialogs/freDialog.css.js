@@ -11,12 +11,17 @@ export default `/*
 
 @scope to (devtools-widget > *) {
   .fre-disclaimer {
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    max-height: 100%;
+    box-sizing: border-box;
     width: var(--sys-size-33);
     padding: var(--sys-size-9);
 
     header {
       display: flex;
+      flex-shrink: 0;
       gap: var(--sys-size-8);
       margin-bottom: var(--sys-size-6);
       align-items: center;
@@ -48,6 +53,8 @@ export default `/*
     }
 
     .reminder-container {
+      min-height: 0;
+      overflow-y: auto;
       border-radius: var(--sys-size-6);
       background-color: var(--sys-color-surface4);
       padding: var(--sys-size-9);
@@ -67,6 +74,7 @@ export default `/*
         font: var(--sys-typescale-body5-regular);
 
         devtools-icon.reminder-icon {
+          flex-shrink: 0;
           width: var(--sys-size-8);
           height: var(--sys-size-8);
         }
@@ -80,6 +88,7 @@ export default `/*
 
     footer {
       display: flex;
+      flex-shrink: 0;
       flex-direction: row;
       align-items: center;
       justify-content: space-between;

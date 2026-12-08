@@ -44,8 +44,7 @@ export interface ViewInput {
     /** Reports Cmd (Mac) / Ctrl (other platforms) state while typing in the textarea. */
     onQueueModifierChange: (pressed: boolean) => void;
 }
-export type ViewOutput = undefined;
-export declare const DEFAULT_VIEW: (input: ViewInput, _output: ViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: (input: ViewInput, _output: undefined, target: HTMLElement) => void;
 type View = typeof DEFAULT_VIEW;
 export declare class CommentThreadWidget extends UI.Widget.Widget {
     #private;

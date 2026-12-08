@@ -22,8 +22,7 @@ export class WorkspaceDiffImpl extends Common.ObjectWrapper.ObjectWrapper<EventT
   readonly #networkPersistenceManager: Persistence.NetworkPersistenceManager.NetworkPersistenceManager;
   readonly #settings: Common.Settings.Settings;
   readonly #diffs = new WeakMap<Workspace.UISourceCode.UISourceCode, UISourceCodeDiff>();
-  /** used in web tests */
-  private readonly loadingUISourceCodes =
+  readonly #loadingUISourceCodes =
       new Map<Workspace.UISourceCode.UISourceCode, Promise<[string | null, string|null]>>();
   readonly #modified = new Set<Workspace.UISourceCode.UISourceCode>();
 
@@ -96,7 +95,7 @@ export class WorkspaceDiffImpl extends Common.ObjectWrapper.ObjectWrapper<EventT
   }
 
   #removeUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
-    this.loadingUISourceCodes.delete(uiSourceCode);
+    this.#loadingUISourceCodes.delete(uiSourceCode);
     const uiSourceCodeDiff = this.#diffs.get(uiSourceCode);
     if (uiSourceCodeDiff) {
       uiSourceCodeDiff.dispose = true;
@@ -139,7 +138,7 @@ export class WorkspaceDiffImpl extends Common.ObjectWrapper.ObjectWrapper<EventT
   }
 
   async #updateModifiedState(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
-    this.loadingUISourceCodes.delete(uiSourceCode);
+    this.#loadingUISourceCodes.delete(uiSourceCode);
 
     if (!this.#shouldTrack(uiSourceCode)) {
       this.#markAsUnmodified(uiSourceCode);
@@ -160,12 +159,12 @@ export class WorkspaceDiffImpl extends Common.ObjectWrapper.ObjectWrapper<EventT
                                                  TextUtils.ContentData.ContentData.textOr(contentDataOrError, null)),
     ]);
 
-    this.loadingUISourceCodes.set(uiSourceCode, contentsPromise);
+    this.#loadingUISourceCodes.set(uiSourceCode, contentsPromise);
     const contents = await contentsPromise;
-    if (this.loadingUISourceCodes.get(uiSourceCode) !== contentsPromise) {
+    if (this.#loadingUISourceCodes.get(uiSourceCode) !== contentsPromise) {
       return;
     }
-    this.loadingUISourceCodes.delete(uiSourceCode);
+    this.#loadingUISourceCodes.delete(uiSourceCode);
 
     if (contents[0] !== null && contents[1] !== null && contents[0] !== contents[1]) {
       this.#markAsModified(uiSourceCode);

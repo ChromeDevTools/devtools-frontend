@@ -727,7 +727,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   readonly #minimapComponent = new TimelineMiniMap();
   #viewMode: ViewMode = {mode: 'LANDING_PAGE'};
   readonly #dimThirdPartiesSetting: Common.Settings.Setting<boolean>|null = null;
-  #isNode = Root.Runtime.Runtime.isNode();
+  #isNode = Root.Runtime.Runtime.isNodeApp();
 
   #onAnnotationModifiedEventBound = this.#onAnnotationModifiedEvent.bind(this);
 

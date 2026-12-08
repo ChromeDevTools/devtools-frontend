@@ -9,7 +9,7 @@ import type {ExperimentName} from './ExperimentNames.js';
 let runtimePlatform = '';
 
 let runtimeInstance: Runtime|undefined;
-let isNode: boolean|undefined;
+let isNodeAppEntry: boolean|undefined;
 let isTraceAppEntry: boolean|undefined;
 
 interface Global {
@@ -105,11 +105,15 @@ export class Runtime {
     Runtime.#getSearchParams()?.set(name, value);
   }
 
-  static isNode(): boolean {
-    if (isNode === undefined) {
-      isNode = isNodeEntry(getPathName());
+  /**
+   * Returns true if viewing DevTools in Node.js debugging mode,
+   * e.g. `node_app.html` or `js_app.html`.
+   */
+  static isNodeApp(): boolean {
+    if (isNodeAppEntry === undefined) {
+      isNodeAppEntry = isNodeEntry(getPathName());
     }
-    return isNode;
+    return isNodeAppEntry;
   }
 
   /**

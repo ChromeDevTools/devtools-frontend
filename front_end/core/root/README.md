@@ -94,18 +94,18 @@ Root.Runtime.experiments.register({
 Root.Runtime.experiments.enableForTest(Root.ExperimentNames.ExperimentName.PROTOCOL_MONITOR);
 ```
 
-### 4. Do not use `Runtime.isNode()` to detect a Node.js runtime
+### 4. Do not use `Runtime.isNodeApp()` to detect a Node.js runtime
 
 Use `Platform.HostRuntime.HOST_RUNTIME` from [core/platform](../platform/README.md) for browser
-vs. Node.js capabilities instead of `Runtime.isNode()`. `Runtime.isNode()` checks whether
+vs. Node.js capabilities instead of `Runtime.isNodeApp()`. `Runtime.isNodeApp()` checks whether
 DevTools opened the `node_app` or `js_app` browser page to inspect a Node.js target. Inside a
-Node.js host process, `globalThis.location` is missing, so `Runtime.isNode()` caches and returns
-`false`. Both `Runtime.isNode()` and `Runtime.isTraceApp()` cache their first result in module
-state, and `Runtime.removeInstance()` does not reset them.
+Node.js host process, `globalThis.location` is missing, so `Runtime.isNodeApp()` caches and
+returns `false`. Both `Runtime.isNodeApp()` and `Runtime.isTraceApp()` cache their first result
+in module state, and `Runtime.removeInstance()` does not reset them.
 
 ```ts
 // ❌ BAD: returns false in a Node.js host process and true in Chrome's node_app page.
-if (Root.Runtime.Runtime.isNode()) {
+if (Root.Runtime.Runtime.isNodeApp()) {
   return fallbackForHeadlessNode();
 }
 ```

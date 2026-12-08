@@ -1347,7 +1347,7 @@ describe('TimelinePanel', function() {
   });
 
   it('renders and updates the Node.js isolate selector in the main toolbar', async () => {
-    sinon.stub(Root.Runtime.Runtime, 'isNode').returns(true);
+    sinon.stub(Root.Runtime.Runtime, 'isNodeApp').returns(true);
     let observer: SDK.IsolateManager.Observer|undefined;
     let fakeIsolate: SDK.IsolateManager.Isolate|null = null;
     const fakeIsolateManager = sinon.createStubInstance(SDK.IsolateManager.IsolateManager);

@@ -1313,7 +1313,6 @@ export default defineConfig([
             'front_end/models/persistence/Automapping.ts',
             'front_end/models/persistence/IsolatedFileSystemManager.ts',
             'front_end/models/workspace/FileManager.ts',
-            'front_end/models/workspace/IgnoreListManager.ts',
             'front_end/models/workspace_diff/WorkspaceDiff.ts',
             'front_end/panels/accessibility/ARIAMetadata.ts',
             'front_end/panels/accessibility/AccessibilitySidebarView.ts',

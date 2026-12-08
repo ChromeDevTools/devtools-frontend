@@ -21,7 +21,11 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
 import type {TestUniverse} from '../../testing/TestUniverse.js';
-import {createContentProviderUISourceCode, createFileSystemUISourceCode} from '../../testing/UISourceCodeHelpers.js';
+import {
+  createContentProviderUISourceCode,
+  createContentProviderUISourceCodes,
+  createFileSystemUISourceCode,
+} from '../../testing/UISourceCodeHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -309,6 +313,60 @@ describe('TabbedEditorContainer', () => {
       assert.isFalse(tabContentElement.hasAttribute('title'));
       assert.strictEqual(tabContentElement.getAttribute('label'), 'foo.js');
       assert.strictEqual(tabContentElement.getAttribute('tab-tooltip'), 'https://example.com/foo.js');
+    });
+
+    it('truncates long UISourceCode display names in editor tab titles', async () => {
+      const host = new UI.Widget.Widget();
+      renderElementIntoDOM(host, {includeCommonStyles: true});
+
+      const baseUrl = 'http://127.0.0.1:8000/devtools/sources/debugger-ui/folder/';
+      const expectedTabs = [
+        {
+          url: urlString`${baseUrl}filename?parameter=value&nnn=1`,
+          title: 'filename?parameter=value&nnn=1',
+        },
+        {
+          url: urlString`${baseUrl}very-long-filename-123456?nn=1`,
+          title: 'very-long-filename-123456?nn=1',
+        },
+        {
+          url: urlString`${baseUrl}too-long-filename-1234567890?nn=1`,
+          title: 'too-long-filena…234567890?nn=1',
+        },
+        {
+          url: urlString`${baseUrl}long-filename?parameter=value&nnn=1`,
+          title: 'long-filename?p…er=value&nnn=1',
+        },
+        {
+          url: urlString`${baseUrl}too-long-filename-1234567890?parameter=value&nnn=1`,
+          title: 'too-long-filena…er=value&nnn=1',
+        },
+      ];
+
+      const {uiSourceCodes} = createContentProviderUISourceCodes({
+        items: expectedTabs.map(({url}) => ({url, mimeType: 'text/javascript'})),
+        projectType: Workspace.Workspace.projectTypes.Network,
+        universe: testUniverse,
+      });
+
+      for (const uiSourceCode of uiSourceCodes) {
+        tabbedEditorContainer.showFile(uiSourceCode);
+      }
+
+      assert.deepEqual(
+          viewStub.input.openTabs.map(({title, tooltip}) => ({title, tooltip})),
+          expectedTabs.map(({url, title}) => ({title, tooltip: url})),
+      );
+
+      Sources.TabbedEditorContainer.DEFAULT_VIEW(viewStub.input, undefined, host.contentElement);
+      await raf();
+
+      const tabbedPane = host.contentElement.querySelector<UI.TabbedPane.TabbedPaneElement>('devtools-tabbed-pane');
+      assert.exists(tabbedPane);
+      assert.deepEqual(
+          tabbedPane.tabs.map(({title, tabTooltip}) => ({title, tabTooltip})),
+          expectedTabs.map(({url, title}) => ({title, tabTooltip: url})),
+      );
     });
 
     it('keeps selected tab when persistence binding is created', async () => {

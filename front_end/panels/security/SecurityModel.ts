@@ -42,14 +42,14 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined, str_);
 
 export class SecurityModel extends SDK.SDKModel.SDKModel<EventTypes> {
-  private readonly dispatcher: SecurityDispatcher;
-  private readonly securityAgent: ProtocolProxyApi.SecurityApi;
+  readonly #dispatcher: SecurityDispatcher;
+  readonly #securityAgent: ProtocolProxyApi.SecurityApi;
   constructor(target: SDK.Target.Target) {
     super(target);
-    this.dispatcher = new SecurityDispatcher(this);
-    this.securityAgent = target.securityAgent();
-    target.registerSecurityDispatcher(this.dispatcher);
-    void this.securityAgent.invoke_enable();
+    this.#dispatcher = new SecurityDispatcher(this);
+    this.#securityAgent = target.securityAgent();
+    target.registerSecurityDispatcher(this.#dispatcher);
+    void this.#securityAgent.invoke_enable();
   }
 
   resourceTreeModel(): SDK.ResourceTreeModel.ResourceTreeModel {
@@ -205,15 +205,15 @@ export class SecurityStyleExplanation {
 }
 
 class SecurityDispatcher implements ProtocolProxyApi.SecurityDispatcher {
-  private readonly model: SecurityModel;
+  readonly #model: SecurityModel;
   constructor(model: SecurityModel) {
-    this.model = model;
+    this.#model = model;
   }
 
   visibleSecurityStateChanged({visibleSecurityState}: Protocol.Security.VisibleSecurityStateChangedEvent): void {
     const pageVisibleSecurityState = new PageVisibleSecurityState(
         visibleSecurityState.securityState, visibleSecurityState.certificateSecurityState || null,
         visibleSecurityState.safetyTipInfo || null, visibleSecurityState.securityStateIssueIds);
-    this.model.dispatchEventToListeners(Events.VisibleSecurityStateChanged, pageVisibleSecurityState);
+    this.#model.dispatchEventToListeners(Events.VisibleSecurityStateChanged, pageVisibleSecurityState);
   }
 }

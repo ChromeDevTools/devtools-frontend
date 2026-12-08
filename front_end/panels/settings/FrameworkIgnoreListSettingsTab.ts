@@ -328,11 +328,11 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 };
 
 export class FrameworkIgnoreListSettingsTab extends UI.Widget.VBox {
-  private readonly setting: Common.Settings.RegExpSetting;
-  private readonly enabledSetting: Common.Settings.Setting<boolean>;
-  private readonly skipContentScriptsSetting: Common.Settings.Setting<boolean>;
-  private readonly automaticallyIgnoreListSetting: Common.Settings.Setting<boolean>;
-  private readonly skipAnonymousScriptsSetting: Common.Settings.Setting<boolean>;
+  readonly #setting: Common.Settings.RegExpSetting;
+  readonly #enabledSetting: Common.Settings.Setting<boolean>;
+  readonly #skipContentScriptsSetting: Common.Settings.Setting<boolean>;
+  readonly #automaticallyIgnoreListSetting: Common.Settings.Setting<boolean>;
+  readonly #skipAnonymousScriptsSetting: Common.Settings.Setting<boolean>;
   readonly #view: View;
   #editingIndex: number|null = null;
   #editingValue = '';
@@ -345,33 +345,33 @@ export class FrameworkIgnoreListSettingsTab extends UI.Widget.VBox {
     this.#view = view;
 
     const settings = Common.Settings.Settings.instance();
-    this.enabledSetting = settings.resolve(Workspace.IgnoreListManager.enableIgnoreListingSettingDescriptor);
-    this.skipContentScriptsSetting = settings.resolve(Workspace.IgnoreListManager.skipContentScriptsSettingDescriptor);
-    this.automaticallyIgnoreListSetting =
+    this.#enabledSetting = settings.resolve(Workspace.IgnoreListManager.enableIgnoreListingSettingDescriptor);
+    this.#skipContentScriptsSetting = settings.resolve(Workspace.IgnoreListManager.skipContentScriptsSettingDescriptor);
+    this.#automaticallyIgnoreListSetting =
         settings.resolve(Workspace.IgnoreListManager.automaticallyIgnoreListKnownThirdPartyScriptsSettingDescriptor);
-    this.skipAnonymousScriptsSetting =
+    this.#skipAnonymousScriptsSetting =
         settings.resolve(Workspace.IgnoreListManager.skipAnonymousScriptsSettingDescriptor);
 
-    this.setting = settings.resolve(Workspace.IgnoreListManager.skipStackFramesPatternSettingDescriptor) as
+    this.#setting = settings.resolve(Workspace.IgnoreListManager.skipStackFramesPatternSettingDescriptor) as
         Common.Settings.RegExpSetting;
-    this.setting.addChangeListener(this.#settingUpdated, this);
+    this.#setting.addChangeListener(this.#settingUpdated, this);
 
-    this.enabledSetting.addChangeListener(this.#settingUpdated, this);
+    this.#enabledSetting.addChangeListener(this.#settingUpdated, this);
     this.performUpdate();
   }
 
   override performUpdate(): void {
-    const patterns = this.setting.getAsArray();
+    const patterns = this.#setting.getAsArray();
     const validationError =
         this.#editingIndex !== null ? this.#validatePattern(this.#editingValue, this.#editingIndex) : null;
 
     this.#view(
         {
-          enabledSetting: this.enabledSetting,
-          skipContentScriptsSetting: this.skipContentScriptsSetting,
-          automaticallyIgnoreListSetting: this.automaticallyIgnoreListSetting,
-          skipAnonymousScriptsSetting: this.skipAnonymousScriptsSetting,
-          enabled: this.enabledSetting.get(),
+          enabledSetting: this.#enabledSetting,
+          skipContentScriptsSetting: this.#skipContentScriptsSetting,
+          automaticallyIgnoreListSetting: this.#automaticallyIgnoreListSetting,
+          skipAnonymousScriptsSetting: this.#skipAnonymousScriptsSetting,
+          enabled: this.#enabledSetting.get(),
           patterns,
           editingIndex: this.#editingIndex,
           editingValue: this.#editingValue,
@@ -406,14 +406,14 @@ export class FrameworkIgnoreListSettingsTab extends UI.Widget.VBox {
   }
 
   #addButtonClicked(): void {
-    this.#editingIndex = this.setting.getAsArray().length;
+    this.#editingIndex = this.#setting.getAsArray().length;
     this.#editingValue = '';
     this.#showValidationError = false;
     this.performUpdate();
   }
 
   #beginEdit(index: number): void {
-    const patterns = this.setting.getAsArray();
+    const patterns = this.#setting.getAsArray();
     if (index < 0 || index >= patterns.length) {
       return;
     }
@@ -448,7 +448,7 @@ export class FrameworkIgnoreListSettingsTab extends UI.Widget.VBox {
     }
 
     const pattern = this.#editingValue.trim();
-    const list = this.setting.getAsArray();
+    const list = this.#setting.getAsArray();
     if (this.#editingIndex === list.length) {
       list.push({pattern, disabled: false});
     } else if (list[this.#editingIndex]) {
@@ -457,11 +457,11 @@ export class FrameworkIgnoreListSettingsTab extends UI.Widget.VBox {
     this.#editingIndex = null;
     this.#editingValue = '';
     this.#showValidationError = false;
-    this.setting.setAsArray(list);
+    this.#setting.setAsArray(list);
   }
 
   #togglePattern(index: number, checked: boolean): void {
-    const patterns = this.setting.getAsArray();
+    const patterns = this.#setting.getAsArray();
     const item = patterns[index];
     if (!item) {
       return;
@@ -470,19 +470,19 @@ export class FrameworkIgnoreListSettingsTab extends UI.Widget.VBox {
     if (item.disabled !== disabled) {
       item.disabled = disabled;
       item.disabledForUrl = undefined;
-      this.setting.setAsArray(patterns);
+      this.#setting.setAsArray(patterns);
     }
   }
 
   #removePattern(index: number): void {
-    const patterns = this.setting.getAsArray();
+    const patterns = this.#setting.getAsArray();
     patterns.splice(index, 1);
-    this.setting.setAsArray(patterns);
+    this.#setting.setAsArray(patterns);
   }
 
   #validatePattern(value: string, index: number): Common.UIString.LocalizedString|null {
     const pattern = value.trim();
-    const patterns = this.setting.getAsArray();
+    const patterns = this.#setting.getAsArray();
 
     if (!pattern.length) {
       return i18nString(UIStrings.patternCannotBeEmpty);

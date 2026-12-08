@@ -217,52 +217,52 @@ function isTChar(charCode: number|undefined): boolean {
 }
 
 class Input {
-  private readonly data: string;
-  private pos: number;
+  readonly #data: string;
+  #pos: number;
 
   constructor(input: string) {
-    this.data = input;
-    this.pos = 0;
+    this.#data = input;
+    this.#pos = 0;
     // 4.2 step 2 is to discard any leading SP characters.
     this.skipSP();
   }
 
   peek(): string|undefined {
-    return this.data[this.pos];
+    return this.#data[this.#pos];
   }
 
   peekCharCode(): number|undefined {
-    return (this.pos < this.data.length ? this.data.charCodeAt(this.pos) : undefined);
+    return (this.#pos < this.#data.length ? this.#data.charCodeAt(this.#pos) : undefined);
   }
 
   eat(): void {
-    ++this.pos;
+    ++this.#pos;
   }
 
   // Matches SP*.
   // SP = %x20, from RFC 5234
   skipSP(): void {
-    while (this.data[this.pos] === ' ') {
-      ++this.pos;
+    while (this.#data[this.#pos] === ' ') {
+      ++this.#pos;
     }
   }
 
   // Matches OWS
   // OWS = *( SP / HTAB ) , from RFC 7230
   skipOWS(): void {
-    while (this.data[this.pos] === ' ' || this.data[this.pos] === '\t') {
-      ++this.pos;
+    while (this.#data[this.#pos] === ' ' || this.#data[this.#pos] === '\t') {
+      ++this.#pos;
     }
   }
 
   atEnd(): boolean {
-    return (this.pos === this.data.length);
+    return (this.#pos === this.#data.length);
   }
 
   // 4.2 steps 6,7 --- checks for trailing characters.
   allParsed(): boolean {
     this.skipSP();
-    return (this.pos === this.data.length);
+    return (this.#pos === this.#data.length);
   }
 }
 

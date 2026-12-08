@@ -112,31 +112,31 @@ export class Node {
 
 export class TopDownNode extends Node {
   root: TopDownRootNode|null;
-  private hasChildrenInternal: boolean;
+  #hasChildrenInternal: boolean;
   childrenInternal: ChildrenCache|null;
   override parent: TopDownNode|null;
 
   constructor(id: string|symbol, event: Types.Events.Event, parent: TopDownNode|null) {
     super(id, event);
     this.root = parent?.root ?? null;
-    this.hasChildrenInternal = false;
+    this.#hasChildrenInternal = false;
     this.childrenInternal = null;
     this.parent = parent;
   }
 
   override hasChildren(): boolean {
-    return this.hasChildrenInternal;
+    return this.#hasChildrenInternal;
   }
 
   override setHasChildren(value: boolean): void {
-    this.hasChildrenInternal = value;
+    this.#hasChildrenInternal = value;
   }
 
   override children(): ChildrenCache {
-    return this.childrenInternal || this.buildChildren();
+    return this.childrenInternal || this.#buildChildren();
   }
 
-  private buildChildren(): ChildrenCache {
+  #buildChildren(): ChildrenCache {
     // Tracks the ancestor path of this node, includes the current node.
     const path: TopDownNode[] = [];
     for (let node: TopDownNode = this; node.parent && !node.isGroupNode(); node = node.parent) {
@@ -324,10 +324,10 @@ export class TopDownRootNode extends TopDownNode {
   }
   override children(): ChildrenCache {
     // FYI tree nodes are built lazily. https://codereview.chromium.org/2674283003
-    return this.childrenInternal || this.grouppedTopNodes();
+    return this.childrenInternal || this.#grouppedTopNodes();
   }
 
-  private grouppedTopNodes(): ChildrenCache {
+  #grouppedTopNodes(): ChildrenCache {
     const flatNodes = super.children();
     for (const node of flatNodes.values()) {
       this.selfTime = Types.Timing.Micro(this.selfTime - node.totalTime);
@@ -383,14 +383,14 @@ function getCacheHitRequestIds(events: readonly Types.Events.Event[]): ReadonlyS
 }
 
 export class BottomUpRootNode extends Node {
-  private childrenInternal: ChildrenCache|null;
-  private textFilter: TraceFilter;
+  #childrenInternal: ChildrenCache|null;
+  #textFilter: TraceFilter;
   readonly filter: (e: Types.Events.Event) => boolean;
   readonly startTime: Types.Timing.Micro;
   readonly endTime: Types.Timing.Micro;
   eventGroupIdCallback: ((arg0: Types.Events.Event) => string)|null|undefined;
-  private calculateTransferSize?: boolean;
-  private forceGroupIdCallback?: boolean;
+  #calculateTransferSize?: boolean;
+  #forceGroupIdCallback?: boolean;
   readonly eventId: (event: Types.Events.Event) => string = createEventIdCache();
 
   constructor(events: Types.Events.Event[], {
@@ -421,16 +421,16 @@ export class BottomUpRootNode extends Node {
     forceGroupIdCallback?: boolean,
   }) {
     super('', events[0]);
-    this.childrenInternal = null;
+    this.#childrenInternal = null;
     this.events = events;
-    this.textFilter = textFilter;
+    this.#textFilter = textFilter;
     this.filter = buildEventFilter(filters);
     this.startTime = startTime;
     this.endTime = endTime;
     this.eventGroupIdCallback = eventGroupIdCallback;
     this.totalTime = Types.Timing.Micro(endTime - startTime);
-    this.calculateTransferSize = calculateTransferSize;
-    this.forceGroupIdCallback = forceGroupIdCallback;
+    this.#calculateTransferSize = calculateTransferSize;
+    this.#forceGroupIdCallback = forceGroupIdCallback;
   }
 
   override hasChildren(): boolean {
@@ -440,7 +440,7 @@ export class BottomUpRootNode extends Node {
   filterChildren(children: ChildrenCache): ChildrenCache {
     for (const [id, child] of children) {
       // to provide better context to user only filter first (top) level.
-      if (child.event && child.depth <= 1 && !this.textFilter.accept(child.event)) {
+      if (child.event && child.depth <= 1 && !this.#textFilter.accept(child.event)) {
         children.delete((id));
       }
     }
@@ -449,16 +449,16 @@ export class BottomUpRootNode extends Node {
 
   override children(): ChildrenCache {
     // FYI tree nodes are built lazily. https://codereview.chromium.org/2674283003
-    if (!this.childrenInternal) {
-      this.childrenInternal = this.filterChildren(this.grouppedTopNodes());
+    if (!this.#childrenInternal) {
+      this.#childrenInternal = this.filterChildren(this.#grouppedTopNodes());
     }
-    return this.childrenInternal;
+    return this.#childrenInternal;
   }
 
   // If no grouping is applied, the nodes returned here are what's initially shown in the bottom-up view.
   // "No grouping" == no grouping in UI dropdown == no groupingFunction…
   // … HOWEVER, nodes are still aggregated via `generateEventID`, which is ~= the event name.
-  private ungroupedTopNodes(): ChildrenCache {
+  #ungroupedTopNodes(): ChildrenCache {
     const root = this;
     const startTime = this.startTime;
     const endTime = this.endTime;
@@ -468,7 +468,7 @@ export class BottomUpRootNode extends Node {
     const firstNodeStack: boolean[] = [];
     // TODO(paulirish): rename to getGroupNodeId
     const eventGroupIdCallback = this.eventGroupIdCallback;
-    const forceGroupIdCallback = this.forceGroupIdCallback;
+    const forceGroupIdCallback = this.#forceGroupIdCallback;
     const eventId = this.eventId;
 
     // Group IDs are looked up first by base event ID and then by group ID,
@@ -550,7 +550,7 @@ export class BottomUpRootNode extends Node {
         {
           onStartEvent,
           onEndEvent,
-          onInstantEvent: this.calculateTransferSize ? sumTransferSizeOfInstantEvent : undefined,
+          onInstantEvent: this.#calculateTransferSize ? sumTransferSizeOfInstantEvent : undefined,
           startTime: this.startTime,
           endTime: this.endTime,
           eventFilter: this.filter,
@@ -612,15 +612,15 @@ export class BottomUpRootNode extends Node {
     this.selfTime = Types.Timing.Micro(selfTimeStack.pop() || 0);
     // Delete any nodes that have no selfTime (or transferSize, if it's being calculated)
     for (const pair of nodeById) {
-      if (pair[1].selfTime <= 0 && (!this.calculateTransferSize || pair[1].transferSize <= 0)) {
+      if (pair[1].selfTime <= 0 && (!this.#calculateTransferSize || pair[1].transferSize <= 0)) {
         nodeById.delete((pair[0]));
       }
     }
     return nodeById;
   }
 
-  private grouppedTopNodes(): ChildrenCache {
-    const flatNodes = this.ungroupedTopNodes();
+  #grouppedTopNodes(): ChildrenCache {
+    const flatNodes = this.#ungroupedTopNodes();
     if (!this.eventGroupIdCallback) {
       return flatNodes;
     }
@@ -643,20 +643,20 @@ export class BottomUpRootNode extends Node {
 }
 
 export class GroupNode extends Node {
-  private readonly childrenInternal: ChildrenCache;
+  readonly #childrenInternal: ChildrenCache;
   override isGroupNodeInternal: boolean;
   override events: Types.Events.Event[];
 
   constructor(id: string, parent: BottomUpRootNode|TopDownRootNode, events: Types.Events.Event[]) {
     super(id, events[0]);
     this.events = events;
-    this.childrenInternal = new Map();
+    this.#childrenInternal = new Map();
     this.parent = parent;
     this.isGroupNodeInternal = true;
   }
 
   addChild(child: Node, selfTime: Types.Timing.Micro, totalTime: Types.Timing.Micro, transferSize: number): void {
-    this.childrenInternal.set(child.id, child);
+    this.#childrenInternal.set(child.id, child);
     this.selfTime = Types.Timing.Micro(this.selfTime + selfTime);
     this.totalTime = Types.Timing.Micro(this.totalTime + totalTime);
     this.transferSize += transferSize;
@@ -668,55 +668,55 @@ export class GroupNode extends Node {
   }
 
   override children(): ChildrenCache {
-    return this.childrenInternal;
+    return this.#childrenInternal;
   }
 }
 
 export class BottomUpNode extends Node {
   override parent: Node;
-  private root: BottomUpRootNode;
+  #root: BottomUpRootNode;
   override depth: number;
-  private cachedChildren: ChildrenCache|null;
-  private hasChildrenInternal: boolean;
+  #cachedChildren: ChildrenCache|null;
+  #hasChildrenInternal: boolean;
 
   constructor(root: BottomUpRootNode, id: string, event: Types.Events.Event, hasChildren: boolean, parent: Node) {
     super(id, event);
     this.parent = parent;
-    this.root = root;
+    this.#root = root;
     this.depth = (parent.depth || 0) + 1;
-    this.cachedChildren = null;
-    this.hasChildrenInternal = hasChildren;
+    this.#cachedChildren = null;
+    this.#hasChildrenInternal = hasChildren;
   }
 
   override hasChildren(): boolean {
-    return this.hasChildrenInternal;
+    return this.#hasChildrenInternal;
   }
 
   override setHasChildren(value: boolean): void {
-    this.hasChildrenInternal = value;
+    this.#hasChildrenInternal = value;
   }
 
   override children(): ChildrenCache {
-    if (this.cachedChildren) {
-      return this.cachedChildren;
+    if (this.#cachedChildren) {
+      return this.#cachedChildren;
     }
     const selfTimeStack: Types.Timing.Micro[] = [Types.Timing.Micro(0)];
     const eventIdStack: string[] = [];
     const eventStack: Types.Events.Event[] = [];
     const nodeById = new Map<string, BottomUpNode>();
-    const startTime = this.root.startTime;
-    const endTime = this.root.endTime;
-    const eventId = this.root.eventId;
+    const startTime = this.#root.startTime;
+    const endTime = this.#root.endTime;
+    const eventId = this.#root.eventId;
     let lastTimeMarker: Types.Timing.Micro = startTime;
     const self = this;
     Helpers.Trace.forEachEvent(
-        this.root.events,
+        this.#root.events,
         {
           onStartEvent,
           onEndEvent,
           startTime,
           endTime,
-          eventFilter: this.root.filter,
+          eventFilter: this.#root.filter,
           ignoreAsyncEvents: false,
         },
     );
@@ -753,7 +753,7 @@ export class BottomUpNode extends Node {
       if (!node) {
         const event = eventStack[eventStack.length - self.depth];
         const hasChildren = eventStack.length > self.depth;
-        node = new BottomUpNode(self.root, childId, event, hasChildren, self);
+        node = new BottomUpNode(self.#root, childId, event, hasChildren, self);
         nodeById.set(childId, node);
       } else {
         node.events.push(e);
@@ -767,8 +767,8 @@ export class BottomUpNode extends Node {
       lastTimeMarker = actualEndTime;
     }
 
-    this.cachedChildren = this.root.filterChildren(nodeById);
-    return this.cachedChildren;
+    this.#cachedChildren = this.#root.filterChildren(nodeById);
+    return this.#cachedChildren;
   }
 
   override searchTree(matchFunction: (arg0: Types.Events.Event) => boolean, results?: Node[]): Node[] {

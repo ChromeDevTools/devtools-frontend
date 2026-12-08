@@ -33,6 +33,7 @@ node_ts_library("core") {
   ]
 
   sources = [
+    "changed_files.ts",
     "commandline.ts",
     "diff-utils.ts",
     "paths.ts",
@@ -73,6 +74,7 @@ node_ts_library("implementation") {
 
 node_ts_library("unittests") {
   sources = [
+    "changed_files.test.ts",
     "paths.test.ts",
     "test_config.test.ts",
     "test_expectations_matcher.test.ts",

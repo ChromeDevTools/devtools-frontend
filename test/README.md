@@ -260,29 +260,14 @@ In `.vscode/launch.conf` there are some launch options available for running tes
 
 ### Run all changed test files
 
-The following shell function allows running all tests changed in a given git commit range, in addition to all unit tests
-files for all changed code files. Store it in your `.bashrc`.
+Use `--changed` to run **test files** changed in git relative to your tracking branch (or `origin/main`):
 
 ```bash
-affected() {
-  ref="$1"
-  if [ -n "$ref" ]; then
-    shift 1
-  fi
-  if [ -z "$ref" -o "$ref" = "--" ]; then
-    ref="HEAD"
-  fi
-  if [ "$1" = "--" ]; then
-    shift 1
-  fi
-  affected=($(ls -d 2>/dev/null $(git diff "$ref" --name-only | sed -e 's,\(\.test\)\?\.ts,.test.ts,' | grep '\.test\.ts') | sort -u | tr '\n' ' '))
-  if [ -z "$affected" ]; then
-    return
-  fi
-  ./dt test "${affected[@]}" $@
-}
-
+./dt test --changed
+./dt test --changed --repeat=3 --shuffle
 ```
+
+This discovers changed test files only (it does not map changed source files to tests) and runs the fast suites (`unit`, `node-unit`, `scripts`) while skipping slower suites such as `e2e`, `perf`, `api`, and `ai-evals`. Pass `--node-unit-tests` alongside `--changed` to skip Karma and run changed Node unit and script tests only.
 
 ### Bisect dependent failing unit tests
 

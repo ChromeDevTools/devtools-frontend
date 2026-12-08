@@ -22,7 +22,7 @@ import type {InspectedPage} from '../../shared/InspectedPage.js';
 async function expandNodeRecursively(activityName: string, timelineTree: puppeteer.ElementHandle,
                                      devToolsPage: DevToolsPage) {
   // Trigger an alt-click on the disclosure triangle. Requires getting the event.pageX correctly placed.
-  const DISTANCE_BETWEEN_DISCLOSURE_TRIANGLE_AND_ACTIVITY_NAME_PX = 35;
+  const DISTANCE_BETWEEN_DISCLOSURE_TRIANGLE_AND_ACTIVITY_NAME_PX = 30;
 
   await devToolsPage.click(`pierceShadowText/${activityName}`, {
     root: timelineTree,

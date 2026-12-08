@@ -71,30 +71,30 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     this.#multitargetNetworkManager = multitargetNetworkManager;
 
     this.#enabledSetting = this.#settings.resolve(persistenceNetworkOverridesEnabledSettingDescriptor);
-    this.#enabledSetting.addChangeListener(this.enabledChanged, this);
+    this.#enabledSetting.addChangeListener(this.#enabledChanged, this);
 
-    this.#interceptionHandlerBound = this.interceptionHandler.bind(this);
+    this.#interceptionHandlerBound = this.#interceptionHandler.bind(this);
 
     this.#workspace.addEventListener(Workspace.Workspace.Events.ProjectAdded, event => {
-      void this.onProjectAdded(event.data);
+      void this.#onProjectAdded(event.data);
     });
     this.#workspace.addEventListener(Workspace.Workspace.Events.ProjectRemoved, event => {
-      void this.onProjectRemoved(event.data);
+      void this.#onProjectRemoved(event.data);
     });
 
-    this.#persistence.addNetworkInterceptor(this.canHandleNetworkUISourceCode.bind(this));
-    this.#breakpointManager.addUpdateBindingsCallback(this.networkUISourceCodeAdded.bind(this));
+    this.#persistence.addNetworkInterceptor(this.#canHandleNetworkUISourceCode.bind(this));
+    this.#breakpointManager.addUpdateBindingsCallback(this.#networkUISourceCodeAdded.bind(this));
 
-    void this.enabledChanged();
+    void this.#enabledChanged();
 
     this.#targetManager.observeTargets(this);
   }
 
   targetAdded(): void {
-    void this.updateActiveProject();
+    void this.#updateActiveProject();
   }
   targetRemoved(): void {
-    void this.updateActiveProject();
+    void this.#updateActiveProject();
   }
 
   static instance(opts: {
@@ -150,7 +150,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     return this.#originalResponseContentPromises.get(fileSystemUISourceCode) || null;
   }
 
-  private async enabledChanged(): Promise<void> {
+  async #enabledChanged(): Promise<void> {
     if (this.#enabled === this.#enabledSetting.get()) {
       return;
     }
@@ -160,46 +160,46 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
       this.#eventDescriptors = [
         this.#workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRenamed,
                                          event => {
-                                           void this.uiSourceCodeRenamedListener(event);
+                                           void this.#uiSourceCodeRenamedListener(event);
                                          }),
         this.#workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded,
                                          event => {
-                                           void this.uiSourceCodeAdded(event);
+                                           void this.#uiSourceCodeAdded(event);
                                          }),
         this.#workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRemoved,
                                          event => {
-                                           void this.uiSourceCodeRemovedListener(event);
+                                           void this.#uiSourceCodeRemovedListener(event);
                                          }),
         this.#workspace.addEventListener(Workspace.Workspace.Events.WorkingCopyCommitted,
-                                         event => this.onUISourceCodeWorkingCopyCommitted(event.data.uiSourceCode)),
+                                         event => this.#onUISourceCodeWorkingCopyCommitted(event.data.uiSourceCode)),
       ];
-      await this.updateActiveProject();
+      await this.#updateActiveProject();
     } else {
       Host.userMetrics.actionTaken(Host.UserMetrics.Action.PersistenceNetworkOverridesDisabled);
       Common.EventTarget.removeEventListeners(this.#eventDescriptors);
-      await this.updateActiveProject();
+      await this.#updateActiveProject();
     }
     this.dispatchEventToListeners(Events.LOCAL_OVERRIDES_PROJECT_UPDATED, this.#enabled);
   }
 
-  private async uiSourceCodeRenamedListener(
+  async #uiSourceCodeRenamedListener(
       event: Common.EventTarget.EventTargetEvent<Workspace.Workspace.UISourceCodeRenamedEvent>): Promise<void> {
     const uiSourceCode = event.data.uiSourceCode;
-    await this.onUISourceCodeRemoved(uiSourceCode);
-    await this.onUISourceCodeAdded(uiSourceCode);
+    await this.#onUISourceCodeRemoved(uiSourceCode);
+    await this.#onUISourceCodeAdded(uiSourceCode);
   }
 
-  private async uiSourceCodeRemovedListener(
-      event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): Promise<void> {
-    await this.onUISourceCodeRemoved(event.data);
-  }
-
-  private async uiSourceCodeAdded(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>):
+  async #uiSourceCodeRemovedListener(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>):
       Promise<void> {
-    await this.onUISourceCodeAdded(event.data);
+    await this.#onUISourceCodeRemoved(event.data);
   }
 
-  private async updateActiveProject(): Promise<void> {
+  async #uiSourceCodeAdded(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>):
+      Promise<void> {
+    await this.#onUISourceCodeAdded(event.data);
+  }
+
+  async #updateActiveProject(): Promise<void> {
     const wasActive = this.#active;
     this.#active = Boolean(this.#enabledSetting.get() && this.#targetManager.rootTarget() && this.#project);
     if (this.#active === wasActive) {
@@ -208,16 +208,16 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
 
     if (this.#active && this.#project) {
       await Promise.all(
-          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.filesystemUISourceCodeAdded(uiSourceCode)));
+          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.#filesystemUISourceCodeAdded(uiSourceCode)));
 
       const networkProjects = this.#workspace.projectsForType(Workspace.Workspace.projectTypes.Network);
       for (const networkProject of networkProjects) {
         await Promise.all(
-            [...networkProject.uiSourceCodes()].map(uiSourceCode => this.networkUISourceCodeAdded(uiSourceCode)));
+            [...networkProject.uiSourceCodes()].map(uiSourceCode => this.#networkUISourceCodeAdded(uiSourceCode)));
       }
     } else if (this.#project) {
       await Promise.all(
-          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.filesystemUISourceCodeRemoved(uiSourceCode)));
+          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.#filesystemUISourceCodeRemoved(uiSourceCode)));
       this.#networkUISourceCodeForEncodedPath.clear();
     }
     this.#persistence.refreshAutomapping();
@@ -366,10 +366,10 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
       return '';
     }
     // Decode twice, see patternForFileSystemUISourceCode.
-    return this.decodeLocalPathToUrlPath(this.decodeLocalPathToUrlPath(firstPart));
+    return this.#decodeLocalPathToUrlPath(this.#decodeLocalPathToUrlPath(firstPart));
   }
 
-  private decodeLocalPathToUrlPath(path: string): string {
+  #decodeLocalPathToUrlPath(path: string): string {
     try {
       return unescape(path);
     } catch (e) {
@@ -444,7 +444,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     this.#persistence.syncContent(uiSourceCodeOfTruth, content || '', isEncoded);
   }
 
-  private onUISourceCodeWorkingCopyCommitted(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
+  #onUISourceCodeWorkingCopyCommitted(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
     void this.saveUISourceCodeForOverrides(uiSourceCode);
     this.updateInterceptionPatterns();
   }
@@ -597,7 +597,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
   private fileCreatedForTest(_path: Platform.DevToolsPath.EncodedPathString, _fileName: string): void {
   }
 
-  private patternForFileSystemUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): string {
+  #patternForFileSystemUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): string {
     const relativePathParts = FileSystemWorkspaceBinding.relativePath(uiSourceCode);
     if (relativePathParts.length < 2) {
       return '';
@@ -610,7 +610,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     }
     // 'relativePath' returns an encoded string of the local file name which itself is already encoded.
     // We therefore need to decode twice to get the raw path.
-    const path = this.decodeLocalPathToUrlPath(this.decodeLocalPathToUrlPath(relativePathParts.join('/')));
+    const path = this.#decodeLocalPathToUrlPath(this.#decodeLocalPathToUrlPath(relativePathParts.join('/')));
     if (path.startsWith('file:/')) {
       // The file path of the override file looks like '/path/to/overrides/file:/path/to/local/files/index.html'.
       // The decoded relative path then starts with 'file:/' which we modify to start with 'file:///' instead.
@@ -622,10 +622,11 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
   // 'chrome://'-URLs and the Chrome Web Store are privileged URLs. We don't want users
   // to be able to override those. Ideally we'd have a similar check in the backend,
   // because the fix here has no effect on non-DevTools CDP clients.
-  private isForbiddenFileUrl(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
+  #isForbiddenFileUrl(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
     const relativePathParts = FileSystemWorkspaceBinding.relativePath(uiSourceCode);
     // Decode twice to handle paths generated on Windows OS.
-    const host = this.decodeLocalPathToUrlPath(this.decodeLocalPathToUrlPath(relativePathParts[0] || '')).toLowerCase();
+    const host =
+        this.#decodeLocalPathToUrlPath(this.#decodeLocalPathToUrlPath(relativePathParts[0] || '')).toLowerCase();
     return ['chrome:', 'data:', 'blob:', 'javascript:', 'about:', 'mailto:', 'vbscript:', '.', '..'].includes(host) ||
         forbiddenUrls.includes(host);
   }
@@ -647,19 +648,19 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     return !['http', 'https', 'file'].includes(url.scheme) || forbiddenUrls.includes(url.host);
   }
 
-  private async onUISourceCodeAdded(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
-    await this.networkUISourceCodeAdded(uiSourceCode);
-    await this.filesystemUISourceCodeAdded(uiSourceCode);
+  async #onUISourceCodeAdded(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
+    await this.#networkUISourceCodeAdded(uiSourceCode);
+    await this.#filesystemUISourceCodeAdded(uiSourceCode);
   }
 
-  private canHandleNetworkUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
+  #canHandleNetworkUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
     return this.#active && !Common.ParsedURL.schemeIs(uiSourceCode.url(), 'snippet:') &&
         !NetworkPersistenceManager.isForbiddenNetworkUrl(uiSourceCode.url());
   }
 
-  private async networkUISourceCodeAdded(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
+  async #networkUISourceCodeAdded(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
     if (uiSourceCode.project().type() !== Workspace.Workspace.projectTypes.Network ||
-        !this.canHandleNetworkUISourceCode(uiSourceCode)) {
+        !this.#canHandleNetworkUISourceCode(uiSourceCode)) {
       return;
     }
     const url = Common.ParsedURL.ParsedURL.urlWithoutHash(uiSourceCode.url()) as Platform.DevToolsPath.UrlString;
@@ -673,7 +674,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     this.#maybeDispatchRequestsForHeaderOverridesFileChanged(uiSourceCode);
   }
 
-  private async filesystemUISourceCodeAdded(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
+  async #filesystemUISourceCodeAdded(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
     if (!this.#active || uiSourceCode.project() !== this.#project) {
       return;
     }
@@ -711,8 +712,8 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     // e.g. relativePath: 'www.example.com%253A443/path/.headers'
     // singlyDecodedPath: 'www.example.com%3A443/path/.headers'
     // decodedPath: 'www.example.com:443/path/.headers'
-    const singlyDecodedPath = this.decodeLocalPathToUrlPath(relativePath) as Platform.DevToolsPath.EncodedPathString;
-    const decodedPath = this.decodeLocalPathToUrlPath(singlyDecodedPath) as Platform.DevToolsPath.RawPathString;
+    const singlyDecodedPath = this.#decodeLocalPathToUrlPath(relativePath) as Platform.DevToolsPath.EncodedPathString;
+    const decodedPath = this.#decodeLocalPathToUrlPath(singlyDecodedPath) as Platform.DevToolsPath.RawPathString;
     return {singlyDecodedPath, decodedPath};
   }
 
@@ -849,10 +850,10 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     }
     let patterns = new Set<string>();
     for (const uiSourceCode of this.#project.uiSourceCodes()) {
-      if (this.isForbiddenFileUrl(uiSourceCode)) {
+      if (this.#isForbiddenFileUrl(uiSourceCode)) {
         continue;
       }
-      const pattern = this.patternForFileSystemUISourceCode(uiSourceCode);
+      const pattern = this.#patternForFileSystemUISourceCode(uiSourceCode);
       if (uiSourceCode.name() === HEADERS_FILENAME) {
         const {headerPatterns, path, overridesWithRegex} = await this.generateHeaderPatterns(uiSourceCode);
         if (headerPatterns.size > 0) {
@@ -880,12 +881,12 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
         this.#interceptionHandlerBound);
   }
 
-  private async onUISourceCodeRemoved(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
-    await this.networkUISourceCodeRemoved(uiSourceCode);
-    await this.filesystemUISourceCodeRemoved(uiSourceCode);
+  async #onUISourceCodeRemoved(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
+    await this.#networkUISourceCodeRemoved(uiSourceCode);
+    await this.#filesystemUISourceCodeRemoved(uiSourceCode);
   }
 
-  private async networkUISourceCodeRemoved(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
+  async #networkUISourceCodeRemoved(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
     if (uiSourceCode.project().type() === Workspace.Workspace.projectTypes.Network) {
       await this.#unbind(uiSourceCode);
       this.#sourceCodeToBindProcessMutex.delete(uiSourceCode);
@@ -947,7 +948,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     return false;
   }
 
-  private async filesystemUISourceCodeRemoved(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
+  async #filesystemUISourceCodeRemoved(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<void> {
     if (uiSourceCode.project() !== this.#project) {
       return;
     }
@@ -963,21 +964,21 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
 
     if (this.#project) {
       await Promise.all(
-          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.filesystemUISourceCodeRemoved(uiSourceCode)));
+          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.#filesystemUISourceCodeRemoved(uiSourceCode)));
     }
 
     this.#project = project;
 
     if (this.#project) {
       await Promise.all(
-          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.filesystemUISourceCodeAdded(uiSourceCode)));
+          [...this.#project.uiSourceCodes()].map(uiSourceCode => this.#filesystemUISourceCodeAdded(uiSourceCode)));
     }
 
-    await this.updateActiveProject();
+    await this.#updateActiveProject();
     this.dispatchEventToListeners(Events.PROJECT_CHANGED, this.#project);
   }
 
-  private async onProjectAdded(project: Workspace.Workspace.Project): Promise<void> {
+  async #onProjectAdded(project: Workspace.Workspace.Project): Promise<void> {
     if (project.type() !== Workspace.Workspace.projectTypes.FileSystem ||
         FileSystemWorkspaceBinding.fileSystemType(project) !== 'overrides') {
       return;
@@ -993,9 +994,9 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     await this.setProject(project);
   }
 
-  private async onProjectRemoved(project: Workspace.Workspace.Project): Promise<void> {
+  async #onProjectRemoved(project: Workspace.Workspace.Project): Promise<void> {
     for (const uiSourceCode of project.uiSourceCodes()) {
-      await this.networkUISourceCodeRemoved(uiSourceCode);
+      await this.#networkUISourceCodeRemoved(uiSourceCode);
     }
     if (project === this.#project) {
       await this.setProject(null);
@@ -1040,7 +1041,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
       headers: Protocol.Fetch.HeaderEntry[]): Protocol.Fetch.HeaderEntry[] {
     const headerOverrides = this.#headerOverridesMap.get(path) || [];
     for (const headerOverride of headerOverrides) {
-      const requestUrlWithLongUrlReplacement = this.decodeLocalPathToUrlPath(this.rawPathFromUrl(requestUrl));
+      const requestUrlWithLongUrlReplacement = this.#decodeLocalPathToUrlPath(this.rawPathFromUrl(requestUrl));
       if (headerOverride.applyToRegex.test(requestUrlWithLongUrlReplacement)) {
         headers = this.mergeHeaders(headers, headerOverride.headers);
       }
@@ -1074,7 +1075,7 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
     return result;
   }
 
-  private async interceptionHandler(interceptedRequest: SDK.NetworkManager.InterceptedRequest): Promise<void> {
+  async #interceptionHandler(interceptedRequest: SDK.NetworkManager.InterceptedRequest): Promise<void> {
     const method = interceptedRequest.request.method;
     if (!this.#active || (method === 'OPTIONS')) {
       return;

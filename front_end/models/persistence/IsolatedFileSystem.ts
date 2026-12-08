@@ -46,26 +46,26 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('models/persistence/IsolatedFileSystem.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class IsolatedFileSystem extends PlatformFileSystem {
-  private readonly manager: IsolatedFileSystemManager;
+  readonly #manager: IsolatedFileSystemManager;
   readonly #embedderPath: Platform.DevToolsPath.RawPathString;
-  private readonly domFileSystem: FileSystem;
-  private readonly excludedFoldersSetting:
+  readonly #domFileSystem: FileSystem;
+  readonly #excludedFoldersSetting:
       Common.Settings.Setting<Record<Platform.DevToolsPath.UrlString, Platform.DevToolsPath.EncodedPathString[]>>;
   #excludedFolders: Set<Platform.DevToolsPath.EncodedPathString>;
-  private readonly excludedEmbedderFolders: Platform.DevToolsPath.RawPathString[] = [];
+  readonly #excludedEmbedderFolders: Platform.DevToolsPath.RawPathString[] = [];
   readonly #initialFilePaths = new Set<Platform.DevToolsPath.EncodedPathString>();
   readonly #initialGitFolders = new Set<Platform.DevToolsPath.EncodedPathString>();
-  private readonly fileLocks = new Map<Platform.DevToolsPath.EncodedPathString, Promise<unknown>>();
+  readonly #fileLocks = new Map<Platform.DevToolsPath.EncodedPathString, Promise<unknown>>();
 
   constructor(manager: IsolatedFileSystemManager, path: Platform.DevToolsPath.UrlString,
               embedderPath: Platform.DevToolsPath.RawPathString, domFileSystem: FileSystem,
               type: PlatformFileSystemType, automatic: boolean, settings: Common.Settings.Settings) {
     super(path, type, automatic);
-    this.manager = manager;
+    this.#manager = manager;
     this.#embedderPath = embedderPath;
-    this.domFileSystem = domFileSystem;
-    this.excludedFoldersSetting = settings.createLocalSetting('workspace-excluded-folders', {});
-    this.#excludedFolders = new Set(this.excludedFoldersSetting.get()[path] || []);
+    this.#domFileSystem = domFileSystem;
+    this.#excludedFoldersSetting = settings.createLocalSetting('workspace-excluded-folders', {});
+    this.#excludedFolders = new Set(this.#excludedFoldersSetting.get()[path] || []);
   }
 
   static async create(manager: IsolatedFileSystemManager, path: Platform.DevToolsPath.UrlString,
@@ -78,7 +78,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
 
     const fileSystem = new IsolatedFileSystem(manager, path, embedderPath, domFileSystem, type, automatic, settings);
-    return await fileSystem.initializeFilePaths().then(() => fileSystem).catch(error => {
+    return await fileSystem.#initializeFilePaths().then(() => fileSystem).catch(error => {
       console.error(error);
       return null;
     });
@@ -88,17 +88,16 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     return i18nString(UIStrings.fileSystemErrorS, {PH1: error.message});
   }
 
-  private serializedFileOperation<T>(path: Platform.DevToolsPath.EncodedPathString, operation: () => Promise<T>):
-      Promise<T> {
-    const promise = Promise.resolve(this.fileLocks.get(path)).then(() => operation.call(null));
-    this.fileLocks.set(path, promise);
+  #serializedFileOperation<T>(path: Platform.DevToolsPath.EncodedPathString, operation: () => Promise<T>): Promise<T> {
+    const promise = Promise.resolve(this.#fileLocks.get(path)).then(() => operation.call(null));
+    this.#fileLocks.set(path, promise);
     return promise;
   }
 
   override getMetadata(path: Platform.DevToolsPath.EncodedPathString): Promise<Metadata|null> {
     const {promise, resolve} = Promise.withResolvers<Metadata|null>();
-    this.domFileSystem.root.getFile(
-        Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded, errorHandler);
+    this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined,
+                                     fileEntryLoaded, errorHandler);
     return promise;
 
     function fileEntryLoaded(entry: FileEntry): void {
@@ -124,13 +123,10 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     return this.#embedderPath;
   }
 
-  private initializeFilePaths(): Promise<void> {
+  #initializeFilePaths(): Promise<void> {
     return new Promise(fulfill => {
       let pendingRequests = 1;
-      const boundInnerCallback = innerCallback.bind(this);
-      this.requestEntries(Platform.DevToolsPath.EmptyRawPathString, boundInnerCallback);
-
-      function innerCallback(this: IsolatedFileSystem, entries: FileEntry[]): void {
+      const innerCallback = (entries: FileEntry[]): void => {
         for (let i = 0; i < entries.length; ++i) {
           const entry = entries[i];
           if (!entry.isDirectory) {
@@ -155,25 +151,26 @@ export class IsolatedFileSystem extends PlatformFileSystem {
                   this.path(),
                   Common.ParsedURL.ParsedURL.rawPathToEncodedPathString(
                       entry.fullPath as Platform.DevToolsPath.RawPathString));
-              this.excludedEmbedderFolders.push(
+              this.#excludedEmbedderFolders.push(
                   Common.ParsedURL.ParsedURL.urlToRawPathString(url, Host.Platform.isWin()));
               continue;
             }
             ++pendingRequests;
-            this.requestEntries(entry.fullPath as Platform.DevToolsPath.RawPathString, boundInnerCallback);
+            this.#requestEntries(entry.fullPath as Platform.DevToolsPath.RawPathString, innerCallback);
           }
         }
         if ((--pendingRequests === 0)) {
           fulfill();
         }
-      }
+      };
+      this.#requestEntries(Platform.DevToolsPath.EmptyRawPathString, innerCallback);
     });
   }
 
-  private async createFoldersIfNotExist(folderPath: Platform.DevToolsPath.RawPathString): Promise<DirectoryEntry|null> {
+  async #createFoldersIfNotExist(folderPath: Platform.DevToolsPath.RawPathString): Promise<DirectoryEntry|null> {
     // Fast-path. If parent directory already exists we return it immidiatly.
     let dirEntry = await new Promise<DirectoryEntry|null>(
-        resolve => this.domFileSystem.root.getDirectory(folderPath, undefined, resolve, () => resolve(null)));
+        resolve => this.#domFileSystem.root.getDirectory(folderPath, undefined, resolve, () => resolve(null)));
     if (dirEntry) {
       return dirEntry;
     }
@@ -191,14 +188,13 @@ export class IsolatedFileSystem extends PlatformFileSystem {
 
   #createFolderIfNeeded(path: string): Promise<DirectoryEntry|null> {
     return new Promise(resolve => {
-      this.domFileSystem.root.getDirectory(path, {create: true}, dirEntry => resolve(dirEntry), error => {
-        this.domFileSystem.root.getFile(
+      this.#domFileSystem.root.getDirectory(path, {create: true}, dirEntry => resolve(dirEntry), error => {
+        this.#domFileSystem.root.getFile(
             path, undefined,
-            () => this.dispatchEventToListeners(
-                PlatformFileSystemEvents.FILE_SYSTEM_ERROR,
-                i18nString(UIStrings.createDirFailedBecausePathIsFile, {PH1: path})),
-            () => this.dispatchEventToListeners(
-                PlatformFileSystemEvents.FILE_SYSTEM_ERROR, i18nString(UIStrings.createDirFailed, {PH1: path})));
+            () => this.dispatchEventToListeners(PlatformFileSystemEvents.FILE_SYSTEM_ERROR,
+                                                i18nString(UIStrings.createDirFailedBecausePathIsFile, {PH1: path})),
+            () => this.dispatchEventToListeners(PlatformFileSystemEvents.FILE_SYSTEM_ERROR,
+                                                i18nString(UIStrings.createDirFailed, {PH1: path})));
         const errorMessage = IsolatedFileSystem.errorMessage(error);
         console.error(errorMessage + ' trying to create directory \'' + path + '\'');
         resolve(null);
@@ -209,11 +205,11 @@ export class IsolatedFileSystem extends PlatformFileSystem {
   override async createFile(
       path: Platform.DevToolsPath.EncodedPathString,
       name: Platform.DevToolsPath.RawPathString|null): Promise<Platform.DevToolsPath.EncodedPathString|null> {
-    const dirEntry = await this.createFoldersIfNotExist(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path));
+    const dirEntry = await this.#createFoldersIfNotExist(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path));
     if (!dirEntry) {
       return null;
     }
-    const fileEntry = await this.serializedFileOperation(
+    const fileEntry = await this.#serializedFileOperation(
         path, createFileCandidate.bind(this, name || 'NewFile' as Platform.DevToolsPath.RawPathString));
     if (!fileEntry) {
       return null;
@@ -243,9 +239,8 @@ export class IsolatedFileSystem extends PlatformFileSystem {
 
   override deleteFile(path: Platform.DevToolsPath.EncodedPathString): Promise<boolean> {
     const {promise, resolve} = Promise.withResolvers<boolean>();
-    this.domFileSystem.root.getFile(
-        Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded.bind(this),
-        errorHandler.bind(this));
+    this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined,
+                                     fileEntryLoaded.bind(this), errorHandler.bind(this));
     return promise;
 
     function fileEntryLoaded(this: IsolatedFileSystem, fileEntry: FileEntry): void {
@@ -265,9 +260,8 @@ export class IsolatedFileSystem extends PlatformFileSystem {
 
   override deleteDirectoryRecursively(path: Platform.DevToolsPath.EncodedPathString): Promise<boolean> {
     const {promise, resolve} = Promise.withResolvers<boolean>();
-    this.domFileSystem.root.getDirectory(
-        Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, dirEntryLoaded.bind(this),
-        errorHandler.bind(this));
+    this.#domFileSystem.root.getDirectory(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined,
+                                          dirEntryLoaded.bind(this), errorHandler.bind(this));
     return promise;
 
     function dirEntryLoaded(this: IsolatedFileSystem, dirEntry: DirectoryEntry): void {
@@ -287,9 +281,10 @@ export class IsolatedFileSystem extends PlatformFileSystem {
 
   override requestFileBlob(path: Platform.DevToolsPath.EncodedPathString): Promise<Blob|null> {
     return new Promise(resolve => {
-      this.domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, entry => {
-        entry.file(resolve, errorHandler.bind(this));
-      }, errorHandler.bind(this));
+      this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path),
+                                       undefined, entry => {
+                                         entry.file(resolve, errorHandler.bind(this));
+                                       }, errorHandler.bind(this));
 
       function errorHandler(this: IsolatedFileSystem, error: DOMException|Error): void {
         if (error.name === 'NotFoundError') {
@@ -306,10 +301,10 @@ export class IsolatedFileSystem extends PlatformFileSystem {
 
   override requestFileContent(path: Platform.DevToolsPath.EncodedPathString):
       Promise<TextUtils.ContentData.ContentDataOrError> {
-    return this.serializedFileOperation(path, () => this.innerRequestFileContent(path));
+    return this.#serializedFileOperation(path, () => this.#innerRequestFileContent(path));
   }
 
-  private async innerRequestFileContent(path: Platform.DevToolsPath.EncodedPathString):
+  async #innerRequestFileContent(path: Platform.DevToolsPath.EncodedPathString):
       Promise<TextUtils.ContentData.ContentDataOrError> {
     const blob = await this.requestFileBlob(path);
     if (!blob) {
@@ -335,13 +330,12 @@ export class IsolatedFileSystem extends PlatformFileSystem {
       const promise = new Promise<void>(x => {
         resolve = x;
       });
-      this.domFileSystem.root.getFile(
-          Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), {create: true}, fileEntryLoaded.bind(this),
-          errorHandler.bind(this));
+      this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), {create: true},
+                                       fileEntryLoaded.bind(this), errorHandler.bind(this));
       return promise;
     };
 
-    void this.serializedFileOperation(path, innerSetFileContent);
+    void this.#serializedFileOperation(path, innerSetFileContent);
 
     function fileEntryLoaded(this: IsolatedFileSystem, entry: FileEntry): void {
       entry.createWriter(fileWriterCreated.bind(this), errorHandler.bind(this));
@@ -382,9 +376,8 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     let fileEntry: FileEntry;
     let dirEntry: DirectoryEntry;
 
-    this.domFileSystem.root.getFile(
-        Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined, fileEntryLoaded.bind(this),
-        errorHandler.bind(this));
+    this.#domFileSystem.root.getFile(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(path), undefined,
+                                     fileEntryLoaded.bind(this), errorHandler.bind(this));
 
     function fileEntryLoaded(this: IsolatedFileSystem, entry: FileEntry): void {
       if (entry.name === newName) {
@@ -424,7 +417,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
   }
 
-  private readDirectory(dirEntry: DirectoryEntry, callback: (arg0: FileEntry[]) => void): void {
+  #readDirectory(dirEntry: DirectoryEntry, callback: (arg0: FileEntry[]) => void): void {
     const dirReader = dirEntry.createReader();
     let entries: FileEntry[] = [];
 
@@ -450,12 +443,9 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
   }
 
-  private requestEntries(path: Platform.DevToolsPath.RawPathString, callback: (arg0: FileEntry[]) => void): void {
-    this.domFileSystem.root.getDirectory(path, undefined, innerCallback.bind(this), errorHandler);
-
-    function innerCallback(this: IsolatedFileSystem, dirEntry: DirectoryEntry): void {
-      this.readDirectory(dirEntry, callback);
-    }
+  #requestEntries(path: Platform.DevToolsPath.RawPathString, callback: (arg0: FileEntry[]) => void): void {
+    this.#domFileSystem.root.getDirectory(path, undefined, dirEntry => this.#readDirectory(dirEntry, callback),
+                                          errorHandler);
 
     function errorHandler(error: DOMException|Error): void {
       const errorMessage = IsolatedFileSystem.errorMessage(error);
@@ -464,35 +454,35 @@ export class IsolatedFileSystem extends PlatformFileSystem {
     }
   }
 
-  private saveExcludedFolders(): void {
-    const settingValue = this.excludedFoldersSetting.get();
+  #saveExcludedFolders(): void {
+    const settingValue = this.#excludedFoldersSetting.get();
     settingValue[this.path()] = [...this.#excludedFolders];
-    this.excludedFoldersSetting.set(settingValue);
+    this.#excludedFoldersSetting.set(settingValue);
   }
 
   override addExcludedFolder(path: Platform.DevToolsPath.EncodedPathString): void {
     this.#excludedFolders.add(path);
-    this.saveExcludedFolders();
-    this.manager.dispatchEventToListeners(Events.ExcludedFolderAdded, path);
+    this.#saveExcludedFolders();
+    this.#manager.dispatchEventToListeners(Events.ExcludedFolderAdded, path);
   }
 
   override removeExcludedFolder(path: Platform.DevToolsPath.EncodedPathString): void {
     this.#excludedFolders.delete(path);
-    this.saveExcludedFolders();
-    this.manager.dispatchEventToListeners(Events.ExcludedFolderRemoved, path);
+    this.#saveExcludedFolders();
+    this.#manager.dispatchEventToListeners(Events.ExcludedFolderRemoved, path);
   }
 
   override fileSystemRemoved(): void {
-    const settingValue = this.excludedFoldersSetting.get();
+    const settingValue = this.#excludedFoldersSetting.get();
     delete settingValue[this.path()];
-    this.excludedFoldersSetting.set(settingValue);
+    this.#excludedFoldersSetting.set(settingValue);
   }
 
   override isFileExcluded(folderPath: Platform.DevToolsPath.EncodedPathString): boolean {
     if (this.#excludedFolders.has(folderPath)) {
       return true;
     }
-    const regex = (this.manager.workspaceFolderExcludePatternSetting()).asRegExp();
+    const regex = (this.#manager.workspaceFolderExcludePatternSetting()).asRegExp();
     return Boolean(regex?.test(Common.ParsedURL.ParsedURL.encodedPathToRawPathString(folderPath)));
   }
 
@@ -502,7 +492,7 @@ export class IsolatedFileSystem extends PlatformFileSystem {
 
   override searchInPath(query: string, progress: Common.Progress.Progress): Promise<string[]> {
     return new Promise(resolve => {
-      const requestId = this.manager.registerCallback(innerCallback);
+      const requestId = this.#manager.registerCallback(innerCallback);
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.searchInPath(requestId, this.#embedderPath, query);
 
       function innerCallback(files: Platform.DevToolsPath.RawPathString[]): void {
@@ -514,9 +504,9 @@ export class IsolatedFileSystem extends PlatformFileSystem {
 
   override indexContent(progress: Common.Progress.Progress): void {
     progress.totalWork = 1;
-    const requestId = this.manager.registerProgress(progress);
-    Host.InspectorFrontendHost.InspectorFrontendHostInstance.indexPath(
-        requestId, this.#embedderPath, JSON.stringify(this.excludedEmbedderFolders));
+    const requestId = this.#manager.registerProgress(progress);
+    Host.InspectorFrontendHost.InspectorFrontendHostInstance.indexPath(requestId, this.#embedderPath,
+                                                                       JSON.stringify(this.#excludedEmbedderFolders));
   }
 
   override mimeFromPath(path: Platform.DevToolsPath.UrlString): string {

@@ -71,6 +71,7 @@ function parseSchema(rawSchema: unknown): JSONSchema7|undefined {
 
 export class Tool {
   #protocolTool: Readonly<Protocol.WebMCP.Tool>;
+  readonly #securityOrigin: SDK.SecurityOrigin.SecurityOrigin;
   #stackTrace?: Promise<StackTrace.StackTrace.StackTrace>;
   #target: WeakRef<SDK.Target.Target>;
   #outputSchema?: JSONSchema7;
@@ -78,6 +79,7 @@ export class Tool {
   constructor(tool: Protocol.WebMCP.Tool, target: SDK.Target.Target) {
     this.#target = new WeakRef(target);
     this.#protocolTool = tool;
+    this.#securityOrigin = this.frame?.securityOrigin() ?? SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
     // Parse once so that the getter returns a stable object reference.
     this.#outputSchema = parseSchema(tool.outputSchema);
     if (tool.stackTrace) {
@@ -85,6 +87,23 @@ export class Tool {
           target.targetManager().context.get(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding);
       this.#stackTrace = debuggerWorkspaceBinding.createStackTraceFromProtocolRuntime(tool.stackTrace, target);
     }
+  }
+
+  get toolId(): Protocol.WebMCP.ToolId {
+    return this.#protocolTool.toolId;
+  }
+
+  get frameId(): Protocol.Page.FrameId {
+    return this.#protocolTool.frameId;
+  }
+
+  /**
+   * Returns the security origin snapshotted from CDP `Page.Frame.securityOrigin`
+   * at construction time, or a unique opaque origin when the frame is missing or
+   * detached.
+   */
+  securityOrigin(): SDK.SecurityOrigin.SecurityOrigin {
+    return this.#securityOrigin;
   }
 
   get stackTrace(): Promise<StackTrace.StackTrace.StackTrace>|undefined {
@@ -138,7 +157,7 @@ export class Tool {
   async invoke(input: unknown): Promise<string|undefined> {
     const target = this.#target.deref();
     const response = await target?.webMCPAgent().invoke_invokeTool({
-      toolName: this.name,
+      toolId: this.toolId,
       frameId: this.#protocolTool.frameId,
       input,
     });
@@ -156,7 +175,7 @@ export interface EventTypes {
 }
 
 export class WebMCPModel extends SDK.SDKModel.SDKModel<EventTypes> implements ProtocolProxyApi.WebMCPDispatcher {
-  readonly #tools = new Map<Protocol.Page.FrameId, Map<string, Tool>>();
+  readonly #tools = new Map<Protocol.WebMCP.ToolId, Tool>();
   readonly #calls = new Map<string, Call>();
   readonly agent: ProtocolProxyApi.WebMCPApi;
   #enabled = false;
@@ -176,7 +195,11 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel<EventTypes> implements Pr
   }
 
   get tools(): IteratorObject<Tool> {
-    return this.#tools.values().flatMap(toolMap => toolMap.values());
+    return this.#tools.values();
+  }
+
+  toolForId(toolId: Protocol.WebMCP.ToolId): Tool|undefined {
+    return this.#tools.get(toolId);
   }
 
   get toolCalls(): Call[] {
@@ -201,22 +224,27 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel<EventTypes> implements Pr
 
   #executionContextDestroyed(event: Common.EventTarget.EventTargetEvent<SDK.RuntimeModel.ExecutionContext>): void {
     const executionContext = event.data;
-    if (executionContext.isDefault && executionContext.frameId) {
-      const frameTools = this.#tools.get(executionContext.frameId);
-      if (frameTools) {
-        const toolsToRemove = [...frameTools.values()];
-        this.#tools.delete(executionContext.frameId);
-        this.dispatchEventToListeners(Events.TOOLS_REMOVED, toolsToRemove);
+    if (!executionContext.isDefault || !executionContext.frameId) {
+      return;
+    }
+    const toolsToRemove: Tool[] = [];
+    for (const [toolId, tool] of this.#tools) {
+      if (tool.frameId === executionContext.frameId) {
+        this.#tools.delete(toolId);
+        toolsToRemove.push(tool);
       }
+    }
+    if (toolsToRemove.length > 0) {
+      this.dispatchEventToListeners(Events.TOOLS_REMOVED, toolsToRemove);
     }
   }
 
   toolsRemoved(params: Protocol.WebMCP.ToolsRemovedEvent): void {
-    const deletedTools = [];
+    const deletedTools: Tool[] = [];
     for (const protocolTool of params.tools) {
-      const tool = this.#tools.get(protocolTool.frameId)?.get(protocolTool.name);
+      const tool = this.#tools.get(protocolTool.toolId);
       if (tool) {
-        this.#tools.get(protocolTool.frameId)?.delete(protocolTool.name);
+        this.#tools.delete(protocolTool.toolId);
         deletedTools.push(tool);
       }
     }
@@ -224,21 +252,17 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel<EventTypes> implements Pr
   }
 
   toolsAdded(params: Protocol.WebMCP.ToolsAddedEvent): void {
-    const addedTools = [];
+    const addedTools: Tool[] = [];
     for (const protocolTool of params.tools) {
       const tool = new Tool(protocolTool, this.target());
-      const frameTools = this.#tools.get(protocolTool.frameId) ?? new Map();
-      if (!this.#tools.has(protocolTool.frameId)) {
-        this.#tools.set(protocolTool.frameId, frameTools);
-      }
-      frameTools.set(tool.name, tool);
+      this.#tools.set(tool.toolId, tool);
       addedTools.push(tool);
     }
     this.dispatchEventToListeners(Events.TOOLS_ADDED, addedTools);
   }
 
   toolInvoked(params: Protocol.WebMCP.ToolInvokedEvent): void {
-    const tool = params.toolName ? this.#tools.get(params.frameId)?.get(params.toolName) : undefined;
+    const tool = params.toolId ? this.#tools.get(params.toolId) : undefined;
     if (!tool) {
       return;
     }

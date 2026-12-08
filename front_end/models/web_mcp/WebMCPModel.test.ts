@@ -8,7 +8,7 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -16,14 +16,40 @@ import {TestUniverse} from '../../testing/TestUniverse.js';
 
 import * as WebMCP from './web_mcp.js';
 
-function createTool(name: string, frameId: Protocol.Page.FrameId): Protocol.WebMCP.Tool {
+function createTool(
+    name: string,
+    frameId: Protocol.Page.FrameId,
+    toolId: Protocol.WebMCP.ToolId = `${frameId}-${name}` as Protocol.WebMCP.ToolId,
+    ): Protocol.WebMCP.Tool {
   return {
-    toolId: `${frameId}-${name}` as Protocol.WebMCP.ToolId,
+    toolId,
     name,
     description: `Description for ${name}`,
     inputSchema: {type: 'object'},
     frameId,
   };
+}
+
+function navigateFrame(
+    target: SDK.Target.Target,
+    frameId: Protocol.Page.FrameId,
+    url: string,
+    securityOrigin: string,
+    ): void {
+  const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+  assert.isNotNull(resourceTreeModel);
+  resourceTreeModel.frameNavigated({
+    id: frameId,
+    loaderId: 'loader-1' as Protocol.Network.LoaderId,
+    url,
+    domainAndRegistry: '',
+    securityOrigin,
+    mimeType: 'text/html',
+    secureContextType: Protocol.Page.SecureContextType.Secure,
+    crossOriginIsolatedContextType: Protocol.Page.CrossOriginIsolatedContextType.NotIsolated,
+    gatedAPIFeatures: [],
+  },
+                                   undefined);
 }
 
 describe('WebMCPModel', () => {
@@ -107,11 +133,11 @@ describe('WebMCPModel', () => {
     // Check state - should only have tool2
     const tools = [...webMCPModel.tools];
     assert.lengthOf(tools, 1);
-    assert.strictEqual(tools[0].name, tool2.name);
+    assert.strictEqual(tools[0].toolId, tool2.toolId);
 
     // Check event
     const eventTools = await toolsRemovedPromise;
-    assert.strictEqual(eventTools[0].name, tool1.name);
+    assert.strictEqual(eventTools[0].toolId, tool1.toolId);
   });
 
   it('clears the call log when clearCalls is called', async () => {
@@ -120,6 +146,7 @@ describe('WebMCPModel', () => {
 
     const toolInvokedPromise = webMCPModel.once(WebMCP.WebMCPModel.Events.TOOL_INVOKED);
     const invokedEvent: Protocol.WebMCP.ToolInvokedEvent = {
+      toolId: tool.toolId,
       toolName: 'test-tool',
       frameId: 'frame-1' as Protocol.Page.FrameId,
       invocationId: '1',
@@ -141,6 +168,7 @@ describe('WebMCPModel', () => {
 
     const toolInvokedPromise = webMCPModel.once(WebMCP.WebMCPModel.Events.TOOL_INVOKED);
     const invokedEvent: Protocol.WebMCP.ToolInvokedEvent = {
+      toolId: tool.toolId,
       toolName: 'test-tool',
       frameId: 'frame-1' as Protocol.Page.FrameId,
       invocationId: 'cancelable-invocation',
@@ -210,5 +238,144 @@ describe('WebMCPModel', () => {
     const tool = [...webMCPModel.tools][0];
     assert.deepEqual(tool.outputSchema, outputSchema);
     assert.strictEqual(tool.outputSchema, tool.outputSchema);
+  });
+
+  it('exposes toolId and looks up tools via toolForId', () => {
+    const protocolTool = createTool('search', 'frame-1' as Protocol.Page.FrameId, 'id-1' as Protocol.WebMCP.ToolId);
+    webMCPModel.toolsAdded({tools: [protocolTool]});
+
+    const tool = webMCPModel.toolForId('id-1' as Protocol.WebMCP.ToolId);
+    assert.isDefined(tool);
+    assert.strictEqual(tool.toolId, 'id-1');
+    assert.strictEqual(tool.frameId, 'frame-1');
+    assert.isUndefined(webMCPModel.toolForId('missing' as Protocol.WebMCP.ToolId));
+  });
+
+  it('keeps distinct toolId entries when a tool is re-registered with the same name', () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    const staleTool = createTool('search', frameId, 'id-1' as Protocol.WebMCP.ToolId);
+    const replacementTool = createTool('search', frameId, 'id-2' as Protocol.WebMCP.ToolId);
+
+    webMCPModel.toolsAdded({tools: [staleTool]});
+    webMCPModel.toolsAdded({tools: [replacementTool]});
+    webMCPModel.toolsRemoved({tools: [staleTool]});
+
+    assert.isUndefined(webMCPModel.toolForId('id-1' as Protocol.WebMCP.ToolId));
+    const activeTool = webMCPModel.toolForId('id-2' as Protocol.WebMCP.ToolId);
+    assert.isDefined(activeTool);
+    assert.strictEqual(activeTool.toolId, 'id-2');
+    assert.lengthOf([...webMCPModel.tools], 1);
+  });
+
+  it('invokes a tool by toolId without toolName', async () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    const protocolTool = createTool('search', frameId, 'id-1' as Protocol.WebMCP.ToolId);
+    webMCPModel.toolsAdded({tools: [protocolTool]});
+
+    const tool = webMCPModel.toolForId('id-1' as Protocol.WebMCP.ToolId);
+    assert.isDefined(tool);
+
+    const invokeStub = sinon.stub(target.webMCPAgent(), 'invoke_invokeTool').resolves({
+      invocationId: 'inv-1',
+      getError: () => undefined,
+    });
+
+    const invocationId = await tool.invoke({q: 'tokyo'});
+
+    sinon.assert.calledOnceWithExactly(invokeStub, {
+      toolId: 'id-1' as Protocol.WebMCP.ToolId,
+      frameId,
+      input: {q: 'tokyo'},
+    });
+    assert.strictEqual(invocationId, 'inv-1');
+  });
+
+  it('matches toolInvoked events by toolId', () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    const protocolTool = createTool('search', frameId, 'id-1' as Protocol.WebMCP.ToolId);
+    webMCPModel.toolsAdded({tools: [protocolTool]});
+
+    webMCPModel.toolInvoked({
+      frameId,
+      invocationId: '1',
+      input: '{}',
+      toolId: protocolTool.toolId,
+    });
+
+    assert.lengthOf(webMCPModel.toolCalls, 1);
+    assert.strictEqual(webMCPModel.toolCalls[0].tool, webMCPModel.toolForId(protocolTool.toolId));
+  });
+
+  it('ignores toolInvoked events without toolId', () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    const protocolTool = createTool('search', frameId, 'id-1' as Protocol.WebMCP.ToolId);
+    webMCPModel.toolsAdded({tools: [protocolTool]});
+
+    webMCPModel.toolInvoked({
+      frameId,
+      invocationId: '2',
+      input: '{}',
+      toolName: protocolTool.name,
+    });
+
+    assert.isEmpty(webMCPModel.toolCalls);
+    assert.isUndefined(webMCPModel.toolCallForId('2'));
+  });
+
+  it('snapshots the frame securityOrigin at tool creation', () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    navigateFrame(target, frameId, 'https://example.com/app', 'https://example.com');
+    webMCPModel.toolsAdded({tools: [createTool('search', frameId, 'id-1' as Protocol.WebMCP.ToolId)]});
+
+    const tool = webMCPModel.toolForId('id-1' as Protocol.WebMCP.ToolId);
+    assert.isDefined(tool);
+    assert.isTrue(
+        tool.securityOrigin().isSameOriginWith(SDK.SecurityOrigin.SecurityOrigin.create('https://example.com')));
+  });
+
+  it('keeps securityOrigin immutable after cross-origin frame navigation', () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    navigateFrame(target, frameId, 'https://example.com/app', 'https://example.com');
+    webMCPModel.toolsAdded({tools: [createTool('search', frameId, 'id-1' as Protocol.WebMCP.ToolId)]});
+
+    const tool = webMCPModel.toolForId('id-1' as Protocol.WebMCP.ToolId);
+    assert.isDefined(tool);
+
+    navigateFrame(target, frameId, 'https://attacker.example/', 'https://attacker.example');
+
+    assert.isTrue(
+        tool.securityOrigin().isSameOriginWith(SDK.SecurityOrigin.SecurityOrigin.create('https://example.com')));
+    assert.isFalse(
+        tool.securityOrigin().isSameOriginWith(SDK.SecurityOrigin.SecurityOrigin.create('https://attacker.example')));
+  });
+
+  it('snapshots an opaque securityOrigin for a sandboxed iframe', () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    navigateFrame(target, frameId, 'https://example.com/sandboxed', 'null');
+    webMCPModel.toolsAdded({tools: [createTool('search', frameId, 'id-1' as Protocol.WebMCP.ToolId)]});
+
+    const tool = webMCPModel.toolForId('id-1' as Protocol.WebMCP.ToolId);
+    assert.isDefined(tool);
+    assert.isTrue(tool.securityOrigin().isOpaque());
+    assert.isFalse(
+        tool.securityOrigin().isSameOriginWith(SDK.SecurityOrigin.SecurityOrigin.create('https://example.com')));
+  });
+
+  it('falls back to a unique opaque securityOrigin when the frame is missing', () => {
+    const missingFrameId = 'missing-frame' as Protocol.Page.FrameId;
+    webMCPModel.toolsAdded({
+      tools: [
+        createTool('tool-1', missingFrameId, 'id-1' as Protocol.WebMCP.ToolId),
+        createTool('tool-2', missingFrameId, 'id-2' as Protocol.WebMCP.ToolId),
+      ],
+    });
+
+    const tool1 = webMCPModel.toolForId('id-1' as Protocol.WebMCP.ToolId);
+    const tool2 = webMCPModel.toolForId('id-2' as Protocol.WebMCP.ToolId);
+    assert.isDefined(tool1);
+    assert.isDefined(tool2);
+    assert.isTrue(tool1.securityOrigin().isOpaque());
+    assert.isTrue(tool2.securityOrigin().isOpaque());
+    assert.isFalse(tool1.securityOrigin().isSameOriginWith(tool2.securityOrigin()));
   });
 });

@@ -770,8 +770,11 @@ describe('WebMCPView Presenter', () => {
         parameters: {arg1: 'value'},
       } as ProtocolMonitor.JSONEditor.Command,
     });
-    sinon.assert.calledWith(invokeStub,
-                            {toolName: 'tool1', frameId: 'frame1' as Protocol.Page.FrameId, input: {arg1: 'value'}});
+    sinon.assert.calledWith(invokeStub, {
+      toolId: 'tool1-id' as Protocol.WebMCP.ToolId,
+      frameId: 'frame1' as Protocol.Page.FrameId,
+      input: {arg1: 'value'},
+    });
 
     // Test with missing parameters
     nextInput.onRunTool({
@@ -779,7 +782,9 @@ describe('WebMCPView Presenter', () => {
         command: 'tool1',
       } as ProtocolMonitor.JSONEditor.Command,
     });
-    sinon.assert.calledWith(invokeStub, {toolName: 'tool1', frameId: 'frame1' as Protocol.Page.FrameId, input: {}});
+    sinon.assert.calledWith(
+        invokeStub,
+        {toolId: 'tool1-id' as Protocol.WebMCP.ToolId, frameId: 'frame1' as Protocol.Page.FrameId, input: {}});
   });
   it('updates when tools are removed', async () => {
     const {model, viewStub} = await setup();

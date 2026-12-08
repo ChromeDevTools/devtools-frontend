@@ -31,6 +31,7 @@ devtools_entrypoint("bundle") {
   visibility = [
     ":*",
     "../../panels/application/*",
+    "../ai_assistance/*",
   ]
 
   visibility += devtools_models_visibility

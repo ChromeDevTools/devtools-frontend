@@ -9,6 +9,7 @@ node_ts_library("console") {
     "alert-toString-exception.test.ts",
     "command-line-api.test.ts",
     "console-accessors.test.ts",
+    "console-async-callstack-network-initiator.test.ts",
     "console-autocomplete.test.ts",
     "console-bind-fake.test.ts",
     "console-clear.test.ts",

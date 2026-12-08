@@ -5969,6 +5969,39 @@ describe('AI Assistance Panel', () => {
         );
       });
     });
+
+    it('resets walkthrough state when history is deleted', async () => {
+      const {panel, view} = await createAiAssistancePanel({
+        aidaClient: mockAidaClient([[{explanation: 'test'}]]),
+      });
+
+      void panel.handleAction('freestyler.elements-floating-button');
+      let nextInput = await view.nextInput;
+      assertChatViewState(nextInput);
+
+      void nextInput.props.onTextSubmit('test');
+      nextInput = await view.nextInput;
+      while (nextInput.state === AiAssistancePanel.ViewState.CHAT_VIEW && nextInput.props.isLoading) {
+        nextInput = await view.nextInput;
+      }
+      assertChatViewState(nextInput);
+      const modelMessage = nextInput.props.messages.at(-1);
+      assert.exists(modelMessage);
+      assert(modelMessage.entity === AiAssistancePanel.ChatMessage.ChatMessageEntity.MODEL);
+
+      nextInput.props.walkthrough.onOpen(modelMessage);
+      nextInput = await view.nextInput;
+      assertChatViewState(nextInput);
+      assert.isTrue(nextInput.props.walkthrough.isExpanded);
+
+      await AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().deleteAll();
+      await panel.updateComplete;
+
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      assert.isFalse(view.input.props.walkthrough.isExpanded);
+      assert.isNull(view.input.props.walkthrough.activeSidebarMessage);
+      assert.isEmpty(view.input.props.walkthrough.inlineExpandedMessages);
+    });
   });
 
   describe('multimodal input gating', () => {

@@ -1123,10 +1123,11 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       ): void {
     const isNewConversation = this.#conversation !== conversation;
     if (isNewConversation) {
-      // Cancel any previous conversation
+      // Cancel any previous conversation.
       this.#cancel();
       this.#messages = [];
       this.#isLoading = false;
+      this.#resetWalkthrough();
       this.#conversation?.archiveConversation();
 
       if (!conversation) {
@@ -1309,7 +1310,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     if (!this.#isLoading && (!this.#conversation || this.#conversation.isEmpty)) {
       return false;
     }
-    this.#resetWalkthrough();
     this.#updateConversationState();
     return true;
   }
@@ -1867,9 +1867,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       return;
     }
 
-    // Ensure we clear the walkthrough so it doesn't hold onto a chat that is about to be deleted.
-    this.#resetWalkthrough();
-
     void AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().deleteHistoryEntry(this.#conversation.id);
     this.#updateConversationState();
     UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.chatDeleted));
@@ -1894,9 +1891,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
   #handleNewChatRequest(): void {
     this.#textInputValue = '';
     this.#updateConversationState();
-    this.#resetWalkthrough();
     UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.newChatCreated));
-
   }
 
   #cancel(): void {

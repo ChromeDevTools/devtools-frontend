@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() ही पद्धत डेप्रिकेट केली आहे. त्याऐवजी कृपया Selection.modify() ही पद्धत वापरा."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets डेप्रिकेट केले आहे आणि ते काढून टाकले जाईल. अधिक तपशिलांसाठी https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ पहा."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "ज्यांच्या URL मध्ये एम्बेड केलेली क्रेडेंशियल (उदा. https://user:pass@host/) आहेत अशा सबरिसोर्स विनंत्या ब्लॉक केल्या गेल्या आहेत."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP एन्कोड केलेले डायजेस्ट यासंबंधित तपशील"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) सह एज-टू-एज अनुभव तयार करणे"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "पेज लोड झाल्यानंतर डिव्हाइस सिम्युलेटेड करणे LCP वर परिणाम करू शकते. अचूक LCP साठी पेज रीलोड करा."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "या पेजवर तुम्ही अ‍ॅनिमेशनची तपासणी करू शकता आणि त्यामध्ये फेरबदल करू शकता"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "अ‍ॅनिमेशन गट बंद केला आहे"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "सर्व अ‍ॅनिमेशन गट साफ केले आहेत"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "अ‍ॅनिमेशन तपासणी थांबवली आहे"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "प्रायोगिक"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "कुकीचे स्पष्टीकरण द्या"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "स्टोरेजचे स्पष्टीकरण द्या"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "स्थानिक"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "सिबलिंग सब ॲप्स"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "चॅट सुरू करा"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "स्टोरेज"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "फिल्टर केलेल्या कुकी साफ करा"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "या कुकीचे स्पष्टीकरण द्या"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "कुकीचे मूल्य"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "कुकी निवडलेली नाही"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "डीकोड केलेली URL दाखवा"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "चॅट सुरू करा"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "की किंवा मूल्य यानुसार फिल्टर करा"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM स्टोरेज आयटम साफ केले"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "या आयटमचे स्पष्टीकरण द्या"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "चॅट सुरू करा"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "साफ करा"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "आउटपुट"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "आउटपुट स्कीमा"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "पेस्ट करा"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "सेटिंग्ज"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe चे तपशील दाखवा"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "सबफ्रेम"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "जाहिरातींद्वारे एकूण सीपीयू वापर"
   },
@@ -5232,7 +5229,7 @@
     "message": "प्लग-इनचा समावेश असलेली पेज सध्या बॅक-फॉरवर्ड कॅशेसाठी पात्र नाहीत"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "नमूद न केलेले"
+    "message": "Chrome ने पेज काढून टाकल्यामुळे बॅक/फॉरवर्ड कॅशेमधून पेज रिस्टोअर करता आले नाही"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API वापरणारी पेज बॅक-फॉरवर्ड कॅशेसाठी पात्र नाहीत"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "क्यूमध्ये असलेली टिप्पणी हटवा"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "क्यूमध्ये असलेली टिप्पणी संपादित करा"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "हा घटक आता उपलब्ध नाही"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "टिप्पणी क्यू करा"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "टिप्पणी क्यूमध्ये जोडण्यासाठी {PH1}+Enter प्रेस करा"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "टिप्पण्या क्यूमध्ये जोडण्यासाठी {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "स्रोत नकाशाशी लिंक केले: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "कॅशे बंद केला आहे"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "सीपीयू ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "कस्टम"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "कॅशे सुरू करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript सुरू करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "तपासा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript बंद केले आहे"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "आणखी दाखवा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "सर्व रीसेट करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "रीसेट करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "वापरकर्ता एजंट रीसेट करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "सीपीयू थ्रॉटलिंग थांबवा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "वापरकर्ता एजंट ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "टिप्पण्या"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "पेज रीलोड / नेव्हिगेशनच्या वेळी लॉग साफ करू नका"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "काळजीपूर्वक केलेले मूल्यांकन"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "सूचनेमधील मजकुराचे उत्सुकतेने मूल्यांकन करा"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "एरर"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "कोडचे मूल्यांकन हे वापरकर्त्याची कृती म्हणून हाताळा"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "सर्वांचा विस्तार करा"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "सशर्त ब्रेकपॉइंट"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "उपघटक कोलॅप्स करा"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "कन्सोल"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "रिकर्सिव्ह प्रकारे विस्तार करा"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ही एरर समजून घ्या"
@@ -7290,7 +7332,7 @@
     "message": "मूल्यांकन हे वापरकर्ता अ‍ॅक्टिव्हेशन म्हणून हाताळू नका"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "उत्सुक मूल्यांकन"
+    "message": "काळजीपूर्वक केलेले मूल्यांकन"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "कन्सोल प्रॉम्प्ट मजकुराचे त्वरित मूल्यांकन करा"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "विशेषता जोडा"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "पॅडिंग जोडा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "आयटम अलाइन करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "दृश्यमानतेचे मूल्यांकन करा"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "नोड स्क्रीनशॉट कॅप्चर करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "घटक मध्यभागी ठेवा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "पालक प्रॉपर्टी बदला"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "उपघटक कोलॅप्स करा"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "घटक हटवा"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "आयटमचे समान वितरण करा"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "डुप्लिकेट घटक"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "रिकर्सिव्ह प्रकारे विस्तार करा"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "कंटेनरचा संदर्भ स्पष्ट करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "कंटेनर क्वेरी स्पष्ट करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "कंटेनरचे प्रकार स्पष्ट करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "फ्लेक्सबॉक्स स्पष्ट करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ग्रिड लेआउट स्पष्ट करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "स्क्रोलबार स्पष्ट करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "सबग्रिड स्पष्ट करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ग्रिडची परिभाषा शोधा"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "फोकस करा"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "पेस्ट करा"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "स्क्रोलबार काढून टाका"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "दिसेपर्यंत स्क्रोल करा"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe चे तपशील दाखवा"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "चॅट सुरू करा"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "ग्लोबल व्हेरिएबल म्हणून स्टोअर करा"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "स्क्रोलबार स्टाइल करा"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "अ‍ॅक्सेसिबिलिटी ट्रीवर स्विच करा"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "हे आयटम व्रॅप करा"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "उपघटक:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "समस्या पहा:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> किंवा <menulist> घटकाच्या आतील <a> घटक"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> मधील अयोग्य घटक किंवा मजकूर नोड"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> घटकाच्या आतील इंटरॅक्टिव्ह घटक"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> किंवा <menulist> घटकाच्या आतील इंटरॅक्टिव्ह घटक"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> घटकाच्या आतील इंटरॅक्टिव्ह घटक"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> घटकामध्ये वापरलेला फ्रेझिंग नसलेला आशय"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> किंवा <menulist> घटकाच्या आतील मेनू आयटम किंवा <legend> घटकाच्या बाहेरील मजकूर"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "फोकस केलेल्या पेजचे अनुकरण करा"
@@ -8400,7 +8397,7 @@
     "message": "शॅडो संपादक उघडा"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "ॲनिमेशन शैलींद्वारे ओव्हरराइड केले आहे"
+    "message": "ॲनिमेशन शैलींद्वारे ओव्हरराइड केले आहे. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area संपादक उघडा"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "सिम्युलेट केलेले थ्रॉटलिंग हे थ्रॉटल न केलेल्या सुरुवातीच्या लोडमधील डेटाच्या आधारे आणखी धीमे पेज लोड सिम्युलेट करते. DevTools थ्रॉटलिंग हे पेज लोड प्रत्यक्षात धीमे करते."
+    "message": "सिम्युलेट केलेले थ्रॉटलिंग हे थ्रॉटल न केलेल्या लोडवरून धीमे नेटवर्क आणि सीपीयू मॉडेल करते. DevTools थ्रॉटलिंग हे Lighthouse प्रीसेट वापरून रीअल टाइममध्ये नेटवर्क आणि सीपीयू धीमे करते (नेटवर्क व परफॉर्मन्स पॅनल सेटिंग्जकडे दुर्लक्ष करून)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "सिम्युलेट केलेले थ्रॉटलिंग (डीफॉल्ट)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "कॅलिब्रेट करा…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU थ्रॉटलिंग"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU थ्रॉटलिंग सुरू केले आहे"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ऑफलाइन"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "रिकॅलिब्रेट करा…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – शिफारस केलेला"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "डीफॉल्ट मूल्य रीसेट करा"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "नेटवर्क"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "पेजवर navigator.connection.saveData ने नोंदवलेले मूल्य ओव्हरराइड करा"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "डीफॉल्ट ब्राउझर वापरा"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "तुम्हाला ब्राउझर कुकी नक्की साफ करायच्या आहेत का?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "सुरक्षा हेडरचे मूल्यांकन करा"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "विनंती डोमेन ब्लॉक करा"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "संपादित करा आणि फेच म्हणून पुन्हा पाठवा"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "अपयश स्पष्ट करा"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "उद्देश स्पष्ट करा"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "संथपणा स्पष्ट करा"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "पूर्ण करा: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "विनंत्या फक्त दाखवा/लपवा"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "चॅट सुरू करा"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "रेकॉर्डिंग सुरू करा"
@@ -12054,7 +12021,7 @@
     "message": "नेटवर्क लॉग आयटम हे फ्रेमनुसार गटबद्ध करू नका"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "कॅशे करा सुरू करा"
+    "message": "कॅशे सुरू करा"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "ब्लॉक आणि थ्रॉटल करण्याची विनंती करणे सुरू करा"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8 व्यतिरिक्त दुसऱ्या घटकाद्वारे अलोकेट केलेला ऑब्जेक्ट, जसे की Blink द्वारे परिभाषित C++ ऑब्जेक्ट"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "पातळी {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript ऑब्जेक्ट चा आकार दाखवणारा अंतर्गत ऑब्जेक्ट (JavaScript नकाशा नाही)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "उपघटक {PH1} जोडला"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "सर्व बंद करा"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "डीबगर थांबवला"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "डिसेंडंट {PH1} काढून टाकला"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ब्रेकपॉइंट बंद करा"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "इथे कधीही थांबवू नका"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "नोड काढून टाकणे"
@@ -15081,7 +15060,7 @@
     "message": "URL लोड करताना एरर आली {PH1}: {PH2}"
   },
   "panels/sources/DebuggerPlugin.ts | neverPauseHere": {
-    "message": "येथे कधीही थांबवू नका"
+    "message": "इथे कधीही थांबवू नका"
   },
   "panels/sources/DebuggerPlugin.ts | openDeveloperResources": {
     "message": "डेव्हलपर स्रोत पॅनलमध्ये विनंती उघडते"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "ओव्हरराइडसाठी फोल्डर निवडा"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "परफॉर्मन्सचे मूल्यांकन करा"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "येथपर्यंत सुरू ठेवा"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "वर्कस्पेस फोल्डर येथे ड्रॉप करा"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "इनपुट हाताळणे स्पष्ट करा"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ही स्क्रिप्ट स्पष्ट करा"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "ऑथर केलेले/डिप्लॉय केलेले यानुसार गटबद्ध करा"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "फंक्शनची व्याख्या दाखवा"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "चॅट सुरू करा"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "ग्लोबल व्हेरिएबल म्हणून स्टोअर करा"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (एका अ‍ॅक्टिव्हिटीला लागणारा वेळ {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "दस्तऐवज"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "नोड"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "सर्व"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "दुर्लक्ष करा सूचीमध्ये स्क्रिप्ट जोडा"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "उद्देशाचे मूल्यांकन करा"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ड्रॉप केलेली फ्रेम"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "सुधारणा शोधा"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "फ्रेम"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "पुनरावृत्ती होणारे उपघटक लपवा"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "घालवलेला वेळ ओळखा"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "निष्क्रिय फ्रेम"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "लेबल एंट्री"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "अंशतः सादर केलेली फ्रेम"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "माग रीसेट करा"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "चॅट सुरू करा"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2} वर {PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "सर्वात वजनदार स्टॅक लपवा"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "पातळी {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "केस जुळवा"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "परिणाम झालेले घटक"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(एंट्री लपवलेली आहे)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "स्क्रिप्ट स्रोत नकाशांचा समावेश करा"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "अधिक माहिती:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "(एक्स्टेंशन वगळता) लोड केलेल्या सर्व HTML, CSS आणि स्क्रिप्टचा संपूर्ण आशय समाविष्ट आहे"

@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() ត្រូវបានបញ្ឈប់។ សូមប្រើ Selection.modify() ជំនួសវិញ។"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Setsត្រូវបានបញ្ឈប់ ហើយនឹងត្រូវបានដកចេញ។ សូម​មើល https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ ដើម្បីទទួលបាន​ព័ត៌មានលម្អិតបន្ថែម។"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "សំណើធនធានរងដែល URL របស់​ពួក​វា​មានព័ត៌មានផ្ទៀងផ្ទាត់បង្កប់ (ឧ. https://user:pass@host/) ត្រូវបានទប់ស្កាត់។"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "សេចក្តីលម្អិត​នៃ​ការសង្ខេបដែល​មិនបាន​បំប្លែងកូដ HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "ការបង្កើតបទពិសោធពេញអេក្រង់ដោយប្រើ env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "ការត្រាប់តាម​ឧបករណ៍បន្ទាប់ពី​ទំព័រ​ផ្ទុក អាចប៉ះពាល់​ដល់ LCP។ សូមផ្ទុកទំព័រឡើងវិញ ដើម្បីទទួលបាន LCP ត្រឹមត្រូវ។"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "នៅលើ​ទំព័រនេះ អ្នកអាច​ត្រួតពិនិត្យ និង​កែប្រែ​រូបមាន​ចលនា"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "បានបិទក្រុមរូបមានចលនា"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "បានសម្អាតក្រុមរូបមានចលនាទាំងអស់"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "បានផ្អាក​ការត្រួតពិនិត្យ​រូបមានចលនា"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "ពិសោធន៍"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "ពន្យល់អំពីខូគី"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "ពន្យល់អំពីទំហំផ្ទុក"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "មូលដ្ឋាន"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "កម្មវិធីរងកម្រិតដូចគ្នា"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ចាប់ផ្ដើម​ការជជែក"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "ទំហំផ្ទុក"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "សម្អាត​ខូគី​ដែលបានត្រង"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ពន្យល់អំពីខូគីនេះ"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "តម្លៃខូគី"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "មិនបានជ្រើសរើសខូគីទេ"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "បង្ហាញ URL ដែល​បានឌិកូដ"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ចាប់ផ្ដើម​ការជជែក"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "ត្រងតាម​កូដ ឬតម្លៃ"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "បានសម្អាត​ធាតុ​ទំហំផ្ទុក DOM"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ពន្យល់អំពីធាតុនេះ"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ចាប់ផ្ដើម​ការជជែក"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "សម្អាត"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "ធាតុចេញ"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "គ្រោងតាងធាតុចេញ"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ដាក់ចូល"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ការកំណត់"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "បង្ហាញ​ព័ត៌មាន​លម្អិតអំពី iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "ហ្វ្រេមរង"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "ការប្រើប្រាស់ CPU សរុបដោយការផ្សាយពាណិជ្ជកម្ម"
   },
@@ -5232,7 +5229,7 @@
     "message": "បច្ចុប្បន្ន មិនអាចទុកទំព័រដែលមានកម្មវិធីជំនួយ នៅក្នុងឃ្លាំងបម្រុងការទៅមុខថយក្រោយបានទេ"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "មិនបាន​កំណត់"
+    "message": "មិនអាចស្ដារទំព័រពីឃ្លាំងបម្រុងការទៅមុខថយក្រោយបានទេ ដោយសារ Chrome បានលុបទំព័រនេះចោល"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "មិនអាចទុកទំព័រដែលប្រើ FileChooser API នៅក្នុងឃ្លាំងបម្រុងការទៅមុខថយក្រោយបានទេ"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "លុបមតិដែលបានដាក់ក្នុងជួរ"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "កែ​មតិ​ដែលបាន​ដាក់ក្នុង​ជួរ"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "លែងមាន​ធាតុនេះ​ទៀតហើយ"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "ដាក់មតិក្នុងជួរ"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "ចុច {PH1}+Enter ដើម្បីដាក់មតិក្នុងជួរ"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ ដើម្បីដាក់មតិក្នុងជួរ"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "បានភ្ជាប់ទៅ​ផែនទីប្រភព៖ {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "បានបិទ​ឃ្លាំងបម្រុង"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "ផ្ទាល់ខ្លួន"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "បើក​ឃ្លាំង​បម្រុង"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "បើក JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "ត្រួតពិនិត្យ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "បានបិទ JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "បង្ហាញ​ច្រើនទៀត"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "កំណត់ទាំងអស់ឡើងវិញ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "កំណត់​ឡើងវិញ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "កំណត់​ភ្នាក់ងារ​អ្នក​ប្រើប្រាស់​ឡើងវិញ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "បញ្ឈប់​ការពន្យឺត CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "ភ្នាក់ងារ​អ្នក​ប្រើប្រាស់ ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "មតិ"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "កុំសម្អាតកំណត់ហេតុនៅពេលរុករក / ផ្ទុកទំព័រឡើងវិញ"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "ការវាយតម្លៃសកម្ម"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "វាយតម្លៃអត្ថបទយ៉ាងសកម្មនៅក្នុងសារ"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "បញ្ហា"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "ចាត់​ទុក​ការ​វាយតម្លៃ​កូដ​ជា​សកម្មភាព​របស់​អ្នក​ប្រើប្រាស់"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "ពង្រីក​ទាំងអស់"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "ចំណុចផ្អាក​តាមស្ថានភាព"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "បង្រួមផ្នែកកូន"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "កុងសូល"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "ពង្រីកហើយ​ពង្រីក​ទៀត"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "យល់ដឹងអំពី​បញ្ហានេះ"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "បញ្ចូល​លក្ខណៈ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "បញ្ចូល​ចន្លោះ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "តម្រឹម​ធាតុ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "វាយតម្លៃ​លទ្ធភាពមើលឃើញ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "ថត​រូបអេក្រង់​អំពីណូត"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "ធាតុ​មជ្ឈមណ្ឌល"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "ប្ដូរ​លក្ខណៈ​មេ"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "បង្រួមផ្នែកកូន"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "លុប​ធាតុ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ចែកចាយ​ធាតុ​ស្មើគ្នា"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "បង្កើត​ធាតុ​ស្ទួន"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "ពង្រីកហើយ​ពង្រីក​ទៀត"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "ពន្យល់​អំពី​បរិបទ​ទម្រង់ផ្ទុក"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "ពន្យល់​អំពី​សំណួរ​ពាក់ព័ន្ធនឹង​ទម្រង់ផ្ទុក"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "ពន្យល់អំពី​ប្រភេទ​ទម្រង់ផ្ទុក"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ពន្យល់​អំពី flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ពន្យល់​អំពី​ប្លង់​ក្រឡា"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "ពន្យល់​អំពី​របាររំកិល"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ពន្យល់​អំពី​ក្រឡារង"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "រក​និយមន័យ​នៃក្រឡា"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ផ្ដោត"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ដាក់ចូល"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "ដក​របាររំកិលចេញ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "រំកិល​រហូតដល់​មើលឃើញ"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "បង្ហាញ​ព័ត៌មាន​លម្អិតអំពី iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ចាប់ផ្ដើម​ការជជែក"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "រក្សាទុកជាអថេរ​សកល"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "កំណត់​រចនាបថ​របាររំកិល"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ប្ដូរទៅមែកធាងនៃភាពងាយស្រួល"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "កាត់តម្រឹម​ធាតុ​ទាំងនេះ"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "ផ្នែកកូន៖"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "មើលបញ្ហា៖"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "ធាតុ <a> នៅខាងក្នុងធាតុ <menubar> ឬ <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "ណត​អក្សរ ឬ​ធាតុ​មិនត្រឹមត្រូវ​នៅក្នុង <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "ធាតុ​អន្តរកម្ម​នៅក្នុង​ធាតុ <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "ធាតុអន្តរកម្ម​នៅក្នុង​ធាតុ <menubar> ឬ <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "ធាតុ​អន្តរកម្ម​នៅក្នុង​ធាតុ <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "ខ្លឹមសារ​ដែលមិនមែនជាឃ្លា​ដែលប្រើ​នៅក្នុង​ធាតុ <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "អក្សរ​នៅក្រៅ​ធាតុ​ម៉ឺនុយ ឬ​ធាតុ <legend> នៅខាងក្នុង​ធាតុ <menubar> ឬ <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "ត្រាប់តាម​ទំព័រ​ដែលបានផ្ដោត"
@@ -8400,7 +8397,7 @@
     "message": "បើក​កម្មវិធីកែ​ស្រមោល"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "បានលុបពីលើដោយរចនាបថរូបមានចលនា"
+    "message": "បានលុបពីលើដោយរចនាបថរូបមានចលនា។ {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "បើក​កម្មវិធី​កែ position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "ការពន្យឺត​ដែលបានត្រាប់តាម​ជំរុញ​ការផ្ទុក​ទំព័រ​យឺត​​ជាង​មុន ដោយ​ផ្អែក​លើ​ទិន្នន័យ​ពី​ការ​ផ្ទុក​ដែលមិនបាន​ពន្យឺតដំបូង។ ការពន្យឺត DevTools ពិតជា​ធ្វើ​ឱ្យ​ទំព័រ​យឺត។"
+    "message": "ការពន្យឺត​ដែលបានត្រាប់តាម​បង្កើតគំរូ​បណ្ដាញ និង CPU ដែលយឺតជាង​ចេញពី​ការផ្ទុក​ដែលមិនបាន​ពន្យឺត។ ការពន្យឺតឧបករណ៍អ្នកអភិវឌ្ឍន៍បន្ថយល្បឿន​បណ្ដាញ និង CPU ក្នុង​ពេល​ជាក់​ស្ដែង​ដោយប្រើ​ការកំណត់ Lighthouse ជាមុន (មិនអើពើ​នឹង​ការកំណត់​ផ្ទាំង​ប្រតិបត្តិការ និង​បណ្ដាញ)។"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "ការពន្យឺត​ដែលបានត្រាប់តាម (លំនាំដើម)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}៖ {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "កែតម្រូវ…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "ការពន្យឺត CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "ការពន្យឺត CPU ត្រូវបានបើក"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "គ្មានអ៊ីនធឺណិត"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "កែតម្រូវឡើងវិញ…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – បានណែនាំ"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "កំណត់​តម្លៃ​លំនាំដើម​ឡើងវិញ"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "បណ្ដាញ"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "លុបពីលើ​តម្លៃ​ដែលបាន​រាយការណ៍​ដោយ navigator.connection.saveData នៅលើ​ទំព័រ"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ប្រើលំនាំដើមនៃកម្មវិធីរុករកតាមអ៊ីនធឺណិត"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "តើអ្នកពិតជាចង់​សម្អាត​ខូគីកម្មវិធីរុករកតាមអ៊ីនធឺណិត​មែនឬ?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "វាយតម្លៃ​ក្បាលសុវត្ថិភាព"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "ទប់ស្កាត់​ដែនសំណើ"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "កែ រួចផ្ញើ​ឡើងវិញ​ជាការទាញយក"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "ពន្យល់​អំពី​ការដំណើរការ​មិនបាន​សម្រេច"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "ពន្យល់អំពី​គោលបំណង"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "ពន្យល់​អំពី​ភាពយឺត"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "បញ្ចប់៖ {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "បង្ហាញ​តែ/លាក់​សំណើ"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ចាប់ផ្ដើម​ការជជែក"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "ចាប់ផ្តើមថត"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "វត្ថុ​ដែលបែងចែក​ដោយ​សមាសធាតុ​ក្រៅពី V8 ដូចជា​វត្ថុ C++ ដែលបាន​កំណត់ដោយ Blink ជាដើម"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "កម្រិតទី {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "វត្ថុ​ខាងក្នុង​ដែលតំណាងឱ្យ​រូបរាងរបស់​វត្ថុ JavaScript (មិនមែនជា JavaScript Map ទេ)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "បានបញ្ចូល {PH1} កូន"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "បិទ​ដំណើរការ​ទាំងអស់"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "បានផ្អាក​កម្មវិធីជួសជុល"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "បានលុប​សែស្រឡាយ {PH1}"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "បិទ​ចំណុចផ្អាក"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "កុំផ្អាក​នៅទីនេះ"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "ការលុប​ណូត"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "ជ្រើសរើស​ថត​សម្រាប់​ការលុបពីលើ"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "វាយតម្លៃ​ប្រតិបត្តិការ"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "បន្ត​មក​ទីនេះ"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "ទម្លាក់​ថត​លំហការងារ​នៅទីនេះ"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ពន្យល់​អំពី​ការចាត់ចែង​ធាតុចូល"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ពន្យល់អំពី​ស្គ្រីបនេះ"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "ដាក់ជាក្រុម​តាម \"បានសរសេរ\"/\"បានដាក់ឱ្យប្រើ\""
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "បង្ហាញ​និយមន័យ​នៃមុខងារ"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ចាប់ផ្ដើម​ការជជែក"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "រក្សាទុកជាអថេរ​សកល"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (រយៈពេល​ផ្ទាល់ខ្លួន {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}៖ {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ឯកសារ"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "ណត"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "ទាំងអស់"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "បញ្ចូល​ស្គ្រីបទៅ​បញ្ជី​មិនអើពើ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "វាយតម្លៃ​គោលបំណង"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ហ្វ្រេមដែលបាន​បោះបង់"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "រកមើល​ការកែលម្អ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ហ្វ្រេម"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "លាក់​កូនស្ទួន"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "កំណត់​រយៈពេល​ដែលបាន​ចំណាយ"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "ហ្វ្រេមដែល​អសកម្ម"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "ធាតុ​ស្លាក"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "ហ្វ្រេម​ដែលបានបង្ហាញ​ដោយផ្នែក"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "កំណត់​ដាន​ឡើងវិញ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ចាប់ផ្ដើម​ការជជែក"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}នៅ {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "លាក់គំនរ​ដែលចំណាយពេល​ច្រើនបំផុត"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "កម្រិតទី {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "អក្សរតូចធំ​ត្រូវគ្នា"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "ធាតុ​ដែលរង​ការប៉ះពាល់"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ធាតុ​ត្រូវបាន​លាក់)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "រួមបញ្ចូល​ផែនទី​ប្រភព​ស្គ្រីប"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "ព័ត៌មាន​ច្រើន​ទៀត៖"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "រួមបញ្ចូល​ខ្លឹមសារ​ពេញលេញ​នៃស្គ្រីប, CSS និង HTML ទាំងអស់​ដែលបាន​ផ្ទុក (លើកលែងតែ​កម្មវិធីបន្ថែម)"

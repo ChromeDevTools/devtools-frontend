@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() zaharkituta dago. Haren ordez, erabili Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets zaharkituta dago eta kendu egingo da. Xehetasun gehiago lortzeko, joan https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ helbidera."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Azpibaliabideen eskaerei dagozkien URLek kapsulatutako kredentzialak badituzte (adibidez, https://user:pass@host/), eskaera horiek blokeatuta egongo dira."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP bidezko kodetu gabeko laburpenaren zehaztapena"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Muturretik muturrerako esperientziak sortzea env(safe-area-inset-*) erabilita"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Orria kargatu ostean gailu bat simulatzeak LCPari eragingo dio agian. LCP zehatza lortzeko, kargatu orria berriro."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Orri honetan animazioak ikuskatu eta alda ditzakezu"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Itxi da animazio taldea"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Ezabatu dira animazio-talde guztiak"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animazioaren ikuskapena pausatuta dago"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Esperimentala"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Azaldu zer diren cookieak"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Azaldu biltegia"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokalak"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Bigarren mailako aplikazio senideak"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Hasi txat bat"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Memoria"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Garbitu iragazitako cookieak"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Azaldu zer den cookie hau"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookiearen balioa"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Ez da hautatu cookierik"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Erakutsi deskodetutako URLa"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Hasi txat bat"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Iragazi gakoaren edo balioaren arabera"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOMaren biltegiko elementuak garbitu dira"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Azaldu elementu hau"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Hasi txat bat"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Garbitu"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Emaitza"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Emaitzaren eskema"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Itsatsi"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Ezarpenak"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Erakutsi iframe bilatzailearen xehetasunak"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Azpimarkoak"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Iragarkiek PUZaren erabilera, guztira"
   },
@@ -5232,7 +5229,7 @@
     "message": "Une honetan, aurreko orria cachean gordetzeko eginbidea ez dago erabilgarri pluginak dituzten orrietan"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Zehaztugabea"
+    "message": "Ezin izan da leheneratu cachean gordetako aurreko orria, Chrome-k orria baztertu duelako."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Aurreko orria cachean gordetzeko eginbidea ez dago erabilgarri FileChooser APIa erabiltzen duten orrietan"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Ezabatu ilaran dagoen iruzkina"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Editatu ilaran dagoen iruzkina"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Elementua ez dago erabilgarri jada"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Jarri iruzkina ilaran"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Sakatu {PH1} + Sartu iruzkina ilaran jartzeko"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ iruzkinak ilaran jartzeko"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Iturburu-maparekin lotuta: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Cachea desgaituta dago"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "PUZa ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Pertsonalizatua"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Gaitu cachea"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Gaitu JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Ikuskatu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript desgaituta dago"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Erakutsi gehiago"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Berrezarri guztiak"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Berrezarri"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Berrezarri erabiltzaile-agentea"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Utzi PUZa moteltzeari"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Erabiltzaile-agentea ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Iruzkinak"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Ez garbitu erregistroa orria berriro kargatzean edo orrian nabigatzean"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Ebaluazio aktiboa"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Ebaluatu aktiboki onarpen-mezuko testua"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Erroreak"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Hartu kode-ebaluazioa erabiltzaileen ekintza gisa"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Zabaldu guztiak"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Baldintzapeko eten-puntua"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Tolestu bigarren mailako elementuak"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Kontsola"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<salbuespena>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Zabaldu modu errepikarian"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Ulertu errorea hobeto"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Gehitu atributua"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Gehitu betegarria"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Lerrokatu elementuak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Ebaluatu ikusgaitasuna"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Atera nodoaren pantaila-argazkia"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Erdiratu elementua"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Aldatu propietate nagusiak"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Tolestu bigarren mailako elementuak"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Ezabatu elementua"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Banatu elementuak uniformeki"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Bikoiztu elementua"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Zabaldu modu errepikarian"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Azaldu edukiontziaren testuingurua"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Azaldu edukiontziko kontsultak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Azaldu edukitzaile motak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Azaldu flexbox-a"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Azaldu saretaren diseinua"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Azaldu korritze-barrak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Azaldu azpisaretak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Bilatu saretaren definizioa"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokuratu"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Itsatsi"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Kendu korritze-barrak"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Egin gora edo behera ikusgai egon arte"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Erakutsi iframe-aren xehetasunak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Hasi txat bat"
+    "message": "Erakutsi iframe bilatzailearen xehetasunak"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Gorde aldagai orokor gisa"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Aldatu korritze-barren estiloa"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Aldatu erabilerraztasun-zuhaitzera"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Doitu elementuak"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Bigarren mailakoak:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Ikusi arazoa:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a> elementua <menubar> edo <menulist> elementu baten barnean dago"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Elementu edo testu-nodo baliogabea <optgroup> barnean"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Elementu interaktibo bat dago <legend> elementu baten barnean"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Elementu interaktibo bat dago <menubar> edo <menulist> elementu baten barnean"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Elementu interaktibo bat dago <option> elementu baten barnean"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Idazketa modukoa ez den eduki bat erabili da <option> elementu baten barnean"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> edo <menulist> elementu baten barnean dagoen menuko aukera edo <legend> elementu batetik kanpo dagoen testua"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emulatu orri fokuratua"
@@ -8400,7 +8397,7 @@
     "message": "Ireki itzalen editorea"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Animazio-estiloek gainidatzia"
+    "message": "Animazio-estiloek gainidatzi dute. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Ireki position-area editorea"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Bizkortze simulatuak orriaren karga motelago bat simulatzen du hasierako bizkortu gabeko karga bateko datuetan oinarrituta. Garatzaileentzako tresnetako bizkortze-aukerak orriaren karga benetan moteltzen du."
+    "message": "Bizkortze simulatuak sare eta PUZ motelago bat modelatzen ditu bizkortu gabeko karga batetik. Garatzaileentzako tresnen moteltze-aukerak sarea eta PUZa moteltzen ditu denbora errealean, Lighthouse-ren aurrezarpenak erabiliz (sarearen eta errendimenduaren panelen ezarpenak kontuan hartu gabe)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Moteltze simulatua (lehenetsia)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibratu…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "PUZa moteltzea"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "PUZa moteltzeko aukera gaituta dago"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Deskonektatuta"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Kalibratu berriro…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1}: gomendatua"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Berrezarri balio lehenetsia"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Sarea"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Ordezkatu navigator.connection.saveData elementuak orrian jakinarazitako balioa"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Erabili arakatzailearen balio lehenetsia"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Ziur arakatzailearen cookieak garbitu nahi dituzula?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Ebaluatu segurtasun-goiburuak"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blokeatu eskaeraren domeinua"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Editatu eta bidali berriro eskuratzeko ekintza gisa"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Azaldu hutsegiteak"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Azaldu helburua"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Azaldu zergatik dabilen motel"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Amaitzeko denbora: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Erakutsi soilik / Ezkutatu eskaerak"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Hasi txat bat"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Hasi erregistratzen"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8 ez den osagai batek esleitutako objektu bat; adibidez, Blink bidez definitutako C++ objektuak"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "{PH1}. maila"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript-eko objektu baten forma irudikatzen duen barneko objektu bat (ez JavaScript-eko mapa bat)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Bigarren mailako {PH1} gehitu da"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Desaktibatu guztiak"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Pausatuta dago araztailea"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Kendu egin da mendeko {PH1}"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Desgaitu eten-puntua"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Ez egin inoiz pausaldirik hemen"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "nodoa kentzea"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Hautatu ordezkapenetarako karpeta"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Ebaluatu errendimendua"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Jarraitu honaino"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Jaregin hemen lan-eremuko karpeta"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Azaldu emandako informazioa kudeatzeko modua"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Azaldu scripta"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Taldekatu sortutakoen edo inplementatutakoen arabera"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Erakutsi funtzioaren definizioa"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Hasi txat bat"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Gorde aldagai orokor gisa"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (nodoak {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumentuak"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Nodoak"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} - {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Guztiak"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Gehitu script bat ez ikusi egitekoen zerrendan"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Ebaluatu helburua"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Kendutako markoa"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Aurkitu hobekuntzak"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Markoa"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Ezkutatu bigarren mailako sarrera errepikatuak"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifikatu emandako denbora"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Marko inaktiboa"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Etiketa-sarrera"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Markoaren zati bat bakarrik aurkeztu da"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Berrezarri arrastoa"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Hasi txat bat"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} ({PH2})"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Ezkutatu sortarik astunena"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "{PH1}. maila"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Izan kontuan maiuskulak eta minuskulak"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Eragina izan duten elementuak"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(datua ezkutatuta dago)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Sartu scriptaren iturburu-mapak"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Informazio gehiago:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Kargatutako HTML, CSS eta script guztien eduki osoa sartzen da (luzapenena izan ezik)"
@@ -18759,7 +18711,7 @@
     "message": "Sugar moduko diagrama"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "Etiketatu sarrera"
+    "message": "Etiketa-sarrera"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "Esteka-sarrerak"

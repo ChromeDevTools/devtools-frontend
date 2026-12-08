@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() విస్మరించబడింది. దయచేసి బదులుగా Selection.modify()ని ఉపయోగించండి."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets విస్మరించబడింది, అలాగే అది తీసివేయబడుతుంది. మరిన్ని వివరాల కోసం https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ లింక్‌లో చూడండి."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "సబ్‌రిసోర్స్ రిక్వెస్ట్‌లు వేటి URLలు అయితే పొందుపరిచిన ఆధారాలు (ఉదా. https://user:pass@host/) కలిగి ఉన్నాయో, అవి బ్లాక్ చేయబడ్డాయి."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP ఎన్‌కోడ్ చేయని డైజెస్ట్ స్పెసిఫికేషన్"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*)‌తో ఎడ్జ్-టు-ఎడ్జ్ ఎక్స్‌పీరియన్స్‌లను బిల్డ్ చేయడం"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "పేజీ లోడ్ అయిన తర్వాత డివైజ్‌ను సిమ్యులేట్ చేయడం వల్ల LCP ప్రభావితం అయ్యే అవకాశం ఉంది. ఖచ్చితమైన LCP కోసం పేజీని రీలోడ్ చేయండి."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "ఈ పేజీలో మీరు యానిమేషన్‌లను పరిశీలించవచ్చు, మార్చవచ్చు"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "యానిమేషన్ గ్రూప్ మూసివేయబడింది"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "అన్ని యానిమేషన్ గ్రూప్‌లు క్లియర్ అయ్యాయి"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "యానిమేషన్ తనిఖీ పాజ్ అయింది"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "ప్రయోగాత్మకం"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "కుక్కీలను వివరించు"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "స్టోరేజ్ గురించి వివరించు"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "స్థానికం"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "సిబ్లింగ్ సబ్ యాప్‌లు"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "చాట్‌ను ప్రారంభించండి"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "స్టోరేజ్"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "ఫిల్టర్ చేసిన కుక్కీలను క్లియర్ చేయండి"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ఈ కుక్కీ గురించి వివరించు"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "కుక్కీ విలువ"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "కుక్కీ ఏదీ ఎంచుకోబడలేదు"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "డీకోడ్ చేయబడిన URLను చూపించండి"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "చాట్‌ను ప్రారంభించండి"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "కీ లేదా విలువ ఆధారంగా ఫిల్టర్ చేయండి"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM స్టోరేజ్ ఐటెమ్‌లు క్లియర్ అయ్యాయి"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ఈ ఐటెమ్‌ను వివరించు"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "చాట్‌ను ప్రారంభించండి"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "క్లియర్ చేయండి"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "అవుట్‌పుట్"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "అవుట్‌పుట్ స్కీమా"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "పేస్ట్ చేయండి"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "సెట్టింగ్‌లు"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe వివరాలను చూడండి"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "సబ్‌ఫ్రేమ్‌లు"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "యాడ్‌ల ద్వారా మొత్తం CPU వినియోగం"
   },
@@ -5232,7 +5229,7 @@
     "message": "ప్లగ్ఇన్‌లు ఉన్న పేజీలకు ప్రస్తుతం బ్యాక్/ఫార్వర్డ్ కాష్‌కు అర్హత ఉండదు"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "నిర్వచించబడనిది"
+    "message": "Chrome పేజీని విస్మరించినందున బ్యాక్/ఫార్వర్డ్ కాష్ నుండి పేజీని రీస్టోర్ చేయడం సాధ్యపడలేదు"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser APIని ఉపయోగించే పేజీలకు బ్యాక్/ఫార్వర్డ్ కాష్ సపోర్ట్ లేదు"
@@ -5925,7 +5922,7 @@
     "message": "నియమాల సెట్‌ను బహిర్గతం చేయండి"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | buttonInspect": {
-    "message": "పరిశీలించండి"
+    "message": "ఎవాల్యుయేషన్"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | detailedStatusFailure": {
     "message": "స్పెక్యులేటివ్ లోడింగ్ విఫలమైంది"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "క్యూలో ఉన్న కామెంట్‌ను తొలగించండి"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "క్యూలో ఉన్న కామెంట్‌ను ఎడిట్ చేయండి"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "ఎలిమెంట్ ఇకపై అందుబాటులో ఉండదు"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "క్యూ కామెంట్"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "కామెంట్‌ను క్యూలో ఉంచడానికి {PH1}+Enter నొక్కండి"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "కామెంట్‌లను క్యూలో ఉంచడానికి {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "సోర్స్ మ్యాప్‌కు లింక్ చేయబడింది: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "కాష్ డిజేబుల్ అయింది"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "అనుకూలం"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "కాష్‌ను ఎనేబుల్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScriptను ఎనేబుల్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "ఎవాల్యుయేషన్"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript డిజేబుల్ చేయబడింది"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "మరిన్ని చూడండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "అన్నింటినీ రీసెట్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "రీసెట్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "యూజర్ ఏజెంట్‌ను రీసెట్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU త్రోట్లింగ్‌ను ఆపివేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "యూజర్ ఏజెంట్ ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "కామెంట్‌లు"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "పేజీ రీలోడ్ లేదా నావిగేట్ చేసినప్పుడు లాగ్‌ను క్లియర్ చేయవద్దు"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "ముందస్తు ఎవాల్యుయేషన్"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "ప్రాంప్ట్‌లోని టెక్స్ట్‌ను ఆసక్తిగా పరిశీలిస్తుంది"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ఎర్రర్లు"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "కోడ్ మూల్యాంకనాన్ని యూజర్ చర్యగా పరిగణించండి"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "అన్నింటినీ విస్తరించండి"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "కండీషనల్ బ్రేక్‌పాయింట్"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "చిన్నారుల ట్యాబ్‌ను కుదించు"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "కన్సోల్"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "రిపీట్ చేస్తూ విస్తరించు"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ఈ ఎర్రర్‌ను అర్థం చేసుకోండి"
@@ -7290,7 +7332,7 @@
     "message": "ఎవాల్యుయేషన్‌ను యూజర్ యాక్టివేషన్‌గా పరిగణించవద్దు"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "ఆత్రుత పరిశీలన"
+    "message": "ముందస్తు ఎవాల్యుయేషన్"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "కన్సోల్ ప్రాంప్ట్ టెక్స్ట్‌ను ఎప్పటికప్పుడు అంచనా వేయండి"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "లక్షణాన్ని జోడించండి"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "ప్యాడింగ్‌ను జోడించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "ఐటెమ్‌లను అమర్చండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "విజిబిలిటీని ఎవాల్యుయేట్ చేయండి"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "నోడ్ స్క్రీన్‌షాట్‌ను క్యాప్చర్ చేయండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "ఎలిమెంట్‌ను మధ్యలో ప్లేస్ చేయండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "పేరెంట్ ప్రాపర్టీలను మార్చండి"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "చిన్నారుల ట్యాబ్‌ను కుదించు"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "ఎలిమెంట్‌ను తొలగించండి"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ఐటెమ్‌లను సమానంగా డిస్ట్రిబ్యూట్ చేయండి"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "డూప్లికేట్ ఎలిమెంట్"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "రిపీట్ చేస్తూ విస్తరించు"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "కంటైనర్ కాంటెక్స్ట్‌ను వివరించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "కంటైనర్ క్వెరీలను వివరించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "కంటైనర్ రకాలను వివరించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ఫ్లెక్స్‌బాక్స్‌ను వివరించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "గ్రిడ్ లేఅవుట్‌ను వివరించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "స్క్రోల్‌బార్ల గురించి వివరించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "సబ్‌గ్రిడ్‌లను వివరించండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "గ్రిడ్ నిర్వచనాన్ని కనుగొనండి"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ఫోకస్"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "పేస్ట్ చేయండి"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "స్క్రోల్‌బార్‌లను తీసివేయండి"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "చూడటానికి స్క్రోల్ చేయండి"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe వివరాలను చూడండి"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "చాట్‌ను ప్రారంభించండి"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "గ్లోబల్ వేరియబుల్‌గా స్టోర్ చేయండి"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "స్క్రోల్‌బార్లకు స్టయిల్‌ను జోడించండి"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "యాక్సెసిబిలిటీ ట్రీకి మారండి"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "ఈ ఐటెమ్‌లను ర్యాప్ చేయండి"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "చిన్నారులు:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "సమస్యను చూడండి:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> లేదా <menulist> ఎలిమెంట్ లోపల <a> ఎలిమెంట్ ఉంది"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup>లో చెల్లని ఎలిమెంట్ లేదా టెక్స్ట్ నోడ్ ఉంది"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> ఎలిమెంట్ లోపల ఇంటరాక్టివ్ ఎలిమెంట్ ఉంది"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> లేదా <menulist> ఎలిమెంట్ లోపల ఇంటరాక్టివ్ ఎలిమెంట్ ఉంది"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> ఎలిమెంట్ లోపల ఇంటరాక్టివ్ ఎలిమెంట్ ఉంది"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> ఎలిమెంట్‌లో నాన్-ఫ్రేజింగ్ కంటెంట్ ఉపయోగించబడింది"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> లేదా <menulist> ఎలిమెంట్ లోపల మెనూ ఐటెమ్ లేదా <legend> ఎలిమెంట్ వెలుపల టెక్స్ట్"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "ఫోకస్ చేసిన పేజీని అనుకరించండి"
@@ -8400,7 +8397,7 @@
     "message": "ఛాయా ఎడిటర్‌ను తెరవండి"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "యానిమేషన్ స్టయిల్స్ ద్వారా ఓవర్‌రైడ్ అయింది"
+    "message": "యానిమేషన్ స్టయిల్స్ ఓవర్‌రైడ్ చేశాయి. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area ఎడిటర్‌ను తెరవండి"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "సిమ్యులేటెడ్ త్రోట్లింగ్, నెమ్మదిగా పేజీ లోడ్ అవ్వడాన్ని సిమ్యులేట్ చేస్తుంది, ప్రారంభంలో త్రోట్లింగ్ లేని లోడ్ నుండి వచ్చే డేటాను ఆధారంగా తీసుకొని అది ఇలా చేస్తుంది. DevTools త్రోట్లింగ్ కారణంగా నిజానికి పేజీ లోడింగ్ వేగం అనేది తగ్గుతుంది."
+    "message": "సిమ్యులేటెడ్ త్రోట్లింగ్ అనేది అన్‌త్రోటిల్డ్ లోడ్ ఆధారంగా నెమ్మదైన నెట్‌వర్క్, CPU పనితీరు ఎలా ఉంటుందో అంచనా వేస్తుంది. DevTools త్రోట్లింగ్ అనేది Lighthouse ప్రీసెట్‌లను ఉపయోగించి రియల్ టైంలో నెట్‌వర్క్, CPU వేగాన్ని తగ్గిస్తుంది (నెట్‌వర్క్, పనితీరు ప్యానెల్ సెట్టింగ్‌లను విస్మరిస్తుంది)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "సిమ్యులేటెడ్ త్రోట్లింగ్ (ఆటోమేటిక్ సెట్టింగ్)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "కాలిబ్రేట్ చేయండి…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU త్రోట్లింగ్"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU త్రోట్లింగ్ ఎనేబుల్ చేయబడింది"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ఆఫ్‌లైన్"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "రీకాలిబ్రేట్ చేయండి…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – సిఫార్సు చేసినవి"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ఆటోమేటిక్‌గా సెట్ చేసి ఉండే విలువకు రీసెట్ చేయండి"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "నెట్‌వర్క్"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "పేజీలో navigator.connection.saveData రిపోర్ట్ చేసిన విలువను ఓవర్‌రైడ్ చేయండి"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "బ్రౌజర్ డిఫాల్ట్‌ను ఉపయోగించండి"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "మీరు ఖచ్చితంగా బ్రౌజర్ కుక్కీలను క్లియర్ చేయాలనుకుంటున్నారా?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "సెక్యూరిటీ హెడర్లను ఎవాల్యుయేట్ చేయండి"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "రిక్వెస్ట్ డొమైన్‌ను బ్లాక్ చేయండి"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ఎడిట్ చేసి, ఫెచ్‌గా మళ్లీ పంపండి"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "వైఫల్యాలకు కారణాన్ని వివరించండి"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "ఉద్దేశాన్ని వివరించండి"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "స్లోగా ఉండటానికి గల కారణాన్ని వివరించండి"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "ముగించు: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "మాత్రమే చూపండి/రిక్వెస్ట్‌లను దాచండి"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "చాట్‌ను ప్రారంభించండి"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "రికార్డింగ్ ప్రారంభించండి"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "బ్లింక్ ద్వారా నిర్వచించిన C++ ఆబ్జెక్ట్‌ల వంటి, V8 కాకుండా వేరే కాంపోనెంట్ కేటాయించిన ఆబ్జెక్ట్"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "స్థాయి {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript ఆబ్జెక్ట్ ఆకారాన్ని సూచించే ఇంటర్నల్ ఆబ్జెక్ట్ (JavaScript మ్యాప్ కాదు)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "చిన్నారి {PH1} జోడించబడింది"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "అన్నింటినీ డీయాక్టివేట్ చేయండి"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "డీబగ్గర్ పాజ్ చేయబడింది"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "{PH1} సబ్-ఎలిమెంట్ తీసివేయబడింది"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "బ్రేక్ పాయింట్‌ను డిజేబుల్ చేయండి"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ఎప్పుడూ ఇక్కడ పాజ్ చేయకండి"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "నోడ్ తీసివేత"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "ఓవర్‌రైడ్‌ల కోసం ఫోల్డర్‌ను ఎంచుకోండి"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "పనితీరును ఎవాల్యుయేట్ చేయండి"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ఇక్కడకు కొనసాగండి"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "వర్క్ స్పేస్ ఫోల్డర్‌ను ఇక్కడ డ్రాప్ చేయండి"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ఇన్‌పుట్ హ్యాండ్లింగ్‌ను వివరించండి"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ఈ స్క్రిప్ట్‌ను వివరించండి"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "ప్రామాణీకరించిన/అమలు చేసిన సోర్స్ ఆధారంగా గ్రూప్ చేయండి"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "ఫంక్షన్ నిర్వచనాన్ని చూపండి"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "చాట్‌ను ప్రారంభించండి"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "గ్లోబల్ వేరియబుల్‌గా స్టోర్ చేయండి"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (స్వీయ {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "డాక్యుమెంట్‌లు"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "నోడ్‌లు"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "అన్నీ"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "'విస్మరించదగిన వాటి లిస్ట్'కు స్క్రిప్ట్‌ను జోడించండి"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ఉద్దేశాన్ని ఎవాల్యుయేట్ చేయండి"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "డ్రాప్ చేయబడిన ఫ్రేమ్"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "మెరుగుదలలను కనుగొనండి"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ఫ్రేమ్"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "రిపీట్ అయ్యే పిల్లలను దాచండి"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "ఎంత సమయం గడిపారో చూడండి"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "ఇన్‌యాక్టివ్‌గా ఉన్న ఫ్రేమ్"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "లేబుల్ ఎంట్రీ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "కొంత భాగాన్ని మాత్రమే చూపించే ఫ్రేమ్"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "ట్రేస్‌ను రీసెట్ చేయండి"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "చాట్‌ను ప్రారంభించండి"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2}లో {PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "బరువైన స్ట్యాక్‌ను దాచండి"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "స్థాయి {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "మ్యాచ్ కేస్"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "ఎలిమెంట్‌లు ప్రభావితం అయ్యాయి"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ఎంట్రీ దాచబడింది)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "స్క్రిప్ట్ సోర్స్ మ్యాప్‌లను చేర్చండి"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "మరింత సమాచారం:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ఎక్స్‌టెన్షన్‌లు తప్ప లోడ్ అయిన అన్ని HTML, CSS, & స్క్రిప్ట్‌ల ఫుల్ కంటెంట్ ఇందులో ఉంటుంది"

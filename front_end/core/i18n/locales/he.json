@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "ה-API‏ Range.expand()‎ הוצא משימוש. במקומו צריך להשתמש ב-Selection.modify()‎."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "הממשק Related Website Sets הוצא משימוש ויוסר. פרטים נוספים זמינים בכתובת https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "בקשות למשאבי משנה שכתובות ה-URL שלהן מכילות פרטי כניסה מוטמעים (למשל https://user:pass@host/) חסומות."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "מפרט HTTP Unencoded Digest"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "יצירת פריסת מסך מקצה לקצה עם env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "כשמתחילים סימולציה של מכשיר אחרי שהדף נטען, זה מעוות את מדד ה-LCP. כדי לקבל ערך LCP מדויק, צריך לטעון מחדש את הדף."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "בדף הזה אפשר לבדוק ולשנות אנימציות"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "קבוצת האנימציה נסגרה"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "כל קבוצות האנימציה הוסרו"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "בדיקת האנימציה מושהית"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "ניסיוני"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "תסביר לי מהם קובצי Cookie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "תסביר לי מהו אחסון"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "מקומי"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "אפליקציות משנה מקבילות"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "התחלת שיחה"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "אחסון"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "ניקוי של קובצי cookie מסוננים"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "תסביר לי מהו קובץ ה-Cookie הזה"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "ערך קובץ ה-Cookie"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "לא נבחר קובץ Cookie"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "הצגת כתובת URL מפוענחת"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "התחלת שיחה"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "סינון לפי מפתח או ערך"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "פריטי האחסון של ה-DOM נוקו"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "תסביר לי מהו הפריט הזה"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "התחלת שיחה"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "ניקוי"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "פלט"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "סכימת הפלט"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "הדבקה"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "הגדרות"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "הפרטים של iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "מסגרות משנה"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "סך השימוש במעבד (CPU) על ידי מודעות"
   },
@@ -5232,7 +5229,7 @@
     "message": "בשלב הזה, דפים שמכילים פלאגינים לא מתאימים לשמירה במטמון לדף הקודם/הבא (bfcache)"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "לא מוגדרת"
+    "message": "הדף לא שוחזר מהמטמון לדף הקודם/הבא כי Chrome מחק את הדף"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "דפים שיש בהם שימוש ב-FileChooser API לא מתאימים לשמירה במטמון לדף הקודם/הבא (bfcache)"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "מחיקת התגובה שממתינה בתור"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "עריכת התגובה שבתור"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "הרכיב כבר לא נמצא"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "הוספת התגובה לתור"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "כדי להוסיף את התגובה לתור, צריך ללחוץ על ‎{PH1}+Enter"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "כדי להוסיף תגובות לתור, צריך ללחוץ על {PH1} ‏+ ‏↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "מקושר למפת מקור: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "המטמון מושבת"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "מעבד (‎{PH1}×‎)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "בהתאמה אישית"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "הפעלת המטמון"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "הפעלת JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "בדיקה"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "‫JavaScript מושבת"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "עוד פריטים"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "איפוס של הכול"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "איפוס"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "איפוס של סוכן המשתמש"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "הפסקת ויסות הנתונים של המעבד (CPU)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "סוכן משתמש ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "תגובות"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "היומן לא ינוקה בזמן הניווט או הטעינה מחדש של הדף"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "הערכה יזומה"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "הערכה יזומה של טקסט בהודעה"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "שגיאות"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "התייחסות להערכת הקוד כאל פעולת משתמש"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "הרחבת הכול"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "נקודת עצירה מותנית"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "כיווץ רכיבי הצאצא"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "מסוף"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<חריג>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "הרחבה חוזרת"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "הסבר על השגיאה"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "הוספת מאפיין"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "הוספת מרווח פנימי"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "יישור הפריטים"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "בדיקת החשיפה"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "יצירת צילום מסך של צומת"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "מרכוז הרכיב"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "שינוי מאפייני ההורה"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "כיווץ רכיבי הצאצא"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "מחיקת הרכיב"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "חלוקת הפריטים באופן שווה"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "רכיב כפול"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "הרחבה חוזרת"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "הסבר על ההקשר של המאגר"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "הסבר על שאילתות בנוגע למאגר"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "הסבר על סוגי המאגרים"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "הסבר על Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "הסבר על פריסת הרשת"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "הסבר על סרגלי גלילה"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "הסבר על רשתות משנה"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "חיפוש הגדרת רשת (grid)"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "מיקוד"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "הדבקה"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "הסרת סרגלי הגלילה"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "גלילה עד שהתוכן יהיה גלוי לעין"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "הצגת הפרטים של iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "התחלת צ'אט"
+    "message": "הפרטים של iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "אחסון כמשתנה גלובלי"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "עיצוב סרגלי הגלילה"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "מעבר לעץ הנגישות"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "הצגת הפריטים האלה בכמה שורות"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "צאצאים:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "הצגת הבעיה:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "רכיב <a> בתוך רכיב <menubar> או <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "רכיב או צומת טקסט לא תקפים בתוך <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "אלמנט אינטראקטיבי בתוך אלמנט <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "רכיב אינטראקטיבי בתוך רכיב <menubar> או <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "אלמנט אינטראקטיבי בתוך אלמנט <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "תוכן שהוא לא ביטוי משולב ברכיב <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "טקסט שנמצא בתוך רכיב <menubar> או <menulist> אבל מחוץ לאפשרות בתפריט או לרכיב <legend>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "יצירת אמולציה של דף במיקוד"
@@ -8400,7 +8397,7 @@
     "message": "פתיחת עורך הצלליות (shadow editor)"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "ההגדרה בוטלה על ידי סגנונות האנימציה"
+    "message": "סגנונות האנימציה החליפו את התכונה. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "פתיחת הכלי לעריכה של position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "הדמיה של ויסות נתונים (throttle) מדמה טעינת דף איטית יותר, המבוססת על נתונים מטעינה התחלתית לא מווסתת. ויסות הנתונים של כלי הפיתוח מאט את הדף בפועל."
+    "message": "הדמיה של ויסות נתונים (throttle) יוצרת מודל של רשת ומעבד (CPU) איטיים יותר מטעינה בלי ויסות נתונים. ויסות הנתונים של כלי הפיתוח מאט את הרשת ואת המעבד בזמן אמת באמצעות הגדרות קבועות מראש של Lighthouse, ומתעלם מההגדרות של חלונית הביצועים והרשת."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "הדמייה של ויסות נתונים (ברירת מחדל)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: ‏{PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "צריך לכייל…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "ויסות נתונים (throttle) של יחידת עיבוד מרכזית (CPU)"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "ויסות הנתונים (throttle) של יחידת העיבוד המרכזית (CPU) מופעל"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "אופליין"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "כיול מחדש…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "‫{PH1} – מומלץ"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "איפוס לערך ברירת המחדל"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "רשת"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "שינוי הערך שדווח על ידי navigator.connection.saveData בדף"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "שימוש בברירת המחדל שמוגדרת בדפדפן"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "בחרת למחוק את קובצי ה-cookie של הדפדפן. להמשיך?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "הערכת כותרות האבטחה"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "חסימה של דומיין הבקשה"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "עריכה ושליחה מחדש בתור fetch"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "הסבר על הכשלים"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "הסבר על המטרה"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "הסבר על איטיות"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "סיום: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "הצגה בלבד/הסתרה של בקשות"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "התחלת צ'אט"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "התחלת ההקלטה"
@@ -12054,7 +12021,7 @@
     "message": "ללא קיבוץ פריטי יומן רשת לפי מסגרת"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "הפעלת שמירה במטמון"
+    "message": "הפעלת המטמון"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "הפעלת ויסות נתונים (throttle) וחסימה של בקשות"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "אובייקט שהוקצה על ידי רכיב שהוא לא V8, למשל אובייקטים של ‎C++‎ שהוגדרו על ידי Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "רמה {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "אובייקט פנימי שמייצג את הצורה של אובייקט JavaScript (לא מפת JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "נוסף {PH1} צאצא"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "השבתת כל נקודות העצירה"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "הכלי לניפוי באגים הושהה"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "הצאצא {PH1} הוסר"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "השבתת נקודת העצירה (breakpoint)"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "לא להשהות כאן אף פעם"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "הסרת צומת"
@@ -15081,7 +15060,7 @@
     "message": "טעינת הכתובת {PH1} לא הצליחה בגלל שגיאה: {PH2}"
   },
   "panels/sources/DebuggerPlugin.ts | neverPauseHere": {
-    "message": "אין להשהות כאן"
+    "message": "לא להשהות כאן אף פעם"
   },
   "panels/sources/DebuggerPlugin.ts | openDeveloperResources": {
     "message": "הבקשה תיפתח בחלונית המשאבים למפתחים"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "יש לבחור תיקייה לשינויים מברירת המחדל"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "הערכת הביצועים"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "המשך ל'כאן'"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "כאן יש לשחרר את התיקייה של סביבת העבודה"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "הסבר על טיפול בקלט"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "הסבר על הסקריפט הזה"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "קיבוץ לפי \"כפי שנוצר\"/\"כפי שנפרס\""
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "הצגה של הגדרת הפונקציה"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "התחלת צ'אט"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "אחסון כמשתנה גלובלי"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (עצמי {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "מסמכים"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "צמתים"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "הכול"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "הוספת סקריפט לרשימת קטעי הקוד להתעלמות"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "הערכת המטרה"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "מסגרת חסרה"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "חיפוש שיפורים"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "פריים"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "הסתרת הצאצאים החוזרים"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "ציון של הזמן שעבר"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "מסגרת ללא פעילות"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "הוספת תווית"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "מסגרת שמוצגת באופן חלקי"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "איפוס התיעוד"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "התחלת צ'אט"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "‫{PH1} ב-{PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "הסתרת המחסנית הכבדה ביותר"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "רמה {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "התאמת אותיות רישיות"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "רכיבים שהושפעו"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(הרשומה מוסתרת)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "כולל מפות מקור של סקריפטים"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "מידע נוסף:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "כולל את כל התוכן של כל ה-HTML, ה-CSS והסקריפטים שנטענו (חוץ מתוספים)"

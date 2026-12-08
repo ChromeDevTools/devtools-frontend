@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() ተቋርጧል። እባክዎ በምትኩ Selection.modify() ይጠቀሙ።"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets ተቋርጧል እና ይወገዳል። ለተጨማሪ ዝርዝሮች https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ ላይ ይመልከቱ።"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "ዩአርኤሎቻቸው የተካተቱ የመግቢያ ማስረጃዎችን (ምሳሌ፦ https://user:pass@host/) የያዙ የንዑስ ምንጭ ጥያቄዎች ታግደዋል።"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "ኤችቲቲፒ በኮድ ያልተቀመጠ ቋሚ ተቀናሽ ዝርዝር መግለጫ"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "በenv(safe-area-inset-*) ከጫፍ እስከ ጫፍ ተሞክሮዎችን መገንባት"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "ገጹ ከጫነ በኋላ አዲስ መሣሪያን ማስመሰል LCP ላይ ተጽዕኖ ሊኖረው ይችላል። ለትክክለኛ LCP ገጹን እንደገና ይጫኑ።"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "በዚህ ገጽ ላይ እነማዎችን መመርመር እና ማስተካከል ይችላሉ"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "የእነማ ቡድን ተዘግቷል"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "ሁሉም የእነማ ቡድኖች ጸድተዋል"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "የእነማ ፍተሻ ባለበት ቆሟል"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "የሙከራ"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "ኩኪዎችን አብራራ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "ማከማቻን አብራራ"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "አካባቢያዊ"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "የወንድም/እህት ንዑስ መተግበሪያዎች"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ውይይት ይጀምሩ"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "ማከማቻ"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "የተጣሩ ኩኪዎችን አጽዳ"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ይህን ኩኪ አብራራ"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "የኩኪ እሴት"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "ምንም ኩኪ አልተመረጠም"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "ኮዱ የተፈታ ዩርኤል አሳይ"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ውይይት ይጀምሩ"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "በቁልፍ ወይም እሴት ያጣሩ"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "የDOM ማከማቻ ንጥሎች ተጸድተዋል"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ይህን ንጥል አብራራ"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ውይይት ይጀምሩ"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "አጽዳ"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "ውጤት"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "የውጤት ንድፍ"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ለጥፍ"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ቅንብሮች"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "የiframe ዝርዝሮችን አሳይ"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "ንዑስ ክፈፎች"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "በማስታወቂያዎች ጠቅላላ የሲፒዩ አጠቃቀም"
   },
@@ -5232,7 +5229,7 @@
     "message": "ተሰኪዎችን የያዙ ገጾች በአሁኑ ጊዜ ለጀርባ-ፊት መሸጎጫ ብቁ አይደሉም"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "ያልተገለጸ"
+    "message": "Chrome ገጹን ስላስወገደ ገጹን ከጀርባ-ፊት መሸጎጫ ወደነበረበት መመለስ አልተቻለም"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "የFileChooser ኤፒአይን የሚጠቀሙ ገጾች ለጀርባ-ፊት መሸጎጫ ብቁ አይደሉም"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "የተሰለፈ አስተያየትን ሰርዝ"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "የተሰለፈ አስተያየትን አርትዕ"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "ክፍለ-አካሉ ከእንግዲህ አይገኝም"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "አስተያየትን ሰልፍ አስይዝ"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "አስተያየቱን ለማሰለፍ {PH1}+አስገባየሚለውን ተጫን"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ አስተያየቶችን ለመሰለፍ"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ከምንጭ ካርታ ጋር ተገናኝቷል፦ {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "መሸጎጫ ተሰናክሏል"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "ሲፒዩ ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "ብጁ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "መሸጎጫን አንቃ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "ጃቫስክሪፕትን አንቃ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "መርምር"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "ጃቫስክሪፕት ተሰናክሏል"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "ተጨማሪ አሳይ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "ሁሉንም ዳግም አስጀምር"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "ዳግም አስጀምር"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "የተጠቃሚ ወኪልን ዳግም አስጀምር"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "ሲፒዩ ማፈንን አቁም"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "የተጠቃሚ ወኪል ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "አስተያየቶች"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "በገጽ እንደገና ጫን / አሰሳ ላይ ምዝግብ ማስታወሻን አታጽዳ"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "አጓጊ ግምገማ"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "በፍጥነት ውስጥ ጽሑፍን በጉጉት ይገምግሙ"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ስህተቶች"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "የኮድ ግምገማን እንደ ተጠቃሚ እርምጃ ቁጠር"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "ሁሉንም ዘርጋ"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "ሁኔታዊ መግቻ ቦታ"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "ልጆችን ሰብስብ"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "ኮንሶል"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<ለየት ያለ>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "በተደጋጋሚ ዘርጋ"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ይህንን ስህተት ይረዱ"
@@ -7296,7 +7338,7 @@
     "message": "የመሥሪያ ጥያቄ ጽሑፍን በጉጉት ያስሉ"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "ግምገማን እንደ የተጠቃሚ እርምጃ አይያዙ"
+    "message": "የኮድ ግምገማን እንደ ተጠቃሚ እርምጃ ቁጠር"
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "console.trace() መልዕክቶችን በራስ-ሰር ይዘርጉ"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "መገለጫ ባህሪን አክል"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "መቅዘፍ አክል"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "ንጥሎችን አሰልፍ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "ተገኝነትን አስስ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "የአንጓ ቅጽበታዊ ገፅ እይታን ይቅረጹ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "የማሃል ክፍለ አካል"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "የወላጅ ንብረቶችን ለውጥ"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "ልጆችን ሰብስብ"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "አባለ ነገርን ይሰርዙ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ንጥሎችን በእኩል አሠራጭ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "አባለ ነገርን አባዛ"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "በተደጋጋሚ ዘርጋ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "የመያዣን ዓውድ አብራራ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "የመያዣ መጠይቆችን አብራራ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "የመያዣ ዓይነቶችን ያብራሩ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "flexboxን አብራራ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "የፍርግርግ አቀማመጥን አብራራ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "ማሸብለያ አሞሌዎችን አብራራ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ንዑስ ፍርግርጎችን አብራራ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "የፍርግርግ ትርጉምን አግኝ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ትኩረት"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ለጥፍ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "ማሸብለያ አሞሌዎች አስወግድ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "ወደ ዕይታ ሸብልል"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "የiframe ዝርዝሮችን አሳይ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ውይይት ይጀምሩ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "እንደ ሁሉአቀፍ ተለዋዋጭ አከማች"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "የቅጥ ማሸብለያ አሞሌዎች"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ወደ የተደራሽነት ዛፍ ቀይር"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "እነዚህን ንጥሎች ሰብስብ"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "ልጆች፦"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "ችግርን ይመልከቱ፦"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> ወይም <menulist> አካል ውስጥ ያለ <a> አካል"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> ውስጥ ያለ ልክ ያልሆነ አካል ወይም node"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> አካል ውስጥ ያለ መስተጋብራዊ አካል"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> ወይም <menulist> አካል ውስጥ ያለ መስተጋብራዊ አካል"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> አካል ውስጥ ያለ መስተጋብራዊ አካል"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> አካል ውስጥ የሐረግ አቀማመጥ የሌለው ይዘት ጥቅም ላይ ውሏል"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "ከምናሌ ንጥል ወይም <legend> አካል ውጭ ያለ ጽሑፍ በ <menubar> ወይም <menulist> አካል ውስጥ"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "የትኩረት ገጽን አስመስል"
@@ -8400,7 +8397,7 @@
     "message": "የጥላ አርታዒን ይክፈቱ"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "በእነማ ቅጦች ተሽሯል"
+    "message": "በእነማ ቅጦች ተሽሯል። {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "የposition-area አርታዒ ክፈት"
@@ -9627,7 +9624,7 @@
     "message": "ኤስኢኦ"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "የማፈን ማስመሰል ከመጀመሪያው ፍጥነት ያልቀነሰ ጭነት ባለው ውሂብ ላይ በመመስረት ዘገምተኛ የገጽ ጭነትን ያስመስላል። DevTools ማፈን ገጹን በትክክል ያዘግመዋል።"
+    "message": "የማፈን ማስመሰል ፍጥነት ካልቀነሰ ጭነት ቀርፋፋ አውታረ መረብ እና ሲፒዩን ሞዴል ያደርጋል። DevTools ማፈን Lighthouse ቅድመ-ቅምጦችን በመጠቀም አውታረ መረብ እና ሲፒዩን በእውነተኛ ጊዜ ውስጥ ያዘገያል (የአውታረ መረብ እና የአፈጻጸም ፓነል ቅንብሮችን ችላ በማለት)።"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "የተመሳሰለ ማፈን (ነባሪ)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}፦ {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "አስተካክል…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "የሲፒዩ ፍጥነት መቀነስ"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "ሲፒዩን ማፈን ነቅቷል"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ከመስመር ውጭ"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "እንደገና ያስተካክሉ…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – የሚመከር"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ወደ ነባሪው መጠን ዳግም አስጀምር"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "አውታረ መረብ"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "በገፁ ላይ navigator.connection.saveData በሚለው የእሴቱ ሪፖርት ሻር"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "የአሳሽ ነባሪን ይጠቀሙ"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "የአሳሽ ኩኪዎችን ማጽዳት እንደሚፈልጉ እርግጠኛ ነዎት?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "የደህንነት ራስጌዎችን ገምግም"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "የጥያቄ ጎራን አግድ"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "አርትዕ እና እንደ ሰርስሮ ማውጣት ዳግም ላክ"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "አለመሳካቶችን አብራራ"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "ዓላማ አብራራ"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "መንቀራፈፍን አብራራ"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "ጨርስ፦ {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "ማየት ብቻ/ጥያቄዎችን ደብቅ"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ውይይት ይጀምሩ"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "መቅረጽ ይጀምሩ"
@@ -12054,7 +12021,7 @@
     "message": "የአውታረ መረብ ምዝግብ ንጥል ነገሮችን በክፈፍ አትቦድን"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "መሸጎጫን አንቃ"
+    "message": "መሸጎጫን ያንቁ"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "የጥያቄ ማገድ እና ማፈንን ያንቁ"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "ከV8 ውጭ በሆነ አካል የተመደበ ነገር፣ ለምሳሌ በBlink የተገለጹ የC++ የውሂብ ምድቦች"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "ደረጃ {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "የጃቫስክሪፕት ነገር ቅርጽን የሚወክል ውስጣዊ ነገር (የጃቫስክሪፕት ካርታ አይደለም)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "ልጅ {PH1} ታክሏል"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "ሁሉንም አሰናክል"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "አራሚ ባለበት ቆሟል"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "ተወላጅ {PH1} ተወግዷል"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "መግቻ ቦታን አሰናክል"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "እዚህ በጭራሽ አታቁም"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "የአንጓ መወገድ"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "ለመሻሮች አቃፊን ይምረጡ"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "አፈጻጸምን ገምግም"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ወደዚህ ይቀጥሉ"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "የመሥሪያ ቦታን አቃፊን እዚህ ጣል ያድርጉ"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "የግብዓት አያያዝን አብራራ"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ይህን ስክሪፕት አብራራ"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "በተጻፈበት/ተሰማራበት መድብ"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "የተግባር ፍቺን አሳይ"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ውይይት ይጀምሩ"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "እንደ ኹላቀፍ ተለዋዋጭ አከማች"
@@ -15651,7 +15618,7 @@
     "message": "የጃቫስክሪፕት ምንጭ ካርታዎችን አንቃ"
   },
   "panels/sources/sources-meta.ts | enableJavascript": {
-    "message": "ጃቫስክሪፕትን አንቃ"
+    "message": "ጃቫስክሪፕትን ያንቁ"
   },
   "panels/sources/sources-meta.ts | enableRemoteFileLoading": {
     "message": "DevTools ውስጥ የርቀት መቆጣጠሪያ ፋይል ዱካ ንብረቶችን መጫን ፍቀድ"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (ራስ {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}፦ {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ሰነዶች"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "አንጓዎች"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "ሁሉም"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "ስክሪፕትን ወደ ችላ የሚባሉ ዝርዝር ያክሉ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ዓላማውን ገምግም"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "የተቋረጠ ክፈፍ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "ማሻሻዎችን አግኝ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ክፈፍ"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "የሚደጋገሙ ልጆችን ደብቅ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "የወሰደውን ጊዜ ለይ"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "ሥራ ፈት ክፈፍ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "መሰየሚያ ማስገቢያ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "በከፊል የቀረበ ክፈፍ"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "መከታተያን ዳግም አስጀምር"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ውይይት ጀምር"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} {PH2} ላይ"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "በጣም ከባዱን ቁልል ደብቅ"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "ደረጃ {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "የፊደል መልክ አዛምድ"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "ተጽዕኖ የደረረሰባቸው ክፍለ አካላት"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(መግቢያ ተደብቋል)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "የስክሪፕት ምንጭ ካርታዎችን ያካትቱ"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "ለተጨማሪ መረጃ፡"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "የሁሉም የተጫኑ HTML፣ ሲኤስኤስ እና ስክሪፕቶች (ከቅጥያዎች በስተቀር) ሙሉ ይዘትን ያካትታል"

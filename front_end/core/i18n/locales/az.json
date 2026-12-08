@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() istifadədən çıxarılıb. Əvəzində Selection.modify() istifadə edin."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets köhnəlib və silinəcək. Ətraflı məlumat üçün baxın: https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "URL-lərində daxil edilmiş giriş məlumatları (məsələn, https://user:pass@host/) olan subresurs sorğuları bloklanıb."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP üzrə şifrələnməmiş xülasə spesifikasiyası"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) ilə ekranı tam əhatə edən istifadəçi təcrübələrinin yaradılması"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Səhifə yükləndikdən sonra cihazı simulyasiya etmək LCP-yə təsir edə bilər. Dəqiq LCP üçün səhifəni yenidən yükləyin."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Bu səhifədə animasiyaları yoxlaya və dəyişdirə bilərsiniz"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animasiya qrupu bağlandı"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Bütün animasiya qrupları silindi"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animasiya yoxlanışı durduruldu"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Eksperimental"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Kukiləri izah edin"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Yaddaşı izah edin"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokal"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Bənzər alttətbiqlər"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Söhbətə başlayın"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Yaddaş"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Filtrlənmiş kukiləri silin"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Bu kukini izah edin"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Kuki dəyəri"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Kuki seçilməyib"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "URL deşifrəsini göstərin"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Söhbətə başlayın"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Açar və ya dəyərə görə filtrləyin"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM yaddaş elementləri silindi"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Bu elementi izah edin"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Söhbətə başlayın"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Silin"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Nəticə"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Çıxış sxemi"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Əlavə edin"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Ayarlar"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe təfərrüatlarını göstərin"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Altçərçivələr"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Reklamlar üzrə ümumi CPU istifadəsi"
   },
@@ -5232,7 +5229,7 @@
     "message": "Qoşmaları olan səhifələr hazırda geri/irəli keş üçün uyğun deyil"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Təyin edilməyib"
+    "message": "Chrome səhifəni ləğv etdiyinə görə səhifəni geri/irəli keşdən bərpa etmək mümkün olmadı"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API-dan istifadə edən səhifələr geri/irəli keş üçün uyğun deyil"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Növbəyə qoyulmuş şərhi silin"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Növbədəki şərhi redaktə edin"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Element artıq əlçatan deyil"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Şərhi növbəyə əlavə edin"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Şərhi növbəyə qoymaq üçün {PH1}+Enter düyməsinə basın"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "Şərhləri növbəyə əlavə etmək üçün {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Mənbə xəritəsi ilə əlaqələndirilib: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Keş deaktiv edilib"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Fərdi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Keşi aktivləşdirin"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript-i aktivləşdirin"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Yoxlayın"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript deaktivdir"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Ardına baxın"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Hamısını sıfırlayın"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Sıfırlayın"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "İstifadəçi agentini sıfırlayın"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU tənzimləməsini dayandırın"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "İstifadəçi agenti ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Şərhlər"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Səhifəni yenidən yükləyərkən/naviqasiya zamanı jurnalı silməyin"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Dəqiq qiymətləndirmə"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Bildirişdəki mətni diqqətlə dəyərləndirin"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Xətalar"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Kod dəyərləndirməsini istifadəçi əməliyyatı kimi qəbul edin"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Hamısını genişləndirin"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Şərti kəsilmə nöqtəsi"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Törəmələri yığcamlaşdırın"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konsol"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<istisna>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Təkrarən olmaqla genişləndirin"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Bu xəta haqqında məlumat"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Atribut əlavə edin"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Aralıq əlavə edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Elementlərini düzləndirin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Görünmə dərəcəsini qiymətləndirin"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Qovşağın ekran şəklini çəkin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Mərkəz elementi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Əsas xassələri dəyişin"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Törəmələri yığcamlaşdırın"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Elementi silin"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Elementləri bərabər paylayın"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Dublikat element"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Təkrarən olmaqla genişləndirin"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Konteyner kontekstini izah edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Konteyner sorğularını izah edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Konteyner növlərini izah edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Flexbox-u izah edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Tor düzənini izah edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Sürüşdürmə zolaqlarını izah edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Alttorları izah edin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Tor təyinetməsini tapın"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Əlavə edin"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Sürüşdürmə zolaqlarını çıxarın"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Görünüşə sürüşdürün"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "iframe detallarını göstərin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Söhbətə başlayın"
+    "message": "iframe təfərrüatlarını göstərin"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Qlobal dəyişən kimi saxlayın"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Üslub üzrə sürüşdürmə zolaqları"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Əlçatanlıq sxeminə keçin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Bu elementləri bir yerə yığın"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Törəmələr:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Problemə baxın:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> və ya <menulist> daxilində <a> elementi"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> daxilində yanlış element və ya mətn komponenti"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> elementində interaktiv element"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> və ya <menulist> daxilində interaktiv element"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> elementində interaktiv element"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<seçim> elementində istifadə edilən, ifadə olmayan kontent"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> və ya <menulist> elementinin daxilindəki menyu elementi və ya <legend> elementindən kənarda olan mətn"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Fokuslanmış səhifəni emulyasiya edin"
@@ -8400,7 +8397,7 @@
     "message": "Kölgə redaktorunu açın"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Animasiya üslubları ilə əvəz edilib"
+    "message": "Animasiya üslubları ilə əvəz edilib. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area redaktorunu açın"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simulyasiya edilən məhdudiyyət ilkin məhdudiyyətsiz yükləmədən əldə edilən dataya əsasən daha asta səhifə yükləməsini simulyasiya edir. DevTools məhdudiyyəti səhifənin yüklənməsini yavaşladır."
+    "message": "Simulyasiya edilmiş məhdudiyyət məhdudiyyətsiz yükləmədən daha yavaş şəbəkə və CPU-nu modelləşdirir. DevTools məhdudiyyəti Lighthouse hazır ayarlarından istifadə edərək real vaxt rejimində şəbəkəni və CPU-nu yavaşladır (Şəbəkə və Performans paneli ayarlarını nəzərə almır)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulyasiya edilən məhdudiyyət (defolt)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibrləyin…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU məhdudiyyəti"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU məhdudiyyəti aktivləşdirilib"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Oflayn"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Yenidən kalibrləyin…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - tövsiyə edilir"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Defolt dəyəri sıfırlayın"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Şəbəkə"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Səhifədə navigator.connection.saveData tərəfindən bildirilən dəyəri əvəzləyin"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Defolt brauzerdən istifadə edin"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Brauzer kukilərini silmək istədiyinizə əminsiniz?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Təhlükəsizlik başlıqlarını qiymətləndirin"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Sorğu domenini bloklayın"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Redaktə edin və \"fetch\" əmri kimi yenidən göndərin"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Uğursuzluqları izah edin"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Məqsədi araşdırın"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Asta gedişatı izah edin"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Bitirin: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Yalnız sorğuları göstərin/gizlədin"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Söhbətə başlayın"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Qeydə almağa başlayın"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8-dən fərqli komponent tərəfindən ayrılmış obyekt, məsələn, Blink tərəfindən müəyyən edilmiş C++ obyektləri"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Səviyyə {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript Obyektinin formasını təmsil edən daxili obyekt (JavaScript Xəritəsi deyil)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Törəmə {PH1} əlavə edildi"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Hamısını deaktiv edin"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Sazlayıcıya pauza verildi"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Törəmə {PH1} silindi"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Kəsilmə nöqtəsini deaktiv edin"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Burada heç vaxt pauza verməyin"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "qovşağın silinməsi"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Əvəzetmələr üçün qovluq seçin"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Performansı qiymətləndirin"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Buraya keçin"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "İş yeri qovluğunu buraya buraxın"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Daxiletmə emalını izah edin"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Bu skripti izah edin"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Müəllifə/Yerləşdirilməyə görə qruplaşdırın"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Funksiyanın izahını göstərin"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Söhbətə başlayın"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Qlobal dəyişən kimi saxlayın"
@@ -15651,7 +15618,7 @@
     "message": "JavaScript mənbə xəritələrini aktivləşdirin"
   },
   "panels/sources/sources-meta.ts | enableJavascript": {
-    "message": "JavaScript'i aktivləşdirin"
+    "message": "JavaScript-i aktivləşdirin"
   },
   "panels/sources/sources-meta.ts | enableRemoteFileLoading": {
     "message": "DevTools-da uzaqdan fayl yolu resurslarının yüklənməsinə icazə verin"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (özü {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Sənədlər"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Qovşaqlar"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Hamısı"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Nəzərə almama siyahısına skript əlavə edin"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Məqsədi qiymətləndirin"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Düşmüş çərçivə"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Təkmilləşdirmələr tapın"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Kadr"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Təkrarlanan törəmələri gizlədin"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Sərf edilən vaxtı müəyyənləşdirin"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Fəaliyyətsiz çərçivə"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Etiket daxiletməsi"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Qismən təqdim edilmiş çərçivə"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Fəaliyyət izini sıfırlayın"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Söhbətə başlayın"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Ən ağır yığını gizlədin"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Səviyyə {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Böyük-kiçik hərfləri uyğunlaşdırın"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Təsirə məruz qalan elementlər"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(daxiletmə gizlidir)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Skript mənbə xəritələrini daxil edin"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Ətraflı məlumat:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Bütün yüklənmiş HTML, CSS və skriptlərin tam kontentini (artırmalar istisna edilir) əhatə edir"

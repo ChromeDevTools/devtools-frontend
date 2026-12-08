@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() жактырылган жок. Анын ордуна Selection.modify() объектин колдонуңуз."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets эскирди, андыктан өчүрүлөт. Кеңири маалымат алуу үчүн https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ баракчасына өтүңүз."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "URL даректеринде жалгаштырылган эсептик дайындар камтылган (мисалы, https://user:pass@host/) кошумча булактардын сурамдары бөгөттөлдү."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP Unencoded Digest мүнөздөмөсү"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) менен экранды толук ээлеген тажрыйбаларды түзүү"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Барак жүктөлгөндөн кийин түзмөккө окшоштуруу LCP'ге таасирин тийгизиши мүмкүн. Так LCP үчүн баракты кайра жүктөңүз."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Бул бетте анимацияларды текшерип жана өзгөртө аласыз"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Анимация тобу жабылды"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Бардык анимация топтору тазаланды"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Анимацияны текшерүү тындырылды"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Сынамык"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Cookie файлдарын түшүндүрүп бер"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Сактагычты түшүндүрүп бер"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Жергиликтүү"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Бир деңгээлдеги кошумча колдонмолор"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Сүйлөшүп баштоо"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Сактагыч"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Чыпкаланган cookie файлдарын тазалоо"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Бул cookie файлын түшүндүрүп бер"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookie файлынын мааниси"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Cookie файл тандалган жок"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Чечмеленген URL'ди көрсөтүү"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Сүйлөшүп баштоо"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Ачкыч же маани боюнча чыпкалоо"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM сактагычындагы нерселер тазаланды"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Бул нерсени түшүндүрүп бер"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Сүйлөшүп баштоо"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Тазалоо"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Чыккан маалымат"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Чыгаруу схемасы"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Чаптоо"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Параметрлер"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe чоо-жайын көрсөтүү"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Кошумча фреймдер"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Жарнамалар тарабынан процессордун жалпы колдонулушу"
   },
@@ -5232,7 +5229,7 @@
     "message": "Плагиндерди камтыган барактарды учурда кештөөгө болбойт"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Белгисиз"
+    "message": "Chrome баракты өчүргөндүктөн, аны кештөөдөн калыбына келтирүүгө болбойт"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API'ни колдонгон барактарды кештөөгө болбойт"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Кезектеги пикирди өчүрүү"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Кезектеги пикирди түзөтүү"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Элемент мындан ары жеткиликсиз"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Пикирди кезекке коюу"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Пикирди кезекке коюу үчүн {PH1}+Enter баскычтарын басыңыз"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ пикирлерди кезекке коюу үчүн"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Баштапкы картага байланыштырылды: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Кеш өчүрүлдү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Процессор ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Ыңгайлаштырылган"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Кешти иштетүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript'ти иштетүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Текшерүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript өчүрүлдү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Көбүрөөк көрсөтүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Баарын баштапкы абалга келтирүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Баштапкы абалга келтирүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Колдонуучу агентти баштапкы абалга келтирүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Процессорду жөнгө салууну токтотуу"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Колдонуучу агент ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Жорумдар"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Баракка өтүү же аны кайрадан жүктөө аракети таржымалдан өчүрүлбөсүн"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Алдын ала текшерүү"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Сурам текстин баалаңыз"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Каталар"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Кодду баалоо колдонуучунун аракети катары каралсын"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Баарын жайып көрсөтүү"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Шарттуу ажырым чекити"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Балдарды жыйыштыруу"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Консоль"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Кайталап жайып көрсөтүү"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Бул ката тууралуу маалымат"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Атрибут кошуу"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Четин кошуу"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Элементтерди тегиздөө"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Көрүнүмдүүлүктү баалоо"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Түйүндүн скриншотун тартып алыңыз"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Элементти ортого жылдыруу"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Ата-эненин параметрлерин өзгөртүү"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Балдарды жыйыштыруу"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Элементти өчүрүү"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Нерселерди бирдей бөлүштүрүү"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Элементтин көчүрмөсүн түзүү"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Кайталап жайып көрсөтүү"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Контейнердин контекстин түшүндүрүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Контейнердин сурамын түшүндүрүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Контейнердин түрлөрүн түшүндүрүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Flexbox калыбын түшүндүрүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Тордун калыбын түшүндүрүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Сыдырма тилкелерди түшүндүрүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Торчолорду түшүндүрүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Торчо аныктамасын издөө"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Ынтаа коюу"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Чаптоо"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Сыдырма тилкелерин алып салуу"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Көрүнүшкө сыдыруу"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "iframe чоо-жайларын көрсөтүү"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Маекти баштоо"
+    "message": "iframe чоо-жайын көрсөтүү"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Глобалдык өзгөрмө катары сактоо"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Стиль боюнча сыдырма тилкелер"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Атайын мүмкүнчүлүктөр дарагына которулуу"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Бул элементтерди ороп коюу"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Балдар:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Маселени көрүү:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> же <menulist> элементинде <a> элементи бар"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> ичинде туура эмес элемент же текст түйүнү колдонулду"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> элементинде интерактивдүү элементи эмес"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> же <menulist> элементинде интерактивдүү элементи бар"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> элементинде интерактивдүү элементи бар"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> элементинде сөз айкашы түрүндөгү эмес мазмун колдонулду"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> же <menulist> элементинин ичиндеги меню элементинен же <legend> элементинен тышкары текст"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Тандалган баракты эмуляциялоо"
@@ -8400,7 +8397,7 @@
     "message": "Көлөкө түзөтүүчүсүн ачуу"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Анимация стилдери тарабынан өзгөртүлдү"
+    "message": "Анимация стилдери тарабынан өзгөртүлдү. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area түзөткүчүн ачуу"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Жөнгө салынбаган баштапкы жүктөөдөн алынган маалыматтын негизинде баракты жайыраак жүктөйт. Иштеп чыгуучунун куралдарын жөнгө салуу барактын ылдый жагында көрүнүп турат."
+    "message": "Жөнгө салынбаган жүктөөдөн алынган маалыматтын негизинде тармакты жана процессорду жайыраак иштетет. Иштеп чыгуучунун куралдарын жөнгө салуу Lighthouse алдын ала орнотууларын колдонуп, тармакты жана процессорду анык убакытта жайлатат (Тармак жана Майнаптуулук панелинин параметрлери эске алынбайт)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Жөнгө салууну симуляциялоо (демейки)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Тууралоо…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Процессорду жөнгө салуу"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Процессорду жөнгө салуу иштетилди"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Офлайн"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Тууралоо…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – сунушталат"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Демейки мааниге келтирүү"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Тармак"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Бул беттеги navigator.connection.saveData параметри тарабынан көрсөтүлгөн маанини өзгөртүп коюуңуз"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Демейки серепчини колдонуу"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Серепчинин cookie файлдары чын эле тазалансынбы?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Коопсуздук аталыштарына кирүү"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Сурам доменин бөгөттөө"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Түзөтүп, кайра жөнөтүү"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Каталарды түшүндүрүү"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Максатты түшүндүрүү"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Эмне үчүн жай экенин түшүндүрүү"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Бүттү: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Сурамдарды гана көрсөтүү/жашыруу"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Маекти баштоо"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Жаздырып баштоо"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8 компонентинен башка, Blink аныктаган C++ объекттери сыяктуу компонент бөлүштүргөн объект"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "{PH1}-деңгээл"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript объектинин формасын билдирген ички объект (JavaScript Картасы эмес)"
@@ -13893,7 +13863,7 @@
     "message": "Шаблондор"
   },
   "panels/sensors/SensorsView.ts | reset": {
-    "message": "Кайра коюу"
+    "message": "Баштапкы абалга келтирүү"
   },
   "panels/sensors/SensorsView.ts | resetDeviceOrientation": {
     "message": "Түзмөктүн багытын баштапкы абалга келтирүү"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Бала ({PH1}) кошулду"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Баары өчүрүлсүн"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Мүчүлүштүктөрдү оңдогуч тындырылды"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "{PH1} туундусу өчүрүлдү"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Ажырым чекитин өчүрүү"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Бул жерде эч качан тындырылбасын"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "түйүндү алып салуу"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Өзгөртүп коюулар үчүн папка тандоо"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Майнаптуулукту баалоо"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Бул жакта улантыңыз"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Иштөө аймагынын папкасын бул жерге алып келиңиз"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Киргизүүнү иштетүүнү түшүндүрүү"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Бул скриптти түшүндүрүү"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Автордук/Жайгаштыруу боюнча топтоштуруу"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Функциянын аныктамасын көрсөтүү"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Маекти баштоо"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Глобалдык өзгөрмө катары сактоо"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (жеке убакыт: {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Документтер"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Түйүндөр"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Баары"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Скриптти эске алынбагандардын тизмесине кошуу"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Максатты баалоо"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Өткөрүлүп жиберилген фрейм"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Жакшыртуу"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Фрейм"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Кайталанган туунду элементти жашыруу"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Сарпталган убакытты аныктоо"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Сенек абалындагы фрейм"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Энбелги киргизүү"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Жарым-жартылай көрсөтүлгөн алкак"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Трассирлөөнү баштапкы абалга келтирүү"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Сүйлөшүүнү баштоо"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Эң оор стекти жашыруу"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "{PH1}-деңгээл"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Арип өлчөмүн эске алуу"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Жапа чеккен элементтер"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(маани жашырылган)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Скрипттердин булак кодунун карталарын кошуу"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Кеңири маалымат:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Бардык жүктөлгөн HTML, CSS жана скрипттердеги контент (кеңейтүүлөрдөн башка) толугу менен камтылат"

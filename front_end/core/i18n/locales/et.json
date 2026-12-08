@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "API Range.expand() tugi on katkestatud. Kasutage selle asemel API-t Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Funktsiooni Related Website Sets tugi on katkestatud ja see eemaldatakse. Lisateavet leiate aadressilt https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Alamressursside taotlused, mille URL-id sisaldavad manustatud mandaate (nt https://user:pass@host/), on blokeeritud."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP kodeerimata lühendi spetsifikatsioon"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Ekraani servast servani kasutuskogemuste loomine atribuudiga env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Seadme simuleerimine pärast lehelaadimist võib mõjutada LCP-d. Täpse LCP saamiseks laadige leht uuesti."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Sellel lehel saate animatsioone kontrollida ja muuta."
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animatsioonigrupp on suletud"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Kõik animatsioonigrupid on kustutatud"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animatsiooni kontrollimine on peatatud."
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Eksperimentaalne"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Selgita küpsisefaile"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Kirjelda salvestusruumi"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Kohalik"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Sõsar-alamrakendused"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Alusta vestlust"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Salvestusruum"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Kustuta filtreeritud küpsisefailid"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Selgita seda küpsisefaili"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Küpsise väärtus"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Ühtki küpsisefaili ei ole valitud"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Kuva URL-i dekodeeritud väärtused"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Alusta vestlust"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtreerige võtme või väärtuse järgi"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM-i salvestusruumi üksused on kustutatud"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Selgita seda üksust"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Alusta vestlust"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Kustuta"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Väljund"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Väljundskeem"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Kleebi"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Seaded"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Kuva üksuse iframe üksikasjad"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Alamraamid"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Reklaamide kogu protsessorikasutus"
   },
@@ -5232,7 +5229,7 @@
     "message": "Pistikprogramme sisaldavad lehed ei ole praegu tagasi-edasiliikumise vahemälu jaoks sobilikud"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Määramata"
+    "message": "Lehte ei saanud tagasi-edasiliikumise vahemälust taastada, kuna Chrome loobus lehest."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API-t kasutavad lehed ei ole tagasi-edasiliikumise vahemälu jaoks sobilikud"
@@ -5925,7 +5922,7 @@
     "message": "Kuva reeglistik"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | buttonInspect": {
-    "message": "Inspekteeri"
+    "message": "Kontrollimine"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | detailedStatusFailure": {
     "message": "Spekulatiivne laadimine ebaõnnestus"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Järjekorras oleva kommentaari kustutamine"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Järjekorras oleva kommentaari muutmine"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Element pole enam saadaval."
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Lisa kommentaar järjekorda"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Kommentaari järjekorda lisamiseks vajutage klahve {PH1} + sisestusklahv"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "Kommentaaride järjekorda lisamiseks vajutage klahve {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Lingitud allika kaardiga: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Vahemälu on keelatud"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Protsessor ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Kohandatud"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Luba vahemälu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Luba JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Kontrollimine"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript on keelatud"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Kuva rohkem"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Lähtesta kõik"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Lähtesta"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Lähtesta kasutaja-agent"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Peata protsessori piiramine"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Kasutaja-agent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Kommentaarid"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Ära kustuta logi lehe uuesti laadimisel / navigeerimisel."
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Innukas hindamine"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Hinda viibas olevat teksti innukalt"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Vead"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Käsitle koodi hindamist kasutaja toiminguna."
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Laienda kõik"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Tingimuslik katkestuspunkt"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Ahenda alamad"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konsool"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<erand>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Laienda rekursiivselt"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Vea teave"
@@ -7296,7 +7338,7 @@
     "message": "Hinda konsooli päringu teksti innukalt"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "Käsitle koodi hindamist kasutaja toiminguna"
+    "message": "Käsitle koodi hindamist kasutaja toiminguna."
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "Laienda atribuudi console.trace() sõnumid automaatselt"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Lisa atribuut"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Lisa täidis"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Joonda üksuseid"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Hinda nähtavust"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Jäädvusta sõlme ekraanipilt"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Sea element keskele"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Muuda ülematribuute"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Ahenda alamad"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Kustuta element"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Jaota üksused ühtlaselt"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Loo elemendi duplikaat"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Laienda rekursiivselt"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Selgita konteineri sisu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Selgita konteineri päringuid"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Selgita konteineri tüüpe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Selgita Flexboxi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Selgita ruudustiku paigutust"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Selgita kerimisribasid"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Selgita alamruudustikke"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Leia ruudustiku määratlus"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Tõsta esile"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Kleebi"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Eemalda kerimisribad"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Keri vaatesse"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Kuva üksuse iframe üksikasjad"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Alusta vestlust"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Salvesta globaalmuutujana"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Stiliseeri kerimisribasid"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Lülitu juurdepääsetavuse puule"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Murra üksuste read"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Alamelemendid:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Vaadake probleemi:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "element <a> elemendi <menubar> või <menulist> sees"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Sobimatu element või tekstisõlm grupis <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interaktiivne element elemendis <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interaktiivne element elemendis <menubar> või <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interaktiivne element <option> elemendi sees"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Elemendis <option> kasutatakse fraasivälist sisu"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Tekst väljaspool menüü-üksust või element <legend> elemendis <menubar> või <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emuleeri esiletõstetud lehte."
@@ -8400,7 +8397,7 @@
     "message": "Ava varjuredaktor"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Alistatud animatsioonistiilidega"
+    "message": "Alistatud animatsioonistiilidega. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Ava redaktor position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simuleeritud piiramine simuleerib lehe aeglasemat laadimist algse piiramata laadimise andmete alusel. Arendaja tööriistadega piiramine aeglustab lehte päriselt."
+    "message": "Simuleeritud piiramine modelleerib aeglasemat võrku ja protsessorit piiramata laadimise põhjal. Arendaja tööriistadega piiramine aeglustab võrku ja protsessorit reaalajas, kasutades Lighthouse'i eelseadeid (eirates võrgu- ja toimivuspaneeli seadeid)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simuleeritud piiramine (vaikeseade)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibreeri…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Protsessori piiramine"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Protsessori piiramine on lubatud"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Võrguühenduseta"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Kalibreeri uuesti…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – soovitatud"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Vaikeväärtusele lähtestamine"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Võrk"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "navigator.connection.saveData teatatud väärtuse alistamine lehel"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Kasutaja brauseri vaikeseade"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Kas soovite kindlasti brauseri küpsisefailid kustutada?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Hinda turvapäiseid"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blokeeri taotluse domeen"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Muuda ja saada uuesti toomisena"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Selgita tõrkeid"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Selgita eesmärki"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Selgita aeglast taotlust"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Lõpeta: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Kuva ainult/peida taotlused"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Alusta vestlust"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Alusta salvestamist"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Objekt, mille on esitanud komponent, mis ei ole V8 (nt Blinki määratud C++ objektid)"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Tase {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScripti objekti kujuline sisemine objekt (pole JavaScripti vastendus)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Lisati alam {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Inaktiveeri kõik"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Silur on peatatud"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Järeltulija {PH1} eemaldati"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Keela katkestuspunkt"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Ära kunagi siin peatu"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "sõlme eemaldamine"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Valige alistamiste jaoks kaust"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Hinda toimivust"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Jätka siiani"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Pukseerige tööruumi kaust siia"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Selgita sisendi töötlemist"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Selgita seda skripti"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Grupeerimine olekute Autoriga/Juurutatud järgi"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Kuva funktsiooni definitsioon"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Alusta vestlust"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Salvesta globaalmuutujana"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (ise {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumendid"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Sõlmed"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}–{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Kõik"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Lisa skript eiramisloendisse"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Hinda eesmärki"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Vahelejäetud raam"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Leia täiustusi"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Raam"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Korduvate alamkirjete peitmine"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Tuvasta kulutatud aeg"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Tegevusetu raam"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Lisa kirjele silt"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Osaliselt esitatud raam"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Jälje lähtestamine"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Alusta vestlust"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} – {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Peida raskeim virn"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Tase {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Suur- ja väiketähtede eristamine"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Mõjutatud elemendid"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(sisestus on peidetud)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Kaasa skripti lähtekoodi kaardid"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Veel teavet:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Hõlmab kõigi laaditud HTML-i, CSS-i ja skriptide (v.a laienduste) täielikku sisu"
@@ -18573,7 +18525,7 @@
     "message": "Päise valikud"
   },
   "ui/legacy/components/data_grid/DataGrid.ts | levelS": {
-    "message": "{PH1}. tase"
+    "message": "Tase {PH1}"
   },
   "ui/legacy/components/data_grid/DataGrid.ts | refresh": {
     "message": "Värskenda"
@@ -18759,7 +18711,7 @@
     "message": "Tulpdiagramm"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "Lisa kirjele silt"
+    "message": "Sildi sisestamine"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "Lingi kirjed"

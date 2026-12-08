@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() 已淘汰，請改用 Selection.modify()。"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets 已淘汰，日後將會移除。詳情請參閱 https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/。"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "如果子資源網址包含內嵌憑證 (例如 https://user:pass@host/)，系統會予以封鎖。"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP 未編碼摘要規格"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "使用 env(safe-area-inset-*) 打造無邊框體驗"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "網頁載入後才模擬裝置，可能會影響 LCP。請重新載入頁面，取得準確的 LCP。"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "在這個頁面，你可以檢查及修改動畫"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "已關閉動畫群組"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "已清除所有動畫群組"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "動畫檢查已暫停"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "實驗功能"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "說明 Cookie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "說明儲存空間"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "本機"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "同層子應用程式"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "發起對話"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "儲存空間"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "清除篩選出的 Cookie"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "說明這個 Cookie"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookie 值"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "未選取 Cookie"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "顯示已解碼的網址"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "開始進行即時通訊"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "依鍵或值篩選"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "已清除 DOM 儲存空間項目"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "說明這個項目"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "開始進行即時通訊"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "清除"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "輸出"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "輸出內容結構定義"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "貼上"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "設定"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "顯示 iframe 詳細資料"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "子頁框"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "廣告 CPU 總用量"
   },
@@ -5232,7 +5229,7 @@
     "message": "含有外掛程式的網頁目前不適用往返快取"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "未定義"
+    "message": "Chrome 已捨棄網頁，因此無法從往返快取還原"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "使用 FileChooser API 的網頁不適用往返快取"
@@ -6051,7 +6048,7 @@
     "message": "啟動中頁面有太多正在進行的預先擷取作業，因此系統捨棄了這項最早進行的預先擷取作業"
   },
   "panels/application/preloading/components/PreloadingString.ts | PrefetchFailedCrossOriginSubframe": {
-    "message": "由於上層頁框已延遲，或其回應不含適當的 Supports-Loading-Mode 標頭，因此預先算繪期間的跨源子頁框導覽作業已延遲"
+    "message": "由於上層頁框延遲，或其回應缺乏適當的 Supports-Loading-Mode 標頭，因此預先算繪期間的跨源子頁框導覽作業已延遲"
   },
   "panels/application/preloading/components/PreloadingString.ts | PrefetchFailedIneligibleRedirect": {
     "message": "預先擷取功能已重新導向，但重新導向網址不適用預先擷取功能"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "刪除佇列中的留言"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "編輯佇列中的留言"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "元素已無法使用"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "將留言排入佇列"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "按下 {PH1} + Enter 鍵，即可將註解排入佇列"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "按下 {PH1} + ↵ 鍵，即可將註解排入佇列"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "已連結到來源對應：{PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "已停用快取"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1} 倍)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "自訂"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "啟用快取"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "啟用 JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "檢查"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "已停用 JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "顯示更多"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "全部重設"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "重設"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "重設使用者代理程式"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "停止 CPU 節流"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "使用者代理程式 ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "留言"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "重新載入/瀏覽網頁時不要清除記錄"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "積極評估"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "積極評估命令提示字元中的文字"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "錯誤"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "將程式碼評估視為使用者動作"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "全部展開"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "條件中斷點"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "收合子項"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "主控台"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<例外狀況>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "以遞迴方式展開"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "瞭解這個錯誤"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "新增屬性"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "新增邊框間距"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "對齊項目"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "評估曝光度"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "擷取節點螢幕截圖"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "置中元素"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "變更上層屬性"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "收合子項"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "刪除元素"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "平均分配項目"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "複製元素"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "以遞迴方式展開"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "說明容器脈絡"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "說明容器查詢"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "說明容器類型"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "說明 Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "說明格線版面配置"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "說明捲軸"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "說明子格狀檢視"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "尋找格線定義"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "聚焦"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "貼上"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "移除捲軸"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "捲動查看"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "顯示 iframe 詳細資料"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "開始進行即時通訊"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "儲存為全域變數"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "設定捲軸樣式"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "切換至無障礙功能樹狀結構"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "包裝這些項目"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "子項："
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "查看問題："
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> 或 <menulist> 元素內的 <a> 元素"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> 中的元素或文字節點無效"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> 元素內的互動元素"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> 或 <menulist> 元素內的互動元素"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> 元素內的互動元素"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "在 <option> 元素中使用非段落型內容"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> 或 <menulist> 元素中，選單項目或 <legend> 元素以外的文字"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "模擬已聚焦的網頁"
@@ -8400,7 +8397,7 @@
     "message": "開啟陰影編輯器"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "已由動畫樣式覆寫"
+    "message": "已改為動畫樣式。{PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "開啟 position-area 編輯器"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "模擬節流功能會根據沒有節流限制的初始載入資料，模擬較慢的頁面載入速度。開發人員工具的節流功能實際上會使網頁載入速度變慢。"
+    "message": "模擬節流功能會根據沒有節流限制的載入作業，模擬較慢的網路和 CPU。開發人員工具節流功能則會使用 Lighthouse 預設設定，即時降低網路和 CPU 速度 (忽略「網路」和「效能」面板設定)。"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "模擬節流 (預設)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}：{PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "校準…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU 節流"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "已啟用 CPU 節流"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "離線"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "重新校準…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – 推薦"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "重設為預設值"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "網路"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "覆寫網頁上 navigator.connection.saveData 回報的值"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "使用瀏覽器預設設定"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "確定要清除瀏覽器 Cookie 嗎？"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "評估安全性標頭"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "封鎖要求網域"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "編輯並以 fetch 形式重新傳送"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "說明失敗原因"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "說明用途"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "說明速度緩慢原因"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "完成：{PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "僅顯示/隱藏要求"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "開始進行即時通訊"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "開始記錄"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "一種物件，由 V8 以外的元件配置，例如 Blink 定義的 C++ 物件"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "第 {PH1} 級"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "一種內部物件，代表 JavaScript 物件形狀 (並非 JavaScript 對應)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "已新增子{PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "全部停用"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "偵錯工具已暫停"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "已移除子系{PH1}"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "停用中斷點"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "一律不在這裡暫停"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "移除節點"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "選取覆寫項目的資料夾"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "評估效能"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "繼續開啟這個面板"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "將工作區資料夾拖曳到這裡"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "說明輸入處理"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "說明這個指令碼"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "依已編寫/已部署來源分組"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "顯示函式定義"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "開始進行即時通訊"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "儲存為全域變數"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (本身 {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}：{PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "文件"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "節點數"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "全部"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "將指令碼新增至忽略清單"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "評估用途"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "捨棄的影格"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "尋找改善項目"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "頁框"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "隱藏重複子項"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "識別花費的時間"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "閒置頁框"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "標籤項目"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "呈現部分頁框"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "重設追蹤"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "開始進行即時通訊"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2}時顯示的{PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "隱藏「執行時間最長的堆疊」側欄"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "第 {PH1} 級"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "大小寫相符"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "受影響的元素"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(已隱藏項目)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "加入指令碼來源對應"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "更多資訊："
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "納入所有已載入 HTML、CSS 和指令碼的完整內容 (擴充功能除外)"

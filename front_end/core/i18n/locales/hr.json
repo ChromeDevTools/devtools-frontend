@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() je obustavljen. Umjesto njega upotrijebite Select.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "API Related Website Sets je obustavljen te će se ukloniti. Više pojedinosti potražite na stranici https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Subresource requests whose URLs contain embedded credentials (e.g. https://user:pass@host/) are blocked."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Specifikacija HTTP nekodiranog sažetka"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Izrada doživljaja od ruba do ruba uz env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simuliranje uređaja nakon učitavanja stranice može utjecati na vrijeme učitavanja punog sadržaja (LCP). Ponovno učitajte stranicu za točan LCP."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Na ovoj stranici možete pregledati i mijenjati animacije"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Grupa animacija je zatvorena"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Sve su grupe animacija izbrisane"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Pregled animacije je pauziran"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Eksperimentalno"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Objasni kolačiće"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Objasni sadržaj pohrane"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokalno"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Podaplikacije istog ranga"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Pokreni razgovor"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Pohrana"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Izbriši filtrirane kolačiće"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Objasni ovaj kolačić"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Vrijednost kolačića"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Nije odabran nijedan kolačić"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Prikaži dekodirani URL"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Pokreni razgovor"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtrirajte po ključu ili vrijednosti"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Stavke DOM pohrane su izbrisane"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Objasni ovu stavku"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Pokreni razgovor"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Izbriši"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Rezultat obrade"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Izlazna shema"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Zalijepi"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Postavke"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Prikaži pojedinosti za iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Podokviri"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Ukupna upotreba procesora za oglase"
   },
@@ -5232,7 +5229,7 @@
     "message": "Stranice koje sadrže dodatke trenutačno ne ispunjavaju kriterije za predmemoriranje cijele stranice"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Neodređeno"
+    "message": "Stranica se nije mogla vratiti iz predmemoriranja cijele stranice jer je Chrome odbacio stranicu"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Stranice koje koriste FileChooser API ne ispunjavaju kriterije za predmemoriranje cijele stranice"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Izbriši komentar u redu čekanja"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Uredite komentar u redu čekanja"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Element više nije dostupan"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Dodaj komentar u red čekanja"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Pritisnite {PH1} + Enter da biste komentar dodali u red čekanja"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ za stavljanje komentara u red čekanja"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Povezano s mapom izvora: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Predmemorija je onemogućena"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Procesor ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Prilagođeno"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Omogući predmemoriju"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Omogući JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Provjeri"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript je onemogućen"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Prikaži više"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Vrati sve na zadano"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Vrati na zadano"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Vrati softver za pristup sadržaju na zadano"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Zaustavi potiskivanje procesora"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Softver za pristup sadržaju ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Komentari"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Nemoj izbrisati zapisnik prilikom ponovnog učitavanja stranice / navigacije"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Pažljiva procjena"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Pažljivo procijenite tekst u upitu"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Pogreške"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "S procjenom koda postupaj kao s radnjom korisnika"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Proširi sve"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Uvjetna prijelomna točka"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Sažimanje podređenih"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konzola"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<iznimka>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Proširi ponavljajuće"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Informacije o pogrešci"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Dodaj atribut"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Dodaj udaljenost od ruba"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Poravnaj stavke"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Procijeni vidljivost"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Snimi snimku zaslona čvora"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Centriraj element"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Promijeni nadređena svojstva"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Sažimanje podređenih"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Izbriši element"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Ravnomjerno rasporedi stavke"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Dupliciraj element"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Proširi ponavljajuće"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Objasni kontekst spremnika"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Objasni upite o spremnicima"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Objasni vrste spremnika"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Objasni flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Objasni izgled rešetke"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Objasni klizače"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Objasni podrešetke"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Pronađi definiciju rešetke"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokusiraj"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Zalijepi"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Ukloni klizače"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Pomičite se dok ne postane vidljivo"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Prikaži pojedinosti za iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Pokreni razgovor"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Spremi kao globalnu varijablu"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Stiliziraj klizače"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Prijeđi na stablo pristupačnosti"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Upakiraj ove stavke"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Podređeni:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Prikaži problem:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Element <a> unutar elementa <menubar> ili <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Nevažeći element ili čvor teksta unutar elementa <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interaktivni element unutar elementa <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interaktivni element unutar elementa <menubar> ili <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interaktivni element unutar elementa <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Sadržaj koji nije fraza upotrijebljen je u elementu <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Tekst izvan stavke izbornika ili elementa <legend> unutar elementa <menubar> ili <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emuliraj stranicu u fokusu"
@@ -8400,7 +8397,7 @@
     "message": "Otvori uređivač sjenčenja"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Nadjačano stilovima animacije"
+    "message": "Nadjačano stilovima animacije. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Otvori uređivač za position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simulirano potiskivanje simulira sporije učitavanje stranice na temelju podataka početnog nepotisnutog učitavanja. Potiskivanje pomoću razvojnih alata u stvari usporava stranicu."
+    "message": "Simulirano potiskivanje modelira sporiju mrežu i procesor iz nepotisnutog učitavanja. Potiskivanje u Razvojnim alatima usporava mrežu i procesor u stvarnom vremenu pomoću Lighthouseovih unaprijed definiranih postavki (zanemarujući postavke ploče Mreža i Izvedba)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulirano potiskivanje (zadano)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibriranje…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Potiskivanje procesora"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Ograničavanje procesora je omogućeno"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Ponovo kalibrirajte…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – preporučeno"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Vraćanje na zadanu vrijednost"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Mreža"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Nadjačaj vrijednost koju je prijavio navigator.connection.saveData na stranici"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Upotrijebi zadani preglednik"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Jeste li sigurni da želite izbrisati kolačiće preglednika?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Procijeni sigurnosna zaglavlja"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blokiraj traženje domene"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Uredite i ponovno pošaljite kao dohvaćanje"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Objasni neuspjehe"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Objasni svrhu"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Objasni sporost"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Završi: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Prikaži samo/sakrij zahtjeve"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Pokreni razgovor"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Započni snimanje"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Objekt kojemu dodjeljuje komponenta koja nije V8, primjerice C++ objekti koje određuje Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Razina {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Interni objekt koji predstavlja oblik JavaScript objekta (nije JavaScript raspored)"
@@ -13893,7 +13863,7 @@
     "message": "Unaprijed definirane postavke"
   },
   "panels/sensors/SensorsView.ts | reset": {
-    "message": "Poništi"
+    "message": "Vrati na zadano"
   },
   "panels/sensors/SensorsView.ts | resetDeviceOrientation": {
     "message": "Poništi usmjerenje uređaja"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Dodan je podređeni {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Deaktiviraj sve"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Program za ispravljanje pogrešaka je pauziran"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Uklonjen je podređeni {PH1}"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Onemogući prijelomnu točku"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Nikad ne pauziraj ovdje"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "uklanjanje čvora"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Odaberi mapu za nadjačavanja"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Procijeni izvedbu"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Nastavi ovdje"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Ispusti mapu radnog prostora ovdje"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Objasni obradu unosa"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Objasni ovu skriptu"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Grupiraj prema izrađenom/implementiranom"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Prikaži definiciju funkcije"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Pokreni razgovor"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Spremi kao globalnu varijablu"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (jedna aktivnost {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumenti"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Čvorovi"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Sve"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Dodajte skriptu na popis za zanemarivanje"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Procijeni svrhu"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Ispušteni okvir"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Pronađi poboljšanja"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Okvir"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Sakrij podređene elemente koji se ponavljaju"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identificiraj provedeno vrijeme"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Neaktivan okvir"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Unos oznake"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Djelomično prikazan okvir"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Poništi praćenje"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Započnite razgovor"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Sakrij najteži snop"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Razina {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Razlikuj veliko i malo slovo"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Zahvaćeni elementi"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(unos je skriven)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Uključi karte izvora skripti"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Više informacija:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Uključuje cjelokupni sadržaj svih učitanih HTML-ova, CSS-ova i skripti (osim proširenja)"

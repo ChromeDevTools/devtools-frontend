@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Приложният програмен интерфейс Range.expand() е оттеглен. Вместо него използвайте Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Приложният програмен интерфейс Related Website Sets е оттеглен и ще бъде премахнат. За повече подробности вижте https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Заявките за подресурси, чиито URL адреси съдържат вградени идентификационни данни (напр. https://user:pass@host/), са блокирани."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Спецификация за некодиран хеш в HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Създаване на практическа работа от край до край с(ъс) env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Симулирането на устройство, след като страницата бъде заредена, може да засегне LCP. Презаредете страницата, за да получите точни данни за този показател."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "На тази страница можете да проверявате и променяте анимациите"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Групата анимации бе затворена"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Всички групи анимации са изчистени"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Проверката на анимацията е поставена на пауза"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Експериментално"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Обясняване на „бисквитките“"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Обясняване на хранилището"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Локално"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Сродни подприложения"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Стартиране на чат"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Хранилище"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Изчистване на филтрираните „бисквитки“"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Обясняване на тази „бисквитка“"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Стойност на „бисквитката“"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Няма избрана „бисквитка“"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Показване на декодираната стойност в URL адреса"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Стартиране на чат"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Филтриране по ключ или стойност"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Елементите в хранилището на DOM бяха изчистени"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Обясняване на този елемент"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Стартиране на чат"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Изчистване"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Изходяща информация"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Схема на изходния резултат"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Поставяне"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Настройки"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Показване на подробностите за iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Подрамки"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Общо използване на процесора от рекламите"
   },
@@ -5232,7 +5229,7 @@
     "message": "Страниците, съдържащи приставки, понастоящем не отговарят на условията за кеша за назад/напред"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Неопределено"
+    "message": "Страницата не бе възстановена от кеша за назад/напред, защото Chrome я отхвърли"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Страниците, които използват FileChooser API, не отговарят на условията за кеша за назад/напред"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Изтриване на коментара в опашката"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Редактиране на коментара в опашката"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Елементът вече не е налице"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Поставяне на коментара в опашката"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Натиснете {PH1} + Enter, за да поставите коментара в опашката"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ за поставяне на коментари в опашката"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Свързано с картата на изходния код: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Кешът е деактивиран"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Процесор ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Персонализирано"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Активиране на кеша"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Активиране на JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Инспектиране"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript е деактивиран"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Показване на още"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Нулиране на всички"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Нулиране"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Нулиране на потребителския агент"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Спиране на ограничаването на потока на данни на процесора"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Потребителски агент ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Коментари"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Без изчистване на регистрационния файл при презареждане на страницата/навигиране"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Незабавен анализ"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Незабавен анализ на текста в командния ред"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Грешки"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Третиране на анализа на кода като потребителско действие"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Разгъване на всички"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Условна точка на прекъсване"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Свиване на дъщерните елементи"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Конзола"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<изключение>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Рекурсивно разгъване"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Обяснение на тази грешка"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Добавяне на атрибут"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Добавяне на вътрешни полета"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Подравняване на елементите"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Оценка на видимостта"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Създаване на екранна снимка на възела"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Центриране на елемента"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Промяна на родителските свойства"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Свиване на дъщерните елементи"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Изтриване на елемента"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Равномерно разпределение на елементите"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Дублиран елемент"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Рекурсивно разгъване"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Обясняване на контекста на контейнера"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Обясняване на заявките за контейнери"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Обясняване на типовете контейнери"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Обясняване на полето с гъвкаво оформление"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Обясняване на табличното оформление"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Обясняване на лентите за превъртане"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Обясняване на подрешетките"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Намиране на дефиницията на решетката"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Поставяне на фокуса"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Поставяне"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Премахване на лентите за превъртане"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Превъртете, за да прегледате"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Показване на подробностите за iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Стартиране на чат"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Съхраняване като глобална променлива"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Стилизиране на лентите за превъртане"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Превключване към дървото за достъпност"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Пренасяне за тези елементи"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Дъщерни елементи:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Преглед на проблема:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Елемент <a> в елемент <menubar> или <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Невалиден елемент или текстов възел в <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Интерактивен елемент в елемент <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Интерактивен елемент в елемент <menubar> или <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Интерактивен елемент в елемент <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "В елемент <option> е използвано съдържание, което не контролира структурата на фразите"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Текст извън елемент от меню или елемент <legend> в елемент <menubar> или <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Емулиране на страница, върху която е поставен фокусът"
@@ -8400,7 +8397,7 @@
     "message": "Отваряне на редактора на сенки"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Заменено от стиловете на анимацията"
+    "message": "Заменено от стиловете на анимацията. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Отваряне на редактора за position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Режимът на симулирано ограничаване на потока на данни симулира по-бавно зареждане на страницата въз основа на данни от първоначално зареждане без ограничения. При ограничаване на потока на данни чрез DevTools страницата се забавя действително."
+    "message": "Режимът на симулирано ограничаване на потока на данни моделира по-бавна мрежа и процесор от зареждане без ограничения. При ограничаване на потока на данни чрез DevTools мрежата и процесорът се забавят в реално време посредством предварително зададените настройки на Lighthouse (настройките в панелите „Мрежа“ и „Ефективност“ се пренебрегват)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Симулирано ограничаване на потока на данни (по подразбиране)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Калибриране…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Ограничаване на процесора"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Ограничаването на процесора е активирано"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Офлайн"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Повторно калибриране…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} (препоръчано)"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Възстановяване на стандартната стойност"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Мрежа"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Замяна на стойността, съобщена на страницата от navigator.connection.saveData"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Използване на стандартната настройка на браузъра"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Наистина ли искате да изчистите „бисквитките“ в браузъра?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Оценка на заглавките за сигурност"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Домейн за блокиране на заявка"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Редактиране и повторно изпращане като извличане"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Обясняване на неуспехите"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Обяснение на целта"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Обясняване на забавянето"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Край: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Показване само/скриване на заявките"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Стартиране на чат"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Стартиране на запис"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Обект, заделен от компонент, различен от V8, като например обекти на C++, дефинирани от Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Ниво {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Вътрешен обект, представляващ формата на JavaScript Object (не JavaScript Map)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Добавен е дъщерен {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Деактивиране на всички"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Инструментът за откриване и отстраняване на грешки е на пауза"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Дъщерният {PH1} е премахнат"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Деактивиране на точката на прекъсване"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Без пауза тук"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "премахване на възел"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Избиране на папка за замяна на настройки"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Оценка на ефективността"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Продължаване към това място"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Преместете тук папката за работното пространство"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Обясняване на обработката на входящата информация"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Обясняване на този скрипт"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Групиране по авторски/внедрен код"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Показване на дефиницията на функцията"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Стартиране на чат"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Съхраняване като глобална променлива"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (собствено: {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Документи"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Възли"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Всички"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Добавяне на скрипт към списъка за пренебрегване"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Оценка на предназначението"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Пропусната рамка"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Намиране на подобрения"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Кадър"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Скриване на повтарящите се дъщерни елементи"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Установяване на изразходваното време"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Рамка при неактивност"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Обозначаване на записа"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Частично изобразена рамка"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Нулиране на трасирането"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Стартиране на чат"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} в(ъв) {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Скриване на най-ресурсоемкия стек"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Ниво {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Със същия регистър"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Засегнати елементи"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(записът е скрит)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Включване на изходния код на скрипта"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Още информация:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Включва пълното съдържание на всички заредени HTML, CSS и скриптове (с изключение на разширенията)"

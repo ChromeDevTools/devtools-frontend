@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() tidak digunakan lagi. Sebagai gantinya, gunakan Selection.Modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets tidak digunakan lagi dan akan dihapus. Lihat https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ untuk mengetahui detail selengkapnya."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Permintaan subresource yang URL-nya berisi kredensial yang disematkan (mis. https://user:pass@host/) akan diblokir."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Spesifikasi Ringkasan HTTP yang Tidak Dienkode"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Membangun pengalaman layar penuh dengan env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Menyimulasikan perangkat setelah halaman dimuat dapat memengaruhi LCP. Muat ulang halaman untuk mendapatkan LCP yang akurat."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Di halaman ini, Anda dapat memeriksa dan mengubah animasi"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Grup animasi ditutup"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Semua grup animasi dihapus"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Pemeriksaan animasi dijeda"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Eksperimental"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Jelaskan cookie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Jelaskan penyimpanan"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokal"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Sub-aplikasi seinduk"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Mulai percakapan"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Penyimpanan"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Hapus cookie yang difilter"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Jelaskan cookie ini"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Nilai cookie"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Tidak ada cookie yang dipilih"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Tampilkan URL yang didekode"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Mulai percakapan"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Memfilter berdasarkan kunci atau nilai"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Item penyimpanan DOM dihapus"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Jelaskan item ini"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Mulai percakapan"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Hapus"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Output"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Skema output"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Tempel"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Setelan"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Tampilkan detail iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Subframe"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Total penggunaan CPU oleh iklan"
   },
@@ -5232,7 +5229,7 @@
     "message": "Halaman yang berisi plugin saat ini tidak dapat disimpan dengan benar dalam back-forward cache"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Tidak ditentukan"
+    "message": "Halaman tidak dapat dipulihkan dari back-forward cache karena Chrome telah menghapus halaman tersebut"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Halaman yang menggunakan FileChooser API tidak dapat disimpan dengan benar dalam back-forward cache"
@@ -5925,7 +5922,7 @@
     "message": "Tampilkan set aturan"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | buttonInspect": {
-    "message": "Periksa"
+    "message": "Inspeksi"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | detailedStatusFailure": {
     "message": "Pemuatan spekulatif gagal"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Hapus komentar dalam antrean"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Edit komentar dalam antrean"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Elemen tidak lagi tersedia"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Tambahkan komentar ke antrean"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Tekan {PH1}+Enter untuk memasukkan komentar ke antrean"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ untuk memasukkan komentar ke antrean"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Ditautkan ke peta sumber: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Cache dinonaktifkan"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Kustom"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Aktifkan cache"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Aktifkan JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Inspeksi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript dinonaktifkan"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Tampilkan lebih banyak"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Reset semua"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Reset"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Reset agen pengguna"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Hentikan throttling CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Agen pengguna ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Komentar"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Jangan hapus log saat memuat ulang/membuka halaman"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Evaluasi cepat"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Evaluasi segera teks saat diminta"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Error"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Perlakukan evaluasi kode sebagai tindakan pengguna"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Luaskan semua"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Titik henti sementara bersyarat"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Ciutkan turunan"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konsol"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<pengecualian>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Perluas secara berulang"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Pahami error ini"
@@ -7290,7 +7332,7 @@
     "message": "Jangan anggap evaluasi sebagai aktivasi pengguna"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "Evaluasi segera"
+    "message": "Evaluasi cepat"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "Evaluasi segera teks prompt Konsol"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Tambahkan atribut"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Menambahkan padding"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Selaraskan item"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Menilai visibilitas"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Ambil screenshot node"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Posisikan elemen di tengah"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Ubah properti induk"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Ciutkan turunan"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Hapus elemen"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Distribusikan item secara merata"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Elemen duplikat"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Perluas secara berulang"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Jelaskan konteks container"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Jelaskan kueri container"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Jelaskan jenis container"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Jelaskan flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Jelaskan tata letak petak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Jelaskan scrollbar"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Jelaskan sub-petak"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Temukan definisi petak"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Tempel"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Hapus scrollbar"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Scroll ke tampilan"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Tampilkan detail iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Mulai chat"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Simpan sebagai variabel global"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Sesuaikan gaya scrollbar"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Beralih ke hierarki aksesibilitas"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Gabungkan item ini"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Turunan:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Lihat masalah:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Elemen <a> di dalam elemen <menubar> atau <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Elemen atau node teks tidak valid dalam <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Elemen interaktif di dalam elemen <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Elemen interaktif di dalam elemen <menubar> atau <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Elemen interaktif di dalam elemen <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Konten non-frasa digunakan dalam elemen <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Teks di luar item menu atau elemen <legend> di dalam elemen <menubar> atau <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emulasikan halaman terfokus"
@@ -8400,7 +8397,7 @@
     "message": "Buka editor bayangan"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Diganti dengan gaya animasi"
+    "message": "Diganti dengan gaya animasi. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Buka editor position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simulasi throttling menyimulasikan pemuatan halaman yang lebih lambat berdasarkan data dari pemuatan awal yang tidak di-throttle. Throttling DevTools sebenarnya memperlambat halaman."
+    "message": "Model throttling simulasi memberikan gambaran jaringan dan CPU yang lebih lambat dari pemuatan tanpa throttle. Throttling DevTools memperlambat jaringan dan CPU secara real time menggunakan preset Lighthouse (mengabaikan setelan panel Jaringan dan Performa)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulasi throttling (default)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibrasi…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Throttling CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Throttling CPU diaktifkan"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Kalibrasi ulang…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – direkomendasikan"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Reset ke nilai default"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Jaringan"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Ganti nilai yang dilaporkan oleh navigator.connection.saveData di halaman"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Gunakan default browser"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Anda yakin ingin menghapus cookie browser?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Menilai header keamanan"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blokir domain permintaan"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Edit dan kirim ulang sebagai pengambilan"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Jelaskan kegagalan"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Jelaskan tujuan"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Jelaskan kelambatan"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Selesai: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Hanya tampilkan/sembunyikan permintaan"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Mulai chat"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Mulai merekam"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Objek yang dialokasikan oleh komponen selain V8, seperti objek C++ yang ditentukan oleh Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Level {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Objek internal yang mewakili bentuk Objek JavaScript (bukan Map JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Turunan {PH1} ditambahkan"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Nonaktifkan semua"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Debugger dijeda"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Turunan {PH1} dihapus"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Nonaktifkan titik henti sementara"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Jangan jeda di sini"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "penghapusan node"
@@ -15081,7 +15060,7 @@
     "message": "Terjadi error saat memuat URL {PH1}: {PH2}"
   },
   "panels/sources/DebuggerPlugin.ts | neverPauseHere": {
-    "message": "Jangan pernah menjeda di sini"
+    "message": "Jangan jeda di sini"
   },
   "panels/sources/DebuggerPlugin.ts | openDeveloperResources": {
     "message": "Membuka permintaan di panel resource Developer"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Pilih folder untuk penggantian"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Menilai performa"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Lanjutkan ke sini"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Tempatkan folder ruang kerja di sini"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Jelaskan penanganan input"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Jelaskan skrip ini"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Kelompokkan menurut status ditulis/di-deploy"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Tampilkan definisi fungsi"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Mulai chat"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Simpan sebagai variabel global"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (self {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumen"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Node"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Semua"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Tambahkan skrip ke daftar yang diabaikan"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Menilai tujuan"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Frame yang dihapus"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Temukan peningkatan"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Frame"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Sembunyikan turunan yang berulang"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifikasi waktu yang dihabiskan"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Frame tidak ada aktivitas"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Beri label pada entri"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Frame yang ditampilkan sebagian"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Reset rekaman aktivitas"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Mulai chat"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} pada {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Sembunyikan stack terberat"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Level {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Cocokkan huruf besar kecil"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Elemen yang terpengaruh"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(entri disembunyikan)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Sertakan peta sumber skrip"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Informasi selengkapnya:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Mencakup konten lengkap semua HTML, CSS, dan skrip yang dimuat (kecuali ekstensi)"
@@ -18759,7 +18711,7 @@
     "message": "Flame chart"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "Beri label pada entri"
+    "message": "Masukkan label"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "Tautkan entri"

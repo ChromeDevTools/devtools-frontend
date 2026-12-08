@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() เลิกใช้งานแล้ว โปรดใช้ Selection.modify() แทน"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets เลิกใช้งานแล้วและจะถูกนำออก ดูรายละเอียดเพิ่มเติมได้ที่ https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "คำขอทรัพยากรย่อยที่ URL มีข้อมูลเข้าสู่ระบบที่ฝังไว้ (เช่น https://user:pass@host/) ถูกบล็อก"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "ข้อกำหนดของ HTTP Unencoded Digest"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "การสร้างประสบการณ์การใช้งานแบบไร้ขอบด้วย env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "การจำลองอุปกรณ์หลังจากโหลดหน้าเว็บอาจส่งผลต่อ LCP โหลดหน้าเว็บซ้ำเพื่อรับ LCP ที่ถูกต้อง"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "ในหน้านี้ คุณจะตรวจสอบและแก้ไขภาพเคลื่อนไหวได้"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "ปิดกลุ่มภาพเคลื่อนไหวแล้ว"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "ล้างกลุ่มภาพเคลื่อนไหวทั้งหมดแล้ว"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "หยุดการตรวจสอบภาพเคลื่อนไหวชั่วคราว"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "ทดลอง"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "อธิบายคุกกี้"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "อธิบายพื้นที่เก็บข้อมูล"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "ในเครื่อง"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "แอปย่อยที่เกี่ยวข้อง"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "เริ่มแชท"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "พื้นที่เก็บข้อมูล"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "ล้างคุกกี้ที่กรอง"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "อธิบายคุกกี้นี้"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "ค่าคุกกี้"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "ไม่ได้เลือกคุกกี้"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "แสดง URL ที่ถอดรหัสแล้ว"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "เริ่มแชท"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "กรองตามคีย์หรือค่า"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "ล้างรายการในพื้นที่เก็บข้อมูล DOM แล้ว"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "อธิบายรายการนี้"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "เริ่มแชท"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "ล้าง"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "เอาต์พุต"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "สคีมาเอาต์พุต"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "วาง"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "การตั้งค่า"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "แสดงรายละเอียด iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "เฟรมย่อย"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "การใช้งาน CPU ทั้งหมดโดยโฆษณา"
   },
@@ -5232,7 +5229,7 @@
     "message": "หน้าที่มีปลั๊กอินไม่มีสิทธิ์ใช้ Back-Forward Cache ในขณะนี้"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "ไม่ระบุ"
+    "message": "กู้คืนหน้าเว็บจาก Back-Forward Cache ไม่ได้เนื่องจาก Chrome ทิ้งหน้าเว็บไปแล้ว"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "หน้าที่ใช้ FileChooser API ไม่มีสิทธิ์ใช้ฟีเจอร์ Back-Forward Cache"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "ลบความคิดเห็นที่อยู่ในคิว"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "แก้ไขความคิดเห็นที่อยู่ในคิว"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "องค์ประกอบไม่พร้อมใช้งานอีกต่อไป"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "จัดคิวความคิดเห็น"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "กด {PH1}+Enter เพื่อจัดคิวความคิดเห็น"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ เพื่อจัดคิวความคิดเห็น"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ลิงก์กับการแมปแหล่งที่มา: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "ปิดใช้แคชแล้ว"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "กำหนดเอง"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "เปิดใช้แคช"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "เปิดใช้ JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "ตรวจสอบ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "ปิดใช้ JavaScript อยู่"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "แสดงเพิ่มเติม"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "รีเซ็ตทั้งหมด"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "รีเซ็ต"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "รีเซ็ต User Agent"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "หยุดการควบคุม CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "User Agent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "ความคิดเห็น"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "ไม่ล้างบันทึกเมื่อโหลดหน้าซ้ำ / นำทางหน้าเว็บ"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "การประเมินที่ตั้งใจ"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "ประเมินข้อความในข้อความแจ้งอย่างตั้งใจ"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ข้อผิดพลาด"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "ถือว่าการประเมินโค้ดเป็นการดำเนินการของผู้ใช้"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "ขยายทั้งหมด"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "เบรกพอยท์แบบมีเงื่อนไข"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "ยุบรายการย่อย"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "คอนโซล"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "ขยายซ้ำ"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ทำความเข้าใจข้อผิดพลาดนี้"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "เพิ่มแอตทริบิวต์"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "เพิ่มระยะห่างจากขอบ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "จัดตำแหน่งรายการ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "ประเมินระดับการเข้าถึง"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "จับภาพหน้าจอของโหนด"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "องค์ประกอบกึ่งกลาง"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "เปลี่ยนพร็อพเพอร์ตี้ระดับบน"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "ยุบรายการย่อย"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "ลบองค์ประกอบ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "กระจายรายการให้เท่ากัน"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "ทำองค์ประกอบซ้ำ"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "ขยายซ้ำ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "อธิบายบริบทของคอนเทนเนอร์"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "อธิบายการค้นหาคอนเทนเนอร์"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "อธิบายประเภทคอนเทนเนอร์"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "อธิบาย Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "อธิบายเลย์เอาต์ตารางกริด"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "อธิบายแถบเลื่อน"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "อธิบายตารางย่อย"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ค้นหาคำจำกัดความของตารางกริด"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "โฟกัส"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "วาง"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "นำแถบเลื่อนออก"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "เลื่อนจนมองเห็น"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "แสดงรายละเอียด iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "เริ่มแชท"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "จัดเก็บเป็นตัวแปรร่วม"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "จัดรูปแบบแถบเลื่อน"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "เปลี่ยนเป็นแผนผังการช่วยเหลือพิเศษ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "รวมรายการเหล่านี้"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "รายการย่อย:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "ดูปัญหา:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "องค์ประกอบ <a> ภายในองค์ประกอบ <menubar> หรือ <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "องค์ประกอบหรือโหนดข้อความไม่ถูกต้องภายใน <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "องค์ประกอบแบบอินเทอร์แอกทีฟภายในองค์ประกอบ <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "องค์ประกอบแบบอินเทอร์แอกทีฟภายในองค์ประกอบ <menubar> หรือ <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "องค์ประกอบแบบอินเทอร์แอกทีฟภายในองค์ประกอบ <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "เนื้อหาที่ไม่ใช่วลีที่ใช้ภายในองค์ประกอบ <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "ข้อความอยู่นอกรายการในเมนูหรือองค์ประกอบอยู่ <legend> ภายในองค์ประกอบ <menubar> หรือ <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "จำลองหน้าที่โฟกัส"
@@ -8400,7 +8397,7 @@
     "message": "เปิดตัวแก้ไขเงา"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "ลบล้างโดยรูปแบบภาพเคลื่อนไหว"
+    "message": "ลบล้างโดยรูปแบบภาพเคลื่อนไหว {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "เปิดเครื่องมือแก้ไข position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "การควบคุมจำลองจะเลียนแบบการโหลดหน้าเว็บที่ช้าลงโดยอิงตามข้อมูลจากการโหลดเริ่มต้นที่ไม่มีการควบคุม ซึ่งการควบคุมเครื่องมือสําหรับนักพัฒนาเว็บจะทําให้หน้าเว็บทำงานช้าลงจริง"
+    "message": "การควบคุมจำลองจะจำลองเครือข่ายและ CPU ที่ช้าลงจากการโหลดที่ไม่มีการควบคุม การควบคุมของเครื่องมือสำหรับนักพัฒนาเว็บจะลดความเร็วของเครือข่ายและ CPU แบบเรียลไทม์โดยใช้ค่าที่กำหนดล่วงหน้าของ Lighthouse (ไม่สนใจการตั้งค่าในแผงเครือข่ายและประสิทธิภาพ)"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "การควบคุมจำลอง (ค่าเริ่มต้น)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "ปรับเทียบ…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "การควบคุม CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "การควบคุม CPU เปิดใช้อยู่"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ออฟไลน์"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "ปรับเทียบใหม่…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – แนะนำ"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "รีเซ็ตเป็นค่าเริ่มต้น"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "เครือข่าย"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "ลบล้างค่าที่รายงานโดย navigator.connection.saveData ในหน้า"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ใช้ค่าเริ่มต้นของเบราว์เซอร์"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "คุณแน่ใจไหมว่าต้องการล้างคุกกี้ของเบราว์เซอร์"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "ประเมินส่วนหัวด้านความปลอดภัย"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "บล็อกโดเมนคำขอ"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "แก้ไขและส่งอีกครั้งเป็นการดึงข้อมูล"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "อธิบายสาเหตุที่ดำเนินการไม่สำเร็จ"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "อธิบายวัตถุประสงค์"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "อธิบายสาเหตุที่เกิดความล่าช้า"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "เสร็จสิ้น: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "แสดงเฉพาะ/ซ่อนคำขอ"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "เริ่มแชท"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "เริ่มบันทึก"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "ออบเจ็กต์ที่จัดสรรโดยคอมโพเนนต์ที่ไม่ใช่ V8 เช่น ออบเจ็กต์ C++ ที่ Blink กำหนด"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "ระดับ {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "ออบเจ็กต์ภายในที่แสดงถึงรูปร่างของออบเจ็กต์ JavaScript (ไม่ใช่แมป JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "มีการเพิ่ม {PH1} ย่อย"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "ปิดใช้งานทั้งหมด"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "โปรแกรมแก้ไขข้อบกพร่องหยุดชั่วคราว"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "ลบองค์ประกอบสืบทอด {PH1} แล้ว"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ปิดใช้เบรกพอยท์"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ไม่ต้องหยุดชั่วคราวที่นี่"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "การนำโหนดออก"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "เลือกโฟลเดอร์สำหรับการลบล้าง"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "ประเมินประสิทธิภาพ"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ดำเนินการต่อมายังจุดนี้"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "วางโฟลเดอร์พื้นที่ทำงานที่นี่"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "อธิบายการจัดการอินพุต"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "อธิบายสคริปต์นี้"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "จัดกลุ่มตามสถานะ \"เขียนแล้ว\" หรือ \"ทำให้ใช้งานได้แล้ว\""
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "แสดงคำจำกัดความฟังก์ชัน"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "เริ่มแชท"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "จัดเก็บเป็นตัวแปรร่วม"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (กิจกรรมเดียว {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "เอกสาร"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "โหนด"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "ทั้งหมด"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "เพิ่มสคริปต์ลงในรายการละเว้น"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ประเมินวัตถุประสงค์"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "เฟรมที่ลดน้อยลง"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "ค้นหาการปรับปรุง"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "เฟรม"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "ซ่อนรายการย่อยที่ซ้ำ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "ระบุเวลาที่ใช้"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "เฟรมที่ไม่มีการใช้งาน"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "ติดป้ายกำกับรายการ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "เฟรมที่แสดงบางส่วน"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "รีเซ็ตการติดตาม"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "เริ่มแชท"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} ที่ {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "ซ่อนสแต็กที่ใช้เวลาดำเนินการสูงสุด"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "ระดับ {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "ตัวพิมพ์เล็กและตัวพิมพ์ใหญ่ตรงกัน"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "องค์ประกอบที่ได้รับผลกระทบ"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(รายการถูกซ่อนไว้)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "รวมการแมปแหล่งที่มาของสคริปต์"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "ข้อมูลเพิ่มเติม:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "รวมเนื้อหาทั้งหมดของทุก HTML, CSS และสคริปต์ที่โหลด (ยกเว้นส่วนขยาย)"

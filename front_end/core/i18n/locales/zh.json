@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() 已被弃用。请改用 Selection.modify()。"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets 已弃用并将移除。如需了解详情，请访问 https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/。"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "如果对应的网址包含嵌入式凭证（例如 https://user:pass@host/），子资源请求会被屏蔽。"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP 未编码摘要规范"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "使用 env(safe-area-inset-*) 打造全面屏体验"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "在网页加载后模拟设备可能会影响 LCP。请重新加载网页，以获取准确的 LCP。"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "您可以在此页面上检查和修改动画"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "已关闭动画组"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "已清除所有动画组"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "已暂停动画检查"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "实验性"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "解释 Cookie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "解释存储使用情况"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "本地"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "同级子应用"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "发起对话"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "存储空间"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "清除过滤出的 Cookie"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "解释此 Cookie"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookie 值"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "未选择任何 Cookie"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "显示已解码的网址"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "发起对话"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "按键或值过滤"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "已清除 DOM 存储项"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "解释此项"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "发起对话"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "清除"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "输出"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "输出架构"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "粘贴"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "设置"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "显示“iframe”详细信息"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "子框架"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "广告的总 CPU 用量"
   },
@@ -5232,7 +5229,7 @@
     "message": "包含插件的网页目前不适用往返缓存"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "未定义"
+    "message": "无法从往返缓存中恢复该网页，因为 Chrome 已将其舍弃"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "使用 FileChooser API 的网页不适用往返缓存"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "删除已加入队列的评论"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "编辑已加入队列的评论"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "元素已不再可用"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "将评论加入队列"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "按 {PH1}+Enter 键可将评论加入队列"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "按 {PH1} + ↵ 可将评论加入队列"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "已链接到来源映射的网址：{PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "已停用缓存"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU（{PH1} 倍）"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "自定义"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "启用缓存"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "启用 JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "检查"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript 已停用"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "展开"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "全部重置"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "重置"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "重置用户代理"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "停止 CPU 节流"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "用户代理 ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "评论"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "网页重新加载/导航时不清除日志"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "及早评估"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "及早评估提示文字"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "错误"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "将代码评估视为用户操作"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "全部展开"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "条件断点"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "收起子级"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "控制台"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "以递归方式展开"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "了解此错误"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "添加属性"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "添加内边距"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "对齐元素"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "评估可见性"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "截取节点屏幕截图"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "使元素居中"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "更改父级属性"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "收起子级"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "删除元素"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "均匀分布元素"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "复制粘贴元素"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "以递归方式展开"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "解释容器上下文"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "解释容器查询"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "解释容器类型"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "解释 Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "解释网格布局"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "解释滚动条"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "解释 subgrid"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "查找网格定义"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "聚焦"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "粘贴"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "移除滚动条"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "滚动到视野范围内"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "显示 iframe 详细信息"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "发起聊天"
+    "message": "显示“iframe”详细信息"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "存储为全局变量"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "设置滚动条样式"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "切换到无障碍功能树"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "包裹这些元素"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "子元素："
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "查看问题："
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> 或 <menulist> 元素内具有 <a> 元素"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> 中的元素或文本节点无效"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> 元素内具有互动元素"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> 或 <menulist> 元素内具有互动元素"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> 元素内具有互动元素"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "在 <option> 元素中使用了非短语内容"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "位于 <menubar> 或 <menulist> 元素内、但处于菜单项或 <legend> 元素之外的文本"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "模拟所聚焦的网页"
@@ -8400,7 +8397,7 @@
     "message": "打开阴影编辑器"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "已被动画样式覆盖"
+    "message": "已被动画样式覆盖。{PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "打开 position-area 编辑器"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "模拟节流会根据初始未节流加载的数据来模拟较慢的网页加载速度。开发者工具节流确实会减慢网页的加载速度。"
+    "message": "模拟节流会在未节流的加载基础上模拟较慢的网络和 CPU。开发者工具节流会使用 Lighthouse 预设实时降低网络和 CPU 速度（忽略“网络”和“性能”面板设置）。"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "模拟节流（默认）"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}：{PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "校准…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU 节流"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU 节流已启用"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "离线"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "重新校准…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – 推荐"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "重置为默认值"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "网络"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "替换页面上 navigator.connection.saveData 报告的值"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "使用浏览器默认设置"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "确定要清除浏览器 Cookie 吗？"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "评估安全标头"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "屏蔽请求网域"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "修改并以 fetch 格式重新发送"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "解释失败的原因"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "解释用途"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "解释速度缓慢的原因"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "完成用时：{PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "仅显示/隐藏请求"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "发起聊天"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "开始录制"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "由 V8 以外的组件分配的对象，例如 Blink 定义的 C++ 对象"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "第 {PH1} 级"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "一种内部对象，表示 JavaScript 对象形状（并非 JavaScript 映射）"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "已添加子{PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "全部停用"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "调试程序已暂停"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "后代{PH1}已移除"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "停用断点"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "一律不在此处暂停"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "移除节点"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "选择放置替换项的文件夹"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "评估效果"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "继续执行到此处"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "将工作区文件夹拖放到此处"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "解释输入处理"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "解释此脚本"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "按“已编写”/“已部署”分组"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "显示函数定义"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "发起聊天"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "存储为全局变量"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1}（自身耗时 {PH2}）"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}：{PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "文档"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "节点"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} - {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "全部"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "向忽略列表添加脚本"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "评估用途"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "已丢弃的帧"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "查找改进项"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "帧"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "隐藏重复的子项"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "确定花费的时间"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "空闲帧"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "标记条目"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "部分呈现的帧"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "重置跟踪记录"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "发起聊天"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2}的{PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "隐藏“执行用时最长的堆栈”边栏"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "第 {PH1} 级"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "匹配大小写"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "受影响的元素"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "（条目已隐藏）"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "包含脚本源代码映射"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "更多信息："
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "包含所有已加载 HTML、CSS 和脚本（扩展程序除外）的完整内容"
@@ -18573,7 +18525,7 @@
     "message": "标头选项"
   },
   "ui/legacy/components/data_grid/DataGrid.ts | levelS": {
-    "message": "{PH1} 级"
+    "message": "第 {PH1} 级"
   },
   "ui/legacy/components/data_grid/DataGrid.ts | refresh": {
     "message": "刷新"
@@ -18759,7 +18711,7 @@
     "message": "火焰图"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "标记条目"
+    "message": "标签条目"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "链接条目"

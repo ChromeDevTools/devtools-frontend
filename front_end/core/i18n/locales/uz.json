@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() eskirgan. Oʻrniga Selection.modify() ishlating."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets eskirdi va olib tashlanadi. Batafsil: https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Tarkibida joylangan hisob maʼlumotlari (https://user:pass@host/ kabi) mavjud quyi resurs soʻrovlari bloklanadi."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Kodlanmagan HTTP dayjesti tavsifi"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) bilan toʻliq qamrovli tajribalar yaratish"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Sahifa yuklangandan keyin qurilmani simulyatsiya qilish LCPga taʼsir qilishi mumkin. Aniq LCP olish uchun sahifani qayta yuklang."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Bu sahifada animatsiyalarni tekshirish va oʻzgartirish mumkin"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animatsiya guruhi yopildi"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Barcha animatsiya guruhlari tozalandi"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animatsiya tekshiruvi pauza qilindi"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Tajribaviy"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Cookie fayllarni izohlash"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Xotirani izohlash"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Mahalliy"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Bir xil darajadagi quyi ilovalar"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Chat boshlash"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Xotira"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Filtrlangan cookie fayllarni tozalash"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Ushbu cookie faylni izohlash"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookie qiymati"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Cookie tanlanmagan"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "URL manzilni dekodlab chiqarish"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Chat boshlash"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Kalit yoki qiymat asosida filtrlash"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM xotirasidagi elementlar tozalandi"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Bu obyektni izohlash"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Chat boshlash"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Tozalash"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Natija"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Natija sxemasi"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Joylash"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Sozlamalar"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe tafsilotlarini ochish"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Quyi freymlar"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Reklamalarning jami CPU sarfi"
   },
@@ -5232,7 +5229,7 @@
     "message": "Tarkibida plaginlari bor sahifalarda hozircha ortga qaytadigan kesh ishlamaydi"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Aniqlanmagan"
+    "message": "Chrome sahifani xotiradan oʻchirib tashlagani sababli uni keshdan (back/forward cache) tiklab boʻlmadi"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API ishlatadigan sahifalarda hozircha ortga qaytadigan kesh ishlamaydi"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Navbatdagi fikrni oʻchirish"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Navbatga olingan izohni tahrirlash"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Element endi mavjud emas"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Fikrni navbatga olish"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Izohni navbatga olish uchun {PH1}+Enter tugmalarini bosing"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ bosib, fikrlarni navbatga oling"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Ulangan manba xaritasi: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Kesh faolsizlantirilgan"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Boshqa"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Keshni yoqish"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScriptni yoqish"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Tekshirish"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript faolsizlantirilgan"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Yana"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Hammasini tiklash"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Asliga qaytarish"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Foydalanuvchi agentini tiklash"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU qotirishni toʻxtatish"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Foydalanuvchi agenti ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Fikrlar"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Sahifa qayta yuklanganda yoki navigatsiyada jurnal tozalanmasin"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Oldindan baholash"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Buyruq matnini diqqat bilan tekshiring"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Xatoliklar"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Kodni baholash foydalanuvchi amali deb hisoblansin"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Hammasini yoyish"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Shartli uzish nuqtasi"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Quyi elementlarni yopish"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konsol"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Rekursiv yoyish"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Bu xatolik izohi"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Atribut kiritish"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Maydon kiritish"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Elementlarni tekislash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Ochiqlikni izohlash"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Noddan skrinshot olish"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Elementni markazga olish"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Yuqori xususiyatlarni oʻzgartirish"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Quyi elementlarni yopish"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Elementni olib tashlash"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Elementlarni barobar taqsimlash"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Elementni nusxalash"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Rekursiv yoyish"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Konteyner kontekstini izohlash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Konteyner soʻrovlarini izohlash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Konteyner turlarini izohlash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Flexbox panelini izohlash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Panjara rejimini izohlash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Varaqlash tasmalarini izohlash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Quyi panjaralarni izohlash"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Panjara tavsifini topish"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokuslash"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Joylash"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Varaqlash tasmalarini olib tashlash"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Koʻrish uchun varaqlash"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe tafsilotlarini ochish"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Chat boshlash"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Global qiymat shaklida saqlash"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Varaqlash tasmasi uslubini moslash"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Qulaylik daraxtiga oʻtish"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Bu elementlarni moslash"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Quyi elementlar:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Muammoni ochish:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> yoki <menulist> elementi tarkibidagi <a> elementi"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> teglari ichidagi matnli tugun yoki element yaroqsiz"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> elementi ichidagi interaktiv element"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> yoki <menulist> elementi tarkibidagi interaktiv element"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> elementi ichidagi interaktiv element"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> elementi ichida nomatnli kontent ishlatilgan"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> yoki <menulist> elementi tarkibidagi menyu bandi yoxud <legend> elementidan tashqarida joylashgan matn"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Fokusdagi sahifani emulyatsiya qilish"
@@ -8400,7 +8397,7 @@
     "message": "Soya muharririni ochish"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Animatsiya uslublari orqali oʻzgartirilgan"
+    "message": "Animatsiya uslublari ustunlik qilgan. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area muharririni ochish"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Qotirish simulyatsiyasi sahifani boshlangʻich qotirilmagan axborot asosida sekinroq yuklaydi DevTools qotirish vositasi sahifani sekinlashtiradi."
+    "message": "Simulyatsiya qilingan qotirish qotirilmagan yuklanishdan sekinroq tarmoq va CPU modelini yaratadi. DevTools qotirish vositasi Lighthouse andozalari yordamida real vaqtda tarmoq va CPU unumdorligini sekinlashtiradi (Tarmoq va Unumdorlik paneli sozlamalari inobatga olinmaydi)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Qotirish simulyatsiyasi (standart)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibrlanmoqda…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU qotishi"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU qotirilishi yoniq"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Oflayn"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Qayta kaliblanmoqda…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - tavsiya etiladi"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Birlamchi qiymatini tiklash"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Tarmoq"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Sahifada navigator.connection.saveData xabar qilgan qiymatni almashtirish"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Birlamchi brauzerdan foydalanish"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Brauzer cookie fayllari tozalansinmi?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Xavfsizlik sarlavhalarini baholash"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Soʻrov domenini bloklash"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Tahrirlash va fetch sifatida qayta yuborish"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Xatolarni izohlash"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Soʻrov maqsadini izohlash"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Sekinligini izohlash"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Tugatish: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Faqat soʻrovlarni koʻrsatish/yashirish"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Chat boshlash"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Yozib olishni boshlash"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8 tizimidan tashqari komponent xotirasida joylangan obyekt. Masalan, Blink tomonidan belgilangan C++ obyekti"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "{PH1}-daraja"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript obyekti tuzilmasini (shape) taqdim etadigan ichki obyekt (JavaScript Map obyekti emas)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "{PH1} avlodi kiritildi"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Barchasini faolsizlantirish"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Debager pauza qilindi"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "{PH1} vorisi olib tashlandi"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Uzish nuqtasini faolsizlantirish"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Bu yerda hech qachon pauza qilinmasin"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "nodni olib tashlash"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Oʻzgaradigan jildni tanlang"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Unumdorlikni baholash"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Shu yerda davom etish"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Ishchi maydon jildini shu yerga tashlang"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Kiritilgan axborot tahlilini izohlash"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Bu skriptni tushuntirish"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Yozilgan va yoyilgan shaklda guruhlash"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Funksiya tavsifini chiqarish"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Chat boshlash"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Global qiymat shaklida saqlash"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (mustaqil {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Hujjatlar"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Nodlar"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Hammasi"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Inkor etish roʻyxatiga skript kiritish"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Maqsadni baholash"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Tashlangan freym"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Yaxshilanishlar topish"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Freym"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Takroriy quyi elementlarni berkitish"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Sarflangan vaqtni aniqlash"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Nofaol freym"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Yorliq kiritish"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Qisman namoyish qilingan freym"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Trassirovkani tiklash"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Chat boshlash"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Eng katta stekni berkitish"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "{PH1}-daraja"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Yuqori/quyi register"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Taʼsir qilgan elementlar"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(qayd berkitilgan)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Skript manba xaritlari bilan yuborish"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Batafsil:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Barcha yuklangan HTML, CSS va skriptlarning toʻliq kontentini oʻz ichiga oladi (kengaytmalardan tashqari)"

@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand()‎ فرسودہ ہے۔ براہ کرم اس کے بجائے Selection.modify()‎ استعمال کریں۔"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "‫Related Website Sets فرسودہ ہو چکا ہے اور اسے ہٹا دیا جائے گا۔ مزید تفصیلات کے لیے https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ دیکھیں۔"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "ذیلی وسائل کی درخواستیں جن کے URLs میں سرایت شدہ اسناد ہیں (جیسے https://user:pass@host/) کو مسدود کر دیا گیا ہے۔"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "‫HTTP اینکوڈ نہ کیے گئے ڈائجسٹ سے متعلق خاص معلومات"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "‫env(safe-area-inset-*) کے ساتھ ایج ٹو ایج تجربات کی تخلیق"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "صفحہ لوڈ ہونے کے بعد کسی آلے کی سمیولیشن LCP کو متاثر کر سکتی ہے۔ درست LCP کے لیے صفحہ کو دوبارہ لوڈ کریں۔"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "اس صفحے پر، آپ اینیمیشنز کا معائنہ اور ان میں ترمیم کر سکتے ہیں"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "اینیمیشن گروپ بند ہو گیا"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "تمام اینیمیشن گروپس صاف کر دیے گئے"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "اینیمیشن کا معائنہ موقوف ہو گیا"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "تجرباتی"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "کوکیز کی وضاحت کریں"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "اسٹوریج کی وضاحت کریں"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "مقامی"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "سبلنگ ذیلی ایپس"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ایک چیٹ شروع کریں"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "اسٹوریج"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "فلٹر کردہ کوکیز صاف کریں"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "اس کوکی کی وضاحت کریں"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "کوکی کی قدر"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "کوئی کوکی منتخب نہیں کی گئی"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "URL ڈی کوڈ کردہ دکھائيں"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ایک چیٹ شروع کریں"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "کلید یا قدر کے لحاظ سے فلٹر کریں"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "‫DOM اسٹوریج آئٹمز صاف کر دیئے گئے"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "اس آئٹم کی وضاحت کریں"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ایک چیٹ شروع کریں"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "صاف کریں"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "آؤٹ پٹ"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "آؤٹ پٹ سکیما"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "پیسٹ کریں"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ترتیبات"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "‫iframe کی تفصیلات دکھائیں"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "سب فریمز"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "اشتہارات کے ذریعے CPU کا کل استعمال"
   },
@@ -5232,7 +5229,7 @@
     "message": "پلگ انز پر مشتمل صفحات فی الوقت بیک/فارورڈ کیش کیلئے اہل نہیں ہیں"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "غیر متعینہ"
+    "message": "صفحہ کو بیک فارورڈ کیش سے بحال نہیں کیا جا سکا کیونکہ Chrome نے صفحہ کو مسترد کر دیا"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "‫FileChooser API استعمال کرنے والے صفحات بیک/فارورڈ کیش کیلئے اہل نہیں ہیں"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "قطار میں لگے تبصرے کو حذف کریں"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "قطار میں لگے تبصرے میں ترمیم کریں"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "عنصر اب مزید دستیاب نہیں ہے"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "تبصرہ قطار میں لگائیں"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "تبصرے کو قطار میں لگانے کے لیے ‎‎{PH1}+Enter دبائیں"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "تبصروں کو قطار میں لگانے کے لیے ↵ + {PH1}"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ماخذ کے نقشہ سے لنک ہے: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "کیش غیر فعال ہے"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "‫CPU (×{PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "حسب ضرورت"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "‫cache فعال کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "‫JavaScript فعال کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "معائنہ کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "‫JavaScript غیر فعال ہے"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "مزید دکھائیں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "تمام کو ری سیٹ کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "ری سیٹ کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "صارف کے ایجنٹ کو ری سیٹ کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "‫CPU تھروٹلنگ بند کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "صارف کا ایجنٹ ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "تبصرے"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "صفحہ ری لوڈ / نیویگیشن پر لاگ کو صاف نہ کریں"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "ایگر ایویلوئیشن"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "پرامپٹ میں پابندی سے ٹیکسٹ کا جائزہ لیں"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "خرابیاں"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "کوڈ کے تجزیے کو صارف ایکشن کے بطور خیال کریں"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "سبھی کو پھیلائیں"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "مشروط بریک پوائنٹ"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "بچوں کے سیکشن کو سکیڑیں"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "کونسول"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "بار بار پھیلائیں"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "اس خرابی کو سمجھیں"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "انتساب شامل کريں"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "پیڈنگ شامل کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "آئٹمز کو موافق بنائیں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "مرئیت کا جائزہ لیں"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "نوڈ کا اسکرین شاٹ کیپچر کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "عنصر کو مرکز میں رکھیں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "پیرنٹ خصوصیات تبدیل کریں"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "بچوں کے سیکشن کو سکیڑیں"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "عنصر حذف کریں"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "آئٹمز کو مساوی طور پر تقسیم کریں"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "ڈپلیکیٹ عنصر"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "بار بار پھیلائیں"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "کنٹینر کے سیاق و سباق کی وضاحت کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "کنٹینر کے استفسارات کی وضاحت کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "کنٹینر کی اقسام کی وضاحت کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "‫flexbox کی وضاحت کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "گرڈ لے آؤٹ کی وضاحت کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "سکرول بارز کی وضاحت کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ذیلی گرڈز کی وضاحت کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "گرڈ کی وضاحت تلاش کریں"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "فوکس کریں"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "پیسٹ کریں"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "سکرول بارز کو ہٹائیں"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "اس کے نظر آنے تک اسکرول کریں"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "iframe کی تفصیلات دکھائیں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ایک چیٹ شروع کریں"
+    "message": "‫iframe کی تفصیلات دکھائیں"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "عالمگیر متغیرہ کے طور پر اسٹور کریں"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "اسٹائل سکرول بارز"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ایکسیسبیلٹی ٹری پر سوئچ کریں"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "ان آئٹمز کو لپیٹیں"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "چلڈرن:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "مسئلہ دیکھیں:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "‫<menubar> یا <menulist> عنصر کے اندر <a> عنصر"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> کے اندر غلط عنصر یا ٹیکسٹ نوڈ"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "ایک <legend> عنصر کے اندر متعامل عنصر"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "‫<menubar> یا <menulist> عنصر کے اندر تعاملی عنصر"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "ایک <option> عنصر کے اندر متعامل عنصر"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "ایک <option> عنصر کے اندر استعمال شدہ غیر فقرے کا مواد"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "‫<menubar> یا <menulist> عنصر کے اندر مینو آئٹم یا <legend> عنصر کے باہر کا ٹیکسٹ"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "کسی فوکس کردہ صفحے کو ایمولیٹ کریں"
@@ -8400,7 +8397,7 @@
     "message": "شیڈو ایڈیٹر کھولیں"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "اینیمیشن اسٹائلز کے ذریعے اوور رائیڈ کیا گیا"
+    "message": "اینیمیشن اسٹائلز کے ذریعے اوور رائیڈ کیا گیا۔ {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "‫position-area ایڈیٹر کھولیں"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "فرضی تھروٹلنگ بغیر تھروٹل کردہ کسی ابتدائی لوڈ سے ڈیٹا کی بنیاد پر، صفحہ کے سست لوڈ کو تحریک دیتا ہے۔ DevTools تھروٹلنگ دراصل صفحہ کی لوڈنگ کو سست کر دے گی۔"
+    "message": "سیمولیٹیڈ تھروٹلنگ ایک غیر تھروٹل شدہ لوڈ کے مقابلے میں سست نیٹ ورک اور CPU کو ماڈل کرتی ہے۔ ‫DevTools تھروٹلنگ Lighthouse پری سیٹس (نیٹ ورک اور کارکردگی پینل کی ترتیبات کو نظر انداز کر کے) کا استعمال کرتے ہوئے ریئل ٹائم میں نیٹ ورک اور CPU کو سست کر دیتی ہے۔"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "فرضی تھروٹلنگ (ڈیفالٹ)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "‫{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "کیلیبریٹ کریں…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU تھروٹلنگ"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU تھروٹلنگ فعال ہے"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "آف لائن"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "دوبارہ کیلیبریٹ کریں…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "‫{PH1} – تجویز کردہ"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ڈیفالٹ قدر پر ری سیٹ کریں"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "نیٹ ورک"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "صفحے پر navigator.connection.saveData کے ذریعے رپورٹ کردہ قدر کو اوور رائیڈ کریں"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "براؤزر ڈیفالٹ استعمال کریں"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "کیا آپ واقعی براؤزر کوکیز صاف کرنا چاہتے ہیں؟"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "سیکیورٹی ہیڈرز کا جائزہ لیں"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "درخواست کا ڈومین مسدود کریں"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ترمیم کریں اور بطور بازیافت دوبارہ بھیجیں"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "ناکامیوں کی وضاحت کریں"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "مقصد کی وضاحت کریں"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "سست روی کی وضاحت کریں"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "مکمل کریں: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "صرف دکھائیں/درخواستیں چھپائیں"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ایک چیٹ شروع کریں"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "ریکارڈنگ شروع کریں"
@@ -12054,7 +12021,7 @@
     "message": "نیٹ ورک لاگ کے آئٹمز کو فریم کے لحاظ سے گروپ بند نہ کریں"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "cache فعال کریں"
+    "message": "‫cache فعال کریں"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "درخواست کو بلاک کرنے اور تھروٹلنگ کو فعال کریں"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "‫V8 کے علاوہ کسی جزو کی طرف سے متعین کردہ آبجیکٹ، جیسے Blink کے ذریعے بیان کردہ C++‎ آبجیکٹس"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "لیول {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "‫JavaScript Object کی شکل کی نمائندگی کرنے والا ایک داخلی آبجیکٹ (JavaScript Map نہیں)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "چائلڈ {PH1} شامل کیا گيا"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "سبھی کو غیر فعال کریں"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "ڈیبگر روک دیا گيا"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "ڈسینڈینٹ {PH1} ہٹا دیا گیا"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "بریک پوائنٹ غیر فعال کریں"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "یہاں کبھی موقوف نہ کریں"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "نوڈ ہٹانا"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "اوور رائیڈز کیلئے فولڈر منتخب کریں"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "کارکردگی کا جائزہ لیں"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "یہاں جاری رکھیں"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "ورک اسپیس فولڈر یہاں ڈراپ کریں"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ان پٹ ہینڈلنگ کی وضاحت کریں"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "اس اسکرپٹ کی وضاحت کریں"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "مصنف/تعینات کے لحاظ سے گروپ بندی کریں"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "فنکشن کی تعریف دکھائیں"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ایک چیٹ شروع کریں"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "عالمگیر متغیر کے طور پر اسٹور کریں"
@@ -15651,7 +15618,7 @@
     "message": "JavaScript ماخذ کے نقشوں کو فعال کریں"
   },
   "panels/sources/sources-meta.ts | enableJavascript": {
-    "message": "JavaScript کو فعال کریں"
+    "message": "‫JavaScript فعال کریں"
   },
   "panels/sources/sources-meta.ts | enableRemoteFileLoading": {
     "message": "‫DevTools میں ریموٹ فائل پاتھ کے وسائل کو لوڈ کرنے کی اجازت دیں"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (خود {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "دستاویزات"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "نوڈز"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "سبھی"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "نظر انداز کرنے کی فہرست میں اسکرپٹ شامل کریں"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "مقصد کا جائزہ لیں"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ڈراپ کردہ فریم"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "بہتریاں تلاش کریں"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "فریم"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "ریپیٹنگ چلڈرین کو چھپائیں"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "صرف کیے گئے وقت کی شناخت کریں"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "غیر فعال فریم"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "لیبل کا اندراج"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "جزوی طور پر پیش کردہ فریم"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "تریس کو ری سیٹ کریں"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ایک چیٹ شروع کریں"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} بوقت {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "سب سے بھاری اسٹیک چھپائيں"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "لیول {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "کیس مماثل کریں"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "متاثرہ عناصر"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(اندراج پوشیدہ ہے)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "اسکرپٹ سورس نقشے شامل کریں"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "مزید معلومات:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "اس میں تمام لوڈ کردہ HTML، ‏CSS اور اسکرپٹس کا مکمل مواد شامل ہوتا ہے (ایکسٹینشنز کے علاوہ)"

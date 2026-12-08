@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand()‎ منسوخ شده است. لطفاً درعوض از Selection.modify()‎ استفاده کنید."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "‫Related Website Sets منسوخ شده است و برداشته خواهد شد. برای جزئیات بیشتر، به https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ مراجعه کنید."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "درخواست‌های منبع فرعی‌ای که نشانی‌های وب آن‌ها حاوی اطلاعات کاربری جاسازی‌شده (مثل https://user:pass@host/) است مسدود می‌شود."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "مشخصات خلاصه کدبندی‌نشده HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "ساختن تجربه‌های تمام‌صفحه با env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "شبیه‌سازی دستگاه پس‌از بار شدن صفحه می‌تواند بر LCP تأثیر بگذارد. برای LCP دقیق، صفحه را مجدد بار کنید."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "در این صفحه می‌توانید پویانمایی‌ها را بازرسی و اصلاح کنید"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "گروه پویانمایی بسته شد"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "همه گروه‌های پویانمایی پاک شد"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "بازرسی پویانمایی موقتاً متوقف شد"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "آزمایشی"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "توضیح درباره کوکی‌ها"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "توضیح فضای ذخیره‌سازی"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "محلی"
   },
@@ -3644,9 +3644,6 @@
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "برنامه‌های فرعی هم‌نیا"
   },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "شروع کردن گپ"
-  },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "فضای ذخیره‌سازی"
   },
@@ -3684,7 +3681,7 @@
     "message": "سرویس‌های پس‌زمینه‌ای"
   },
   "panels/application/BackgroundServiceView.ts | backgroundSync": {
-    "message": "همگام‌سازی پس‌زمینه"
+    "message": "همگام‌سازی پس‌زمینه‌ای"
   },
   "panels/application/BackgroundServiceView.ts | clear": {
     "message": "پاک کردن"
@@ -3720,7 +3717,7 @@
     "message": "مدیریت‌كننده پرداخت"
   },
   "panels/application/BackgroundServiceView.ts | periodicBackgroundSync": {
-    "message": "همگام‌سازی دوره‌ای پس‌زمینه"
+    "message": "همگام‌سازی پس‌زمینه‌ای دوره‌ای"
   },
   "panels/application/BackgroundServiceView.ts | pushMessaging": {
     "message": "پیام‌رسانی لحظه‌ای"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "پاک کردن کوکی‌های فیلترشده"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "توضیح دادن این کوکی"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "مقدار کوکی"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "کوکی‌ای انتخاب نشده است"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "نمایش مقادیر رمزگشایی‌شده نشانی وب"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "شروع کردن گپ"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "فیلتر کردن براساس کلید یا مقدار"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "موارد موجود در فضای ذخیره‌سازی DOM پاک شد"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "توضیح این مورد"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "شروع کردن گپ"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "پاک کردن"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "خروجی"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "طرحواره خروجی"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "جای‌گذاری"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "تنظیمات"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "نشان دادن جزئیات iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "زیرقاب‌ها"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "کل استفاده از واحد پردازش مرکزی توسط آگهی‌ها"
   },
@@ -5232,7 +5229,7 @@
     "message": "صفحه‌های حاوی افزایه، درحال‌حاضر واجدشرایط حافظه نهان ناوبری بین صفحات نیستند"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "تعریف‌نشده"
+    "message": "صفحه از حافظه نهان ناوبری بین صفحات بازیابی نشد زیرا Chrome از صفحه صرف‌نظر کرد"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "صفحه‌هایی که از میانای برنامه‌سازی کاربردی FileChooser استفاده می‌کنند، امکان استفاده از حافظه نهان ناوبری بین صفحات را ندارند"
@@ -5442,7 +5439,7 @@
     "message": "صفحه‌هایی که اجازه‌های حسگر درخواست کرده‌اند، درحال‌حاضر واجدشرایط حافظه نهان ناوبری بین صفحات نیستند"
   },
   "panels/application/components/BackForwardCacheStrings.ts | requestedBackgroundWorkPermission": {
-    "message": "درحال‌حاضر، صفحه‌هایی که اجازه همگام‌سازی در پس‌زمینه یا واکشی را درخواست کرده‌اند واجدشرایط حافظه نهان ناوبری بین صفحات نیستند"
+    "message": "درحال‌حاضر، صفحه‌هایی که اجازه همگام‌سازی پس‌زمینه‌ای یا واکشی را درخواست کرده‌اند واجدشرایط حافظه نهان ناوبری بین صفحات نیستند"
   },
   "panels/application/components/BackForwardCacheStrings.ts | requestedMIDIPermission": {
     "message": "صفحه‌هایی که اجازه‌های MIDI درخواست کرده‌اند، درحال‌حاضر واجدشرایط حافظه نهان ناوبری بین صفحات نیستند"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "حذف کردن نظر در صف"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "ویرایش کردن نظر در صف"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "این عنصر دیگر دردسترس نیست"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "افزودن نظر به صف"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "برای صف‌بندی نظر، {PH1}+Enter را فشار دهید"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "‫{PH1} + ↵ برای صف‌بندی نظرات"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "پیوندشده به نقشه منبع: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "حافظه نهان غیرفعال است"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "واحد پردازش مرکزی ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "سفارشی"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "فعال کردن حافظه نهان"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "فعال کردن جاوا اسکریپت"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "بازرسی"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "جاوا اسکریپت غیرفعال شد"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "بیشتر نشان دادن"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "بازنشانی همه"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "بازنشانی"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "بازنشانی کردن نماینده کاربر"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "توقف محدود کردن واحد پردازش مرکزی"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "نماینده کاربر ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "نظرات"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "گزارش هنگام پیمایش / بار کردن مجدد صفحه پاک نمی‌شود"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "ارزیابی مشتاقانه"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "ارزیابی مشتاقانه نوشتار درون درخواست"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "خطاها"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "ارزیابی کد به‌عنوان کنش کاربر درنظر گرفته شود"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "گسترده کردن همه موارد"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "نقطه گسست شرطی"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "جمع کردن زیرگروه فرزند"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "کنسول"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<استثنا>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "گسترده کردن تکرارشونده"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "درک این خطا"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "افزودن مشخصه"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "افزودن لایه‌گذاری"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "تراز کردن موارد"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "ارزیابی رؤیت‌پذیری"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "ضبط نماگرفت گره"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "به مرکز بردن عنصر"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "تغییر خصوصیت‌های مادر"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "جمع کردن زیرگروه فرزند"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "حذف عنصر"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "توزیع یکنواخت موارد"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "عنصر تکراری"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "گسترده کردن تکرارشونده"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "توضیح بافت محتوا"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "توضیح پُرسمان‌های محتوا"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "توضیح انواع محتوا"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "توضیح چارگوش انعطاف‌پذیر"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "توضیح چیدمان شبکه‌ای"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "توضیح نوارهای پیمایش"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "توضیح جدول‌های فرعی"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "یافتن تعریف جدول"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "تمرکز"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "جای‌گذاری"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "برداشتن نوارهای پیمایش"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "پیمایش کنید تا نمایش داده شود"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "نمایش جزئیات iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "شروع کردن گپ"
+    "message": "نشان دادن جزئیات iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "ذخیره به‌عنوان متغیر سراسری"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "سبک‌بندی نوارهای پیمایش"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "رفتن به درخت دسترس‌پذیری"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "پیچیدن این موارد"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "فرزندان:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "مشاهده مشکل:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "عنصر <a> درون یک عنصر <menubar> یا <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "عنصر یا گره نوشتار نامعتبری در <optgroup> قرار دارد"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "در عنصر <legend>، عنصر تعاملی وجود دارد"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "عنصر تعاملی درون عنصر <menubar> یا <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "در عنصر <option>، عنصر تعاملی وجود دارد"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "در عنصر <option> از محتوای نامرتبط با جمله‌بندی استفاده شده است"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "نوشتار خارج از یک گزینه منو یا عنصر <legend> درون یک عنصر <menubar> یا <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "شبیه‌سازی صفحه متمرکز"
@@ -8400,7 +8397,7 @@
     "message": "باز کردن ویرایشگر سایه"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "سبک‌های پویانمایی آن را ملغی کرده است"
+    "message": "سبک‌های پویانمایی آن را ملغی کرده است. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "باز کردن ویرایشگر position-area"
@@ -9627,7 +9624,7 @@
     "message": "بهینه‌سازی موتور جستجو"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "محدودسازی شبیه‌سازی‌شده براساس داده‌های مربوط به بارگیری محدودنشده اولیه، بارگیری صفحه کُندتری را شبیه‌سازی کنید. محدودسازی DevTools درواقع سرعت صفحه را کاهش می‌دهد."
+    "message": "محدودسازی شبیه‌سازی‌شده، شبکه و واحد پردازش مرکزی کُندتری را از بار محدودنشده مدل‌سازی می‌کند. محدود کردن شبکه DevTools بااستفاده از پیش‌تنظیم‌های Lighthouse (با نادیده گرفتن تنظیمات پانل «شبکه» و «عملکرد») سرعت شبکه و واحد پردازش مرکزی را به‌طور هم‌زمان کاهش می‌دهد."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "محدودسازی شبیه‌سازی‌شده (پیش‌فرض)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "واسنجی…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "محدود کردن CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "محدود کردن شبکه CPU فعال است."
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "آفلاین"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "واسنجی مجدد…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "‫{PH1} – توصیه‌شده"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "بازنشانی به مقدار پیش‌فرض"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "شبکه"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "ارزش گزارش‌شده توسط navigator.connection.saveData در صفحه را ملغی می‌کند"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "استفاده از پیش‌فرض مرورگر"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "مطمئنید می‌خواهید کوکی‌های مرورگر را پاک کنید؟"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "ارزیابی سرصفحه‌های امنیتی"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "مسدود کردن دامنه درخواست"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ویرایش و ارسال مجدد به‌عنوان واکشی"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "توضیح خطاها"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "توضیح هدف"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "توضیح کندی"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "پایان: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "درخواست‌های فقط نمایش/ پنهان کردن"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "شروع کردن گپ"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "شروع کردن ضبط"
@@ -12054,7 +12021,7 @@
     "message": "موارد گزارش شبکه براساس قاب گروه‌بندی نشود"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "فعال کردن حافظه پنهان"
+    "message": "فعال کردن حافظه نهان"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "فعال کردن مسدودسازی و محدودسازی درخواست"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "شیئی که توسط مؤلفه‌ای غیراز V8 اختصاص یافته است، مثل اشیا C++‎ تعریف‌شده توسط Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "سطح {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "شیء داخلی نشان‌دهنده شکل «شیء جاوا اسکریپت» (نه «نقشه جاوا اسکریپت»)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "فرزند {PH1} اضافه شد"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "غیرفعال کردن همه"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "اشکال‌زدا موقتا متوقف شد"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "نواده {PH1} برداشته شد"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "غیرفعال کردن نقطه گسست"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "هرگز اینجا موقتاً متوقف نشود"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "برداشتن گره"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "انتخاب پوشه برای ملغی کردن"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "ارزیابی عملکرد"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ادامه به اینجا"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "پوشه فضای کاری را اینجا رها کنید"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "توضیح مدیریت ورودی"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "توضیح این دستورگان"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "گروه‌بندی براساس نوشته‌شده/ مستقرشده"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "نمایش تعریف تابع"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "شروع کردن گپ"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "ذخیره به‌عنوان متغیر سراسری"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (خود {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "‫{PH1}:‏ {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "‫{PH1}‏ [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "اسناد"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "گره‌ها"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "همه"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "افزودن متن به فهرست استثناها"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ارزیابی هدف"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "قاب رهاشده"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "یافتن بهبودها"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "قاب"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "پنهان کردن فرزندان تکراری"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "شناسایی زمان صرف‌شده"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "قاب آزاد"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "برچسب زدن ورودی"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "قابی که بخشی از آن ارائه شده است"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "بازنشانی ردپا"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "شروع کردن گپ"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "‫{PH1} در {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "پنهان کردن سنگین‌ترین پشته"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "سطح {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "حساس به حالت حروف"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "عناصر تحت‌تأثیر"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ورودی پنهان است)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "گنجاندن نقشه‌های منبع دستورگان"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "اطلاعات بیشتر:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "شامل محتوای کامل تمام فایل‌های بارگیری‌شده HTML، سرویس مقایسه قیمت و دستورگان‌ها(به‌جز افزونه‌ها) می‌شود."
@@ -18759,7 +18711,7 @@
     "message": "نمودار شعله‌ای"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "برچسب زدن ورودی"
+    "message": "ورودی برچسب"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "پیوند کردن ورودی‌ها"

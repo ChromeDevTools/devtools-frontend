@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Podpora rozhrania Range.expand() bola ukončená. Použite namiesto neho Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Podpora funkcie Related Website Sets bola ukončená a táto funkcia bude odstránená. Ďalšie podrobnosti nájdete na https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Požiadavky podzdrojov, ktorých webové adresy zahrnujú vložené prihlasovacie údaje (napr. https://user:pass@host/), sú blokované."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Špecifikácia súhrnu nešifrovaného protokolu HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Vytváranie prostredí využívajúcich celú plochu obrazovky pomocou funkcie env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simulácia zariadenia po načítaní stránky môže ovplyvniť vykreslenie najväčšieho prvku. Ak chcete získať presné vykreslenie najväčšieho prvku, znova načítajte stránku."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Na tejto stránke môžete kontrolovať a upravovať animácie"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Skupina animácií bola zavretá"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Všetky skupiny animácií boli vymazané"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Kontrola animácie je pozastavená"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Experimentálne"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Vysvetliť súbory cookie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Vysvetliť ukladací priestor"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Miestne"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Súvisiace aplikácie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Začať čet"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Ukladací priestor"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Vymazať filtrované súbory cookie"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Vysvetliť tento súbor cookie"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Hodnota súboru cookie"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Nebol vybraný žiadny súbor cookie"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Zobrazovať dekódovanú webovú adresu"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Začať čet"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtrovať podľa kľúča alebo hodnoty"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Položky ukladacieho priestoru DOM boli vymazané"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Vysvetliť túto položku"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Začať čet"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Vymazať"
@@ -4596,13 +4584,13 @@
     "message": "Odstrániť vybrané"
   },
   "panels/application/PrivateVerificationTokensView.ts | expiration": {
-    "message": "Termín vypršania"
+    "message": "Vyprší"
   },
   "panels/application/PrivateVerificationTokensView.ts | isIssuer": {
     "message": "Je vydavateľ"
   },
   "panels/application/PrivateVerificationTokensView.ts | isRedeemer": {
-    "message": "Je uplatňovateľ"
+    "message": "Môže uplatniť"
   },
   "panels/application/PrivateVerificationTokensView.ts | issuer": {
     "message": "Vydavateľ"
@@ -4614,7 +4602,7 @@
     "message": "Pre tento zdroj nie sú k dispozícii žiadne súkromné overovacie tokeny"
   },
   "panels/application/PrivateVerificationTokensView.ts | tokenId": {
-    "message": "ID tokenu"
+    "message": "Identifikátor tokenu"
   },
   "panels/application/PrivateVerificationTokensView.ts | tokenPayload": {
     "message": "Token (Base64)"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Výstup"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Schéma výstupu"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Prilepiť"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Nastavenia"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Zobraziť podrobnosti o prvku iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Podradené rámce"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Celkové využitie procesora reklamami"
   },
@@ -5232,7 +5229,7 @@
     "message": "Stránky s doplnkami momentálne nespĺňajú podmienky na ukladanie do spätnej vyrovnávacej pamäte"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Neurčené"
+    "message": "Stránku sa nepodarilo obnoviť zo spätnej vyrovnávacej pamäte, pretože ju Chrome zahodil"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Stránky s rozhraním FileChooser API nespĺňajú podmienky na ukladanie do spätnej vyrovnávacej pamäte"
@@ -5760,7 +5757,7 @@
     "message": "Trvanlivosť"
   },
   "panels/application/components/StorageMetadataView.ts | expiration": {
-    "message": "Termín vypršania"
+    "message": "Vyprší"
   },
   "panels/application/components/StorageMetadataView.ts | isOpaque": {
     "message": "Je nepriehľadné"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Odstrániť komentár v poradí"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Upraviť komentár v poradí"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Prvok už nie je k dispozícii"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Pridať komentár do poradia"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Stlačením klávesov {PH1} + Enter zaradíte komentár do poradia"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "Kombináciou klávesov {PH1} + ↵ zaradíte komentáre do poradia"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Prepojené so zdrojovou mapou: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Vyrovnávacia pamäť je vypnutá"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Procesor ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Vlastné"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Povoliť vyrovnávaciu pamäť"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Povoliť JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Skontrolovať"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript je deaktivovaný"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Zobraziť viac"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Resetovať všetko"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Resetovať"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Resetovať používateľského agenta"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Zastaviť obmedzenie toku dát procesora"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Používateľský agent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Komentáre"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Nevymazať denník pri opätovnom načítaní stránky alebo navigácii"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Okamžité vyhodnocovanie"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Dychtivo vyhodnotiť text vo výzve"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Chyby"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Vyhodnotenie kódu považovať za akciu používateľa"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Rozbaliť všetko"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Podmienečný zlomový bod"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Zbaliť podradené položky"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konzola"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<výnimka>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Rekurzívne rozbaliť"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Vysvetlenie tejto chyby"
@@ -7290,13 +7332,13 @@
     "message": "Nepovažovať hodnotenie za aktiváciu používateľa"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "Dychtivé hodnotenie"
+    "message": "Okamžité vyhodnocovanie"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "Horlivo vyhodnocovať text výzvy konzoly"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "Považovať hodnotenie kódu za akciu používateľa"
+    "message": "Vyhodnotenie kódu považovať za akciu používateľa"
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "Automaticky rozbaliť správy console.trace()"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Pridať atribút"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Pridať odsadenie"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Zosúladiť položky"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Posúdiť viditeľnosť"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Vytvoriť snímku obrazovky uzla"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Vycentrovať prvok"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Zmeniť vlastnosti nadradenej položky"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Zbaliť podradené položky"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Odstrániť prvok"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Distribuovať položky rovnomerne"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Duplikovať prvok"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Rekurzívne rozbaliť"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Vysvetliť kontext kontajnera"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Vysvetliť dopyty týkajúce sa kontajnerov"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Vysvetli typy kontajnerov"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Vysvetliť flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Vysvetliť rozloženie mriežky"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Vysvetliť posúvače"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Vysvetliť podradené mriežky"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Vyhľadať definíciu mriežky"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Označiť"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Prilepiť"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Odstrániť posúvače"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Posunúť do zobrazenia"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Zobraziť podrobnosti pre iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Začať čet"
+    "message": "Zobraziť podrobnosti o prvku iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Uložiť ako globálnu premennú"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Pridať štýl posúvačov"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Prepnúť na strom dostupnosti"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Zabaliť tieto položky"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Podradené položky:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Zobraziť problém:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Prvok <a> v prvku <menubar> alebo <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Neplatný prvok alebo textový uzol v prvku <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interaktívny prvok v prvku <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interaktívny prvok v prvku <menubar> alebo <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interaktívny prvok v prvku <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "V prvku <option> je použitý prvok, ktorý nie je výraz"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Text mimo položky ponuky alebo prvku <legend> v prvku <menubar> alebo <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emulovať označenú stránku"
@@ -8400,7 +8397,7 @@
     "message": "Otvoriť editor tieňov"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Prepísané štýlmi animácie"
+    "message": "Prepísané štýlmi animácie. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Otvoriť editor position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simulované obmedzenie toku dát simuluje pomalšie načítanie stránky na základe údajov z pôvodného neobmedzeného načítania. Obmedzenie toku dát nástrojov pre vývojárov v skutočnosti stránku spomalí."
+    "message": "Simulované obmedzenie toku dát modeluje pomalšiu sieť a procesor z neobmedzeného načítania. Obmedzenie toku dát nástrojov pre vývojárov spomaľuje sieť a procesor v reálnom čase pomocou predvolieb nástroja Lighthouse (ignoruje nastavenia panelov Sieť a Výkon)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulované obmedzenie toku dát (predvolené)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Nakalibrujte…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Obmedzenie toku dát procesora"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Je povolené obmedzenie procesora"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Znova nakalibrovať…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – odporúčané"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Resetovať na predvolenú hodnotu"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Sieť"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Prepísať hodnotu nahlásenú nástrojom navigator.connection.saveData na stránke"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Použiť predvolenú hodnotu prehliadača"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Naozaj chcete vymazať súbory cookie prehliadača?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Otestuj bezpečnostné hlavičky"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blokovať doménu požiadavky"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Upraviť a znova odoslať ako načítanie"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Vysvetliť zlyhania"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Vysvetliť účel"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Vysvetliť spomalenie"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Dokončenie: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Zobraziť iba alebo skryť žiadosti"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Začať čet"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Spustiť nahrávanie"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Objekt, ktorý pridelil iný komponent než V8, napríklad objekty C++ definované nástrojom Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Úroveň {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Interný objekt predstavujúci tvar objektu jazyka JavaScript (nie mapa jazyka JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Bola pridaná podradená položka {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Deaktivovať všetko"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Ladiaci nástroj bol pozastavený"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Podradený prvok {PH1} bol odstránený"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Deaktivovať zlomový bod"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Nikdy nepozastaviť na tomto mieste"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "odstránenie uzla"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Vybrať priečinok na prepísania"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Testovať výkonnosť"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Pokračovať potiaľ"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Tu vložte priečinok pracovného priestoru"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Vysvetliť spracovanie vstupu"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Vysvetli tento skript"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Zoskupiť podľa autora alebo nasadenia"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Zobraziť definíciu funkcie"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Začať čet"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Uložiť ako globálnu premennú"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (ja {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumenty"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Uzly"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Všetky"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Pridať skript do zoznamu ignorovaných"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Otestovať účel"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Zobrazený rám"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Vyhľadať zlepšenia"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Snímka"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Skryť opakujúce sa podradené položky"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifikovať strávený čas"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Nečinný rám"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Označiť záznam štítkom"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Čiastočne prezentovaný rám"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Resetovať stopu"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Začať čet"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, kde: {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Skryť najväčší zásobník"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Úroveň {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Rozlišovať malé a veľké písmená"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Ovplyvnené prvky"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(záznam je skrytý)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Zahrnúť mapy zdrojov skriptu"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Ďalšie informácie:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Zahŕňa celý obsah všetkých načítaných súborov HTML, CSS a skriptov (okrem rozšírení)"

@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "L'API Range.expand() està obsoleta. Substitueix-la per Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "La funció Related Website Sets està obsoleta i se suprimirà. Consulta https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ per obtenir més informació."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Les sol·licituds de subrecursos amb URL que contenen credencials incrustades (per exemple, https://user:pass@host/) estan bloquejades."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Especificació del resum sense codificació HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Crear experiències d'extrem a extrem amb env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simular un dispositiu després que es carregui la pàgina pot afectar l'LCP. Torna a carregar la pàgina per obtenir una LCP precisa."
@@ -3066,7 +3066,7 @@
     "message": "La resposta s'ha copiat al porta-retalls"
   },
   "panels/ai_assistance/AiAssistancePanel.ts | sendFeedback": {
-    "message": "Envia suggeriments"
+    "message": "Envia comentaris"
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Configuració"
@@ -3184,6 +3184,12 @@
   },
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "En aquesta pàgina pots inspeccionar i modificar les animacions"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "S'ha tancat el grup d'animacions"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "S'han esborrat tots els grups d'animacions"
   },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "La inspecció de l'animació s'ha posat en pausa"
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Experimental"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Explica les galetes"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Explica l'emmagatzematge"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Local"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Subaplicacions germanes"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Inicia un xat"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Emmagatzematge"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Esborra les galetes filtrades"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Explica aquesta galeta"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Valor de la galeta"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "No hi ha cap galeta seleccionada"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Mostra l'URL descodificat"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Inicia un xat"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtra per clau o valor"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "S'han esborrat els elements de l'emmagatzematge DOM"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Explica aquest element"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Inicia un xat"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Esborra"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Sortida"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Esquema de sortida"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Enganxa"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Configuració"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Mostra els detalls de iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Submarcs"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Ús total de la CPU per part dels anuncis"
   },
@@ -5232,7 +5229,7 @@
     "message": "Actualment, les pàgines que contenen connectors no són aptes per a la memòria cau endavant/enrere"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Sense definir"
+    "message": "La pàgina no s'ha pogut restaurar de la memòria cau endavant/enrere perquè Chrome l'ha descartat"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Les pàgines que utilitzen l'API FileChooser no són aptes per a la memòria cau endavant/enrere"
@@ -6441,7 +6438,7 @@
     "message": "Valor previst de l'emplenament automàtic"
   },
   "panels/autofill/AutofillView.ts | sendFeedback": {
-    "message": "Envia suggeriments"
+    "message": "Envia comentaris"
   },
   "panels/autofill/AutofillView.ts | showTestAddressesInAutofillMenu": {
     "message": "Mostra les adreces de prova al menú d'emplenament automàtic"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Suprimeix el comentari de la cua"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Edita el comentari de la cua"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "L'element ja no està disponible"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Posa el comentari a la cua"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Prem {PH1}+Retorn per posar el comentari a la cua"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1}+↵ per posar els comentaris a la cua"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "S'ha enllaçat al mapa d'origen: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "S'ha desactivat la memòria cau"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Personalitza"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Activa la memòria cau"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Activa JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Inspecciona"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript s'ha desactivat"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Mostra'n més"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Reinicia-ho tot"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Restableix"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Restableix l'agent d'usuari"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Atura la limitació de la CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Agent d'usuari ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Comentaris"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "No esborris el registre en tornar a carregar la pàgina ni en navegar-hi"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Avaluació estricta"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Avalua de manera estricta el text de la sol·licitud"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Errors"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Tracta l'avaluació del codi com a acció de l'usuari"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Desplega-ho tot"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Punt de ruptura condicional"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Replega els elements secundaris"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Consola"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Desplega de manera recurrent"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Entén aquest error"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Afegeix un atribut"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Afegeix farciment"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Alinea els elements"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Avalua la visibilitat"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Fes una captura de pantalla del node"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Centra l'element"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Canvia les propietats superiors"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Replega els elements secundaris"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Suprimeix l'element"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Distribueix els elements uniformement"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Element duplicat"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Desplega de manera recurrent"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Explica el context del contenidor"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Explica les consultes del contenidor"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Explica els tipus de contenidor"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Explica el Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Explica el disseny de la quadrícula"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Explica les barres de desplaçament"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Explica les subquadrícules"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Cerca la definició de la quadrícula"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Posa el focus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Enganxa"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Suprimeix les barres de desplaçament"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Desplaça fins que sigui visible"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Mostra els detalls de: iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Inicia un xat"
+    "message": "Mostra els detalls de iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Emmagatzema com una variable global"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Dona estil a les barres de desplaçament"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Canvia a l'arbre d'accessibilitat"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Uneix aquests elements"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Secundaris:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Mostra el problema:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Element <a> dins d'un element <menubar> o <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Element o node de text no vàlid a <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Element interactiu dins d'un element <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Element interactiu dins d'un element <menubar> o <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Element interactiu dins d'un element <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Contingut que no és una frase utilitzat dins d'un element <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Text fora d'un element de menú o d'un element <legend> dins d'un element <menubar> o <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emula una pàgina en què s'hagi posat el focus"
@@ -8400,7 +8397,7 @@
     "message": "Obre l'editor d'ombres"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Anul·lada pels estils d'animació"
+    "message": "Anul·lada pels estils d'animació. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Obre l'editor position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "La limitació simulada representa una càrrega de la pàgina més lenta, basada en dades d'una càrrega inicial sense limitacions. La limitació de DevTools alenteix la pàgina."
+    "message": "La limitació simulada modela una xarxa i una CPU més lentes a partir d'una càrrega sense limitacions. La limitació de DevTools alenteix la xarxa i la CPU en temps real mitjançant els valors predefinits de Lighthouse (ignorant la configuració dels taulers Xarxa i Rendiment)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Limitació simulada (opció predeterminada)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Calibra…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Limitació de CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "La limitació de la CPU està activada"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Sense connexió"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Torna a calibrar…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} (opció recomanada)"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Restableix al valor predeterminat"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Xarxa"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Anul·la el valor registrat per navigator.connection.saveData a la pàgina"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Utilitza l'opció predeterminada del navegador"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Confirmes que vols esborrar les galetes del navegador?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Avalua les capçaleres de seguretat"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Bloqueja el domini de la sol·licitud"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Edita i torna a enviar com a recollida"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Explica els errors"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Explica la finalitat"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Explica la lentitud"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Finalitza: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Mostra només / Amaga les sol·licituds"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Inicia un xat"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Inicia la gravació"
@@ -12416,6 +12383,9 @@
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Un objecte assignat per un component que no és V8, com ara els objectes C++ definits per Blink"
   },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Nivell {PH1}"
+  },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Un objecte intern que representa la forma d'un objecte JavaScript (no un mapa de JavaScript)"
   },
@@ -13005,7 +12975,7 @@
     "message": "Torna a reproduir la gravació"
   },
   "panels/recorder/RecorderPanel.ts | sendFeedback": {
-    "message": "Envia suggeriments"
+    "message": "Envia comentaris"
   },
   "panels/recorder/RecorderPanel.ts | startStopRecording": {
     "message": "Inicia o atura la gravació"
@@ -14112,7 +14082,7 @@
     "message": "Rep suggeriments i codis d'exemple per solucionar aquests problemes"
   },
   "panels/settings/AISettingsTab.ts | sendsDataToGoogle": {
-    "message": "Aquestes funcions envien dades rellevants a Google. Google recull aquestes dades i suggeriments per millorar els seus productes i serveis amb l'ajuda de revisors humans. Evita compartir informació personal o sensible."
+    "message": "Aquestes funcions envien dades rellevants a Google. Google recull aquestes dades i comentaris per millorar els seus productes i serveis amb l'ajuda de revisors humans. Evita compartir informació personal o sensible."
   },
   "panels/settings/AISettingsTab.ts | sendsDataToGoogleNoLogging": {
     "message": "Els revisors humans no utilitzaran el teu contingut per millorar la IA. La teva organització pot canviar aquestes opcions de configuració en qualsevol moment."
@@ -14358,7 +14328,7 @@
     "message": "Experiments de cerca"
   },
   "panels/settings/SettingsScreen.ts | sendFeedback": {
-    "message": "Envia suggeriments"
+    "message": "Envia comentaris"
   },
   "panels/settings/SettingsScreen.ts | settings": {
     "message": "Configuració"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "S'ha afegit el {PH1} secundari"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Desactiva-ho tot"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "El depurador s'ha posat en pausa"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "S'ha suprimit el {PH1} descendent"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Desactiva el punt de ruptura"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "No posis mai en pausa aquí"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "supressió del node"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Selecciona una carpeta per a les substitucions"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Avalua el rendiment"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Continua cap aquí"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Deixa anar la carpeta de l'àrea de treball aquí"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Explica el tractament de les entrades"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Explica aquest script"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Agrupa per autor/implementació"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Mostra la definició de la funció"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Inicia un xat"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Emmagatzema com una variable global"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (temps individual: {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2}-{PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Documents"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Nodes"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}-{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Tot"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Afegeix un script a la llista d'elements ignorats"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Avalua la finalitat"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Marc interromput"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Cerca millores"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Marc"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Amaga els elements secundaris repetits"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifica el temps dedicat"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Marc inactiu"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Etiqueta una entrada"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Marc presentat parcialment"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Restableix la traça"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Inicia un xat"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} a les {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Amaga la pila més pesada"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Nivell {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Distingeix entre majúscules i minúscules"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Elements afectats"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(l'entrada està amagada)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Inclou els mapes d'origen de l'script"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Més informació:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inclou tot el contingut de tots els fitxers HTML, CSS i scripts carregats (excepte les extensions)"
@@ -17979,7 +17931,7 @@
     "message": "Envia'ns els teus comentaris"
   },
   "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Envia suggeriments"
+    "message": "Envia comentaris"
   },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Fes clic per obrir el tauler Xarxa i veure la sol·licitud de l'URL: {url}"
@@ -18759,7 +18711,7 @@
     "message": "Gràfic de flames"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "Etiqueta una entrada"
+    "message": "Entrada amb etiqueta"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "Entrades amb enllaç"

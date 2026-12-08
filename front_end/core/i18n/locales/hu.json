@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "A Range.expand() elavult. A Select.modify() elemet használja helyette."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "A Related Website Sets attribútumot megszüntettük, és el fogjuk távolítani. További részletek: https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Le vannak tiltva azok az alerőforrás-kérések, amelyek URL-jei beágyazott hitelesítési adatokat tartalmaznak (pl. https://user:pass@host/)."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Kódolás nélküli HTTP-kivonat specifikációja"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Széltől szélig tartó élmények létrehozása a következővel: env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Az oldal betöltődése utáni eszköz szimulálása befolyásolhatja az LCP-t. A pontos LCP érdekében töltse be újra az oldalt."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Ezen az oldalon megvizsgálhatja és módosíthatja az animációkat"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animációcsoport bezárva"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Az összes animációcsoport törölve"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animáció ellenőrzése szüneteltetve"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Kísérleti"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Magyarázat cookie-khoz"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Magyarázat a tárhelyhez"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Helyi"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Testvér-alalkalmazások"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Csevegés indítása"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Tárhely"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Szűrt cookie-k törlése"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Magyarázat ehhez a cookie-hoz"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookie értéke"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Nincs kiválasztva cookie"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "URL megjelenítése dekódolva"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Csevegés indítása"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Szűrés kulcs vagy érték szerint"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM-tárhelyelemek törölve"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Magyarázat ehhez az elemhez"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Csevegés indítása"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Törlés"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Kimenet"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Kimeneti séma"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Beillesztés"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Beállítások"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "A(z) iframe részleteinek megjelenítése"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Alkeretek"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "A hirdetések teljes CPU-használata"
   },
@@ -5232,7 +5229,7 @@
     "message": "A beépülő modult tartalmazó oldalak jelenleg nem alkalmasak az előre-vissza gyorsítótárazásra."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Nincs megadva"
+    "message": "Az oldalt nem sikerült visszaállítani az előre-vissza gyorsítótárazásból, mert a Chrome elvetette az oldalt."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "A FileChooser API-t használó oldalak nem alkalmasak az előre-vissza gyorsítótárazásra."
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Várólistán lévő megjegyzés törlése"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Várólistán lévő megjegyzés szerkesztése"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Az elem már nem áll rendelkezésre"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Megjegyzés várólistára helyezése"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "A megjegyzés várólistára helyezéséhez nyomja meg a {PH1} + Enter billentyűkombinációt"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ a megjegyzések várólistára helyezéséhez"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "A következő forrás-hozzárendeléssel összekapcsolva: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Gyorsítótár letiltva"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Egyéni"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Gyorsítótár engedélyezése"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript engedélyezése"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Vizsgálat"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript letiltva"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Több megjelenítése"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Az összes visszaállítása"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Visszaállítás"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Felhasználói ügynök visszaállítása"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU-korlátozás leállítása"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Felhasználói ügynök ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Megjegyzések"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Ne törölje a naplót az oldal újratöltése vagy a rajta történő navigáció esetén."
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Korai kiértékelés"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Az értesítésben szereplő szöveg korai értékelése"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Hibák"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Kódértékelés felhasználói műveletként való kezelése"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Az összes kibontása"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Feltételes töréspont"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Alárendelt összecsukása"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konzol"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<kivétel>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Ismétlődő kibontás"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "A hiba megértése"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Attribútum hozzáadása"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Kitöltés hozzáadása"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Elemek igazítása"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Láthatóság felmérése"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Képernyőkép készítése a csomópontról"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Elem középre helyezése"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Fölérendelt tulajdonságok módosítása"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Alárendelt összecsukása"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Elem törlése"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Elemek egyenletes elosztása"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Ismétlődő elem"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Ismétlődő kibontás"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Tárolókontextus magyarázata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Tárolólekérdezések magyarázata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Tárolótípusok magyarázata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Flexbox magyarázata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Rácselrendezés magyarázata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Görgetősávok magyarázata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Alrácsok magyarázata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Rácsdefiníció keresése"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fókusz"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Beillesztés"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Görgetősávok eltávolítása"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Görgetés a megjelenítési területre"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "A(z) iframe részleteinek megjelenítése"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Csevegés indítása"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Tárolás globális változóként"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Görgetősávok stílusának beállítása"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Váltás a kisegítő lehetőségek fájára"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Az elemek becsomagolása"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Alárendelt elemek:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Probléma megtekintése:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a> elem egy <menubar> vagy <menulist> elemen belül"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Érvénytelen elem vagy szövegcsomópont a(z) <optgroup> elem alatt"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interaktív elem egy <legend> elemen belül"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interaktív elem egy <menubar> vagy <menulist> elemen belül"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interaktív elem egy <option> elemen belül"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> elemen belül használt, nem kifejezésszerű tartalom"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Szöveg egy <menubar> vagy <menulist> elemen belüli menüelemen vagy <legend> elemen kívül"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Fókuszált oldal emulálása"
@@ -8400,7 +8397,7 @@
     "message": "Árnyékszerkesztő megnyitása"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Animációs stílusok által felülbírálva"
+    "message": "Animációs stílusok által felülbírálva. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Szerkesztő megnyitása: position-area"
@@ -9627,7 +9624,7 @@
     "message": "Keresőoptimalizálás"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "A szimulált korlátozás lassabb oldalbetöltést szimulál a kezdeti, korlátozás nélkül betöltés adatai alapján. A DevTools korlátozása valójában lassítja az oldalt."
+    "message": "A szimulált korlátozás lassabb hálózatot és CPU-t modellez egy korlátozás nélküli betöltésből. A DevTools korlátozása valós időben lassítja a hálózatot és a CPU-t a Lighthouse-előbeállítások használatával (figyelmen kívül hagyva a Hálózat és a Teljesítmény panel beállításait)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Szimulált korlátozás (alapértelmezett)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibrálás…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU-korlátozás"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU-korlátozás bekapcsolva"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Újrakalibrálás…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – ajánlott"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Visszaállítás az alapértelmezett értékre"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Hálózat"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "A navigator.connection.saveData által az oldalon jelentett érték felülbírálása"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Böngésző alapértelmezett beállításának használata"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Biztosan törölni szeretné a böngésző cookie-jait?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Biztonsági fejlécek felmérése"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Kérelem domainjének letiltása"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Szerkesztés és újraküldés lekérésként"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Hibák magyarázata"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Cél magyarázata"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "A lassúság magyarázata"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Befejezés: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Csak a kérések megjelenítése/elrejtése"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Csevegés indítása"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Felvétel indítása"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8-tól eltérő összetevő, például a Blink által definiált C++-objektumok által kiosztott objektum"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "{PH1}. szint"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript-objektum alakját jelképező belső objektum (nem JavaScript-leképezés)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Alárendelt {PH1} hozzáadva"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Az összes deaktiválása"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Hibakereső szüneteltetve"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Leszármazott {PH1} eltávolítva"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Töréspont letiltása"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Soha ne legyen itt szünet"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "csomópont-eltávolítás"
@@ -15081,7 +15060,7 @@
     "message": "Hiba történt a(z) {PH1} URL betöltése közben: {PH2}"
   },
   "panels/sources/DebuggerPlugin.ts | neverPauseHere": {
-    "message": "Sose legyen itt szünet"
+    "message": "Soha ne legyen itt szünet"
   },
   "panels/sources/DebuggerPlugin.ts | openDeveloperResources": {
     "message": "Megnyitja a kérelmet a Fejlesztői erőforrások panelen"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Válasszon mappát a felülírásokhoz"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Teljesítmény felmérése"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Folytatás ide"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Húzza ide a munkaterület-mappát"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "A bevitt adatok kezelésének magyarázata"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "A szkript magyarázata"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Csoportosítás szerző/bevezetés szerint"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Függvény meghatározásának megjelenítése"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Csevegés indítása"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Tárolás globális változóként"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (saját: {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumentumok"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Csomópontok"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}–{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Mind"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Szkript hozzáadása a mellőzési listához"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Az ok felmérése"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Visszaeső képkockák"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Fejlesztések keresése"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Keret"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Ismétlődő alárendelt elemek elrejtése"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Eltöltött idő azonosítása"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Tétlen keret"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Címkebejegyzés"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Részlegesen megjelenített keret"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Trace visszaállítása"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Csevegés indítása"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Legnagyobb verem elrejtése"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "{PH1}. szint"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Kis-/nagybetű egyezése"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Érintett elemek"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(a bejegyzés el van rejtve)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Szkriptforrás-hozzárendelések belefoglalása"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "További információ:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Tartalmazza az összes betöltött HTML-, CSS- és szkriptfájl teljes tartalmát (a bővítmények kivételével)"

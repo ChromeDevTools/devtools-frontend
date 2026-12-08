@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() ເຊົານຳໃຊ້ແລ້ວ. ກະລຸນາໃຊ້ Selection.modify() ແທນ."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "ເຊົາສະໜັບສະໜຸນ Related Website Sets ແລ້ວ ແລະ ຈະຖືກລຶບອອກ. ເບິ່ງ https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ ສຳລັບລາຍລະອຽດເພີ່ມເຕີມ."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "ບລັອກຄຳຮ້ອງຂໍແຫຼ່ງຊັບພະຍາກອນຍ່ອຍທີ່ URL ມີຂໍ້ມູນການເຂົ້າສູ່ລະບົບທີ່ຝັງໄວ້ (ເຊັ່ນ: https://user:pass@host/) ແລ້ວ."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "ຂໍ້ກຳນົດ HTTP Unencoded Digest"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "ການສ້າງປະສົບການແບບເຕັມຈໍດ້ວຍ env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "ການຈຳລອງອຸປະກອນຫຼັງຈາກໂຫຼດໜ້າເວັບອາດສົ່ງຜົນຕໍ່ LCP. ໂຫຼດໜ້າເວັບໃໝ່ເພື່ອຮັບ LCP ທີ່ຖືກຕ້ອງ."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "ໃນໜ້ານີ້, ທ່ານສາມາດກວດສອບ ແລະ ແກ້ໄຂພາບເຄື່ອນໄຫວໄດ້"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "ປິດກຸ່ມອະນິເມຊັນແລ້ວ"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "ລຶບລ້າງກຸ່ມອະນິເມຊັນທັງໝົດແລ້ວ"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "ຢຸດການກວດສອບອະນິເມຊັນຊົ່ວຄາວແລ້ວ"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "ທົດລອງ"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "ອະທິບາຍຄຸກກີ້"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "ອະທິບາຍບ່ອນຈັດເກັບຂໍ້ມູນ"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "ໃນເຄື່ອງ"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "ແອັບຍ່ອຍທີ່ກ່ຽວຂ້ອງ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ເລີ່ມການສົນທະນາ"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "ບ່ອນຈັດເກັບຂໍ້ມູນ"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "ລ້າງຄຸກກີ້ທີ່ກັ່ນຕອງ"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ອະທິບາຍຄຸກກີ້ນີ້"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "ຄ່າຄຸກກີ້"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "ບໍ່ໄດ້ເລືອກຄຸກກີ້"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "ສະແດງ URL ທີ່ຖອດລະຫັດແລ້ວ"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ເລີ່ມການສົນທະນາ"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "ກັ່ນຕອງຕາມກະແຈ ຫຼື ຄ່າ"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "ລຶບລ້າງລາຍການໃນບ່ອນຈັດເກັບຂໍ້ມູນ DOM ແລ້ວ"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ອະທິບາຍລາຍການນີ້"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ເລີ່ມການສົນທະນາ"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "ລຶບລ້າງ"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "ເອົ້າພຸດ"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "ຮູບ​ແບບເອົ້າພຸດ"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ວາງ"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ການຕັ້ງຄ່າ"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "ສະແດງລາຍລະອຽດຂອງ iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "ເຟຣມຍ່ອຍ"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "ການໃຊ້ CPU ທັງໝົດໂດຍໂຄສະນາ"
   },
@@ -5232,7 +5229,7 @@
     "message": "ໜ້າທີ່ມີປລັກອິນບໍ່ມີສິດໃຊ້ຄຸນສົມບັດແຄສຍ້ອນຫຼັງໃນຕອນນີ້"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "ບໍ່ໄດ້ລະບຸ"
+    "message": "ບໍ່ສາມາດກູ້ຄືນໜ້າຈາກແຄສຍ້ອນຫຼັງໄດ້ເນື່ອງຈາກ Chrome ຖິ້ມໜ້າດັ່ງກ່າວໄປແລ້ວ"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "ໜ້າທີ່ໃຊ້ FileChooser API ບໍ່ມີສິດໃຊ້ຄຸນສົມບັດແຄສຍ້ອນຫຼັງ"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "ລຶບຄຳເຫັນທີ່ຢູ່ໃນຄິວ"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "ແກ້ໄຂຄຳເຫັນທີ່ຢູ່ໃນຄິວ"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "ອົງປະກອບບໍ່ພ້ອມໃຫ້ນຳໃຊ້ອີກຕໍ່ໄປ"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "ຈັດຄິວຄຳເຫັນ"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "ກົດ {PH1}+Enter ເພື່ອຈັດຄິວຄຳເຫັນ"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ ເພື່ອຈັດຄິວຄຳເຫັນ"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ເຊື່ອມໂຍງກັບແຜນທີ່ແຫຼ່ງທີ່ມາ: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "ປິດການນຳໃຊ້ແຄສແລ້ວ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "ກຳນົດເອງ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "ເປີດການນຳໃຊ້ແຄສ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "ເປີດການນຳໃຊ້ JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "ກວດສອບ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "ປິດການນຳໃຊ້ JavaScript ແລ້ວ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "ສະແດງເພີ່ມເຕີມ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "ຣິເຊັດທັງໝົດ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "ຣີເຊັດ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "ຣີເຊັດໂປຣແກຣມຜູ້ໃຊ້"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "ຢຸດການຄວບຄຸມ CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "ໂປຣແກຣມຜູ້ໃຊ້ ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "ຄຳເຫັນ"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "ບໍ່ລຶບລ້າງບັນທຶກເມື່ອໂຫຼດໜ້າໃໝ່ / ນຳທາງໄປຫາພາກສ່ວນຕ່າງໆຂອງໜ້າ"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "ການປະເມີນທີ່ຕັ້ງໃຈ"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "ປະເມີນຂໍ້ຄວາມໃນຂໍ້ຄວາມແຈ້ງຢ່າງຕັ້ງໃຈ"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ຂໍ້ຜິດພາດ"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "ການປະຕິບັດການປະເມີນລະຫັດເປັນຄຳສັ່ງຂອງຜູ້ໃຊ້"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "ຂະຫຍາຍທັງໝົດ"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "ເບຣກພອຍແບບມີເງື່ອນໄຂ"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "ຫຍໍ້ລາຍການຍ່ອຍລົງ"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "ຄອນໂຊ"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "ຂະຫຍາຍຊໍ້າ"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ສ້າງຄວາມເຂົ້າໃຈຂໍ້ຜິດພາດນີ້"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "ເພີ່ມຄຸນສົມບັດ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "ເພີ່ມໄລຍະຫ່າງຈາກຂອບ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "ຈັດຕຳແໜ່ງລາຍການ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "ປະເມີນລະດັບການແບ່ງປັນ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "ບັນທຶກຮູບໜ້າຈໍໂນດ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "ອົງປະກອບເຄິ່ງກາງ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "ປ່ຽນຄຸນສົມບັດຫຼັກ"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "ຫຍໍ້ລາຍການຍ່ອຍລົງ"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "ລຶບອົງປະກອບອອກ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ກະຈາຍລາຍການໃຫ້ເທົ່າກັນ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "ອົງປະກອບຊ້ຳ"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "ຂະຫຍາຍຊໍ້າ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "ອະທິບາຍບໍລິບົດຂອງກ່ອງບັນຈຸ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "ອະທິບາຍການຊອກຫາກ່ອງບັນຈຸ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "ອະທິບາຍປະເພດກ່ອງບັນຈຸ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ອະທິບາຍ Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ອະທິບາຍໂຄງຮ່າງຕາຕະລາງແບບຊ່ອງ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "ອະທິບາຍແຖບເລື່ອນ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ອະທິບາຍຕາຕະລາງຍ່ອຍ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ຊອກຫາຄຳນິຍາມຂອງຕາຕະລາງແບບຊ່ອງ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ໂຟກັສ"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ວາງ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "ລຶບແຖບເລື່ອນອອກ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "ເລື່ອນເຂົ້າໄປຫາມຸມມອງ"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "ສະແດງລາຍລະອຽດ iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ເລີ່ມການສົນທະນາ"
+    "message": "ສະແດງລາຍລະອຽດຂອງ iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "ຈັດເກັບເປັນຕົວແປທົ່ວໄປ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "ຈັດຮູບແບບແຖບເລື່ອນ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ປ່ຽນເປັນແຜນຜັງການຊ່ວຍເຂົ້າເຖິງ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "ຮວມລາຍການເຫຼົ່ານີ້"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "ເດັກນ້ອຍ:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "ເບິ່ງບັນຫາ:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "ອົງປະກອບ <a> ພາຍໃນອົງປະກອບ <menubar> ຫຼື <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "ອົງປະກອບ ຫຼື ໂໜດຂໍ້ຄວາມບໍ່ຖືກຕ້ອງພາຍໃນ <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "ອົງປະກອບແບບໂຕ້ຕອບພາຍໃນອົງປະກອບ <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "ອົງປະກອບທີ່ໂຕ້ຕອບໄດ້ພາຍໃນອົງປະກອບ <menubar> ຫຼື <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "ອົງປະກອບແບບໂຕ້ຕອບພາຍໃນອົງປະກອບ <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "ເນື້ອຫາທີ່ບໍ່ແມ່ນປະໂຫຍກທີ່ໃຊ້ພາຍໃນອົງປະກອບ <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "ຂໍ້ຄວາມຢູ່ນອກລາຍການເມນູ ຫຼື ອົງປະກອບ <legend> ພາຍໃນອົງປະກອບ <menubar> ຫຼື <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "ຈຳລອງໜ້າທີ່ໂຟກັສ"
@@ -8400,7 +8397,7 @@
     "message": "ເປີດຕົວແກ້ໄຂເງົາ"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "ຍົກເລີກໂດຍຮູບແບບພາບເຄື່ອນໄຫວ"
+    "message": "ຂຽນທັບໂດຍຮູບແບບອະນິເມຊັນ. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "ເປີດຕົວແກ້ໄຂ position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "ການຄວບຄຸມຈຳລອງຈະຮຽນແບບການໂຫຼດໜ້າເວັບທີ່ຊ້າລົງໂດຍອ້າງອີງໃສ່ຂໍ້ມູນຈາກການໂຫຼດເລີ່ມຕົ້ນທີ່ບໍ່ມີການຄວບຄຸມ. ການຄວບຄຸມ DevTools ຈະເຮັດໃຫ້ໜ້າເວັບເຮັດວຽກຊ້າລົງແທ້."
+    "message": "ການຄວບຄຸມຈຳລອງຈະຈຳລອງເຄືອຂ່າຍ ແລະ CPU ທີ່ຊ້າລົງຈາກການໂຫຼດທີ່ບໍ່ມີການຄວບຄຸມ. ການຄວບຄຸມ DevTools ຈະເຮັດໃຫ້ເຄືອຂ່າຍ ແລະ CPU ເຮັດວຽກຊ້າລົງແບບສົດໆໂດຍໃຊ້ຄ່າທີ່ກຳນົດລ່ວງໜ້າຂອງ Lighthouse (ໂດຍບໍ່ສົນໃຈການຕັ້ງຄ່າແຜງເຄືອຂ່າຍ ແລະ ປະສິດທິພາບ)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "ການຄວບຄຸມຈຳລອງ (ຄ່າເລີ່ມຕົ້ນ)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "ປັບທຽບ…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "ການຄວບຄຸມ CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "ການຄວບຄຸມ CPU ເປີດໃຊ້ຢູ່"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ອອບລາຍ"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "ປັບທຽບໃໝ່…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – ແນະນຳ"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ຣີເຊັດເປັນຄ່າເລີ່ມຕົ້ນ"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "ເຄືອຂ່າຍ"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "ຍົກເລີກຄ່າທີ່ລາຍງານໂດຍ navigator.connection.saveData ໃນໜ້າ"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ໃຊ້ຄ່າເລີ່ມຕົ້ນໂປຣແກຣມທ່ອງເວັບ"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "ທ່ານແນ່ໃຈບໍ່ວ່າທ່ານຕ້ອງການລຶບລ້າງຄຸກກີ້ຂອງບຣາວເຊີ?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "ປະເມີນສ່ວນຫົວດ້ານຄວາມປອດໄພ"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "ບລັອກໂດເມນຄຳຂໍ"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ແກ້ໄຂ ແລະ ສົ່ງຄືນໃໝ່ເປັນການດຶງຂໍ້ມູນ"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "ອະທິບາຍສາເຫດທີ່ດຳເນີນການບໍ່ສຳເລັດ"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "ອະທິບາຍຈຸດປະສົງ"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "ອະທິບາຍສາເຫດທີ່ເກີດຄວາມຫຼ້າຊ້າ"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "ແລ້ວໆ: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "ສະແດງສະເພາະ/ເຊື່ອງຄຳຮ້ອງຂໍ"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ເລີ່ມການສົນທະນາ"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "ເລີ່ມການບັນທຶກ"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "ອອບເຈັກທີ່ຈັດສັນໂດຍອົງປະກອບທີ່ບໍ່ແມ່ນ V8 ເຊັ່ນ: ອອບເຈັກ C++ ທີ່ Blink ກຳນົດ"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "ລະດັບ {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "ອອບເຈັກພາຍໃນທີ່ສະແດງເຖິງຮູບຮ່າງຂອງອອບເຈັກ JavaScript (ບໍ່ແມ່ນການຈັບຄູ່ JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "ເພີ່ມລູກ {PH1} ແລ້ວ"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "ປິດການນຳໃຊ້ທັງໝົດ"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "ຢຸດຕົວດີບັກໄວ້ຊົ່ວຄາວແລ້ວ"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "ລຶບອົງປະກອບສືບຖອດ {PH1} ແລ້ວ"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ປິດການນຳໃຊ້ເບຣກພອຍ"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ຢ່າຢຸດຊົ່ວຄາວຢູ່ບ່ອນນີ້"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "ການລຶບໂນດ"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "ເລືອກໂຟນເດີເພື່ອຍົກເລີກ"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "ປະເມີນປະສິດທິພາບ"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ສືບຕໍ່ຫາບ່ອນນີ້"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "ວາງໂຟນເດີພື້ນທີ່ວຽກຢູ່ບ່ອນນີ້"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ອະທິບາຍການຈັດການອິນພຸດ"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ອະທິບາຍສະຄຣິບນີ້"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "ຈັດກຸ່ມຕາມສະຖານການຂຽນ/ການປັບໃຊ້"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "ສະແດງຄຳນິຍາມຟັງຊັ້ນ"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ເລີ່ມການສົນທະນາ"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "ຈັດເກັບເປັນຕົວແປທົ່ວໄປ"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} ({PH2} ສະເພາະຕົວ)"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ເອກະສານ"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "ໂໜດ"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "ທັງໝົດ"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "ເພີ່ມສະຄຣິບໃສ່ລາຍການລະເວັ້ນ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ປະເມີນຈຸດປະສົງ"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ເຟຣມທີ່ຫຼຸດໜ້ອຍລົງ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "ຊອກຫາການປັບປຸງ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ເຟຣມ"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "ເຊື່ອງລາຍການຍ່ອຍທີ່ຊ້ຳ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "ລະບຸເວລາທີ່ໃຊ້"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "ເຟຣມທີ່ບໍ່ມີການນຳໃຊ້"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "ຕິດປ້າຍກຳກັບລາຍການ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "ເຟຣມທີ່ສະແດງບາງສ່ວນ"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "ຣີເຊັດການຕິດຕາມ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ເລີ່ມການສົນທະນາ"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} ເວລາ {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "ເຊື່ອງການວາງຊ້ອນກັນທີ່ໃຊ້ເວລາດຳເນີນການສູງສຸດ"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "ລະດັບ {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "ຕົວພິມນ້ອຍ ແລະ ຕົວພິມໃຫຍ່ກົງກັນ"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "ອົງປະກອບທີ່ໄດ້ຮັບຜົນກະທົບ"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ລາຍການຖືກເຊື່ອງໄວ້)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "ຮວມແຜນທີ່ຂອງທີ່ມາສະຄຣິບ"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "ຂໍ້ມູນເພີ່ມເຕີມ:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ຮວມເນື້ອຫາທັງໝົດຂອງທຸກ HTML, CSS ແລະ ສະຄຣິບທີ່ໂຫຼດ (ຍົກເວັ້ນສ່ວນຂະຫຍາຍ)"

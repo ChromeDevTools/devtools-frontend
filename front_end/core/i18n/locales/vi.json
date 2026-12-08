@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() không được dùng nữa. Thay vào đó, vui lòng sử dụng Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets không được dùng nữa nên sẽ bị xoá. Hãy truy cập https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ để xem thêm thông tin chi tiết."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Yêu cầu tài nguyên phụ có URL chứa thông tin xác thực được nhúng (ví dụ: https://user:pass@host/) sẽ bị chặn."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Đặc tả chuỗi đại diện không mã hoá HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Xây dựng trải nghiệm tràn màn hình với env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Việc mô phỏng một thiết bị sau khi trang tải có thể ảnh hưởng đến LCP (Nội dung lớn nhất hiển thị). Hãy tải lại trang để có LCP chính xác."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Trên trang này, bạn có thể kiểm tra và sửa đổi hiệu ứng động"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Đã đóng nhóm hiệu ứng động"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Đã xoá tất cả nhóm hiệu ứng động"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Đã tạm dừng kiểm tra ảnh động"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Thử nghiệm"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Giải thích cookie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Giải thích bộ nhớ"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Trên thiết bị"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Ứng dụng con đồng cấp"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Bắt đầu cuộc trò chuyện"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Bộ nhớ"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Xóa cookie đã lọc"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Giải thích cookie này"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Giá trị cookie"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Chưa chọn cookie nào"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Hiển thị giá trị cookie đã giải mã của URL"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Bắt đầu cuộc trò chuyện"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Lọc theo khoá hoặc giá trị"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Đã xoá các mục trong bộ nhớ DOM"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Giải thích mục này"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Bắt đầu cuộc trò chuyện"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Xoá"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Đầu ra"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Lược đồ đầu ra"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Dán"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Cài đặt"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Hiện thông tin chi tiết về iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Khung phụ"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Tổng mức sử dụng CPU của quảng cáo"
   },
@@ -5232,7 +5229,7 @@
     "message": "Những trang có chứa trình bổ trợ hiện không đủ điều kiện được lưu vào bộ nhớ đệm cho thao tác tiến/lùi"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Không xác định"
+    "message": "Không khôi phục được trang từ bộ nhớ đệm cho thao tác tiến/lùi vì Chrome đã loại bỏ trang này"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Những trang sử dụng FileChooser API không đủ điều kiện được lưu vào bộ nhớ đệm cho thao tác tiến/lùi"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Xoá bình luận trong hàng đợi"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Chỉnh sửa nhận xét trong hàng đợi"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Phần tử này không còn nữa"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Đưa bình luận vào hàng đợi"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Nhấn tổ hợp phím {PH1}+Enter để đưa nhận xét vào hàng đợi"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ để đưa nhận xét vào hàng đợi"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Đã liên kết với bản đồ nguồn: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Bộ nhớ đệm đã bị tắt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Tuỳ chỉnh"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Bật bộ nhớ đệm"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Bật JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Kiểm tra"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript đã bị tắt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Hiện thêm"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Đặt lại tất cả"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Đặt lại"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Đặt lại tác nhân người dùng"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Dừng điều tiết CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Tác nhân người dùng ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Bình luận"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Không xoá nhật ký khi tải lại/di chuyển trên trang"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Đánh giá tức thì"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Đánh giá nghiêm ngặt văn bản trong lời nhắc"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Lỗi"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Coi việc đánh giá mã là hành động của người dùng"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Mở rộng tất cả"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Điểm ngắt có điều kiện"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Thu gọn nhóm con"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Bảng điều khiển"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<trường hợp ngoại lệ>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Mở rộng định kỳ"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Tìm hiểu về lỗi này"
@@ -7290,7 +7332,7 @@
     "message": "Không coi việc đánh giá là hoạt động kích hoạt của người dùng"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "Đánh giá nghiêm ngặt"
+    "message": "Đánh giá tức thì"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "Đánh giá sớm văn bản nhập trong Bảng điều khiển"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Thêm thuộc tính"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Thêm khoảng đệm"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Căn chỉnh các mục"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Đánh giá khả năng hiển thị"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Chụp ảnh màn hình nút"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Phần tử trung tâm"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Thay đổi thuộc tính của sản phẩm mẹ"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Thu gọn nhóm con"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Xóa phần tử"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Phân bổ đồng đều các mục"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Phần tử trùng lặp"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Mở rộng định kỳ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Giải thích bối cảnh của vùng chứa"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Giải thích về truy vấn vùng chứa"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Giải thích các loại vùng chứa"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Giải thích về flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Giải thích về bố cục lưới"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Giải thích về thanh cuộn"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Giải thích về lưới phụ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Tìm định nghĩa về lưới"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Lấy tiêu điểm"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Dán"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Xoá thanh cuộn"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Cuộn cho đến khi hiển thị"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Hiện thông tin chi tiết về iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Bắt đầu cuộc trò chuyện"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Lưu trữ ở dạng biến toàn cục"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Tạo kiểu cho thanh cuộn"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Chuyển sang cây khả năng tiếp cận"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Tổng kết các mục này"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Phần tử con:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Xem vấn đề:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Phần tử <a> bên trong phần tử <menubar> hoặc <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Phần tử hoặc nút văn bản không hợp lệ trong <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Phần tử tương tác bên trong phần tử <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Phần tử tương tác bên trong phần tử <menubar> hoặc <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Phần tử tương tác bên trong phần tử <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Nội dung không phải cụm từ được dùng trong phần tử <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Văn bản nằm ngoài mục trong trình đơn hoặc phần tử <legend> bên trong phần tử <menubar> hoặc <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Mô phỏng một trang được đặt tiêu điểm"
@@ -8400,7 +8397,7 @@
     "message": "Mở trình chỉnh sửa bóng"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Bị ghi đè bởi kiểu hiệu ứng động"
+    "message": "Bị kiểu hiệu ứng động ghi đè. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Mở trình chỉnh sửa position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Chế độ điều tiết mô phỏng mô phỏng một lần tải trang chậm hơn dựa trên dữ liệu từ một lần tải ban đầu không được điều tiết. Chế độ điều tiết trong Công cụ cho nhà phát triển thực sự làm chậm trang."
+    "message": "Chế độ điều tiết mô phỏng sẽ phỏng theo tốc độ mạng và CPU chậm hơn dựa trên một lần tải không điều tiết. Chế độ điều tiết của DevTools sẽ làm chậm mạng và CPU theo thời gian thực bằng các cấu hình đặt sẵn của Lighthouse (bỏ qua chế độ cài đặt trong bảng điều khiển Mạng và Hiệu suất)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Chế độ điều tiết mô phỏng (mặc định)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Hiệu chỉnh…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Điều tiết CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Chế độ điều tiết CPU đã được bật"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Không có mạng"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Điều chỉnh lại…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – nên chọn"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Đặt lại về giá trị mặc định"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Mạng"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Ghi đè giá trị do navigator.connection.saveData báo cáo trên trang"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Dùng giá trị mặc định của trình duyệt"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Bạn có chắc chắn muốn xóa các cookie của trình duyệt không?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Đánh giá tiêu đề bảo mật"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Chặn miền yêu cầu"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Chỉnh sửa và gửi lại dưới dạng tìm nạp"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Giải thích lỗi"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Giải thích mục đích"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Giải thích về tình trạng chậm trễ"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Hoàn tất: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Chỉ hiện/ẩn yêu cầu"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Bắt đầu cuộc trò chuyện"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Bắt đầu ghi"
@@ -11532,7 +11499,7 @@
     "message": "Không tải được dữ liệu phản hồi"
   },
   "panels/network/RequestPreviewView.ts | nothingToPreview": {
-    "message": "Không có nội dung để xem trước"
+    "message": "Không có gì để xem trước"
   },
   "panels/network/RequestPreviewView.ts | previewNotAvailable": {
     "message": "Không có bản xem trước"
@@ -12416,6 +12383,9 @@
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Đối tượng do thành phần không phải V8 phân bổ, chẳng hạn như đối tượng C++ do Blink xác định"
   },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Cấp {PH1}"
+  },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Đối tượng nội bộ đại diện cho hình dạng của Đối tượng JavaScript (không phải là Ánh xạ JavaScript)"
   },
@@ -12693,7 +12663,7 @@
     "message": "Đang tải các mẫu…"
   },
   "panels/profiler/ModuleUIStrings.ts | loadingScopeContextVars": {
-    "message": "Đang tải các biến ngữ cảnh phạm vi…"
+    "message": "Đang tải các biến ngữ cảnh của phạm vi…"
   },
   "panels/profiler/ModuleUIStrings.ts | loadingScopeUses": {
     "message": "Đang tải các lượt sử dụng phạm vi…"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Phần tử con {PH1} đã được thêm"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Vô hiệu hoá tất cả"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Trình gỡ lỗi đã bị tạm dừng"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Phần tử con cháu {PH1} đã bị xóa"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Tắt điểm ngắt"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Không bao giờ tạm dừng tại đây"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "xóa nút"
@@ -15081,7 +15060,7 @@
     "message": "Lỗi khi tải URL {PH1}: {PH2}"
   },
   "panels/sources/DebuggerPlugin.ts | neverPauseHere": {
-    "message": "Không bao giờ tạm dừng ở đây"
+    "message": "Không bao giờ tạm dừng tại đây"
   },
   "panels/sources/DebuggerPlugin.ts | openDeveloperResources": {
     "message": "Mở yêu cầu trong bảng điều khiển Tài nguyên dành cho nhà phát triển"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Chọn thư mục để ghi đè"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Đánh giá hiệu suất"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Tiếp tục chuyển đến đây"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Thả thư mục không gian làm việc tại đây"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Giải thích về cách xử lý dữ liệu đầu vào"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Giải thích tập lệnh này"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Nhóm theo tệp gốc/đã triển khai"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Hiển thị định nghĩa hàm"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Bắt đầu cuộc trò chuyện"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Lưu trữ dưới dạng biến toàn cục"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} ({PH2} riêng)"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Tài liệu"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Nút"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Tất cả"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Thêm tập lệnh vào danh sách bỏ qua"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Đánh giá mục đích"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Rớt khung hình"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Tìm điểm cải tiến"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Khung"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Ẩn các phần tử con lặp lại"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Xác định thời gian đã sử dụng"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Khung ở trạng thái rảnh"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Gắn nhãn cho mục"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Khung hiện diện một phần"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Đặt lại dấu vết"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Bắt đầu cuộc trò chuyện"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} lúc {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Ẩn ngăn xếp nặng nhất"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Cấp {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Khớp chữ hoa/chữ thường"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Phần tử bị ảnh hưởng"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(mục nhập bị ẩn)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Bao gồm bản đồ nguồn của tập lệnh"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Thông tin khác:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Bao gồm toàn bộ nội dung của tất cả HTML, CSS và tập lệnh đã tải (ngoại trừ tiện ích)"

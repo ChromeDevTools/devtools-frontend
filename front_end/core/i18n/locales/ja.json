@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() は非推奨になりました。代わりに Selection.modify() を使用してください。"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets はサポートを終了し、削除される予定です。詳しくは、https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ をご覧ください。"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "URL に埋め込み認証情報（https://user:pass@host/ など）が含まれるサブリソース リクエストはブロックされます。"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP Unencoded Digest の仕様"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) を使用したエッジ ツー エッジ エクスペリエンスの構築"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "ページの読み込み後にデバイスをシミュレートすると、LCP に影響する可能性があります。正確な LCP を取得するには、ページを再読み込みしてください。"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "このページでは、アニメーションを検証して変更できます"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "アニメーション グループを閉じました"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "すべてのアニメーション グループをクリアしました"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "アニメーションの検証を一時停止しました"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "試験運用版"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Cookie の説明"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "ストレージの説明"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "ローカル"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "並列サブアプリ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "チャットを開始"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "ストレージ"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "フィルタ済み Cookie を消去"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "この Cookie の説明"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookie の値"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Cookie が選択されていません"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "デコードされた URL を表示する"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "チャットを開始"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "キーまたは値でフィルタ"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM ストレージのアイテムを消去しました"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "このアイテムの説明"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "チャットを開始"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "消去"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "出力"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "出力スキーマ"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "貼り付け"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "設定"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe の詳細を表示"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "サブフレーム"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "広告による CPU 使用量の合計"
   },
@@ -5232,7 +5229,7 @@
     "message": "プラグインを含むページは、現時点ではバックフォワード キャッシュの対象になりません"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "未定義"
+    "message": "Chrome がページを破棄したため、バックフォワード キャッシュからページを復元できませんでした"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API を使用するページはバックフォワード キャッシュの対象になりません"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "キューに追加されたコメントを削除"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "キューに追加されたコメントを編集"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "この要素は利用できなくなりました"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "コメントをキューに追加"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "{PH1}+Enter キーを押すと、コメントがキューに追加されます"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1}+↵ キーでコメントをキューに追加"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ソースマップにリンク: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "キャッシュが無効になっています"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU（{PH1}×）"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "カスタム"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "キャッシュを有効にする"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript を有効にする"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "検証"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript が無効になっています"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "さらに表示"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "すべてリセット"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "リセット"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "ユーザー エージェントをリセット"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU スロットリングを停止"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "ユーザー エージェント（{PH1}）"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "コメント"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "ページの再読み込み / 移動時にログを消去しない"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "先行評価"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "プロンプト内のテキストを先行評価します"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "エラー"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "コード評価をユーザー アクションとして扱う"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "すべて展開"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "条件付きブレークポイント"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "子を折りたたむ"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "コンソール"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<例外>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "再帰的に展開"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "このエラーを分析"
@@ -7296,7 +7338,7 @@
     "message": "コンソールのプロンプト テキストを積極的に評価"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "コード評価をユーザー アクションとして扱わない"
+    "message": "コード評価をユーザー アクションとして扱う"
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "console.trace() メッセージを自動展開"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "属性を追加"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "パディングを追加"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "アイテムを整列"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "可視性を検証"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "ノードのスクリーンショットをキャプチャ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "要素を中央に配置"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "親プロパティを変更"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "子を折りたたむ"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "要素を削除"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "アイテムを均等に配置"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "要素を複製"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "再帰的に展開"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "コンテナ コンテキストの説明を取得"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "コンテナクエリの説明を取得"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "コンテナタイプを説明"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Flexbox の説明を取得"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "グリッド レイアウトの説明を取得"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "スクロールバーを説明"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "サブグリッドを説明"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "グリッドの定義を検索"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "フォーカス"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "貼り付け"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "スクロールバーを削除"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "表示される位置までスクロール"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe の詳細を表示"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "チャットを開始"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "グローバル変数として保存"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "スクロールバーのスタイルを設定"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ユーザー補助ツリーに切り替え"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "これらのアイテムをラップ"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "子:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "問題を表示:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> 要素または <menulist> 要素内の <a> 要素"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> 内の要素またはテキストノードが無効です"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> 要素内にインタラクティブな要素があります"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> 要素または <menulist> 要素内のインタラクティブな要素"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> 要素内にインタラクティブな要素があります"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> 要素内でフレーズ以外のコンテンツが使われています"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> 要素または <menulist> 要素内のメニュー項目または <legend> 要素の外にあるテキスト"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "フォーカスのあるページをエミュレートする"
@@ -8400,7 +8397,7 @@
     "message": "シャドウ エディタを開きます"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "アニメーション スタイルでオーバーライドされます"
+    "message": "アニメーション スタイルでオーバーライドされます。{PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area エディタを開く"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "スロットリングのシミュレーションでは、スロットリングされていない初期の読み込みからのデータに基づいて、低速のページ読み込みをシミュレートします。DevTools スロットリングではページの読み込みが実際に遅くなります。"
+    "message": "スロットリングのシミュレーションでは、制限のない読み込み状態を元に、低速なネットワークと CPU の動作をモデル化します。DevTools スロットリングでは、Lighthouse のプリセットを使用して、ネットワークと CPU の速度をリアルタイムで低下させます（ネットワーク パネルとパフォーマンス パネルの設定は無視されます）。"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "スロットリングのシミュレーション（デフォルト）"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "調整…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU スロットリング"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU スロットリングが有効です"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "オフライン"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "再調整…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - 推奨"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "デフォルト値にリセット"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "ネットワーク"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "ページで navigator.connection.saveData によって報告された値をオーバーライドする"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ブラウザのデフォルトを使用"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "ブラウザの Cookie を消去してもよろしいですか？"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "セキュリティ ヘッダーを検証"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "リクエスト ドメインをブロック"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "フェッチとして編集して再送信"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "エラーを説明"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "目的を説明"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "遅延を説明"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "終了: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "リクエストのみを表示または非表示にする"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "チャットを開始"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "記録を開始"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8 以外のコンポーネントによって割り当てられたオブジェクト（Blink で定義された C++ オブジェクトなど）"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "レベル {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript オブジェクト（JavaScript マップではない）の形状を表す内部オブジェクト"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "子{PH1}の追加"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "すべて無効にする"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "デバッガが一時停止しました"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "子孫の{PH1}が削除された"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ブレークポイントを無効にする"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ここで一時停止しない"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "ノード削除"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "オーバーライド用のフォルダを選択"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "パフォーマンスを検証"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ここに移動"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "ここにワークスペース フォルダをドロップ"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "入力処理の説明を取得"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "このスクリプトを説明"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "作成元 / 実装元でグループ化"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "関数の定義を表示"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "チャットを開始"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "グローバル変数として保存"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1}（セルフ {PH2}）"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2}～{PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ドキュメント"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "ノード数"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}～{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "すべて"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "無視リストにスクリプトを追加"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "目的を検証"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "フレーム落ち"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "改善点を確認"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "フレーム"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "繰り返しの子を非表示"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "費やした時間を特定"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "アイドル状態のフレーム"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "エントリにラベルを付ける"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "部分的に表示されたフレーム"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "トレースをリセット"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "チャットを開始"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}（{PH2}）"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "最も時間がかかったスタックを非表示"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "レベル {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "大文字と小文字を区別"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "影響を受ける要素"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "（エントリは非表示です）"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "スクリプトのソースマップを含める"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "詳細情報:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "読み込まれたすべての HTML、CSS、スクリプト（拡張機能を除く）のコンテンツ全体を含めます"

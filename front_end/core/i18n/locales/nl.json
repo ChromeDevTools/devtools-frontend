@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() is beëindigd. Gebruik in plaats daarvan Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets is beëindigd en wordt verwijderd. Ga naar https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ voor meer informatie."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Subbronverzoeken waarvan de URL's ingesloten inloggegevens bevatten (bijv. https://user:pass@host/), worden geblokkeerd."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Specificatie van niet-gecodeerde HTTP-digest"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Edge-to-edge-functionaliteit maken met env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Als je een apparaat simuleert nadat de pagina is geladen, kan dit van invloed zijn op LCP. Laad de pagina opnieuw voor nauwkeurige LCP."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Op deze pagina kun je animaties inspecteren en aanpassen"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animatiegroep gesloten"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Alle animatiegroepen gewist"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animatie-inspectie onderbroken"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Experimenteel"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Cookies uitleggen"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Opslag uitleggen"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokaal"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Sub-apps op hetzelfde niveau"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Een chat starten"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Opslag"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Gefilterde cookies wissen"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Deze cookie uitleggen"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookiewaarde"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Geen cookie geselecteerd"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "URL gedecodeerd tonen"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Een chat starten"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filteren op sleutel of waarde"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM-opslagitems gewist"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Dit item uitleggen"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Een chat starten"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Wissen"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Uitvoer"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Uitvoerschema"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Plakken"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Instellingen"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Details voor iframe tonen"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Subframes"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Totaal CPU-gebruik door advertenties"
   },
@@ -5232,7 +5229,7 @@
     "message": "Pagina's met plug-ins komen op dit moment niet in aanmerking voor Back-Forward Cache"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Ongedefinieerd"
+    "message": "De pagina kan niet worden hersteld vanuit de Back-Forward Cache, omdat Chrome de pagina heeft verwijderd"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Pagina's die de FileChooser API gebruiken, komen niet in aanmerking voor Back-Forward Cache"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Reactie in wachtrij verwijderen"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Reactie in wachtrij bewerken"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Het element is niet meer beschikbaar"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Reactie in wachtrij plaatsen"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Druk op {PH1}+Enter om de reactie in de wachtrij te zetten"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ om reacties in de wachtrij te zetten"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Gekoppeld aan bronmap: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Cache uitgezet"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Aangepast"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Cachegeheugen aanzetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript aanzetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Inspecteren"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript uitgeschakeld"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Meer tonen"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Alles resetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Resetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "User-agent resetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU-throttling stoppen"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "User-agent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Reacties"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Logboek niet wissen bij opnieuw laden van pagina / navigatie"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Pro-actieve evaluatie"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Tekst in de prompt proactief evalueren"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Fouten"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Code-evaluatie behandelen als gebruikersactie"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Alles uitvouwen"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Voorwaardelijk breakpoint"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Onderliggende elementen samenvouwen"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Console"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<uitzondering>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Recursief uitvouwen"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Deze fout begrijpen"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Kenmerk toevoegen"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Opvulling toevoegen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Items uitlijnen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Zichtbaarheid beoordelen"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Screenshot van node maken"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Element centreren"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Bovenliggende property's wijzigen"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Onderliggende elementen samenvouwen"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Element verwijderen"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Items gelijkmatig verdelen"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Dubbel element"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Recursief uitvouwen"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Containercontext uitleggen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Containerquery's uitleggen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Containertypen uitleggen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Flexbox uitleggen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Rasterindeling uitleggen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Scrollbalken uitleggen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Subrasters uitleggen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Rasterdefinitie zoeken"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Focus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Plakken"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Scrollbalken verwijderen"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "In beeld scrollen"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Details voor iframe bekijken"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Een chat starten"
+    "message": "Details voor iframe tonen"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Opslaan als globale variabele"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Stijl van scrollbalken aanpassen"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Wisselen naar toegankelijkheidsstructuur"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Deze items verpakken"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Onderliggende elementen:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Probleem bekijken:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a>-element in een <menubar>- of <menulist>-element"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Ongeldige component of tekstnode binnen <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interactief element in een <legend>-element"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interactief element in een <menubar>- of <menulist>-element"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interactief element in een <option>-element"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Niet-frase-content die wordt gebruikt in een <option>-element"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Tekst buiten een menu-item of <legend>-element in een <menubar>- of <menulist>-element"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Pagina met focus emuleren"
@@ -8400,7 +8397,7 @@
     "message": "Schaduw-editor openen"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Overschreven door animatiestijlen"
+    "message": "Overschreven door animatiestijlen. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area-editor openen"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Gesimuleerde throttling simuleert een langzamere laadtijd van de pagina op basis van gegevens van een eerste laadactie zonder throttling. DevTools-throttling maakt de pagina daadwerkelijk langzamer."
+    "message": "Gesimuleerde throttling simuleert een langzamer netwerk en CPU op basis van een laadactie zonder throttling. Beperking van DevTools vertraagt het netwerk en de CPU in realtime met behulp van Lighthouse-voorinstellingen (waarbij de instellingen van het deelvenster Netwerk en Prestaties worden genegeerd)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Gesimuleerde throttling (standaard)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibreren…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU-throttling"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU-throttling is aangezet"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Opnieuw kalibreren…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – aanbevolen"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Resetten naar de standaardwaarde"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Netwerk"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "De waarde overschrijven die wordt gerapporteerd door navigator.connection.saveData op de pagina"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Browserstandaard gebruiken"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Weet je zeker dat je de browsercookies wilt wissen?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Beveiligingsheaders beoordelen"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Aanvraag domein blokkeren"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Bewerken en opnieuw sturen als fetch"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Fouten uitleggen"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Doel uitleggen"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Traagheid uitleggen"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Afronden: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Alleen verzoeken tonen/verbergen"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Een chat starten"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Opname starten"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Een object dat is toegewezen door een andere component dan V8, zoals C++-objecten die zijn gedefinieerd door Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Niveau {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Een intern object dat de vorm van een JavaScript-object vertegenwoordigt (geen JavaScript Map)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Onderliggende {PH1} toegevoegd"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Alles deactiveren"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Debugger onderbroken"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Onderliggende {PH1} verwijderd"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Breakpoint uitzetten"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Hier nooit onderbreken"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "node-verwijdering"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Selecteer een map voor overschrijvingen"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Prestaties beoordelen"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Doorgaan tot hier"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Sleep de werkruimtemap hierheen"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Invoerverwerking uitleggen"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Dit script uitleggen"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Groeperen op geschreven/geïmplementeerd"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Definitie van functie bekijken"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Een chat starten"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Opslaan als globale variabele"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (zelf {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Documenten"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Nodes"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Alle"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Script toevoegen aan negeerlijst"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Het doel beoordelen"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Verloren frame"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Verbeteringen vinden"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Frame"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Terugkerende onderliggende items verbergen"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Bestede tijd identificeren"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Inactief frame"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Labelinvoer"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Gedeeltelijk gepresenteerd frame"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Spoor resetten"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Een chat starten"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} om {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Zwaarste stack verbergen"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Niveau {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Hoofdlettergevoelig"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Beïnvloede elementen"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(vermelding is verborgen)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Scriptbronkaarten opnemen"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Meer informatie:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Bevat de volledige content van alle geladen HTML, css en scripts (behalve extensies)"

@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() ಅನ್ನು ತಡೆಹಿಡಿಯಲಾಗಿದೆ. ಬದಲಿಗೆ Selection.modify() ಅನ್ನು ಬಳಸಿ."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets ಅನ್ನು ತಡೆಹಿಡಿಯಲಾಗಿದೆ ಮತ್ತು ಅದನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ಹೆಚ್ಚಿನ ವಿವರಗಳಿಗಾಗಿ https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ ಅನ್ನು ನೋಡಿ."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "ಎಂಬೆಡ್ ಮಾಡಿದ ರುಜುವಾತುಗಳನ್ನು (ಉದಾ. https://user:pass@host/) ಹೊಂದಿರುವ URL ಗಳ ಸಬ್‌ರಿಸೋರ್ಸ್ ವಿನಂತಿಗಳನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP ಎನ್‌ಕೋಡ್ ಮಾಡದ ಡೈಜೆಸ್ಟ್ ವಿವರಣೆ"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) ಮೂಲಕ ಎಡ್ಜ್-ಟು-ಎಡ್ಜ್ ಅನುಭವಗಳನ್ನು ನಿರ್ಮಿಸುವುದು"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "ಪುಟವು ಲೋಡ್ ಆದ ನಂತರ ಸಾಧನವನ್ನು ಸಿಮ್ಯುಲೇಟ್ ಮಾಡುವುದು LCP ಮೇಲೆ ಪ್ರಭಾವ ಬೀರಬಹುದು. ನಿಖರವಾದ LCP ಗಾಗಿ ಪುಟವನ್ನು ಪುನಃ ಲೋಡ್ ಮಾಡಿ."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "ಈ ಪುಟದಲ್ಲಿ ನೀವು ಆ್ಯನಿಮೇಶನ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಬಹುದು ಮತ್ತು ಮಾರ್ಪಡಿಸಬಹುದು"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "ಆ್ಯನಿಮೇಶನ್ ಗುಂಪನ್ನು ಮುಚ್ಚಲಾಗಿದೆ"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "ಎಲ್ಲಾ ಆ್ಯನಿಮೇಶನ್ ಗುಂಪುಗಳನ್ನು ತೆರವುಗೊಳಿಸಲಾಗಿದೆ"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "ಆ್ಯನಿಮೇಶನ್ ಪರಿಶೀಲನೆಯನ್ನು ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "ಪ್ರಾಯೋಗಿಕ"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "ಕುಕೀಗಳನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "ಸಂಗ್ರಹಣೆಯನ್ನು ವಿವರಿಸಿ"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "ಸ್ಥಳೀಯ"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "ಸಿಬ್ಲಿಂಗ್ ಸಬ್ ಆ್ಯಪ್‌ಗಳು"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "ಸಂಗ್ರಹಣೆ"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "ಫಿಲ್ಟರ್ ಮಾಡಿದ ಕುಕೀಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ಈ ಕುಕಿಯನ್ನು ವಿವರಿಸಿ"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "ಕುಕೀ ಮೌಲ್ಯ"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "ಯಾವುದೇ ಕುಕಿ ಆಯ್ಕೆ ಮಾಡಲಾಗಿಲ್ಲ"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "ಡಿಕೋಡ್ ಮಾಡಿರುವ URL ಅನ್ನು ತೋರಿಸಿ"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "ಕೀ ಅಥವಾ ಮೌಲ್ಯದ ಪ್ರಕಾರ ಫಿಲ್ಟರ್ ಮಾಡಿ"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM ಸಂಗ್ರಹಣೆಯ ಐಟಂಗಳನ್ನು ತೆರವುಗೊಳಿಸಲಾಗಿದೆ"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ಈ ಐಟಂ ಅನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "ತೆರವುಗೊಳಿಸಿ"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "ಔಟ್‌ಪುಟ್"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "ಔಟ್‌ಪುಟ್ ಸ್ಕೀಮಾ"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ಪೇಸ್ಟ್ ಮಾಡಿ"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe ವಿವರಗಳನ್ನು ತೋರಿಸಿ"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "ಸಬ್‌ಫ್ರೇಮ್‌ಗಳು"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "ಆ್ಯಡ್‌ಗಳಿಂದ ಒಟ್ಟು CPU ಬಳಕೆ"
   },
@@ -5232,7 +5229,7 @@
     "message": "ಪ್ಲಗ್-ಇನ್‌ಗಳನ್ನು ಹೊಂದಿರುವ ಪುಟಗಳು ಪ್ರಸ್ತುತ ಬ್ಯಾಕ್-ಫಾರ್ವರ್ಡ್ ಕ್ಯಾಷ್‌ಗೆ ಅರ್ಹವಾಗಿಲ್ಲ"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "ವ್ಯಾಖ್ಯಾನಿಸಿಲ್ಲ"
+    "message": "Chrome ಪುಟವನ್ನು ತಿರಸ್ಕರಿಸಿದ ಕಾರಣ ಬ್ಯಾಕ್-ಫಾರ್ವರ್ಡ್ ಕ್ಯಾಷ್‌ನಿಂದ ಪುಟವನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API ಅನ್ನು ಬಳಸುವ ಪುಟಗಳು ಬ್ಯಾಕ್/ಫಾರ್ವರ್ಡ್ ಕ್ಯಾಷ್‌ಗೆ ಅರ್ಹವಾಗಿರುವುದಿಲ್ಲ"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "ಸರದಿಯಲ್ಲಿರುವ ಕಾಮೆಂಟ್ ಅನ್ನು ಅಳಿಸಿ"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "ಸರದಿಯಲ್ಲಿರುವ ಕಾಮೆಂಟ್ ಅನ್ನು ಎಡಿಟ್ ಮಾಡಿ"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "ಎಲಿಮೆಂಟ್ ಇನ್ನು ಮುಂದೆ ಲಭ್ಯವಿರುವುದಿಲ್ಲ"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "ಕಾಮೆಂಟ್ ಅನ್ನು ಸರದಿಯಲ್ಲಿರಿಸಿ"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "ಕಾಮೆಂಟ್ ಅನ್ನು ಸರದಿಯಲ್ಲಿರಿಸಲು {PH1}+Enter ಒತ್ತಿರಿ"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಸರದಿಯಲ್ಲಿರಿಸಲು {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ಮೂಲ ನಕ್ಷೆಗೆ ಲಿಂಕ್ ಮಾಡಲಾಗಿದೆ: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "ಕ್ಯಾಷ್ ಅನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "ಕಸ್ಟಮ್"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "ಕ್ಯಾಷ್ ಸಕ್ರಿಯಗೊಳಿಸಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript ಸಕ್ರಿಯಗೊಳಿಸಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "ಪರಿಶೀಲಿಸಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript ಅನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "ಇನ್ನಷ್ಟು ತೋರಿಸಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "ಎಲ್ಲವನ್ನೂ ಮರುಹೊಂದಿಸಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "ರೀಸೆಟ್ ಮಾಡಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "ಬಳಕೆದಾರರ ಏಜೆಂಟ್ ಅನ್ನು ರೀಸೆಟ್ ಮಾಡಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU ಥ್ರಾಟಲಿಂಗ್ ಅನ್ನು ನಿಲ್ಲಿಸಿ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "ಬಳಕೆದಾರರ ಏಜೆಂಟ್ ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "ಕಾಮೆಂಟ್‌ಗಳು"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "ಪುಟವನ್ನು ಮತ್ತೊಮ್ಮೆ ಲೋಡ್ ಮಾಡಿದಾಗ ಅಥವಾ ನ್ಯಾವಿಗೇಟ್ ಮಾಡಿದಾಗ ಲಾಗ್ ಅನ್ನು ತೆರವುಗೊಳಿಸಬೇಡಿ"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "ತ್ವರಿತ ಮೌಲ್ಯಮಾಪನ"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "ಪ್ರಾಂಪ್ಟ್‌ನಲ್ಲಿ ಪಠ್ಯವನ್ನು ತ್ವರಿತವಾಗಿ ಮೌಲ್ಯಮಾಪನ ಮಾಡಿ"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ದೋಷಗಳು"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "ಕೋಡ್ ಮೌಲ್ಯಮಾಪನವನ್ನು ಬಳಕೆದಾರರ ಕ್ರಿಯೆಯಾಗಿ ಪರಿಗಣಿಸಿ"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "ಎಲ್ಲವನ್ನೂ ವಿಸ್ತರಿಸಿ"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "ಷರತ್ತುಬದ್ಧ ಬ್ರೇಕ್‌ಪಾಯಿಂಟ್"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "ಅಧೀನ ಗುಂಪುಗಳನ್ನು ಕುಗ್ಗಿಸಿ"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "ಕನ್ಸೋಲ್"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "ಮರುಕಳಿಸುವ ಹಾಗೆ ವಿಸ್ತರಿಸಿ"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ಈ ದೋಷವನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "ಗುಣಲಕ್ಷಣವನ್ನು ಸೇರಿಸಿ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "ಪ್ಯಾಡಿಂಗ್ ಸೇರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "ಐಟಂಗಳನ್ನು ಅಲೈನ್‌ ಮಾಡಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "ಗೋಚರತೆಯನ್ನು ಮೌಲ್ಯಮಾಪನ ಮಾಡಿ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "ನೋಡ್ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅನ್ನು ಕ್ಯಾಪ್ಚರ್ ಮಾಡಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "ಮಧ್ಯದ ಎಲಿಮೆಂಟ್"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "ಮೂಲ ಆಸ್ತಿಗಳನ್ನು ಬದಲಾಯಿಸಿ"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "ಅಧೀನ ಗುಂಪುಗಳನ್ನು ಕುಗ್ಗಿಸಿ"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "ಘಟಕವನ್ನು ಅಳಿಸಿ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ಐಟಂಗಳನ್ನು ಸಮವಾಗಿ ವಿತರಿಸಿ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "ನಕಲಿ ಘಟಕ"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "ಮರುಕಳಿಸುವ ಹಾಗೆ ವಿಸ್ತರಿಸಿ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "ಕಂಟೇನರ್ ಸಂದರ್ಭವನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "ಕಂಟೇನರ್ ಪ್ರಶ್ನೆಗಳನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "ಕಂಟೇನರ್ ಪ್ರಕಾರಗಳನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ಫ್ಲೆಕ್ಸ್‌ಬಾಕ್ಸ್ ಕುರಿತು ವಿವರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ಗ್ರಿಡ್ ಲೇಔಟ್ ಕುರಿತು ವಿವರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "ಸ್ಕ್ರಾಲ್‌ಬಾರ್‌ಗಳ ಕುರಿತು ವಿವರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ಸಬ್‌ಗ್ರಿಡ್‌ಗಳನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ಗ್ರಿಡ್ ವ್ಯಾಖ್ಯಾನವನ್ನು ಹುಡುಕಿ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ಫೋಕಸ್ ಮಾಡಿ"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ಪೇಸ್ಟ್ ಮಾಡಿ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "ಸ್ಕ್ರೋಲ್‌ಬಾರ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಿ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "ವೀಕ್ಷಿಸಲು ಸಾಧ್ಯವಾಗುವ ಹಾಗೆ ಸ್ಕ್ರಾಲ್ ಮಾಡಿ"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe ವಿವರಗಳನ್ನು ತೋರಿಸಿ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "ಗ್ಲೋಬಲ್ ವೇರಿಯೇಬಲ್ ಎಂಬುದಾಗಿ ಸಂಗ್ರಹಣೆ ಮಾಡಿ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "ಶೈಲಿಯ ಸ್ಕ್ರಾಲ್‌ಬಾರ್‌ಗಳು"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ಆ್ಯಕ್ಸೆಸಿಬಿಲಿಟಿ ಟ್ರೀಗೆ ಬದಲಿಸಿ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "ಈ ಐಟಂಗಳನ್ನು ವ್ರ್ಯಾಪ್ ಮಾಡಿ"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "ಚಿಲ್ಡ್ರನ್:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "ಸಮಸ್ಯೆಯನ್ನು ವೀಕ್ಷಿಸಿ:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> ಅಥವಾ <menulist> ಎಲಿಮೆಂಟ್ ಒಳಗಿನ <a> ಎಲಿಮೆಂಟ್"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> ಒಳಗೆ ಅಮಾನ್ಯವಾದ ಎಲಿಮೆಂಟ್ ಅಥವಾ ಪಠ್ಯ ನೋಡ್"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> ಎಲಿಮೆಂಟ್ ಒಳಗಿನ ಇಂಟರ‍್ಯಾಕ್ಟಿವ್ ಎಲಿಮೆಂಟ್"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> ಅಥವಾ <menulist> ಎಲಿಮೆಂಟ್ ಒಳಗಿನ ಇಂಟರ‍್ಯಾಕ್ಟಿವ್ ಎಲಿಮೆಂಟ್"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> ಅಂಶದ ಒಳಗಿನ ಇಂಟರ‍್ಯಾಕ್ಟಿವ್ ಎಲಿಮೆಂಟ್"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> ಎಲಿಮೆಂಟ್ ನ ಒಳಗೆ ಬಳಸಲಾದ ಪದಗುಚ್ಛವಲ್ಲದ ಕಂಟೆಂಟ್‌"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> ಅಥವಾ <menulist> ಎಲಿಮೆಂಟ್‌ನ ಒಳಗಿನ ಮೆನು ಐಟಂ ಅಥವಾ <legend> ಎಲಿಮೆಂಟ್‌ನ ಹೊರಗಿನ ಪಠ್ಯ"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "ಫೋಕಸ್ ಮಾಡಿದ ಪುಟವನ್ನು ಅನುಕರಿಸಿ"
@@ -8400,7 +8397,7 @@
     "message": "ಶ್ಯಾಡೋ ಎಡಿಟರ್ ತೆರೆಯಿರಿ"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "ಆ್ಯನಿಮೇಶನ್ ಶೈಲಿಗಳಿಂದ ಅತಿಕ್ರಮಿಸಲಾಗಿದೆ"
+    "message": "ಆ್ಯನಿಮೇಶನ್ ಶೈಲಿಗಳಿಂದ ಓವರ್‌ರೈಡ್ ಮಾಡಲಾಗಿದೆ. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area ಎಡಿಟರ್ ಅನ್ನು ತೆರೆಯಿರಿ"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "ಸಿಮ್ಯುಲೇಟ್ ಥ್ರಾಟಲಿಂಗ್ ಆರಂಭಿಕ ಅನಿಯಂತ್ರಿತ ಲೋಡ್‌ ಒಂದರ ಡೇಟಾವನ್ನು ಆಧರಿಸಿ ನಿಧಾನಗತಿಯ ಪುಟ ಲೋಡ್ ಒಂದನ್ನು ಸಿಮ್ಯುಲೇಟ್‌ ಮಾಡುತ್ತದೆ. DevTools ಥ್ರಾಟಲಿಂಗ್ ವಾಸ್ತವವಾಗಿ ಪುಟವನ್ನು ನಿಧಾನಗೊಳಿಸುತ್ತದೆ."
+    "message": "ಸಿಮ್ಯುಲೇಟೆಡ್ ಥ್ರಾಟಲಿಂಗ್ ಎನ್ನುವುದು ಅನ್‌ಥ್ರಾಟಲ್ಡ್ ಲೋಡ್‌ನಿಂದ ನಿಧಾನಗತಿಯ ನೆಟ್‌ವರ್ಕ್ ಮತ್ತು CPU ಅನ್ನು ಮಾಡೆಲ್ ಮಾಡುತ್ತದೆ. DevTools ಥ್ರಾಟಲಿಂಗ್, Lighthouse ಪ್ರಿಸೆಟ್‌ಗಳನ್ನು ಬಳಸಿಕೊಂಡು ನೈಜ ಸಮಯದಲ್ಲಿ ನೆಟ್‌ವರ್ಕ್ ಮತ್ತು CPU ವೇಗವನ್ನು ನಿಧಾನಗೊಳಿಸುತ್ತದೆ (ನೆಟ್‌ವರ್ಕ್ ಮತ್ತು ಪರ್ಫಾರ್ಮೆನ್ಸ್ ಪ್ಯಾನೆಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ನಿರ್ಲಕ್ಷಿಸುತ್ತದೆ)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "ಸಿಮ್ಯುಲೇಟ್ ಮಾಡಿದ ಥ್ರಾಟಲಿಂಗ್ (ಡೀಫಾಲ್ಟ್)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "ಕ್ಯಾಲಿಬ್ರೇಟ್‌…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU ನಿಯಂತ್ರಿಸುವಿಕೆ"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU ಥ್ರಾಟಲಿಂಗ್ ಸಕ್ರಿಯವಾಗಿದೆ"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ಆಫ್‌ಲೈನ್"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "ಮರುಕ್ಯಾಲಿಬ್ರೇಟ್‌…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - ಶಿಫಾರಸು ಮಾಡಿರುವುದು"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ಡೀಫಾಲ್ಟ್ ಮೌಲ್ಯಕ್ಕೆ ರೀಸೆಟ್ ಮಾಡಿ"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "ನೆಟ್‌ವರ್ಕ್"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "ಪುಟದಲ್ಲಿ navigator.connection.saveData ವರದಿ ಮಾಡಿದ ಮೌಲ್ಯವನ್ನು ಅತಿಕ್ರಮಿಸಿ"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ಬ್ರೌಸರ್ ಡೀಫಾಲ್ಟ್ ಬಳಸಿ"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "ನೀವು ಖಂಡಿತವಾಗಿಯೂ ಬ್ರೌಸರ್ ಕುಕೀಗಳನ್ನು ತೆರವುಗೊಳಿಸಲು ಬಯಸುವಿರಾ?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "ಭದ್ರತಾ ಹೆಡರ್‌ಗಳನ್ನು ಮೌಲ್ಯಮಾಪನ ಮಾಡಿ"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "ವಿನಂತಿಯ ಡೊಮೇನ್ ಅನ್ನು ನಿರ್ಬಂಧಿಸಿ"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ಫೆಚ್ ಕಮಾಂಡ್ ಆಗಿ ಎಡಿಟ್ ಮಾಡಿ ಪುನಃ ಕಳುಹಿಸಿ"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "ವೈಫಲ್ಯಗಳನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "ಉದ್ದೇಶವನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "ನಿಧಾನಗತಿಯ ಕುರಿತು ವಿವರಿಸಿ"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "ಪೂರ್ಣಗೊಳಿಸಿ: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "ವಿನಂತಿಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಿ/ಮರೆಮಾಡಿ"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "ರೆಕಾರ್ಡಿಂಗ್ ಪ್ರಾರಂಭಿಸಿ"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Blink ಮೂಲಕ ಡಿಫೈನ್ ಮಾಡಲಾದ C++ ಆಬ್ಜೆಕ್ಟ್‌ಗಳಂತಹ, V8 ಹೊರತಾಗಿ ಬೇರೆ ಕಾಂಪೊನೆಂಟ್‌ನಿಂದ ನಿಯೋಜಿಸಲಾದ ಆಬ್ಜೆಕ್ಟ್"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "ಹಂತ {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript ಆಬ್ಜೆಕ್ಟ್‌ನ (JavaScript Map ಅಲ್ಲ) ಆಕಾರವನ್ನು ಪ್ರತಿನಿಧಿಸುವ ಒಂದು ಇಂಟರ್ನಲ್ ಆಬ್ಜೆಕ್ಟ್"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "ಅಧೀನ {PH1} ಸೇರಿಸಲಾಗಿದೆ"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "ಎಲ್ಲವನ್ನೂ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "ಡೀಬಗರ್ ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "ಸಂತತಿ {PH1} ಅನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ಬ್ರೇಕ್‌ಪಾಯಿಂಟ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ಇಲ್ಲಿ ಎಂದೂ ವಿರಾಮಗೊಳಿಸಬೇಡಿ"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "ನೋಡ್ ತೆಗೆದುಹಾಕುವಿಕೆ"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "ಓವರ್‌ರೈಡ್‌ಗಳಿಗಾಗಿ ಫೋಲ್ಡರ್ ಆಯ್ಕೆ ಮಾಡಿ"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "ಪರ್ಫಾರ್ಮೆನ್ಸ್ ಅನ್ನು ನಿರ್ಣಯಿಸಿ"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ಇಲ್ಲಿಗೆ ಮುಂದುವರೆಯಿರಿ"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "ಕಾರ್ಯಸ್ಥಳದ ಫೋಲ್ಡರ್ ಅನ್ನು ಇಲ್ಲಿ ಡ್ರಾಪ್ ಮಾಡಿ"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ಇನ್‌ಪುಟ್ ನಿರ್ವಹಣೆಯನ್ನು ವಿವರಿಸಿ"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ಈ ಸ್ಕ್ರಿಪ್ಟ್ ಅನ್ನು ವಿವರಿಸಿ"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "ದೃಢೀಕರಿಸಿದ/ನಿಯೋಜಿಸಿದ ಪ್ರಕಾರ ಗುಂಪು ಮಾಡಿ"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "ಫಂಕ್ಷನ್ ವ್ಯಾಖ್ಯಾನವನ್ನು ತೋರಿಸಿ"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "ಗ್ಲೋಬಲ್ ವೇರಿಯಬಲ್ ಆಗಿ ಸಂಗ್ರಹಿಸಿ"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (ಸ್ವಯಂ {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "ನೋಡ್‌ಗಳು"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "ಎಲ್ಲಾ"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "ಸ್ಕ್ರಿಪ್ಟ್ ಅನ್ನು ನಿರ್ಲಕ್ಷಿಸಬೇಕಾದವುಗಳ ಪಟ್ಟಿಗೆ ಸೇರಿಸಿ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ಉದ್ದೇಶವನ್ನು ಮೌಲ್ಯಮಾಪನ ಮಾಡಿ"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ಡ್ರಾಪ್ ಮಾಡಲಾದ ಫ್ರೇಮ್"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "ಸುಧಾರಣೆಗಳನ್ನು ಹುಡುಕಿ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ಫ್ರೇಮ್"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "ಮಕ್ಕಳ ಫಂಕ್ಷನ್‌ನ ಪುನರಾವರ್ತನೆಯನ್ನು ಮರೆಮಾಡಿ"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "ಕಳೆದ ಸಮಯವನ್ನು ಗುರುತಿಸಿ"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "ನಿಷ್ಕ್ರಿಯ ಫ್ರೇಮ್"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "ಲೇಬಲ್ ನಮೂದು"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "ಭಾಗಶಃ ಪ್ರಸ್ತುತಪಡಿಸಲಾದ ಫ್ರೇಮ್"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "ಜಾಡನ್ನು ರೀಸೆಟ್ ಮಾಡಿ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ಚಾಟ್ ಪ್ರಾರಂಭಿಸಿ"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2} ರಲ್ಲಿ {PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "ಅತ್ಯಂತ ಭಾರದ ಸ್ಟ್ಯಾಕ್ ಅನ್ನು ಮರೆಮಾಡಿ"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "ಹಂತ {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "ಮ್ಯಾಚ್ ಕೇಸ್"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "ಪ್ರಭಾವಿತ ಎಲಿಮೆಂಟ್‌ಗಳು"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ನಮೂದನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "ಸ್ಕ್ರಿಪ್ಟ್ ಮೂಲ ನಕ್ಷೆಗಳನ್ನು ಸೇರಿಸಿ"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "ಹೆಚ್ಚಿನ ಮಾಹಿತಿ"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ಲೋಡ್ ಮಾಡಲಾದ ಎಲ್ಲಾ HTML, CSS ಮತ್ತು ಸ್ಕ್ರಿಪ್ಟ್‌ಗಳ ಸಂಪೂರ್ಣ ಕಂಟೆಂಟ್ ಅನ್ನು ಒಳಗೊಂಡಿದೆ (ಎಕ್ಸ್‌ಟೆನ್ಶನ್‌ಗಳನ್ನು ಹೊರತುಪಡಿಸಿ)"

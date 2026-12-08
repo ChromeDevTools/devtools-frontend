@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() நிறுத்தப்பட்டது. இதற்குப் பதிலாக Selection.modify() ஐப் பயன்படுத்தவும்."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets நிறுத்தப்பட்டது, விரைவில் அது அகற்றப்படும். கூடுதல் விவரங்களுக்கு https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ தளத்தைப் பார்க்கவும்."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "உட்பொதிந்த அனுமதிச் சான்றுகள் இருக்கும் URLகளின் துணை ஆதாரக் கோரிக்கைகள் (எ.கா. https://user:pass@host/) தடுக்கப்பட்டன."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP என்கோடிங் செய்யப்படாத தொகுப்பு விவரக்குறிப்பு"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) மூலம் எட்ஜ்-டு-எட்ஜ் அனுபவங்களை உருவாக்குதல்"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "பக்கம் ஏற்றப்பட்ட பிறகு சாதனத்தை மாதிரி இயக்கம் செய்வது LCPயில் மாற்றத்தை ஏற்படுத்தலாம். துல்லியமான LCPக்கு, பக்கத்தை ரெஃப்ரெஷ் செய்யவும்."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "இந்தப் பக்கத்தில் அனிமேஷன்களைப் பார்க்கலாம் மாற்றலாம்"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "அனிமேஷன் குழு மூடப்பட்டது"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "அனிமேஷன் குழுக்கள் அனைத்தும் அழிக்கப்பட்டன"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "அனிமேஷன் ஆய்வு இடைநிறுத்தப்பட்டது"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "பரிசோதனை"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "குக்கீகள் குறித்து விளக்கு"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "சேமிப்பகத்தை விளக்கு"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "சாதனம்"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "உடன்பிறந்த துணை ஆப்ஸ்"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "உரையாடலைத் தொடங்கு"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "சேமிப்பகம்"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "வடிகட்டப்பட்ட குக்கீகளை அழி"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "இந்தக் குக்கீயை விளக்கு"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "குக்கீ மதிப்பு"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "குக்கீ எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "டீகோட் செய்யப்பட்ட URLலைக் காட்டு"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "உரையாடலைத் தொடங்கு"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "கீ அல்லது மதிப்பின்படி ஃபில்டர் செய்க"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM சேமிப்பகத் தரவு அழிக்கப்பட்டது"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "இதை விளக்கு"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "உரையாடலைத் தொடங்கு"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "அழி"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "வெளியீடு"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "வெளியீட்டுத் திட்டப்பணித் தரவு"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ஒட்டு"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "அமைப்புகள்"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe விவரங்களைக் காட்டு"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "சப்ஃபிரேம்கள்"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "விளம்பரங்கள் பயன்படுத்திய மொத்த CPU"
   },
@@ -5232,7 +5229,7 @@
     "message": "செருகுநிரல்களைக் கொண்ட பக்கங்களை ‘முன் பின் பக்கங்களைத் தற்காலிகமாகச் சேமித்தல்’ அம்சத்தில் தற்போது சேமிக்க முடியாது"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "வரையறுக்கப்படவில்லை"
+    "message": "பக்கத்தை Chrome நிராகரித்ததால் ‘முன் பின் பக்கங்களைத் தற்காலிகமாகச் சேமித்தல்’ அம்சத்தில் இருந்து பக்கத்தை மீட்டெடுக்க முடியவில்லை"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API பயன்படுத்தும் பக்கங்களை ‘முன் பின் பக்கங்களைத் தற்காலிகமாகச் சேமித்தல்’ அம்சத்தில் சேமிக்க முடியாது"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "நிறுத்திவைத்த கருத்தை நீக்கும்"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "வரிசையில் உள்ள கருத்தைத் திருத்தும்"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "இந்த எலிமெண்ட் இனி கிடைக்காது"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "கருத்தை நிறுத்திவை"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "கருத்தை வரிசைப்படுத்த {PH1}+Enter அழுத்தவும்"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "கருத்துகளை வரிசைப்படுத்த: {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "சோர்ஸ் மேப்புடன் இணைக்கப்பட்டுள்ளது: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "தற்காலிகச் சேமிப்பு முடக்கப்பட்டுள்ளது"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "பிரத்தியேகம்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "தற்காலிகச் சேமிப்பை இயக்கும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScriptடை இயக்கும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "ஆய்வுசெய்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript முடக்கப்பட்டுள்ளது"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "மேலும் காட்டும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "எல்லாம் மீட்டமைக்கும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "மீட்டமை"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "பயனர் ஏஜெண்ட்டை மீட்டமைக்கும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU த்ராட்லிங்கை நிறுத்தும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "பயனர் ஏஜெண்ட் ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "கருத்துகள்"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "பக்கத்தை ரெஃப்ரெஷ் செய்யும்போதோ வேறு பக்கத்திற்குச் செல்லும்போதோ பதிவை அழிக்க வேண்டாம்"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "உடனடி மதிப்பீடு"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "அறிவிப்பில் உள்ள உரையை ’ஈகர் எவால்யூவேஷன்’ முறையில் மதிப்பிடும்"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "பிழைகள்"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "குறியீடு மதிப்பீட்டைப் பயனர் செயல்பாடாகக் கருது"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "எல்லாவற்றையும் விரிவாக்கும்"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "நிபந்தனைக்குட்பட்ட பிரேக்பாயிண்ட்"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "உபநிலையைச் சுருக்கு"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "கன்சோல்"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<விதிவிலக்கு>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "தொடர்ச்சியாக விரிவாக்கு"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "இந்தப் பிழையைப் புரிந்துகொள்ளுங்கள்"
@@ -7290,13 +7332,13 @@
     "message": "மதிப்பீட்டைப் பயனர் செயல்பாடாகக் கருத வேண்டாம்"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "ஆர்வ மதிப்பீடு"
+    "message": "உடனடி மதிப்பீடு"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "கன்சோல் ப்ராம்ப்ட் வார்த்தைகளை ‘ஈகர் எவால்யூவேஷன்’ முறையில் மதிப்பிடுங்கள்"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "குறியீடு மதிப்பீட்டைப் பயனர் நடவடிக்கையாகக் கருது"
+    "message": "குறியீடு மதிப்பீட்டைப் பயனர் செயல்பாடாகக் கருது"
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "console.trace() மெசேஜ்களைத் தானாக விரிவுபடுத்து"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "பண்புக்கூறைச் சேர்"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "இடைவெளியைச் சேர்"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "உள்ளடக்கத்தைச் சீரமை"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "தெரிவுநிலையை மதிப்பிடு"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "கணுவை ஸ்கிரீன்ஷாட் எடு"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "எலிமெண்ட்டை மையத்தில் வை"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "முதல்நிலை பிராப்பர்ட்டிகளை மாற்று"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "உபநிலையைச் சுருக்கு"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "உறுப்பை நீக்கு"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "உள்ளடக்கத்தைச் சமமாகக் காட்டு"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "நகல் உறுப்பு"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "தொடர்ச்சியாக விரிவாக்கு"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "கன்டெய்னர் சூழலை விவரி"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "கன்டெய்னர் வினவல்களை விவரி"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "கன்டெய்னர் வகைகளை விவரி"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ஃப்ளெக்ஸ்பாக்ஸை விவரி"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "கிரிட் லே-அவுட்டை விவரி"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "ஸ்க்ரோல்பார்களை விவரி"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "சப்-கிரிட்களை விவரி"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "கிரிட் வரையறையைக் கண்டறி"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ஃபோகஸ் செய்"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ஒட்டு"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "ஸ்க்ரோல்பார்களை அகற்று"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "காட்டப்படும் வரை நகர்த்துக"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe விவரங்களைக் காட்டு"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "உரையாடலைத் தொடங்கு"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "பொது மாறிகளாகச் சேமி"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "ஸ்டைல் ஸ்க்ரோல்பார்கள்"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "மாற்றுத்திறன் வசதி ட்ரீக்கு மாறு"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "உள்ளடக்கத்தை மடி"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "உபநிலை உறுப்புகள்:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "சிக்கலைக் காட்டு:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> அல்லது <menulist> எலிமெண்ட்டின் உள்ளே உள்ள <a> எலிமெண்ட்"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup>க்குள் தவறான எலிமெண்ட் அல்லது டெக்ஸ்ட் நோடு உள்ளது"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> எலிமெண்ட்டின் உட்புறத்தில் இன்டராக்டிவ் எலிமெண்ட் உள்ளது"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> அல்லது <menulist> எலிமெண்ட்டின் உள்ளே உள்ள இன்டராக்டிவ் எலிமெண்ட்"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> எலிமெண்ட்டின் உட்புறத்தில் இன்டராக்டிவ் எலிமெண்ட் உள்ளது"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> எலிமெண்ட்டிற்குள் சொற்றொடர் அல்லாத உள்ளடக்கம் உள்ளது"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> அல்லது <menulist> எலிமெண்ட்டிற்குள் இருக்கும் மெனு விருப்பம் அல்லது <legend> எலிமெண்ட்டிற்கு வெளியே உள்ள வார்த்தைகள்"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "ஃபோகஸ் செய்த பக்கத்தைச் செயல்படுத்து"
@@ -8400,7 +8397,7 @@
     "message": "ஷேடோ எடிட்டரைத் திறக்கும்"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "அனிமேஷன் ஸ்டைல்களால் மாற்றப்பட்டது"
+    "message": "அனிமேஷன் ஸ்டைல்களால் மாற்றப்பட்டது. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area எடிட்டரைத் திற"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "த்ராட்லிங் செய்யப்படாத துவக்க ஏற்றத்தில் உள்ள தரவின் அடிப்படையில் மெதுவான பக்க ஏற்றத்தை ‘உருவகப்படுத்தப்பட்ட த்ராட்லிங்’ உருவகப்படுத்துகிறது. பக்கம் மெதுவாக ஏற்றப்படுவதற்கு டெவெலப்பர் கருவிகள் த்ராட்லிங்தான் காரணம்."
+    "message": "த்ராட்லிங் செய்யப்படாத ஏற்றத்தில் இருந்து மெதுவான நெட்வொர்க் மற்றும் CPUவை ‘உருவகப்படுத்தப்பட்ட த்ராட்லிங்’ உருவகப்படுத்துகிறது. டெவெலப்பர் கருவிகள் த்ராட்லிங் என்பது Lighthouse முன்னமைவுகளைப் பயன்படுத்தி (நெட்வொர்க் மற்றும் செயல்திறன் பேனல் அமைப்புகளைப் புறக்கணித்து) நிகழ்நேரத்தில் நெட்வொர்க் மற்றும் CPU வேகத்தைக் குறைக்கிறது."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "உருவகப்படுத்தப்பட்ட த்ராட்லிங் (இயல்பு)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "சீராக்குங்கள்…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU த்ராட்லிங்"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU த்ராட்லிங் இயக்கப்பட்டுள்ளது"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ஆஃப்லைன்"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "மீண்டும் சீரமையுங்கள்…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – பரிந்துரைக்கப்படுகிறது"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "இயல்பு மதிப்புக்கு மீட்டமைக்கும்"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "நெட்வொர்க்"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "navigator.connection.saveData தெரிவித்த மதிப்பை இந்தப் பக்கத்தில் மீறிச் செயல்படும்"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "உலாவியின் இயல்பு அமைப்புகளைப் பயன்படுத்து"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "உலாவியின் குக்கீகளை அழிக்க விரும்புகிறீர்களா?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "செக்யூரிட்டி ஹெட்டர்களை மதிப்பிடு"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "கோரிக்கை டொமைனைத் தடு"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "திருத்தி மீண்டும் அனுப்பு (மீட்டெடுப்பு)"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "தோல்விகளை விவரி"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "நோக்கத்தை விவரி"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "தாமதத்தை விவரி"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "நிறைவு: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "மறைக்கப்பட்ட கோரிக்கைகளை மட்டும் காட்டும்"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "உரையாடலைத் தொடங்கு"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "ரெக்கார்டிங்கைத் தொடங்கு"
@@ -12054,7 +12021,7 @@
     "message": "நெட்வொர்க் பதிவுகளை ஃபிரேம் வாரியாகக் குழுவாக்க வேண்டாம்"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "தற்காலிகச் சேமிப்பை இயக்கு"
+    "message": "தற்காலிகச் சேமிப்பை இயக்குதல்"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "கோரிக்கையைத் தடுத்தல் மற்றும் த்ராட்லிங்கை ஆன் செய்"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8 தவிர்த்து வேறொரு காம்பனென்ட் மூலம் ஒதுக்கீடு செய்யப்பட்ட ஆப்ஜெக்ட் (Blink மூலம் வரையறுக்கப்படும் C++ ஆப்ஜெக்ட்டுகள் போன்றவை)"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "நிலை {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript ஆப்ஜெக்ட்டின் வடிவத்தைக் குறிக்கும் உட்புற ஆப்ஜெக்ட் (JavaScript வரைபடம் அல்ல)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "உபநிலை {PH1} சேர்க்கப்பட்டது"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "எல்லாம் முடக்கு"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "பிழைதிருத்தி இடைநிறுத்தப்பட்டது"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "டிசன்டென்ட் {PH1} அகற்றப்பட்டது"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "பிரேக்பாயிண்ட்டை முடக்கு"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "இங்கே இடைநிறுத்தாதே"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "கணு அகற்றம்"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "மீறிச் செயல்பட, ஃபோல்டர்களைத் தேர்ந்தெடுக்கவும்"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "செயல்திறனை மதிப்பிடு"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "இதுவரை செயல்படுத்து"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "பணியிட ஃபைலை இங்கே இழுத்து விடவும்"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "உள்ளீட்டைக் கையாளுவதை விவரி"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "இந்த ஸ்கிரிப்ட்டை விவரி"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "உருவாக்கப்பட்டவை/வெளியிடப்பட்டவை என்று குழுவாக்கு"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "செயல்பாட்டின் விளக்கத்தைக் காட்டு"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "உரையாடலைத் தொடங்கு"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "பொது மாறிகளாகச் சேமி"
@@ -15651,7 +15618,7 @@
     "message": "JavaScript சோர்ஸ் மேப்ஸை இயக்கு"
   },
   "panels/sources/sources-meta.ts | enableJavascript": {
-    "message": "JavaScriptடை இயக்கு"
+    "message": "JavaScriptடை இயக்குதல்"
   },
   "panels/sources/sources-meta.ts | enableRemoteFileLoading": {
     "message": "ரிமோட் ஃபைல் தட ஆதாரங்களை டெவெலப்பர் கருவிகளில் ஏற்ற அனுமதி"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (தனிப்பட்ட முறையில் எடுத்துக்கொண்ட நேரம் {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ஆவணங்கள்"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "நோடுகள்"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "எல்லாம்"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "தவிர்க்க வேண்டியவற்றின் பட்டியலில் ஸ்கிரிப்ட்டைச் சேர்"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "நோக்கத்தை மதிப்பிடு"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "டிராப் செய்யப்பட்ட ஃபிரேம்"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "மேம்பாடுகளைக் கண்டறி"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ஃபிரேம்"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "மீண்டும் வரும் உபநிலைகளை மறை"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "எடுத்துக்கொண்ட நேரத்தைக் கண்டறி"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "ஐடில் ஃபிரேம்"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "லேபிள் உள்ளீடு"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "பகுதியளவு ரெண்டர் செய்யப்பட்ட ஃபிரேம்"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "டிரேஸை மீட்டமை"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "உரையாடலைத் தொடங்கு"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "அதிக நேரம் எடுத்துக்கொண்ட ஸ்டாக்கை மறைக்கும்"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "நிலை {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "பேரெழுத்து சிற்றெழுத்து வித்தியாசத்துடன் தேடும்"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "பாதிக்கப்பட்ட எலிமெண்ட்டுகள்"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(உள்ளீடு மறைக்கப்பட்டுள்ளது)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "ஸ்கிரிப்ட் சோர்ஸ் மேப்களைச் சேர்"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "மேலும் தகவல்:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ஏற்றப்பட்ட HTML, CSS, ஸ்கிரிப்ட்டுகள் (நீட்டிப்புகள் தவிர) ஆகியவற்றின் முழு உள்ளடக்கத்தையும் சேர்க்கும்"

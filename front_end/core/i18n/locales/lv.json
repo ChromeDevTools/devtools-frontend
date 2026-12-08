@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Saskarne Range.expand() vairs netiek atbalstīta. Tās vietā izmantojiet saskarni Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Saskarne Related Website Sets vairs netiek izmantota un tiks noņemta. Plašāku informāciju skatiet vietnē https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Subresource requests whose URLs contain embedded credentials (e.g. https://user:pass@host/) are blocked."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP nekodēta īssavilkuma specifikācija"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Pilnekrāna pieredzes izveide, izmantojot env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Ierīces simulēšana pēc lapas ielādes var ietekmēt LCP. Lai iegūtu precīzus LCP datus, atkārtoti ielādējiet lapu."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Šajā lapā varat pārbaudīt un mainīt animācijas"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animāciju grupa ir aizvērta"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Visas animāciju grupas ir notīrītas"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animācijas pārbaude ir pārtraukta"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Eksperimentāls"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Izskaidrot sīkfailus"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Izskaidrot krātuvi"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokālā"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Viena līmeņa apakšlietotnes"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Sākt tērzēšanu"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Krātuve"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Notīrīt filtrētos sīkfailus"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Izskaidrot šo sīkfailu"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Sīkfaila vērtība"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Nav atlasīts neviens sīkfails"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Rādīt URL dekodētas vērtības"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Sākt tērzēšanu"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtrēt pēc atslēgas vai vērtības"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Tabula “DOM krātuves vienumi” tika notīrīta"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Izskaidrot šo vienumu"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Sākt tērzēšanu"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Notīrīt"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Izvade"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Izvades shēma"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Ielīmēt"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Iestatījumi"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Rādīt informāciju par: iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Apakšrāmji"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Kopējais centrālā procesora lietojums reklāmām"
   },
@@ -5232,7 +5229,7 @@
     "message": "Lapas ar spraudņiem pašlaik nevar pilnīgi saglabāt kešatmiņā."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Nav definēts"
+    "message": "Lapa nevarēja tikt atjaunota no pilnīgi saglabātas kešatmiņas, jo pārlūkā Chrome lapa tika atmesta."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Lapas, kurās tiek izmantota saskarne FileChooser API, nevar pilnīgi saglabāt kešatmiņā."
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Dzēst rindā ievietotu komentāru"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Rediģēt rindā ievietotu komentāru"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Elements vairs nav pieejams."
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Ievietot komentāru rindā"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Nospiediet taustiņu kombināciju {PH1}+Enter, lai ievietotu komentāru rindā."
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵, lai ievietotu komentārus rindā"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Saistīts ar avota karti: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Kešatmiņa ir atspējota"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Centrālais procesors ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Pielāgots"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Iespējot kešatmiņu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Iespējot JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Pārbaudīt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "Valoda JavaScript ir atspējota"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Rādīt vairāk"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Atiestatīt visu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Atiestatīt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Atiestatīt lietotāja aģentu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Apturēt centrālā procesora ierobežošanu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Lietotāja aģents ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Komentāri"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Nenotīrīt žurnālu, atkārtoti ielādējot lapu/pārvietojoties"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Tūlītējā izvērtēšana"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Tūlīt izvērtēt uzvednes tekstu"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Kļūdas"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Uzskatīt koda izvērtēšanu par lietotāja darbību"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Izvērst visu"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Nosacījuma pārtraukumpunkts"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Sakļaut pakārtotos elementus"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konsole"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Rekursīvi izvērst"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Kļūdas skaidrojums"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Pievienot atribūtu"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Pievienot iekšējo atkāpi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Izlīdzināt vienumus"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Novērtēt redzamību"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Izveidot mezgla ekrānuzņēmumu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Centrēt elementu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Mainīt galvenos parametrus"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Sakļaut pakārtotos elementus"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Dzēst elementu"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Vienmērīgi sadalīt vienumus"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Elementa dublikāts"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Rekursīvi izvērst"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Paskaidrot konteinera kontekstu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Izskaidrot konteineru vaicājumus"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Izskaidrot konteineru veidus"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Izskaidrot Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Izskaidrot režģa izkārtojumu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Paskaidrot, kas ir ritjoslas"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Izskaidrot apakšrežģus"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Atrast režģa definīciju"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokuss"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Ielīmēt"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Noņemt ritjoslas"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Ritināt, līdz redzams"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Rādīt informāciju par šo iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Sākt tērzēšanu"
+    "message": "Rādīt informāciju par: iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Saglabāt kā globālu mainīgo"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Ritjoslu stili"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Pārslēgties uz pieejamības koku"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Apvienot šos vienumus"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Pakārtotie elementi:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Problēmas skatīšana:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Elementā <menubar> vai <menulist> ir ietverts elements <a>."
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Nederīgs elements vai teksta mezgls tagos <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Elementā <legend> ir ietverts interaktīvs elements"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Elementā <menubar> vai <menulist> ir ietverts interaktīvs elements."
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Elementā <option> ir ietverts interaktīvs elements"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Elementā <option> tiek izmantots saturs, kas nav teksts"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Teksts ārpus izvēlnes vienuma vai elementa <legend> elementā <menubar> vai <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emulēt izceltu lapu"
@@ -8400,7 +8397,7 @@
     "message": "Atvērt ēnu redaktoru"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Animācijas stili ir ignorēti"
+    "message": "Animācijas stili ir ignorēti. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Atvērt redaktoru (position-area)"
@@ -9627,7 +9624,7 @@
     "message": "MPO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simulējot ierobežošanu, var simulēt lēnāku lapas ielādi, izmantojot datus par sākotnēju, neierobežotu ielādi. Veicot ierobežošanu ar izstrādātāja rīkiem, lapas darbība patiešām palēninās."
+    "message": "Simulētā veiktspējas ierobežošana atdarina lēnāku tīkla un centrālā procesora darbību, salīdzinot ar neierobežotu ielādi. Izstrādātāja rīku veiktspējas ierobežošana reāllaikā palēnina tīkla un centrālā procesora darbību, izmantojot Lighthouse iepriekš iestatītos profilus (neņemot vērā paneļu “Tīkls” un “Veiktspēja” iestatījumus)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulēta ierobežošana (noklusējums)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibrēt…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Centrālā procesora ierobežošana"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Centrālā procesora ierobežošana ir iespējota"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Bezsaistē"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Pārkalibrēt…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} (ieteicams)"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Atiestatīt uz noklusējuma vērtību"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Tīkls"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Ignorēt vērtību, ko lapā norāda parametrs navigator.connection.saveData"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Izmantot pārlūka noklusējumu"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Vai tiešām vēlaties notīrīt pārlūkprogrammā saglabātos sīkfailus?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Novērtēt drošības galvenes"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Bloķēt pieprasījuma domēnu"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Rediģēt un atkārtoti nosūtīt kā ieneses pieprasījumu"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Paskaidrot kļūmes"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Paskaidrot mērķi"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Izskaidrojiet lēnumu"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Beigas: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Rādīt tikai/slēpt pieprasījumus"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Sākt tērzēšanu"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Sākt ierakstīšanu"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Objekts, ko piešķīris komponents, kas nav V8, piemēram, Blink definēti C++ objekti."
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "{PH1}. līmenis"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Iekšējais objekts, kas attēlo JavaScript objekta formu (nevis JavaScript karti)."
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Tika pievienots pakārtots elements: {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Deaktivizēt visus"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Atkļūdotāja darbība pārtraukta"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Noņemts pēcteča elements {PH1}"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Atspējot pārtraukumpunktu"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Nekad nepārtraukt šeit"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "mezgla noņemšana"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Atlasīt mapi ignorēšanai"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Novērtēt veiktspēju"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Turpiniet šeit"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Nometiet darbvirsmas mapi šeit"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Izskaidrot ievades apstrādi"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Paskaidrot šo skriptu"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Grupēt pēc statusa “Jūsu izveidots” vai “Izvietots”"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Rādīt funkcijas definīciju"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Sākt tērzēšanu"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Saglabāt kā globālu mainīgo"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (vienas darbības ilgums: {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2}–{PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumenti"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Mezgli"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}–{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Visi"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Pievienot skriptu ignorēto sarakstam"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Novērtēt mērķi"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Atmests ietvars"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Atrast uzlabojumus"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Ietvars"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Paslēpt pakārtotus elementus, kas atkārtojas"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Noteikt pavadīto laiku"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Īslaicīgi neaktīvs ietvars"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Pievienot iezīmi ierakstam"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Daļēji atveidots ietvars"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Atiestatīt trasējumu"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Sākt tērzēšanu"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} plkst. {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Paslēpt vislielāko kopu"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "{PH1}. līmenis"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Saskaņot reģistru"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Ietekmētie elementi"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ieraksts ir paslēpts)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Iekļaut skriptu avotu kartes"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Plašāka informācija:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Ietver visu ielādēto HTML, CSS un skriptu saturu (izņemot paplašinājumus)."

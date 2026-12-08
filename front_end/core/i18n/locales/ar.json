@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "تم إيقاف واجهة برمجة التطبيقات Range.expand()‎ نهائيًا. يُرجى استخدام واجهة برمجة التطبيقات Select.modify()‎ بدلاً من ذلك."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "تم إيقاف ميزة \"Related Website Sets\" نهائيًا وستتم إزالتها. لمزيد من التفاصيل، يُرجى الانتقال إلى https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "يتم حظر طلبات المصادر الفرعية التي تتضمّن عناوين URL الخاصة بها بيانات اعتماد مُضمَّنة (مثل https://user:pass@host/)."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "مواصفات \"ملخّص HTTP غير المشفّر\""
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "إنشاء تجارب بملء الشاشة باستخدام env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "قد تؤثّر محاكاة جهاز جديد بعد تحميل الصفحة في سرعة عرض أكبر محتوى مرئي (LCP). يُرجى إعادة تحميل الصفحة للحصول على بيانات دقيقة عن سرعة عرض أكبر محتوى مرئي (LCP)."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "في هذه الصفحة، يمكنك فحص الصور المتحركة وتعديلها"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "تم إغلاق مجموعة الصور المتحركة"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "تم محو جميع مجموعات الصور المتحركة"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "تم إيقاف فحص الصور المتحركة مؤقتًا"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "تجريبي"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "شرح ملفات تعريف الارتباط"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "شرح مساحة التخزين"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "مساحة التخزين المتوفّرة على الجهاز"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "التطبيقات الفرعية الشقيقة"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "بدء محادثة"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "مساحة التخزين"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "محو ملفات تعريف الارتباط التي تمت فلترتها"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "شرح ملف تعريف الارتباط هذا"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "قيمة ملف تعريف الارتباط"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "لم يتم اختيار أي ملفات تعريف ارتباط"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "عرض عنوان URL المفكوك ترميزه"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "بدء محادثة"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "الفلترة حسب المفتاح أو القيمة"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "تم محو عناصر التخزين في DOM"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "شرح هذا العنصر"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "بدء محادثة"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "محو"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "الناتج"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "مخطط الناتج"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "لصق"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "الإعدادات"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "عرض تفاصيل iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "الإطارات الفرعية"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "إجمالي استخدام وحدة المعالجة المركزية (CPU) من قِبل الإعلانات"
   },
@@ -5232,7 +5229,7 @@
     "message": "لا يمكن استخدام ميزة \"التخزين المؤقت للصفحات\" حاليًا مع الصفحات التي تحتوي على مكوّنات إضافية"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "غير محدّد"
+    "message": "تعذّرت استعادة الصفحة من خلال ميزة \"التخزين المؤقت للصفحات\" لأنّ Chrome تجاهل الصفحة"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "لا يمكن استخدام ميزة \"التخزين المؤقت للصفحات\" لتخزين الصفحات التي تستخدم واجهة برمجة التطبيقات FileChooser API"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "حذف التعليق من قائمة الانتظار"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "يمكن تعديل التعليق في قائمة الانتظار"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "لم يعُد العنصر متاحًا"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "إضافة التعليق إلى قائمة الانتظار"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "يمكنك الضغط على {PH1} + مفتاح Enter لإضافة التعليق إلى قائمة الانتظار"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "يمكنك النقر على {PH1} + ↵ لإضافة التعليقات إلى قائمة الانتظار"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "تم الربط بخريطة المصدر: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "تم إيقاف ذاكرة التخزين المؤقت"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "وحدة المعالجة المركزية (CPU) (×{PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "مخصَّص"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "تفعيل ذاكرة التخزين المؤقت"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "تفعيل JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "فحص"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "تم إيقاف JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "عرض المزيد"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "إعادة ضبط الكل"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "إعادة الضبط"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "إعادة ضبط وكيل المستخدم"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "إيقاف تقييد وحدة المعالجة المركزية (CPU)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "وكيل المستخدم ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "التعليقات"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "يجب عدم محو السجلّ عند إعادة تحميل الصفحة أو التنقّل فيها"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "التقييم الفوري"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "تقييم نتيجة الأمر فور كتابته في موجّه الأوامر"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "الأخطاء"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "التعامل مع عملية تقييم الرمز كإجراء من جانب المستخدم"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "توسيع الكل"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "نقطة الإيقاف المشروطة"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "تصغير العناصر الثانوية"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "وحدة التحكم"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<استثناء>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "توسيع بشكل متكرّر"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "معلومات عن هذا الخطأ"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "إضافة سمة"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "إضافة مساحة متروكة"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "محاذاة العناصر"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "تقييم ظهور العنصر"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "التقاط لقطة شاشة للعقدة"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "وضع العنصر في المنتصف"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "تغيير خصائص الشبكة الرئيسية"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "تصغير العناصر الثانوية"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "حذف العنصر"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "توزيع العناصر بالتساوي"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "عنصر مكرّر"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "توسيع بشكل متكرّر"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "شرح سياق الحاوية"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "شرح طلبات الحاوية"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "شرح أنواع الحاويات"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "شرح نموذج flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "شرح تصميم الشبكة"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "شرح أشرطة التمرير"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "شرح الشبكات الفرعية"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "العثور على تعريف الشبكة"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "التركيز"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "لصق"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "إزالة أشرطة التمرير"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "التمرير للوصول إلى طريقة العرض"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "عرض تفاصيل iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "بدء محادثة"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "حفظ كمتغير عمومي"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "تنسيق أشرطة التمرير"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "التبديل إلى شجرة تسهيل الاستخدام"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "تضمين هذه العناصر"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "العناصر الثانوية:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "عرض المشكلة:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a> عنصر داخل عنصر <menubar> أو <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "عنصر أو عقدة نص غير صالحة ضِمن <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "عنصر تفاعلي داخل عنصر <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "عنصر تفاعلي داخل عنصر <menubar> أو <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "عنصر تفاعلي داخل عنصر <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "تم استخدام محتوى لا يمكن التعبير عنه ضِمن عنصر <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "نص خارج عنصر في القائمة أو عنصر <legend> داخل عنصر <menubar> أو <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "محاكاة صفحة مركَّز عليها"
@@ -8400,7 +8397,7 @@
     "message": "فتح أداة تعديل خصائص التظليل"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "تم إلغاء هذا الإعداد بسبب أنماط الصور المتحركة"
+    "message": "تم إلغاء هذا الإعداد بسبب أنماط الصور المتحركة. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "فتح محرِّر \"position-area\""
@@ -9627,7 +9624,7 @@
     "message": "تحسين محركات البحث"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "تهدف عملية محاكاة التقييد إلى محاكاة التحميل البطيء للصفحة استنادًا إلى بيانات التحميل الأساسي غير المقيّد. وتؤدي عملية تقييد أدوات مطوري البرامج إلى إبطاء تحميل الصفحة."
+    "message": "تُحاكي عملية محاكاة التقييد بطء الشبكة ووحدة المعالجة المركزية (CPU) بناءً على تحميل غير مقيّد. بينما تعمل عملية تقييد أدوات مطوري البرامج على إبطاء الشبكة ووحدة المعالجة المركزية (CPU) في الوقت الفعلي باستخدام إعدادات Lighthouse المسبقة (مع تجاهل إعدادات لوحتي \"الشبكة\" و\"الأداء\")."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "عملية محاكاة التقييد (إعداد تلقائي)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "‫{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "معايرة…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "تقييد سرعة وحدة المعالجة المركزية (CPU)"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "تقييد وحدة المعالجة المركزية (CPU) مفعّل"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "بلا إنترنت"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "إعادة المعايرة…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "‫{PH1} (يُنصح به)"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "إعادة الضبط على القيمة التلقائية"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "الشبكة"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "يتم تجاهُل القيمة التي تم الإبلاغ عنها بواسطة navigator.connection.saveData على الصفحة"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "استخدام الإعدادات التلقائية للمتصفِّح"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "هل تريد فعلاً محو ملفات تعريف الارتباط في المتصفِّح؟"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "تقييم عناوين الأمان"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "حظر نطاق الطلب"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "تعديل وإعادة إرسال كطلب استرجاع"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "شرح أسباب فشل الطلب"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "توضيح الغرض"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "شرح سبب بطء الطلب"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "إنهاء: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "إظهار/إخفاء الطلبات فقط"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "بدء محادثة"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "بدء التسجيل"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "كائن مخصّص من قِبل أداة غير المحرِّك V8، مثل كائنات C++‎ المحدَّدة باستخدام Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "المستوى {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "كائن داخلي يمثِّل شكل كائن JavaScript (وليس خريطة JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "تمت إضافة العنصر الثانوي {PH1}."
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "إيقاف الكل"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "تم إيقاف برنامج تصحيح الأخطاء مؤقتًا."
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "تمت إزالة {PH1} عنصر تابع."
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "إيقاف نقاط الإيقاف"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "عدم الإيقاف المؤقت هنا مطلقًا"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "إزالة العقدة"
@@ -15081,7 +15060,7 @@
     "message": "حدث خطأ أثناء تحميل عنوان URL {PH1}: {PH2}"
   },
   "panels/sources/DebuggerPlugin.ts | neverPauseHere": {
-    "message": "عدم الإيقاف المؤقت هنا مرة أخرى"
+    "message": "عدم الإيقاف المؤقت هنا مطلقًا"
   },
   "panels/sources/DebuggerPlugin.ts | openDeveloperResources": {
     "message": "يتم فتح الطلب في لوحة \"مصادر المطوِّرين\""
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "اختيار مجلّد لعمليات الإلغاء"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "تقييم الأداء"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "المتابعة وصولاً إلى هنا"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "إفلات المجلّد من مساحة العمل هنا"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "شرح معالجة الإدخال"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "شرح هذا النص البرمجي"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "تجميع حسب ما تم تأليفه أو نشره"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "إظهار تعريف الدالة"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "بدء محادثة"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "حفظ كمتغير عمومي"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (الوقت المستغرق في هذه العقدة {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "‫{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "‫{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "المستندات"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "العُقد"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "الكل"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "إضافة نص إلى قائمة التجاهل"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "تقييم الغرض"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "الإطار الذي تم إسقاطه"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "العثور على تحسينات"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "الإطار"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "إخفاء العناصر الثانوية المتكررة"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "تحديد المدّة الزمنية"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "إطار غير مستخدَم حاليًا"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "إضافة تصنيف للإدخال"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "الإطار المعروض جزئيًا"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "إعادة ضبط عملية التتبّع"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "بدء محادثة"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "‫{PH1} في {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "إخفاء الحزمة التي استغرقت معظم الوقت"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "المستوى {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "مطابقة الحالة"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "العناصر المتأثِّرة"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(الإدخال مخفي)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "تضمين خرائط مصدر النص البرمجي"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "مزيد من المعلومات:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "يتم تضمين المحتوى الكامل لجميع ملفات HTML وCSS والنصوص البرمجية التي تم تحميلها (باستثناء الإضافات)"

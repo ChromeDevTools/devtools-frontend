@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand()-г зогсоосон. Оронд нь Selection.modify()-г ашиглана уу."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets-г зогсоосон бөгөөд хасна. Илүү дэлгэрэнгүй мэдээллийг https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ дээрээс харна уу."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "URL-ууд нь мандат үнэмлэх (ж.нь https://user:pass@host/) агуулсан дэд нөөцийн хүсэлтүүдийг блоклосон."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP-н кодлоогүй мэдэгдлийн хураангуйн тодорхойлолт"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*)-р ирмэгээс ирмэг хүртэлх хэрэглээг бүтээх"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Хуудсыг ачаалсны дараа төхөөрөмжийг дуурайлгах нь LCP-д нөлөөлөх боломжтой. Үнэн зөв LCP-г авах бол хуудсыг дахин ачаална уу."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Та энэ хуудсан дээр анимацийг шалгаж, өөрчлөх боломжтой"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Анимацийн бүлгийг хаасан"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Бүх анимацийн бүлгийг арилгасан"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Хөдөлгөөнт зургийн шалгалтыг түр зогсоосон"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Туршилтын"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Күүкиг тайлбарлах"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Хадгалах санг тайлбарлах"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Орон нутгийн"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Ижил түвшний дэд аппууд"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Чат эхлүүлэх"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Хадгалах сан"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Шүүсэн күүкийг арилгах"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Энэ күүкиг тайлбарлана уу"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Күүкиний утга"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Ямар ч күүки сонгоогүй"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Код тайлсан URL-г харуулах"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Чат эхлүүлэх"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Түлхүүр эсвэл утгаар шүүх"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM-н хадгалах сангийн зүйлсийг арилгасан"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Энэ зүйлийг тайлбарлах"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Чат эхлүүлэх"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Арилгах"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Гаралт"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Гаралтын схем"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Буулгах"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Тохиргоо"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe-н дэлгэрэнгүйг харуулах"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Дэд фрейм"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Зарын төв процессорын нэгжийн нийт ашиглалт"
   },
@@ -5232,7 +5229,7 @@
     "message": "Залгаас агуулж буй хуудаснууд одоогоор back/forward cache-г ашиглах зохих эрхгүй"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Тодорхойлоогүй"
+    "message": "Chrome хуудсыг устгасан тул хуудсыг back/forward cache-с сэргээж чадсангүй"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API-г ашигладаг хуудаснууд back/forward cache-г ашиглах зохих эрхгүй"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Дараалалд оруулсан сэтгэгдлийг устгах"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Дараалалд оруулсан сэтгэгдлийг засах"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Элементийг ашиглах боломжгүй болсон"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Сэтгэгдлийг дараалалд оруулах"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Сэтгэгдлийг дараалалд оруулахын тулд {PH1}+Enter дээр дарна уу"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "Сэтгэгдлүүдийг дараалалд оруулахын тулд {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Эх газрын зурагтай холбосон: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Завсрын санах ойг идэвхгүй болгосон"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Төв процессорын нэгж ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Захиалгат"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Завсрын санах ойг идэвхжүүлэх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript-г идэвхжүүлэх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Шалгах"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript-г идэвхгүй болгосон"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Дэлгэрэнгүй харуулах"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Бүгдийг шинэчлэх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Шинэчлэх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Хэрэглэгчийн агентыг шинэчлэх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Төв процессорын нэгжийн удаашруулалтыг зогсоох"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Хэрэглэгчийн агент ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Сэтгэгдэл"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Хуудсыг дахин ачаалах / шилжих үед логийг бүү арилга"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Эрчимтэй үнэлгээ"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Сануулга дахь текстийг эрчимтэйгээр үнэлнэ үү"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Алдаа"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Кодын үнэлгээг хэрэглэгчийн үйлдэл гэж үзэх"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Бүгдийг нь дэлгэх"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Нөхцөлт хугарлын цэг"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Дэд элементүүдийг хураах"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Консол"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<гажиг>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Тогтмол дэлгэх"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Энэ алдааг ойлгох"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Атрибут нэмэх"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Зай нэмэх"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Зүйлсийг нийцүүлэх"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Харагдцад хандах"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Зангилааны дэлгэцийн агшныг авах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Элементийг голлуулах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Эх өмчийг өөрчлөх"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Дэд элементүүдийг хураах"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Элементийг устгах"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Зүйлсийг тэнцүү түгээх"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Элементийг хуулбарлах"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Тогтмол дэлгэх"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Агуулагчийн хам сэдвийг тайлбарлах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Агуулагчийн асуулгыг тайлбарлах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Агуулагчийн төрлийг тайлбарлах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Уян хатан хайрцгийг тайлбарлах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Хүснэгтийн бүдүүвчийг тайлбарлах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Гүйлгэгчийг тайлбарлах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Дэд хүснэгтийг тайлбарлах"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Хүснэгтийн тодорхойлолтыг олох"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Сонгох"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Буулгах"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Гүйлгэгчийг хасах"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Харагдах хүртэл гүйлгэх"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe-н дэлгэрэнгүйг харуулах"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Чат эхлүүлэх"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Глобал хувьсагчаар хадгалах"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Загварын гүйлгэгч"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Хүртээмжийн мод руу сэлгэх"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Эдгээр зүйлийг багтаах"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Дэд:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Асуудлыг харах:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> эсвэл <menulist> элементийн дотор <a> элемент байна"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> дотор буруу элемент эсвэл текстийн зангилаа байна"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> элемент дотор харилцан үйлдэлт элемент байна"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> эсвэл <menulist> элементийн дотор харилцан үйлдэлт элемент байна"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> элементийн дотор харилцан үйлдэлт элемент байна"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> элемент дотор текст биш контент ашигласан байна"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> эсвэл <menulist> элементийн доторх цэсийн зүйл, <legend> элементээс гадуурх текст"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Сонгосон хуудсыг эмуляц хийх"
@@ -8400,7 +8397,7 @@
     "message": "Сүүдэр засварлагчийг нээх"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Хөдөлгөөнт зургийн хэв маягаар дарсан"
+    "message": "Анимацийн хэв маягаар дарсан. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area засварлагчийг нээх"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Дуураймал удаашруулалт нь анхны удаашруулаагүй ачааллын өгөгдөлд тулгуурлан хуудсыг удаанаар ачаалахыг дуурайна. DevTools-н удаашруулалт нь хуудсыг удаашруулна."
+    "message": "Дуураймал хязгаарлалт нь хэвийн ачааллыг сүлжээ болон Төв процессорын нэгжийн ажиллагаа удааширсан үеийнхтэй адилтган загварчилдаг. DevTools-н хязгаарлалт нь Lighthouse-н урьдчилсан тохируулгыг ашиглан сүлжээ, Төв процессорын нэгжийг бодит цагаар удаашруулдаг (Сүлжээ, гүйцэтгэл самбарын тохиргоог үл хэрэгсэнэ)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Дуураймал удаашруулалт (өгөгдмөл)"
@@ -10134,7 +10131,7 @@
     "message": "видео"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | calibrate": {
-    "message": "Тохируулах…"
+    "message": "Тохируулна уу…"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | cpuThrottling": {
     "message": "Төв процессорын нэгжийн удаашруулалт: {PH1}"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Тохируулах…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Төв процессорын нэгжийн удаашруулалт"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU багасгалтыг идэвхжүүлсэн байна"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Офлайн"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Дахин тохируулах…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – санал болгосон"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Өгөгдмөл утга руу шинэчилнэ үү"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Сүлжээ"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Хуудсан дээрх navigator.connection.saveData-н мэдээлсэн утгыг дарна уу"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Хөтчийн өгөгдмөлийг ашиглах"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Та хөтчийн күүкиг арилгахдаа итгэлтэй байна уу?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Аюулгүй байдлын толгой хэсгийг үнэлэх"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Хүсэлтийн домэйнийг блоклох"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Дуудлагаар засаж, дахин илгээх"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Алдааг тайлбарлах"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Зорилгыг тайлбарлах"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Удаашралыг тайлбарлах"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Дуусгах: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Зөвхөн/нуух хүсэлтүүдийг харуулах"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Чат эхлүүлэх"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Бичиж эхлэх"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Blink-н тодорхойлсон C++ объектууд зэрэг V8-с өөр бүрэлдэхүүн хэсгээс хуваарилсан объект"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "{PH1}-р түвшин"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript Object-н (JavaScript Map биш) хэлбэрийг төлөөлж буй дотоод объект"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Дэд {PH1} нэмсэн"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Бүгдийг идэвхгүй болгох"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Дебаг хийгчийг түр зогсоосон"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Ач {PH1}-г хассан"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Хугарлын цэгийг идэвхгүй болгох"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Энд хэзээ ч бүү түр зогсоо"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "зангилааны хасалт"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Дарах фолдер сонгох"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Гүйцэтгэлийг үнэлэх"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Ийшээ үргэлжлүүлэх"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Ажлын талбарын фолдерыг энд буулгах"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Оруулгын зохицуулалтыг тайлбарлах"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Энэ скриптийг тайлбарлах"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Бичсэнээр эсвэл түгээн байрлуулснаар бүлэглэх"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Функцийн тодорхойлолтыг харуулах"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Чат эхлүүлэх"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Глобал хувьсагч байдлаар хадгалах"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (өөрөө {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Баримт бичиг"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Зангилаа"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Бүгд"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Үл хэрэгсэх жагсаалтад скрипт нэмэх"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Зорилгыг үнэлэх"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Буулгасан фрейм"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Сайжруулалт олох"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Фрейм"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Давтагдаж буй дэд элементүүдийг нуух"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Зарцуулсан цагийг тодорхойлох"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Идэвхгүй фрейм"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Шошго оруулах"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Хэсэгчлэн үзүүлсэн фрейм"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Ул мөрийг шинэчлэх"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Чат эхлүүлэх"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2}-д {PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Хамгийн их хугацаа зарцуулсан стекийг нууна уу"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "{PH1}-р түвшин"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Үсгийн том жижгийг тааруулах"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Нөлөөлсөн элементүүд"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(оруулгыг нуусан)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Скриптийн эх сурвалжийн газрын зургийг оруулах"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Бусад мэдээлэл:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Ачаалсан бүх HTML, CSS, скриптийн бүтэн агуулга багтана (өргөтгөлөөс бусад)"

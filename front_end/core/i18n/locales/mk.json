@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() не се поддржува. Наместо тоа, користете Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets не се поддржува и ќе се отстрани. За повеќе детали, погледнете на https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Барањата на подресурси чии URL-адреси содржат вметнати акредитиви (на пр., https://user:pass@host/) се блокирани."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Спецификација за преглед на некодирана HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Создавање доживувања на цел екран со env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Симулирањето уред откако ќе се вчита страницата може да влијае на LCP. Вчитајте ја страницата повторно за прецизна LCP."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "На страницава може да проверувате и да менувате анимации"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Групата анимации е затворена"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Сите групи анимации се отстранети"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Проверката на анимацијата е паузирана"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Експериментално"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Објасни ги колачињата"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Објасни го просторот"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Локално"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Сестрински подредени апликации"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Започнете разговор"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Простор"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Избриши ги филтрираните колачиња"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Објасни го колачево"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Вредност на колачето"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Не е избрано колаче"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Прикажи дешифрирана URL"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Започнете разговор"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Филтрирај според клуч или вредност"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Ставки во просторот на DOM се отстранети"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Објасни ја ставкава"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Започнете разговор"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Избриши"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Излезни податоци"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Шема на излезни податоци"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Залепи"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Поставки"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Прикажи ги деталите за iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Подрамки"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Вкупно користење на CPU од рекламите"
   },
@@ -5232,7 +5229,7 @@
     "message": "Страниците што содржат приклучоци во моментов не се подобни за кешот за движење наназад и нанапред"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Недефинирано"
+    "message": "Страницата не можеше да се врати од кешот за движење наназад и нанапред бидејќи Chrome ја отфрли страницата"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Страниците што користат FileChooser API не се подобни за кешот за движење наназад и нанапред"
@@ -5925,7 +5922,7 @@
     "message": "Откриј го комплетот правила"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | buttonInspect": {
-    "message": "Провери"
+    "message": "Проверете"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | detailedStatusFailure": {
     "message": "Шпекулативното вчитување не успеа"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Избриши го коментарот во редицата"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Изменете го коментарот во редицата"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Елементот веќе не е достапен"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Стави го коментарот во редицата"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Притиснете {PH1} + Enter за да го ставите коментарот во редица"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ за да ги ставите коментарите во редица"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Поврзано со мапата на изворот: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Кешот е оневозможен"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Приспособено"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Овозможи го кешот"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Овозможи JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Проверете"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript е оневозможен"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Прикажи повеќе"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Ресетирај ги сите"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Ресетирај"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Ресетирај го корисничкиот агент"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Сопри со регулирањето на CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Кориснички агент ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Коментари"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Не бриши ја евиденцијата при повторно вчитување/навигација на страницата"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Непосредна процена"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Спремно проценувај го текстот во потсетникот"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Грешки"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Третирај ја процената на кодот како дејство од корисник"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Прошири ги сите"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Условна точка на прекин"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Собери ги подредените"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Console"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<исклучок>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Проширувај повторливо"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Разберете ја грешкава"
@@ -7290,13 +7332,13 @@
     "message": "Не третирај ја процената како активација од корисник"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "Спремна процена"
+    "message": "Непосредна процена"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "Проценувај го автоматски текстот во потсетникот на Console"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "Третирајте ја процената на код како дејство на корисник"
+    "message": "Третирај ја процената на кодот како дејство од корисник"
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "Проширувај ги пораките console.trace() автоматски"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Додај атрибут"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Додај дополнување"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Порамни ги ставките"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Процени ја видливоста"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Снимете слика од екранот на јазолот"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Постави го елементот во средината"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Промени ги својствата на надредените елементи"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Собери ги подредените"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Избриши го елементот"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Дистрибуирај ги ставките подеднакво"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Дуплирај го елементот"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Проширувај повторливо"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Објасни го контекстот на контејнерите"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Објасни ги барањата на контејнерите"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Објасни ги типовите контејнери"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Објасни ја флексибилната рамка"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Објасни го изгледот на мрежата"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Објасни ги лизгачките ленти"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Објасни ги подмрежите"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Најди дефиниција за мрежата"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Фокусирај"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Залепи"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Отстрани ги лизгачките ленти"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Лизгај во приказот"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Прикажи детали за iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Започнете разговор"
+    "message": "Прикажи ги деталите за iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Складирај како глобална променлива"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Лизгачки ленти за стилови"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Префрли на дрво за пристапност"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Завиткај ги ставкиве"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Подредени елементи:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Прегледајте го проблемот:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Елемент <a> во елемент <menubar> или <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Неважечки јазол со елемент или текст во <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Интерактивен елемент во елемент на <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Интерактивен елемент во елемент на <menubar> или <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Интерактивен елемент во елемент на <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Нефразирачки содржини што се користат во елемент на <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Текст надвор од ставка на мени или елемент <legend> во елемент <menubar> или <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Емулирај фокусирана страница"
@@ -8400,7 +8397,7 @@
     "message": "Отвори го уредникот на сенки"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Отфрлено од стиловите на анимацијата"
+    "message": "Отфрлено од стиловите на анимацијата. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Отвори го изменувачот на position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Симулираното регулирање симулира побавно вчитување на страницата според податоците од почетното нерегулирано вчитување. Регулирањето со „Алатки за програмери“ всушност ја забавува страницата."
+    "message": "Симулираното регулирање моделира побавна мрежа и CPU од нерегулирано вчитување. Регулирањето со DevTools ги забавува мрежата и CPU во реално време со зададените вредности на Lighthouse (занемарувајќи ги поставките за таблите „Мрежа“ и „Изведба“)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Симулирано регулурање (стандардно)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Калибрирајте…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU-регулирање"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Регулирањето на CPU е овозможено"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Офлајн"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Рекалибрирајте…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – препорачано"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Ресетирајте на стандрадната вредност"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Мрежа"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Отфрлете ја вредноста пријавена од navigator.connection.saveData на страницата"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Користи стандарден прелистувач"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Дали сте сигурни дека сакате да ги избришите колачињата на прелистувачот?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Процени ја безбедноста на заглавјата"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Блокирај го доменот на барањата"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Измени и испрати повторно како преземање"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Објасни ги неуспесите"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Објасни ја намената"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Објасни ја бавноста"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Крај: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Само прикажи/скриј ги барањата"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Започнете разговор"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Започни со снимање"
@@ -12054,7 +12021,7 @@
     "message": "Не групирај ги ставките од мрежната евиденција по рамка"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "Овозможи кеш"
+    "message": "Овозможи го кешот"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "Овозможете „Блокирање и регулирање на барањата“"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Објект што го доделува компонента што не е V8, како објекти во C++ што ги дефинира Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Ниво {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Внатрешен објект што го претставува обликот на објект на JavaScript (не е мапа на JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Се додаде подреден елемент {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Деактивирај ги сите"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Отстранувачот на грешки е паузиран"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Потомокот {PH1} е отстранет"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Оневозможи точка на прекин"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Никогаш не паузирај тука"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "отстранување јазол"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Изберете папка за отфрлањата"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Процени ја изведбата"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Продолжи тука"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Спуштете ја папката за работниот простор тука"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Објасни го управувањето со влезните податоци"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Објасни ја скриптава"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Групирај според „Од програмерот/Од прелистувачот“"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Прикажи ја дефиницијата на функцијата"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Започнете разговор"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Складирај како глобална променлива"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (себеси {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Документи"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Јазли"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} - {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Сите"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Додајте скрипта во списокот со игнорирани"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Процени ја намената"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Испуштена рамка"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Најди подобрувања"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Рамка"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Криење на повторливите деца"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Идентификувај го потрошеното време"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Неактивна рамка"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Додајте етикета на запис"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Делумно прикажана рамка"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Ресетирање трага"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Започнете разговор"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} во {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Скриј ја страничната лента"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Ниво {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Пребарувај според големината на буквите"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Засегнати елементи"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(записот е скриен)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Опфати ги мапите на изворите на скриптите"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Повеќе информации:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Ги опфаќа целосните содржини на сите вчитани HTML, CSS и скрипти (со исклучок на екстензиите)"

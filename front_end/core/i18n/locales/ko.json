@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand()는 지원 중단되었습니다. Selection.modify()를 대신 사용하시기 바랍니다."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets는 지원 중단되었으며 삭제될 예정입니다. 자세한 내용은 https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/를 참고하세요."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "삽입된 사용자 인증 정보(예: https://user:pass@host/)가 URL에 포함된 하위 리소스 요청이 차단되었습니다."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP 인코딩되지 않은 다이제스트 사양"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*)를 사용하여 꽉 차는 화면 환경 빌드"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "페이지가 로드된 후 기기를 시뮬레이션하면 LCP에 영향을 미칠 수 있습니다. 정확한 LCP를 보려면 페이지를 새로고침하세요."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "이 페이지에서 애니메이션을 검사하고 수정할 수 있습니다."
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "애니메이션 그룹 닫힘"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "모든 애니메이션 그룹 삭제됨"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "애니메이션 검사 일시중지됨"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "실험적 기능"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "쿠키 설명"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "스토리지 설명"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "로컬"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "동위 하위 앱"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "채팅 시작"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "스토리지"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "필터링된 쿠키 삭제"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "이 쿠키 설명"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "쿠키 값"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "선택된 쿠키 없음"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "디코딩된 URL 표시"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "채팅 시작"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "키 또는 값으로 필터링"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM 스토리지 항목이 삭제됨"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "이 항목 설명"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "채팅 시작"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "삭제"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "출력"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "출력 스키마"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "붙여넣기"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "설정"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe 세부정보 표시"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "하위 프레임"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "광고의 총 CPU 사용량"
   },
@@ -5232,7 +5229,7 @@
     "message": "플러그인을 포함하고 있는 페이지에서는 현재 뒤로-앞으로 캐시를 사용할 수 없습니다."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "정의되지 않음"
+    "message": "Chrome에서 페이지를 삭제했기 때문에 뒤로-앞으로 캐시에서 페이지를 복원할 수 없습니다."
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API를 사용하는 페이지에서는 뒤로-앞으로 캐시를 사용할 수 없습니다."
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "큐에 추가된 댓글 삭제"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "대기열에 추가된 의견 수정"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "해당 요소를 더 이상 사용할 수 없습니다."
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "댓글을 큐에 추가"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "{PH1}+Enter를 눌러 의견을 대기열에 추가하세요."
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵를 눌러 대기열에 댓글 추가"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "소스 맵에 연결됨: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "캐시 사용 중지됨"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU({PH1}배)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "맞춤"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "캐시 사용 설정"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript 사용 설정"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "검사"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript 사용 중지됨"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "더보기"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "모두 재설정"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "재설정"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "사용자 에이전트 재설정"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU 제한 중지"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "사용자 에이전트({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "댓글"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "페이지 새로고침/탐색 시 로그 지우지 않음"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "적극적 평가"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "메시지의 텍스트 적극 평가"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "오류"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "코드 평가를 사용자 작업으로 취급"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "모두 펼치기"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "조건부 중단점"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "하위 요소 접기"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "콘솔"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "재귀적으로 확장"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "이 오류 이해하기"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "속성 추가"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "패딩 추가"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "항목 정렬"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "가시성 평가"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "노드 스크린샷 캡처"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "요소 가운데 맞춤"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "상위 속성 변경"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "하위 요소 접기"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "요소 삭제"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "항목을 균등하게 배분"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "중복된 요소"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "재귀적으로 확장"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "컨테이너 컨텍스트 설명"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "컨테이너 쿼리 설명"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "컨테이너 유형 설명"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Flexbox 설명"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "그리드 레이아웃 설명"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "스크롤바 설명"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "하위 그리드 설명"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "그리드 정의 찾기"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "포커스"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "붙여넣기"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "스크롤바 삭제"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "보기로 스크롤"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe 세부정보 표시"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "채팅 시작"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "전역 변수로 저장"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "스크롤바 스타일 지정"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "접근성 트리로 전환"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "이 항목 래핑"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "하위 요소:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "문제 보기:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> 또는 <menulist> 요소 내에 <a> 요소가 포함되어 있습니다."
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> 내에 잘못된 요소 또는 텍스트 노드가 포함됨"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> 요소 내에 상호작용 요소가 포함됨"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> 또는 <menulist> 요소 내에 상호작용 요소가 포함되어 있습니다."
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> 요소 내에 상호작용 요소가 포함됨"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> 요소 내에 구문형이 아닌 콘텐츠가 사용됨"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> 또는 <menulist> 요소 내의 메뉴 항목 또는 <legend> 요소 외부에 텍스트가 있습니다."
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "포커스된 페이지 에뮬레이션"
@@ -8400,7 +8397,7 @@
     "message": "섀도우 편집기 열기"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "애니메이션 스타일로 재정의됨"
+    "message": "애니메이션 스타일로 재정의되었습니다. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area 편집기 열기"
@@ -9627,7 +9624,7 @@
     "message": "검색엔진 최적화"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "제한 시뮬레이션은 제한되지 않은 초기 로드의 데이터를 기준으로 느린 페이지 로드를 시뮬레이션합니다. DevTools 제한은 실제로 페이지 속도를 느리게 합니다."
+    "message": "시뮬레이션 제한은 제한되지 않은 로드를 기준으로 느린 네트워크 및 CPU 환경을 모델링합니다. DevTools 제한은 Lighthouse 사전 설정을 사용하여 실시간으로 네트워크 및 CPU 속도를 느리게 합니다(네트워크 및 성능 패널 설정 무시)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "제한 시뮬레이션(기본값)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "보정…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU 제한"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU 제한 사용 설정됨"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "오프라인"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "재보정…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - 추천"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "기본값으로 재설정"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "네트워크"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "페이지에서 navigator.connection.saveData에 의해 보고된 값을 재정의합니다."
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "브라우저 기본값 사용"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "브라우저 쿠키를 삭제할까요?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "보안 헤더 평가"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "요청 도메인 차단"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "수정하여 가져오기로 다시 보내기"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "실패 설명"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "목적 설명"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "속도 저하 설명"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "완료: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "요청만 표시/숨기기"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "채팅 시작"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "기록 시작"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Blink에서 정의한 C++ 객체와 같이 V8 이외의 구성요소에 의해 할당된 객체입니다"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "레벨 {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript 객체(JavaScript 지도 아님)의 모양을 나타내는 내부 객체입니다."
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "하위 {PH1} 추가됨"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "모두 비활성화"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "디버거 일시중지됨"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "하위 요소 {PH1} 삭제됨"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "중단점 사용 중지"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "여기에서 일시중지 안함"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "노드 삭제"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "재정의할 폴더 선택"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "성능 평가"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "여기에서 계속"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "여기에 작업공간 폴더 드롭"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "입력 처리 설명"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "이 스크립트 설명"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "작성됨/배포됨 기준으로 그룹화"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "함수 정의 표시"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "채팅 시작"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "전역 변수로 저장"
@@ -15651,7 +15618,7 @@
     "message": "자바스크립트 소스 맵 사용 설정"
   },
   "panels/sources/sources-meta.ts | enableJavascript": {
-    "message": "자바스크립트 사용 설정"
+    "message": "JavaScript 사용 설정"
   },
   "panels/sources/sources-meta.ts | enableRemoteFileLoading": {
     "message": "DevTools에서 원격 파일 경로 리소스 로드 허용"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1}(자체 {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1}[{PH2}~{PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "문서"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "노드"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}~{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "전체"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "무시 목록에 스크립트 추가"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "목적 평가"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "드롭된 프레임"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "개선 사항 찾기"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "프레임"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "반복되는 하위 항목 숨기기"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "소요 시간 확인"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "유휴 상태 프레임"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "라벨 항목"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "일부 프레임"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "trace 재설정"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "채팅 시작"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "가장 무거운 스택 숨기기"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "레벨 {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "대소문자 일치"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "영향을 받는 요소"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(항목이 숨겨짐)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "스크립트 소스 맵 포함"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "추가 정보:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "로드된 모든 HTML, CSS, 스크립트(확장 프로그램 제외)의 전체 콘텐츠가 포함됩니다."

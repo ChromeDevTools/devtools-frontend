@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() მოძველებულია. სანაცვლოდ გამოიყენეთ Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets მოძველდა და მომავალში გაუქმდება. დამატებითი ინფორმაციისთვის იხილეთ https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "ქვერესურსების მოთხოვნები, რომელთა URL-ებიც შეიცავს ავტორიზაციის ჩაშენებულ მონაცემებს (მაგ., https://user:pass@host/), დაბლოკილია."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP Unencoded Digest-ის სპეციფიკაცია"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "უწყვეტი ინტერფეისის შექმნა env(safe-area-inset-*)-ის გამოყენებით"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "გვერდის ჩატვირთვის შემდეგ მოწყობილობის სიმულაციამ შესაძლოა გავლენა იქონიოს LCP-ზე. LCP-ის ზუსტი მონაცემებისთვის გადატვირთეთ გვერდი."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "ამ გვერდზე შეგიძლიათ შეამოწმოთ და შეცვალოთ ანიმაციები"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "ანიმაციის ჯგუფი დაიხურა"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "ანიმაციის ყველა ჯგუფი გასუფთავდა"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "ანიმაციის შემოწმება დაპაუზებულია"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "ექსპერიმენტული"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "ქუქი-ჩანაწერების ახსნა"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "მეხსიერების ახსნა"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "ადგილობრივი"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "დაკავშირებული ქვეაპები"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ჩეთის დაწყება"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "მეხსიერება"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "გაფილტრული ქუქი-ჩანაწერების გასუფთავება"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ამ ქუქი-ჩანაწერის ახსნა"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "ქუქი-ჩანაწერის მნიშვნელობა"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "ქუქი-ჩანაწერი არჩეული არ არის"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "გაშიფრული URL-ებით ჩვენება"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ჩეთის დაწყება"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "გაფილტვრა გასაღებით ან მნიშვნელობით"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM მეხსიერების ერთეულები გასუფთავდა"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ამ ერთეულის ახსნა"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ჩეთის დაწყება"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "გასუფთავება"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "შედეგი"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "გამოტანის სქემა"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ჩასმა"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "პარამეტრები"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe-ის დეტალური ინფორმაციის ჩვენება"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "ქვეჩარჩოები"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "რეკლამების მიერ CPU-ს მთლიანი გამოყენება"
   },
@@ -5232,7 +5229,7 @@
     "message": "გვერდები, რომელთაც აქვს დანამატები, ვერ ისარგებლებს უკან-წინ გადასვლის ქეშით"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "განუსაზღვრელი"
+    "message": "გვერდის აღდგენა უკან-წინ გადასვლის ქეშიდან ვერ მოხერხდა, რადგან Chrome-მა ეს გვერდი გააუქმა"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "გვერდები, რომლებიც იყენებს FileChooser API-ს, ვერ ისარგებლებს უკან-წინ გადასვლის ქეშით"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "რიგში ჩასმული კომენტარის წაშლა"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "რიგში ჩასმული კომენტარის რედაქტირება"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "ელემენტი აღარ არის ხელმისაწვდომი"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "კომენტარის რიგში ჩამატება"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "კომენტარის რიგში ჩასამატებლად დააჭირეთ შემდეგ კომბინაციას: {PH1}+Enter"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ კომენტარების რიგში ჩასამატებლად"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "მიბმულია წყაროს რუკასთან: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "ქეში გათიშულია"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "მორგებული"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "ქეშის ჩართვა"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript-ის ჩართვა"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "შემოწმება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript გათიშულია"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "მეტის ჩვენება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "ყველას გადაყენება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "გადაყენება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "მომხმარებლის აგენტის გადაყენება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU-ს რეგულირების შეწყვეტა"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "მომხმარებლის აგენტი ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "კომენტარები"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "არ გასუფთავდეს ჟურნალი გვერდის გადატვირთვისას/ნავიგაციისას"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "საგულდაგულოდ შეფასება"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "მოთხოვნის ტექსტის საგულდაგულოდ შეფასება"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "შეცდომები"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "კოდის შეფასებისადმი მოპყრობა, როგორც მომხმარებლის მოქმედებისადმი"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "ყველას გაშლა"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "წყვეტის პირობითი წერტილი"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "ქვეელემენტების ჩაკეცვა"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "კონსოლი"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<გამონაკლისი>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "რეკურსიულად გაფართოება"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ამ შეცდომაში გარკვევა"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "ატრიბუტის დამატება"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "დაშორების დამატება"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "ერთეულების გასწორება"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "ხილვადობის შეფასება"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "კვანძის სკრინშოტის აღბეჭდვა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "ელემენტის ცენტრირება"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "მშობელი პარამეტრის შეცვლა"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "ქვეელემენტების ჩაკეცვა"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "ელემენტის წაშლა"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ერთეულების თანაბრად განაწილება"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "დუბლიკატი ელემენტი"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "რეკურსიულად გაფართოება"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "კონტეინერის კონტექსტის ახსნა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "კონტეინერის მოთხოვნების ახსნა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "კონტეინერების ტიპების ახსნა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ფლექს-ბოქსის ახსნა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ბადის განლაგების ახსნა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "გადაადგილების ზომების ახსნა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ქვექსელების ახსნა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ბადის განმარტების პოვნა"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ფოკუსი"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ჩასმა"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "გადასაადგილებელი ზოლების ამოღება"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "გადაადგილება ხედში"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe-ის დეტალური ინფორმაციის ჩვენება"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ჩეთის დაწყება"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "გლობალური ცვლადის სახით შენახვა"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "სტილის გადაადგილების ზოლები"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "მარტივი წვდომის ხეზე გადართვა"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "ამ ერთეულების შეფუთვა"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "ქვეელემენტები:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "პრობლემის ნახვა:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a> ელემენტი <menubar> ან <menulist> ელემენტში"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "არასწორი ელემენტი ან ტექსტის კვანძი <optgroup>-ში"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "ინტერაქციული ელემენტი <legend>-ში"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "ინტერაქციული ელემენტი <menubar> ან <menulist> ელემენტში"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "ინტერაქციული ელემენტი <option>-ში"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "არაფრაზული კონტენტი ელემენტში „<option>“"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "ტექსტი, რომელიც მოთავსებულია <menubar> ან <menulist> ელემენტში, მენიუს ერთეულის ან <legend> ელემენტის გარეთ"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "ფოკუსში მოქცეული გვერდის ემულაცია"
@@ -8400,7 +8397,7 @@
     "message": "ჩრდილთა რედაქტორის გახსნა"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "გადაფარულია ანიმაციის სტილებით"
+    "message": "გადაფარულია ანიმაციის სტილებით. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area-ის რედაქტორის გახსნა"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "სიმულირებული რეგულირება ახდენს გვერდების უფრო ნელი ჩატვირთვის სიმულირებას, თავდაპირველი, არარეგულირებული ჩატვირთვის მონაცემების საფუძველზე. DevTools რეგულირება ფაქტობრივად ანელებს გვერდს."
+    "message": "სიმულირებული შეზღუდვა ახდენს უფრო ნელი ქსელისა და CPU-ს მოდელირებას შეუზღუდავი დატვირთვის პირობებში. DevTools-ის შეზღუდვა რეალურ დროში ანელებს ქსელსა და CPU-ს Lighthouse-ის წინასწარ დაყენებული პარამეტრების გამოყენებით (ქსელისა და ეფექტურობის პანელების პარამეტრების იგნორირებით)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "სიმულირებული რეგულირება (ნაგულისხმევი)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "მიმდინარეობს კალიბრაცია…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU-ს რეგულირება"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU-ს რეგულირება ჩართულია"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ხაზგარეშე"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "მიმდინარეობს ხელახლა კალიბრაცია…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "რეკომენდებულია {PH1}"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ნაგულისხმევ მნიშვნელობაზე გადაყენება"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "ქსელი"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "გვერდზე navigator.connection.saveData-ს მიერ შეტყობინებული მნიშვნელობის უგულებელყოფა"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ბრაუზერის ნაგულისხმევი პარამეტრების გამოყენება"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "ნამდვილად გსურთ ბრაუზერის ქუქი-ჩანაწერების გასუფთავება?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "უსაფრთხოების სათაურების შეფასება"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "მოთხოვნის დომენის დაბლოკვა"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "რედაქტირება და ხელახლა გაგზავნა, როგორც მოძიება"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "წარუმატებლობების ახსნა"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "მიზნის ახსნა"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "შენელების ახსნა"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "დასრულება: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "მოთხოვნების მხოლოდ ჩვენება/დამალვა"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ჩეთის დაწყება"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "ჩაწერის დაწყება"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8-ისგან განსხვავებული კომპონენტის მიერ გამოყოფილი ობიექტი, მაგალითად, Blink-ის მიერ განსაზღვრული C++ ობიექტები"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "დონე {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "შიდა ობიექტი, რომელიც წარმოადგენს JavaScript-ობიექტის ფორმას (არა JavaScript-რუკას)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "დამატებულია ქვეელემენტი {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "ყველას დეაქტივაცია"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "შეცდომების გამმართველი დაპაუზებულია"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "შთამომავალი {PH1} ამოიშალა"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "წყვეტის წერტილის გათიშვა"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "არასოდეს დაპაუზდეს აქ"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "კვანძის ამოშლა"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "აირჩიეთ საქაღალდე უგულებელყოფებისთვის"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "ეფექტურობის შეფასება"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "აქ გაგრძელება"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "ჩავლებით გადმოიტანეთ სამუშაო სივრცის საქაღალდე აქ"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "შენატანის გამოყენების ახსნა"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ამ სცენარის ახსნა"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "ავტორისმიერის/დანერგილის მიხედვით დაჯგუფება"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "ფუნქციის განმარტების ჩვენება"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ჩეთის დაწყება"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "გლობალური ცვლადის სახით შენახვა"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (დამოუკიდებელი {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "დოკუმენტები"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "კვანძები"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} — {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "ყველა"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "სცენარის დამატება იგნორირებულთა სიაში"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "მიზნის ახსნა"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "გამოტოვებული ფრეიმი"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "გაუმჯობესებების პოვნა"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ფრეიმი"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "გამეორებადი ქვეჩანაწერების დამალვა"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "გატარებული დროის იდენტიფიცირება"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "უმოქმედო ფრეიმი"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "ლეიბლის შენატანი"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "ნაწილობრივ წარმოდგენილი ფრეიმი"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "კვალის გადაყენება"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ჩეთის დაწყება"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "ყველაზე მძიმე გროვის დამალვა"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "დონე {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "რეგისტრის დამთხვევა"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "ელემენტები, რომლებსაც ეხება"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(შენატანი დამალულია)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "სკრიპტის წყაროს რუკების ჩართვა"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "დამატებითი ინფორმაცია:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "მოიცავს ყველა ჩატვირთული HTML-ის, CSS-ისა და სცენარის (გაფართოებების გარდა) სრულ კონტენტს"

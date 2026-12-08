@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() imeacha kuendesha huduma. Badala yake, tafadhali tumia Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets imeacha kuendesha huduma na itaondolewa. Angalia https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ ili upate maelezo zaidi."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Maombi ya nyenzo ndogo ambazo URL zake zinajumuisha vitambulisho vilivyopachikwa (mfano https://user:pass@host/) yamezuiwa."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Muhtasari wa Maelezo ya HTTPS ambayo haijasimbwa"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Kubuni hali za utumiaji za skrini nzima ukitumia env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Kuiga kifaa baada ya ukurasa kupakia kunaweza kuathiri LCP. Pakia upya ukurasa ili upate LCP sahihi."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Katika ukurasa huu unaweza kukagua na kurekebisha uhuishaji"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Kikundi cha uhuishaji kimefungwa"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Vikundi vyote vya uhuishaji vimeondolewa"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Ukaguzi wa uhuishaji umesitishwa"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Majaribio"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Fafanua kuhusu vidakuzi"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Eleza kuhusu hifadhi"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Kwenye kifaa"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Programu ndogo tegemezi"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Anzisha gumzo"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Hifadhi"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Futa vidakuzi vilivyochujwa"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Fafanua kidakuzi hiki"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Thamani ya kidakuzi"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Hakuna kidakuzi kilichochaguliwa"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Onyesha URL iliyosimbuliwa"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Anzisha gumzo"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Chuja kulingana na ufunguo au thamani"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Umefuta vipengee vya hifadhi ya DOM"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Fafanua kipengee hiki"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Anzisha gumzo"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Futa"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Tokeo"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Taratibu za matokeo"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Bandika"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Mipangilio"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Onyesha maelezo ya iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Fremu ndogo"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Jumla ya matumizi ya CPU katika matangazo"
   },
@@ -5232,7 +5229,7 @@
     "message": "Kurasa zilizo na programu jalizi hazitimizi masharti ya kutumia kipengele cha kuakibisha ukurasa kamili kwa sasa"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Haijabainishwa"
+    "message": "Imeshindwa kurejesha ukurasa kutoka kwenye kipengele cha kuakibisha ukurasa kamili kwa sababu Chrome imeondoa ukurasa"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Kurasa zinazotumia API ya FileChooser hazijatimiza masharti ya kutumia kipengele cha kuakibisha ukurasa kamili"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Futa maoni yaliyowekwa kwenye foleni"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Hariri maoni uliyoweka kwenye foleni"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Kipengee hakipatikani tena"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Weka maoni kwenye foleni"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Bonyeza {PH1} kwa pamoja na Enter ili uweke maoni kwenye foleni"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ ili utoe maoni kwenye foleni"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Imeunganishwa kwenye ramani chanzo: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Akiba imezimwa"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Maalum"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Washa akiba"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Washa JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Kagua"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript imezimwa"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Onyesha zaidi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Badilisha yote"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Weka upya"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Weka upya ala ya mtumiaji"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Komesha kupunguza kasi ya kiini cha kompyuta (CPU)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Ala ya mtumiaji ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Maoni"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Usifute kumbukumbu wakati wa kupakia upya au kusogeza ukurasa"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Tathmini ya papo kwa hapo"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Tathmini maandishi papo hapo kwenye kidokezo"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Hitilafu"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Chukulia tathimini ya msimbo kama kitendo cha mtumiaji"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Panua zote"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Sehemu inayofuata masharti ya kusitisha utekelezaji wa msimbo ili kufanya utatuzi"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Kunja vitegemezi"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Dashibodi"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Panua kwa urudiaji"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Elewa tatizo hili"
@@ -7296,7 +7338,7 @@
     "message": "Tathmini kwa shauku maandishi ya vidokezo vya Dashibodi"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "Chukulia tathimini ya msimbo kama kutendo cha mtumiaji"
+    "message": "Chukulia tathimini ya msimbo kama kitendo cha mtumiaji"
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "Panua ujumbe wa console.trace() kiotomatiki"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Ongeza sifa"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Weka pambizo"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Pangilia vipengee"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Tathmini uonekanaji"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Piga picha ya skrini ya kipengele"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Weka kipengee katikati"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Badilisha thamani kuu"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Kunja vitegemezi"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Futa kipengee"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Sambaza vipengee kwa usawa"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Nakala ya kipengee"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Panua kwa urudiaji"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Elezea muktadha wa metadata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Elezea hoja za metadata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Elezea aina za metadata"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Elezea flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Elezea muundo wa gridi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Elezea pau za kusogeza"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Elezea gridi ndogo"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Tafuta maelezo ya gridi"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Angazia"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Bandika"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Ondoa pau za kusogeza"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Sogeza hadi yaonekane"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Onyesha maelezo ya iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Anzisha gumzo"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Hifadhi ikiwa kipengele cha jumla"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Badilisha pau za kusogeza"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Badili utumie mfumo wa ufikivu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Tosheleza vipengee hivi"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Vitegemezi:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Angalia tatizo:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Kipengee cha <a> ndani ya kipengee cha <menubar> au <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Kipengee cha maandishi au kipengee ambacho si sahihi kwenye <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Kipengee kinachoshirikisha ndani ya kipengee cha <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Kipengele cha kushirikisha ndani ya kipengele cha <menubar> au <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Kipengee kinachoshirikisha ndani ya kipengee cha <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Maudhui yasiyo katika kikundi cha maandishi yametumika ndani ya kipengee cha <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Maandishi yaliyo nje ya kipengee cha menyu au kipengee cha <legend> ndani ya kipengee cha <menubar> au <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Iga ukurasa ulioangaziwa"
@@ -8400,7 +8397,7 @@
     "message": "Fungua kihariri cha kivuli"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Imebatilishwa na miundo ya uhuishaji"
+    "message": "Imebatilishwa na miundo ya uhuishaji. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Fungua kihariri cha position-area"
@@ -9627,7 +9624,7 @@
     "message": "Kuimarisha Upatikanaji katika Mtambo wa Kutafuta"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Kipengele cha kupunguza kasi kwa kuiga huiga kasi ya chini ya upakiaji wa ukurasa kulingana na data ya upakiaji wa awali ambao haukupunguzwa kasi. Kupunguza kasi kwa kutumia Zana za Wasanidi Programu kunapunguza kasi ya upakiaji wa ukurasa."
+    "message": "Kupunguza kasi kwa kuiga huonyesha jinsi mtandao na kiini cha kompyuta (CPU) unavyofanya kazi polepole kutokana na upakiaji ambao haujapunguzwa kasi. Kupunguza kasi kwa Zana za Wasanidi Programu hupunguza kasi ya mtandao na ya kiini cha kompyuta (CPU) katika muda halisi kwa kutumia mipangilio iliyowekwa mapema ya Lighthouse (huku ikipuuza mipangilio ya kidirisha cha Mtandao na Utendaji)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Upunguzaji kasi ulioigwa (chaguomsingi)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Rekebisha…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Kupunguza kasi ya kiini cha kompyuta (CPU)"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Kipengele cha kubana CPU kimewashwa"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Haupo mtandaoni"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Rekebisha tena…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – inapendekezwa"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Badilisha iwe thamani chaguomsingi"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Mtandao"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Batilisha thamani iliyoripotiwa na navigator.connection.saveData katika ukurasa"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Tumia chaguomsingi la kivinjari"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Una uhakika ungependa kufuta vidakuzi vya kivinjari?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Tathmini vijajuu vya usalama"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Zuia kikoa cha ombi"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Badilisha kisha utume tena kama ombi la kuchukua data"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Elezea matatizo"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Elezea madhumuni"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Elezea utendaji hafifu"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Maliza: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Onyesha tu au ficha maombi"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Anzisha gumzo"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Anza kurekodi"
@@ -11532,7 +11499,7 @@
     "message": "Imeshindwa kupakia data ya jibu"
   },
   "panels/network/RequestPreviewView.ts | nothingToPreview": {
-    "message": "Hakuna Onyesho la kukagua"
+    "message": "Hakuna cha kuhakiki"
   },
   "panels/network/RequestPreviewView.ts | previewNotAvailable": {
     "message": "Onyesho la kukagua halipatikani"
@@ -12416,6 +12383,9 @@
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Kipengee kilichotengwa na kipengee kingine isipokuwa V8, kama vile vipengee vya C++ vilivyofafanuliwa na Blink"
   },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Kiwango cha {PH1}"
+  },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Kipengee cha ndani kinachowakilisha umbo la Kipengee cha JavaScript (si Ramani ya JavaScript)"
   },
@@ -12693,7 +12663,7 @@
     "message": "Inapakia sampuli…"
   },
   "panels/profiler/ModuleUIStrings.ts | loadingScopeContextVars": {
-    "message": "Inapakia vigeu vya muktadha wa upeo…"
+    "message": "Inapakia vigezo vya muktadha wa upeo…"
   },
   "panels/profiler/ModuleUIStrings.ts | loadingScopeUses": {
     "message": "Inapakia matumizi ya upeo…"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "{PH1} tegemezi imewekwa"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Zima zote"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Kitatuzi kimesitishwa"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "{PH1} tegemezi imeondolewa"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Zima sehemu ya kusitisha utekelezaji wa msimbo kwa ajili ya utatuzi"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Kamwe usisitishe hapa"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "kuondoa kipengele"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Chagua folda ya mipangilio ya ubatilishaji"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Tathmini utendaji"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Endelea hapa"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Dondosha folda ya nafasi ya kazi hapa"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Elezea jinsi data inavyoshughulikiwa"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Elezea hati hii"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Weka katika vikundi kulingana na zilivyoandikwa au zilivyopangwa"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Onyesha ufafanuzi wa chaguo za kukokotoa"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Anzisha gumzo"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Hifadhi ikiwa vipengee vya jumla"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (muda wa {PH2} wa shughuli mahususi)"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Hati"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Vipengee"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Yote"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Weka hati kwenye kipengele cha kupuuza orodha"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Tathmini madhumuni"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Fremu iliyopungua"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Pata maboresho"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Fremu"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Ficha vipengele vidogo vinavyojirudia"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Bainisha muda uliotumika"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Fremu ambayo haitumiki"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Wekea kipengee lebo"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Fremu iliyowasilishwa kidogo"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Weka upya nyayo"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Anzisha gumzo"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} katika {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Ficha rafu ya msimbo unaotekelezwa polepole zaidi"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Kiwango cha {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Linganisha ukubwa wa herufi"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Vipengele vilivyoathiriwa"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(kipengee kimefichwa)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Jumuisha ramani za vyanzo vya hati"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Maelezo zaidi:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inajumuisha maudhui kamili ya HTML, CSS na hati zote zilizopakiwa (isipokuwa viendelezi)"

@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() është zhvlerësuar. Përdor më mirë Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets është zhvlerësuar dhe do të hiqet. Shiko https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ për më shumë detaje."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Kërkesat e nënburimit, URL-të e të cilave përfshijnë kredenciale të integruara (p.sh. https://user:pass@host/), janë bllokuar."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Specifikimi i përmbledhjes pa kodimin e protokollit HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Krijimi i përvojave nga skaji në skaj me env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simulimi i një pajisjeje pas ngarkimit të faqes mund të ndikojë te LCP-ja. Ringarko faqen për LCP të saktë."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Në këtë faqe mund të inspektosh dhe modifikosh animacionet"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Grupi i animacioneve u mbyll"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Të gjitha grupet e animacioneve u pastruan"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Inspektimi i animacionit u vendos në pauzë"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Eksperimentale"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Shpjego kukit"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Shpjego hapësirën ruajtëse"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokal"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Nënaplikacionet e të njëjtit nivel"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Fillo një bisedë"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Hapësira ruajtëse"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Pastro kukit e filtruara"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Shpjego këtë kuki"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Vlera e kukit"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Nuk është zgjedhur asnjë kuki"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Shfaq URL-në e dekoduar"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Fillo një bisedë"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtro sipas çelësit ose vlerës"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Artikujt e hapësirës ruajtëse të DOM-it u pastruan"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Shpjego këtë artikull"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Fillo një bisedë"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Pastro"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Rezultati"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Skema e daljes"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Ngjit"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Cilësimet"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Shfaq detajet për iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Nënkuadrot"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Përdorimi total i CPU-së nga reklamat"
   },
@@ -5232,7 +5229,7 @@
     "message": "Faqet që kanë përbërës shtesë nuk janë aktualisht të përshtatshme për memorien specifike të faqes së plotë"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "E papërcaktuar"
+    "message": "Faqja nuk mund të restaurohej nga memoria specifike e faqes së plotë sepse Chrome e hoqi faqen"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Faqet që përdorin FileChooser API nuk janë të përshtatshme për memorien specifike të faqes së plotë"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Fshi komentin në radhë"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Modifiko komentin në radhë"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Elementi nuk ofrohet më"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Vendos komentin në radhë"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Shtyp {PH1}+Enter për ta vendosur komentin në radhë"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ për të vendosur komentet në radhë"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Lidhur me hartën e burimit: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Memoria specifike është çaktivizuar"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU-ja ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "I personalizuar"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Aktivizo memorien specifike"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Aktivizo JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Inspekto"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript është çaktivizuar"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Shfaq më shumë"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Rivendos të gjitha"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Rivendos"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Rivendos agjentin e përdoruesit"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Ndalo kufizimin e CPU-së"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Agjenti i përdoruesit ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Komentet"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Mos e pastro evidencën në ngarkimin / navigimin e faqes"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Vlerësim i menjëhershëm"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Vlerëso saktë tekstin në kërkesë"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Gabimet"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Trajtoje vlerësimin e kodit si veprim të përdoruesit"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Zgjero të gjitha"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Pikë ndërprerjeje me kushtëzim"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Palos fëmijët"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Paneli komandues"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<përjashtim>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Zgjero në mënyrë rekursive"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Kupto këtë gabim"
@@ -7290,7 +7332,7 @@
     "message": "Mos e trajto vlerësimin si aktivizim të përdoruesit"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "Vlerësim i saktë"
+    "message": "Vlerësim i menjëhershëm"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "Vlerëso me vëmendje tekstin e kërkesës së \"Panelit komandues\""
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Shto atribut"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Shto margjinë"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Drejtvendos artikujt"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Vlerëso dukshmërinë"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Shkrep pamjen e ekranit të nyjës"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Qendërzo elementin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Ndrysho karakteristikat e prindit"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Palos fëmijët"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Fshi elementin"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Shpërndaji artikujt në mënyrë të barabartë"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Element dublikatë"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Zgjero në mënyrë rekursive"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Shpjego kontekstin e kontejnerit"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Shpjego kërkesat e kontejnerit"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Shpjego llojet e kontejnerëve"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Shpjego Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Shpjego strukturën e rrjetës"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Shpjego shiritat e lëvizjes"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Shpjego nënrrjetat"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Gjej përkufizimin e rrjetës"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokuso"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Ngjit"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Hiq shiritat e lëvizjes"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Lëviz në pamje"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Shfaq detajet për iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Fillo një bisedë"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Ruaje si ndryshore të përgjithshme"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Stilo shiritat e lëvizjes"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Kalo te pema e qasshmërisë"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Mbështill këta artikuj"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Fëmijët:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Shiko problemin:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Elementi <a> brenda një elementi <menubar> ose <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Nyjë e pavlefshme e elementit ose tekstit brenda <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Element ndërveprues brenda elementit <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Element ndërveprues brenda një elementi <menubar> ose <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Element ndërveprues brenda një elementi <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Përmbajtje jofrazë e përdorur brenda një elementi <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Tekst jashtë një artikulli të menysë ose elementit <legend> brenda një elementi <menubar> ose <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Imito një faqe të fokusuar"
@@ -8400,7 +8397,7 @@
     "message": "Hap modifikuesin e hijeve"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Anashkalohet nga stilet e animacionit"
+    "message": "Anashkalohet nga stilet e animacionit. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Hap modifikuesin (position-area)"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Kufizimi i simuluar simulon një ngarkim më të ngadaltë të faqes, bazuar në të dhënat nga ngarkimi fillestar i pakufizuar. Kufizimi i DevTools e ngadalëson në fakt faqen."
+    "message": "Kufizimi i simuluar modelon një rrjet dhe një CPU më të ngadaltë nga një ngarkim i pakufizuar. Kufizimi i DevTools ngadalëson rrjetin dhe CPU-në në kohë reale duke përdorur paravendosjet e Lighthouse (duke shpërfillur cilësimet e panelit të \"Rrjetit\" dhe \"Performancës\")."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Kufizimi i simuluar (i parazgjedhur)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibro…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Përshpejtimi i CPU-së"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Përshpejtimi i CPU-së është aktivizuar"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Rikalibro…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - rekomandohet"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Rivendos te vlera e parazgjedhur"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Rrjeti"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Anulo vlerën e raportuar nga navigator.connection.saveData në faqe"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Përdor parazgjedhjen e shfletuesit"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Je i sigurt që do të pastrosh kukit e shfletuesit?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Vlerëso titujt e sigurisë"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blloko domenin e kërkesës"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Modifiko dhe ridërgo si marrje"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Shpjego dështimet"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Shpjego qëllimin"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Shpjego ngadalësinë"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Përfundo: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Shfaq vetëm/fshih kërkesat"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Fillo një bisedë"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Nis regjistrimin"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Një objekt i caktuar nga një komponent i ndryshëm nga V8, si p.sh. objektet C++ të përcaktuara nga Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Niveli {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Një objekt i brendshëm që përfaqëson formën e një objekti të JavaScript (jo një hartë të JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "U shtua fëmijë {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Çaktivizo të gjitha"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Korrigjuesi në pauzë"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Pasardhësi {PH1} u hoq"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Çaktivizo pikën e ndërprerjes"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Mos vendos asnjëherë në pauzë këtu"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "heqje nyjash"
@@ -15081,7 +15060,7 @@
     "message": "Gabim gjatë ngarkimit të URL-së {PH1}: {PH2}"
   },
   "panels/sources/DebuggerPlugin.ts | neverPauseHere": {
-    "message": "Mos vendos kurrë në pauzë këtu"
+    "message": "Mos vendos asnjëherë në pauzë këtu"
   },
   "panels/sources/DebuggerPlugin.ts | openDeveloperResources": {
     "message": "Hap kërkesën në \"Panelin e burimeve të zhvilluesit\""
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Zgjidh dosjen e anulimeve"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Vlerëso performancën"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Vazhdo për këtu"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Lëshoje këtu dosjen e hapësirës së punës"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Shpjego administrimin e hyrjes"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Shpjego këtë skript"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Grupo si të krijuar nga zhvilluesi ose të vendosur nga shfletuesi"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Shfaq përkufizimin e funksionit"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Fillo një bisedë"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Ruaje si ndryshore të përgjithshme"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (vetë {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} - {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumente"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Nyjat"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Të gjitha"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Shto sistemin e shkrimit në listën e shpërfilljeve"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Vlerëso qëllimin"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Kuadër i skartuar"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Gjej përmirësimet"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Kuadri"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Fshih artikujt dytësorë të përsëritur"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifiko kohën e shpenzuar"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Kuadri joaktiv"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Hyrja e etiketës"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Kuadër i shfaqur pjesërisht"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Rivendos gjurmimin"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Fillo një bisedë"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} në {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Fshih stivën më të rëndë"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Niveli {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Përputhja në bazë të shkronjave të mëdha dhe të vogla"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Elementet e prekura"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(hyrja është e fshehur)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Përfshi hartat e burimit të skriptit"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Më shumë informacione:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Përfshin përmbajtjen e plotë të të gjitha HTML-ve, CSS-ve dhe skripteve të ngarkuara (përveç shtesave)"

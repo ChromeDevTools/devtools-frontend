@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() അവസാനിപ്പിച്ചു. പകരം Selection.modify() ഉപയോഗിക്കുക."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets അവസാനിപ്പിച്ചു, ഇത് നീക്കം ചെയ്യുന്നതുമാണ്. കൂടുതൽ വിശദാംശങ്ങൾക്ക് https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ കാണുക."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "URL-കളിൽ ക്രെഡൻഷ്യലുകൾ ഉൾച്ചേർത്ത സബ്റിസോഴ്‌സ് അഭ്യർത്ഥനകൾ (ഉദാ. https://user:pass@host/) ബ്ലോക്ക് ചെയ്യുന്നു."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP എൻകോഡ്ചെയ്യാത്ത ഡൈജെസ്റ്റ് സ്പെസിഫിക്കേഷൻ"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) ഉപയോഗിച്ച് എഡ്ജ് ടു എഡ്ജ് അനുഭവങ്ങൾ സൃഷ്ടിക്കൽ"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "പേജ് ലോഡ് ചെയ്തതിന് ശേഷം ഒരു പുതിയ ഉപകരണം സിമുലേറ്റ് ചെയ്യുന്നത് LCP-യെ ബാധിക്കും. കൃത്യമായ LCP-ക്ക് പേജ് റീലോഡ് ചെയ്യുക."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "ഈ പേജിൽ, നിങ്ങൾക്ക് ആനിമേഷനുകൾ പരിശോധിക്കുകയും പരിഷ്‌കരിക്കുകയും ചെയ്യാം"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "ആനിമേഷൻ ഗ്രൂപ്പ് അടച്ചു"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "എല്ലാ ആനിമേഷൻ ഗ്രൂപ്പുകളും മായ്ച്ചു"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "ആനിമേഷൻ പരിശോധന താൽക്കാലികമായി നിർത്തി"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "പരീക്ഷണാത്മകം"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "കുക്കികൾ വിശദീകരിക്കുക"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "സ്റ്റോറേജ് വിശദീകരിക്കുക"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "ലോക്കൽ"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "സഹോദര സബ് ആപ്പുകൾ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ചാറ്റ് ആരംഭിക്കുക"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "സ്റ്റോറേജ്"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "ഫിൽട്ടർ ചെയ്ത കുക്കികൾ മായ്ക്കുക"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ഈ കുക്കി വിശദീകരിക്കുക"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "കുക്കി മൂല്യം"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "കുക്കികളൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "ഡീകോഡ് ചെയ്ത URL കാണിക്കുക"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ചാറ്റ് ആരംഭിക്കുക"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "കീ അല്ലെങ്കിൽ മൂല്യം പ്രകാരം ഫിൽട്ടർ ചെയ്യുക"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM സ്റ്റോറേജ് ഇനങ്ങൾ മായ്ച്ചു"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ഈ ഇനം വിശദീകരിക്കുക"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ചാറ്റ് ആരംഭിക്കുക"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "മായ്ക്കുക"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "ഔട്ട്പുട്ട്"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "ഔട്ട്പുട്ട് സ്കീമ"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ഒട്ടിക്കുക"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ക്രമീകരണം"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe വിശദാംശങ്ങൾ കാണിക്കുക"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "സബ്‌ഫ്രെയിമുകൾ"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "പരസ്യങ്ങളുടെ മൊത്തം CPU ഉപയോഗം"
   },
@@ -5232,7 +5229,7 @@
     "message": "പ്ലഗിന്നുകൾ അടങ്ങുന്ന പേജുകൾക്ക് നിലവിൽ ബാക്ക്/ഫോർവേഡ് കാഷെയ്ക്കുള്ള യോഗ്യതയില്ല"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "നിർവചിച്ചിട്ടില്ലാത്തത്"
+    "message": "Chrome പേജ് നിരസിച്ചതിനാൽ ബാക്ക്/ഫോർവേഡ് കാഷെയിൽ നിന്ന് പേജ് പുനഃസ്ഥാപിക്കാനായില്ല"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API ഉപയോഗിക്കുന്ന പേജുകൾക്ക് ബാക്ക്/ഫോർവേഡ് കാഷെയ്ക്കുള്ള യോഗ്യതയില്ല"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "ക്യൂവിലുള്ള കമന്റ് ഇല്ലാതാക്കുക"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "ക്യൂവിലുള്ള കമന്റ് എഡിറ്റ് ചെയ്യുക"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "എലമെന്റ് ഇനി ലഭ്യമല്ല"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "കമന്റ് ക്യൂ ചെയ്യുക"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "കമന്റ് ക്യൂ ചെയ്യാൻ {PH1}+Enter അമർത്തുക"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "കമന്റുകൾ ക്യൂ ചെയ്യാൻ {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "സോഴ്‌സ് മാപ്പുമായി ലിങ്ക് ചെയ്‌തിരിക്കുന്നു: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "കാഷെ പ്രവർത്തനരഹിതമാക്കി"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "ഇഷ്ടാനുസൃതം"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "കാഷെ പ്രവർത്തനക്ഷമമാക്കുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript പ്രവർത്തനക്ഷമമാക്കുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "പരിശോധിക്കുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript പ്രവർത്തനരഹിതമാക്കി"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "കൂടുതൽ കാണിക്കുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "എല്ലാം റീസെറ്റ് ചെയ്യുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "റീസെറ്റ് ചെയ്യുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "ഉപയോക്തൃ ഏജന്റ് റീസെറ്റ് ചെയ്യുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU ത്രോട്ടിലിംഗ് നിർത്തുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "ഉപയോക്തൃ ഏജന്റ് ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "കമന്റുകൾ"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "പേജ് റീലോഡ് / നാവിഗേഷൻ എന്നതിലെ ലോഗ് മായ്‌ക്കരുത്"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "തത്സമയ മൂല്യനിർണ്ണയം"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "പ്രോംപ്റ്റിലെ ടെക്‌സ്റ്റ് ശ്രദ്ധാപൂർവ്വം വിലയിരുത്തുക"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "പിശകുകൾ"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "കോഡ് മൂല്യനിർണ്ണയത്തെ ഉപയോക്താവിന്റെ പ്രവർത്തനമായി കണക്കാക്കുക"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "എല്ലാം വികസിപ്പിക്കുക"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "കണ്ടീഷണൽ ബ്രേക്ക്‌പോയിന്റ്"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "ചൈൽഡ് എലമെന്റുകൾ ചുരുക്കുക"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "കൺസോൾ"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "ആവർത്തിച്ച് വികസിപ്പിക്കുക"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ഈ പിശക് മനസ്സിലാക്കുക"
@@ -7290,7 +7332,7 @@
     "message": "മൂല്യനിർണ്ണയത്തെ യൂസർ ആക്റ്റിവേഷനായി കണക്കാക്കരുത്"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "ശ്രദ്ധാപൂർവ്വമുള്ള വിലയിരുത്തൽ"
+    "message": "തത്സമയ മൂല്യനിർണ്ണയം"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "കൺസോൾ പ്രോംപ്റ്റ് ടെക്സ്റ്റ് ശ്രദ്ധാപൂർവ്വം വിലയിരുത്തുക"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "ആട്രിബ്യൂട്ട് ചേർക്കുക"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "പാഡിംഗ് ചേർക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "ഇനങ്ങൾ അലൈൻ ചെയ്യുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "ദൃശ്യപരത വിലയിരുത്തുക"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "നോഡ് സ്ക്രീന്‍ഷോട്ട് ക്യാപ്‌ചർ ചെയ്യുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "മധ്യ എലമെന്റ്"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "രക്ഷകർതൃ പ്രോപ്പർട്ടികൾ മാറ്റുക"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "ചൈൽഡ് എലമെന്റുകൾ ചുരുക്കുക"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "എലമെന്റ് ഇല്ലാതാക്കുക"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ഇനങ്ങൾ തുല്യമായി വിതരണം ചെയ്യുക"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "ഡ്യൂപ്ലിക്കേറ്റ് എലമെന്റ്"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "ആവർത്തിച്ച് വികസിപ്പിക്കുക"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "കണ്ടെയ്‌നർ സന്ദർഭം വിശദീകരിക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "കണ്ടെയ്‌നർ ചോദ്യങ്ങൾ വിശദീകരിക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "കണ്ടെയ്‌നർ തരങ്ങൾ വിശദീകരിക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ഫ്ലെക്‌സ്ബോക്‌സ് വിശദീകരിക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ഗ്രിഡ് ലേഔട്ട് വിശദീകരിക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "സ്ക്രോൾബാറുകൾ വിശദീകരിക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "സബ് ഗ്രിഡുകൾ വിശദീകരിക്കുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ഗ്രിഡ് നിർവചനം കണ്ടെത്തുക"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ഫോക്കസ് ചെയ്യുക"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ഒട്ടിക്കുക"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "സ്ക്രോൾബാറുകൾ നീക്കം ചെയ്യുക"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "കാണാൻ സ്ക്രോൾ ചെയ്യുക"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe വിശദാംശങ്ങൾ കാണിക്കുക"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ചാറ്റ് ആരംഭിക്കുക"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "ഗ്ലോബൽ വേരിയബിൾ ആയി സംഭരിക്കുക"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "സ്ക്രോൾബാറുകൾ സ്റ്റൈൽ ചെയ്യുക"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ആക്‌സസിബിലിറ്റി ട്രീയിലേക്ക് മാറുക"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "ഈ ഇനങ്ങൾ റാപ്പ് ചെയ്യുക"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "ചൈൽഡ് എലമെന്റുകൾ:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "പ്രശ്നം കാണുക:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> അല്ലെങ്കിൽ <menulist> എലമെന്റിനുള്ളിൽ <a> എലമെന്റ് അടങ്ങിയിരിക്കുന്നു"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> എന്നതിൽ അസാധുവായ എലമെന്റ് അല്ലെങ്കിൽ ടെക്സ്റ്റ് നോഡ് അടങ്ങിയിരിക്കുന്നു"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> എലമെന്റിനുള്ളിൽ ഇന്ററാക്ടീവ് എലമെന്റ് അടങ്ങിയിരിക്കുന്നു"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> അല്ലെങ്കിൽ <menulist> എലമെന്റിനുള്ളിൽ ഇന്ററാക്ടീവ് എലമെന്റ് അടങ്ങിയിരിക്കുന്നു"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> എലമെന്റിനുള്ളിൽ ഇന്ററാക്ടീവ് എലമെന്റ് അടങ്ങിയിരിക്കുന്നു"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> എലമെന്റിനുള്ളിൽ വാക്യഘടനയില്ലാത്ത ഉള്ളടക്കം ഉപയോഗിച്ചിരിക്കുന്നു"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> അല്ലെങ്കിൽ <menulist> എലമെന്റിനുള്ളിലെ മെനു ഇനത്തിനോ <legend> എലമെന്റിനോ പുറത്താണ് ടെക്സ്റ്റ്"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "ഫോക്കസ് ചെയ്ത പേജ് എമുലേറ്റ് ചെയ്യുക"
@@ -8400,7 +8397,7 @@
     "message": "ഷാഡോ എഡിറ്റർ തുറക്കുക"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "ആനിമേഷൻ സ്റ്റൈലുകൾ ഇതിനെ അസാധുവാക്കി"
+    "message": "ആനിമേഷൻ സ്റ്റൈലുകളാൽ അസാധുവാക്കപ്പെട്ടു. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area എഡിറ്റർ തുറക്കുക"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "സിമുലേറ്റഡ് ത്രോട്ടിലിംഗ്, ത്രോട്ടിൽ ചെയ്യാത്ത പ്രാരംഭ ലോഡ് ചെയ്യലിൽ നിന്നുള്ള ഡാറ്റയെ അടിസ്ഥാനമാക്കി കുറഞ്ഞ വേഗതയിൽ പേജ് ലോഡ് ചെയ്യൽ സിമുലേറ്റ് ചെയ്യുന്നു. DevTools ത്രോട്ടിലിംഗ്, യഥാർത്ഥത്തിൽ പേജ് ലോഡ് ചെയ്യുന്നതിന്റെ വേഗത കുറയ്ക്കും."
+    "message": "സിമുലേറ്റഡ് ത്രോട്ടിലിംഗ്, ത്രോട്ടിൽ ചെയ്യാത്ത ലോഡിൽ നിന്ന് വേഗത കുറഞ്ഞ നെറ്റ്‌വർക്കും CPU-വും മോഡൽ ചെയ്യുന്നു. Lighthouse പ്രീസെറ്റുകൾ ഉപയോഗിച്ച് DevTools ത്രോട്ടിലിംഗ്, നെറ്റ്‌വർക്കിന്റെയും CPU-വിന്റെയും വേഗത തത്സമയം കുറയ്ക്കുന്നു (നെറ്റ്‌വർക്ക്, പ്രകടന പാനൽ ക്രമീകരണം അവഗണിക്കുന്നു)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "സിമുലേറ്റഡ് ത്രോട്ടിലിംഗ് (ഡിഫോൾട്ട്)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "കാലിബ്രേറ്റ് ചെയ്യുക…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU ത്രോട്ടിലിംഗ്"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU ത്രോട്ടിലിംഗ് പ്രവർത്തനക്ഷമമാക്കി"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "ഓഫ്‌ലൈൻ"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "വീണ്ടും കാലിബ്രേറ്റ് ചെയ്യുക…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - നിർദ്ദേശിക്കുന്നത്"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ഡിഫോൾട്ട് മൂല്യത്തിലേക്ക് റീസെറ്റ് ചെയ്യുക"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "നെറ്റ്‌വർക്ക്"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "പേജിൽ navigator.connection.saveData റിപ്പോർട്ട് ചെയ്ത മൂല്യം അസാധുവാക്കുക"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ഡിഫോൾട്ട് ബ്രൗസർ ഉപയോഗിക്കുക"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "ബ്രൗസർ കുക്കികൾ മായ്ക്കണമെന്ന് തീർച്ചയാണോ?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "സുരക്ഷാ തലക്കെട്ടുകൾ വിലയിരുത്തുക"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "അഭ്യർത്ഥനാ ഡൊമെയ്‌ൻ ബ്ലോക്ക് ചെയ്യുക"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "എഡിറ്റ് ചെയ്ത് വീണ്ടും അയയ്ക്കുക"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "പരാജയങ്ങൾ വിശദീകരിക്കുക"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "ഉദ്ദേശ്യം വിശദീകരിക്കുക"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "വേഗത കുറയലിനെ കുറിച്ച് വിശദീകരിക്കുക"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "പൂർത്തിയാക്കുക: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "കാണിക്കുക മാത്രം ചെയ്യുക/അഭ്യർത്ഥനകൾ മറയ്‌ക്കുക"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ചാറ്റ് ആരംഭിക്കുക"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "റെക്കോർഡിംഗ് ആരംഭിക്കുക"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Blink നിർവ്വചിച്ച C++ ഒബ്‌ജക്‌റ്റുകൾ പോലുള്ള, V8 അല്ലാത്ത ഒരു ഘടകം അലോക്കേറ്റ് ചെയ്ത ഒബ്‌ജക്റ്റ്"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "ലെവൽ {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript ഒബ്‌ജക്‌റ്റിന്റെ ആകൃതിയെ പ്രതിനിധീകരിക്കുന്ന ഒരു ഇന്റേണൽ ഒബ്‌ജക്റ്റ് (JavaScript മാപ്പ് അല്ല)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "ചൈൽഡ് {PH1} ചേർത്തു"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "എല്ലാം നിർജ്ജീവമാക്കുക"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "ഡീബഗ്ഗർ താൽക്കാലികമായി നിർത്തി"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "ഡിസെൻഡന്റ് {PH1} നീക്കം ചെയ്തു"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ബ്രേക്ക്‌പോയിന്റ് പ്രവർത്തനരഹിതമാക്കുക"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ഇവിടെ ഒരിക്കലും താൽക്കാലികമായി നിർത്തരുത്"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "നോഡ് നീക്കം ചെയ്യൽ"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "അസാധുവാക്കലുകൾക്കായി ഫോൾഡർ തിരഞ്ഞെടുക്കുക"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "പ്രകടനം വിലയിരുത്തുക"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ഇവിടെ വരെ തുടരുക"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "വർക്ക്‌സ്‌പെയ്‌സ് ഫോൾഡർ ഇവിടെ വലിച്ചിടുക"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ഇൻപുട്ട് കൈകാര്യം ചെയ്യുന്നത് വിശദീകരിക്കുക"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ഈ സ്ക്രിപ്റ്റ് വിശദീകരിക്കുക"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "സൃഷ്ടിച്ചത്/വിന്യസിച്ചത് പ്രകാരം ഗ്രൂപ്പ് ചെയ്യുക"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "ഫംഗ്ഷൻ നിർവചനം കാണിക്കുക"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ചാറ്റ് ആരംഭിക്കുക"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "ഗ്ലോബൽ വേരിയബിൾ ആയി സംഭരിക്കുക"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (സെൽഫ് {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ഡോക്യുമെന്റുകൾ"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "നോഡുകൾ"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "എല്ലാം"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "അവഗണിക്കാവുന്നവയുടെ ലിസ്റ്റിലേക്ക് സ്ക്രിപ്റ്റ് ചേർക്കുക"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ഉദ്ദേശ്യം വിലയിരുത്തുക"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ഡ്രോപ്പ്ഡ് ഫ്രെയിം"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "മെച്ചപ്പെടുത്തലുകൾ കണ്ടെത്തുക"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ഫ്രെയിം"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "ആവർത്തിക്കുന്ന ചൈൽഡ് മറയ്‌ക്കുക"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "ചെലവഴിച്ച സമയം തിരിച്ചറിയുക"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "നിഷ്‌ക്രിയ ഫ്രെയിം"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "ലേബൽ എൻട്രി"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "ഭാഗികമായി അവതരിപ്പിച്ച ഫ്രെയിം"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "ട്രെയ്സ് റീസെറ്റ് ചെയ്യുക"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ചാറ്റ് ആരംഭിക്കുക"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}, {PH2}-ന്"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "ഹെവിയസ്റ്റ് സ്റ്റാക്ക് മറയ്ക്കുക"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "ലെവൽ {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "മാച്ച് കെയ്‌സ്"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "ബാധിച്ച എലമെന്റുകൾ"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(എൻട്രി മറച്ചിരിക്കുന്നു)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "സ്ക്രിപ്റ്റ് സോഴ്‌സ് മാപ്പുകൾ ഉൾപ്പെടുത്തുക"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "കൂടുതൽ വിവരങ്ങൾ:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ലോഡ് ചെയ്ത എല്ലാ HTML, CSS, സ്ക്രിപ്റ്റുകളുടെയും മുഴുവൻ ഉള്ളടക്കവും ഉൾപ്പെടുന്നു (വിപുലീകരണങ്ങൾ ഒഴികെ)"

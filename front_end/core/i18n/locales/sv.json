@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() har fasats ut. Använd Selection.modify() i stället."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets är utfasat och kommer att tas bort. Läs mer på https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Förfrågningar från underresurser vars webbadresser innehåller inbäddade användaruppgifter (t.ex. https://user:pass@host/) blockeras."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Specifikation av okodad HTTP Digest"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Skapa heltäckande upplevelser med env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simulering av en ny enhet efter att sidan har lästs in kan påverka LCP. Läs in sidan på nytt för att få korrekt LCP."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "På den här sidan kan du inspektera och ändra animationer"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animationsgruppen har stängts"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Alla animationsgrupper har rensats"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animationen har pausats"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Experimentell"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Förklara cookies"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Förklara lagringsutrymme"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokalt"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Underordnade appar på samma nivå"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Starta en chatt"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Lagringsutrymme"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Ta bort filtrerade cookies"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Förklara den här cookien"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Cookie-värde"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Inga cookies har valts"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Visa avkodad webbadress"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Starta en chatt"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtrera efter nyckel eller värde"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Objekt i DOM-lagringsutrymmet rensades"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Förklara det här objektet"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Starta en chatt"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Rensa"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Utdata"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Utdataschema"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Klistra in"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Inställningar"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Visa information om iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Underordnade ramar"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Total CPU-användning av annonser"
   },
@@ -5232,7 +5229,7 @@
     "message": "Sidor som innehåller plugins kan för närvarande inte placeras i vilocacheminnet"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Odefinierad"
+    "message": "Sidan kunde inte återställas från vilocacheminnet eftersom Chrome har tagit bort sidan"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Sidor som använder FileChooser API kan inte placeras i vilocacheminnet"
@@ -5925,7 +5922,7 @@
     "message": "Visa regeluppsättning"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | buttonInspect": {
-    "message": "Granska"
+    "message": "Kontrollera"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | detailedStatusFailure": {
     "message": "Den spekulativa inläsningen misslyckades"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Radera köad kommentar"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Redigera köad kommentar"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Elementet är inte längre tillgängligt"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Köa kommentar"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Tryck på {PH1} + Retur för att köa kommentaren"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ för att köa kommentarer"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Länkad till källkarta: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Cacheminnet har inaktiverats"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Anpassad"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Aktivera cacheminnet"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Aktivera JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Kontrollera"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript har inaktiverats"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Visa mer"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Återställ alla"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Återställ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Återställ användaragent"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Stoppa CPU-begränsning"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Användaragent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Kommentarer"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Rensa inte logg vid ny sidinläsning/navigering"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Ivrig beräkning"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Använd ivrig beräkning för text i uppmaningen"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Fel"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Behandla kodutvärdering som användaråtgärd"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Utöka alla"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Villkorsstyrd brytpunkt"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Komprimera underordnade"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konsol"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<undantag>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Utöka rekursivt"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Förstå det här felet"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Lägg till attribut"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Lägg till utfyllnad"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Justera objekt"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Bedöm synlighet"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Ta skärmbild av nod"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Centrera element"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Ändra överordnade egenskaper"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Komprimera underordnade"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Radera element"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Fördela objekten jämnt"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Dubblerat element"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Utöka rekursivt"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Förklara behållarens sammanhang"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Förklara frågor om behållare"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Förklara behållartyper"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Förklara flexibel ruta"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Förklara rutnätslayout"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Förklara scrollningslister"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Förklara underordnade rutnät"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Hitta rutnätsdefinition"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Klistra in"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Ta bort scrollningslister"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Scrolla in i visningsområdet"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Visa information om iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Starta en chatt"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Lagra som global variabel"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Scrollningslister för format"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Byt till tillgänglighetsträd"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Samla dessa objekt"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Underordnade:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Visa problem:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a>-element i ett <menubar>- eller <menulist>-element"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Ogiltigt element eller textnod i <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interaktivt element i ett <legend>-element"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interaktivt element i ett <menubar>- eller <menulist>-element"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interaktivt element i ett <option>-element"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Innehåll som inte är frasinnehåll används i ett <option>-element"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Text utanför ett menyalternativ eller <legend>-element i ett <menubar>- eller <menulist>-element"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emulera en sida med fokus"
@@ -8400,7 +8397,7 @@
     "message": "Öppna skuggredigerare"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Åsidosätts av animeringsstilar"
+    "message": "Åsidosätts av animeringsstilar. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Öppna position-area-redigeraren"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simulerad begränsning innebär att en långsammare sidhämtning simuleras utifrån data från en första inläsning utan begränsning. Begränsningen i DevTools gör i själva verket sidan långsammare."
+    "message": "Simulerad begränsning modellerar ett långsammare nätverk och en långsammare CPU från en inläsning utan begränsning. Begränsningen i DevTools gör nätverket och CPU:n långsammare i realtid med hjälp av förinställningar i Lighthouse (inställningarna i panelerna Nätverk och Prestanda ignoreras)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulerad begränsning (standard)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibrera …"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU-begränsning"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU-begränsning har aktiverats"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Omkalibrera …"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – rekommenderas"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Återställ standardvärdet"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Nätverk"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Åsidosätt värdet som rapporterats av navigator.connection.saveData på sidan"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Använd webbläsarens standardinställningar"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Vill du ta bort webbläsarcookies?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Utvärdera säkerhetsrubriker"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blockera domän för begäran"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Redigera och skicka igen som hämtning"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Förklara fel"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Förklara syftet"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Förklara varför den är långsam"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Slutför: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Visa endast/dölj begäranden"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Starta en chatt"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Börja spela in"
@@ -12054,7 +12021,7 @@
     "message": "Gruppera inte objekt i nätverksloggar efter ram"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "Aktivera cache"
+    "message": "Aktivera cacheminnet"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "Aktivera blockering och begränsning av begäranden"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Ett objekt som tilldelats av en annan komponent än V8, till exempel C++-objekt som definieras av Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Nivå {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Ett internt objekt som representerar formen på ett JavaScript-objekt (inte en JavaScript-karta)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Underordnad {PH1} har lagts till"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Inaktivera alla"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Debugger har pausats"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Ättlingen {PH1} har tagits bort"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Inaktivera brytpunkt"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Pausa aldrig här"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "nodborttagning"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Välj mapp för åsidosättningar"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Utvärdera resultatet"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Fortsätt hit"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Släpp mapp från arbetsyta här"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Förklara inmatningshantering"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Förklara det här skriptet"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Gruppera efter Skriven/Implementerad"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Visa funktionens definition"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Starta en chatt"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Lagra som global variabel"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (tid för själva aktiviteten: {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2}–{PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokument"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Noder"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Alla"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Lägg till skript på ignoreringslistan"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Bedöm syftet"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Släppt ram"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Hitta förbättringar"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Ram"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Dölj återkommande underordnade poster"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifiera tillbringad tid"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Inaktiv ram"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Etikettpost"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Delvis visad ram"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Återställ spårning"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Starta en chatt"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} vid {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Dölj tyngsta stack"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Nivå {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Matcha skiftläge"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Berörda element"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(posten är dold)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Inkludera källkartor för skript"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Mer information:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inkluderar allt innehåll i all inläst HTML, CSS och alla skript (förutom tillägg)"
@@ -18759,7 +18711,7 @@
     "message": "Flame chart"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "Sätt etikett på posten"
+    "message": "Etikettpost"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "Länkposter"

@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() Range.expand() is deprecated. ඒ වෙනුවට Selection.modify() භාවිතා කරන්න."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets අත්හැර ඇති අතර ඉවත් කරනු ඇත. වැඩි විස්තර සඳහා https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ බලන්න."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "URL හි කාවැද්දූ අක්තපත්‍ර අඩංගු උප සම්පත් ඉල්ලීම් (උදා. https://user:pass@host/) අවහිර කර ඇත."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP කේතනය නොකළ සංග්‍රහ පිරිවිතර"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) සමඟ නවීන අත්දැකීම් ගොඩනඟා ගැනීම"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "පිටුව පූරණය වූ පසු උපාංගයක් අනුකරණය කිරීම LCP අගයට බලපෑ හැකිය. නිවැරදි LCP සඳහා පිටුව නැවත පූරණය කරන්න."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "මෙම පිටුවේදී ඔබට සජීවන පරීක්ෂා කර වෙනස් කළ හැක"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "සජීවීකරණ සමූහය වසා දමා ඇත"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "සියලු සජීවිකරණ සමූහ හිස් කරන ලදි"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "සජීවීකරණ පරීක්ෂාව විරාම කරන ලදි"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "පරීක්ෂණාත්මක"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "කුකී පැහැදිලි කරන්න"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "ආචයනය පැහැදිලි කරන්න"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "දේශීය"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "සහෝදර උප යෙදුම්"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "කථාබස් ආරම්භ කරන්න"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "ගබඩාව"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "පෙරහන් කළ කුකී හිස් කරන්න"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "මෙම කුකිය පැහැදිලි කරන්න"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "කුකී අගය"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "කුකියක් තෝරාගෙන නැත"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "URL විකේතනය පෙන්වන්න"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "කථාබස් ආරම්භ කරන්න"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "යතුර හෝ අගය අනුව පෙරන්න"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM ආචයන අයිතම හිස් කළා"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "මෙම අයිතමය පැහැදිලි කරන්න"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "කථාබස් ආරම්භ කරන්න"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "හිස් කරන්න"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "ප්‍රතිදානය"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "ප්‍රතිදාන නිරූපණය"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "අලවන්න"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "සැකසීම්"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe විස්තර පෙන්වන්න"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "උප රාමු"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "දැන්වීම් මගින් මුළු CPU භාවිතය"
   },
@@ -5232,7 +5229,7 @@
     "message": "පේනු මෘදුකාංග අඩංගු පිටු දැනට පසුපසට ඉදිරියට කෑෂ් සඳහා සුදුසුකම් නොලබයි"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "නිර්ණය නොකළ"
+    "message": "Chrome පිටුව ඉවත දැමූ නිසා පිටුව පසුපසට ඉදිරියට කෑෂ් වෙතින් ප්‍රතිසාධනය කළ නොහැකි විය"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API භාවිත කරන පිටු පසුපසට ඉදිරියට කෑෂ් සඳහා සුදුසුකම් නොලබයි"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "පෝලිම්ගත අදහස මකන්න"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "පෝලිමේ ඇති අදහස් දැක්වීම සංස්කරණය කරන්න"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "මූලාංගය තවදුරටත් ලබා ගත නොහැක"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "අදහස පෝලිම් කරන්න"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "පළ කිරීම පෝලිමට එක් කිරීමට {PH1}+Enter ඔබන්න"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ අදහස් පෝලිම් කිරීමට"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "මූලාශ්‍ර සිතියමට සබැඳි කරන ලදි: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "හැඹිලිය අබල කර ඇත"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "අභිරුචි"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "හැඹිලිය සබල කරන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "ජාවාස්ක්‍රිප්ට් සබල කරන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "පරීක්ෂා කරන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript අබල කර ඇත"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "තව පෙන්වන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "සියල්ල යළි සකසන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "යළි සකසන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "පරිශීලක නියෝජිතයා යළි සකසන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU තෙරපුම නවත්වන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "පරිශීලක නියෝජිතයා ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "අදහස්"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "පිටු නැවත පූරණය කිරීම / සංචාලනය මත ලොගය හිස් නොකරන්න"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "උනන්දුව ඇගයීම"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "ප්‍රේරකයෙහි පෙළ උනන්දුවෙන් ඇගයීමට ලක් කරන්න"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "දෝෂ"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "කේත ඇගයීම පරිශීලක ක්‍රියාවක් ලෙස සලකන්න"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "සියල්ල දිග හරින්න"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "කොන්දේසිගත බිඳුම් ලක්ෂ්‍යය"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "ළමයින් හකුළන්න"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "කොන්සෝලය"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<ව්‍යතිරේකය>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "ප්‍රත්‍යාවර්තීව දිග හරින්න"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "මෙම දෝෂය වටහා ගන්න"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "උපලක්ෂණය එක් කරන්න"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "පිරවුම එක් කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "අයිතම පෙළගස්වන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "දෘශ්‍යතාව තක්සේරු කරන්න"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "නෝඩ තිර රුවක් ගන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "මධ්‍යම මූලාංගය"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "මාපිය ගුණත්ව වෙනස් කරන්න"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "ළමයින් හකුළන්න"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "මූලාංගය මකන්න"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "අයිතම ඒකාකාරව බෙදා හරින්න"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "මූලාංගය අනුපිටපත් කරන්න"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "ප්‍රත්‍යාවර්තීව දිග හරින්න"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "බහාලුම් සන්දර්භය පැහැදිලි කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "බහාලුම් විමසුම් පැහැදිලි කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "බහාලුම් වර්ග පැහැදිලි කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "flexbox පැහැදිලි කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ජාලක පිරිසැලසුම පැහැදිලි කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "අනුචලන තීරු පැහැදිලි කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "උප ජාලක පැහැදිලි කරන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ජාලක අර්ථ දැක්වීම සොයන්න"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "අවධානය"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "අලවන්න"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "අනුචලන තීරු ඉවත් කරන්න"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "දසුනට අනුචලනය කරන්න"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframe විස්තර පෙන්වන්න"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "කථාබස් ආරම්භ කරන්න"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "ගෝලීය විචල්‍යය ලෙස ගබඩා කරන්න"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "විලාස අනුචලන තීරු"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "ප්‍රවේශ්‍යතා ව්‍යුහයට මාරු වන්න"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "මෙම අයිතම ඔතන්න"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "ළමයින්:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "ගැටලුව බලන්න:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> හෝ <menulist> මූලාංගයක් තුළ <a> මූලාංගය"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> තුළ වලංගු නොවන මූලද්‍රව්‍යයක් හෝ පෙළ නෝඩයක්"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> මූලද්‍රව්‍යයක් තුළ අන්තර්ක්‍රියාකාරීත්ව මූලද්‍රව්‍යය"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> හෝ <menulist> මූලාංගයක් තුළ අන්තර්ක්‍රියාකාරී මූලාංගයක්"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> මූලද්‍රව්‍යයක් තුළ අන්තර්ක්‍රියාකාරීත්ව මූලද්‍රව්‍යය"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> මූලද්‍රව්‍යයක් තුළ භාවිත කරන ලද වාක්‍ය ඛණ්ඩ නොවන අන්තර්ගතය"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> හෝ <menulist> මූලාංගයක් තුළ මෙනු අයිතමයකින් හෝ <legend> මූලාංගයකින් පිටත පෙළ"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "නාභිගත කළ පිටුවක් අනුකරණය කරන්න"
@@ -8400,7 +8397,7 @@
     "message": "සෙවනැලි සංස්කාරක විවෘත කරන්න"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "සජීවීකරණ මෝස්තර මගින් අභිබවා ඇත"
+    "message": "සජීවීකරණ විලාසයන් මගින් අභිබවා ඇත. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area සංස්කාරක විවෘත කරන්න"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "අනුකරණය කළ හැකිළීම ආරම්භක නොහකුළන ලද පූරණයකින් වන දත්ත මත පදනම්ව, වඩා මන්දගාමී පිටු පූරණය කිරීමක් අනුකරණය කරයි. DevTools හැකිළීම සැබවින්ම පිටුව මන්දගාමී කරයි."
+    "message": "අනුකරණය කරන ලද තෙරපුම මගින්, තෙරපුම් නොකළ පූරණයක සිට මන්දගාමී ජාලයක් සහ CPU එකක් ආකෘතිකරණය කරනු ලබයි. DevTools තෙරපුම මගින් Lighthouse පෙරසිටුවීම් (ජාල සහ කාර්ය සාධනය පැනල සැකසීම් නොසලකා හරිමින්) භාවිත කරමින් තථ්‍ය කාලීනව ජාලය සහ CPU මන්දගාමී කරනු ලබයි."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "අනුකරණය කරන ලද හැකිළීම (පෙරනිමිය)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "ක්‍රමාංකනය කරන්න…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU හැකිළීම"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU අවකරණය සබලයි"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "නොබැඳි"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "යළි ක්‍රමාංකනය කරන්න…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – නිර්දේශිත"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "පෙරනිමි අගයට යළි පිහිටුවන්න"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "ජාලය"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "පිටුවේ navigator.connection.saveData විසින් වාර්තා කරන ලද අගය ප්‍රතික්ෂේප කරන්න"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "පෙරනිමි බ්‍රව්සරය භාවිත කරන්න"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "බ්‍රවුසර කුකි හිස් කිරීමට ඔබට අවශ්‍ය බව ඔබට විශ්වාසද?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "සුරැකුම් ශීර්ෂ තක්සේරු කරන්න"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "ඉල්ලීම් වසර අවහිර කරන්න"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "සංස්කරණය කර ලබා ගැනීම ලෙස නැවත යවන්න"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "අසාර්ථක වීම් පැහැදිලි කරන්න"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "අරමුණ පැහැදිලි කරන්න"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "මන්දගාමී බව පැහැදිලි කරන්න"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "අවසන් කරන්න: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "ඉල්ලීම් පමණක් පෙන්වන්න / සඟවන්න"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "කථාබස් ආරම්භ කරන්න"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "පටිගත කිරීම අරඹන්න"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Blink මගින් නිර්වචනය කරන ලද C++ වස්තු වැනි V8 හැර වෙනත් සංරචකයක් මඟින් වෙන් කරන ලද වස්තුවකි"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "{PH1} වන මට්ටම"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "ජාවාස්ක්‍රිප්ට් වස්තුවක හැඩය නියෝජනය කරන අභ්‍යන්තර වස්තුවක් (ජාවාස්ක්‍රිප්ට් සිතියමක් නොවේ)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "{PH1} දරුවා එක් කරන ලදි"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "සියල්ල අක්‍රිය කරන්න"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "නිදොස් කරන්නා විරාම කරන ලදි"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "{PH1} පැවත එන්නා ඉවත් කරන ලදි"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "බිඳුම් ලක්ෂ්‍යය අබල කරන්න"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "මෙහි කිසි විටක විරාම නොකරන්න"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "නෝඩය ඉවත් කිරීම"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "ප්‍රතික්ෂේප කිරීම් සඳහා ෆෝල්ඩරය තෝරන්න"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "කාර්යසාධනය තක්සේරු කරන්න"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "මෙහි ඉදිරියට යන්න"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "කාර්ය ඉඩ ෆෝල්ඩරය මෙහි හෙළන්න"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ආදාන හැසිරවීම පැහැදිලි කරන්න"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "මෙම ස්ක්‍රිප්ට් එක පැහැදිලි කරන්න"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "කර්තෘත්වය/යෙදවීම අනුව සමූහ කරන්න"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "ශ්‍රිත නිර්වචනය පෙන්වන්න"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "කථාබස් ආරම්භ කරන්න"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "ගෝලීය විචල්‍යය ලෙස ගබඩා කරන්න"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (ස්වයං {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "ලේඛන"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "නෝඩ"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "සියල්ල"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "නොසලකා හැරීමේ ලැයිස්තුවට ස්ක්‍රිප්ටය එක් කරන්න"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "අරමුණ තක්සේරු කරන්න"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "අතහැර දැමූ රාමුව"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "වැඩිදියුණු කිරීම් සොයන්න"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "රාමුව"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "පුනරාවර්තන ප්‍රතිඵල සඟවන්න"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "ගත කළ කාලය හඳුනා ගන්න"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "නිෂ්ක්‍රිය රාමුව"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "ලේබල් ඇතුළත් කිරීම"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "අඩ වශයෙන් ඉදිරිපත් කළ රාමුව"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "හෝඩුවාව යළි සකසන්න"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "කථාබස් ආරම්භ කරන්න"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} දින {PH2}ට"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "බරම අට්ටිය සඟවන්න"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "{PH1} වන මට්ටම"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "කැපිටල් සිම්පල් අකුරු ගළපන්න"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "මූලාංග බලපෑමට ලක් විය"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(නිවේශනය සැඟවී ඇත)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "ස්ක්‍රිප්ට් මූලාශ්‍ර සිතියම් ඇතුළත් කරන්න"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "තවත් තොරතුරු:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "පූරණය කරන ලද සියලුම HTML, CSS සහ ස්ක්‍රිප්ට්වල සම්පූර්ණ අන්තර්ගතය මෙයට ඇතුළත් වේ (දිගු හැර)"
@@ -18573,7 +18525,7 @@
     "message": "ශීර්ෂක විකල්ප"
   },
   "ui/legacy/components/data_grid/DataGrid.ts | levelS": {
-    "message": "මට්ටම {PH1}"
+    "message": "{PH1} වන මට්ටම"
   },
   "ui/legacy/components/data_grid/DataGrid.ts | refresh": {
     "message": "නැවුම් කරන්න"

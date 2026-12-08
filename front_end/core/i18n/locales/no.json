@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() er avviklet. Bruk Selection.modify() i stedet."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets er avviklet og kommer til å bli fjernet. Se https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ for å få mer informasjon."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Underressursforespørsler med nettadresser som inneholder innebygd legitimasjon (f.eks. https://user:pass@host/), er blokkert."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Spesifikasjon for HTTP-ukodet sammendrag"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Slik bygger du kant-til-kant-opplevelser med env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simulering av en enhet når siden er lastet inn, kan påvirke LCP (største innholdsrike opptegning). Last inn siden på nytt for å få nøyaktig LCP."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "På denne siden kan du inspisere og endre animasjoner"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Animasjonsgruppen er lukket"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Alle animasjonsgrupper er fjernet"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Animasjonsinspeksjonen er satt på pause"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Eksperimentell"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Forklar informasjonskapslene"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Forklar lagring"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokal"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Sideordnede underapper"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Start en chat"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Lagring"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Slett filtrerte informasjonskapsler"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Forklar denne informasjonskapselen"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Verdi for informasjonskapsel"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Ingen informasjonskapsel er valgt"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Vis dekodet nettadresse"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Start en chat"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtrer etter nøkkel eller verdi"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM-lagringselementer er fjernet"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Forklar dette elementet"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Start en chat"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Tøm"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Utdata"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Utdataoppsett"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Lim inn"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Innstillinger"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Vis iframe-detaljer"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Underrammer"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Total prosessorbruk for annonser"
   },
@@ -5232,7 +5229,7 @@
     "message": "Sider som inneholder programtillegg, kan for tiden ikke lagres i frem-og-tilbake-bufferen"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Udefinert"
+    "message": "Siden kunne ikke gjenopprettes fra frem-og-tilbake-bufferen fordi Chrome forkastet siden"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Sider som bruker FileChooser-API-et, kan ikke lagres i frem-og-tilbake-bufferen"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Slett kommentaren i køen"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Rediger kommentaren i køen"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Elementet er ikke tilgjengelig lenger"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Sett kommentaren i køen"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Trykk på {PH1}+Enter for å sette kommentaren i kø"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ for å sette kommentarer i kø"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Knyttet til kildekart: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Bufferen er deaktivert"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Prosessor ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Egendefinert"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Aktiver buffer"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Slå på JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Inspiser"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript deaktivert"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Vis mer"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Tilbakest. alt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Tilbakestill"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Tilbakestill brukeragenten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Stopp prosessorstruping"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Brukeragent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Kommentarer"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Ikke tøm loggen ved navigering eller når siden lastes inn på nytt"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Ivrig evaluering"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Evaluer ledeteksten ivrig"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Feil"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Behandle kodeevaluering som brukerhandling"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Vis alle"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Betinget stoppunkt"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Skjul underordnede elementer"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Konsoll"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<unntak>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Gjentakende utvidelse"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Forstå denne feilen"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Legg til attributt"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Legg til utfylling"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Juster elementer"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Vurder synlighet"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Skjermbilde av opptaksnode"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Midtstill element"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Endre overordnede egenskaper"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Skjul underordnede elementer"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Slett element"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Distribuer elementene jevnt"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Dupliser element"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Gjentakende utvidelse"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Forklar beholderkonteksten"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Forklar beholderforespørsler"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Forklar beholdertyper"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Forklar fleksiboks"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Forklar rutenettoppsett"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Forklar rullefelt"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Forklar undernett"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Finn rutenettdefinisjon"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Fokus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Lim inn"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Fjern rullefelt"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Rull slik at innholdet blir synlig"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Vis iframe-detaljer"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Start en chat"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Lagre som global variabel"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Rullefelt for stil"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Bytt til tilgjengelighetstre"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Pakk inn disse elementene"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Underordnede:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Se problemet:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a>-element inni et <menubar>- eller <menulist>-element"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Ugyldig element eller tekstnode i <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interaktivt element inni et <legend>-element"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interaktivt element i et <menubar>- eller <menulist>-element"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interaktivt element inni et <option>-element"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Ikke-tekstuelt innhold i et <option>-element"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Tekst utenfor et menyelement eller <legend>-element i et <menubar>- eller <menulist>-element"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Emuler en fokusert side"
@@ -8400,7 +8397,7 @@
     "message": "Åpne skyggeredigering"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Overstyrt av animasjonsstiler"
+    "message": "Overstyrt av animasjonsstiler. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Åpne position-area-redigeringsprogrammet"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Simulert struping simulerer en tregere sideinnlasting basert på data fra en innledende innlasting uten struping. Utviklerverktøy-struping gjør siden faktisk tregere."
+    "message": "Simulert struping modellerer et tregere nettverk og en tregere prosessor fra en innlasting uten struping. Struping i utviklerverktøyene gjør nettverket og prosessoren tregere i sanntid ved hjelp av Lighthouse-forhåndsinnstillinger (ignorerer innstillingene i nettverks- og ytelsespanelene)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulert struping (standard)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kalibrer…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Prosessorstruping"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Prosessorstruping er påslått"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Uten nett"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Rekalibrer…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – anbefalt"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Tilbakestill til standardverdien"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Nettverk"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Overstyr verdien som rapporteres av navigator.connection.saveData på siden"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Bruk nettleserens standardverdi"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Er du sikker på at du vil slette informasjonskapsler i nettleseren?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Vurder sikkerhetshoder"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blokkér forespørselsdomene"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Rediger og send på nytt som henting"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Forklar feil"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Forklar formålet"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Forklar treghet"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Fullføring: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Bare vis/skjul forespørsler"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Start en chat"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Start opptak"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Et objekt som er tilordnet av en annen komponent enn V8, for eksempel C++-objekter som er definert av Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Nivå {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Et internt objekt som representerer formen på et JavaScript-objekt (ikke et JavaScript-kart)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Underordnet {PH1} er lagt til"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Deaktiver alle"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Feilsøker satt på pause"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Underordnet {PH1} fjernet"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Deaktiver stoppunkt"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Pause aldri her"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "fjerning av node"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Velg mappe for overstyringer"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Vurder ytelse"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Fortsett hit"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Dra arbeidsområdemappe hit"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Forklar inndatahåndtering"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Forklar dette skriptet"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Gruppér etter forfatter/implementering"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Vis funksjonsdefinisjon"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Start en chat"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Lagre som global variabel"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (egen {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2}–{PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dokumenter"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Noder"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Alle"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Legg til skript på ignoreringslisten"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Vurder formålet"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Mistet ramme"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Finn forbedringer"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Ramme"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Skjul gjentatte underordnede elementer"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifiser tiden som er brukt"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Inaktiv ramme"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Sett etikett på oppføring"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Delvis presentert ramme"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Tilbakestill sporing"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Start en chat"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} kl. {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Skjul tyngste stabel"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Nivå {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Skill mellom store og små bokstaver"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Påvirkede elementer"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(oppføringen er skjult)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Ta med kildekart for skript"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Mer informasjon:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inkluderer alt innholdet i alle innlastede HTML-filer, CSS-filer og skript (unntatt utvidelser)"
@@ -18759,7 +18711,7 @@
     "message": "Flammediagram"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "Sett etikett på oppføring"
+    "message": "Sett etikett på oppføringen"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "Tilknytt oppføringer"

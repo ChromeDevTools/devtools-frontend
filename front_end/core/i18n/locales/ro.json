@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() este învechit. Folosește Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "API-ul Related Website Sets este învechit și va fi eliminat. Consultă https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ pentru mai multe detalii."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Solicitările de subresurse ale căror adrese URL conțin date de conectare încorporate (de ex., https://user:pass@host/) sunt blocate."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Specificația valorii digest necodificate pentru HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Crearea de experiențe de la o margine la alta cu env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simularea unui dispozitiv după încărcarea paginii poate afecta LCP. Reîncarcă pagina pentru o valoare LCP corectă."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "În această pagină, poți să inspectezi și să modifici animațiile"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Grupul de animații a fost închis"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Toate grupurile de animații au fost șterse"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Inspectarea animației a fost întreruptă"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Experimental"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Explică cookie-urile"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Explică spațiul de stocare"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Local"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Aplicații secundare înrudite"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Inițiază un chat"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Stocare"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Șterge cookie-urile filtrate"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Explică acest cookie"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Valoarea cookie-ului"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Nu s-a selectat niciun cookie"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Afișează adresa URL decodificată"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Inițiază un chat"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filtrează după cheie sau valoare"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Elementele de stocare DOM au fost șterse"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Explică acest element"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Inițiază un chat"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Șterge"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Rezultat"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Schema de ieșire"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Inserează"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Setări"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Afișează detaliile despre iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Cadre secundare"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Folosirea totală a CPU de către anunțuri"
   },
@@ -5232,7 +5229,7 @@
     "message": "Paginile care conțin pluginuri nu sunt eligibile momentan pentru memoria cache înainte-înapoi"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Nedefinit"
+    "message": "Pagina nu a putut fi restabilită din memoria cache înainte/înapoi deoarece Chrome a eliminat pagina"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Paginile care folosesc API-ul FileChooser nu sunt eligibile pentru memoria cache înainte-înapoi"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Șterge comentariul din coadă"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Editează comentariul din coadă"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Elementul nu mai este disponibil"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Adaugă comentariul în coadă"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Apasă pe {PH1}+Enter pentru a adăuga comentariul în coadă"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ pentru a adăuga comentarii în coadă"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Legat la harta sursă: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Memoria cache este dezactivată"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Personalizate"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Activează stocarea în memoria cache"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Activează JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Inspectează"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "Limbajul JavaScript este dezactivat"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Afișează mai multe"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Resetează-le pe toate"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Resetează"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Resetează user agentul"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Oprește limitarea CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "User agent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Comentarii"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Nu șterge jurnalul la reîncărcarea paginii / navigare"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Evaluare strictă"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Fă o evaluare strictă a textului solicitării"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Erori"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Tratează evaluarea codului ca pe o acțiune a utilizatorului"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Extinde tot"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Punct de întrerupere condițional"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Restrânge subordonatele"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Consolă"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<excepție>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Extinde recursiv"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Despre această eroare"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Adaugă un atribut"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Adaugă un chenar interior"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Aliniază elementele"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Evaluează vizibilitatea"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Realizează o captură de ecran a nodului"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Centrează elementul"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Modifică proprietățile părinte"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Restrânge subordonatele"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Șterge elementul"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Distribuie uniform elementele"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Element dublură"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Extinde recursiv"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Explică contextul containerului"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Explică întrebările despre containere"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Explică tipurile de containere"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Explică modelul flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Explică aspectul grilă"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Explică barele de derulare"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Explică subgrilele"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Caută definiția grilei"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Focalizare"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Inserează"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Elimină barele de derulare"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Derulează pentru a fi vizibil"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Afișează detaliile iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Inițiază un chat"
+    "message": "Afișează detaliile despre iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Stochează ca variabilă globală"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Stilizează barele de derulare"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Treci la structura arbore pentru accesibilitate"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Grupează aceste elemente"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Elemente subordonate:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Vezi problema:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Element <a> în interiorul unui element <menubar> sau <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Element sau nod de text nevalid în <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Element interactiv în interiorul unui element <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Element interactiv în interiorul unui element <menubar> sau <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Element interactiv în interiorul unui element <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Conținut care nu este o expresie folosit în cadrul unui element <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Text în afara unui element de meniu sau a unui element <legend> în interiorul unui element <menubar> sau <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Simulează o pagină focalizată"
@@ -8400,7 +8397,7 @@
     "message": "Deschide editorul de proprietăți neafișate"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Modificată de stilurile de animație"
+    "message": "Suprascris de stilurile de animație. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Deschide editorul position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Limitarea simulată simulează o încărcare mai lentă a paginii pe baza datelor încărcate inițial și nelimitate. Limitarea DevTools încetinește pagina."
+    "message": "Limitarea simulată modelează o rețea și un CPU mai lente dintr-o încărcare nelimitată. Limitarea DevTools încetinește rețeaua și CPU în timp real folosind presetările Lighthouse (ignorând setările panoului Rețea și Performanță)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Limitare simulată (prestabilită)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Calibrează…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Limitarea CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Limitarea CPU este activată"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Recalibrează…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – recomandată"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Resetează la valoarea prestabilită"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Rețea"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Înlocuiește valoarea raportată de navigator.connection.saveData în pagină"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Folosește valoarea prestabilită a browserului"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Sigur ștergi cookie-urile din browser?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Evaluează anteturile de securitate"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Blochează domeniul solicitării"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Editează și retrimite ca preluare"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Explică erorile"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Explică scopul"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Explică funcționarea lentă"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Finalizează: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Afișează numai / ascunde solicitările"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Inițiază un chat"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Începe înregistrarea"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Un obiect alocat de altă componentă decât V8, cum ar fi obiectele C++ definite de Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Nivelul {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Un obiect intern care reprezintă forma unui obiect JavaScript (nu a unei hărți JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "S-a adăugat un {PH1} subordonat"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Dezactivează tot"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Depanatorul s-a întrerupt"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "S-a eliminat {PH1} descendent"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Dezactivează punctul de întrerupere"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Nu întrerupe niciodată aici"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "eliminarea nodului"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Selectează dosarul pentru modificări"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Evaluează performanța"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Continuă până aici"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Plasează aici dosarul pentru spațiul de lucru"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Explică gestionarea datelor de intrare"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Explică acest script"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Grupează în funcție de autor / implementare"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Afișează definiția funcției"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Inițiază un chat"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Stochează ca variabilă globală"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} ({PH2} individual)"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Documente"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Noduri"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Toate"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Adaugă scriptul pe lista de ignorat"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Evaluează scopul"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Cadru pierdut"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Caută îmbunătățiri"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Cadru"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Ascunde elementele subordonate care se repetă"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Identifică timpul petrecut"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Cadru inactiv"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Intrare pentru etichetă"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Cadru afișat parțial"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Resetează urmărirea"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Inițiază un chat"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} la {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Ascunde stiva care consumă cele mai multe resurse"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Nivelul {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Potrivește majusculele și minusculele"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Elemente afectate"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(intrarea este ascunsă)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Include hărți pentru sursele de scripturi"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Mai multe informații:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Include conținutul complet al tuturor fișierelor HTML, CSS și scripturilor încărcate (cu excepția extensiilor)"

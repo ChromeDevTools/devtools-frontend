@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Метод Range.expand() не підтримується. Натомість використовуйте метод Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Метод Related Website Sets не підтримується, його буде вилучено. Докладнішу інформацію наведено на сторінці https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Запити субресурсів за URL-адресами, що містять вставлені облікові дані (наприклад, https://user:pass@host/), блокуються."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Специфікація HTTP Unencoded Digest"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Створення інтерфейсів на весь екран за допомогою env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Імітація пристрою після завантаження сторінки може вплинути на показник LCP. Щоб отримати точні дані LCP, оновіть сторінку."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "На цій сторінці можна переглядати й змінювати анімації"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Групу анімацій закрито"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Усі групи анімацій очищено"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Перевірку анімації призупинено"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Експериментальна функція"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Поясни, що це за файли cookie"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Поясни вміст сховища"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Локальна пам’ять"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Дочірні додатки того самого рівня"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Почати чат"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Сховище"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Очистити відфільтровані файли cookie"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Поясни, що це за файл cookie"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Значення файлу cookie"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Файли cookie не вибрано"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Показувати значення без URL-кодування"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Почати чат"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Фільтрувати за ключем або значенням"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Об’єкти сховища DOM очищено"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Поясни цей елемент"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Почати чат"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Очистити"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Вивід"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Схема вихідних даних"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Вставити"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Налаштування"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Показати інформацію про iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Підфрейми"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Загальне завантаження ЦП оголошеннями"
   },
@@ -5232,7 +5229,7 @@
     "message": "Сторінки з плагінами зараз не підтримуються для зворотного кешу"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Не визначено"
+    "message": "Не вдалось відновити сторінку зі зворотного кешу, оскільки вебпереглядач Chrome відхилив її"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Сторінки, які використовують FileChooser API, не підтримуються для зворотного кешу"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Видалити коментар у черзі"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Редагувати коментар у черзі"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Елемент більше не доступний"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Додати коментар у чергу"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Натисніть {PH1} + Enter, щоб додати коментар у чергу"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "Натисніть {PH1} + ↵, щоб додати коментарі в чергу"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Пов'язано з картою джерела: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Кеш вимкнено"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "ЦП ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Спеціальний"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Увімкнути кеш"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Увімкнути JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Перевірити"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript вимкнено"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Показати більше"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Скинути всі"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Скинути"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Скинути агент користувача"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Вимкнути обмеження пропускної спроможності ЦП"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Агент користувача ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Коментарі"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Не очищати журнал після оновлення сторінки чи переходу на іншу"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Негайно обчислювати результат"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Увімкнути негайне обчислення результату для командного рядка"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Помилки"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Розглядати обчислення коду як дію користувача"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Розгорнути все"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Умовна точка зупину"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Згорнути дочірні елементи"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Консоль"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<виняток>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Розгорнути рекурсивно"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Проаналізувати цю помилку"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Додати атрибут"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Додай відступ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Вирівняй об’єкти"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Оціни видимість"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Зробити знімок екрана вузла"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Відцентруй елемент"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Зміни батьківські властивості"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Згорнути дочірні елементи"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Видалити елемент"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Розподіли об’єкти рівномірно"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Дублювати елемент"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Розгорнути рекурсивно"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Поясни контекст контейнера"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Поясни запити контейнерів"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Поясни типи контейнерів"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Поясни гнучкий макет"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Поясни макет сітки"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Поясни панелі прокручування"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Поясни підсітки"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Знайди визначення сітки"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Виділити"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Вставити"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Вилучи смуги прокручування"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Покрутити до видимої області"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Показати деталі iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Почати чат"
+    "message": "Показати інформацію про iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Зберегти як глобальну змінну"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Стилізуй панелі прокручування"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Перейти до дерева доступності"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Згрупуй ці об’єкти"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Дочірні елементи:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Переглянути проблему:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Елемент <a> усередині елемента <menubar> або <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Недійсний елемент або текстовий вузол в елементі <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Інтерактивний елемент усередині елемента <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Інтерактивний елемент усередині елемента <menubar> або <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Інтерактивний елемент усередині елемента <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "В елементі <option> використовується нефразовий контент"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Текст за межами пункту меню або елемент <legend> усередині елемента <menubar> чи <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Виконувати емуляцію сторінки з активним фокусом"
@@ -8400,7 +8397,7 @@
     "message": "Відкрити редактор тіней"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Перевизначено стилями анімації"
+    "message": "Перевизначено стилями анімації. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Відкрити редактор position-area"
@@ -9627,7 +9624,7 @@
     "message": "Пошукова оптимізація"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Симуляція обмеження пропускної спроможності імітує повільніше завантаження сторінки на основі даних початкового завантаження без обмеження пропускної спроможності мережі. Обмеження пропускної спроможності для Інструментів розробника сповільнює завантаження сторінки."
+    "message": "Симуляція обмеження пропускної спроможності моделює повільнішу мережу й ЦП на основі завантаження без такого обмеження. В Інструментах розробника обмеження пропускної спроможності вповільнює мережу й ЦП у реальному часі за допомогою попередніх налаштувань Lighthouse (ігноруючи налаштування панелей \"Мережа\" й \"Продуктивність\")."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Симуляція обмеження пропускної спроможності (за умовчанням)"
@@ -10134,7 +10131,7 @@
     "message": "відео"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | calibrate": {
-    "message": "Відкалібрувати…"
+    "message": "Калібрувати…"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | cpuThrottling": {
     "message": "Обмеження пропускної спроможності ЦП: {PH1}"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Відкалібрувати…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Обмеження пропускної спроможності ЦП"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Увімкнено обмеження пропускної спроможності ЦП"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Офлайн"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Відкалібрувати…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} (рекомендовано)"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Відновити значення за умовчанням"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Мережа"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Перевизначити значення, надіслане параметром navigator.connection.saveData на сторінці"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Використовувати налаштування за умовчанням веб-переглядача"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Очистити файли cookie у веб-переглядачі?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Оціни заголовки безпеки"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Блокувати домен запиту"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Змінити й надіслати як запит"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Поясни помилки"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Опиши призначення"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Поясни повільність"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Завершено: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Показати лише/сховати запити"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Почати чат"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Почати запис"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Об’єкт, призначений стороннім компонентом (не V8), наприклад об’єкти C++, які визначила система Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Рівень {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Внутрішній об’єкт, що представляє форму об’єкта JavaScript (не об’єкт map JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Додано дочірній {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Дезактивувати всі"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Налагоджувач призупинено"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Видалено {PH1} (нащадок)"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Вимкнути точку зупину"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Ніколи не призупиняти тут"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "видалення вузла"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Виберіть папку для перевизначень"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Оціни ефективність"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Продовжити звідси"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Перетягніть папку робочої області сюди"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Опиши обробку вхідних даних"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Поясни цей скрипт"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Групування: авторські або розгорнуті"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Показати визначення функції"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Почати чат"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Зберегти як глобальну змінну"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (власний час: {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Документи"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Вузли"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}—{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Усі"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Додати скрипт у список ігнорування"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Оціни призначення"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Пропущений фрейм"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Знайди покращення"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Фрейм"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Сховати повторювані дочірні записи"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Визнач витрачений час"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Неактивний фрейм"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Позначити запис"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Фрейм частково відображено"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Скинути трасування"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Почати чат"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}: {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Сховати бічну панель \"Найважчий стек\""
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Рівень {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Враховувати регістр"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Кількість задіяних об’єктів"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(запис приховано)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Включити карти джерел скриптів"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Додаткова інформація:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Включає контент усіх завантажених файлів HTML, CSS і скриптів (крім розширень)"

@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Mae Range.expand() wedi'i anghymeradwyo. Defnyddiwch Selection.modify() yn lle hynny."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Mae Related Website Sets wedi'i anghymeradwyo a bydd yn cael ei dynnu. Gweler https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ am ragor o fanylion."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Mae ceisiadau is-ffynhonnell y mae eu URL yn cynnwys manylion adnabod sydd wedi'u hymgorffori (e.e. https://user:pass@host/) wedi'u rhwystro."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Manyleb Treulio Heb ei Hamgodio HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Creu profiadau ymyl-i-ymyl gyda env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Gall efelychu dyfais ar ôl i'r dudalen lwytho effeithio ar LCP. Ail-lwythwch y dudalen ar gyfer LCP cywir."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Ar y dudalen hon gallwch archwilio ac addasu animeiddiadau"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Grŵp animeiddio wedi'i gau"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Pob grŵp animeiddio wedi'i glirio"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Archwiliad animeiddiad wedi'i seibio"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Arbrofol"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Egluro cwcis"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Egluro storfa"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lleol"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Is-apiau sibling"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Dechrau sgwrs"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Storfa"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Clirio'r cwcis sydd wedi'u hidlo"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Egluro'r cwci hwn"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Gwerth cwci"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Heb ddewis cwci"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Dangos yr URL wedi'i ddatgodio"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Dechrau sgwrs"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Hidlo yn ôl allwedd neu werth"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Eitemau storio DOM wedi'u clirio"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Eglurwch yr eitem hon"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Dechrau sgwrs"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Clear"
@@ -4608,7 +4596,7 @@
     "message": "Cyhoeddwr"
   },
   "panels/application/PrivateVerificationTokensView.ts | keyId": {
-    "message": "Rhif adnabod yr allwedd"
+    "message": "Dull adnabod yr allwedd"
   },
   "panels/application/PrivateVerificationTokensView.ts | noPrivateVerificationTokens": {
     "message": "Dim tocynnau dilysu preifat ar gyfer y tarddiad hwn"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Allbwn"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Sgema allbwn"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Gludo"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Gosodiadau"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Dangos manylion iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Is-fframiau"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Cyfanswm defnydd CPU gan hysbysebion"
   },
@@ -5232,7 +5229,7 @@
     "message": "Ar hyn o bryd nid yw tudalennau sy'n cynnwys ategion yn gymwys ar gyfer storfa dros dro yn ôl-ymlaen"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Heb ei ddiffinio"
+    "message": "Nid oedd modd adfer y dudalen o'r storfa dros dro yn ôl-ymlaen oherwydd bod Chrome wedi gwaredu'r dudalen"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Nid yw tudalennau sy'n defnyddio API FileChooser yn gymwys ar gyfer storfa dros dro yn ôl-ymlaen"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Dileu sylw yn y ciw"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Golygu sylw yn y ciw"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Nid yw’r elfen ar gael mwyach"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Rhoi sylw mewn ciw"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Pwyswch {PH1}+Enter i ychwanegu'r sylw at y ciw"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ i giwio sylwadau"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Yn gysylltiedig â'r map ffynhonnell: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Storfa dros dro wedi'i hanalluogi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Personol"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Galluogi storfa dros dro"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Galluogi JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Archwilio"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript wedi'i analluogi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Dangos rhagor"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Ailosod popeth"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Ailosod"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Ailosod asiant defnyddiwr"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Stopio throtlo CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Asiant defnyddiwr ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Sylwadau"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Peidiwch â chlirio'r log wrth ail-lwytho / llywio'r dudalen"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Gwerthuso'n eiddgar"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Gwerthuswch destun yn eiddgar yn yr anogwr"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Gwallau"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Trin gwerthuso cod fel gweithred defnyddiwr"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Ehangu popeth"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Torbwynt amodol"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Crebachu plant"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Panel"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<eithriad>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Ehangu'n gylchol"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Deall y gwall hwn"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Ychwanegu priodwedd"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Ychwanegu padin"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Alinio eitemau"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Asesu gwelededd"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Tynnu sgrinlun o nod"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Canoli'r elfen"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Newid priodweddau rhiant"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Crebachu plant"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Elfen dyddiad"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Dosbarthu eitemau'n gyfartal"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Dyblygu elfen"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Ehangu'n gylchol"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Egluro cyd-destun cynhwysydd"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Egluro ymholiadau cynhwysydd"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Egluro'r mathau o gynwysyddion"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Egluro blwch fflecs"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Egluro cynllun y grid"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Egluro'r bariau sgrolio"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Esbonio is-gridiau"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Dod o hyd i ddiffiniad grid"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Ffocysu"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Gludo"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Tynnu'r bariau sgrolio"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Sgrolio i'r golwg"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Dangos manylion iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Dechrau sgwrs"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Storio fel newidyn byd-eang"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Arddullio'r bariau sgrolio"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Newid i goeden hygyrchedd"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Lapio'r eitemau hyn"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Plant:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Gweld y broblem:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Elfen <a> y tu mewn i elfen <menubar> neu <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Elfen annilys neu nod testun o fewn <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Elfen ryngweithiol y tu mewn i elfen <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Elfen ryngweithiol y tu mewn i elfen <menubar> neu <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Elfen ryngweithiol y tu mewn i elfen <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Cynnwys nad yw'n ymadrodd a ddefnyddir o fewn elfen <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Testun y tu allan i eitem dewislen neu elfen <legend> y tu mewn i elfen <menubar> neu <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Efelychu tudalen y ffocysir arni"
@@ -8400,7 +8397,7 @@
     "message": "Dangos golygydd cysgod"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Wedi'i ddiystyru gan arddulliau animeiddio"
+    "message": "Wedi'i ddiystyru gan arddulliau animeiddio. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Agor y golygydd position-area"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Mae throtlo sydd wedi'i efelychu yn efelychu llwytho tudalen arafach yn seiliedig ar ddata o lwytho cychwynnol sydd heb ei throtlo. Mae throtlo DevTools mewn gwirionedd yn arafu'r tudalen."
+    "message": "Mae throtlo sydd wedi'i efelychu yn modelu rhwydwaith a CPU arafach o lwyth sydd heb ei throtlo. Mae throtlo DevTools yn arafu'r rhwydwaith a'r CPU mewn amser real gan ddefnyddio rhagosodiadau Lighthouse (gan anwybyddu gosodiadau panel Rhwydwaith a Pherfformiad)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Throtlo sydd wedi'i efelychu (diofyn)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Calibradu…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Throtlo CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Mae throtlo CPU wedi'i alluogi"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "All-lein"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Ailgalibradu…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – argymhellwyd"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Ailosod i'r gwerth diofyn"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Rhwydwaith"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Diystyru'r gwerth a adroddwyd gan navigator.connection.saveData ar y dudalen"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Defnyddio'r porwr diofyn"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Ydych chi'n siŵr eich bod chi am glirio cwcis porwr?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Asesu penawdau diogelwch"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Parth cais bloc"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Golygu ac ailanfon fel nôl"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Egluro methiannau"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Egluro'r pwrpas"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Egluro'r arafwch"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Gorffen: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Dangos yn unig/cuddio ceisiadau"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Dechrau sgwrs"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Dechrau recordio"
@@ -12054,7 +12021,7 @@
     "message": "Peidiwch â grwpio eitemau log rhwydwaith yn ôl ffrâm"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "Galluogi storio"
+    "message": "Galluogi storfa dros dro"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "Galluogi rhwystro a throtlo ceisiadau"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Gwrthrych a ddyrennir gan gydran heblaw am V8, megis gwrthrychau C++ a ddiffinnir gan Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Lefel {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Gwrthrych mewnol sy'n cynrychioli siâp Gwrthrych JavaScript (nid Map JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Ychwanegwyd y plentyn {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Dadweithredu pob un"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Mae'r dadfygiwr wedi'i seibio"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Wedi tynnu'r disgynnydd {PH1}"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Diffodd torbwynt"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Peidio byth â seibio yma"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "tynnu nodau"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Dewiswch ffolder ar gyfer diystyriadau"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Asesu perfformiad"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Parhau hyd yma"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Gollyngwch y ffolder man gwaith yma"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Egluro trin mewnbwn"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Egluro'r sgript hon"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Grwpio yn ôl ffynonellau a ysgrifennwyd/osodwyd"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Dangos diffiniad o'r swyddogaeth"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Dechrau sgwrs"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Storio fel newidyn cyffredinol"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (hunan {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Dogfennau"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Nodau"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Y cyfan"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Ychwanegu sgript i'r rhestr anwybyddu"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Asesu'r pwrpas"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Ffrâm wedi'i gollwng"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Dod o hyd i welliannau"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Ffrâm"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Cuddio plant sy'n ailadrodd"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Nodi'r amser a dreuliwyd"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Ffrâm segur"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Cofnod label"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Ffrâm a gyflwynwyd yn rhannol"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Ailosod olrhain"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Dechrau sgwrs"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} am {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Cuddio'r pentwr trymaf"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Lefel {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Cyfateb maint llythrennau"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Wedi effeithio ar elfennau"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(cofnod wedi'i guddio)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Cynnwys mapiau ffynhonnell sgript"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Rhagor o wybodaeth:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Yn cynnwys deunydd llawn yr holl HTML, CSS, a sgriptiau a lwythwyd (ac eithrio estyniadau)"

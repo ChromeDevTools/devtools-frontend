@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Hindi na ginagamit ang Range.expand(). Pakigamit na lang ang Selection.modify()."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Hindi na ginagamit at aalisin na ang Related Website Sets. Tingnan ang https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ para sa higit pang detalye."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Naka-block ang mga kahilingan sa subresource na may mga URL na naglalaman ng mga naka-embed na kredensyal (hal., https://user:pass@host/)."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Detalye ng HTTP Unencoded Digest"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Pagbuo ng mga edge-to-edge na experience gamit ang env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Puwedeng makaapekto sa LCP ang pag-simulate ng device pagkatapos ng mga pag-load ng page. I-reload ang page para sa tumpak na LCP."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Sa page na ito, puwede mong siyasatin at baguhin ang mga animation"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Isinara ang grupo ng animation"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Na-clear ang lahat ng grupo ng animation"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Naka-pause ang inspeksyon sa animation"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Pang-eksperimento"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Ipaliwanag ang cookies"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Ipaliwanag ang storage"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Lokal"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Mga sibling na sub app"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Magsimula ng chat"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Storage"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "I-clear ang na-filter na cookies"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Ipaliwanag ang cookie na ito"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Value ng cookie"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Walang napiling cookie"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Ipakita ang na-decode na URL"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Magsimula ng chat"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "I-filter ayon sa key o value"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Na-clear ang mga item sa storage ng DOM"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Ipaliwanag ang item na ito"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Magsimula ng chat"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "I-clear"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Output"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Schema ng output"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "I-paste"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Mga Setting"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Ipakita ang mga detalye ng iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Mga Subframe"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Kabuuang paggamit ng CPU ng mga ad"
   },
@@ -5232,7 +5229,7 @@
     "message": "Kasalukuyang hindi kwalipikado para sa back-forward cache ang mga page na naglalaman ng mga plugin"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Hindi tinukoy"
+    "message": "Hindi ma-restore ang page mula sa back-forward cache dahil na-discard ng Chrome ang page"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Hindi kwalipikado para sa back-forward cache ang mga page na gumagamit ng FileChooser API"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "I-delete ang naka-queue na komento"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "I-edit ang naka-queue na komento"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Hindi na available ang element"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "I-queue ang komento"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Pindutin ang {PH1}+Enter para i-queue ang komento"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ para mag-queue ng mga komento"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Naka-link sa mapa ng source: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Naka-disable ang cache"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Custom"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "I-enable ang cache"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "I-enable ang JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Siyasatin"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "Naka-disable ang JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Magpakita pa"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "I-reset lahat"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "I-reset"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "I-reset ang user agent"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Ihinto ang pag-throttle ng CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "User agent ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Mga Komento"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Huwag i-clear ang log sa pag-reload / pag-navigate ng page"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Masigasig na pagsusuri"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Masigasig na suriin ang text sa prompt"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Mga Error"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Ituring na aksyon ng user ang pagsusuri ng code"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "I-expand lahat"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Kundisyonal na breakpoint"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "I-collapse ang children"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Console"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "I-expand sa recursive na paraan"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Maunawaan ang error na ito"
@@ -7296,7 +7338,7 @@
     "message": "Masigasig na suriin ang text sa prompt ng Console"
   },
   "panels/console/console-meta.ts | evaluateTriggersUserActivation": {
-    "message": "Ituring bilang pagkilos ng user ang pagsusuri ng code"
+    "message": "Ituring na aksyon ng user ang pagsusuri ng code"
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "Awtomatikong palawakin ang mga mensaheng console.trace()"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Magdagdag ng attribute"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Magdagdag ng padding"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "I-align ang mga item"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Suriin ang visibility"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Mag-capture ng screenshot ng node"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Gitnang element"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Baguhin ang mga parent na property"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "I-collapse ang children"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "I-delete ang element"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Pantay-pantay na ipamahagi ang mga item"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Duplicate na element"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "I-expand sa recursive na paraan"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Ipaliwanag ang konteksto ng container"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Ipaliwanag ang mga query ng container"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Ipaliwanag ang mga uri ng container"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Ipaliwanag ang flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Ipaliwanag ang layout ng grid"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Ipaliwanag ang mga scrollbar"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Ipaliwanag ang mga subgrid"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Maghanap ng pagtukoy ng grid"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "I-focus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "I-paste"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Alisin ang mga scrollbar"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Mag-scroll hanggang sa may makita"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Ipakita ang mga detalye ng iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Magsimula ng chat"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "I-store bilang pangkalahatang variable"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Lagyan ng istilo ang mga scrollbar"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Lumipat sa accessibility tree"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "I-wrap ang mga item na ito"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Children:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Tingnan ang isyu:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Element na <a> sa loob ng element na <menubar> o <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Invalid ang element o text node sa loob ng <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Interactive na element sa loob ng element ng <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Interactive element sa loob ng element na <menubar> o <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Interactive na element sa loob ng element ng <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Non-phrasing na content ang ginagamit sa loob ng element ng <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Text sa labas ng item sa menu o element na <legend> sa loob ng element na <menubar> o <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Mag-emulate ng naka-focus na page"
@@ -8400,7 +8397,7 @@
     "message": "Buksan ang editor ng shadow"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Na-override ng mga istilo ng animation"
+    "message": "Na-override ng mga istilo ng animation. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Buksan ang position-area editor"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Nagsi-simulate ang naka-simulate na pag-throttle ng mas mabagal na pag-load ng page batay sa data mula sa paunang hindi na-throttle na pag-load. Sa katunayan, pinapabagal ng pag-throttle ng DevTools ang page."
+    "message": "Ginagaya ng naka-simulate na pag-throttle ang mas mabagal na network at CPU mula sa hindi na-throttle na pag-load. Pinapabagal ng pag-throttle ng DevTools ang network at CPU nang real time gamit ang mga preset ng Lighthouse (binabalewala ang mga setting ng panel ng Network at Performance)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Simulated na pag-throttle (default)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "I-calibrate…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Pag-throttle ng CPU"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Naka-enable ang pag-throttle ng CPU"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Offline"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Mag-recalibrate…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – inirerekomenda"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "I-reset sa default na value"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Network"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "I-override ang value na iniulat ng navigator.connection.saveData sa page"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Gamitin ang default ng browser"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Sigurado ka bang gusto mong i-clear ang cookies ng browser?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Suriin ang mga header ng seguridad"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "I-block ang humihiling na domain"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "I-edit at ipadala ulit bilang pag-fetch"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Ipaliwanag ang mga pagpalya"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Ipaliwanag ang layunin"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Ipaliwanag ang pagiging mabagal"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Tapusin: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Ipakita lang/i-hide ang mga request"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Magsimula ng chat"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Magsimulang mag-record"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Object na inilaan ng component bukod sa V8, gaya ng mga C++ object na tinukoy ng Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Level {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Internal na object na kumakatawan sa hugis ng JavaScript Object (hindi ng Mapa ng JavaScript)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Nagdagdag ng child na {PH1}"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "I-deactivate lahat"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Na-pause ang debugger"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Inalis ang descendant na {PH1}"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "I-disable ang breakpoint"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Huwag na huwag mag-pause dito"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "pag-aalis ng node"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Pumili ng folder para sa mga override"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Suriin ang performance"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Magpatuloy hanggang dito"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "I-drop ang folder ng workspace dito"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Ipaliwanag ang pangangasiwa ng input"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Ipaliwanag ang script na ito"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Igrupo ayon sa may-akda/naka-deploy"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Ipakita ang kahulugan ng function"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Magsimula ng chat"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "I-store bilang mga pangkalahatang variable"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (oras ng isang aktibidad {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Mga Dokumento"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Mga Node"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Lahat"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Magdagdag ng script sa listahan ng babalewalain"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Suriin ang layunin"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Na-drop na frame"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Maghanap ng mga pagpapahusay"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Frame"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "I-hide ang mga umuulit na child"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Tukuyin ang oras na ginugol"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Idle na frame"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Lagyan ng label ang entry"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Frame na hindi pa ipinipakita nang buo"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "I-reset ang trace"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Magsimula ng chat"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} sa {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "I-hide ang pinakamabigat na stack"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Level {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Magtugma ng case"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Mga apektadong element"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(naka-hide ang entry)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Isama ang mga source map ng script"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Higit pang impormasyon:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Kasama ang buong content ng lahat ng naka-load na HTML, CSS, at script (maliban sa mga extension)"

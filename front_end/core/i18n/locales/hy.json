@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() մեթոդն այլևս չի աջակցվում։ Դրա փոխարեն օգտագործեք Selection.modify() մեթոդը։"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets API-ն այլևս չի աջակցվում և հեռացվելու է։ Մանրամասների համար անցեք https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ էջ։"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Ենթառեսուրսների հարցումները, որոնց URL-ներում պարունակվում են մուտքի զետեղված տվյալներ (օր․՝ https://user:pass@host/), արգելափակվում են։"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP Unencoded Digest-ի տեխնիկական բնութագիրը"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Ամբողջ էկրանով ինտերֆեյսների ստեղծում env(safe-area-inset-*)-ի միջոցով"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Սարքի նմանակումը էջի բեռնումից հետո կարող է ազդել LCP-ի արժեքի վրա։ Վերաբեռնեք էջը՝ LCP-ի ճշգրիտ արժեքը տեսնելու համար։"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Այս էջում կարող եք ստուգել և փոփոխել շարժանկարները"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Շարժանկարների խումբը փակվեց"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Շարժապատկերների բոլոր խմբերը մաքրվեցին"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Շարժանկարի ստուգումը դադարեցված է"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Փորձնական"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Քուքիների բացատրությունը"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Պահոցի պարունակության նկարագրությունը"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Լոկալ"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Նույն մակարդակի ենթահավելվածներ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Սկսել զրույց"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Հիշողություն"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Մաքրել զտված քուքիները"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Այս քուքիի նկարագրությունը"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Քուքիի արժեքը"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Քուքիներ ընտրված չեն"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Ցույց տալ ապակոդավորված URL-ը"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Սկսել զրույց"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Զտեք ըստ բանալու կամ արժեքի"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM-ի հիշողության տարրերը մաքրվեցին"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Այս տարրի բացատրությունը"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Սկսել զրույց"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Մաքրել"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Արտածում"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Արտածման սխեմա"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Տեղադրել"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Կարգավորումներ"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Ցույց տալ տեղեկություններ iframe-ի մասին"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Ենթաշրջանակներ"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Պրոցեսորի ընդհանուր բեռնվածությունը գովազդների կողմից"
   },
@@ -5232,7 +5229,7 @@
     "message": "Փլագիններ պարունակող էջերը դեռևս հնարավոր չէ ամբողջությամբ քեշավորել"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Անորոշ"
+    "message": "Չհաջողվեց վերականգնել էջը ամբողջական քեշավորումից, քանի որ Chrome-ը հեռացրել է էջը"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Էջերը, որոնք օգտագործում են FileChooser API-ը, հնարավոր չէ ամբողջությամբ քեշավորել"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Ջնջել հերթացանկում ավելացված մեկնաբանությունը"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Փոփոխել հերթացանկում ավելացված մեկնաբանությունը"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Տարրն այլևս հասանելի չէ"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Հերթացանկի մեկնաբանություն"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Սեղմեք {PH1}+Enter՝ մեկնաբանությունը հերթացանկում ավելացնելու համար"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵՝ մեկնաբանությունները հերթացանկում ավելացնելու համար"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Կապված է աղբյուրի քարտեզի հետ՝ {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Քեշն անջատված է"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Հատուկ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Միացնել քեշը"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Միացնել JavaScript-ը"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Ստուգել"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript-ն անջատված է"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Ցույց տալ ավելին"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Զրոյացնել բոլորը"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Զրոյացնել"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Վերակայել գործակալ ծրագիրը"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Կանգնեցնել CPU-ի աշխատանքի սահմանափակումը"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Գործակալ ծրագիր ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Մեկնաբանություններ"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Չմաքրել մատյանը՝ էջը բեռնելիս և նավարկելիս"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Անմիջական գնահատում"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Հարցման տեքստում օպերատորների անմիջական հայտնաբերում"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Սխալներ"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Գնահատումը համարել օգտատիրոջ ակտիվացում"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Ծավալել բոլորը"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Պայմանական կանգի կետ"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Ծալել ենթատարրերը"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Վահանակ"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Ռեկուրսիվ ընդլայնում"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Հասկացեք այս սխալը"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Ավելացնել հատկանիշ"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Ավելացնել լուսանցքներ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Հավասարեցնել տարրերը"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Գնահատել տեսանելիությունը"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Ստեղծել հանգույցի սքրինշոթ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Կենտրոնաբերել տարրը"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Փոխել գլխավոր տարրի հատկությունները"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Ծալել ենթատարրերը"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Ջնջել տարրը"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Տարրերը հավասարաչափ բաշխել"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Կրկնօրինակել տարրը"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Ռեկուրսիվ ընդլայնում"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Բացատրել կոնտեյների համատեքստը"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Բացատրել կոնտեյների հարցումները"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Բացատրել կոնտեյներների տեսակները"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Բացատրել Flexbox-ը"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Բացատրել ցանցի ռեժիմը"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Բացատրել ոլորագոտիները"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Բացատրել ենթացանցերը"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Գտնել ցանցի սահմանումը"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Ֆոկուսավորման ռեժիմ"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Տեղադրել"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Հեռացնել ոլորագոտիները"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Ոլորել դեպի տեսանելի դաշտ"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Ցուցադրել մանրամասները՝ iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Սկսել զրույց"
+    "message": "Ցույց տալ տեղեկություններ iframe-ի մասին"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Պահել որպես գլոբալ փոփոխական"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Կարգավորել ոլորագոտիների ոճը"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Անցնել հատուկ գործառույթների ծառին"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Փաթեթավորել այս տարրերը"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Ենթատարրեր՝"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Դիտել խնդիրը՝"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a> տարր <menubar> կամ <menulist> տարրի ներսում"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Անվավեր տարր կամ տեքստային հանգույց <optgroup>-ում"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Ինտերակտիվ տարր <լեգենդ> տարրի ներսում"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Ինտերակտիվ տարր <menubar> կամ <menulist> տարրի ներսում"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Ինտերակտիվ տարր <option> տարրի ներսում"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> տարրի մեջ օգտագործվող ոչ ձևակերպված բովանդակություն"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Տեքստ ընտրացանկի տարրից կամ <legend> տարրից դուրս՝ <menubar> կամ <menulist> տարրի ներսում"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Էմուլացնել ընտրված էջը"
@@ -8400,7 +8397,7 @@
     "message": "Ցուցադրել շողքերի խմբագրիչը"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Չեղարկվել է շարժանկարի ոճերով"
+    "message": "Չեղարկվել է շարժանկարի ոճերով։ {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Բացել խմբագրիչը (position-area)"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Սահմանափակման սիմուլյացիան նմանակում է ավելի դանդաղ բեռնում՝ հիմնվելով սկզբնական կանոնավոր բեռնման տվյալների վրա։ Ծրագրավորողի գործիքների սահմանափակումը դանդաղեցնում է էջը։"
+    "message": "Սահմանափակման սիմուլյացիան նմանակում է ավելի դանդաղ ցանց և CPU՝ հիմնվելով կանոնավոր բեռնման տվյալների վրա։ Ծրագրավորողի գործիքների սահմանափակումը դանդաղեցնում է ցանցը և պրոցեսորը իրական ժամանակում՝ օգտագործելով Lighthouse-ի կարգավորումների հավաքածուները (անտեսելով ցանցի և արտադրողականության վահանակների կարգավորումները)։"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Սահմանափակման սիմուլյացիա (կանխադրված)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}՝ {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Չափաբերել…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU-ի սահմանափակում"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU-ի սահմանափակումը միացված է"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Կապ չկա"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Վերաչափաբերում…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – Խորհուրդ է տրվում"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Վերականգնել կանխադրված արժեքը"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Ցանց"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Փոխարինել այս էջում navigator.connection.saveData պարամետրի հայտնած արժեքը"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Օգտագործել դիտարկիչի կանխադրված կարգավորումները"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Իսկապե՞ս ուզում եք մաքրել դիտարկիչի քուքիները։"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Գնահատեք անվտանգության վերնագրերը"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Արգելափակել հարցման տիրույթը"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Փոփոխել և նորից ուղարկել որպես առբերման հարցում"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Բացատրել սխալները"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Բացատրել հարցման նպատակը"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Բացատրել դանդաղեցված աշխատանքը"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Ավարտ՝ {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Ցուցադրել միայն/թաքցնել հարցումները"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Սկսել զրույց"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Սկսել ձայնագրումը"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Երրորդ կողմի (ոչ V8) բաղադրիչի կողմից հատկացված օբյեկտ, ինչպիսիք են Blink համակարգի կողմից սահմանված C++ օբյեկտները"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Մակարդակ {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Ներքին օբյեկտ, որը ներկայացնում է JavaScript-ի օբյեկտի ձևը (ոչ JavaScript-ի քարտեզ)"
@@ -13893,7 +13863,7 @@
     "message": "Կարգավորումների հավաքածու"
   },
   "panels/sensors/SensorsView.ts | reset": {
-    "message": "Վերակայել"
+    "message": "Զրոյացնել"
   },
   "panels/sensors/SensorsView.ts | resetDeviceOrientation": {
     "message": "Զրոյացնել սարքի դիրքը"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Ավելացվել է «{PH1}» ենթատարրը"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Անջատել բոլոր կարգավորումները"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Վրիպազերծիչը դադարեցվել է"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "«{PH1}» ենթատարրը հեռացվել է"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Անջատել կանգի կետը"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Երբեք չդադարեցնել այստեղ"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "հանգույցի հեռացում"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Ընտրել պանակ վերասահմանումների համար"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Գնահատել արտադրողականությունը"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Անցնել այստեղ"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Տեղափոխել աշխատանքային տարածքի պանակն այստեղ"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Բացատրել մուտքագրման մշակումը"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Բացատրել այս սկրիպտը"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Խմբավորել ըստ Հեղինակային/Տեղակայված պարամետրի"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Ցույց տալ գործառույթի սահմանումը"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Սկսել զրույց"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Պահել որպես գլոբալ փոփոխական"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (մեկ գործողություն՝ {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}՝ {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Փաստաթղթեր"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Հանգույցներ"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Բոլորը"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Ավելացնել սկրիպտը անտեսվածների ցուցակում"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Գնահատել նպատակը"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Չեղարկված շրջանակ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Գտնել բարելավումներ"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Շրջանակ"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Թաքցնել կրկնվող ենթատարրերը"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Որոշել ծախսված ժամանակը"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Ոչ ակտիվ շրջանակ"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Պիտակի մուտքագրում"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Մասամբ ներկայացված շրջանակ"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Զրոյացնել հետագծումը"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Սկսել զրույց"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1}․ {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Թաքցնել «Ամենածանր սթեքը» կողագոտին"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Մակարդակ {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Հաշվի առնել մեծատառ/փոքրատառ գրությունը"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Խաթարված տարրեր"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(գրառումը թաքցված է)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Ավելացնել սկրիպտների սկզբնական կոդերի քարտեզները"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Լրացուցիչ տեղեկություններ՝"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Ներառում է բոլոր բեռնված HTML և CSS ռեսուրսների, ինչպես նաև սկրիպտների (բացառությամբ ընդլայնումների) ամբողջ բովանդակությունը"

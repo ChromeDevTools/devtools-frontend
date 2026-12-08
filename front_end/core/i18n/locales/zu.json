@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "I-Range.expand() yehlisiwe. Sicela usebenzise i-Selection.modify() esikhundleni salokho."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "I-Related Website Sets ihoxisiwe futhi izosuswa. Bheka okuthi https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ ukuze uthole imininingwane eyengeziwe."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Izicelo zezinsiza ezingaphansi ama-URL azo aqukethe izimfanelo ezishumekiwe (isb. https://user:pass@host/) zivinjiwe."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "Incazelo yeSifinyezo Esingenzelwanga Ikhodi Nge-HTTP"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Ukwakha ukujabulela okusuka onqenqemeni kuye onqenqemeni nge-env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Ukulingisa idivayisi entsha ngemva kokuba ikhasi selilayishile kungathinta i-LCP. Layisha kabusha ikhasi ukuze uthole i-LCP enembile."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Kuleli khasi ungahlola uphinde ulungise opopayi"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Iqembu lopopayi livaliwe"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Wonke amaqembu opopayi asuliwe"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Ukuhlola opopayi kumisiwe"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Okokuhlola"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Chaza amakhukhi"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Chaza isitoreji"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Kwasendaweni"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Ama-app angaphansi kwenye"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Qala ingxoxo"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Isitoreji"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Sula amakhukhi ahlungiwe"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Chaza le khukhi"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Inani lekhukhi"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Awekho amakhukhi akhethiwe"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Bonisa ikhodi ye-URL efakwe ikhodi"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Qala ingxoxo"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Hlunga ngokhiye noma ngenani"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Izinto zesitoreji se-DOM zisuliwe"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Chaza le nto"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Qala ingxoxo"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Sula"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Umphumela"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "I-schema somphumela"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Namathisela"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Amasethingi"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Bonisa imininingwane ye-iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Amafremu angaphansi"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Isamba sokusetshenziswa kwe-CPU ngezikhangiso"
   },
@@ -5232,7 +5229,7 @@
     "message": "Amakhasi aqukethe ama-plugin awafaneleki okwamanje enqolobaneni yasemuva/phambili"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Akwaziwa"
+    "message": "Ikhasi alikwazanga ukubuyiselwa kwinqolobane yasemuva/phambili ngoba iChrome ilahle ikhasi"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Amakhasi asebenzisa iFileChooser API awafaneleki ukuthola inqolobane yasemuva/phambili"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Sula ukuphawula kulayini"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Hlela ukuphawula okufakwe kulayini"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Isakhi asisatholakali"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Faka ukuphawula"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Cindezela okuthi {PH1}+Enter ukuze ufake ukuphawula kulayini"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ ukuze ufake ukuphawula kulayini"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Kuxhunywe kumephu engumthombo: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Inqolobane ivaliwe"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "I-CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Okomuntu ngamunye"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Vula inqolobane"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Vula i-JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Hlola"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "I-JavaScript ivaliwe"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Bonisa okuningi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Setha kabusha konke"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Setha kabusha"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Setha kabusha ithuluzi lomsebenzisi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Misa ukunqamula i-CPU"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Ithuluzi lomsebenzisi ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Ukuphawula"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Ungasuli ilogu ekulayisheni kabusha ikhasi / ekufuneni"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Ukuhlola ngogqozi"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Hlola ngentshiseko umbhalo ngokushesha"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Amaphutha"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Phatha ukuhlolwa kwekhodi njengesenzo somsebenzisi"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Nweba konke"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "I-breakpoint ngokwemibandela"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Goqa izingane"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Ikhonsoli"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Nweba ngokuphindiwe"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Qonda leli phutha"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Engeza isibaluli"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Faka izikhala"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Qondanisa izinto"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Hlola ukubonakala"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Thatha isithombe-skrini se-node"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Isakhi saphakathi nendawo"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Shintsha izimpahla zabazali"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Goqa izingane"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Susa i-elementi"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Yaba izinto ngokulinganayo"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Phinda i-elementi"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Nweba ngokuphindiwe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Chaza umongo wesiqukathi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Chaza imibuzo yesiqukathi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Chaza izinhlobo zesiqukathi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Chaza i-flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Chaza uhlaka lwegridi"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Chaza amabha okuskrola"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Chaza amagridi amancane"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Thola incazelo ye-grid"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Ukugxila"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Namathisela"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Susa amabha okuskrola"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Skrola ekubukeni"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "Bonisa Imininingwane ye-iframe"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Qala ingxoxo"
+    "message": "Bonisa imininingwane ye-iframe"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Gcina njengeziguquki zomhlaba"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Isitayela samabha okuskrola"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Shintshela esihlahleni sokufinyeleleka"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Bopha lezi zinto"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Izingane:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Buka inkinga:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "Isakhi esithi <a> ngaphakathi kwesakhi esithi <menubar> noma esithi <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Isakhi esingavumelekile noma inodi yombhalo ngaphakathi kokuthi <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Isakhi esixhumanisayo ngaphakathi kwesakhi sokuthi <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Isakhi soxhumaxhumano ngaphakathi kwesakhi sokuthi <menubar> noma <menulist>"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Isakhi esixhumanisayo ngaphakathi kwesakhi esithi <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Ikhontenti engewona amabinzana esetshenziswe ngaphakathi kwesakhi esithi <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Umbhalo ongaphandle kwento yemenyu noma isakhi esithi <legend> ngaphakathi kwesakhi esithi <menubar> noma esithi <menulist>"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Lingisa ikhasi eligxilile"
@@ -8400,7 +8397,7 @@
     "message": "Vula umhleli wesithunzi"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Kunqotshwe izitayela zopopayi"
+    "message": "Kukhanselwe yizitayela zopopayi. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Vula isihleli se-position-area"
@@ -9627,7 +9624,7 @@
     "message": "I-SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "I-throttling elingisiwe ilingisa ukulayisha ikhasi ngokulengayo ngokuselwe kudatha evela ekulayisheni kwasekuqaleni okungenziwanga i-throttle. Ukwenza i-throttling i-DevTools kwenza ukuthi ikhasi lilenge."
+    "message": "Amamodeli okubambezela okulingisiwe ayinethiwekhi ehamba kancane ne-CPU evela emthwalweni ongabambezelwe. Ukunensa kweDevTools kunciphisa ijubane lenethiwekhi ne-CPU ngesikhathi sangempela kusebenzisa ukusetha ngaphambilini kweLighthouse (iziba amasethingi ephaneli Yenethiwekhi Nokusebenza)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "I-throttling ilingisiwe (okuzenzakalelayo)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Linganisa…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "I-CPU throttling"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "I-CPU throttling inikwe amandla"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Okungaxhunyiwe ku-inthanethi"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Linganisa kabusha…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – okunconyiwe"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Setha kabusha kube inani lokuzenzakalelayo"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Inethiwekhi"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Khipha inani elibikwe okuthi navigator.connection.saveData ekhasini"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Sebenzisa i-browser yokuzenzakalelayo"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Ingabe uqinisekile ukuthi ufuna ukusula amakhukhi esiphequluli?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Hlola izihloko zokuphepha"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Vimbela isizinda sesicelo"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Hlela futhi uthumele kabusha njengokulanda"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Chaza ukwehluleka"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Chaza inhloso"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Chaza ukuhamba kancane"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Qeda: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Bonisa kuphela/fihla izicelo"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Qala ingxoxo"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Qala ukurekhoda"
@@ -12054,7 +12021,7 @@
     "message": "Ungafaki eqenjini izinto zelogu zenethiwekhi yeqembu ngohlaka"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "Nika amandla inqolobane"
+    "message": "Vula inqolobane"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "Sebenzisa ukuvinjwa kwesicelo nokunqamula"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Into enikezwe ingxenye okungesiyo ye-v8, efana nezinto ze-C++ ezichazwe yi-Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Ileveli {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Into yangaphakathi emele umumo weJavaScript Object (hhayi iJavaScript Map)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Ingane engu-{PH1} ingeziwe"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Yeka ukusebenzisa konke"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Ukulungisa amaphutha kuphunyuziwe"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Isizukulwane se-{PH1} sisusiwe"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Khubaza i-breakpoint"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Ungalokothi umise lapha"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "ukususwa kwe-node"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Khetha ifolda yokukhishwa"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Hlola ukusebenza"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Qhubeka lapha"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Dedela ifolda yendawo yokusebenza lapha"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Chaza ukuphatha okufakwayo"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Chaza lesi skripthi"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Kuhlele ngokumbhala/ngokusetshenziswa"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Bonisa incazelo yomsebenzi"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Qala ingxoxo"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Kugcine njengeziguquki zomhlaba"
@@ -15651,7 +15618,7 @@
     "message": "Nika amandla amamephu womthombo we-JavaScript"
   },
   "panels/sources/sources-meta.ts | enableJavascript": {
-    "message": "Nika amandla i-JavaScript"
+    "message": "Vula i-JavaScript"
   },
   "panels/sources/sources-meta.ts | enableRemoteFileLoading": {
     "message": "Vumela ukulayisha izinsiza ezikude zefayela kuDevTools"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (okwami {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Amadokhumenti"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Amanodi"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Konke"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Faka iskripthi sokuziba uhlu"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Hlola inhloso"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Yehlise uhlaka"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Thola intuthuko"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Uhlaka"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Fihla izingane eziphindayo"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Thola isikhathi osichithile"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Uhlaka olungenzi lutho"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Ukufaka ilebula"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Uhlaka olwethuliwe ngokwengxenye"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Setha kabusha ukulandela"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Qala ingxoxo"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "U-{PH1} ngo-{PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Fihla isitaki esisindayo"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Ileveli {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Fanisa izinhlamvu zamagama"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Izakhi ezithintekile"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ukungena kufihliwe)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Faka namamephu omthombo weskripthi"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Ulwazi olwengeziwe:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Kuhlanganisa nekhontenti egcwele yawo wonke ama-HTML, i-CSS, namaskripthi alayishiwe (ngaphandle kwezandiso)"
@@ -18759,7 +18711,7 @@
     "message": "Ishadi lamalangabi"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "Lebula okufakiwe"
+    "message": "Ukufaka ilebula"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "Ukufakwa kwamalinki"

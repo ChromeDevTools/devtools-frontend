@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() অপ্ৰচলিত হৈছে। ইয়াৰ পৰিৱৰ্তে অনুগ্ৰহ কৰি Selection.modify() ব্যৱহাৰ কৰক।"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets অপ্ৰচলিত হৈছে আৰু এইটো আঁতৰোৱা হ’ব। অধিক সবিশেষৰ বাবে https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ চাওক।"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "উপসম্পদৰ অনুৰোধসমূহ যাৰ URLসমূহত এম্বেড কৰা ক্ৰেডেনশ্বিয়েল (যেনে, https://user:pass@host/) থাকে, সেয়া অৱৰোধ কৰা হয়।"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP এনক’ড নকৰা ডাইজেষ্টৰ বৈশিষ্ট্য"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*)ৰ জৰিয়তে প্ৰান্তস্পৰ্শী অভিজ্ঞতা গঢ়ি তোলা"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "পৃষ্ঠাখন ল’ড হোৱাৰ পাছত এটা ডিভাইচ ছিমুলেট কৰাটোৱে LCPত প্ৰভাৱ পেলাব পাৰে। সঠিক LCPৰ বাবে পৃষ্ঠাখন পুনৰ ল’ড কৰক।"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "এই পৃষ্ঠাখনত আপুনি এনিমেশ্বনসমূহ পৰীক্ষা আৰু সংশোধন কৰিব পাৰিব"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "এনিমেশ্বনৰ গোট বন্ধ কৰা হৈছে"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "আটাইবোৰ এনিমেশ্বনৰ গোট মচা হৈছে"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "এনিমেশ্বনৰ নিৰীক্ষণ পজ কৰা হৈছে"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "পৰীক্ষামূলক"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "কুকিৰ ব্যাখ্যা কৰক"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "ষ্ট’ৰেজৰ ব্যাখ্যা কৰক"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "স্থানীয়"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "ছিবলিং ছাব এপ্‌"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "চাট আৰম্ভ কৰক"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "ষ্ট’ৰেজ"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "ফিল্টাৰ কৰা কুকি মচক"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "এই কুকিটো ব্যাখ্যা কৰক"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "কুকিৰ মান"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "কোনো কুকি বাছনি কৰা হোৱা নাই"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "ডিক’ড কৰা URL দেখুৱাওক"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "চাট আৰম্ভ কৰক"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "কী বা মান অনুসৰি ফিল্টাৰ কৰক"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM ষ্ট’ৰেজৰ বস্তু মচা হৈছে"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "এই বস্তুটো ব্যাখ্যা কৰক"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "চাট আৰম্ভ কৰক"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "মচক"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "আউটপুট"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "আউটপুটৰ স্কীমা"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "পে’ষ্ট কৰক"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ছেটিং"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframeৰ সবিশেষ দেখুৱাওক"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "ছাবফ্ৰে’ম"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "বিজ্ঞাপনে কৰা মুঠ CPUৰ ব্যৱহাৰ"
   },
@@ -5232,7 +5229,7 @@
     "message": "প্লাগইন থকা পৃষ্ঠাসমূহ বৰ্তমান বেক-ফৰৱাৰ্ড কেশ্বৰ বাবে যোগ্য নহয়"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "অনিৰ্দিষ্ট"
+    "message": "পৃষ্ঠাখন বেক/ফৰৱাৰ্ড কেশ্বৰ পৰা পুনঃস্থাপন কৰিব পৰা নগ’ল কাৰণ Chromeএ পৃষ্ঠাখন বাতিল কৰিছে"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API ব্যৱহাৰ কৰা পৃষ্ঠাসমূহ বেক-ফৰৱাৰ্ড কেশ্বৰ বাবে যোগ্য নহয়"
@@ -5925,7 +5922,7 @@
     "message": "নিয়মৰ ছেট ফাদিল কৰক"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | buttonInspect": {
-    "message": "পৰীক্ষা কৰক"
+    "message": "নিৰীক্ষণ কৰক"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | detailedStatusFailure": {
     "message": "অনুমানৰ ভিত্তিত ল’ড কৰিব পৰা নগ’ল"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "শাৰীত থকা মন্তব্য মচক"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "শাৰীত থকা মন্তব্য সম্পাদনা কৰক"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "উপাদানটো আৰু উপলব্ধ নহয়"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "মন্তব্য শাৰীত ৰাখক"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "মন্তব্যটো শাৰীবদ্ধ কৰিবলৈ {PH1}+Enter টিপক"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ মন্তব্য শাৰীত ৰাখিবলৈ"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "উৎসৰ মেপৰ সৈতে লিংক কৰা হৈছে: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "কেশ্ব অক্ষম কৰা হৈছে"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "কাষ্টম"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "কেশ্ব সক্ষম কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript সক্ষম কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "নিৰীক্ষণ কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript অক্ষম কৰা হৈছে"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "অধিক দেখুৱাওক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "আটাইবোৰ ৰিছেট কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "ৰিছেট কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "ব্যৱহাৰকাৰীৰ এজেণ্ট ৰিছেট কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU থ্ৰ’টলিং বন্ধ কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "ব্যৱহাৰকাৰীৰ এজেণ্ট ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "মন্তব্য"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "পৃষ্ঠা পুনৰ ল’ড কৰোঁতে / নেভিগেশ্বন কৰোঁতে লগ নমচিব"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "আগ্ৰহৰ মূল্যাংকন"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "প্ৰ’ম্পট্‌টোত থকা পাঠ আগ্ৰহেৰে মূল্যাংকন কৰক"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "আসোঁৱাহ"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "ক’ডৰ মূল্যাংকনক ব্যৱহাৰকাৰীৰ কাৰ্য হিচাপে গণ্য কৰক"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "আটাইখিনি সম্প্ৰসাৰণ কৰক"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "চৰ্তসাপেক্ষ ব্ৰেকপইণ্ট"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "শিশু সংকোচন কৰক"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "কনছ'ল"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<exception>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "পুনৰাবৃত্তি হোৱাকৈ বিস্তাৰ কৰক"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "এই আসোঁৱাহটো বুজক"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "বিশেষত্ব যোগ দিয়ক"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "পেডিং যোগ দিয়ক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "বস্তুবোৰ সংৰেখিত কৰক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "দৃশ্যমানতাৰ মূল্যায়ন কৰক"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "ন’ডৰ স্ক্ৰীনশ্বট কেপচাৰ কৰক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "কেন্দ্ৰত থকা উপাদান"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "পেৰেণ্টৰ বৈশিষ্ট্য সলনি কৰক"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "শিশু সংকোচন কৰক"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "উপাদান মচক"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "বস্তুবোৰ সমানে বিতৰণ কৰক"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "ডুপ্লিকেট উপাদান"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "পুনৰাবৃত্তি হোৱাকৈ বিস্তাৰ কৰক"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "কণ্টেইনাৰৰ প্ৰসংগৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "কণ্টেইনাৰৰ কুৱেৰীৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "কণ্টেইনাৰৰ প্ৰকাৰৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "ফ্লেক্সবক্সৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "গ্ৰিডৰ লে’আউটৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "স্ক্ৰ’লবাৰৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ছাবগ্ৰিগৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "গ্ৰিডৰ সংজ্ঞা বিচাৰি উলিয়াওক"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "ফ’কাছ"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "পে’ষ্ট কৰক"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "স্ক্ৰ’লবাৰ আঁতৰাওক"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "দৃশ্যমান হোৱালৈ স্ক্ৰ’ল কৰক"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "iframeৰ সবিশেষ দেখুৱাওক"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "চাট আৰম্ভ কৰক"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "গ্ল’বেল চলক হিচাপে ষ্ট’ৰ কৰক"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "শৈলীৰ স্ক্ৰ’লবাৰ"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "সাধ্য সুবিধাৰ ট্ৰীলৈ সলনি কৰক"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "এই বস্তুকেইটা ৰেপ কৰক"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "শিশু:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "সমস্যা চাওক:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> বা <menulist> উপাদানৰ ভিতৰত থকা <a> উপাদান"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup>ৰ ভিতৰত অমান্য উপাদান বা পাঠৰ ন’ড"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> উপাদানৰ ভিতৰত ভাব-বিনিময়মূলক উপাদান"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> বা <menulist> উপাদানৰ ভিতৰত ভাব-বিনিময়কাৰী উপাদান"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> উপাদানৰ ভিতৰত ভাব-বিনিময়মূলক উপাদান"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> উপাদানৰ ভিতৰত ব্যৱহৃত বাক্যাংশহীন সমল"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "মেনুৰ বস্তুৰ বাহিৰৰ পাঠ বা <menubar> বা <menulist> উপাদানৰ ভিতৰৰ <legend> উপাদান"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "এটা ফ’কাছ কৰা পৃষ্ঠা এমুলে’ট কৰক"
@@ -8400,7 +8397,7 @@
     "message": "শ্বেড’ এডিটৰ খোলক"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "এনিমেশ্বনৰ শৈলীয়ে অ’ভাৰৰাইড কৰিছে"
+    "message": "এনিমেশ্বনৰ শৈলীয়ে অ’ভাৰৰাইড কৰিছে। {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area সম্পাদক খোলক"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "ছিমুলে’ট কৰা থ্ৰট’লিঙে এটা প্ৰাৰম্ভিক থ্ৰট’ল নকৰা ল’ডৰ ডেটাৰ ভিত্তিত লেহেমীয়াকৈ পৃষ্ঠা ল’ড কৰাটো ছিমুলে’ট কৰে। DevTools থ্ৰট’লিঙে প্ৰকৃততে পৃষ্ঠাখন লেহেমীয়া কৰে।"
+    "message": "ছিমুলে’ট কৰা থ্ৰট’লিঙে এটা থ্ৰট’ল নকৰা ল’ডৰ পৰা এটা লেহেমীয়া নেটৱৰ্ক আৰু CPU মডেল কৰে। DevTools থ্ৰ’টলিঙে Lighthouseৰ প্ৰিছেট ব্যৱহাৰ কৰি ৰিয়েল টাইমত নেটৱৰ্ক আৰু CPU লেহেমীয়া কৰে (নেটৱৰ্ক আৰু কাৰ্যদক্ষতাৰ পেনেলৰ ছেটিং উপেক্ষা কৰি)।"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "ছিমুলে’ট কৰা থ্ৰট’লিং (ডিফ’ল্ট)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "কেলিব্ৰে’ট কৰক…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU থ্ৰট’লিং"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU থ্ৰ’টলিং সক্ষম কৰা হৈছে"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "অফলাইন হৈ আছে"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "পুনৰ কেলিব্ৰে’ট কৰক…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – চুপাৰিছ কৰা হৈছে"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "ডিফ’ল্টলৈ ৰিছেট কৰক"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "নেটৱৰ্ক"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "পৃষ্ঠাখনত navigator.connection.saveDataই ৰিপ’ৰ্ট কৰা মান অ’ভাৰৰাইড কৰক"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ব্ৰাউজাৰৰ ডিফ’ল্ট ব্যৱহাৰ কৰক"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "আপুনি ব্ৰাউজাৰৰ কুকি মচিবলৈ বিচৰাটো নিশ্চিতনে?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "সুৰক্ষা সম্পৰ্কীয় হে’ডাৰ মূল্যায়ন কৰক"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "অনুৰোধৰ ড’মেইন অৱৰোধ কৰক"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "সম্পাদনা কৰক আৰু আহৰণ হিচাপে পুনৰ পঠিয়াওক"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "বিফল হোৱাৰ কাৰণ ব্যাখ্যা কৰক"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "উদ্দেশ্য ব্যাখ্যা কৰক"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "বিলম্বতাৰ ব্যাখ্যা আগবঢ়াওক"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "সম্পূৰ্ণ: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "কেৱল দেখুৱাওক/অনুৰোধ লুকুৱাওক"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "চাট আৰম্ভ কৰক"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "ৰেকৰ্ডিং আৰম্ভ কৰক"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "V8ৰ বাহিৰে অন্য কিহবাই আবণ্টন কৰা এটা বস্তু, যেনে - Blinkএ নিৰ্ধাৰণ কৰা C++ অবজেক্ট"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "স্তৰ {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "JavaScript অবজেক্টৰ (JavaScript মেপৰ নহয়) আকাৰক প্ৰতিনিধিত্ব কৰা অভ্যন্তৰীণ বস্তু"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "অন্তৰ্গত {PH1} যোগ দিয়া হৈছে"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "আটাইবোৰ নিষ্ক্ৰিয় কৰক"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "ডিবাগাৰ পজ কৰা হৈছে"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "অন্তৰ্ৱৰ্তী {PH1} আঁতৰোৱা হ’ল"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ব্ৰেকপইণ্ট অক্ষম কৰক"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ইয়াত কেতিয়াও পজ নকৰিব"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "ন’ড আঁতৰোৱা"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "অ’ভাৰৰাইডৰ বাবে ফ’ল্ডাৰ বাছনি কৰক"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "পাৰদৰ্শিতা মূল্যায়ন কৰক"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ইয়ালৈ অব্যাহত ৰাখক"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "ৱৰ্কস্পেছ ফ’ল্ডাৰ ইয়াত টানি আনি এৰক"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ইনপুট নিয়ন্ত্ৰণৰ ব্যাখ্যা আগবঢ়াওক"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "এই স্ক্ৰিপ্টটো ব্যাখ্যা কৰক"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "লেখা/বলৱৎ কৰা অনুসৰি গোটত বিভক্ত কৰক"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "ফাংশ্বনৰ সংজ্ঞা দেখুৱাওক"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "চাট আৰম্ভ কৰক"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "গ্ল’বেল চলক হিচাপে ষ্ট’ৰ কৰক"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (নিজে {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "নথি"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "ন’ড"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "আটাইবোৰ"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "উপেক্ষিত সূচীত স্ক্ৰিপ্ট যোগ দিয়ক"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "উদ্দেশ্যৰ মূল্যায়ন কৰক"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ড্ৰপ কৰা ফ্ৰে’ম"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "উন্নীতকৰণ বিচাৰক"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ফ্ৰে’ম"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "শিশুৰ পুনৰাবৃতি হোৱাটো লুকুৱাওক"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "খৰচ কৰা সময় চিনাক্ত কৰক"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "নিষ্ক্ৰিয় ফ্ৰে’ম"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "লেবেলৰ প্ৰবিষ্টি"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "আংশিকভাৱে উপস্থাপন কৰা ফ্রে’ম"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "কাৰ্যকলাপ ৰেকৰ্ড কৰা কাৰ্য ৰিছেট কৰক"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "চাট আৰম্ভ কৰক"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2}ত {PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "হেভিয়েষ্ট ষ্টেক লুকুৱাওক"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "স্তৰ {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "কে’ছ মিলাওক"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "প্ৰভাৱিত উপাদান"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(প্ৰবিষ্টিটো লুকুওৱা হৈছে)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "স্ক্ৰিপ্টৰ উৎসৰ মেপ অন্তৰ্ভুক্ত কৰক"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "অধিক তথ্য:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ল’ড কৰা আটাইবোৰ HTML, CSS আৰু স্ক্ৰিপ্টৰ (এক্সটেনশ্বনক বাদ দি) সম্পূৰ্ণ সমল অন্তৰ্ভুক্ত কৰে"
@@ -18759,7 +18711,7 @@
     "message": "ফ্লেম চাৰ্ট"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | labelEntry": {
-    "message": "লেবেলৰ প্ৰৱিষ্টি"
+    "message": "লেবেলৰ প্ৰবিষ্টি"
   },
   "ui/legacy/components/perf_ui/FlameChart.ts | linkEntries": {
     "message": "লিংকৰ প্ৰবিষ্টি"

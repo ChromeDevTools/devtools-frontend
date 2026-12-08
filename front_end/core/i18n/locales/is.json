@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() er úrelt. Nota skal Selection.modify() í staðinn."
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets eru úrelt og verða fjarlægð. Sjá frekari upplýsingar á https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/."
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "Subresource requests whose URLs contain embedded credentials (e.g. https://user:pass@host/) are blocked."
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP ókóðuð yfirlitslýsing"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "Allsherjar upplifun búin til með env(safe-area-inset-*)"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Að líkja eftir nýju tæki eftir að síðan hleðst getur haft áhrif á LCP. Endurhladdu síðuna til að fá nákvæmt LCP."
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "Á þessari síðu getur þú skoðað hreyfimyndir og breytt þeim"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "Hreyfimyndahópi lokað"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "Allir hreyfimyndahópar hreinsaðir"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "Hlé gert á hreyfimyndaskoðun"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "Tilraunastillingar"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "Útskýra fótspor"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "Útskýra geymslurými"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "Staðbundið"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "Hliðarundirforrit"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "Hefja spjall"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "Geymslurými"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "Hreinsa síuð fótspor"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "Útskýra þetta fótspor"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "Gildi fótspors"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "Ekkert fótspor valið"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Sýna afkóðaða vefslóð"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "Hefja spjall"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Sía eftir lykli eða gildi"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "Atriði í DOM-geymslu voru hreinsuð"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "Útskýra þetta atriði"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "Hefja spjall"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "Hreinsa"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "Úttak"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "Frálagsskema"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "Líma"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "Stillingar"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "Sýna upplýsingar um iframe"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "Undirrammar"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "Heildarörgjörvanotkun auglýsinga"
   },
@@ -5232,7 +5229,7 @@
     "message": "Eins og stendur er ekki hægt að vista síður sem innihalda viðbætur í skyndiminni til baka/áfram"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "Óskilgreint"
+    "message": "Ekki tókst að endurheimta síðuna úr skyndiminni til baka / áfram vegna þess að Chrome fleygði síðunni"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "Ekki er hægt að vista síður sem nota forritaskil FileChooser í skyndiminni til baka/áfram"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "Eyða ummælum í biðröð"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "Breyta ummælum í biðröð"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "Einingin er ekki lengur til staðar"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "Setja ummæli í biðröð"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "Ýttu á {PH1}+Enter til að setja ummælin í biðröð"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "{PH1} + ↵ til að setja ummæli í biðröð"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Tengt við kóðavörpun: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "Slökkt á skyndiminni"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "Örgjörvi ({PH1}×)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "Sérsnið"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "Virkja skyndiminni"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "Kveikja á JavaScript"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "Skoða"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript óvirkt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "Sýna meira"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "Endurstilla allt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "Endurstilla"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "Endurstilla aðgangsbúnað"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "Stöðva bandvíddartakmörkun örgjörva"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "Aðgangsbúnaður ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "Ummæli"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "Ekki hreinsa annál þegar síða er endurhlaðin eða flett annað"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "Meta strax"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "Keyra strax texta sem sleginn er inn í skipanalínu"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Villur"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "Meðhöndla mat á kóða sem aðgerð notanda"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "Stækka allt"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "Skilyrtur stopppunktur"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "Draga saman undiratriði"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "Stjórnborð"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<undantekning>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "Stækka allt"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "Kynntu þér þessa villu"
@@ -7290,7 +7332,7 @@
     "message": "Ekki meðhöndla keyrslu sem virkjun frá notanda"
   },
   "panels/console/console-meta.ts | eagerEvaluation": {
-    "message": "Keyra strax"
+    "message": "Meta strax"
   },
   "panels/console/console-meta.ts | eagerlyEvaluateConsolePromptText": {
     "message": "Keyra strax texta sem sleginn er inn í skipanalínu"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "Bæta við eigind"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "Bæta auðum bilum við"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "Jafna atriði"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "Meta sýnileika"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "Taka skjámynd af hnút"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "Miðja einingu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "Breyta yfireiginleikum"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "Draga saman undiratriði"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "Eyða einingu"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "Dreifa atriðum jafnt"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "Afrita einingu"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "Stækka allt"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "Útskýra samhengi geymis"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "Útskýra beiðnir geyma"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "Útskýra gerðir geyma"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "Útskýra Flexbox"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "Útskýra útlit töflu"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "Útskýra flettistikur"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "Útskýra undirtöflur"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "Finna skilgreiningu á töflu"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "Setja í fókus"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "Líma"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "Fjarlægja flettistikur"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "Fletta að"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
     "message": "Sýna upplýsingar um iframe"
   },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "Hefja spjall"
-  },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "Vista sem altæka breytu"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "Flettistikur stíls"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "Skipta yfir í aðgengistré"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "Pakka þessum atriðum"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "Undireiningar:"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "Skoða vandamál:"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<a>-eining innan <menubar>- eða <menulist>-einingar"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "Ógilt atriði eða textahnútur innan <optgroup>"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "Gagnvirkt atriði innan <legend>"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "Gagnvirkt atriði innan <menubar>- eða <menulist>-einingar"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "Gagnvirkt atriði innan <option>"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "Efni án frasa notað innan <option>"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "Texti utan valmyndaratriðis eða <legend>-eining innan <menubar>- eða <menulist>-einingar"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "Líkja eftir síðu í fókus"
@@ -8400,7 +8397,7 @@
     "message": "Opna skuggaritil"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "Hnekkt af hreyfimyndastílum"
+    "message": "Hnekkt af hreyfimyndastílum. {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "Opna position-area-ritil"
@@ -9627,7 +9624,7 @@
     "message": "Leitarvélabestun"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "Hermun bandvíddartakmörkunar hermir eftir hægari síðuhleðslu í samræmi við gögn frá upprunalegri hleðslu með enga bandvíddartakmörkun. DevTools-bandvíddartakmörkun hægir í raun á síðunni."
+    "message": "Hermun bandvíddartakmörkunar líkir eftir hægara netkerfi og örgjörva frá hleðslu með enga bandvíddartakmörkun. DevTools-bandvíddartakmörkun hægir á neti og örgjörva í rauntíma með því að nota forstillingar Lighthouse (hunsa stillingar net- og afkastasvæðis)."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Hermun bandvíddartakmörkunar (sjálfgefið)"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}: {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "Kvarða…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "Örgjörvatakmörkun"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "Kveikt er á örgjörvatakmörkun"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "Án nettengingar"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "Kvarða aftur…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} – ráðlagt"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "Endurstilla á sjálfgildi"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "Net"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "Hnekkja gildinu sem navigator.connection.saveData tilkynnti á síðunni"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "Nota sjálfgefinn vafra"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "Viltu örugglega hreinsa fótspor vafrans?"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "Meta öryggishausa"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "Loka á lénsbeiðni"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Breyta og senda aftur sem „sækja“"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "Útskýra bilanir"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "Útskýra tilgang"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "Útskýra hæga vinnslu"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "Lok: {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Sýna aðeins / fela beiðnir"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "Hefja spjall"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "Hefja upptöku"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Hlutur sem ráðstafað er af öðrum íhlut en V8, svo sem C++ hlutum sem skilgreindir eru af Blink"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "Stig {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "Innri hlutur sem táknar lögun JavaScript-hlutar (ekki JavaScript-kort)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "Undireiningu {PH1} bætt við"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "Slökkva á öllu"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "Villuleit í bið"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "Afkomandi {PH1} fjarlægður"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "Gera stopppunkt óvirkan"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "Aldrei gera hlé hér"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "fjarlægja nóðu"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "Velja möppu fyrir hnekkingar"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "Meta afköst"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "Halda áfram hingað"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "Slepptu möppu vinnusvæðis hér"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "Útskýra meðhöndlun inntaks"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "Útskýra þessa skriftu"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "Flokka eftir „Eftir höfund / Sett upp“"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "Sýna skilgreiningu aðgerðar"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "Hefja spjall"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "Vista sem altæka breytu"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (sjálf/sjálfur {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}: {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "Skjöl"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "Hnútar"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1}–{PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "Allt"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Setja skriftu á hunsunarlista"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "Meta tilganginn"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "Rammi sem var sleppt"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "Finna endurbætur"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "Rammi"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "Fela endurteknar undirfærslur"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "Greina notkunartíma"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "Aðgerðarlaus rammi"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "Innsláttur merkis"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "Rammi birtur að hluta til"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "Endurstilla rakningu"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "Hefja spjall"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH1} kl. {PH2}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "Fela þyngsta stafla"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "Stig {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "Stafrétt"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "Einingar sem urðu fyrir áhrifum"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(færsla falin)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Hafa skriftuuppsprettukort með"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "Frekari upplýsingar:"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inniheldur allt efni allra hlaðinna HTML, CSS og skrifta (fyrir utan viðbætur)"

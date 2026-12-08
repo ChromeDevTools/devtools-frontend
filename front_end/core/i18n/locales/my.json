@@ -1340,9 +1340,6 @@
   "generated/Deprecation.ts | RangeExpand": {
     "message": "Range.expand() ကို ရပ်ဆိုင်းလိုက်သည်။ ၎င်းအစား Selection.modify() ကို သုံးပါ။"
   },
-  "generated/Deprecation.ts | RelatedWebsiteSets": {
-    "message": "Related Website Sets ကို ရပ်ဆိုင်းထားပြီး ဖယ်ရှားပါမည်။ နောက်ထပ်အသေးစိတ်အတွက် https://privacysandbox.com/news/update-on-plans-for-privacy-sandbox-technologies/ တွင် ကြည့်ပါ။"
-  },
   "generated/Deprecation.ts | RequestedSubresourceWithEmbeddedCredentials": {
     "message": "ရင်းမြစ်ခွဲ တောင်းဆိုမှုများ၏ URL များတွင် ပါဝင်သော မြှုပ်သွင်းထားသည့် အထောက်အထားများ (ဥပမာ- https://user:pass@host/) ကို ပိတ်ထားသည်။"
   },
@@ -1618,6 +1615,9 @@
   },
   "models/issues_manager/UnencodedDigestIssue.ts | unencodedDigestHeader": {
     "message": "HTTP ကုဒ်သွင်းမထားသော အနှစ်ချုပ် သတ်မှတ်ချက်"
+  },
+  "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
+    "message": "env(safe-area-inset-*) ဖြင့် ဘောင်မဲ့အတွေ့အကြုံများ တည်ဆောက်ခြင်း"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "စာမျက်နှာ ဖွင့်ပြီးနောက် စက်ကို အသွင်တူဖန်တီးခြင်းသည် LCP အပေါ် သက်ရောက်နိုင်သည်။ တိကျသော LCP အတွက် စာမျက်နှာကို ပြန်လည်စတင်ပါ။"
@@ -3185,6 +3185,12 @@
   "panels/animation/AnimationTimeline.ts | animationDescription": {
     "message": "ဤစာမျက်နှာတွင် လှုပ်ရှားသက်ဝင်ပုံများကို စစ်ဆေးပြီး ပြင်ဆင်နိုင်သည်"
   },
+  "panels/animation/AnimationTimeline.ts | animationGroupClosed": {
+    "message": "လှုပ်ရှားသက်ဝင်ပုံအုပ်စုကို ပိတ်လိုက်သည်"
+  },
+  "panels/animation/AnimationTimeline.ts | animationGroupsCleared": {
+    "message": "လှုပ်ရှားသက်ဝင်ပုံအုပ်စုအားလုံးကို ရှင်းလိုက်သည်"
+  },
   "panels/animation/AnimationTimeline.ts | animationInspectionPaused": {
     "message": "လှုပ်ရှားသက်ဝင်ပုံ စစ်ဆေးခြင်းကို ခဏရပ်ထားသည်"
   },
@@ -3551,12 +3557,6 @@
   "panels/application/ApplicationPanelSidebar.ts | experimental": {
     "message": "စမ်းသပ်ဆဲ"
   },
-  "panels/application/ApplicationPanelSidebar.ts | explainCookies": {
-    "message": "ကွတ်ကီးများအကြောင်း ရှင်းပြပါ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | explainStorage": {
-    "message": "သိုလှောင်ခန်းအကြောင်း ရှင်းပြပါ"
-  },
   "panels/application/ApplicationPanelSidebar.ts | extensionLocalStorage": {
     "message": "စက်တွင်း"
   },
@@ -3643,9 +3643,6 @@
   },
   "panels/application/ApplicationPanelSidebar.ts | siblingSubApps": {
     "message": "အဆင့်တူ အက်ပ်ခွဲများ"
-  },
-  "panels/application/ApplicationPanelSidebar.ts | startAChat": {
-    "message": "ချတ်စလုပ်ရန်"
   },
   "panels/application/ApplicationPanelSidebar.ts | storage": {
     "message": "သိုလှောင်ခန်း"
@@ -3767,8 +3764,8 @@
   "panels/application/CookieItemsView.ts | clearFilteredCookies": {
     "message": "စစ်ထုတ်ထားသော ကွတ်ကီးများ ရှင်းထုတ်ရန်"
   },
-  "panels/application/CookieItemsView.ts | explainCookie": {
-    "message": "ဤကွတ်ကီးကို ရှင်းပြပါ"
+  "panels/application/CookieItemsView.ts | cookieValue": {
+    "message": "ကွတ်ကီးတန်ဖိုး"
   },
   "panels/application/CookieItemsView.ts | noCookieSelected": {
     "message": "ကွတ်ကီး ရွေးမထားပါ"
@@ -3787,9 +3784,6 @@
   },
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "ဒေတာအသွင်ပြန်ဖော်ထားသည့် URL ကို ပြပါ"
-  },
-  "panels/application/CookieItemsView.ts | startAChat": {
-    "message": "ချတ်စလုပ်ရန်"
   },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "ကီး (သို့) တန်ဖိုးဖြင့် စစ်ထုတ်ရန်"
@@ -3811,12 +3805,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM သိုလှောင်ခန်းဖိုင်များ ရှင်းလင်းပြီးပါပြီ"
-  },
-  "panels/application/DOMStorageItemsView.ts | explainItem": {
-    "message": "ဤဖိုင်ကို ရှင်းပြပါ"
-  },
-  "panels/application/DOMStorageItemsView.ts | startAChat": {
-    "message": "ချတ်စလုပ်ရန်"
   },
   "panels/application/DeviceBoundSessionsTreeElement.ts | clear": {
     "message": "ရှင်းရန်"
@@ -5033,6 +5021,9 @@
   "panels/application/WebMCPView.ts | output": {
     "message": "ထုတ်လုပ်ချက်"
   },
+  "panels/application/WebMCPView.ts | outputSchema": {
+    "message": "ထုတ်ပေးချက်စနစ်"
+  },
   "panels/application/WebMCPView.ts | paste": {
     "message": "ကူးထည့်ရန်"
   },
@@ -5159,6 +5150,12 @@
   "panels/application/components/AdsView.ts | settings": {
     "message": "ဆက်တင်များ"
   },
+  "panels/application/components/AdsView.ts | showIframeDetails": {
+    "message": "iframe အသေးစိတ်ကို ပြပါ"
+  },
+  "panels/application/components/AdsView.ts | subframes": {
+    "message": "ဖရိမ်ခွဲများ"
+  },
   "panels/application/components/AdsView.ts | totalCpuUsage": {
     "message": "ကြော်ငြာများ၏ စုစုပေါင်း CPU အသုံးပြုမှု"
   },
@@ -5232,7 +5229,7 @@
     "message": "ပလတ်အင်များပါဝင်သော စာမျက်နှာများသည် ရှေ့-နောက် ကက်ရှ်အတွက် လောလောဆယ် သတ်မှတ်ချက်မပြည့်မီပါ"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentDiscarded": {
-    "message": "သတ်မှတ်မထားပါ"
+    "message": "Chrome က စာမျက်နှာကို ဖယ်ပစ်လိုက်သဖြင့် စာမျက်နှာကို ရှေ့-နောက် ကက်ရှ်မှ ပြန်ယူ၍မရလိုက်ပါ"
   },
   "panels/application/components/BackForwardCacheStrings.ts | contentFileChooser": {
     "message": "FileChooser API သုံးသော စာမျက်နှာများသည် ရှေ့-နောက် ကက်ရှ်အတွက် သတ်မှတ်ချက် မပြည့်မီပါ"
@@ -5925,7 +5922,7 @@
     "message": "သတ်မှတ်ထားသော စည်းမျဉ်းပြပါ"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | buttonInspect": {
-    "message": "စုံစမ်းရန်"
+    "message": "စစ်ဆေးရန်"
   },
   "panels/application/preloading/components/PreloadingDetailsReportView.ts | detailedStatusFailure": {
     "message": "ကြိုဖွင့်၍မရလိုက်ပါ"
@@ -6797,11 +6794,17 @@
   "panels/common/CommentThreadWidget.ts | deleteQueuedComment": {
     "message": "စာရင်းစဉ်ရှိ မှတ်ချက်ကို ဖျက်ရန်"
   },
+  "panels/common/CommentThreadWidget.ts | editQueuedComment": {
+    "message": "စာရင်းစဉ်ရှိ မှတ်ချက်ကို တည်းဖြတ်ရန်"
+  },
   "panels/common/CommentThreadWidget.ts | elementNoLongerAvailable": {
     "message": "အစိတ်အပိုင်းကို မရနိုင်တော့ပါ"
   },
   "panels/common/CommentThreadWidget.ts | queueComment": {
     "message": "မှတ်ချက်ကို စာရင်းစဉ်ရန်"
+  },
+  "panels/common/CommentThreadWidget.ts | queueCommentAriaDescription": {
+    "message": "မှတ်ချက်ကို စာရင်းစဉ်ရန် {PH1}+Enter နှိပ်ပါ"
   },
   "panels/common/CommentThreadWidget.ts | queueCommentsPlaceholder": {
     "message": "မှတ်ချက်များကို စာရင်းစဉ်ရန် {PH1} + ↵"
@@ -6889,6 +6892,45 @@
   },
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ရင်းမြစ်မြေပုံသို့ လင့်ခ်ချိတ်ထားသည်- {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
+    "message": "ကက်ရှ် ပိတ်ထားသည်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | cpuThrottling": {
+    "message": "CPU ({PH1} ဆ)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
+    "message": "စိတ်ကြိုက်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableCache": {
+    "message": "ကက်ရှ်ဖွင့်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableJavaScript": {
+    "message": "JavaScript ဖွင့်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | inspectMenuItem": {
+    "message": "စစ်ဆေးရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
+    "message": "JavaScript ပိတ်ထားသည်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | morePills": {
+    "message": "ပိုပြပါ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetAll": {
+    "message": "အားလုံး ပြင်ဆင်သတ်မှတ်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
+    "message": "ပြင်ဆင်သတ်မှတ်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
+    "message": "အသုံးပြုသူ အေးဂျင့်ကို ပြင်ဆင်သတ်မှတ်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | stopCpuThrottling": {
+    "message": "CPU မြန်နှုန်းထိန်းချုပ်ခြင်းကို ရပ်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | userAgent": {
+    "message": "အသုံးပြုသူ အေးဂျင့် ({PH1})"
   },
   "panels/common/common-meta.ts | comments": {
     "message": "မှတ်ချက်များ"
@@ -7016,6 +7058,9 @@
   "panels/console/ConsoleView.ts | doNotClearLogOnPageReload": {
     "message": "စာမျက်နှာ ပြန်လည်စတင်ချိန် / လမ်းညွှန်ချိန်တွင် မှတ်တမ်းကို မရှင်းပါနှင့်"
   },
+  "panels/console/ConsoleView.ts | eagerEvaluation": {
+    "message": "စိတ်အားထက်သန်သော အကဲဖြတ်မှု"
+  },
   "panels/console/ConsoleView.ts | eagerlyEvaluateTextInThePrompt": {
     "message": "အတည်ပြုစနစ်ပါ စာသားကို အသေးစိတ် အကဲဖြတ်ရန်"
   },
@@ -7024,6 +7069,9 @@
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "အမှားများ"
+  },
+  "panels/console/ConsoleView.ts | evaluateTriggersUserActivation": {
+    "message": "ကုဒ်အကဲဖြတ်ခြင်းကို အသုံးပြုသူလုပ်ဆောင်ချက်အဖြစ် မှတ်ယူရန်"
   },
   "panels/console/ConsoleView.ts | expandAll": {
     "message": "အားလုံး ချဲ့ရန်"
@@ -7130,9 +7178,6 @@
   "panels/console/ConsoleViewMessage.ts | cndBreakpoint": {
     "message": "အခြေအနေအလိုက် ဖြတ်တောက်မှတ်"
   },
-  "panels/console/ConsoleViewMessage.ts | collapseChildren": {
-    "message": "အုပ်စုခွဲများ လျှော့ပြရန်"
-  },
   "panels/console/ConsoleViewMessage.ts | console": {
     "message": "ကွန်ဆိုးလ်"
   },
@@ -7165,9 +7210,6 @@
   },
   "panels/console/ConsoleViewMessage.ts | exception": {
     "message": "<ခြွင်းချက်ပြဿနာ>"
-  },
-  "panels/console/ConsoleViewMessage.ts | expandRecursively": {
-    "message": "အကန့်အသတ်မရှိ အကြိမ်ကြိမ် ချဲ့ရန်"
   },
   "panels/console/ConsoleViewMessage.ts | explainThisError": {
     "message": "ဤအမှားကို နားလည်အောင်လုပ်ပါ"
@@ -7820,23 +7862,8 @@
   "panels/elements/DOMTreeContextMenu.ts | addAttribute": {
     "message": "ရည်ညွှန်းချက် ထည့်ရန်"
   },
-  "panels/elements/DOMTreeContextMenu.ts | addPadding": {
-    "message": "အခုအခံ ထည့်ရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | alignItems": {
-    "message": "ဖိုင်များ စီရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | assessVisibility": {
-    "message": "မြင်နိုင်မှုကို အကဲဖြတ်ရန်"
-  },
   "panels/elements/DOMTreeContextMenu.ts | captureNodeScreenshot": {
     "message": "နုတ်ဖန်သားပြင်ဓာတ်ပုံ ရိုက်ကူးရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | centerElement": {
-    "message": "အစိတ်အပိုင်းကို အလယ်တွင် ထားရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | changeParentProperties": {
-    "message": "ပင်မအဆောက်အအုံများ ပြောင်းရန်"
   },
   "panels/elements/DOMTreeContextMenu.ts | collapseChildren": {
     "message": "အုပ်စုခွဲများ လျှော့ပြရန်"
@@ -7871,9 +7898,6 @@
   "panels/elements/DOMTreeContextMenu.ts | deleteElement": {
     "message": "အစိတ်အပိုင်းကို ဖျက်ရန်"
   },
-  "panels/elements/DOMTreeContextMenu.ts | distributeItemsEvenly": {
-    "message": "ဖိုင်များကို အညီအမျှ ဖြန့်ဝေရန်"
-  },
   "panels/elements/DOMTreeContextMenu.ts | duplicateElement": {
     "message": "အစိတ်အပိုင်းကို မိတ္တူပွားရန်"
   },
@@ -7892,30 +7916,6 @@
   "panels/elements/DOMTreeContextMenu.ts | expandRecursively": {
     "message": "အကန့်အသတ်မရှိ အကြိမ်ကြိမ် ချဲ့ရန်"
   },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerContext": {
-    "message": "ကွန်တိန်နာအခြေအနေကို ရှင်းပြရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerQueries": {
-    "message": "ကွန်တိန်နာမေးမြန်းချက်များကို ရှင်းပြရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainContainerTypes": {
-    "message": "ကွန်တိန်နာအမျိုးအစားများကို ရှင်းပြရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainFlexbox": {
-    "message": "flexbox အကြောင်း ရှင်းပြရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainGridLayout": {
-    "message": "ဇယားကွက်အပြင်အဆင်အကြောင်း ရှင်းပြရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainScrollbars": {
-    "message": "ရွှေ့ဘားများအကြောင်း ရှင်းပြရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | explainSubgrids": {
-    "message": "ဂရစ်အခွဲများကို ရှင်းပြရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | findGridDefinition": {
-    "message": "ဇယားကွက် အဓိပ္ပာယ်ဖွင့်ဆိုချက် ရှာရန်"
-  },
   "panels/elements/DOMTreeContextMenu.ts | focus": {
     "message": "အထူးပြရန်"
   },
@@ -7925,29 +7925,17 @@
   "panels/elements/DOMTreeContextMenu.ts | paste": {
     "message": "ကူးထည့်ရန်"
   },
-  "panels/elements/DOMTreeContextMenu.ts | removeScrollbars": {
-    "message": "လှိမ့်ဘားများကို ဖယ်ရှားရန်"
-  },
   "panels/elements/DOMTreeContextMenu.ts | scrollIntoView": {
     "message": "မြင်ကွင်းသို့ လှိမ့်ဝင်ရန်"
   },
   "panels/elements/DOMTreeContextMenu.ts | showFrameDetails": {
-    "message": "iframe အသေးစိတ် ပြပါ"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | startAChat": {
-    "message": "ချတ်စလုပ်ရန်"
+    "message": "iframe အသေးစိတ်ကို ပြပါ"
   },
   "panels/elements/DOMTreeContextMenu.ts | storeAsGlobalVariable": {
     "message": "အထွေထွေကိန်းရှင်အဖြစ် သိမ်းရန်"
   },
-  "panels/elements/DOMTreeContextMenu.ts | styleScrollbars": {
-    "message": "ရွှေ့ဘားများကို ပုံစံဖော်ရန်"
-  },
   "panels/elements/DOMTreeContextMenu.ts | switchToAccessibilityTree": {
     "message": "အများသုံးနိုင်မှု အဆင့်ဆင့်ပြပုံစံသို့ ပြောင်းရန်"
-  },
-  "panels/elements/DOMTreeContextMenu.ts | wrapTheseItems": {
-    "message": "ဤဖိုင်များကို ထုပ်ပိုးရန်"
   },
   "panels/elements/DOMTreeElementWidget.ts | children": {
     "message": "အစိတ်အပိုင်းခွဲများ-"
@@ -8075,6 +8063,9 @@
   "panels/elements/DOMTreeWidget.ts | viewIssue": {
     "message": "ပြဿနာကို ကြည့်ရန်-"
   },
+  "panels/elements/ElementIssueUtils.ts | anchorMenuDescendant": {
+    "message": "<menubar> (သို့) <menulist> အစိတ်အပိုင်းအတွင်းရှိ <a> အစိတ်အပိုင်း"
+  },
   "panels/elements/ElementIssueUtils.ts | disallowedOptGroupChild": {
     "message": "<optgroup> အတွင်း မမှန်ကန်သည့် အစိတ်အပိုင်း (သို့) စာသားနုတ်"
   },
@@ -8117,6 +8108,9 @@
   "panels/elements/ElementIssueUtils.ts | interactiveContentLegendChild": {
     "message": "<legend> အစိတ်အပိုင်းအတွင်း ပြန်လှန်တုံ့ပြန်မှု အစိတ်အပိုင်း"
   },
+  "panels/elements/ElementIssueUtils.ts | interactiveContentMenuDescendant": {
+    "message": "<menubar> (သို့) <menulist> အစိတ်အပိုင်းအတွင်းရှိ ပြန်လှန်တုံ့ပြန်နိုင်သော အစိတ်အပိုင်း"
+  },
   "panels/elements/ElementIssueUtils.ts | interactiveContentOptionChild": {
     "message": "<option> အစိတ်အပိုင်း အတွင်းရှိ ပြန်လှန်တုံ့ပြန်မှု အစိတ်အပိုင်း"
   },
@@ -8125,6 +8119,9 @@
   },
   "panels/elements/ElementIssueUtils.ts | nonPhrasingContentOptionChild": {
     "message": "<option> အစိတ်အပိုင်းအတွင်း စကားစုမဟုတ်သော အကြောင်းအရာ သုံးထားသည်"
+  },
+  "panels/elements/ElementIssueUtils.ts | textMenuDescendant": {
+    "message": "<menubar> (သို့) <menulist> အစိတ်အပိုင်း အတွင်းရှိ မီနူး အကြောင်းအရာ (သို့) <legend> အစိတ်အပိုင်း၏ ပြင်ပရှိ စာသား"
   },
   "panels/elements/ElementStatePaneWidget.ts | emulateFocusedPage": {
     "message": "အထူးပြသထားသော စာမျက်နှာကို ပုံတူထုတ်လုပ်ရန်"
@@ -8400,7 +8397,7 @@
     "message": "အရိပ်တည်းဖြတ်စနစ် ဖွင့်ရန်"
   },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
-    "message": "လှုပ်ရှားသက်ဝင်ပုံ ပုံစံများဖြင့် အစားထိုးထားသည်"
+    "message": "လှုပ်ရှားသက်ဝင်ပုံ ပုံစံများဖြင့် အစားထိုးထားသည်။ {PH1}"
   },
   "panels/elements/StylePropertyTreeElement.ts | positionAreaEditorButton": {
     "message": "position-area တည်းဖြတ်စနစ် ဖွင့်ရန်"
@@ -9627,7 +9624,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "အသွင်တူပြုလုပ်ထားသော မြန်နှုန်းထိန်းချုပ်ခြင်းက ကနဦး မြန်နှုန်းထိန်းချုပ်မထားဘဲ ဖွင့်ခြင်းမှ ဒေတာပေါ်အခြေခံ၍ ပိုနှေးသော စာမျက်နှာဖွင့်ပုံကို အသွင်တူပြုလုပ်သည်။ DevTools မြန်နှုန်းထိန်းချုပ်ခြင်းက စာမျက်နှာကို အမှန်တကယ် နှေးကွေးစေသည်။"
+    "message": "အသွင်တူပြုလုပ်ထားသော မြန်နှုန်းထိန်းချုပ်ခြင်းသည် မြန်နှုန်းထိန်းချုပ်မထားဘဲ ဖွင့်ခြင်းမှ ပိုနှေးသော ကွန်ရက်နှင့် CPU ကို ပုံဖော်သည်။ DevTools မြန်နှုန်းထိန်းချုပ်ခြင်းသည် Lighthouse ကြိုတင်သတ်မှတ်ချက်များ သုံးပြီး ကွန်ရက်နှင့် CPU ကို အချိန်နှင့်တစ်ပြေးညီ နှေးကွေးစေသည် (ကွန်ရက်နှင့် စွမ်းဆောင်ရည်အကန့် ဆက်တင်များကို လျစ်လျူရှုသည်)။"
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "အသွင်တူပြုလုပ်ထားသော မြန်နှုန်းထိန်းချုပ်ခြင်း (မူရင်း)"
@@ -10134,7 +10131,7 @@
     "message": "ဗီဒီယို"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | calibrate": {
-    "message": "စံကိုက်ချိန်ညှိပါ…"
+    "message": "စံကိုက်ချိန်ညှိရန်…"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | cpuThrottling": {
     "message": "CPU မြန်နှုန်းထိန်းချုပ်ခြင်း- {PH1}"
@@ -10149,7 +10146,7 @@
     "message": "စံကိုက်ချိန်ညှိထားသော အသင့်သုံးများ"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | recalibrate": {
-    "message": "ပြန်လည်စံကိုက်ချိန်ညှိပါ…"
+    "message": "ပြန်လည်စံကိုက်ချိန်ညှိရန်…"
   },
   "panels/mobile_throttling/CPUThrottlingSelector.ts | recommendedThrottling": {
     "message": "{PH1} - အကြံပြုထားသည်"
@@ -10190,12 +10187,6 @@
   "panels/mobile_throttling/NetworkThrottlingSelector.ts | sS": {
     "message": "{PH1}- {PH2}"
   },
-  "panels/mobile_throttling/ThrottlingManager.ts | calibrate": {
-    "message": "စံကိုက်ချိန်ညှိပါ…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottling": {
-    "message": "CPU မြန်နှုန်းထိန်းချုပ်ခြင်း"
-  },
   "panels/mobile_throttling/ThrottlingManager.ts | cpuThrottlingIsEnabled": {
     "message": "CPU မြန်နှုန်းထိန်းချုပ်ခြင်းကို ဖွင့်ထားသည်"
   },
@@ -10216,12 +10207,6 @@
   },
   "panels/mobile_throttling/ThrottlingManager.ts | offline": {
     "message": "အော့ဖ်လိုင်း"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recalibrate": {
-    "message": "ပြန်လည်စံကိုက်ချိန်ညှိပါ…"
-  },
-  "panels/mobile_throttling/ThrottlingManager.ts | recommendedThrottling": {
-    "message": "{PH1} - အကြံပြုထားသည်"
   },
   "panels/mobile_throttling/ThrottlingManager.ts | resetConcurrency": {
     "message": "မူရင်းတန်ဖိုးသို့ ပြင်ဆင်သတ်မှတ်ရန်"
@@ -10547,9 +10532,6 @@
   "panels/network/NetworkConfigView.ts | networkThrottling": {
     "message": "ကွန်ရက်"
   },
-  "panels/network/NetworkConfigView.ts | saveDataSettingTooltip": {
-    "message": "စာမျက်နှာတွင် navigator.connection.saveData က အစီရင်ခံထားသော တန်ဖိုးကို အစားထိုးရန်"
-  },
   "panels/network/NetworkConfigView.ts | selectAutomatically": {
     "message": "ဘရောင်ဇာ၏ မူရင်းကို သုံးရန်"
   },
@@ -10829,9 +10811,6 @@
   "panels/network/NetworkLogView.ts | areYouSureYouWantToClearBrowserCookies": {
     "message": "ဘရောင်ဇာကွတ်ကီးများကို ရှင်းထုတ်လိုသည်မှာ သေချာသလား။"
   },
-  "panels/network/NetworkLogView.ts | assessSecurityHeaders": {
-    "message": "လုံခြုံရေးခေါင်းစီးများကို အကဲဖြတ်ရန်"
-  },
   "panels/network/NetworkLogView.ts | blockRequestDomain": {
     "message": "ဒိုမိန်းတောင်းဆိုချက်ကို ပိတ်ရန်"
   },
@@ -10958,15 +10937,6 @@
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "တည်းဖြတ်ပြီး ရယူမှုအဖြစ် ပြန်ပို့ရန်"
   },
-  "panels/network/NetworkLogView.ts | explainFailures": {
-    "message": "ချွတ်ယွင်းချက်များကို ရှင်းပြရန်"
-  },
-  "panels/network/NetworkLogView.ts | explainPurpose": {
-    "message": "ရည်ရွယ်ချက်ကို ရှင်းပြရန်"
-  },
-  "panels/network/NetworkLogView.ts | explainSlowness": {
-    "message": "နှေးကွေးမှုကို ရှင်းပြရန်"
-  },
   "panels/network/NetworkLogView.ts | finishS": {
     "message": "ပြီးပြီ- {PH1}"
   },
@@ -11071,9 +11041,6 @@
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "တောင်းဆိုချက်များကို သီးသန့်ပြရန်/ဖျောက်ရန်"
-  },
-  "panels/network/NetworkLogView.ts | startAChat": {
-    "message": "ချတ်စလုပ်ရန်"
   },
   "panels/network/NetworkLogView.ts | startRecording": {
     "message": "စတင်မှတ်တမ်းတင်ရန်"
@@ -12054,7 +12021,7 @@
     "message": "ကွန်ရက်မှတ်တမ်း အကြောင်းအရာများကို ဖရိမ်အလိုက် မစုစည်းပါနှင့်"
   },
   "panels/network/network-meta.ts | enableCache": {
-    "message": "ကက်ရှ်ဖွင့်ခြင်း"
+    "message": "ကက်ရှ်ဖွင့်ရန်"
   },
   "panels/network/network-meta.ts | enableRequestBlockingAndThrottling": {
     "message": "တောင်းဆိုချက် ပိတ်ထားခြင်းနှင့် မြန်နှုန်းထိန်းချုပ်ခြင်းတို့ကို ဖွင့်ရန်"
@@ -12415,6 +12382,9 @@
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | internalNodeSummary": {
     "message": "Blink က သတ်မှတ်ထားသော C++ အကြောင်းအရာများကဲ့သို့ V8 မဟုတ်သည့် အခြားအစိတ်အပိုင်းတစ်ခုက ခွဲဝေသတ်မှတ်ထားသော အကြောင်းအရာ"
+  },
+  "panels/profiler/HeapSnapshotGridNodes.ts | levelS": {
+    "message": "အဆင့် {PH1}"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | mapSummary": {
     "message": "‘JavaScript အကြောင်းအရာ’ ၏ ပုံသဏ္ဌာန်ကို ကိုယ်စားပြုသည့် စနစ်အကြောင်းအရာ (JavaScript မြေပုံမဟုတ်ပါ)"
@@ -14978,6 +14948,9 @@
   "panels/sources/DebuggerPausedMessage.ts | childSAdded": {
     "message": "{PH1} အခွဲ ထည့်ထားသည်"
   },
+  "panels/sources/DebuggerPausedMessage.ts | deactivateAll": {
+    "message": "အားလုံးပယ်ဖျက်ရန်"
+  },
   "panels/sources/DebuggerPausedMessage.ts | debuggerPaused": {
     "message": "အမှားရှာပြင်ကိရိယာ ခဏရပ်ထားသည်"
   },
@@ -14986,6 +14959,12 @@
   },
   "panels/sources/DebuggerPausedMessage.ts | descendantSRemoved": {
     "message": "ဆင့်ပွားမှု {PH1} ခု ဖယ်ရှားလိုက်သည်"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | disableBreakpoint": {
+    "message": "ဖြတ်တောက်မှတ် ပိတ်ရန်"
+  },
+  "panels/sources/DebuggerPausedMessage.ts | neverPauseHere": {
+    "message": "ဤနေရာတွင် ဘယ်တော့မှ ခဏမရပ်ပါနှင့်"
   },
   "panels/sources/DebuggerPausedMessage.ts | nodeRemoval": {
     "message": "နုတ်ဖယ်ရှားခြင်း"
@@ -15344,9 +15323,6 @@
   "panels/sources/SourcesNavigator.ts | selectFolderForOverrides": {
     "message": "အစားထိုးသည့်အရာများအတွက် ဖိုင်တွဲ ရွေးရန်"
   },
-  "panels/sources/SourcesPanel.ts | assessPerformance": {
-    "message": "စွမ်းဆောင်ရည် အကဲဖြတ်ရန်"
-  },
   "panels/sources/SourcesPanel.ts | continueToHere": {
     "message": "ဤနေရာတွင် ရှေ့ဆက်ရန်"
   },
@@ -15370,12 +15346,6 @@
   },
   "panels/sources/SourcesPanel.ts | dropWorkspaceFolderHere": {
     "message": "အလုပ်နေရာဖိုင်တွဲကို ဤနေရာတွင် ချပါ"
-  },
-  "panels/sources/SourcesPanel.ts | explainInputHandling": {
-    "message": "ထည့်သွင်းချက်စီမံခန့်ခွဲမှုအကြောင်း ရှင်းပြရန်"
-  },
-  "panels/sources/SourcesPanel.ts | explainThisScript": {
-    "message": "ဤ Script ကို ရှင်းပြရန်"
   },
   "panels/sources/SourcesPanel.ts | groupByAuthored": {
     "message": "ရေးသား/ဖြန့်ကျက်မှု အလိုက် စုစည်းရန်"
@@ -15406,9 +15376,6 @@
   },
   "panels/sources/SourcesPanel.ts | showFunctionDefinition": {
     "message": "လုပ်ဆောင်ချက် ဖွင့်ဆိုမှုကို ပြရန်"
-  },
-  "panels/sources/SourcesPanel.ts | startAChat": {
-    "message": "ချတ်စလုပ်ရန်"
   },
   "panels/sources/SourcesPanel.ts | storeAsGlobalVariable": {
     "message": "ကမ္ဘာသုံးကိန်းရှင်အဖြစ် သိမ်းရန်"
@@ -15651,7 +15618,7 @@
     "message": "JavaScript ရင်းမြစ်မြေပုံများ ဖွင့်မည်"
   },
   "panels/sources/sources-meta.ts | enableJavascript": {
-    "message": "JavaScript ဖွင့်ခြင်း"
+    "message": "JavaScript ဖွင့်ရန်"
   },
   "panels/sources/sources-meta.ts | enableRemoteFileLoading": {
     "message": "‘ဆောဖ့်ဝဲတူးလ်များ’ တွင် စက်ပစ္စည်းပြင်ပရှိ ဖိုင်လမ်းကြောင်းမှ ရင်းမြစ်များကို ဖွင့်ခွင့်ပြုရန်"
@@ -15893,6 +15860,12 @@
   "panels/timeline/AppenderUtils.ts | sSelfS": {
     "message": "{PH1} (ကိုယ်တိုင် {PH2})"
   },
+  "panels/timeline/CountersGraph.ts | counterCurrentValue": {
+    "message": "{PH1}- {PH2}"
+  },
+  "panels/timeline/CountersGraph.ts | counterRange": {
+    "message": "{PH1} [{PH2} – {PH3}]"
+  },
   "panels/timeline/CountersGraph.ts | documents": {
     "message": "မှတ်တမ်းများ"
   },
@@ -15910,9 +15883,6 @@
   },
   "panels/timeline/CountersGraph.ts | nodes": {
     "message": "နုတ်များ"
-  },
-  "panels/timeline/CountersGraph.ts | ss": {
-    "message": "[{PH1} – {PH2}]"
   },
   "panels/timeline/EventsTimelineTreeView.ts | all": {
     "message": "အားလုံး"
@@ -16064,14 +16034,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | addScriptToIgnoreList": {
     "message": "Script ကို လျစ်လျူရှုရန်စာရင်းတွင် ထည့်ရန်"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | assessThePurpose": {
-    "message": "ရည်ရွယ်ချက်ကို ရှင်းပြရန်"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | droppedFrame": {
     "message": "ဖြုတ်ထားသော ဖရိမ်"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | findImprovements": {
-    "message": "မွမ်းမံမှုများ ရှာရန်"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | frame": {
     "message": "ဖရိမ်"
@@ -16088,14 +16052,8 @@
   "panels/timeline/TimelineFlameChartDataProvider.ts | hideRepeatingChildren": {
     "message": "ထပ်နေသည့် အခွဲများကို ဖျောက်ရန်"
   },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | identifyTimeSpent": {
-    "message": "သုံးထားသည့်အချိန်ကို ဖော်ထုတ်ရန်"
-  },
   "panels/timeline/TimelineFlameChartDataProvider.ts | idleFrame": {
     "message": "လှုပ်ရှားမှုမဲ့ ဖရိမ်"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | labelEntry": {
-    "message": "အညွှန်း ထည့်သွင်းမှု"
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | partiallyPresentedFrame": {
     "message": "တစ်ဝက်တစ်ပျက်ပြထားသော ဖရိမ်"
@@ -16108,9 +16066,6 @@
   },
   "panels/timeline/TimelineFlameChartDataProvider.ts | resetTrace": {
     "message": "လုပ်ဆောင်ချက်မှတ်တမ်း ပြင်ဆင်သတ်မှတ်ရန်"
-  },
-  "panels/timeline/TimelineFlameChartDataProvider.ts | startAChat": {
-    "message": "ချတ်စလုပ်ရန်"
   },
   "panels/timeline/TimelineFlameChartView.ts | sAtS": {
     "message": "{PH2} တွင် {PH1}"
@@ -16406,6 +16361,9 @@
   "panels/timeline/TimelineTreeView.ts | hideHeaviestStack": {
     "message": "အကြီးဆုံး ဒေတာဖွဲ့စည်းပုံကို ဖျောက်ထားရန်"
   },
+  "panels/timeline/TimelineTreeView.ts | levelS": {
+    "message": "အဆင့် {PH1}"
+  },
   "panels/timeline/TimelineTreeView.ts | matchCase": {
     "message": "တူညီသော ဖြစ်ရပ်"
   },
@@ -16564,9 +16522,6 @@
   },
   "panels/timeline/TimelineUIUtils.ts | elementsAffected": {
     "message": "သက်ရောက်မှုရှိသော အစိတ်အပိုင်းများ"
-  },
-  "panels/timeline/TimelineUIUtils.ts | emptyPlaceholder": {
-    "message": "{PH1}"
   },
   "panels/timeline/TimelineUIUtils.ts | entryIsHidden": {
     "message": "(ထည့်သွင်းမှုကို ဖျောက်ထားသည်)"
@@ -16885,9 +16840,6 @@
   },
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Script ရင်းမြစ်မြေပုံများ ထည့်ရန်"
-  },
-  "panels/timeline/components/ExportTraceOptions.ts | moreInfoLabel": {
-    "message": "နောက်ထပ် အချက်အလက်-"
   },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ဖွင့်ထားသော HTML၊ CSS နှင့် Script အားလုံး၏ အကြောင်းအရာအပြည့်အစုံ ပါဝင်သည် (နောက်ဆက်တွဲများမှလွဲ၍)"

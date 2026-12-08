@@ -39,6 +39,7 @@ node_ts_library("sources") {
     "popover.test.ts",
     "recurring-pause-actions.test.ts",
     "restart-frame.test.ts",
+    "scope-chain-sidebar-pane.test.ts",
     "script-in-multiple-workers.test.ts",
     "scroll-into-view.test.ts",
     "snippets.test.ts",

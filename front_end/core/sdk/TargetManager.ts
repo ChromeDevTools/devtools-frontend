@@ -16,7 +16,7 @@ import {PageResourceLoader} from './PageResourceLoader.js';
 import {type RegistrationInfo, SDKModel, type SDKModelConstructor} from './SDKModel.js';
 import {Target, Type as TargetType} from './Target.js';
 
-export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   /**
    * @deprecated
    *
@@ -28,7 +28,7 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
    */
   readonly context: Root.DevToolsContext.DevToolsContext;
   #targets: Set<Target>;
-  readonly #observers: Set<Observer>;
+  readonly #observers: Map<Observer, {scoped: boolean}>;
 
   get settings(): Common.Settings.Settings {
     return this.context.get(Common.Settings.Settings);
@@ -78,14 +78,16 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     listener: Common.EventTarget.EventListener<any, any>,
     wrappedListener: Common.EventTarget.EventListener<any, any>,
   }>;
-  readonly #modelObservers: Platform.MapUtilities.Multimap<SDKModelConstructor, SDKModelObserver<any>>;
-  #scopedObservers: WeakSet<Observer|SDKModelObserver<any>>;
+  readonly #modelObservers: Platform.MapUtilities.Multimap<SDKModelConstructor, {
+    observer: SDKModelObserver<any>,
+    scoped: boolean,
+  }>;
   /* eslint-enable @typescript-eslint/no-explicit-any */
   #isSuspended: boolean;
   #browserTarget: Target|null;
   #scopeTarget: Target|null;
   #defaultScopeSet: boolean;
-  readonly #scopeChangeListeners: Set<() => void>;
+  readonly #scopeChangeListeners: Set<{listener: () => void}>;
   readonly #overrideAutoStartModels?: Set<SDKModelConstructor>;
 
   /**
@@ -95,13 +97,12 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     super();
     this.context = context;
     this.#targets = new Set();
-    this.#observers = new Set();
+    this.#observers = new Map();
     this.#modelListeners = new Platform.MapUtilities.Multimap();
     this.#modelObservers = new Platform.MapUtilities.Multimap();
     this.#isSuspended = false;
     this.#browserTarget = null;
     this.#scopeTarget = null;
-    this.#scopedObservers = new WeakSet();
     this.#defaultScopeSet = false;
     this.#scopeChangeListeners = new Set();
     this.#overrideAutoStartModels = overrideAutoStartModels;
@@ -122,8 +123,7 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     Root.DevToolsContext.globalInstance().delete(TargetManager);
   }
 
-  // TODO(crbug.com/542394587): Should be `Symbol.dispose`
-  dispose(): void {
+  [Symbol.dispose](): void {
     for (const target of this.targets()) {
       target.dispose('TargetManager disposed');
     }
@@ -137,7 +137,10 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     this.#modelListeners.clear();
     this.#scopeChangeListeners.clear();
     this.#scopeTarget = null;
-    this.#scopedObservers = new WeakSet();
+  }
+
+  dispose(): void {
+    this[Symbol.dispose]();
   }
 
   onInspectedURLChange(target: Target): void {
@@ -218,41 +221,47 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
 
   observeModels<T extends SDKModel>(modelClass: SDKModelConstructor<T>, observer: SDKModelObserver<T>, opts?: {
     scoped: boolean,
-  }): void {
+  }): Disposable {
     const models = this.models(modelClass, opts);
-    this.#modelObservers.set(modelClass, observer);
-    if (opts?.scoped) {
-      this.#scopedObservers.add(observer);
-    }
+    const entry = {observer, scoped: Boolean(opts?.scoped)};
+    this.#modelObservers.set(modelClass, entry);
     for (const model of models) {
       observer.modelAdded(model);
     }
+    return {
+      [Symbol.dispose]: () => {
+        this.#modelObservers.delete(modelClass, entry);
+      },
+    };
   }
 
   unobserveModels<T extends SDKModel>(modelClass: SDKModelConstructor<T>, observer: SDKModelObserver<T>): void {
-    this.#modelObservers.delete(modelClass, observer);
-    this.#scopedObservers.delete(observer);
+    for (const entry of this.#modelObservers.get(modelClass)) {
+      if (entry.observer === observer) {
+        this.#modelObservers.delete(modelClass, entry);
+      }
+    }
   }
 
   modelAdded(modelClass: SDKModelConstructor, model: SDKModel, inScope: boolean): void {
-    for (const observer of this.#modelObservers.get(modelClass).values()) {
-      if (!this.#scopedObservers.has(observer) || inScope) {
+    for (const {observer, scoped} of this.#modelObservers.get(modelClass).values()) {
+      if (!scoped || inScope) {
         observer.modelAdded(model);
       }
     }
   }
 
   #modelRemoved(modelClass: SDKModelConstructor, model: SDKModel, inScope: boolean): void {
-    for (const observer of this.#modelObservers.get(modelClass).values()) {
-      if (!this.#scopedObservers.has(observer) || inScope) {
+    for (const {observer, scoped} of this.#modelObservers.get(modelClass).values()) {
+      if (!scoped || inScope) {
         observer.modelRemoved(model);
       }
     }
   }
 
-  addModelListener<Events, T extends keyof Events>(
-      modelClass: SDKModelConstructor<SDKModel<Events>>, eventType: T,
-      listener: Common.EventTarget.EventListener<Events, T>, thisObject?: Object, opts?: {scoped: boolean}): void {
+  addModelListener<Events, T extends keyof Events>(modelClass: SDKModelConstructor<SDKModel<Events>>, eventType: T,
+                                                   listener: Common.EventTarget.EventListener<Events, T>,
+                                                   thisObject?: Object, opts?: {scoped: boolean}): Disposable {
     const wrappedListener = (event: Common.EventTarget.EventTargetEvent<Events[T], Events>): void => {
       if (!opts?.scoped || this.isInScope(event)) {
         listener.call(thisObject, event);
@@ -261,7 +270,18 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     for (const model of this.models(modelClass)) {
       model.addEventListener(eventType, wrappedListener);
     }
-    this.#modelListeners.set(eventType, {modelClass, thisObject, listener, wrappedListener});
+    const info = {modelClass, thisObject, listener, wrappedListener};
+    this.#modelListeners.set(eventType, info);
+    return {
+      [Symbol.dispose]: () => {
+        if (!this.#modelListeners.delete(eventType, info)) {
+          return;
+        }
+        for (const model of this.models(modelClass)) {
+          model.removeEventListener(eventType, wrappedListener);
+        }
+      },
+    };
   }
 
   removeModelListener<Events, T extends keyof Events>(
@@ -287,24 +307,28 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     }
   }
 
-  observeTargets(targetObserver: Observer, opts?: {scoped: boolean}): void {
+  observeTargets(targetObserver: Observer, opts?: {scoped: boolean}): Disposable {
     if (this.#observers.has(targetObserver)) {
       throw new Error('Observer can only be registered once');
     }
-    if (opts?.scoped) {
-      this.#scopedObservers.add(targetObserver);
-    }
+    const entry = {scoped: Boolean(opts?.scoped)};
     for (const target of this.#targets) {
-      if (!opts?.scoped || this.isInScope(target)) {
+      if (!entry.scoped || this.isInScope(target)) {
         targetObserver.targetAdded(target);
       }
     }
-    this.#observers.add(targetObserver);
+    this.#observers.set(targetObserver, entry);
+    return {
+      [Symbol.dispose]: () => {
+        if (this.#observers.get(targetObserver) === entry) {
+          this.#observers.delete(targetObserver);
+        }
+      },
+    };
   }
 
   unobserveTargets(targetObserver: Observer): void {
     this.#observers.delete(targetObserver);
-    this.#scopedObservers.delete(targetObserver);
   }
 
   /** @returns The set of models we create unconditionally for new targets in the order in which they should be created */
@@ -338,8 +362,8 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
 
     const inScope = this.isInScope(target);
     // Iterate over a copy. #observers might be modified during iteration.
-    for (const observer of [...this.#observers]) {
-      if (!this.#scopedObservers.has(observer) || inScope) {
+    for (const [observer, {scoped}] of [...this.#observers]) {
+      if (!scoped || inScope) {
         observer.targetAdded(target);
       }
     }
@@ -380,8 +404,8 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     }
 
     // Iterate over a copy. #observers might be modified during iteration.
-    for (const observer of [...this.#observers]) {
-      if (!this.#scopedObservers.has(observer) || inScope) {
+    for (const [observer, {scoped}] of [...this.#observers]) {
+      if (!scoped || inScope) {
         observer.targetRemoved(target);
       }
     }
@@ -492,14 +516,16 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
         if (!model) {
           continue;
         }
-        for (const observer of [...this.#modelObservers.get(modelClass)].filter(o => this.#scopedObservers.has(o))) {
+        for (const {observer} of [...this.#modelObservers.get(modelClass)].filter(e => e.scoped)) {
           observer.modelRemoved(model);
         }
       }
 
       // Iterate over a copy. #observers might be modified during iteration.
-      for (const observer of [...this.#observers].filter(o => this.#scopedObservers.has(o))) {
-        observer.targetRemoved(target);
+      for (const [observer, {scoped}] of [...this.#observers]) {
+        if (scoped) {
+          observer.targetRemoved(target);
+        }
       }
     }
     this.#scopeTarget = scopeTarget;
@@ -508,26 +534,34 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
         continue;
       }
 
-      for (const observer of [...this.#observers].filter(o => this.#scopedObservers.has(o))) {
-        observer.targetAdded(target);
+      for (const [observer, {scoped}] of [...this.#observers]) {
+        if (scoped) {
+          observer.targetAdded(target);
+        }
       }
 
       for (const [modelClass, model] of target.models().entries()) {
-        for (const observer of [...this.#modelObservers.get(modelClass)].filter(o => this.#scopedObservers.has(o))) {
+        for (const {observer} of [...this.#modelObservers.get(modelClass)].filter(e => e.scoped)) {
           observer.modelAdded(model);
         }
       }
     }
-    for (const scopeChangeListener of this.#scopeChangeListeners) {
-      scopeChangeListener();
+    for (const {listener} of this.#scopeChangeListeners) {
+      listener();
     }
     if (scopeTarget?.inspectedURL()) {
       this.onInspectedURLChange(scopeTarget);
     }
   }
 
-  addScopeChangeListener(listener: () => void): void {
-    this.#scopeChangeListeners.add(listener);
+  addScopeChangeListener(listener: () => void): Disposable {
+    const entry = {listener};
+    this.#scopeChangeListeners.add(entry);
+    return {
+      [Symbol.dispose]: () => {
+        this.#scopeChangeListeners.delete(entry);
+      },
+    };
   }
 
   scopeTarget(): Target|null {

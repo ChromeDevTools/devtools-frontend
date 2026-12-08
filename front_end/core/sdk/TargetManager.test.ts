@@ -356,4 +356,117 @@ describe('TargetManager', () => {
       clock.restore();
     }
   });
+
+  it('unregisters target observer on scope exit', () => {
+    const targetObserver = sinon.spy(new SDK.TargetManager.Observer());
+    function observeInScope(): void {
+      using subscription = targetManager.observeTargets(targetObserver);
+      const target1 = createTarget({targetManager});
+      sinon.assert.calledOnceWithExactly(targetObserver.targetAdded, target1);
+    }
+
+    observeInScope();
+    createTarget({targetManager});
+    sinon.assert.calledOnce(targetObserver.targetAdded);
+  });
+
+  it('unregisters model observer on scope exit', () => {
+    const modelObserver = sinon.spy(new SDK.TargetManager.SDKModelObserver<SDK.ResourceTreeModel.ResourceTreeModel>());
+    function observeInScope(): void {
+      using subscription = targetManager.observeModels(SDK.ResourceTreeModel.ResourceTreeModel, modelObserver);
+      const target1 = createTarget({targetManager});
+      sinon.assert.calledOnceWithExactly(modelObserver.modelAdded, resourceTreeModel(target1));
+    }
+
+    observeInScope();
+    createTarget({targetManager});
+    sinon.assert.calledOnce(modelObserver.modelAdded);
+  });
+
+  it('removes model listener on scope exit', () => {
+    const modelListener = sinon.spy();
+    const target = createTarget({targetManager});
+    function listenInScope(): void {
+      using subscription = targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
+                                                          SDK.ResourceTreeModel.Events.WillReloadPage, modelListener);
+      resourceTreeModel(target).dispatchEventToListeners(SDK.ResourceTreeModel.Events.WillReloadPage);
+      sinon.assert.calledOnce(modelListener);
+    }
+
+    listenInScope();
+    resourceTreeModel(target).dispatchEventToListeners(SDK.ResourceTreeModel.Events.WillReloadPage);
+    sinon.assert.calledOnce(modelListener);
+  });
+
+  it('removes scope change listener on scope exit', () => {
+    const scopeListener = sinon.spy();
+    const target1 = createTarget({targetManager});
+    function listenInScope(): void {
+      using subscription = targetManager.addScopeChangeListener(scopeListener);
+      targetManager.setScopeTarget(null);
+      sinon.assert.calledOnce(scopeListener);
+    }
+
+    listenInScope();
+    targetManager.setScopeTarget(target1);
+    sinon.assert.calledOnce(scopeListener);
+  });
+
+  it('keeps observeTargets handles identity-safe across unobserve and re-observe', () => {
+    const observer = sinon.spy(new SDK.TargetManager.Observer());
+    const handle1 = targetManager.observeTargets(observer);
+    targetManager.unobserveTargets(observer);
+    const handle2 = targetManager.observeTargets(observer);
+
+    // Disposing the stale handle must not remove the newer registration.
+    handle1[Symbol.dispose]();
+    const target1 = createTarget({targetManager});
+    sinon.assert.calledOnceWithExactly(observer.targetAdded, target1);
+
+    handle2[Symbol.dispose]();
+    createTarget({targetManager});
+    sinon.assert.calledOnce(observer.targetAdded);
+  });
+
+  it('keeps observeModels handles identity-safe across unobserve, re-observe, and duplicate registrations', () => {
+    const observer = sinon.spy(new SDK.TargetManager.SDKModelObserver<SDK.ResourceTreeModel.ResourceTreeModel>());
+    const handle1 = targetManager.observeModels(SDK.ResourceTreeModel.ResourceTreeModel, observer);
+    targetManager.unobserveModels(SDK.ResourceTreeModel.ResourceTreeModel, observer);
+    const handle2 = targetManager.observeModels(SDK.ResourceTreeModel.ResourceTreeModel, observer);
+    const handle3 = targetManager.observeModels(SDK.ResourceTreeModel.ResourceTreeModel, observer);
+
+    // Disposing the stale handle must not affect active registrations.
+    handle1[Symbol.dispose]();
+    createTarget({targetManager});
+    sinon.assert.calledTwice(observer.modelAdded);
+
+    // Disposing one active handle leaves the other active registration intact.
+    handle2[Symbol.dispose]();
+    handle2[Symbol.dispose]();
+    createTarget({targetManager});
+    sinon.assert.calledThrice(observer.modelAdded);
+
+    handle3[Symbol.dispose]();
+    createTarget({targetManager});
+    sinon.assert.calledThrice(observer.modelAdded);
+  });
+
+  it('keeps addScopeChangeListener handles identity-safe for duplicate registrations', () => {
+    const listener = sinon.spy();
+    const target1 = createTarget({targetManager});
+    const handle1 = targetManager.addScopeChangeListener(listener);
+    const handle2 = targetManager.addScopeChangeListener(listener);
+
+    targetManager.setScopeTarget(null);
+    sinon.assert.calledTwice(listener);
+
+    handle1[Symbol.dispose]();
+    handle1[Symbol.dispose]();
+    targetManager.setScopeTarget(target1);
+    sinon.assert.calledThrice(listener);
+
+    handle2[Symbol.dispose]();
+    targetManager.setScopeTarget(null);
+    sinon.assert.calledThrice(listener);
+  });
 });

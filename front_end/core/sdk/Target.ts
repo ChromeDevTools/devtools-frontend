@@ -11,7 +11,7 @@ import {SDKModel, type SDKModelConstructor} from './SDKModel.js';
 import {SecurityOrigin} from './SecurityOrigin.js';
 import type {TargetManager} from './TargetManager.js';
 
-export class Target extends ProtocolClient.InspectorBackend.TargetBase {
+export class Target extends ProtocolClient.InspectorBackend.TargetBase implements Disposable {
   readonly #targetManager: TargetManager;
   #name: string;
   #inspectedURL: Platform.DevToolsPath.UrlString = Platform.DevToolsPath.EmptyUrlString;
@@ -23,6 +23,7 @@ export class Target extends ProtocolClient.InspectorBackend.TargetBase {
   readonly #parentTarget: Target|null;
   #id: Protocol.Target.TargetID|'main';
   #modelByConstructor = new Map<new(arg1: Target) => SDKModel, SDKModel>();
+  readonly #disposables = new DisposableStack();
   #isSuspended: boolean;
   #suspendGeneration = 0;
   /**
@@ -177,12 +178,14 @@ export class Target extends ProtocolClient.InspectorBackend.TargetBase {
     return lastTarget;
   }
 
-  override dispose(reason: string): void {
-    super.dispose(reason);
+  [Symbol.dispose](): void {
+    super.dispose('Target disposed');
     this.#targetManager.removeTarget(this);
-    for (const model of this.#modelByConstructor.values()) {
-      model.dispose();
-    }
+    this.#disposables.dispose();
+  }
+
+  override dispose(_reason: string): void {
+    this[Symbol.dispose]();
   }
 
   model<T extends SDKModel>(modelClass: new(arg1: Target) => T): T|null {
@@ -194,8 +197,16 @@ export class Target extends ProtocolClient.InspectorBackend.TargetBase {
       if ((this.#capabilitiesMask & info.capabilities) === info.capabilities) {
         const model = new modelClass(this);
         this.#modelByConstructor.set(modelClass, model);
-        if (!this.#creatingModels) {
-          this.#targetManager.modelAdded(modelClass, model, this.#targetManager.isInScope(this));
+        // TODO(crbug.com/542394587): Fix callers that lazily access models on
+        // disposed targets, then remove this branch so registering a model on a
+        // disposed target fails instead of instantiating and immediately disposing it.
+        if (this.#disposables.disposed) {
+          model[Symbol.dispose]();
+        } else {
+          this.#disposables.use(model);
+          if (!this.#creatingModels) {
+            this.#targetManager.modelAdded(modelClass, model, this.#targetManager.isInScope(this));
+          }
         }
       }
     }

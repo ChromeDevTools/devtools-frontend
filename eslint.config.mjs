@@ -1500,7 +1500,6 @@ export default defineConfig([
             'front_end/panels/network/RequestConditionsDrawer.ts',
             'front_end/panels/network/RequestCookiesView.ts',
             'front_end/panels/network/ResourceChunkView.ts',
-            'front_end/panels/performance_monitor/PerformanceMonitor.ts',
             'front_end/panels/profiler/ProfileDataGrid.ts',
             'front_end/panels/protocol_monitor/ProtocolMonitor.ts',
             'front_end/panels/screencast/InputModel.ts',

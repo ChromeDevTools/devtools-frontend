@@ -110,234 +110,234 @@ const DEFAULT_VIEW: PerformanceMonitorView = (input, output, target) => {
 
 export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implements
     SDK.TargetManager.SDKModelObserver<SDK.PerformanceMetricsModel.PerformanceMetricsModel> {
-  private view: PerformanceMonitorView;
-  private chartInfos: ChartInfo[] = [];
-  private activeCharts = new Set<string>();
-  private metricsBuffer: Array<{timestamp: number, metrics: Map<string, number>}>;
-  private readonly pixelsPerMs: number;
-  private pollIntervalMs: number;
-  private readonly scaleHeight: number;
-  private graphHeight: number;
-  private gridColor: string;
-  private animationId!: number;
-  private width!: number;
-  private height!: number;
-  private model?: SDK.PerformanceMetricsModel.PerformanceMetricsModel|null;
-  private pollTimer?: number;
-  private metrics?: Map<string, number>;
-  private suspended = false;
-  private graphRenderingContext: CanvasRenderingContext2D|null = null;
+  #view: PerformanceMonitorView;
+  #chartInfos: ChartInfo[] = [];
+  #activeCharts = new Set<string>();
+  #metricsBuffer: Array<{timestamp: number, metrics: Map<string, number>}>;
+  readonly #pixelsPerMs: number;
+  #pollIntervalMs: number;
+  readonly #scaleHeight: number;
+  #graphHeight: number;
+  #gridColor: string;
+  #animationId!: number;
+  #width!: number;
+  #height!: number;
+  #model?: SDK.PerformanceMetricsModel.PerformanceMetricsModel|null;
+  #pollTimer?: number;
+  #metrics?: Map<string, number>;
+  #suspended = false;
+  #graphRenderingContext: CanvasRenderingContext2D|null = null;
 
   constructor(pollIntervalMs = 500, view: PerformanceMonitorView = DEFAULT_VIEW) {
     super({useShadowDom: 'pure'});
-    this.view = view;
+    this.#view = view;
 
-    this.metricsBuffer = [];
+    this.#metricsBuffer = [];
     /** @constant */
-    this.pixelsPerMs = 10 / 1000;
+    this.#pixelsPerMs = 10 / 1000;
     /** @constant */
-    this.pollIntervalMs = pollIntervalMs;
+    this.#pollIntervalMs = pollIntervalMs;
     /** @constant */
-    this.scaleHeight = 16;
+    this.#scaleHeight = 16;
     /** @constant */
-    this.graphHeight = 90;
-    this.gridColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--divider-line');
+    this.#graphHeight = 90;
+    this.#gridColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--divider-line');
     SDK.TargetManager.TargetManager.instance().observeModels(SDK.PerformanceMetricsModel.PerformanceMetricsModel, this);
   }
 
-  private onMetricStateChanged(metricName: string, active: boolean): void {
+  #onMetricStateChanged(metricName: string, active: boolean): void {
     if (active) {
-      this.activeCharts.add(metricName);
+      this.#activeCharts.add(metricName);
     } else {
-      this.activeCharts.delete(metricName);
+      this.#activeCharts.delete(metricName);
     }
-    this.recalcChartHeight();
+    this.#recalcChartHeight();
   }
 
   readonly #onThemeChange = (): void => {
     // instantiateMetricData sets the colors for the metrics, which we need
     // to re-evaluate when the theme changes before re-drawing the canvas.
-    this.chartInfos = this.createChartInfos();
+    this.#chartInfos = this.#createChartInfos();
     this.requestUpdate();
   };
 
   override wasShown(): void {
     super.wasShown();
-    if (!this.model) {
+    if (!this.#model) {
       return;
     }
-    this.chartInfos = this.createChartInfos();
+    this.#chartInfos = this.#createChartInfos();
     const themeSupport = ThemeSupport.ThemeSupport.instance();
     themeSupport.addEventListener(ThemeSupport.ThemeChangeEvent.eventName, this.#onThemeChange);
-    SDK.TargetManager.TargetManager.instance().addEventListener(
-        SDK.TargetManager.Events.SUSPEND_STATE_CHANGED, this.suspendStateChanged, this);
-    void this.model.enable();
-    this.suspendStateChanged();
+    SDK.TargetManager.TargetManager.instance().addEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
+                                                                this.#suspendStateChanged, this);
+    void this.#model.enable();
+    this.#suspendStateChanged();
     this.requestUpdate();
   }
 
   override willHide(): void {
     super.willHide();
-    if (!this.model) {
+    if (!this.#model) {
       return;
     }
     ThemeSupport.ThemeSupport.instance().removeEventListener(ThemeSupport.ThemeChangeEvent.eventName,
                                                              this.#onThemeChange);
-    SDK.TargetManager.TargetManager.instance().removeEventListener(
-        SDK.TargetManager.Events.SUSPEND_STATE_CHANGED, this.suspendStateChanged, this);
-    this.stopPolling();
-    void this.model.disable();
+    SDK.TargetManager.TargetManager.instance().removeEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
+                                                                   this.#suspendStateChanged, this);
+    this.#stopPolling();
+    void this.#model.disable();
   }
 
   override performUpdate(): void {
     const input = {
-      onMetricChanged: this.onMetricStateChanged.bind(this),
-      chartsInfo: this.chartInfos,
-      metrics: this.metrics,
-      width: this.width,
-      height: this.height,
-      suspended: this.suspended,
+      onMetricChanged: this.#onMetricStateChanged.bind(this),
+      chartsInfo: this.#chartInfos,
+      metrics: this.#metrics,
+      width: this.#width,
+      height: this.#height,
+      suspended: this.#suspended,
     };
     const output = {graphRenderingContext: null, width: 0};
-    this.view(input, output, this.contentElement);
-    if (!this.chartInfos[0]?.color) {
-      this.chartInfos = this.createChartInfos();
-      if (this.chartInfos[0]?.color) {
-        input.chartsInfo = this.chartInfos;
-        this.view(input, output, this.contentElement);
+    this.#view(input, output, this.contentElement);
+    if (!this.#chartInfos[0]?.color) {
+      this.#chartInfos = this.#createChartInfos();
+      if (this.#chartInfos[0]?.color) {
+        input.chartsInfo = this.#chartInfos;
+        this.#view(input, output, this.contentElement);
       }
     }
-    this.graphRenderingContext = output.graphRenderingContext;
-    this.width = output.width;
-    this.draw();
+    this.#graphRenderingContext = output.graphRenderingContext;
+    this.#width = output.width;
+    this.#draw();
   }
 
   modelAdded(model: SDK.PerformanceMetricsModel.PerformanceMetricsModel): void {
     if (model.target() !== SDK.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
-    this.model = model;
+    this.#model = model;
     if (this.isShowing()) {
       this.wasShown();
     }
   }
 
   modelRemoved(model: SDK.PerformanceMetricsModel.PerformanceMetricsModel): void {
-    if (this.model !== model) {
+    if (this.#model !== model) {
       return;
     }
     if (this.isShowing()) {
       this.willHide();
     }
-    this.model = null;
+    this.#model = null;
   }
 
-  private suspendStateChanged(): void {
+  #suspendStateChanged(): void {
     const suspended = SDK.TargetManager.TargetManager.instance().allTargetsSuspended();
     if (suspended) {
-      this.stopPolling();
+      this.#stopPolling();
     } else {
-      this.startPolling();
+      this.#startPolling();
     }
-    this.suspended = suspended;
+    this.#suspended = suspended;
     this.requestUpdate();
   }
 
-  private startPolling(): void {
-    this.pollTimer = window.setInterval(() => this.poll(), this.pollIntervalMs);
+  #startPolling(): void {
+    this.#pollTimer = window.setInterval(() => this.#poll(), this.#pollIntervalMs);
     this.onResize();
     const animate = (): void => {
-      this.draw();
-      this.animationId = this.contentElement.window().requestAnimationFrame(() => {
+      this.#draw();
+      this.#animationId = this.contentElement.window().requestAnimationFrame(() => {
         animate();
       });
     };
     animate();
   }
 
-  private stopPolling(): void {
-    window.clearInterval(this.pollTimer);
-    this.contentElement.window().cancelAnimationFrame(this.animationId);
-    this.metricsBuffer = [];
+  #stopPolling(): void {
+    window.clearInterval(this.#pollTimer);
+    this.contentElement.window().cancelAnimationFrame(this.#animationId);
+    this.#metricsBuffer = [];
   }
 
-  private async poll(): Promise<void> {
-    if (!this.model) {
+  async #poll(): Promise<void> {
+    if (!this.#model) {
       return;
     }
-    const data = await this.model.requestMetrics();
+    const data = await this.#model.requestMetrics();
     const timestamp = data.timestamp;
     const metrics = data.metrics;
-    this.metricsBuffer.push({timestamp, metrics});
-    const millisPerWidth = this.width / this.pixelsPerMs;
+    this.#metricsBuffer.push({timestamp, metrics});
+    const millisPerWidth = this.#width / this.#pixelsPerMs;
     // Multiply by 2 as the pollInterval has some jitter and to have some extra samples if window is resized.
-    const maxCount = Math.ceil(millisPerWidth / this.pollIntervalMs * 2);
-    if (this.metricsBuffer.length > maxCount * 2)  // Multiply by 2 to have a hysteresis.
+    const maxCount = Math.ceil(millisPerWidth / this.#pollIntervalMs * 2);
+    if (this.#metricsBuffer.length > maxCount * 2)  // Multiply by 2 to have a hysteresis.
     {
-      this.metricsBuffer.splice(0, this.metricsBuffer.length - maxCount);
+      this.#metricsBuffer.splice(0, this.#metricsBuffer.length - maxCount);
     }
-    this.metrics = metrics;
+    this.#metrics = metrics;
     this.requestUpdate();
   }
 
-  private draw(): void {
-    if (!this.graphRenderingContext) {
+  #draw(): void {
+    if (!this.#graphRenderingContext) {
       return;
     }
-    const ctx = this.graphRenderingContext;
+    const ctx = this.#graphRenderingContext;
     ctx.save();
     ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.clearRect(0, 0, this.#width, this.#height);
     ctx.save();
-    ctx.translate(0, this.scaleHeight);  // Reserve space for the scale bar.
-    for (const chartInfo of this.chartInfos) {
-      if (!this.activeCharts.has(chartInfo.metrics[0].name)) {
+    ctx.translate(0, this.#scaleHeight);  // Reserve space for the scale bar.
+    for (const chartInfo of this.#chartInfos) {
+      if (!this.#activeCharts.has(chartInfo.metrics[0].name)) {
         continue;
       }
-      this.drawChart(ctx, chartInfo, this.graphHeight);
-      ctx.translate(0, this.graphHeight);
+      this.#drawChart(ctx, chartInfo, this.#graphHeight);
+      ctx.translate(0, this.#graphHeight);
     }
     ctx.restore();
-    this.drawHorizontalGrid(ctx);
+    this.#drawHorizontalGrid(ctx);
     ctx.restore();
   }
 
-  private drawHorizontalGrid(ctx: CanvasRenderingContext2D): void {
+  #drawHorizontalGrid(ctx: CanvasRenderingContext2D): void {
     const labelDistanceSeconds = 10;
     const lightGray = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-2');
     ctx.font = '10px ' + Host.Platform.fontFamily();
     ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-50');
     const currentTime = Date.now() / 1000;
     for (let sec = Math.ceil(currentTime);; --sec) {
-      const x = this.width - ((currentTime - sec) * 1000 - this.pollIntervalMs) * this.pixelsPerMs;
+      const x = this.#width - ((currentTime - sec) * 1000 - this.#pollIntervalMs) * this.#pixelsPerMs;
       if (x < -50) {
         break;
       }
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
+      ctx.lineTo(x, this.#height);
       if (sec >= 0 && sec % labelDistanceSeconds === 0) {
         ctx.fillText(new Date(sec * 1000).toLocaleTimeString(), x + 4, 12);
       }
-      ctx.strokeStyle = sec % labelDistanceSeconds ? lightGray : this.gridColor;
+      ctx.strokeStyle = sec % labelDistanceSeconds ? lightGray : this.#gridColor;
       ctx.stroke();
     }
   }
 
-  private drawChart(ctx: CanvasRenderingContext2D, chartInfo: ChartInfo, height: number): void {
+  #drawChart(ctx: CanvasRenderingContext2D, chartInfo: ChartInfo, height: number): void {
     ctx.save();
-    ctx.rect(0, 0, this.width, height);
+    ctx.rect(0, 0, this.#width, height);
     ctx.clip();
     const bottomPadding = 8;
     const extraSpace = 1.05;
-    const max = this.calcMax(chartInfo) * extraSpace;
+    const max = this.#calcMax(chartInfo) * extraSpace;
     const stackedChartBaseLandscape = chartInfo.stacked ? new Map() : null;
     const paths = [];
     for (let i = chartInfo.metrics.length - 1; i >= 0; --i) {
       const metricInfo = chartInfo.metrics[i];
       paths.push({
-        path: this.buildMetricPath(
-            chartInfo, metricInfo, height - bottomPadding, max, i ? stackedChartBaseLandscape : null),
+        path: this.#buildMetricPath(chartInfo, metricInfo, height - bottomPadding, max,
+                                    i ? stackedChartBaseLandscape : null),
         color: metricInfo.color,
       });
     }
@@ -364,20 +364,20 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
     ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-50');
     ctx.font = `10px  ${Host.Platform.fontFamily()}`;
     ctx.fillText(chartInfo.title, 8, 10);
-    this.drawVerticalGrid(ctx, height - bottomPadding, max, chartInfo);
+    this.#drawVerticalGrid(ctx, height - bottomPadding, max, chartInfo);
     ctx.restore();
   }
 
-  private calcMax(chartInfo: ChartInfo): number {
+  #calcMax(chartInfo: ChartInfo): number {
     if (chartInfo.max) {
       return chartInfo.max;
     }
-    const width = this.width;
-    const startTime = performance.now() - this.pollIntervalMs - width / this.pixelsPerMs;
+    const width = this.#width;
+    const startTime = performance.now() - this.#pollIntervalMs - width / this.#pixelsPerMs;
     let max = -Infinity;
     for (const metricInfo of chartInfo.metrics) {
-      for (let i = this.metricsBuffer.length - 1; i >= 0; --i) {
-        const metrics = this.metricsBuffer[i];
+      for (let i = this.#metricsBuffer.length - 1; i >= 0; --i) {
+        const metrics = this.#metricsBuffer[i];
         const value = metrics.metrics.get(metricInfo.name);
         if (value !== undefined) {
           max = Math.max(max, value);
@@ -387,7 +387,7 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
         }
       }
     }
-    if (!this.metricsBuffer.length) {
+    if (!this.#metricsBuffer.length) {
       return 10;
     }
 
@@ -399,7 +399,7 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
     return chartInfo.currentMax;
   }
 
-  private drawVerticalGrid(ctx: CanvasRenderingContext2D, height: number, max: number, info: ChartInfo): void {
+  #drawVerticalGrid(ctx: CanvasRenderingContext2D, height: number, max: number, info: ChartInfo): void {
     let base = Math.pow(10, Math.floor(Math.log10(max)));
     const firstDigit = Math.floor(max / base);
     if (firstDigit !== 1 && firstDigit % 2 === 1) {
@@ -411,7 +411,7 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
     const topPadding = 18;
     const visibleHeight = height - topPadding;
     ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-50');
-    ctx.strokeStyle = this.gridColor;
+    ctx.strokeStyle = this.#gridColor;
     ctx.beginPath();
     for (let i = 0; i < 2; ++i) {
       const y = calcY(scaleValue);
@@ -419,14 +419,14 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
       ctx.moveTo(0, y);
       ctx.lineTo(4, y);
       ctx.moveTo(ctx.measureText(labelText).width + 12, y);
-      ctx.lineTo(this.width, y);
+      ctx.lineTo(this.#width, y);
       ctx.fillText(labelText, 8, calcY(scaleValue) + 3);
       scaleValue /= 2;
     }
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(0, height + 0.5);
-    ctx.lineTo(this.width, height + 0.5);
+    ctx.lineTo(this.#width, height + 0.5);
     ctx.strokeStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-2');
     ctx.stroke();
     function calcY(value: number): number {
@@ -434,9 +434,8 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
     }
   }
 
-  private buildMetricPath(
-      chartInfo: ChartInfo, metricInfo: MetricInfo, height: number, scaleMax: number,
-      stackedChartBaseLandscape: Map<number, number>|null): Path2D {
+  #buildMetricPath(chartInfo: ChartInfo, metricInfo: MetricInfo, height: number, scaleMax: number,
+                   stackedChartBaseLandscape: Map<number, number>|null): Path2D {
     const path = new Path2D();
     const topPadding = 18;
     const visibleHeight = height - topPadding;
@@ -445,27 +444,26 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
     }
     const span = scaleMax;
     const metricName = metricInfo.name;
-    const pixelsPerMs = this.pixelsPerMs;
-    const startTime = performance.now() - this.pollIntervalMs - this.width / pixelsPerMs;
+    const pixelsPerMs = this.#pixelsPerMs;
+    const startTime = performance.now() - this.#pollIntervalMs - this.#width / pixelsPerMs;
     const smooth = chartInfo.smooth;
 
     let x = 0;
     let lastY = 0;
     let lastX = 0;
-    if (this.metricsBuffer.length) {
-      x = (this.metricsBuffer[0].timestamp - startTime) * pixelsPerMs;
+    if (this.#metricsBuffer.length) {
+      x = (this.#metricsBuffer[0].timestamp - startTime) * pixelsPerMs;
       path.moveTo(x, calcY(0));
-      path.lineTo(this.width + 5, calcY(0));
-      lastY = calcY(
-          (this.metricsBuffer[this.metricsBuffer.length - 1] as {
-            metrics: Map<string, number>,
-          }).metrics.get(metricName) ||
-          0);
-      lastX = this.width + 5;
+      path.lineTo(this.#width + 5, calcY(0));
+      lastY = calcY((this.#metricsBuffer[this.#metricsBuffer.length - 1] as {
+                      metrics: Map<string, number>,
+                    }).metrics.get(metricName) ||
+                    0);
+      lastX = this.#width + 5;
       path.lineTo(lastX, lastY);
     }
-    for (let i = this.metricsBuffer.length - 1; i >= 0; --i) {
-      const metrics = this.metricsBuffer[i];
+    for (let i = this.#metricsBuffer.length - 1; i >= 0; --i) {
+      const metrics = this.#metricsBuffer[i];
       const timestamp = metrics.timestamp;
       let value: number = metrics.metrics.get(metricName) || 0;
       if (stackedChartBaseLandscape) {
@@ -497,21 +495,21 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
 
   override onResize(): void {
     super.onResize();
-    this.recalcChartHeight();
+    this.#recalcChartHeight();
   }
 
-  private recalcChartHeight(): void {
-    let height = this.scaleHeight;
-    for (const chartInfo of this.chartInfos) {
-      if (this.activeCharts.has(chartInfo.metrics[0].name)) {
-        height += this.graphHeight;
+  #recalcChartHeight(): void {
+    let height = this.#scaleHeight;
+    for (const chartInfo of this.#chartInfos) {
+      if (this.#activeCharts.has(chartInfo.metrics[0].name)) {
+        height += this.#graphHeight;
       }
     }
-    this.height = Math.ceil(height * window.devicePixelRatio);
+    this.#height = Math.ceil(height * window.devicePixelRatio);
     this.requestUpdate();
   }
 
-  private createChartInfos(): ChartInfo[] {
+  #createChartInfos(): ChartInfo[] {
     const themeSupport = ThemeSupport.ThemeSupport.instance();
     const elementForStyles = this.contentElement.firstElementChild;
 

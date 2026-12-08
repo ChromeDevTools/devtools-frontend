@@ -193,14 +193,14 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
           </table>
         </devtools-data-grid>
       </devtools-widget>
-      <devtools-widget slot="main" ${widget(UI.Widget.VBox)}>
+      <div slot="main" class="vbox flex-auto" ${widget(UI.Widget.VBox)}>
         <div class="cache-preview-panel-resizer"></div>
         ${input.selectedRequest ? widget(RequestView, {request: input.selectedRequest}) :
           widget(UI.EmptyWidget.EmptyWidget, {
             header: i18nString(UIStrings.noCacheEntrySelected),
             text: i18nString(UIStrings.selectACacheEntryAboveToPreview),
           })}
-      </devtools-widget>
+      </div>
     </devtools-split-view>
     ${input.returnCount !== null ? html`
       <div class="cache-storage-summary-bar">

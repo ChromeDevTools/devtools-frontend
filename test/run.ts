@@ -600,6 +600,9 @@ class ForAgentsTests extends Tests {
     if (retries > 0) {
       args.push(`--retries=${retries}`);
     }
+    if (options['expectations-file']) {
+      args.push(`--expectations-file=${path.resolve(String(options['expectations-file']))}`);
+    }
     const env: NodeJS.ProcessEnv = {...process.env};
     const shardCount = Number(options['shard-count'] ?? 1);
     const shardNumber = Number(options['shard-number'] ?? 1);

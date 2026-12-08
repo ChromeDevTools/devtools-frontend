@@ -13,30 +13,18 @@ import * as path from 'node:path';
 // does not exist.
 register('./resolver.mjs', import.meta.url);
 
-const {SOURCE_ROOT} = await import('../conductor/paths.js');
+const {isFixturePath, SCRIPT_TEST_DIRECTORIES, SOURCE_ROOT} = await import('../conductor/paths.js');
 const {shardFilter} = await import('../conductor/sharding.js');
 const {shuffleTests, TestConfig} = await import('../conductor/test_config.js');
 const {TEST_ID_REGEX} = await import('../conductor/test_expectations_matcher.js');
 const {run} = await import('../shared/run-mocha.js');
-
-const SCRIPT_TEST_DIRECTORIES = [
-  'scripts/eslint_rules/tests',
-  'scripts/stylelint_rules/tests',
-  'scripts/build/tests',
-  'scripts/gn_deps_verifier/tests',
-  'scripts/lint/tests',
-  'scripts/ai_assistance',
-  'test/ai_evals/report',
-  'test/conductor',
-  'scripts/verify_cl/tests',
-];
 
 export function loadScriptTests(): string[] {
   const tests = SCRIPT_TEST_DIRECTORIES
                     .flatMap(d => {
                       const absDir = path.join(SOURCE_ROOT, d);
                       return fs.globSync(`${absDir}/**/*.{js,ts}`, {
-                        exclude: p => p.includes('/fixtures/') || p.includes('\\fixtures\\'),
+                        exclude: isFixturePath,
                       });
                     })
                     .filter(f => f.endsWith('.test.ts') || f.endsWith('.test.js'))

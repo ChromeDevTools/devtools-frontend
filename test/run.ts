@@ -9,18 +9,22 @@ import * as path from 'node:path';
 import yargs from 'yargs';
 import unparse from 'yargs-unparser';
 
-import {commandLineArgs, expandResponseFiles, normalizeForwardedOptions} from './conductor/commandline.js';
+import {asArray, commandLineArgs, expandResponseFiles, normalizeForwardedOptions} from './conductor/commandline.js';
 import {
   BUILD_ROOT,
   BUILD_WITH_CHROMIUM,
   CHECKOUT_ROOT,
   GEN_DIR,
   isContainedInDirectory,
+  isFixturePath,
+  loadManifestBuildPaths,
+  matchesManifest,
   PathPair,
+  SCRIPT_TEST_DIRECTORIES,
   SOURCE_ROOT,
   TestId,
 } from './conductor/paths.js';
-import {isAIAgent} from './conductor/test_config.js';
+import {isAIAgent, TestConfig} from './conductor/test_config.js';
 import {TEST_ID_REGEX} from './conductor/test_expectations_matcher.js';
 
 const options =
@@ -57,7 +61,7 @@ const options =
         .strict()
         .parseSync();
 
-const CONSUMED_OPTIONS = ['tests', 'skip-ninja', 'debug-driver', 'watch', 'verbose'];
+const CONSUMED_OPTIONS = ['tests', 'skip-ninja', 'debug-driver', 'watch', 'verbose', 'node-unit-tests'];
 
 let logLevel = 'error';
 if (Number(options['verbose']) === 1) {
@@ -67,9 +71,14 @@ if (Number(options['verbose']) === 1) {
 }
 
 function forwardOptions(): string[] {
-  const forwardedOptions = {...options};
+  const forwardedOptions: Record<string, unknown> = {...options};
   for (const consume of CONSUMED_OPTIONS) {
     forwardedOptions[consume] = undefined;
+  }
+  if (TestConfig.shuffleSeed !== undefined) {
+    // Pin every child suite to one deterministic seed instead of re-randomizing per suite.
+    forwardedOptions['shuffle-seed'] = TestConfig.shuffleSeed;
+    forwardedOptions['shuffle'] = undefined;
   }
 
   // @ts-expect-error yargs and unparse have slightly different types
@@ -104,34 +113,30 @@ function ninja(stdio: 'inherit'|'pipe', ...args: string[]) {
   }
   // autoninja can't always find ninja if not run from the checkout root, so
   // run it from there and pass the build root as an argument.
-  let result;
-  if (os.platform() === 'win32') {
-    result = runProcess(
-        process.env.ComSpec ?? 'cmd.exe',
-        ['/c', 'autoninja.bat', '-C', buildRoot, ...args],
-        {
-          encoding: 'utf-8',
-          cwd: CHECKOUT_ROOT,
-          stdio,
-        },
-    );
-  } else {
-    result = runProcess(
-        'autoninja',
-        ['-C', buildRoot, ...args],
-        {
-          encoding: 'utf-8',
-          cwd: CHECKOUT_ROOT,
-          stdio,
-        },
-    );
-  }
+  const [exe, ninjaArgs]: [string, string[]] = os.platform() === 'win32' ?
+      [process.env.ComSpec ?? 'cmd.exe', ['/c', 'autoninja.bat', '-C', buildRoot, ...args]] :
+      ['autoninja', ['-C', buildRoot, ...args]];
+  const result = runProcess(exe, ninjaArgs, {
+    encoding: 'utf-8',
+    cwd: CHECKOUT_ROOT,
+    stdio,
+    ...(stdio === 'pipe' ? {maxBuffer: 50 * 1024 * 1024} : {}),
+  });
 
   if (result.error) {
     throw result.error;
   }
-  const {status, output: [, output]} = result;
-  return {status, output};
+  const exitStatus = result.status ?? 1;
+  if (exitStatus !== 0) {
+    if (result.stdout) {
+      process.stderr.write(result.stdout);
+    }
+    if (result.stderr) {
+      process.stderr.write(result.stderr);
+    }
+  }
+  const {output: [, output]} = result;
+  return {status: exitStatus, output};
 }
 
 class Tests {
@@ -155,9 +160,33 @@ class Tests {
     this.extraPaths = extraPaths.filter((p): p is[string, PathPair] => p[1] !== null).map(p => p[1]);
   }
 
-  match(path: TestId) {
+  protected readonly manifestFile?: string;
+  #manifestEntries?: string[];
+
+  /**
+   * Checks whether `testId` falls within this suite's static path boundaries
+   * without reading generated build manifests (safe before ninja runs).
+   */
+  containsPath(testId: TestId): boolean {
     return [this.suite, ...this.extraPaths].some(
-        pathToCheck => isContainedInDirectory(path.pathPair.buildPath, pathToCheck.buildPath));
+        pathToCheck => isContainedInDirectory(testId.pathPair.buildPath, pathToCheck.buildPath));
+  }
+
+  /**
+   * Checks whether `testId` belongs to this suite, verifying against generated
+   * build manifests when `manifestFile` is configured.
+   */
+  match(testId: TestId): boolean {
+    if (!this.containsPath(testId)) {
+      return false;
+    }
+    const manifestFile = this.manifestFile;
+    if (!manifestFile) {
+      return true;
+    }
+    this.#manifestEntries ??=
+        [this.suite, ...this.extraPaths].flatMap(dir => loadManifestBuildPaths(path.join(dir.buildPath, manifestFile)));
+    return matchesManifest(testId.pathPair.buildPath, this.#manifestEntries);
   }
 
   protected readonly useResponseFile: boolean = true;
@@ -224,6 +253,8 @@ function isUnitTestFile(testId: TestId): boolean {
 }
 
 class MochaFrontendTests extends Tests {
+  protected override readonly manifestFile = 'foundation_tests.txt';
+
   #getWrapper(): string|undefined {
     const wrapper = path.join(BUILD_ROOT, 'bin', 'run_devtools_node_unit_tests');
     return fs.existsSync(wrapper) ? wrapper : undefined;
@@ -233,8 +264,8 @@ class MochaFrontendTests extends Tests {
     return this.#getWrapper() ?? super.executable;
   }
 
-  override match(path: TestId): boolean {
-    return super.match(path) && !isApiTestFile(path);
+  override containsPath(testId: TestId): boolean {
+    return super.containsPath(testId) && !isApiTestFile(testId);
   }
 
   override run(tests: TestId[]) {
@@ -244,13 +275,15 @@ class MochaFrontendTests extends Tests {
     return super.run(
         tests,
         [
-          path.join(this.suite.buildPath, '..', 'test', 'unit', 'run-mocha.js'),
+          path.join(GEN_DIR, 'test', 'unit', 'run-mocha.js'),
         ],
     );
   }
 }
 
 class MochaApiTests extends Tests {
+  protected override readonly manifestFile = 'api_tests.txt';
+
   #getWrapper(): string|undefined {
     const wrapper = path.join(BUILD_ROOT, 'bin', 'run_devtools_api_tests');
     return fs.existsSync(wrapper) ? wrapper : undefined;
@@ -260,8 +293,8 @@ class MochaApiTests extends Tests {
     return this.#getWrapper() ?? super.executable;
   }
 
-  override match(path: TestId): boolean {
-    return super.match(path) && !isUnitTestFile(path);
+  override containsPath(path: TestId): boolean {
+    return super.containsPath(path) && !isUnitTestFile(path);
   }
 
   override run(tests: TestId[]) {
@@ -278,6 +311,7 @@ class MochaApiTests extends Tests {
 }
 
 class MochaTests extends Tests {
+  protected override readonly manifestFile = 'tests.txt';
   readonly #wrapperName?: string;
 
   constructor(suite: string, wrapperName?: string, ...extraSuites: string[]) {
@@ -372,13 +406,18 @@ class ScriptTests extends Tests {
     );
   }
 
-  override match(path: TestId): boolean {
+  override containsPath(testId: TestId): boolean {
+    if (isFixturePath(testId.pathPair.sourcePath)) {
+      return false;
+    }
     return [this.suite, ...this.extraPaths].some(
-        pathToCheck => isContainedInDirectory(path.pathPair.sourcePath, pathToCheck.sourcePath));
+        pathToCheck => isContainedInDirectory(testId.pathPair.sourcePath, pathToCheck.sourcePath));
   }
 }
 
 class KarmaTests extends Tests {
+  protected override readonly manifestFile = 'tests.txt';
+
   #getWrapper(): string|undefined {
     if (options['auto-watch']) {
       return undefined;
@@ -391,8 +430,8 @@ class KarmaTests extends Tests {
     return this.#getWrapper() ?? super.executable;
   }
 
-  override match(path: TestId): boolean {
-    return super.match(path) && !isApiTestFile(path);
+  override containsPath(testId: TestId): boolean {
+    return super.containsPath(testId) && !isApiTestFile(testId);
   }
 
   override run(tests: TestId[]) {
@@ -410,8 +449,8 @@ class KarmaTests extends Tests {
 }
 
 class MochaAiEvalsTests extends MochaTests {
-  override match(pathToMatch: TestId): boolean {
-    return super.match(pathToMatch) &&
+  override containsPath(pathToMatch: TestId): boolean {
+    return super.containsPath(pathToMatch) &&
         !isContainedInDirectory(
                pathToMatch.pathPair.buildPath,
                path.join(GEN_DIR, 'test', 'ai_evals', 'report'),
@@ -510,25 +549,24 @@ class ForAgentsTests extends Tests {
  * - watch
  **/
 function main() {
-  const tests: string[] = typeof options['tests'] === 'string' ? [options['tests']] : options['tests'];
-  const testKinds = [
+  const tests = asArray(options['tests']);
+  const karmaTests = new KarmaTests(path.join(GEN_DIR, 'front_end'), path.join(GEN_DIR, 'inspector_overlay'));
+  // Keep default front_end runs on Karma while routing mcp tests to Node.
+  const mochaFrontendTests = options['node-unit-tests'] ?
+      new MochaFrontendTests(path.join(GEN_DIR, 'front_end'), path.join(GEN_DIR, 'mcp')) :
+      new MochaFrontendTests(path.join(GEN_DIR, 'mcp'));
+  const [firstScriptDir, ...restScriptDirs] = SCRIPT_TEST_DIRECTORIES.map(dir => path.join(SOURCE_ROOT, dir));
+  const enabledSuites = [
     new MochaApiTests(path.join(GEN_DIR, 'front_end')),
-    new (options['node-unit-tests'] ? MochaFrontendTests : KarmaTests)(
-        path.join(GEN_DIR, 'front_end'), path.join(GEN_DIR, 'inspector_overlay'), path.join(GEN_DIR, 'mcp')),
+    ...(options['node-unit-tests'] ? [] : [karmaTests]),
+    mochaFrontendTests,
     new MochaTests(path.join(GEN_DIR, 'test/e2e'), 'run_devtools_e2e_tests'),
     ...(!BUILD_WITH_CHROMIUM ? [new ForAgentsTests(path.join(GEN_DIR, 'for_agents/tests'))] : []),
     new MochaAiEvalsTests(path.join(GEN_DIR, 'test/ai_evals')),
     new MochaTests(path.join(GEN_DIR, 'test/perf')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'scripts/eslint_rules/tests')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'scripts/stylelint_rules/tests')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'scripts/build/tests')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'scripts/gn_deps_verifier/tests')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'scripts/lint/tests')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'scripts/ai_assistance')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'test/ai_evals/report')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'test/conductor')),
-    new ScriptTests(path.join(SOURCE_ROOT, 'scripts/verify_cl/tests')),
+    new ScriptTests(firstScriptDir, ...restScriptDirs),
   ];
+  const disabledSuites: Tests[] = options['node-unit-tests'] ? [karmaTests] : [];
 
   if (!options['skip-ninja']) {
     // For a devtools only checkout, it is fast enough to build everything. For
@@ -549,30 +587,42 @@ function main() {
         ] :
         [];
     const {status} = ninja(isAIAgent() ? 'pipe' : 'inherit', ...targets);
-    if (status) {
+    if (status !== 0) {
       return status;
     }
   }
 
-  const suites = new Map<(typeof testKinds)[number], TestId[]>();
-  const testIds = tests
-                      .flatMap(t => {
-                        if (TEST_ID_REGEX.test(t)) {
-                          return [t];
-                        }
-                        const globbed = fs.globSync(t);
-                        return globbed.length > 0 ? globbed : [t];
-                      });
-  for (const t of testIds) {
-    const testId = TestId.create(t);
+  const isGlob = (input: string) => /[*?[{]/.test(input);
+  const suites = new Map<(typeof enabledSuites)[number], TestId[]>();
+  const resolvedInputs = tests.flatMap(t => {
+    if (TEST_ID_REGEX.test(t) || !isGlob(t)) {
+      return [{input: t, fromGlob: false}];
+    }
+    return fs.globSync(t).map(match => ({input: match, fromGlob: true}));
+  });
+  let hasInputError = false;
+  for (const {input, fromGlob} of resolvedInputs) {
+    const testId = TestId.create(input);
     if (!testId) {
-      console.error(`Could not locate the test input for '${t}'`);
+      if (!fromGlob) {
+        console.error(`Could not locate the test input for '${input}'`);
+        hasInputError = true;
+      }
       continue;
     }
 
-    const matchingSuites = testKinds.filter(kind => kind.match(testId));
+    const matchingSuites = enabledSuites.filter(kind => kind.match(testId));
     if (matchingSuites.length === 0) {
-      console.error(`Unknown test suite for '${testId.pathPair.sourcePath}'`);
+      if (!fromGlob) {
+        if (disabledSuites.some(suite => suite.match(testId))) {
+          console.error(
+              `Test '${testId.pathPair.sourcePath}' belongs to a suite that is not enabled under --node-unit-tests.`);
+        } else {
+          console.error(
+              `No test suite matched '${testId.pathPair.sourcePath}' — run ./dt verify-cl to check BUILD.gn wiring`);
+        }
+        hasInputError = true;
+      }
       continue;
     }
 
@@ -582,14 +632,29 @@ function main() {
   }
 
   if (suites.size > 0) {
-    const success = Array.from(suites).every(([suite, files]) => suite.run(files));
-    return success ? 0 : 1;
+    let allPassed = true;
+    for (const [suite, files] of suites) {
+      if (!suite.run(files)) {
+        allPassed = false;
+      }
+    }
+    return allPassed && !hasInputError ? 0 : 1;
   }
-  if (tests.length > 0) {
+  if (tests.length > 0 || hasInputError) {
+    if (!hasInputError) {
+      console.error(`No tests matched: ${tests.join(', ')}`);
+    }
     return 1;
   }
-  const success = testKinds.every(kind => kind.run([TestId.create(kind.suite.sourcePath)!]));
-  return success ? 0 : 1;
+  let allPassed = true;
+  for (const kind of enabledSuites) {
+    const suiteTestIds = [kind.suite, ...kind.extraPaths].map(dir => TestId.create(dir.sourcePath));
+    const validTestIds = suiteTestIds.filter((id): id is TestId => id !== null);
+    if (validTestIds.length !== suiteTestIds.length || !kind.run(validTestIds)) {
+      allPassed = false;
+    }
+  }
+  return allPassed ? 0 : 1;
 }
 
 process.exit(main());

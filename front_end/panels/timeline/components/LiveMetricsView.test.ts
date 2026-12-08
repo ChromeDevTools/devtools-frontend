@@ -13,7 +13,7 @@ import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
 import * as EmulationModel from '../../../models/emulation/emulation.js';
 import * as LiveMetrics from '../../../models/live-metrics/live-metrics.js';
 import type * as Trace from '../../../models/trace/trace.js';
-import {doubleRaf, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../../testing/MockCDPConnection.js';
 import {mockResourceTree} from '../../../testing/ResourceTreeHelpers.js';
@@ -1106,6 +1106,106 @@ describe('LiveMetricsView', () => {
 
       const badge = view.contentElement.querySelector('.live-metrics .badge');
       assert.notExists(badge);
+    });
+  });
+
+  describe('screenshots', () => {
+    async function renderLiveMetricsForScreenshot(): Promise<Components.LiveMetricsView.LiveMetricsView> {
+      const widget = renderElementIntoDOM(new UI.Widget.Widget(), {includeCommonStyles: true});
+      widget.element.style.cssText = 'width: 800px; height: 600px; display: flex;';
+
+      const view = new Components.LiveMetricsView.LiveMetricsView();
+      view.element.style.cssText = 'width: 100%; height: 100%;';
+      view.show(widget.contentElement);
+
+      LiveMetrics.LiveMetrics.instance().setStatusForTesting({
+        lcp: {
+          value: 240,
+          subparts: {
+            timeToFirstByte: 40 as Milli,
+            resourceLoadDelay: 0 as Milli,
+            resourceLoadTime: 0 as Milli,
+            elementRenderDelay: 200 as Milli,
+          },
+        },
+        cls: {
+          value: 0.0842,
+          clusterShiftIds: ['layout-shift-1-1'],
+        },
+        inp: {
+          value: 48,
+          subparts: {
+            inputDelay: 8 as Milli,
+            processingDuration: 28 as Milli,
+            presentationDelay: 12 as Milli,
+          },
+          interactionId: 'interaction-1-1',
+        },
+        interactions: createInteractionsMap([
+          {
+            duration: 48,
+            startTime: 100,
+            nextPaintTime: 148,
+            interactionType: 'pointer',
+            interactionId: 'interaction-1-1',
+            eventNames: ['pointerup'],
+            subparts: {
+              inputDelay: 8 as Milli,
+              processingDuration: 28 as Milli,
+              presentationDelay: 12 as Milli,
+            },
+            longAnimationFrameTimings: [],
+          },
+          {
+            duration: 16,
+            startTime: 200,
+            nextPaintTime: 216,
+            interactionType: 'keyboard',
+            interactionId: 'interaction-1-2',
+            eventNames: ['keyup'],
+            subparts: {
+              inputDelay: 4 as Milli,
+              processingDuration: 8 as Milli,
+              presentationDelay: 4 as Milli,
+            },
+            longAnimationFrameTimings: [],
+          },
+        ]),
+        layoutShifts: [
+          {score: 0.0842, affectedNodeRefs: [], uniqueLayoutShiftId: 'layout-shift-1-1'},
+        ],
+      });
+      await view.updateComplete;
+      await doubleRaf();
+      return view;
+    }
+
+    it('renders metrics with expanded interactions log', async () => {
+      const view = await renderLiveMetricsForScreenshot();
+
+      const firstDetails = view.contentElement.querySelector<HTMLDetailsElement>('.interaction details');
+      assert.exists(firstDetails);
+      firstDetails.open = true;
+      const liveMetricsEl = view.contentElement.querySelector<HTMLElement>('.live-metrics');
+      assert.exists(liveMetricsEl);
+      liveMetricsEl.scrollTop = liveMetricsEl.scrollHeight;
+      await view.updateComplete;
+      await doubleRaf();
+
+      await assertScreenshot('timeline/live_metrics_view_interactions.png');
+    });
+
+    it('renders layout shifts tab', async () => {
+      const view = await renderLiveMetricsForScreenshot();
+
+      selectVisibleLog(view, 'layout-shifts');
+      await view.updateComplete;
+      const liveMetricsEl = view.contentElement.querySelector<HTMLElement>('.live-metrics');
+      assert.exists(liveMetricsEl);
+      liveMetricsEl.scrollTop = liveMetricsEl.scrollHeight;
+      await doubleRaf();
+
+      await assertScreenshot('timeline/live_metrics_view_layout_shifts.png');
     });
   });
 });

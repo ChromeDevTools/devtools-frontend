@@ -17,6 +17,7 @@ copy_to_gen("network") {
     "event-stream.rawresponse",
     "eventstream.html",
     "fetch-json.html",
+    "fetch-worker.js",
     "fetch.html",
     "headers-and-payload.html",
     "hello.html",

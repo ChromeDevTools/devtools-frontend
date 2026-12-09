@@ -27,7 +27,7 @@ devtools_entrypoint("bundle") {
 
   visibility = [
     ":*",
-    "../../../mcp/*",
+    "../../../for_agents/*",
     "../../entrypoints/heap_snapshot_worker/*",
     "../../panels/profiler/*",
   ]

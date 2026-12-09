@@ -42,7 +42,7 @@ devtools_entrypoint("bundle") {
 
   # IMPORTANT: core/ or models/ must not be added here.
   visibility = [
-    "../../mcp/*",
+    "../../for_agents/*",
     "../../test/api/*",
     "../entrypoints/*",
     "../panels/*",

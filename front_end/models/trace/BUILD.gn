@@ -46,7 +46,7 @@ devtools_entrypoint("bundle") {
 
   visibility = [
     ":*",
-    "../../../mcp/*",
+    "../../../for_agents/*",
     "../../../test/interactions/*",
     "../../core/sdk/*",
     "../../legacy_test_runner/*",

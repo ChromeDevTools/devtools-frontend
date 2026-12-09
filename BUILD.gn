@@ -318,10 +318,6 @@ copy_to_gen("favicon") {
   sources = [ "favicon.ico" ]
 }
 
-group("mcp") {
-  deps = [ "./mcp" ]
-}
-
 if (!build_with_chromium) {
   group("for_agents") {
     testonly = true

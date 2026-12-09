@@ -62,7 +62,6 @@ Verifies that test files on disk are reachable from their GN test manifest roots
 | `front_end` | `.test.ts` | `//front_end:test_inputs` |
 | `front_end` | `.test.api.ts` | `//front_end:api_test_inputs` |
 | `inspector_overlay` | `.test.ts` | `//inspector_overlay:test_inputs` |
-| `mcp` | `.test.ts` | `//mcp:test_inputs` |
 | `test/e2e` | `.test.ts` | `//test/e2e:test_inputs` |
 | `test/perf` | `.test.ts` | `//test/perf:test_inputs` |
 | `test/harness/e2e` | `.test.ts` | `//test/harness:e2e_test_inputs` |

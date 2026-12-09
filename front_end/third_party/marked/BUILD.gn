@@ -22,7 +22,7 @@ devtools_entrypoint("bundle") {
   ts_deps = [ ":marked" ]
 
   visibility = [
-    "../../../mcp/*",
+    "../../../for_agents/*",
     "../../core/text_utils/*",
     "../../models/issues_manager/*",
     "../../panels/ai_assistance/*",

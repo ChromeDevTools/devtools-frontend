@@ -29,7 +29,7 @@ devtools_entrypoint("bundle") {
 
   visibility = [
     ":*",
-    "../../../mcp/*",
+    "../../../for_agents/*",
     "../../../test/api/*",
     "../../core/sdk/*",
     "../../entrypoints/formatter_worker/*",

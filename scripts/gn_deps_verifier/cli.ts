@@ -34,7 +34,7 @@ const argv = yargs(hideBin(process.argv))
                  })
                  .option('all', {
                    type: 'boolean',
-                   description: 'Check all targets in front_end, mcp, and inspector_overlay',
+                   description: 'Check all targets in front_end and inspector_overlay',
                    default: false,
                  })
                  .option('dry-run', {
@@ -59,7 +59,6 @@ logger(`Running GN-based dependency check on ${argv.root}`);
 if (argv.all) {
   files = [
     path.join(argv.root, 'front_end'),
-    path.join(argv.root, 'mcp'),
     path.join(argv.root, 'inspector_overlay'),
     path.join(argv.root, 'test'),
   ];

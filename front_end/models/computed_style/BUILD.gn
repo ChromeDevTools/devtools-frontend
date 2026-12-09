@@ -23,7 +23,7 @@ devtools_entrypoint("bundle") {
 
   visibility = [
     ":*",
-    "../../../mcp/*",
+    "../../../for_agents/*",
     "../../panels/ai_assistance/*",
     "../../panels/elements/*",
     "../ai_assistance/*",

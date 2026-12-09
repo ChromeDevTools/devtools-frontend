@@ -57,7 +57,6 @@ group("unittests") {
     "../front_end:unittests",
     "../inspector_overlay:test_inputs",
     "../inspector_overlay:unittests",
-    "../mcp:foundation_unittests",
     "conductor:unittests",
     "shared",
     "unit:devtools_node_unit_tests",

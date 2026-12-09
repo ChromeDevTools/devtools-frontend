@@ -11,7 +11,6 @@ import {run} from '../shared/run-mocha.js';
 if (TestConfig.tests.length === 0) {
   TestConfig.tests.push(
       path.join(GEN_DIR, 'front_end'),
-      path.join(GEN_DIR, 'mcp'),
   );
 }
 
@@ -22,7 +21,6 @@ void run({
   ],
   spec: [
     ...loadTests(path.join(GEN_DIR, 'front_end'), 'foundation_tests.txt'),
-    ...loadTests(path.join(GEN_DIR, 'mcp'), 'foundation_tests.txt'),
     ...loadTests(
         path.join(GEN_DIR, 'test', 'harness', 'unit'),
         'foundation_tests.txt',

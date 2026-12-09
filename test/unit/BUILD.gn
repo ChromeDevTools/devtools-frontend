@@ -111,8 +111,6 @@ node_script_test("devtools_node_unit_tests") {
     ":mocha",
     "../../front_end:foundation_test_inputs",
     "../../front_end:foundation_unittests",
-    "../../mcp:foundation_unittests",
-    "../../mcp:test_inputs",
     "../harness",
   ]
 }

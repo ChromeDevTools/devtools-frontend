@@ -53,7 +53,6 @@ const MANIFEST_DOMAINS: readonly ManifestDomain[] = [
   {dir: 'front_end', suffix: '.test.ts', root: FRONT_END_TEST_ROOT},
   {dir: 'front_end', suffix: '.test.api.ts', root: '//front_end:api_test_inputs'},
   {dir: 'inspector_overlay', suffix: '.test.ts', root: '//inspector_overlay:test_inputs'},
-  {dir: 'mcp', suffix: '.test.ts', root: '//mcp:test_inputs'},
   {dir: 'test/e2e', suffix: '.test.ts', root: '//test/e2e:test_inputs'},
   {dir: 'test/perf', suffix: '.test.ts', root: '//test/perf:test_inputs'},
   {dir: 'test/harness/e2e', suffix: '.test.ts', root: '//test/harness:e2e_test_inputs'},

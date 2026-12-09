@@ -652,14 +652,11 @@ function selectSuites(): {activeSuites: TestSuite[], excludedSuites: TestSuite[]
     isLuci: TestConfig.isLuci,
     isolatedScriptTestOutput: TestConfig.isolatedScriptTestOutput,
   });
-  const mochaFrontendTests = includeFrontendInNode ?
-      new MochaFrontendTests(path.join(GEN_DIR, 'front_end'), path.join(GEN_DIR, 'mcp')) :
-      new MochaFrontendTests(path.join(GEN_DIR, 'mcp'));
   const [firstScriptDir, ...restScriptDirs] = SCRIPT_TEST_DIRECTORIES.map(dir => path.join(SOURCE_ROOT, dir));
   const allSuites: TestSuite[] = [
     new MochaApiTests(path.join(GEN_DIR, 'front_end')),
     karmaTests,
-    mochaFrontendTests,
+    ...(includeFrontendInNode ? [new MochaFrontendTests(path.join(GEN_DIR, 'front_end'))] : []),
     new MochaTests('e2e', path.join(GEN_DIR, 'test/e2e'), 'run_devtools_e2e_tests'),
     ...(!BUILD_WITH_CHROMIUM ? [new ForAgentsTests(path.join(GEN_DIR, 'for_agents/tests'))] : []),
     new MochaAiEvalsTests('ai-evals', path.join(GEN_DIR, 'test/ai_evals')),

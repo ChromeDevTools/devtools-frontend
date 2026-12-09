@@ -358,7 +358,7 @@ devtools_entrypoint("bundle") {
 
   visibility = [
     ":*",
-    "../../../mcp/*",
+    "../../../for_agents/*",
     "../../entrypoints/main/*",
     "../../foundation/*",
     "../../panels/application/*",

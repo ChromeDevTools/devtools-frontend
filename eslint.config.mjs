@@ -1113,8 +1113,6 @@ export default defineConfig([
             'front_end/models/persistence/Automapping.ts',
             'front_end/models/persistence/IsolatedFileSystemManager.ts',
             'front_end/models/workspace/FileManager.ts',
-            'front_end/panels/accessibility/ARIAMetadata.ts',
-            'front_end/panels/accessibility/AccessibilitySidebarView.ts',
             'front_end/panels/ai_assistance/AiAssistancePanel.ts',
             'front_end/panels/animation/AnimationTimeline.ts',
             'front_end/panels/animation/AnimationUI.ts',

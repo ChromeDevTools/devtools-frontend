@@ -104,7 +104,7 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
 Rules enforced:
 
 1. **Cross-directory non-entrypoint target**: Cross-directory compile dependencies must target `:bundle`, `:meta`, `//front_end/generated:{generated,aria_properties,deprecation,supported_css_properties}`, `//front_end/Images:{Images,optimize_images}`, `//extension-api:extension-api`, or `front_end/third_party/*`.
-2. **Cross-panel dependency**: Targets under `front_end/panels/<a>` must not depend on `front_end/panels/<b>` when `a !== b` and `b !== "common"`.
+2. **Cross-panel dependency**: Targets under `front_end/panels/<a>` must not depend on `front_end/panels/<b>` when `a !== b` and `b` is not `"common"` or `"utils"`.
 3. **Upward layer dependency**: Lower layers must not depend on higher layers (`core` < `models` < `ui` < `panels`).
 4. **`foundation/` or `mcp/` dependency on non-`core` layer**: Targets under `front_end/foundation/` or `mcp/` must not add dependencies on `front_end/models/`, `front_end/ui/`, or `front_end/panels/`.
 5. **Unrestricted `visibility`**: Adding an explicit unrestricted repo-root wildcard (`"*"`, `"//*"`, or relative equivalent) to `visibility` when the base target did not already include one.
@@ -113,7 +113,7 @@ Scope and exclusions:
 
 - Checked files: `BUILD.gn` files under `front_end/<subdir>/...` (excluding `front_end/testing/`) and `mcp/` (excluding any `/fixtures/` directory). Root `BUILD.gn`, `front_end/BUILD.gn`, `scripts/`, and `test/` are outside scope.
 - Global exclusions: `testonly` targets (explicit or template-default), `data_deps`, `sources`-only edits, dependency removals, targets whose base `visibility` already included an unrestricted wildcard, and same-directory dependencies are ignored.
-- Cross-panel exemptions (Rule 2 only): `panels/common` targets and intra-panel subdirectories targeting public entrypoints (`:bundle`, `:meta`) are exempt from cross-panel checks, while still subject to Rule 1 (non-entrypoint targets) and layer rules.
+- Cross-panel exemptions (Rule 2 only): `panels/common`, legacy shared-helper `panels/utils` (new shared panel code belongs in `panels/common`), and intra-panel subdirectories targeting public entrypoints (`:bundle`, `:meta`) are exempt from cross-panel checks, while still subject to Rule 1 (non-entrypoint targets) and layer rules.
 
 ## run-tests
 

@@ -67,12 +67,12 @@ describe('checkBuildGnBoundary', () => {
     await Promise.all(tempDirs.splice(0).map(dir => fs.promises.rm(dir, {recursive: true, force: true})));
   });
 
-  it('warns on cross-panel dep and ignores panels/common and intra-panel subdirs', async () => {
+  it('warns on cross-panel dep and ignores panels/common, panels/utils, and intra-panel subdirs', async () => {
     const warnings = await runDiffs([
       targetDiff('front_end/panels/application/BUILD.gn', 'devtools_ui_module', 'application', {deps: []},
                  {deps: ['../console:bundle']}),
       targetDiff('front_end/panels/security/BUILD.gn', 'devtools_ui_module', 'security', {deps: []},
-                 {deps: ['../common:bundle']}),
+                 {deps: ['../common:bundle', '../utils:bundle']}),
       targetDiff('front_end/panels/timeline/components/BUILD.gn', 'devtools_ui_module', 'components', {deps: []},
                  {deps: ['..:bundle']}),
     ]);

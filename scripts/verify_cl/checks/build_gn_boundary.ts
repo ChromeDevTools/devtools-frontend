@@ -25,6 +25,7 @@ const GIT_BUILD_GLOBS = ['--', 'BUILD.gn', '*/BUILD.gn'] as const;
  */
 const ARCHITECTURAL_LAYERS = ['core', 'models', 'ui', 'panels'] as const;
 const PUBLIC_ENTRYPOINT_NAMES = new Set(['bundle', 'meta']);
+const SHARED_PANEL_DIRS = new Set(['common', 'utils']);
 const PUBLIC_STANDALONE_TARGETS = new Set([
   '//extension-api:extension-api',
   '//front_end/Images:Images',
@@ -100,7 +101,7 @@ function findBoundaryViolation(consumerDir: string, targetDir: string, targetNam
   }
   const consumerPanel = panelName(consumerDir);
   const targetPanel = panelName(targetDir);
-  if (consumerPanel && targetPanel && consumerPanel !== targetPanel && targetPanel !== 'common') {
+  if (consumerPanel && targetPanel && consumerPanel !== targetPanel && !SHARED_PANEL_DIRS.has(targetPanel)) {
     return 'cross-panel dependency';
   }
   const consumerLayer = getArchitecturalLayer(consumerDir);

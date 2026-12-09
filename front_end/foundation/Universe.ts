@@ -35,7 +35,10 @@ export interface CreationOptions {
   initAutomaticFilesystem?: boolean;
 }
 
-export class Universe {
+// Stored in a WeakMap rather than a #private field so `TestUniverse` can `implements Universe`.
+const universeContexts = new WeakMap<Universe, Root.DevToolsContext.WritableDevToolsContext>();
+
+export class Universe implements Disposable {
   // TODO(crbug.com/493763857): Once a singleton is no longer a singleton (i.e. it has no 'instance')
   //                            static method, we can move it out of the `DevToolsContext` and store it
   //                            directly on the `Universe`.
@@ -49,6 +52,7 @@ export class Universe {
   constructor(options: CreationOptions) {
     const context = new Root.DevToolsContext.WritableDevToolsContext();
     this.context = context;
+    universeContexts.set(this, context);
 
     const console = new Common.Console.Console();
     context.set(Common.Console.Console, console);
@@ -261,9 +265,9 @@ export class Universe {
     context.set(AutofillManager.AutofillManager.AutofillManager, this.autofillManager);
   }
 
-  // TODO(crbug.com/542394587): Should be `Symbol.dispose`
-  dispose(): void {
-    // TODO(crbug.com/542394587): Track these in a DisposableStack.
+  [Symbol.dispose](): void {
+    // Dispose legacy non-Disposable services first, then dispose all Disposable
+    // services registered in the context in reverse-creation (LIFO) order.
     this.cd4aBridge?.dispose();
     this.context.get(DevToolsState.StateManager.StateManager).dispose();
     this.context.get(Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager).dispose();
@@ -271,7 +275,11 @@ export class Universe {
       this.context.get(Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager).dispose();
     }
     this.context.get(Workspace.FileManager.FileManager).dispose();
-    this.context.get(SDK.TargetManager.TargetManager).dispose();
+    universeContexts.get(this)?.[Symbol.dispose]();
+  }
+
+  dispose(): void {
+    this[Symbol.dispose]();
   }
 
   get automaticFileSystemManager(): Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager {

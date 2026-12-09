@@ -18,8 +18,9 @@ export interface DevToolsContext {
 /**
  * The actual implementation. Should only be accessed by test-setup code or the bootstrapper.
  */
-export class WritableDevToolsContext implements DevToolsContext {
+export class WritableDevToolsContext implements DevToolsContext, Disposable {
   readonly #instances = new Map<ConstructorT<unknown>, unknown>();
+  #disposed = false;
 
   get<T>(ctor: ConstructorT<T>): T {
     const instance = this.#instances.get(ctor) as T | undefined;
@@ -45,6 +46,20 @@ export class WritableDevToolsContext implements DevToolsContext {
   /** @deprecated Should only be used by existing `removeInstance` static methods. */
   delete<T>(ctor: ConstructorT<T>): void {
     this.#instances.delete(ctor);
+  }
+
+  [Symbol.dispose](): void {
+    if (this.#disposed) {
+      return;
+    }
+    this.#disposed = true;
+    using stack = new DisposableStack();
+    for (const instance of this.#instances.values()) {
+      if (instance !== null && typeof instance === 'object' && Symbol.dispose in instance &&
+          typeof instance[Symbol.dispose] === 'function') {
+        stack.use(instance as Disposable);
+      }
+    }
   }
 }
 

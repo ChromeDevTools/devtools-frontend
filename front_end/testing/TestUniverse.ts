@@ -51,7 +51,7 @@ export interface CreationOptions extends Partial<Foundation.Universe.CreationOpt
  * Registered settings can be passed via constructor, but by default `TestUniverse`
  * uses an empty list and will not read the global registered settings (on purpose).
  */
-export class TestUniverse implements Foundation.Universe.Universe {
+export class TestUniverse implements Foundation.Universe.Universe, Disposable {
   readonly #context = new Root.DevToolsContext.WritableDevToolsContext();
   readonly #creationOptions?: CreationOptions;
   readonly supportsEmulation = true;
@@ -410,7 +410,7 @@ export class TestUniverse implements Foundation.Universe.Universe {
   }
 
   // eslint-disable-next-line @devtools/enforce-test-universe-return-types
-  dispose(): void {
+  [Symbol.dispose](): void {
     if (this.#context.has(Host.AidaClient.HostConfigTracker)) {
       this.hostConfigTracker.dispose();
     }
@@ -429,9 +429,13 @@ export class TestUniverse implements Foundation.Universe.Universe {
     if (this.#context.has(Workspace.FileManager.FileManager)) {
       this.fileManager.dispose();
     }
-    if (this.#context.has(SDK.TargetManager.TargetManager)) {
-      this.targetManager.dispose();
-    }
+    this.#globalContext?.[Symbol.dispose]();
+    this.#context[Symbol.dispose]();
+  }
+
+  // eslint-disable-next-line @devtools/enforce-test-universe-return-types
+  dispose(): void {
+    this[Symbol.dispose]();
   }
 
   get aiHistoryStorage(): AiAssistance.AiHistoryStorage.AiHistoryStorage {

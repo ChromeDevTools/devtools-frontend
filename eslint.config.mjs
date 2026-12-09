@@ -1185,7 +1185,6 @@ export default defineConfig([
             'front_end/panels/network/RequestConditionsDrawer.ts',
             'front_end/panels/network/RequestCookiesView.ts',
             'front_end/panels/network/ResourceChunkView.ts',
-            'front_end/panels/profiler/ProfileDataGrid.ts',
             'front_end/panels/snippets/ScriptSnippetFileSystem.ts',
             'front_end/panels/snippets/SnippetsQuickOpen.ts',
             'front_end/panels/sources/AddSourceMapURLDialog.ts',

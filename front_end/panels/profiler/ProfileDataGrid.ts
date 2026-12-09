@@ -52,9 +52,9 @@ export class ProfileEntry {
   children: ProfileEntry[] = [];
   parent: ProfileEntry|ProfileDataGridTree|null = null;
   expanded = false;
-  private hasChildrenInternal: boolean;
+  #hasChildrenInternal: boolean;
 
-  private savedPosition: {
+  #savedPosition: {
     parent: ProfileEntry|ProfileDataGridTree,
     index: number,
   }|null = null;
@@ -77,7 +77,7 @@ export class ProfileEntry {
     this.url = profileNode.url;
 
     this.populated = false;
-    this.hasChildrenInternal = hasChildren;
+    this.#hasChildrenInternal = hasChildren;
   }
 
   static merge(container: ProfileDataGridTree|ProfileEntry, child: ProfileEntry, shouldAbsorb: boolean): void {
@@ -124,11 +124,11 @@ export class ProfileEntry {
   }
 
   hasChildren(): boolean {
-    return this.hasChildrenInternal || this.children.length > 0;
+    return this.#hasChildrenInternal || this.children.length > 0;
   }
 
   setHasChildren(hasChildren: boolean): void {
-    this.hasChildrenInternal = hasChildren;
+    this.#hasChildrenInternal = hasChildren;
   }
 
   appendChild(child: ProfileEntry): void {
@@ -225,26 +225,26 @@ export class ProfileEntry {
   }
 
   savePosition(): void {
-    if (this.savedPosition) {
+    if (this.#savedPosition) {
       return;
     }
 
     if (!this.parent) {
       throw new Error('savePosition: Node must have a parent.');
     }
-    this.savedPosition = {parent: this.parent, index: this.parent.children.indexOf(this)};
+    this.#savedPosition = {parent: this.parent, index: this.parent.children.indexOf(this)};
   }
 
   restorePosition(): void {
-    if (!this.savedPosition) {
+    if (!this.#savedPosition) {
       return;
     }
 
-    if (this.parent !== this.savedPosition.parent) {
-      this.savedPosition.parent.insertChild(this, this.savedPosition.index);
+    if (this.parent !== this.#savedPosition.parent) {
+      this.#savedPosition.parent.insertChild(this, this.#savedPosition.index);
     }
 
-    this.savedPosition = null;
+    this.#savedPosition = null;
   }
 }
 

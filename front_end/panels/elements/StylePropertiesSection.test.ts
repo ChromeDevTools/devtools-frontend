@@ -673,7 +673,8 @@ describe('StylesPropertySection', () => {
 
       await selectorCommitted;
 
-      simpleSelectors = selectorElement.querySelectorAll('.simple-selector');
+      // The section renders a new selector element when editing ends.
+      simpleSelectors = section.element.querySelectorAll('.selector .simple-selector');
       assert.lengthOf(simpleSelectors, 3);
       assert.strictEqual(simpleSelectors[0].textContent, '#inspected');
       assert.isTrue(simpleSelectors[0].classList.contains('selector-matches'));
@@ -2048,19 +2049,23 @@ describe('StylesPropertySection', () => {
         commitHandler = config.commitHandler as typeof commitHandler;
         return {cancel: () => {}, commit: () => {}};
       });
-      const selectorElement = section.element.querySelector('.keyframe-key');
-      assert.instanceOf(selectorElement, HTMLElement);
+      // The section renders a new key element when editing ends.
+      function selectorElement(): HTMLElement {
+        const element = section.element.querySelector('.keyframe-key');
+        assert.instanceOf(element, HTMLElement);
+        return element;
+      }
       const selectorCommittedStub = stubSelectorCommitted(section);
 
       // Starts editing the key in the section header and commits `newText` like the in-place editor does on Enter.
       async function editKey(newText: string): Promise<void> {
-        assert.instanceOf(selectorElement, HTMLElement);
+        const editedElement = selectorElement();
         section.startEditingSelector();
         assert.exists(commitHandler);
-        const oldText = selectorElement.textContent ?? '';
-        selectorElement.textContent = newText;
+        const oldText = editedElement.textContent ?? '';
+        editedElement.textContent = newText;
         const selectorCommitted = expectCall(selectorCommittedStub, {callCount: selectorCommittedStub.callCount + 1});
-        commitHandler(selectorElement, newText, oldText, undefined, '');
+        commitHandler(editedElement, newText, oldText, undefined, '');
         await selectorCommitted;
       }
 
@@ -2087,7 +2092,7 @@ describe('StylesPropertySection', () => {
         refreshUpdateSpy,
         changeTracker,
       } = await createKeyframeSection();
-      assert.strictEqual(selectorElement.textContent, '0%');
+      assert.strictEqual(selectorElement().textContent, '0%');
 
       await editKey('1%');
 
@@ -2096,7 +2101,7 @@ describe('StylesPropertySection', () => {
       sinon.assert.calledOnce(markUndoableStateStub);
       sinon.assert.calledOnceWithExactly(refreshUpdateSpy, section);
       assert.strictEqual(section.headerText(), '1%');
-      assert.strictEqual(selectorElement.textContent, '1%');
+      assert.strictEqual(selectorElement().textContent, '1%');
       sinon.assert.calledOnceWithExactly(
           changeTracker.trackChange,
           'Changed keyframe key from "0%" to "1%"',
@@ -2141,7 +2146,7 @@ describe('StylesPropertySection', () => {
       sinon.assert.notCalled(refreshUpdateSpy);
       sinon.assert.notCalled(changeTracker.trackChange);
       assert.strictEqual(section.headerText(), '1%');
-      assert.strictEqual(selectorElement.textContent, '1%');
+      assert.strictEqual(selectorElement().textContent, '1%');
     });
   });
 

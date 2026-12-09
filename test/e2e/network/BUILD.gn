@@ -11,6 +11,7 @@ node_ts_library("network") {
     "network-conditions.test.ts",
     "network-datagrid.test.ts",
     "network-filter.test.ts",
+    "network-recording-screenshots.test.ts",
     "network-request-view.test.ts",
     "network-search.test.ts",
     "network-throttle-persist.test.ts",

@@ -29,6 +29,14 @@ export class WebInstallIssue extends Issue<Protocol.Audits.WebInstallIssueDetail
     switch (this.details().reason) {
       case Protocol.Audits.WebInstallIssueReason.ManifestParsingOrNetworkError:
         return {file: 'webInstallManifestParsingOrNetworkError.md', links: []};
+      case Protocol.Audits.WebInstallIssueReason.ManifestNetworkError:
+        return {file: 'webInstallManifestNetworkError.md', links: []};
+      case Protocol.Audits.WebInstallIssueReason.ManifestParsingError:
+        return {file: 'webInstallManifestParsingError.md', links: []};
+      case Protocol.Audits.WebInstallIssueReason.ManifestInvalidContentType:
+        return {file: 'webInstallManifestInvalidContentType.md', links: []};
+      case Protocol.Audits.WebInstallIssueReason.ManifestRedirectNotAllowed:
+        return {file: 'webInstallManifestRedirectNotAllowed.md', links: []};
       case Protocol.Audits.WebInstallIssueReason.StartUrlInvalid:
         return {file: 'webInstallStartUrlInvalid.md', links: []};
       case Protocol.Audits.WebInstallIssueReason.ManifestMissingNameOrShortName:

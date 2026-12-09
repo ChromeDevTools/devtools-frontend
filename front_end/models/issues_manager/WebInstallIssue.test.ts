@@ -25,6 +25,22 @@ describe('WebInstallIssue', () => {
              Protocol.Audits.WebInstallIssueReason.ManifestParsingOrNetworkError,
              'webInstallManifestParsingOrNetworkError.md',
            ],
+           [
+             Protocol.Audits.WebInstallIssueReason.ManifestNetworkError,
+             'webInstallManifestNetworkError.md',
+           ],
+           [
+             Protocol.Audits.WebInstallIssueReason.ManifestParsingError,
+             'webInstallManifestParsingError.md',
+           ],
+           [
+             Protocol.Audits.WebInstallIssueReason.ManifestInvalidContentType,
+             'webInstallManifestInvalidContentType.md',
+           ],
+           [
+             Protocol.Audits.WebInstallIssueReason.ManifestRedirectNotAllowed,
+             'webInstallManifestRedirectNotAllowed.md',
+           ],
            [Protocol.Audits.WebInstallIssueReason.StartUrlInvalid, 'webInstallStartUrlInvalid.md'],
            [
              Protocol.Audits.WebInstallIssueReason.ManifestMissingNameOrShortName,
@@ -67,6 +83,27 @@ describe('WebInstallIssue', () => {
     assert.deepEqual(issues[0].requests(), []);
     assert.strictEqual(issues[0].primaryKey(),
                        JSON.stringify({reason: Protocol.Audits.WebInstallIssueReason.NoManifest}));
+  });
+
+  it('uses distinct primary keys for the same URL with different reasons and equal keys for repeated details', () => {
+    const create = (reason: Protocol.Audits.WebInstallIssueReason) =>
+        new IssuesManager.WebInstallIssue.WebInstallIssue({manifestUrl, reason}, mockModel);
+    const network = create(Protocol.Audits.WebInstallIssueReason.ManifestNetworkError);
+    const parsing = create(Protocol.Audits.WebInstallIssueReason.ManifestParsingError);
+    const contentType = create(Protocol.Audits.WebInstallIssueReason.ManifestInvalidContentType);
+    const redirect = create(Protocol.Audits.WebInstallIssueReason.ManifestRedirectNotAllowed);
+
+    assert.notStrictEqual(network.primaryKey(), parsing.primaryKey());
+    assert.notStrictEqual(network.primaryKey(), contentType.primaryKey());
+    assert.notStrictEqual(parsing.primaryKey(), contentType.primaryKey());
+    assert.notStrictEqual(redirect.primaryKey(), network.primaryKey());
+    assert.notStrictEqual(redirect.primaryKey(), parsing.primaryKey());
+    assert.notStrictEqual(redirect.primaryKey(), contentType.primaryKey());
+    assert.strictEqual(network.primaryKey(),
+                       create(Protocol.Audits.WebInstallIssueReason.ManifestNetworkError).primaryKey());
+    assert.strictEqual(
+        network.primaryKey(),
+        JSON.stringify({manifestUrl, reason: Protocol.Audits.WebInstallIssueReason.ManifestNetworkError}));
   });
 
   it('rejects an issue without details', () => {

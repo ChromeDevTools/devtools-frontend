@@ -10,7 +10,6 @@ import * as i18n from '../../../core/i18n/i18n.js';
 import type * as Platform from '../../../core/platform/platform.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import * as IssuesManager from '../../../models/issues_manager/issues_manager.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 
@@ -78,7 +77,7 @@ export class IssueLinkIcon extends HTMLElement {
       this.#reveal = data.revealOverride;
     }
     void this.#fetchIssueData();
-    void this.#render();
+    this.#render();
   }
 
   async #fetchIssueData(): Promise<void> {
@@ -96,7 +95,7 @@ export class IssueLinkIcon extends HTMLElement {
         this.#issueTitle = title;
       }
     }
-    await this.#render();
+    this.#render();
   }
 
   get data(): IssueLinkIconData {
@@ -138,20 +137,18 @@ export class IssueLinkIcon extends HTMLElement {
     return iconName;
   }
 
-  #render(): Promise<void> {
-    return RenderCoordinator.write(() => {
-      // clang-format off
-      Lit.render(html`
-      <style>${IssueLinkIconStyles}</style>
-      <button class=${Lit.Directives.classMap({link: Boolean(this.#issue)})}
-              title=${this.#getTooltip()}
-              jslog=${VisualLogging.link('issue').track({click: true})}
-              @click=${this.handleClick}>
-        <devtools-icon name=${this.#getIconName()}></devtools-icon>
-      </button>`,
-      this.#shadow, {host: this});
-      // clang-format on
-    });
+  #render(): void {
+    // clang-format off
+    Lit.render(html`
+    <style>${IssueLinkIconStyles}</style>
+    <button class=${Lit.Directives.classMap({link: Boolean(this.#issue)})}
+            title=${this.#getTooltip()}
+            jslog=${VisualLogging.link('issue').track({click: true})}
+            @click=${this.handleClick}>
+      <devtools-icon name=${this.#getIconName()}></devtools-icon>
+    </button>`,
+    this.#shadow, {host: this});
+    // clang-format on
   }
 }
 

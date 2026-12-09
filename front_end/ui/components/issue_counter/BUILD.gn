@@ -31,7 +31,6 @@ devtools_ui_module("issue_counter") {
     "../../lit:bundle",
     "../../visual_logging:bundle",
     "../icon_button:bundle",
-    "../render_coordinator:bundle",
   ]
   deps = [ ":css_files" ]
 }
@@ -60,7 +59,6 @@ devtools_ui_module("unittests") {
     "../../../testing",
     "../../kit:bundle",
     "../icon_button:bundle",
-    "../render_coordinator:bundle",
   ]
 
   data_deps = [ "../../../models/issues_manager:descriptions" ]

@@ -10,11 +10,11 @@ import * as Common from '../../../core/common/common.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import * as IssuesManager from '../../../models/issues_manager/issues_manager.js';
 import {
+  raf,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {Icon} from '../../kit/kit.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as IssueCounter from './issue_counter.js';
 
@@ -26,7 +26,7 @@ const renderIssueLinkIcon = async(data: IssueCounter.IssueLinkIcon.IssueLinkIcon
   component.data = data;
   renderElementIntoDOM(component);
   assert.isNotNull(component.shadowRoot);
-  await RenderCoordinator.done();
+  await raf();
   return {component, shadowRoot: component.shadowRoot};
 };
 
@@ -150,7 +150,7 @@ describe('IssueLinkIcon', () => {
       });
 
       resolver.resolve(mockIssue as unknown as IssuesManager.Issue.Issue);
-      await RenderCoordinator.done({waitForWork: true});
+      await raf();
 
       assert.isTrue(extractElements(shadowRoot).button.classList.contains('link'));
     });
@@ -169,7 +169,7 @@ describe('IssueLinkIcon', () => {
       component.data = {
         issue: mockIssue2 as unknown as IssuesManager.Issue.Issue,
       };
-      await RenderCoordinator.done({waitForWork: true});
+      await raf();
 
       const {icon} = extractElements(shadowRoot);
       assert.strictEqual(icon.name, 'issue-exclamation-filled');
@@ -208,8 +208,8 @@ describe('IssueLinkIcon', () => {
     const {shadowRoot} = await renderIssueLinkIcon({
       issue: deprecationLikeIssue as unknown as IssuesManager.Issue.Issue,
     });
-    if (!extractElements(shadowRoot).button.title.includes('Deprecated feature used')) {
-      await RenderCoordinator.done({waitForWork: true});
+    while (!extractElements(shadowRoot).button.title.includes('Deprecated feature used')) {
+      await raf();
     }
 
     const {button} = extractElements(shadowRoot);

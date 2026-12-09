@@ -6,7 +6,6 @@
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Trace from '../../models/trace/trace.js';
-import * as ComponentHelpers from '../../ui/components/helpers/helpers.js';
 import * as Geometry from '../../ui/geometry/geometry.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
@@ -319,7 +318,7 @@ export class LayoutShiftsTrackAppender implements TrackAppender {
     }
 
     // If not done within the render lifecycle, getAnimations() falsely returns [] which allows animations to pile up on the same screenshot
-    void ComponentHelpers.ScheduledRender.scheduleRender(vizContainer, () => startVizAnimation());
+    window.requestAnimationFrame(() => startVizAnimation());
 
     vizContainer.append(beforeImg, afterImg);
     return vizContainer;

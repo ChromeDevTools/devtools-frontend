@@ -105,7 +105,6 @@ devtools_ui_module("timeline") {
     "../../ui/components/buttons:bundle",
     "../../ui/components/code_highlighter:bundle",  # trace event highlighting
     "../../ui/components/dialogs:bundle",
-    "../../ui/components/helpers:bundle",
     "../../ui/components/linkifier:bundle",
     "../../ui/geometry:bundle",
     "../../ui/kit:bundle",

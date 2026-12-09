@@ -9,6 +9,7 @@ import sinon from 'sinon';
 import * as Host from '../../core/host/host.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import type * as Protocol from '../../generated/protocol.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
@@ -720,4 +721,100 @@ describe('ProfilesPanel', () => {
       assert.isTrue(tree.hasAttribute('autofocus'));
     });
   });
+
+  it('preserves HeapProfileView toolbar button state across panel updates', async () => {
+    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+    const profileType = ProfilesPanel.registry.samplingHeapProfileType;
+    const profile = new Profiler.HeapProfileView.SamplingHeapProfileHeader(null, profileType, 'Profile 1');
+    const samplingProfile: Protocol.HeapProfiler.SamplingHeapProfile = {
+      head: {
+        callFrame: {
+          functionName: '(root)',
+          scriptId: '0' as Protocol.Runtime.ScriptId,
+          url: '',
+          lineNumber: 0,
+          columnNumber: 0,
+        },
+        selfSize: 0,
+        id: 1,
+        children: [{
+          callFrame: {
+            functionName: 'allocate',
+            scriptId: '1' as Protocol.Runtime.ScriptId,
+            url: 'app.js',
+            lineNumber: 1,
+            columnNumber: 1,
+          },
+          selfSize: 1024,
+          id: 2,
+          children: [],
+        }],
+      },
+      samples: [{size: 1024, nodeId: 2, ordinal: 1}],
+    };
+    sinon.stub(profile, 'protocolProfile').returns(samplingProfile);
+    panel.addProfileHeader(profile);
+    const view = panel.showProfile(profile) as Profiler.HeapProfileView.HeapProfileView;
+    renderElementIntoDOM(panel);
+    try {
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.exists(view.focusButton);
+      assert.exists(view.excludeButton);
+      assert.exists(view.resetButton);
+      assert.isTrue(view.focusButton.disabled);
+      assert.isTrue(view.excludeButton.disabled);
+      assert.isTrue(view.resetButton.disabled);
+
+      const dataGrid = view.contentElement.querySelector('devtools-data-grid');
+      const row = dataGrid?.templateRoot.querySelector('tr[data-uid]');
+      assert.exists(row);
+      row.dispatchEvent(new CustomEvent('select'));
+      view.focusClicked();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(view.focusButton.disabled);
+      assert.isFalse(view.excludeButton.disabled);
+      assert.isFalse(view.resetButton.disabled);
+
+      profile.updateStatus('Updated');
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(view.focusButton.disabled);
+      assert.isFalse(view.excludeButton.disabled);
+      assert.isFalse(view.resetButton.disabled);
+    } finally {
+      panel.detach();
+    }
+  });
+
+  it('clears selected size text and updates toolbar without error when switching between sampling profiles',
+     async () => {
+       const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+       const profileType = ProfilesPanel.registry.samplingHeapProfileType;
+       const first = new Profiler.HeapProfileView.SamplingHeapProfileHeader(null, profileType, 'Profile 1');
+       const second = new Profiler.HeapProfileView.SamplingHeapProfileHeader(null, profileType, 'Profile 2');
+       panel.addProfileHeader(first);
+       panel.addProfileHeader(second);
+       const firstView = panel.showProfile(first) as Profiler.HeapProfileView.HeapProfileView;
+       sinon.stub(firstView, 'setSelectionRange');
+       renderElementIntoDOM(panel);
+       try {
+         await UI.Widget.Widget.allUpdatesComplete;
+         firstView.onIdsRangeChanged({data: {minId: 0, maxId: 10, size: 999}, source: firstView.timelineOverview});
+         await UI.Widget.Widget.allUpdatesComplete;
+         assert.include(firstView.selectedSizeText?.textContent, 'Selected size:');
+
+         const secondView = panel.showProfile(second) as Profiler.HeapProfileView.HeapProfileView;
+         await UI.Widget.Widget.allUpdatesComplete;
+         assert.exists(secondView.selectedSizeText);
+         const secondSelectedSize = secondView.selectedSizeText.textContent?.trim();
+
+         panel.showProfile(first);
+         await UI.Widget.Widget.allUpdatesComplete;
+
+         assert.strictEqual(secondSelectedSize, '');
+         assert.isTrue(panel.contentElement.querySelector('#profile-views')?.contains(firstView.element));
+         assert.include(firstView.selectedSizeText?.textContent, 'Selected size:');
+       } finally {
+         panel.detach();
+       }
+     });
 });

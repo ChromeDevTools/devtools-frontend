@@ -37,7 +37,7 @@ import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as Geometry from '../../ui/geometry/geometry.js';
 import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
+import {Directive, Directives, html, type LitTemplate, noChange, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {
@@ -142,6 +142,24 @@ export interface ViewInput {
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 
+class ProfileViewToolbarItemsDirective extends Directive.Directive {
+  #items?: LitTemplate;
+
+  render(items: LitTemplate): ReturnType<typeof repeat> {
+    return repeat([items], item => item, item => item);
+  }
+
+  override update(_part: Directive.Part, [items]: [LitTemplate]): ReturnType<typeof repeat>|typeof noChange {
+    if (items === this.#items) {
+      return noChange;
+    }
+    this.#items = items;
+    return this.render(items);
+  }
+}
+
+const renderToolbarItems = Directive.directive(ProfileViewToolbarItemsDirective);
+
 export const DEFAULT_VIEW: View = (input, _output, target) => {
   const recordButtonData: Buttons.Button.ButtonData = {
     variant: Buttons.Button.Variant.ICON_TOGGLE,
@@ -235,7 +253,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
       <devtools-widget slot="main" ${widget(UI.Widget.VBox)}>
         <div class="profiles-toolbar" ?hidden=${input.profileViewToolbarHidden}>
           <devtools-toolbar wrappable jslog=${VisualLogging.toolbar('profile-view')}>
-            ${input.profileViewToolbarItems}
+            ${renderToolbarItems(input.profileViewToolbarItems)}
           </devtools-toolbar>
         </div>
         <div id="profile-views" class="vbox">

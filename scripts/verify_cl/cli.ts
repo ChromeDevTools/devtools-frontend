@@ -2,23 +2,102 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import * as fs from 'node:fs';
 import {enableCompileCache} from 'node:module';
 import * as path from 'node:path';
 import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
 
+import {devtoolsRootPath, isInChromiumDirectory} from '../devtools_paths.js';
+import {ENV, getEnvString} from '../env-utils.mjs';
+
 import {checkBuildGnBoundary} from './checks/build_gn_boundary.ts';
+import {
+  analyzeDiffCoverage,
+  type DiffCoverageReport,
+  type LineCoverageCounts,
+} from './checks/diff_coverage.ts';
 import {checkOrphanTestManifest} from './checks/orphan_test_manifest.ts';
 import {runTestsCheck, type RunTestsReport, type VerifyFinding} from './checks/run_tests.ts';
 
+const COVERAGE_ARTIFACT_REL_PATH = path.join('artifacts', 'karma-coverage', 'coverage-final.json');
+const COVERAGE_REFERENCE = 'scripts/verify_cl/README.md#coverage';
+
+/**
+ * Resolves Karma's `coverage-final.json` matching `scripts/run_on_target.mjs`: honors
+ * `DEVTOOLS_TARGET` (default `'Default'`) and falls back to `<chromiumRoot>/out/<target>`
+ * when running against the default checkout root inside a full Chromium checkout.
+ */
+function resolveCoverageFile(rootDir: string): {coverageFile: string, displayPath: string} {
+  const target = getEnvString(ENV.TARGET, 'Default');
+  const resolvedRoot = path.resolve(rootDir);
+  let outDir = path.join(resolvedRoot, 'out', target);
+  if (!fs.existsSync(outDir) && resolvedRoot === path.resolve(devtoolsRootPath())) {
+    const {isInChromium, chromiumDirectory} = isInChromiumDirectory();
+    if (isInChromium) {
+      outDir = path.join(chromiumDirectory, 'out', target);
+    }
+  }
+  const coverageFile = path.join(outDir, COVERAGE_ARTIFACT_REL_PATH);
+  const displayPath = path.relative(resolvedRoot, coverageFile).replaceAll('\\', '/');
+  return {coverageFile, displayPath};
+}
+
 function readPositionalFiles(value: unknown): string[] {
   return Array.isArray(value) ? value.map(String) : [];
+}
+
+function formatLineCounts(counts: LineCoverageCounts): string {
+  const pct = counts.pct === null ? 'n/a' : `${counts.pct}%`;
+  return `${counts.covered}/${counts.total} (${pct})`;
+}
+
+/** Collapses sorted 1-based line numbers into compact ranges (for example, `[3, 4, 5, 8]` -> `'3-5, 8'`). */
+function formatLineRanges(lines: readonly number[]): string {
+  const ranges: string[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const start = lines[index];
+    let end = start;
+    while (index + 1 < lines.length && lines[index + 1] === end + 1) {
+      index++;
+      end = lines[index];
+    }
+    ranges.push(start === end ? `${start}` : `${start}-${end}`);
+    index++;
+  }
+  return ranges.join(', ');
+}
+
+function formatCoverageSection(coverage: DiffCoverageReport): string[] {
+  const {touchedFiles, notImportedFiles, diffLines} = coverage.summary;
+  if (touchedFiles === 0) {
+    return ['  Coverage: 0 production files touched'];
+  }
+  const notImportedSuffix = notImportedFiles > 0 ? `, ${notImportedFiles} not imported` : '';
+  const lines = [
+    `  Coverage: ${formatLineCounts(diffLines)} diff lines across ${touchedFiles} file(s)${notImportedSuffix}`,
+  ];
+  for (const entry of coverage.files) {
+    lines.push(`    ${entry.file}`);
+    if (entry.status === 'not_imported') {
+      lines.push(`      not imported (${entry.addedSourceLines} added line(s))`);
+      continue;
+    }
+    const filePart = entry.fileLines ? `, file ${formatLineCounts(entry.fileLines)}` : '';
+    lines.push(`      diff ${formatLineCounts(entry.diffLines)}${filePart}`);
+    if (entry.uncoveredLines.length > 0) {
+      lines.push(`      uncovered: ${formatLineRanges(entry.uncoveredLines)}`);
+    }
+  }
+  return lines;
 }
 
 function formatHumanReport(
     findings: readonly VerifyFinding[],
     warnings: readonly VerifyFinding[],
     executedTestFiles?: readonly string[],
+    coverage?: DiffCoverageReport,
     ): string {
   const warningSuffix = warnings.length > 0 ? `, ${warnings.length} warning(s)` : '';
   const header = findings.length === 0 ? `verify-cl: PASS (0 errors${warningSuffix})` :
@@ -34,6 +113,9 @@ function formatHumanReport(
   }
   if (executedTestFiles && executedTestFiles.length > 0) {
     lines.push(`  Ran ${executedTestFiles.length} test file(s): ${executedTestFiles.join(', ')}`);
+  }
+  if (coverage) {
+    lines.push(...formatCoverageSection(coverage));
   }
   return lines.join('\n');
 }
@@ -89,6 +171,12 @@ async function main(): Promise<void> {
                      default: false,
                      description: 'Pass --skip-ninja to the test runner when --run-tests is set',
                    })
+                   .option('coverage', {
+                     type: 'boolean',
+                     default: false,
+                     description: 'Report Karma diff and whole-file coverage from existing on-disk ' +
+                         'coverage-final.json (does not run Karma)',
+                   })
                    .check(parsed => {
                      const files = readPositionalFiles(parsed['files']);
                      const hasTestRunnerFlags = parsed.repeat !== undefined || parsed['shuffle-seed'] !== undefined ||
@@ -127,6 +215,17 @@ async function main(): Promise<void> {
       checkOrphanTestManifest(argv.root),
       checkBuildGnBoundary(argv.root),
     ]);
+    let coverageReport: DiffCoverageReport|undefined;
+    let coverageDisplayPath: string|undefined;
+    if (argv.coverage) {
+      const resolved = resolveCoverageFile(argv.root);
+      coverageDisplayPath = resolved.displayPath;
+      coverageReport = await analyzeDiffCoverage({
+        rootDir: argv.root,
+        coverageFile: resolved.coverageFile,
+      });
+    }
+
     let runTestsReport: RunTestsReport|undefined;
     if (argv['run-tests']) {
       const explicitFiles = readPositionalFiles(argv['files']);
@@ -142,11 +241,25 @@ async function main(): Promise<void> {
     const findings: VerifyFinding[] = [...orphanReport.findings, ...(runTestsReport?.findings ?? [])];
     const warnings: VerifyFinding[] =
         [...orphanReport.warnings, ...boundaryWarnings, ...(runTestsReport?.warnings ?? [])];
+    if (coverageReport?.stale && coverageDisplayPath !== undefined) {
+      warnings.push({
+        code: 'stale-coverage',
+        file: coverageDisplayPath,
+        message: 'Coverage file is older than modified source or test files; re-run ./dt test --coverage to refresh.',
+        reference: COVERAGE_REFERENCE,
+      });
+    }
     const ok = findings.length === 0;
-    const payload = runTestsReport ? {ok, findings, warnings, executedTestFiles: runTestsReport.executedTestFiles} :
-                                     {ok, findings, warnings};
-    const rendered = argv.json ? JSON.stringify(payload, null, 2) :
-                                 formatHumanReport(findings, warnings, runTestsReport?.executedTestFiles);
+    const payload = {
+      ok,
+      findings,
+      warnings,
+      ...(runTestsReport ? {executedTestFiles: runTestsReport.executedTestFiles} : {}),
+      ...(coverageReport ? {coverage: coverageReport} : {}),
+    };
+    const rendered = argv.json ?
+        JSON.stringify(payload, null, 2) :
+        formatHumanReport(findings, warnings, runTestsReport?.executedTestFiles, coverageReport);
     process.stdout.write(`${rendered}\n`);
     process.exitCode = ok ? 0 : 1;
   } catch (error) {

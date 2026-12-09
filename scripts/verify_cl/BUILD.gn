@@ -13,6 +13,8 @@ ts_type_check("verify_cl") {
   es_target = "esnext"
   es_libs = []
 
+  # cli.ts imports ../devtools_paths.js and ../env-utils.mjs.
+  allow_js = true
   rootdir = ".."
 
   sources = [
@@ -30,6 +32,8 @@ ts_type_check("verify_cl") {
   ]
 
   inputs = typescript_diff_types_inputs + typescript_yargs_types_inputs + [
+             "../devtools_paths.js",
+             "../env-utils.mjs",
              "../gn_deps_verifier/gn_ast/gn_ast.ts",
              "../gn_deps_verifier/gn_ast/gn_ast_factory.ts",
              "../gn_deps_verifier/gn_ast/gn_ast_types.ts",

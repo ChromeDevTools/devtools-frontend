@@ -18,6 +18,43 @@ import {
 } from '../checks/diff_coverage.ts';
 
 const execFileAsync = promisify(execFile);
+const CLI_PATH = path.resolve(import.meta.dirname, '../cli.ts');
+const BASE_TIME_MS = 1_700_000_000_000;
+const MINIMAL_BUILD_GN = `
+generated_file("test_inputs") {
+  testonly = true
+  deps = []
+}
+generated_file("foundation_test_inputs") {
+  testonly = true
+  deps = []
+}
+`;
+
+function runCli(
+    args: readonly string[],
+    envOverrides?: Record<string, string>,
+    ): Promise<{exitCode: number, stdout: string, stderr: string}> {
+  const env = {...process.env, DEVTOOLS_TARGET: '', ...envOverrides};
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, [CLI_PATH, ...args], {encoding: 'utf-8', env}, (error, stdout, stderr) => {
+      if (!error) {
+        resolve({exitCode: 0, stdout, stderr});
+        return;
+      }
+      if (typeof error.code === 'number') {
+        resolve({exitCode: error.code, stdout, stderr});
+        return;
+      }
+      reject(error);
+    });
+  });
+}
+
+async function setMtime(filePath: string, timeMs: number): Promise<void> {
+  const time = new Date(timeMs);
+  await fs.promises.utimes(filePath, time, time);
+}
 
 describe('diff_coverage', () => {
   const tempDirs: string[] = [];
@@ -195,6 +232,7 @@ describe('diff_coverage', () => {
          const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
          assert.deepEqual(report, {
            coverageFile,
+           stale: false,
            summary: {
              touchedFiles: 1,
              notImportedFiles: 0,
@@ -276,6 +314,7 @@ describe('diff_coverage', () => {
       const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
       assert.deepEqual(report, {
         coverageFile,
+        stale: false,
         summary: {
           touchedFiles: 1,
           notImportedFiles: 1,
@@ -546,14 +585,237 @@ describe('diff_coverage', () => {
       assert.deepEqual(report.files[0].diffLines, {covered: 1, total: 1, pct: 100});
     });
 
-    it('throws a --diff-file error in a non-git directory', async () => {
+    it('throws a git diff error in a non-git directory', async () => {
       const rootDir = await createTempDir();
       const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
 
       await rejects(
           () => analyzeDiffCoverage({rootDir, coverageFile}),
-          /Pass --diff-file instead/,
+          /Failed to compute git diff against/,
       );
+    });
+
+    it('marks coverage stale when a touched production file is newer than coverage-final.json', async () => {
+      const rootDir = await createTempDir();
+      const newerPath = await writeFile(rootDir, 'front_end/panels/demo/Newer.ts', 'export const a = 1;\n');
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
+      const diffFile = await writeFile(
+          rootDir,
+          'patch.diff',
+          [
+            'diff --git a/front_end/panels/demo/Newer.ts b/front_end/panels/demo/Newer.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Newer.ts',
+            '@@ -0,0 +1,1 @@',
+            '+export const a = 1;',
+            '',
+          ].join('\n'),
+      );
+      await setMtime(coverageFile, BASE_TIME_MS);
+      await setMtime(newerPath, BASE_TIME_MS + 10_000);
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+      assert.isTrue(report.stale);
+    });
+
+    it('marks coverage stale when a touched test file is newer than coverage-final.json', async () => {
+      const rootDir = await createTempDir();
+      const testPath = await writeFile(rootDir, 'front_end/panels/demo/Demo.test.ts', 'export {};\n');
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
+      const diffFile = await writeFile(
+          rootDir,
+          'patch.diff',
+          [
+            'diff --git a/front_end/panels/demo/Demo.test.ts b/front_end/panels/demo/Demo.test.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Demo.test.ts',
+            '@@ -0,0 +1,1 @@',
+            '+export {};',
+            '',
+          ].join('\n'),
+      );
+      await setMtime(coverageFile, BASE_TIME_MS);
+      await setMtime(testPath, BASE_TIME_MS + 10_000);
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+      assert.isTrue(report.stale);
+    });
+
+    it('marks coverage fresh when touched production files are not newer than coverage-final.json', async () => {
+      const rootDir = await createTempDir();
+      const equalPath = await writeFile(rootDir, 'front_end/panels/demo/Equal.ts', 'export const b = 2;\n');
+      const olderPath = await writeFile(rootDir, 'front_end/panels/demo/Older.ts', 'export const c = 3;\n');
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
+      const diffFile = await writeFile(
+          rootDir,
+          'patch.diff',
+          [
+            'diff --git a/front_end/panels/demo/Equal.ts b/front_end/panels/demo/Equal.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Equal.ts',
+            '@@ -0,0 +1,1 @@',
+            '+export const b = 2;',
+            'diff --git a/front_end/panels/demo/Older.ts b/front_end/panels/demo/Older.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Older.ts',
+            '@@ -0,0 +1,1 @@',
+            '+export const c = 3;',
+            '',
+          ].join('\n'),
+      );
+      await setMtime(coverageFile, BASE_TIME_MS);
+      await setMtime(equalPath, BASE_TIME_MS);
+      await setMtime(olderPath, BASE_TIME_MS - 10_000);
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+      assert.isFalse(report.stale);
+    });
+  });
+
+  describe('cli --coverage', () => {
+    async function createCoverageCliRepo(options?: {
+      extraChangedFiles?: Record<string, string>,
+      stale?: boolean,
+      target?: string,
+    }): Promise<{rootDir: string, coverageFile: string}> {
+      const rootDir = await initGitRepo();
+      const extraChangedFiles = options?.extraChangedFiles ?? {};
+      const target = options?.target ?? 'Default';
+      await writeFile(rootDir, 'front_end/BUILD.gn', MINIMAL_BUILD_GN);
+      await writeFile(rootDir, 'front_end/panels/demo/Demo.ts', 'export const base = 1;\n');
+      await runGit(rootDir, ['add', '.']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'base']);
+      await runGit(rootDir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+      const demoPath = await writeFile(
+          rootDir,
+          'front_end/panels/demo/Demo.ts',
+          [
+            'export const base = 1;',
+            'export const added = 2;',
+            'export const missA = 3;',
+            'export const missB = 4;',
+            'export const hitC = 5;',
+            'export const missD = 6;',
+            '',
+          ].join('\n'),
+      );
+      const extraPaths: string[] = [];
+      for (const [relPath, content] of Object.entries(extraChangedFiles)) {
+        extraPaths.push(await writeFile(rootDir, relPath, content));
+      }
+      await runGit(rootDir, ['add', '.']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'feature']);
+      const coverageFile = await writeFile(
+          rootDir,
+          path.join('out', target, 'artifacts', 'karma-coverage', 'coverage-final.json'),
+          JSON.stringify({
+            [demoPath]: {
+              statementMap: {
+                0: {start: {line: 1, column: 0}, end: {line: 1, column: 22}},
+                1: {start: {line: 2, column: 0}, end: {line: 2, column: 23}},
+                2: {start: {line: 3, column: 0}, end: {line: 3, column: 23}},
+                3: {start: {line: 4, column: 0}, end: {line: 4, column: 23}},
+                4: {start: {line: 5, column: 0}, end: {line: 5, column: 22}},
+                5: {start: {line: 6, column: 0}, end: {line: 6, column: 23}},
+              },
+              s: {0: 1, 1: 1, 2: 0, 3: 0, 4: 1, 5: 0},
+            },
+          }),
+      );
+      await setMtime(coverageFile, BASE_TIME_MS);
+      await Promise.all(extraPaths.map(filePath => setMtime(filePath, BASE_TIME_MS)));
+      await setMtime(demoPath, options?.stale ? BASE_TIME_MS + 10_000 : BASE_TIME_MS);
+      return {rootDir, coverageFile};
+    }
+
+    it('includes coverage and keeps ok true under --coverage --json', async () => {
+      const {rootDir, coverageFile} = await createCoverageCliRepo();
+
+      const result = await runCli(['--root', rootDir, '--json', '--coverage']);
+      assert.strictEqual(result.exitCode, 0);
+      assert.strictEqual(result.stderr, '');
+      const parsed: unknown = JSON.parse(result.stdout);
+      assert.deepEqual(parsed, {
+        ok: true,
+        findings: [],
+        warnings: [],
+        coverage: {
+          coverageFile,
+          stale: false,
+          summary: {
+            touchedFiles: 1,
+            notImportedFiles: 0,
+            diffLines: {covered: 2, total: 5, pct: 40},
+          },
+          files: [
+            {
+              file: 'front_end/panels/demo/Demo.ts',
+              status: 'imported',
+              addedSourceLines: 5,
+              diffLines: {covered: 2, total: 5, pct: 40},
+              uncoveredLines: [3, 4, 6],
+              fileLines: {covered: 3, total: 6, pct: 50},
+            },
+          ],
+        },
+      });
+    });
+
+    it('emits stale-coverage warnings and prints human coverage summary', async () => {
+      const {rootDir} = await createCoverageCliRepo({
+        extraChangedFiles: {
+          'front_end/panels/demo/Unimported.ts': 'export const unused = 1;\n',
+        },
+        stale: true,
+      });
+
+      const result = await runCli(['--root', rootDir, '--coverage']);
+      assert.strictEqual(result.exitCode, 0);
+      assert.strictEqual(result.stderr, '');
+      assert.include(result.stdout, 'verify-cl: PASS (0 errors, 1 warning(s))');
+      assert.include(
+          result.stdout,
+          'WARNING out/Default/artifacts/karma-coverage/coverage-final.json (stale-coverage)',
+      );
+      assert.include(result.stdout, 'scripts/verify_cl/README.md#coverage');
+      assert.include(
+          result.stdout,
+          [
+            '  Coverage: 2/5 (40%) diff lines across 2 file(s), 1 not imported',
+            '    front_end/panels/demo/Demo.ts',
+            '      diff 2/5 (40%), file 3/6 (50%)',
+            '      uncovered: 3-4, 6',
+            '    front_end/panels/demo/Unimported.ts',
+            '      not imported (1 added line(s))',
+          ].join('\n'),
+      );
+    });
+
+    it('reads coverage from the DEVTOOLS_TARGET build directory', async () => {
+      const {rootDir, coverageFile} = await createCoverageCliRepo({target: 'Release'});
+
+      const result = await runCli(['--root', rootDir, '--json', '--coverage'], {DEVTOOLS_TARGET: 'Release'});
+      assert.strictEqual(result.exitCode, 0);
+      assert.strictEqual(result.stderr, '');
+      const parsed = JSON.parse(result.stdout) as {coverage: {coverageFile: string}};
+      assert.strictEqual(parsed.coverage.coverageFile, coverageFile);
+    });
+
+    it('exits 2 before running tests when coverage-final.json is missing', async () => {
+      const rootDir = await createTempDir();
+      const markerPath = path.join(rootDir, 'runner-invoked.txt');
+      await writeFile(rootDir, 'front_end/BUILD.gn', MINIMAL_BUILD_GN);
+      await writeFile(
+          rootDir,
+          'scripts/run_on_target.mjs',
+          `import * as fs from 'node:fs';\nfs.writeFileSync(${JSON.stringify(markerPath)}, 'ran');\n`,
+      );
+
+      const result = await runCli(['--root', rootDir, '--run-tests', '--coverage']);
+      assert.strictEqual(result.exitCode, 2);
+      assert.include(result.stderr, 'Coverage file not found:');
+      assert.include(result.stderr, '--coverage');
+      assert.isFalse(fs.existsSync(markerPath));
     });
   });
 });

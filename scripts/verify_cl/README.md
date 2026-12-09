@@ -1,6 +1,8 @@
 # `verify_cl`
 
-Verification checks for DevTools CLs, executed directly by Node.js. By default, checks are static and require no Ninja build; pass `--run-tests` to also execute changed or specified tests across unit, node-unit, and script runners.
+Verification checks for DevTools CLs, executed directly by Node.js. By default, checks are static and require no Ninja
+build; pass `--run-tests` to also execute changed or specified tests across unit, node-unit, and script runners, or
+`--coverage` to report Karma diff coverage from an existing `coverage-final.json`.
 
 ## Usage
 
@@ -16,6 +18,8 @@ Options:
 - `--repeat <count>`: Number of repetitions per test when `--run-tests` is set (integer `>= 1`, default `3`).
 - `--shuffle-seed <seed>`: Deterministic uint32 shuffle seed in `[0, 0xffffffff]` when `--run-tests` is set (passes `--shuffle` if omitted).
 - `--skip-ninja`: Pass `--skip-ninja` to the test runner when `--run-tests` is set.
+- `--coverage`: Report Karma diff and whole-file coverage from existing on-disk
+  `out/<target>/artifacts/karma-coverage/coverage-final.json` (does not run Karma).
 - `[files...]`: Explicit test files or directories to run instead of git changed-file discovery (requires `--run-tests`).
 
 ## Output Schema and Exit Codes
@@ -43,7 +47,9 @@ JSON output (`--json`; entries in `warnings` use the same `{code, file, message,
 }
 ```
 
-When `--run-tests` is passed, `--json` also includes `executedTestFiles` (the deduplicated list of test files executed by the runner).
+When `--run-tests` is passed, `--json` also includes `executedTestFiles` (the deduplicated list of test files executed
+by the runner). When `--coverage` is passed, `--json` also includes `coverage` (the `DiffCoverageReport` object with
+`coverageFile`, `stale`, `summary`, and `files`).
 
 ## Modules
 
@@ -51,6 +57,8 @@ When `--run-tests` is passed, `--json` also includes `executedTestFiles` (the de
 - `checks/build_gn_boundary.ts`: Diffs changed and untracked `BUILD.gn` files against git merge-base to warn on newly added boundary-crossing compile dependencies and unrestricted `"*"` `visibility` widening on non-`testonly` targets.
 - `checks/orphan_test_manifest.ts`: Verifies test files on disk are wired into their GN test manifest roots.
 - `checks/run_tests.ts`: Delegates changed or explicit test execution to `scripts/run_on_target.mjs gen/test/run.js --summary-json=...` and maps suite failures and skipped slow suites into `verify-cl` findings and warnings.
+- `checks/diff_coverage.ts`: Intersects git diff lines against Karma's Istanbul `coverage-final.json` and detects when
+  the coverage artifact is older than touched source or test files on disk.
 - `cli.ts`: CLI entrypoint for `./dt verify-cl`.
 
 ## orphan-test-manifest
@@ -121,6 +129,25 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
 
 - `skipped-test-file`: A changed test file belongs to a slower suite skipped by `test/run.ts --changed` (such as `e2e` or `perf`). Run it directly with `./dt test <file>`.
 - `no-tests-run`: `--run-tests` succeeded without executing any unit, node-unit, or script test files (for example, a docs-only or production-only CL under `--changed`).
+
+## coverage
+
+Enabled by passing `--coverage`. Reads Karma's existing on-disk
+`out/<target>/artifacts/karma-coverage/coverage-final.json` (where `<target>` comes from `DEVTOOLS_TARGET`, defaulting
+to `Default`, and falls back to the Chromium checkout's `out/<target>` in full-checkout mode) and intersects added
+lines in the current git diff (against upstream or `origin/main`, plus untracked production files) with Istanbul
+statement coverage.
+
+- Run `./dt test --coverage` beforehand to generate `coverage-final.json`. Even when combined with `--run-tests`,
+  `--coverage` reads the existing on-disk artifact before running tests and does not invoke Karma.
+- Coverage reporting is advisory: it never sets `ok` to `false` or exits `1`. Missing `coverage-final.json` or a
+  failed git diff exits `2`.
+
+Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
+
+- `stale-coverage`: `coverage-final.json` has a modification time older than one or more touched `.ts`, `.js`, or `.mjs`
+  files under `front_end/` or `inspector_overlay/` (including tests and `testing/` helpers). Re-run
+  `./dt test --coverage` to refresh the coverage report.
 
 ## Presubmit Integration
 

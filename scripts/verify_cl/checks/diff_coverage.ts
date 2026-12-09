@@ -52,6 +52,11 @@ export interface FileDiffCoverage {
 
 export interface DiffCoverageReport {
   coverageFile: string;
+  /**
+   * `true` when any touched source or test file under `front_end/` or `inspector_overlay/`
+   * has an mtime newer than `coverageFile`.
+   */
+  stale: boolean;
   summary: {
     touchedFiles: number,
     notImportedFiles: number,
@@ -79,6 +84,14 @@ function compareStrings(a: string, b: string): number {
   return 0;
 }
 
+function isCoverageRelevantSourceFile(repoRelPath: string): boolean {
+  const normalized = repoRelPath.replaceAll('\\', '/');
+  if (!normalized.startsWith('front_end/') && !normalized.startsWith('inspector_overlay/')) {
+    return false;
+  }
+  return normalized.endsWith('.ts') || normalized.endsWith('.js') || normalized.endsWith('.mjs');
+}
+
 /**
  * Narrows Karma's `coveragePreprocessors` patterns to production source files so
  * `not_imported` excludes non-JS assets, tests, `testing/`, `generated/`, `fixtures/`,
@@ -86,10 +99,7 @@ function compareStrings(a: string, b: string): number {
  */
 export function isInstrumentableProductionFile(repoRelPath: string): boolean {
   const normalized = repoRelPath.replaceAll('\\', '/');
-  if (!normalized.startsWith('front_end/') && !normalized.startsWith('inspector_overlay/')) {
-    return false;
-  }
-  if (!normalized.endsWith('.ts') && !normalized.endsWith('.js') && !normalized.endsWith('.mjs')) {
+  if (!isCoverageRelevantSourceFile(normalized)) {
     return false;
   }
   if (normalized.startsWith('front_end/third_party/') && !normalized.startsWith('front_end/third_party/i18n/')) {
@@ -215,24 +225,31 @@ async function readGitChanges(rootDir: string): Promise<{patchText: string, untr
     return {patchText, untrackedFiles};
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to compute git diff against "${baseRef}". Pass --diff-file instead. (${detail})`);
+    throw new Error(`Failed to compute git diff against "${baseRef}". (${detail})`);
   }
 }
 
 /**
  * Intersects added lines in the current diff against Karma's Istanbul `coverage-final.json`
- * and reports per-file diff coverage, uncovered lines, and whole-file line coverage.
+ * and reports per-file diff coverage, uncovered lines, whole-file line coverage, and whether
+ * the coverage file is older than any touched source or test file on disk.
  */
 export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<DiffCoverageReport> {
   const resolvedRoot = await fs.promises.realpath(path.resolve(options.rootDir));
 
-  const rawCoverage = await fs.promises.readFile(options.coverageFile, 'utf-8').catch((error: unknown) => {
-    if (isNotFoundError(error)) {
-      throw new Error(
-          `Coverage file not found: ${options.coverageFile}. Run ./dt test --coverage first to generate it.`);
-    }
-    throw error;
-  });
+  const [rawCoverage, coverageStat] =
+      await Promise
+          .all([
+            fs.promises.readFile(options.coverageFile, 'utf-8'),
+            fs.promises.stat(options.coverageFile),
+          ])
+          .catch((error: unknown) => {
+            if (isNotFoundError(error)) {
+              throw new Error(
+                  `Coverage file not found: ${options.coverageFile}. Run ./dt test --coverage first to generate it.`);
+            }
+            throw error;
+          });
 
   const parsedCoverage: unknown = JSON.parse(rawCoverage);
   if (!isPlainObject(parsedCoverage)) {
@@ -267,6 +284,21 @@ export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<Diff
   const touchedEntries = Array.from(addedByFile.entries())
                              .filter(([file]) => isInstrumentableProductionFile(file))
                              .sort(([a], [b]) => compareStrings(a, b));
+
+  const stalenessCandidates =
+      Array.from(new Set([...addedByFile.keys(), ...untrackedFiles])).filter(isCoverageRelevantSourceFile);
+  const staleChecks = await Promise.all(stalenessCandidates.map(async file => {
+    try {
+      const fileStat = await fs.promises.stat(path.join(resolvedRoot, file));
+      return fileStat.mtimeMs > coverageStat.mtimeMs;
+    } catch (error: unknown) {
+      if (isNotFoundError(error)) {
+        return false;
+      }
+      throw error;
+    }
+  }));
+  const stale = staleChecks.some(Boolean);
 
   let totalDiffCovered = 0;
   let totalDiffLines = 0;
@@ -306,6 +338,7 @@ export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<Diff
 
   return {
     coverageFile: options.coverageFile,
+    stale,
     summary: {
       touchedFiles: files.length,
       notImportedFiles,

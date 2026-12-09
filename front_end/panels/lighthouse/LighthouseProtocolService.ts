@@ -70,14 +70,13 @@ export class CancelledError extends Error {
  * ProtocolService manages a connection between the frontend (Lighthouse panel) and the Lighthouse worker.
  */
 export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnectionObserver {
-  private mainSessionId?: Protocol.Target.SessionID;
-  private rootTargetId?: string;
-  private rootTarget?: SDK.Target.Target;
-  private lighthouseWorkerPromise?: Promise<Worker>;
-  private lighthouseMessageUpdateCallback?: ((arg0: string) => void);
-  private removeDialogHandler?: () => void;
-  private configForTesting?: object;
-  private connection?: ProtocolClient.CDPConnection.CDPConnection;
+  #mainSessionId?: Protocol.Target.SessionID;
+  #rootTargetId?: string;
+  #rootTarget?: SDK.Target.Target;
+  #lighthouseWorkerPromise?: Promise<Worker>;
+  #lighthouseMessageUpdateCallback?: ((arg0: string) => void);
+  #removeDialogHandler?: () => void;
+  #connection?: ProtocolClient.CDPConnection.CDPConnection;
 
   /**
    * Session ids that belong to this Lighthouse run. The proxy only relays
@@ -131,8 +130,8 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
     const {sessionId} = await rootTarget.targetAgent().invoke_attachToTarget({targetId: rootTargetId, flatten: true});
     this.#knownSessionIds.clear();
     this.#knownSessionIds.add(sessionId);
-    this.connection = connection;
-    this.connection.observe(this);
+    this.#connection = connection;
+    this.#connection.observe(this);
 
     // Lighthouse implements its own dialog handler like this, however its lifecycle ends when
     // the internal Lighthouse session is disposed.
@@ -159,12 +158,12 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
         };
 
     resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.JavaScriptDialogOpening, dialogHandler);
-    this.removeDialogHandler = () =>
+    this.#removeDialogHandler = () =>
         resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.JavaScriptDialogOpening, dialogHandler);
 
-    this.rootTargetId = rootTargetId;
-    this.rootTarget = rootTarget;
-    this.mainSessionId = sessionId;
+    this.#rootTargetId = rootTargetId;
+    this.#rootTarget = rootTarget;
+    this.#mainSessionId = sessionId;
   }
 
   getLocales(): readonly string[] {
@@ -174,18 +173,17 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
   async startTimespan(currentLighthouseRun: LighthouseRun): Promise<void> {
     const {inspectedURL, categoryIDs, flags} = currentLighthouseRun;
 
-    if (!this.mainSessionId || !this.rootTargetId) {
+    if (!this.#mainSessionId || !this.#rootTargetId) {
       throw new Error('Unable to get target info required for Lighthouse');
     }
 
-    await this.sendWithResponse('startTimespan', {
+    await this.#sendWithResponse('startTimespan', {
       url: inspectedURL,
       categoryIDs,
       flags,
-      config: this.configForTesting,
       locales: this.getLocales(),
-      mainSessionId: this.mainSessionId,
-      rootTargetId: this.rootTargetId,
+      mainSessionId: this.#mainSessionId,
+      rootTargetId: this.#rootTargetId,
     });
   }
 
@@ -193,7 +191,7 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
       Promise<LighthouseModel.ReporterTypes.RunnerResult> {
     const {inspectedURL, categoryIDs, flags} = currentLighthouseRun;
 
-    if (!this.mainSessionId || !this.rootTargetId) {
+    if (!this.#mainSessionId || !this.#rootTargetId) {
       throw new Error('Unable to get target info required for Lighthouse');
     }
 
@@ -202,14 +200,13 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
       mode = 'endTimespan';
     }
 
-    return await this.sendWithResponse(mode, {
+    return await this.#sendWithResponse(mode, {
       url: inspectedURL,
       categoryIDs,
       flags,
-      config: this.configForTesting,
       locales: this.getLocales(),
-      mainSessionId: this.mainSessionId,
-      rootTargetId: this.rootTargetId,
+      mainSessionId: this.#mainSessionId,
+      rootTargetId: this.#rootTargetId,
     });
   }
 
@@ -218,39 +215,39 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
       reject(new CancelledError());
     }
     this.#pendingRequests.clear();
-    const oldLighthouseWorker = this.lighthouseWorkerPromise;
-    const oldRootTarget = this.rootTarget;
+    const oldLighthouseWorker = this.#lighthouseWorkerPromise;
+    const oldRootTarget = this.#rootTarget;
 
     // When detaching, make sure that we remove the old promises, before we
     // perform any async cleanups. That way, if there is a message coming from
     // lighthouse while we are in the process of cleaning up, we shouldn't deliver
     // them to the backend.
-    this.lighthouseWorkerPromise = undefined;
-    this.rootTarget = undefined;
-    this.connection?.unobserve(this);
-    this.connection = undefined;
+    this.#lighthouseWorkerPromise = undefined;
+    this.#rootTarget = undefined;
+    this.#connection?.unobserve(this);
+    this.#connection = undefined;
     this.#knownSessionIds.clear();
 
     if (oldLighthouseWorker) {
       (await oldLighthouseWorker).terminate();
     }
-    if (oldRootTarget && this.mainSessionId) {
-      await oldRootTarget.targetAgent().invoke_detachFromTarget({sessionId: this.mainSessionId});
+    if (oldRootTarget && this.#mainSessionId) {
+      await oldRootTarget.targetAgent().invoke_detachFromTarget({sessionId: this.#mainSessionId});
     }
     await SDK.TargetManager.TargetManager.instance().resumeAllTargets();
     await LiveMetrics.LiveMetrics.instance().enable();
-    this.removeDialogHandler?.();
+    this.#removeDialogHandler?.();
   }
 
   registerStatusCallback(callback: (arg0: string) => void): void {
-    this.lighthouseMessageUpdateCallback = callback;
+    this.#lighthouseMessageUpdateCallback = callback;
   }
 
   onEvent<T extends ProtocolClient.CDPConnection.Event>(event: ProtocolClient.CDPConnection.CDPEvent<T>): void {
-    this.dispatchProtocolMessage(event);
+    this.#dispatchProtocolMessage(event);
   }
 
-  private dispatchProtocolMessage(message: ProtocolClient.CDPConnection.CDPReceivableMessage): void {
+  #dispatchProtocolMessage(message: ProtocolClient.CDPConnection.CDPReceivableMessage): void {
     // The shared CDPConnection carries traffic for every DevTools session. A
     // parallel session is created for the Lighthouse run in `attach()`, and the
     // worker only ever needs traffic that belongs to that session or one of the
@@ -273,15 +270,15 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
         }
       }
     }
-    void this.send('dispatchProtocolMessage', {message});
+    void this.#send('dispatchProtocolMessage', {message});
   }
 
   onDisconnect(): void {
     // Do nothing.
   }
 
-  private initWorker(): Promise<Worker> {
-    this.lighthouseWorkerPromise = new Promise<Worker>(resolve => {
+  #initWorker(): Promise<Worker> {
+    this.#lighthouseWorkerPromise = new Promise<Worker>(resolve => {
       const workerUrl = new URL('../../entrypoints/lighthouse_worker/lighthouse_worker.js', import.meta.url);
       const remoteBaseSearchParam = new URL(self.location.href).searchParams.get('remoteBase');
       if (remoteBaseSearchParam) {
@@ -296,43 +293,43 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
           return;
         }
 
-        this.onWorkerMessage(event);
+        this.#onWorkerMessage(event);
       });
     });
-    return this.lighthouseWorkerPromise;
+    return this.#lighthouseWorkerPromise;
   }
 
   async ensureWorkerExists(): Promise<Worker> {
     let worker: Worker;
-    if (!this.lighthouseWorkerPromise) {
-      worker = await this.initWorker();
+    if (!this.#lighthouseWorkerPromise) {
+      worker = await this.#initWorker();
     } else {
-      worker = await this.lighthouseWorkerPromise;
+      worker = await this.#lighthouseWorkerPromise;
     }
     return worker;
   }
 
-  private onWorkerMessage(event: MessageEvent): void {
+  #onWorkerMessage(event: MessageEvent): void {
     const lighthouseMessage = event.data;
 
     if (lighthouseMessage.action === 'statusUpdate') {
-      if (this.lighthouseMessageUpdateCallback && lighthouseMessage.args && 'message' in lighthouseMessage.args) {
-        this.lighthouseMessageUpdateCallback(lighthouseMessage.args.message as string);
+      if (this.#lighthouseMessageUpdateCallback && lighthouseMessage.args && 'message' in lighthouseMessage.args) {
+        this.#lighthouseMessageUpdateCallback(lighthouseMessage.args.message as string);
       }
     } else if (lighthouseMessage.action === 'sendProtocolMessage') {
       if (lighthouseMessage.args && 'message' in lighthouseMessage.args) {
-        this.sendProtocolMessage(lighthouseMessage.args.message as string);
+        this.#sendProtocolMessage(lighthouseMessage.args.message as string);
       }
     }
   }
 
-  private sendProtocolMessage(message: string): void {
+  #sendProtocolMessage(message: string): void {
     const {id, method, params, sessionId} = JSON.parse(message);
     // The worker is expected to only address the parallel session created in
     // `attach()` or sessions discovered beneath it. Anything else, including
     // the root session, is outside the scope of the run.
     if (!sessionId || !this.#knownSessionIds.has(sessionId)) {
-      void this.send('dispatchProtocolMessage', {
+      void this.#send('dispatchProtocolMessage', {
         message: {
           id,
           sessionId,
@@ -348,24 +345,24 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
     // with the rest of the DevTools traffic.
     // Instead, we ignore the ID coming from the worker when sending the command, but
     // patch it back in when sending the response back to the worker.
-    void this.connection?.send(method, params, sessionId).then(response => {
+    void this.#connection?.send(method, params, sessionId).then(response => {
       if ('result' in response && method === 'Target.attachToTarget' && response.result?.sessionId) {
         this.#knownSessionIds.add(response.result.sessionId);
       }
       const message =
           'result' in response ? {id, sessionId, result: response.result} : {id, sessionId, error: response.error};
-      this.dispatchProtocolMessage(message);
+      this.#dispatchProtocolMessage(message);
     });
   }
 
-  private async send(action: string, args: Record<string, string|string[]|object> = {}): Promise<void> {
+  async #send(action: string, args: Record<string, string|string[]|object> = {}): Promise<void> {
     const worker = await this.ensureWorkerExists();
     const messageId = lastId++;
     worker.postMessage({id: messageId, action, args: {...args, id: messageId}});
   }
 
   /** sendWithResponse currently only handles the original startLighthouse request and LHR-filled response. */
-  private async sendWithResponse(action: string, args: Record<string, string|string[]|object|undefined> = {}):
+  async #sendWithResponse(action: string, args: Record<string, string|string[]|object|undefined> = {}):
       Promise<LighthouseModel.ReporterTypes.RunnerResult> {
     const messageId = lastId++;
     const {promise, resolve, reject} = Promise.withResolvers<LighthouseModel.ReporterTypes.RunnerResult>();

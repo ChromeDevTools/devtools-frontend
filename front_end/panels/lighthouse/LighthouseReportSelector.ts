@@ -5,8 +5,7 @@
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import type * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
-import * as UI from '../../ui/legacy/legacy.js';
-import {Directives, html, type LitTemplate, render} from '../../ui/lit/lit.js';
+import {Directives, html, type LitTemplate} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 const {repeat} = Directives;
@@ -74,77 +73,70 @@ export function renderReportSelector(input: ReportSelectorInput): LitTemplate {
   // clang-format on
 }
 
-export type View = (input: ReportSelectorInput, output: undefined, target: HTMLElement) => void;
-
-export const REPORT_SELECTOR_TOOLBAR_VIEW: View = (input, _output, target) => {
-  render(renderReportSelector(input), target, {container: {classes: ['toolbar-item']}});
-};
-
+/**
+ * Keeps the list of Lighthouse reports and the selected report. The Lighthouse
+ * panel renders it with `renderReportSelector()`.
+ */
 export class ReportSelector {
   readonly #renderNewLighthouseView: () => void;
-  readonly #view: View;
-  readonly #toolbarItem = new UI.Toolbar.ToolbarItem(document.createElement('div'));
   #items: Item[] = [];
   #selectedItem: Item|null = null;
 
-  constructor(renderNewLighthouseView: () => void, view: View = REPORT_SELECTOR_TOOLBAR_VIEW) {
+  constructor(renderNewLighthouseView: () => void) {
     this.#renderNewLighthouseView = renderNewLighthouseView;
-    this.#view = view;
-    this.#render();
-  }
-
-  #render(): void {
-    this.#view(
-        {
-          items: this.#items.map(item => ({id: item.id, label: item.label})),
-          selectedId: this.#selectedItem ? this.#selectedItem.id : null,
-          onSelect: id => {
-            const item = this.#items.find(candidate => candidate.id === id) ?? null;
-            this.#selectedItem = item;
-            if (item) {
-              item.select();
-            } else {
-              this.#renderNewLighthouseView();
-            }
-            this.#render();
-          },
-        },
-        undefined,
-        this.#toolbarItem.element,
-    );
   }
 
   hasItems(): boolean {
     return this.#items.length > 0;
   }
 
-  comboBox(): UI.Toolbar.ToolbarItem {
-    return this.#toolbarItem;
+  /**
+   * Returns the reports, newest first.
+   */
+  items(): readonly Item[] {
+    return this.#items;
+  }
+
+  /**
+   * Returns the selected report, or `null` if "(new report)" is selected.
+   */
+  selectedItem(): Item|null {
+    return this.#selectedItem;
+  }
+
+  /**
+   * Selects the report with the given id, or "(new report)" if `id` is `null`,
+   * and shows it.
+   */
+  select(id: number|null): void {
+    const item = this.#items.find(item => item.id === id) ?? null;
+    this.#selectedItem = item;
+    if (item) {
+      item.select();
+    } else {
+      this.#renderNewLighthouseView();
+    }
   }
 
   prepend(item: Item): void {
     this.#items = [item, ...this.#items];
     this.#selectedItem = item;
-    this.#render();
     item.select();
   }
 
   clearAll(): void {
     this.#items = [];
     this.#selectedItem = null;
-    this.#render();
   }
 
   selectNewReport(): void {
     this.#selectedItem = null;
-    this.#render();
   }
 
   selectReport(report: LighthouseModel.ReporterTypes.ReportJSON): void {
-    const item = this.#items.find(candidate => candidate.report === report);
+    const item = this.#items.find(item => item.report === report);
     if (item) {
       this.#selectedItem = item;
-      this.#render();
       item.select();
     }
   }

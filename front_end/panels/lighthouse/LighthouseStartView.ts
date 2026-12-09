@@ -235,8 +235,6 @@ export class StartView extends UI.Widget.Widget<ShadowRoot> {
   readonly #controller: LighthouseController;
   readonly #panel: LighthousePanel;
   readonly #view: View;
-  readonly #settingsToolbar = document.createElement('devtools-toolbar');
-  readonly #onDropdownSettingChanged = (): void => this.#renderSettingsToolbar();
   #layout = Layout.DEFAULT;
   #startButtonEnabled = true;
   #unauditableExplanation: string|null = null;
@@ -269,7 +267,6 @@ export class StartView extends UI.Widget.Widget<ShadowRoot> {
     this.#controller = controller;
     this.#panel = panel;
     this.#view = view;
-    this.#renderSettingsToolbar();
   }
 
   override performUpdate(): void {
@@ -348,34 +345,8 @@ export class StartView extends UI.Widget.Widget<ShadowRoot> {
 
   override wasShown(): void {
     super.wasShown();
-    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-      getRuntimeSetting(settingName).setting.addChangeListener(this.#onDropdownSettingChanged);
-    }
-    this.#renderSettingsToolbar();
     this.requestUpdate();
     this.#controller.recomputePageAuditability();
-  }
-
-  override willHide(): void {
-    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-      getRuntimeSetting(settingName).setting.removeChangeListener(this.#onDropdownSettingChanged);
-    }
-    super.willHide();
-  }
-
-  #renderSettingsToolbar(): void {
-    renderSettingsToolbarInto(
-        {
-          checkboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
-          dropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput),
-        },
-        undefined,
-        this.#settingsToolbar,
-    );
-  }
-
-  settingsToolbar(): HTMLElement {
-    return this.#settingsToolbar;
   }
 }
 
@@ -430,16 +401,17 @@ function renderToolbarDropdown(input: ToolbarDropdownInput): LitTemplate {
   // clang-format on
 }
 
-export function renderSettingsToolbarInto(
-    input: {checkboxes: readonly ToolbarCheckboxInput[], dropdowns: readonly ToolbarDropdownInput[]},
-    _output: undefined,
-    target: HTMLElement,
-    ): void {
-  render(
-      html`${input.checkboxes.map(renderToolbarCheckbox)}${input.dropdowns.map(renderToolbarDropdown)}`,
-      target,
-      {container: {classes: ['lighthouse-settings-toolbar']}},
-  );
+export function renderSettingsToolbar(
+    checkboxes: readonly ToolbarCheckboxInput[],
+    dropdowns: readonly ToolbarDropdownInput[],
+    ): LitTemplate {
+  // clang-format off
+  return html`
+    <devtools-toolbar class="lighthouse-settings-toolbar">
+      ${checkboxes.map(renderToolbarCheckbox)}
+      ${dropdowns.map(renderToolbarDropdown)}
+    </devtools-toolbar>`;
+  // clang-format on
 }
 
 export const TOOLBAR_CHECKBOX_SETTINGS: readonly string[] = ['lighthouse.clear-storage', 'lighthouse.enable-sampling'];

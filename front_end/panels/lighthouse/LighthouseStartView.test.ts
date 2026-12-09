@@ -13,6 +13,7 @@ import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
 import type * as LighthouseModule from './lighthouse.js';
@@ -207,23 +208,6 @@ describe('LighthouseStartView', () => {
 
       assert.strictEqual((await view.nextInput).startButtonLabel, 'Analyze page load');
     });
-
-    it('updates settingsToolbar on throttling changes while shown and stops after detach', async () => {
-      const throttlingSetting =
-          Common.Settings.Settings.instance().resolve(SettingsUI.LighthouseSettings.throttlingSettingDescriptor);
-      throttlingSetting.set('simulate');
-      const {startView} = await createPresenter();
-      const select = startView.settingsToolbar().querySelector('select');
-      assert.instanceOf(select, HTMLSelectElement);
-      assert.strictEqual(select.value, 'simulate');
-
-      throttlingSetting.set('devtools');
-      assert.strictEqual(select.value, 'devtools');
-
-      startView.detach();
-      throttlingSetting.set('simulate');
-      assert.strictEqual(select.value, 'devtools');
-    });
   });
 
   describe('view', () => {
@@ -409,7 +393,7 @@ describe('LighthouseStartView', () => {
     });
   });
 
-  describe('renderSettingsToolbarInto', () => {
+  describe('renderSettingsToolbar', () => {
     it('builds checkbox and dropdown inputs from runtime settings', () => {
       const checkboxes = lighthouse.LighthouseStartView.TOOLBAR_CHECKBOX_SETTINGS.map(
           lighthouse.LighthouseStartView.getToolbarCheckboxInput);
@@ -430,29 +414,32 @@ describe('LighthouseStartView', () => {
     it('renders checkboxes, dropdown options, and learn-more links in a toolbar', () => {
       const settings = Common.Settings.Settings.instance();
       const onChange = sinon.stub();
-      const toolbar = document.createElement('devtools-toolbar');
-      renderElementIntoDOM(toolbar);
-      lighthouse.LighthouseStartView.renderSettingsToolbarInto({
-        checkboxes: [{
-          setting: settings.createSetting('test-clear-storage', true, Common.Settings.SettingStorageType.LOCAL),
-          title: 'Clear storage' as Platform.UIString.LocalizedString,
-          description: 'Clear storage description' as Platform.UIString.LocalizedString,
-        }],
-        dropdowns: [{
-          name: 'test-throttling',
-          title: 'Throttling method' as Platform.UIString.LocalizedString,
-          description: 'Throttling description' as Platform.UIString.LocalizedString,
-          options: [
-            {label: 'Simulated' as Platform.UIString.LocalizedString, value: 'simulate'},
-            {label: 'DevTools' as Platform.UIString.LocalizedString, value: 'devtools'},
-          ],
-          value: 'devtools',
-          learnMore: urlString`https://example.com/throttling`,
-          onChange,
-        }],
-      },
-                                                               undefined, toolbar);
+      const container = document.createElement('div');
+      renderElementIntoDOM(container);
+      Lit.render(
+          lighthouse.LighthouseStartView.renderSettingsToolbar(
+              [{
+                setting: settings.createSetting('test-clear-storage', true, Common.Settings.SettingStorageType.LOCAL),
+                title: 'Clear storage' as Platform.UIString.LocalizedString,
+                description: 'Clear storage description' as Platform.UIString.LocalizedString,
+              }],
+              [{
+                name: 'test-throttling',
+                title: 'Throttling method' as Platform.UIString.LocalizedString,
+                description: 'Throttling description' as Platform.UIString.LocalizedString,
+                options: [
+                  {label: 'Simulated' as Platform.UIString.LocalizedString, value: 'simulate'},
+                  {label: 'DevTools' as Platform.UIString.LocalizedString, value: 'devtools'},
+                ],
+                value: 'devtools',
+                learnMore: urlString`https://example.com/throttling`,
+                onChange,
+              }],
+              ),
+          container);
 
+      const toolbar = container.querySelector('devtools-toolbar');
+      assert.isOk(toolbar);
       assert.isTrue(toolbar.classList.contains('lighthouse-settings-toolbar'));
       const checkbox = toolbar.querySelector<UI.UIUtils.CheckboxLabel>('devtools-checkbox');
       assert.isOk(checkbox);

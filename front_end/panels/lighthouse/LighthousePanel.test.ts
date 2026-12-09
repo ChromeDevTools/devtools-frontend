@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
@@ -15,6 +16,7 @@ import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as SettingsUI from '../../ui/settings/settings.js';
 
 import type * as LighthouseModule from './lighthouse.js';
 
@@ -363,7 +365,7 @@ describe('LighthousePanel', () => {
     assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, secondReport);
 
     instance.selectReport(firstReport);
-    const clearButton = instance.element.querySelector<HTMLElement>('[aria-label="Clear all"]');
+    const clearButton = instance.contentElement.querySelector<HTMLElement>('devtools-button[title="Clear all"]');
     assert.exists(clearButton);
     clearButton.click();
     assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
@@ -540,4 +542,88 @@ describe('LighthousePanel', () => {
       assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
     });
   });
+
+  it('updates settings toolbar on throttling changes while shown and stops after detach', async () => {
+    const throttlingSetting =
+        Common.Settings.Settings.instance().resolve(SettingsUI.LighthouseSettings.throttlingSettingDescriptor);
+    throttlingSetting.set('simulate');
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance);
+    await UI.Widget.Widget.allUpdatesComplete;
+    const select = instance.contentElement.querySelector<HTMLSelectElement>('.lighthouse-settings-toolbar select');
+    assert.instanceOf(select, HTMLSelectElement);
+    assert.strictEqual(select.value, 'simulate');
+
+    throttlingSetting.set('devtools');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.strictEqual(select.value, 'devtools');
+
+    instance.detach();
+    throttlingSetting.set('simulate');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.strictEqual(select.value, 'devtools');
+  });
+
+  it('toggles the settings pane via the toolbar button and setting while shown, and stops after detach', async () => {
+    const showSettingsSetting =
+        Common.Settings.Settings.instance().createSetting('lighthouse-show-settings-toolbar', false);
+    showSettingsSetting.set(false);
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const settingsPane = instance.contentElement.querySelector<HTMLElement>('.lighthouse-settings-pane');
+    const settingsButton = [...instance.contentElement.querySelectorAll('devtools-button')].find(
+        button => button.accessibleLabel === 'Lighthouse settings');
+    assert.instanceOf(settingsPane, HTMLElement);
+    assert.exists(settingsButton);
+    assert.isTrue(settingsPane.hidden);
+
+    settingsButton.click();
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isTrue(showSettingsSetting.get());
+    assert.isFalse(settingsPane.hidden);
+
+    showSettingsSetting.set(false);
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isTrue(settingsPane.hidden);
+
+    instance.detach();
+    showSettingsSetting.set(true);
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isTrue(settingsPane.hidden);
+  });
+
+  it('hides the right toolbar and settings pane when showing a report and restores start view on new report click',
+     async () => {
+       const showSettingsSetting =
+           Common.Settings.Settings.instance().createSetting('lighthouse-show-settings-toolbar', false);
+       showSettingsSetting.set(true);
+       const instance =
+           Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+       renderElementIntoDOM(instance);
+       await UI.Widget.Widget.allUpdatesComplete;
+
+       const toolbars = instance.contentElement.querySelectorAll<HTMLElement>('devtools-toolbar[role="presentation"]');
+       const rightToolbar = toolbars[1];
+       const settingsPane = instance.contentElement.querySelector<HTMLElement>('.lighthouse-settings-pane');
+       assert.exists(rightToolbar);
+       assert.exists(settingsPane);
+       assert.isFalse(rightToolbar.hidden);
+       assert.isFalse(settingsPane.hidden);
+
+       await instance.handleCompleteRun();
+       await UI.Widget.Widget.allUpdatesComplete;
+       assert.isTrue(rightToolbar.hidden);
+       assert.isTrue(settingsPane.hidden);
+
+       const newReportButton = [...instance.contentElement.querySelectorAll('devtools-button')].find(
+           button => button.accessibleLabel === 'Perform an audit…');
+       assert.exists(newReportButton);
+       newReportButton.click();
+       await UI.Widget.Widget.allUpdatesComplete;
+       assert.isFalse(rightToolbar.hidden);
+       assert.isFalse(settingsPane.hidden);
+       instance.detach();
+     });
 });

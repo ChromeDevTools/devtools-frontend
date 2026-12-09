@@ -765,6 +765,28 @@ describe('ConsoleViewMessage', () => {
       );
     });
 
+    it('observes the hover button once across row re-renders', () => {
+      const observeSpy = sinon.spy(IntersectionObserver.prototype, 'observe');
+      const unobserveSpy = sinon.spy(IntersectionObserver.prototype, 'unobserve');
+      sinon.stub(UI.ActionRegistry.ActionRegistry.instance(), 'hasAction')
+          .withArgs('explain.console-message.hover')
+          .returns(true);
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel, Common.Console.FrontendMessageSource.ConsoleAPI, Protocol.Log.LogEntryLevel.Error, 'got here');
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const messageElement = message.toMessageElement();
+      const button = messageElement.querySelector('.hover-button');
+      assert.exists(button);
+      sinon.assert.calledOnceWithExactly(observeSpy, button);
+
+      message.updateTimestamp();
+
+      sinon.assert.calledOnce(observeSpy);
+      sinon.assert.notCalled(unobserveSpy);
+    });
+
     it('creates teaser on hover', () => {
       const messageElement = createMessage(
           Common.Console.FrontendMessageSource.ConsoleAPI,

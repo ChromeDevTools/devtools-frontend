@@ -515,4 +515,186 @@ describe('SourcesView', () => {
       await UI.Widget.Widget.allUpdatesComplete;
     }
   });
+
+  describe('SwitchFileActionDelegate', () => {
+    const SWITCH_FILE_ITEMS = [
+      {url: urlString`http://example.com/foo.css`, mimeType: 'text/css'},
+      {url: urlString`http://example.com/foo.js`, mimeType: 'application/javascript'},
+      {url: urlString`http://example.com/foo.js.map`, mimeType: 'application/json'},
+      {url: urlString`http://example.com/foo.ts`, mimeType: 'text/typescript'},
+      {url: urlString`http://example.com/bar.css`, mimeType: 'text/css'},
+      {url: urlString`http://example.com/bar.js`, mimeType: 'application/javascript'},
+      {url: urlString`http://example.com/bar.js.map`, mimeType: 'application/json'},
+      {url: urlString`http://example.com/bar.ts`, mimeType: 'text/typescript'},
+      {url: urlString`http://example.com/baz.css`, mimeType: 'text/css'},
+      {url: urlString`http://example.com/baz2`, mimeType: 'application/javascript'},
+      {url: urlString`http://example.com/foo/foo.css`, mimeType: 'text/css'},
+      {url: urlString`http://example.com/foo/foo.js`, mimeType: 'application/javascript'},
+      {url: urlString`http://example.com/foo/foo.js.map`, mimeType: 'application/json'},
+      {url: urlString`http://example.com/foo/foo.ts`, mimeType: 'text/typescript'},
+      {url: urlString`http://example.com/foo/foo`, mimeType: 'application/javascript'},
+      {url: urlString`http://example.com/bar/foo.css`, mimeType: 'text/css'},
+      {url: urlString`http://example.com/bar/foo.js`, mimeType: 'application/javascript'},
+      {url: urlString`http://example.com/bar/foo.js.map`, mimeType: 'application/json'},
+      {url: urlString`http://example.com/bar/foo.ts`, mimeType: 'text/typescript'},
+      {url: urlString`http://example.com/bar/foo`, mimeType: 'application/javascript'},
+    ];
+
+    function createSwitchFileMatrix() {
+      const {uiSourceCodes} = createContentProviderUISourceCodes({
+        items: SWITCH_FILE_ITEMS,
+        projectType: Workspace.Workspace.projectTypes.Network,
+        target: target1,
+      });
+      return new Map(uiSourceCodes.map(uiSourceCode => [uiSourceCode.url(), uiSourceCode]));
+    }
+
+    it('returns the next matching file in the project', () => {
+      const uiSourceCodesByUrl = createSwitchFileMatrix();
+      const actualTransitions = Array.from(
+          uiSourceCodesByUrl.entries(),
+          ([url,
+            uiSourceCode]) => [url, Sources.SourcesView.SwitchFileActionDelegate.nextFile(uiSourceCode)?.url() ?? null],
+      );
+
+      assert.deepEqual(actualTransitions, [
+        [urlString`http://example.com/foo.css`, urlString`http://example.com/foo.js`],
+        [urlString`http://example.com/foo.js`, urlString`http://example.com/foo.ts`],
+        [urlString`http://example.com/foo.js.map`, null],
+        [urlString`http://example.com/foo.ts`, urlString`http://example.com/foo.css`],
+        [urlString`http://example.com/bar.css`, urlString`http://example.com/bar.js`],
+        [urlString`http://example.com/bar.js`, urlString`http://example.com/bar.ts`],
+        [urlString`http://example.com/bar.js.map`, null],
+        [urlString`http://example.com/bar.ts`, urlString`http://example.com/bar.css`],
+        [urlString`http://example.com/baz.css`, null],
+        [urlString`http://example.com/baz2`, null],
+        [urlString`http://example.com/foo/foo.css`, urlString`http://example.com/foo/foo.js`],
+        [urlString`http://example.com/foo/foo.js`, urlString`http://example.com/foo/foo.ts`],
+        [urlString`http://example.com/foo/foo.js.map`, null],
+        [urlString`http://example.com/foo/foo.ts`, urlString`http://example.com/foo/foo`],
+        [urlString`http://example.com/foo/foo`, urlString`http://example.com/foo/foo.css`],
+        [urlString`http://example.com/bar/foo.css`, urlString`http://example.com/bar/foo.js`],
+        [urlString`http://example.com/bar/foo.js`, urlString`http://example.com/bar/foo.ts`],
+        [urlString`http://example.com/bar/foo.js.map`, null],
+        [urlString`http://example.com/bar/foo.ts`, urlString`http://example.com/bar/foo`],
+        [urlString`http://example.com/bar/foo`, urlString`http://example.com/bar/foo.css`],
+      ]);
+    });
+
+    async function assertSwitchCycle(cycle: Platform.DevToolsPath.UrlString[]) {
+      const uiSourceCodesByUrl = createSwitchFileMatrix();
+      const actionDelegate = new Sources.SourcesView.SwitchFileActionDelegate();
+      const sourcesView = new Sources.SourcesView.SourcesView();
+      renderElementIntoDOM(sourcesView);
+      await sourcesView.updateComplete;
+
+      try {
+        const initialUISourceCode = uiSourceCodesByUrl.get(cycle[0])!;
+        await sourcesView.showSourceLocation(initialUISourceCode);
+        assert.strictEqual(sourcesView.currentUISourceCode(), initialUISourceCode);
+
+        for (let i = 1; i < cycle.length; ++i) {
+          const handled = actionDelegate.handleAction(UI.Context.Context.instance(), 'sources.switch-file');
+          assert.isTrue(handled);
+          assert.strictEqual(sourcesView.currentUISourceCode()?.url(), cycle[i]);
+          await sourcesView.updateComplete;
+        }
+      } finally {
+        UI.Context.Context.instance().flavor(Sources.TabbedEditorContainer.TabbedEditorContainer)?.closeAllFiles();
+        sourcesView.detach();
+        await UI.Widget.Widget.allUpdatesComplete;
+      }
+    }
+
+    it('cycles foo files synchronously when handling sources.switch-file', async () => {
+      await assertSwitchCycle([
+        urlString`http://example.com/foo.css`,
+        urlString`http://example.com/foo.js`,
+        urlString`http://example.com/foo.ts`,
+        urlString`http://example.com/foo.css`,
+      ]);
+    });
+
+    it('cycles bar files synchronously when handling sources.switch-file', async () => {
+      await assertSwitchCycle([
+        urlString`http://example.com/bar.css`,
+        urlString`http://example.com/bar.js`,
+        urlString`http://example.com/bar.ts`,
+        urlString`http://example.com/bar.css`,
+      ]);
+    });
+
+    it('cycles foo/foo files including extensionless files when handling sources.switch-file', async () => {
+      await assertSwitchCycle([
+        urlString`http://example.com/foo/foo.css`,
+        urlString`http://example.com/foo/foo.js`,
+        urlString`http://example.com/foo/foo.ts`,
+        urlString`http://example.com/foo/foo`,
+        urlString`http://example.com/foo/foo.css`,
+      ]);
+    });
+
+    it('cycles bar/foo files including extensionless files when handling sources.switch-file', async () => {
+      await assertSwitchCycle([
+        urlString`http://example.com/bar/foo.css`,
+        urlString`http://example.com/bar/foo.js`,
+        urlString`http://example.com/bar/foo.ts`,
+        urlString`http://example.com/bar/foo`,
+        urlString`http://example.com/bar/foo.css`,
+      ]);
+    });
+
+    it('keeps the active file unchanged when handling sources.switch-file on unswitchable files', async () => {
+      const uiSourceCodesByUrl = createSwitchFileMatrix();
+      const actionDelegate = new Sources.SourcesView.SwitchFileActionDelegate();
+      const sourcesView = new Sources.SourcesView.SourcesView();
+      renderElementIntoDOM(sourcesView);
+      await sourcesView.updateComplete;
+
+      try {
+        const unswitchableUrls: Platform.DevToolsPath.UrlString[] = [
+          urlString`http://example.com/foo.js.map`,
+          urlString`http://example.com/bar.js.map`,
+          urlString`http://example.com/baz.css`,
+          urlString`http://example.com/baz2`,
+          urlString`http://example.com/foo/foo.js.map`,
+          urlString`http://example.com/bar/foo.js.map`,
+        ];
+
+        for (const url of unswitchableUrls) {
+          const uiSourceCode = uiSourceCodesByUrl.get(url)!;
+          await sourcesView.showSourceLocation(uiSourceCode);
+          assert.strictEqual(sourcesView.currentUISourceCode(), uiSourceCode);
+
+          const handled = actionDelegate.handleAction(UI.Context.Context.instance(), 'sources.switch-file');
+          assert.isFalse(handled);
+          assert.strictEqual(sourcesView.currentUISourceCode(), uiSourceCode);
+        }
+      } finally {
+        UI.Context.Context.instance().flavor(Sources.TabbedEditorContainer.TabbedEditorContainer)?.closeAllFiles();
+        sourcesView.detach();
+        await UI.Widget.Widget.allUpdatesComplete;
+      }
+    });
+
+    it('returns false when no file is open in SourcesView', async () => {
+      const actionDelegate = new Sources.SourcesView.SwitchFileActionDelegate();
+      const sourcesView = new Sources.SourcesView.SourcesView();
+      renderElementIntoDOM(sourcesView);
+      await sourcesView.updateComplete;
+
+      try {
+        assert.isFalse(actionDelegate.handleAction(UI.Context.Context.instance(), 'sources.switch-file'));
+      } finally {
+        sourcesView.detach();
+        await UI.Widget.Widget.allUpdatesComplete;
+      }
+    });
+
+    it('returns false when no SourcesView is active in context', () => {
+      const actionDelegate = new Sources.SourcesView.SwitchFileActionDelegate();
+      assert.isNull(UI.Context.Context.instance().flavor(Sources.SourcesView.SourcesView));
+      assert.isFalse(actionDelegate.handleAction(UI.Context.Context.instance(), 'sources.switch-file'));
+    });
+  });
 });

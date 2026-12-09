@@ -4,10 +4,11 @@
 
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
+import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
-import * as Lighthouse from './lighthouse.js';
+import type * as Lighthouse from './lighthouse.js';
 
 const UIStrings = {
   /**
@@ -87,7 +88,7 @@ UI.ViewManager.registerViewExtension({
 Common.Revealer.registerRevealer({
   contextTypes() {
     return [
-      Lighthouse.LighthousePanel.ActiveLighthouseReport,
+      LighthouseModel.ReporterTypes.ActiveLighthouseReport,
     ];
   },
   destination: Common.Revealer.RevealerDestination.LIGHTHOUSE_PANEL,

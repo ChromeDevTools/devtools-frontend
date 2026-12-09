@@ -40,6 +40,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
+import * as ElementsModel from '../../models/elements/elements.js';
 import * as PanelCommon from '../../panels/common/common.js';
 import type * as Adorners from '../../ui/components/adorners/adorners.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -1329,24 +1330,12 @@ export class ContextMenuProvider implements
   }
 }
 
-/**
- * Wraps around the Node so we can pass it into the DOMNodeRevealer but
- * distinguish that we want to reveal the computed styles panel.
- */
-export class NodeComputedStyles {
-  readonly node: SDK.DOMModel.DOMNode;
-  constructor(node: SDK.DOMModel.DOMNode) {
-    this.node = node;
-  }
-}
-
 export class DOMNodeRevealer implements
     Common.Revealer.Revealer<SDK.DOMModel.DOMNode|SDK.DOMModel.DeferredDOMNode|SDK.RemoteObject.RemoteObject|
-                             SDK.DOMModel.AdoptedStyleSheet|NodeComputedStyles> {
-  reveal(
-      node: SDK.DOMModel.DOMNode|SDK.DOMModel.DeferredDOMNode|SDK.RemoteObject.RemoteObject|
-      SDK.DOMModel.AdoptedStyleSheet|NodeComputedStyles,
-      omitFocus?: boolean): Promise<void> {
+                             SDK.DOMModel.AdoptedStyleSheet|ElementsModel.NodeComputedStyles.NodeComputedStyles> {
+  reveal(node: SDK.DOMModel.DOMNode|SDK.DOMModel.DeferredDOMNode|SDK.RemoteObject.RemoteObject|
+         SDK.DOMModel.AdoptedStyleSheet|ElementsModel.NodeComputedStyles.NodeComputedStyles,
+         omitFocus?: boolean): Promise<void> {
     const panel = ElementsPanel.instance();
     panel.pendingNodeReveal = true;
     panel.cancelPendingRestoration();
@@ -1371,7 +1360,7 @@ export class DOMNodeRevealer implements
         onNodeResolved((node));
       } else if (node instanceof SDK.DOMModel.DeferredDOMNode) {
         (node).resolve(checkDeferredDOMNodeThenReveal);
-      } else if (node instanceof NodeComputedStyles) {
+      } else if (node instanceof ElementsModel.NodeComputedStyles.NodeComputedStyles) {
         const elements = ElementsPanel.instance();
         elements.revealComputedStylesPane();
         onNodeResolved(node.node);

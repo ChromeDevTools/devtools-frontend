@@ -6,10 +6,11 @@ import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as ElementsModel from '../../models/elements/elements.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
-import * as Elements from './elements.js';
+import type * as Elements from './elements.js';
 
 const UIStrings = {
   /**
@@ -663,7 +664,7 @@ Common.Revealer.registerRevealer({
       SDK.DOMModel.DeferredDOMNode,
       SDK.RemoteObject.RemoteObject,
       SDK.DOMModel.AdoptedStyleSheet,
-      Elements.ElementsPanel.NodeComputedStyles,
+      ElementsModel.NodeComputedStyles.NodeComputedStyles,
     ];
   },
   destination: Common.Revealer.RevealerDestination.ELEMENTS_PANEL,

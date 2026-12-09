@@ -12,7 +12,7 @@ import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../models/badges/badges.js';
-import type * as LHModel from '../../models/lighthouse/lighthouse.js';
+import * as LHModel from '../../models/lighthouse/lighthouse.js';
 import type * as Trace from '../../models/trace/trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -568,7 +568,7 @@ function createFileContext(file: Workspace.UISourceCode.UISourceCode|null): AiAs
   return new AiAssistanceModel.FileContext.FileContext(file);
 }
 
-function createLighthouseContext(report: LighthousePanel.LighthousePanel.ActiveLighthouseReport|
+function createLighthouseContext(report: LHModel.ReporterTypes.ActiveLighthouseReport|
                                  null): AiAssistanceModel.LighthouseContext.LighthouseContext|null {
   if (!report) {
     return null;
@@ -1192,8 +1192,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         createPerformanceTraceContext(UI.Context.Context.instance().flavor(AiAssistanceModel.AIContext.AgentFocus));
     this.#selectedFile = createFileContext(UI.Context.Context.instance().flavor(Workspace.UISourceCode.UISourceCode));
 
-    this.#selectedLighthouse = createLighthouseContext(
-        UI.Context.Context.instance().flavor(LighthousePanel.LighthousePanel.ActiveLighthouseReport));
+    this.#selectedLighthouse =
+        createLighthouseContext(UI.Context.Context.instance().flavor(LHModel.ReporterTypes.ActiveLighthouseReport));
     this.#selectedStorage =
         createStorageContext(UI.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem));
     // Reconcile opt-outs that happened while hidden, since `willHide()` detaches the setting listener.
@@ -1224,8 +1224,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     UI.Context.Context.instance().addFlavorChangeListener(
         Workspace.UISourceCode.UISourceCode, this.#handleUISourceCodeFlavorChange);
 
-    UI.Context.Context.instance().addFlavorChangeListener(
-        LighthousePanel.LighthousePanel.ActiveLighthouseReport, this.#handleLighthouseReportFlavorChange);
+    UI.Context.Context.instance().addFlavorChangeListener(LHModel.ReporterTypes.ActiveLighthouseReport,
+                                                          this.#handleLighthouseReportFlavorChange);
 
     UI.ViewManager.ViewManager.instance().addEventListener(
         UI.ViewManager.Events.VIEW_VISIBILITY_CHANGED, this.#selectDefaultAgentIfNeeded, this);
@@ -1269,8 +1269,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
 
     UI.Context.Context.instance().removeFlavorChangeListener(
         Workspace.UISourceCode.UISourceCode, this.#handleUISourceCodeFlavorChange);
-    UI.Context.Context.instance().removeFlavorChangeListener(
-        LighthousePanel.LighthousePanel.ActiveLighthouseReport, this.#handleLighthouseReportFlavorChange);
+    UI.Context.Context.instance().removeFlavorChangeListener(LHModel.ReporterTypes.ActiveLighthouseReport,
+                                                             this.#handleLighthouseReportFlavorChange);
 
     UI.ViewManager.ViewManager.instance().removeEventListener(
         UI.ViewManager.Events.VIEW_VISIBILITY_CHANGED, this.#selectDefaultAgentIfNeeded, this);
@@ -1400,7 +1400,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       };
 
   #handleLighthouseReportFlavorChange =
-      (ev: Common.EventTarget.EventTargetEvent<LighthousePanel.LighthousePanel.ActiveLighthouseReport>): void => {
+      (ev: Common.EventTarget.EventTargetEvent<LHModel.ReporterTypes.ActiveLighthouseReport>): void => {
         const newReport = ev.data;
 
         if (this.#selectedLighthouse?.getItem() === newReport?.report) {

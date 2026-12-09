@@ -155,6 +155,7 @@ devtools_ui_entrypoint("meta") {
     "../../core/i18n:bundle",
     "../../core/root:bundle",
     "../../core/sdk:bundle",
+    "../../models/elements:bundle",
     "../../ui/legacy:bundle",
     "../../ui/settings:bundle",
   ]

@@ -13,6 +13,7 @@ import * as SDK from '../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../core/text_utils/text_utils.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import * as AIAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
+import * as LighthouseModel from '../../../models/lighthouse/lighthouse.js';
 import * as Workspace from '../../../models/workspace/workspace.js';
 import {
   assertScreenshot,
@@ -43,7 +44,6 @@ import {
 import * as Snackbars from '../../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
-import * as Lighthouse from '../../lighthouse/lighthouse.js';
 import * as AiAssistance from '../ai_assistance.js';
 
 const {urlString} = Platform.DevToolsPath;
@@ -2134,7 +2134,7 @@ describe('ChatMessage', () => {
         configSettings: {
           gatherMode: 'snapshot',
         },
-      } as unknown as Lighthouse.LighthousePanel.ActiveLighthouseReport['report'];
+      } as unknown as LighthouseModel.ReporterTypes.ActiveLighthouseReport['report'];
 
       const message: AiAssistance.ChatMessage.ModelChatMessage = {
         entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
@@ -2172,8 +2172,8 @@ describe('ChatMessage', () => {
       revealBtn.click();
       sinon.assert.calledOnce(revealStub);
       const [revealedObject] = revealStub.getCall(0).args;
-      assert.instanceOf(revealedObject, Lighthouse.LighthousePanel.ActiveLighthouseReport);
-      assert.strictEqual((revealedObject as Lighthouse.LighthousePanel.ActiveLighthouseReport).report, mockReport);
+      assert.instanceOf(revealedObject, LighthouseModel.ReporterTypes.ActiveLighthouseReport);
+      assert.strictEqual((revealedObject as LighthouseModel.ReporterTypes.ActiveLighthouseReport).report, mockReport);
     });
 
     it('does not render empty step-widgets-wrapper when step widgets return nothing', () => {

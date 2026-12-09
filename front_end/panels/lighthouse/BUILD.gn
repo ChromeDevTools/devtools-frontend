@@ -81,6 +81,7 @@ devtools_ui_entrypoint("meta") {
     ":bundle",
     "../../core/common:bundle",
     "../../core/i18n:bundle",
+    "../../models/lighthouse:bundle",
     "../../ui/legacy:bundle",
     "../../ui/settings:bundle",
   ]

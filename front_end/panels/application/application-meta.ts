@@ -8,7 +8,6 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import type * as Resources from './application.js';
-import * as PreloadingHelper from './preloading/helper/helper.js';
 
 const UIStrings = {
   /**
@@ -155,7 +154,7 @@ Common.Revealer.registerRevealer({
 
 Common.Revealer.registerRevealer({
   contextTypes() {
-    return [PreloadingHelper.PreloadingForward.RuleSetView];
+    return maybeRetrieveContextTypes(Resources => [Resources.PreloadingHelper.PreloadingForward.RuleSetView]);
   },
   destination: Common.Revealer.RevealerDestination.APPLICATION_PANEL,
   async loadRevealer() {
@@ -166,7 +165,7 @@ Common.Revealer.registerRevealer({
 
 Common.Revealer.registerRevealer({
   contextTypes() {
-    return [PreloadingHelper.PreloadingForward.AttemptViewWithFilter];
+    return maybeRetrieveContextTypes(Resources => [Resources.PreloadingHelper.PreloadingForward.AttemptViewWithFilter]);
   },
   destination: Common.Revealer.RevealerDestination.APPLICATION_PANEL,
   async loadRevealer() {

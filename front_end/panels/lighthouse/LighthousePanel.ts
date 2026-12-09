@@ -75,11 +75,6 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let lighthousePanelInstace: LighthousePanel;
 type Nullable<T> = T|null;
 
-export class ActiveLighthouseReport {
-  constructor(public report: LighthouseModel.ReporterTypes.ReportJSON) {
-  }
-}
-
 function renderToolbarAndSettings(
     input: {
       showStartView: boolean,
@@ -186,7 +181,7 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.auditResultsElement.addEventListener('keydown', this.onKeyDown.bind(this));
     this.renderStartView();
 
-    UI.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+    UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, null);
   }
 
   override wasShown(): void {
@@ -249,7 +244,7 @@ export class LighthousePanel extends UI.Panel.Panel {
     if (this.controller.getCurrentRun()) {
       return;
     }
-    const activeReport = UI.Context.Context.instance().flavor(ActiveLighthouseReport);
+    const activeReport = UI.Context.Context.instance().flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport);
     if (!activeReport || activeReport.report.isImported) {
       return;
     }
@@ -259,7 +254,7 @@ export class LighthousePanel extends UI.Panel.Panel {
     const newOrigin = urlOrigin?.isFile() ? urlOrigin : frame.securityOrigin();
     if (!verifiedOrigin || verifiedOrigin.isOpaque() || newOrigin.isOpaque() ||
         !verifiedOrigin.isSameOriginWith(newOrigin)) {
-      UI.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+      UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, null);
     }
   }
 
@@ -298,7 +293,7 @@ export class LighthousePanel extends UI.Panel.Panel {
       return {status: 'completed', report: lhr};
     } catch (err) {
       this.handleError(err);
-      UI.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+      UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, null);
       return err instanceof CancelledError ? {status: 'cancelled'} : {status: 'failed'};
     }
   }
@@ -382,7 +377,7 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.statusView.hide();
 
     this.reportSelector.selectNewReport();
-    UI.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+    UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, null);
     this.contentElement.classList.toggle('in-progress', false);
 
     this.#showingStartView = true;
@@ -430,7 +425,8 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.auditResultsElement.removeChildren();
     this.requestUpdate();
 
-    UI.Context.Context.instance().setFlavor(ActiveLighthouseReport, new ActiveLighthouseReport(lighthouseResult));
+    UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport,
+                                            new LighthouseModel.ReporterTypes.ActiveLighthouseReport(lighthouseResult));
 
     let reportWidget = this.cachedRenderedReports.get(lighthouseResult);
     if (!reportWidget) {
@@ -536,8 +532,8 @@ export class LighthousePanel extends UI.Panel.Panel {
   }
 }
 
-export class ReportRevealer implements Common.Revealer.Revealer<ActiveLighthouseReport> {
-  async reveal(report: ActiveLighthouseReport): Promise<void> {
+export class ReportRevealer implements Common.Revealer.Revealer<LighthouseModel.ReporterTypes.ActiveLighthouseReport> {
+  async reveal(report: LighthouseModel.ReporterTypes.ActiveLighthouseReport): Promise<void> {
     await UI.ViewManager.ViewManager.instance().showView('lighthouse');
     LighthousePanel.instance().selectReport(report.report);
   }

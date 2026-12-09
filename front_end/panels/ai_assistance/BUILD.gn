@@ -61,6 +61,7 @@ devtools_ui_module("ai_assistance") {
     "../../models/ai_assistance:bundle",
     "../../models/badges:bundle",
     "../../models/computed_style:bundle",
+    "../../models/elements:bundle",
     "../../models/formatter:bundle",
     "../../models/lighthouse:bundle",
     "../../models/logs:bundle",

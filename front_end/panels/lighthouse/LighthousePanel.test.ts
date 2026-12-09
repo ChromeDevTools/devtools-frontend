@@ -112,11 +112,10 @@ describe('LighthousePanel', () => {
   it('stores the report in the UI Context when done', async () => {
     const context = UI.Context.Context.instance();
     const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
-    assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
+    assert.isNull(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
     await instance.handleCompleteRun();
-    assert.instanceOf(
-        context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport),
-        Lighthouse.LighthousePanel.ActiveLighthouseReport);
+    assert.instanceOf(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport),
+                      LighthouseModel.ReporterTypes.ActiveLighthouseReport);
   });
 
   it('linkifies report nodes on render and re-linkifies on primary target load', async () => {
@@ -289,10 +288,10 @@ describe('LighthousePanel', () => {
     await instance.handleCompleteRun();
 
     const context = UI.Context.Context.instance();
-    assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, secondReport);
+    assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, secondReport);
 
     instance.selectReport(LH_REPORT.lhr);
-    assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+    assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
   });
 
   it('focuses the report topbar URL after the report widget finishes rendering', async () => {
@@ -362,13 +361,13 @@ describe('LighthousePanel', () => {
     instance.selectReport(secondReport);
 
     const context = UI.Context.Context.instance();
-    assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, secondReport);
+    assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, secondReport);
 
     instance.selectReport(firstReport);
     const clearButton = instance.contentElement.querySelector<HTMLElement>('devtools-button[title="Clear all"]');
     assert.exists(clearButton);
     clearButton.click();
-    assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
+    assert.isNull(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
     instance.detach();
   });
 
@@ -399,12 +398,13 @@ describe('LighthousePanel', () => {
 
          await instance.handleCompleteRun();
          await UI.Widget.Widget.allUpdatesComplete;
-         assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+         assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report,
+                            LH_REPORT.lhr);
          assert.exists(instance.contentElement.querySelector('.lh-topbar__url'));
 
          dispatchPrimaryPageChanged(target, 'https://victim.example/');
 
-         assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
+         assert.isNull(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
          assert.exists(instance.contentElement.querySelector('.lh-topbar__url'));
          instance.detach();
        });
@@ -414,11 +414,11 @@ describe('LighthousePanel', () => {
       const instance =
           Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
       await instance.handleCompleteRun();
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
 
       dispatchPrimaryPageChanged(target, `${URL}/other-page`);
 
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
     });
 
     it('ignores PrimaryPageChanged events from non-primary targets', async () => {
@@ -426,11 +426,11 @@ describe('LighthousePanel', () => {
       const instance =
           Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
       await instance.handleCompleteRun();
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
 
       dispatchPrimaryPageChanged(prerenderTarget, 'https://victim.example/');
 
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
     });
 
     it('does not clear ActiveLighthouseReport while a Lighthouse run is in progress', async () => {
@@ -438,7 +438,7 @@ describe('LighthousePanel', () => {
       const instance =
           Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
       await instance.handleCompleteRun();
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
 
       sinon.stub(controller, 'getCurrentRun').returns({
         inspectedURL: urlString`${URL}`,
@@ -449,7 +449,7 @@ describe('LighthousePanel', () => {
 
       dispatchPrimaryPageChanged(target, 'https://victim.example/');
 
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
     });
 
     it('preserves ActiveLighthouseReport on cross-origin navigation when the report is imported', () => {
@@ -460,13 +460,13 @@ describe('LighthousePanel', () => {
         isImported: true,
       };
       context.setFlavor(
-          Lighthouse.LighthousePanel.ActiveLighthouseReport,
-          new Lighthouse.LighthousePanel.ActiveLighthouseReport(importedReport),
+          LighthouseModel.ReporterTypes.ActiveLighthouseReport,
+          new LighthouseModel.ReporterTypes.ActiveLighthouseReport(importedReport),
       );
 
       dispatchPrimaryPageChanged(target, 'https://victim.example/');
 
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, importedReport);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, importedReport);
     });
 
     it('clears ActiveLighthouseReport on navigation when the live report has no verified origin', () => {
@@ -476,13 +476,13 @@ describe('LighthousePanel', () => {
         ...LH_REPORT.lhr,
       };
       context.setFlavor(
-          Lighthouse.LighthousePanel.ActiveLighthouseReport,
-          new Lighthouse.LighthousePanel.ActiveLighthouseReport(unregisteredReport),
+          LighthouseModel.ReporterTypes.ActiveLighthouseReport,
+          new LighthouseModel.ReporterTypes.ActiveLighthouseReport(unregisteredReport),
       );
 
       dispatchPrimaryPageChanged(target, `${URL}/same-origin-page`);
 
-      assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
+      assert.isNull(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
     });
 
     it('clears ActiveLighthouseReport when navigating to an opaque URL such as about:blank', async () => {
@@ -490,11 +490,11 @@ describe('LighthousePanel', () => {
       const instance =
           Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
       await instance.handleCompleteRun();
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
 
       dispatchPrimaryPageChanged(target, 'about:blank');
 
-      assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
+      assert.isNull(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
     });
 
     it('removes the previous panel listener on forceNew so the replaced panel cannot clear the flavor', async () => {
@@ -505,7 +505,7 @@ describe('LighthousePanel', () => {
       const newInstance =
           Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
       await newInstance.handleCompleteRun();
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
 
       // New panel has an active run while oldController does not.
       sinon.stub(controller, 'getCurrentRun').returns({
@@ -517,7 +517,7 @@ describe('LighthousePanel', () => {
 
       dispatchPrimaryPageChanged(target, 'https://victim.example/');
 
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, LH_REPORT.lhr);
     });
 
     it('preserves ActiveLighthouseReport on same-file file:// navigation and clears on different file:// path', () => {
@@ -530,16 +530,16 @@ describe('LighthousePanel', () => {
       LighthouseModel.ReportOriginTracker.ReportOriginTracker.instance().registerReportOrigin(
           fileReport, SDK.SecurityOrigin.SecurityOrigin.create('file:///tmp/page.html'));
       context.setFlavor(
-          Lighthouse.LighthousePanel.ActiveLighthouseReport,
-          new Lighthouse.LighthousePanel.ActiveLighthouseReport(fileReport),
+          LighthouseModel.ReporterTypes.ActiveLighthouseReport,
+          new LighthouseModel.ReporterTypes.ActiveLighthouseReport(fileReport),
       );
 
       // Chromium CDP reports securityOrigin as 'file://' (opaque) for local files.
       dispatchPrimaryPageChanged(target, 'file:///tmp/page.html', SDK.SecurityOrigin.SecurityOrigin.create('file://'));
-      assert.strictEqual(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport)?.report, fileReport);
+      assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, fileReport);
 
       dispatchPrimaryPageChanged(target, 'file:///tmp/other.html', SDK.SecurityOrigin.SecurityOrigin.create('file://'));
-      assert.isNull(context.flavor(Lighthouse.LighthousePanel.ActiveLighthouseReport));
+      assert.isNull(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
     });
   });
 

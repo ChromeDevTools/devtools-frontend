@@ -10,7 +10,10 @@ group("legacy_test_runner") {
     ":legacy_test_runner-source",
   ]
 
-  data = [ "$target_gen_dir/legacy_test_runner.js" ]
+  data = [
+    "$target_gen_dir/legacy_test_runner.js",
+    "$target_gen_dir/legacy_test_runner_bootstrap.js",
+  ]
 
   metadata = {
     grd_files = data
@@ -18,7 +21,10 @@ group("legacy_test_runner") {
 }
 
 ts_library("legacy_test_runner-source") {
-  sources = [ "legacy_test_runner.ts" ]
+  sources = [
+    "legacy_test_runner.ts",
+    "legacy_test_runner_bootstrap.ts",
+  ]
 
   ts_deps = [
     "../entrypoints/devtools_app:entrypoint",

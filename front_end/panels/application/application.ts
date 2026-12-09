@@ -41,6 +41,7 @@ import * as WebMCPTreeElement from './WebMCPTreeElement.js';
 import * as WebMCPView from './WebMCPView.js';
 
 export * as Components from './components/components.js';
+export * as PreloadingHelper from './preloading/helper/helper.js';
 export {
   ApplicationPanelSidebar,
   ApplicationPanelTreeElement,

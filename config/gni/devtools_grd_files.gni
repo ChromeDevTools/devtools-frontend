@@ -1234,6 +1234,7 @@ grd_files_unbundled_sources = [
   "front_end/models/elements/ChangeTrackingUtils.js",
   "front_end/models/elements/DOMChanges.js",
   "front_end/models/elements/ElementUpdateRecord.js",
+  "front_end/models/elements/NodeComputedStyles.js",
   "front_end/models/elements/StyleChanges.js",
   "front_end/models/emulation/DeviceModeModel.js",
   "front_end/models/emulation/EmulatedDevices.js",

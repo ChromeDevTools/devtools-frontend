@@ -14,7 +14,9 @@ import * as TextUtils from '../../../core/text_utils/text_utils.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
 import * as ComputedStyle from '../../../models/computed_style/computed_style.js';
+import * as ElementsModel from '../../../models/elements/elements.js';
 import * as Formatter from '../../../models/formatter/formatter.js';
+import * as LighthouseModel from '../../../models/lighthouse/lighthouse.js';
 import * as Trace from '../../../models/trace/trace.js';
 import * as Workspace from '../../../models/workspace/workspace.js';
 import * as PanelsCommon from '../../../panels/common/common.js';
@@ -1088,7 +1090,7 @@ async function makeComputedStyleWidget(widgetData: AiAssistanceModel.AiAgent.Com
 
   return {
     renderedWidget,
-    revealable: new Elements.ElementsPanel.NodeComputedStyles(domNodeForId),
+    revealable: new ElementsModel.NodeComputedStyles.NodeComputedStyles(domNodeForId),
     accessibleRevealLabel: lockedString(UIStringsNotTranslate.revealComputedStyles),
     // clang-format off
     title: html`
@@ -2489,7 +2491,7 @@ async function makeLighthouseReportWidget(widgetData: AiAssistanceModel.AiAgent.
 
   return {
     renderedWidget: reportEl ? html`<div class="lighthouse-report-widget">${reportEl}</div>` : null,
-    revealable: new Lighthouse.LighthousePanel.ActiveLighthouseReport(widgetData.data.report),
+    revealable: new LighthouseModel.ReporterTypes.ActiveLighthouseReport(widgetData.data.report),
     accessibleRevealLabel: revealLighthouseLabel,
     customRevealTitle,
     title,

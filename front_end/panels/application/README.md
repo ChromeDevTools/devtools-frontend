@@ -13,12 +13,12 @@ from [ai_assistance](../../models/ai_assistance/README.md), and widgets follow
 
 ## Public Interface & Entrypoints
 
-The public barrel is `application.ts`, which also re-exports `components` as `Components`. Separate
-sub-bundles live at `components/components.ts`, `preloading/components/components.ts`, and
-`preloading/helper/helper.ts`; the helper bundle keeps `PreloadingForward` reveal types small
-enough for `application-meta.ts`. Outside this module, visibility is restricted to
-`devtools_panels_visibility` plus entrypoints and the AI assistance panel for `application.ts`, or
-component docs for sub-bundles; ask an owner before adding a new consumer.
+The public barrel is `application.ts`, which also re-exports `components` as `Components` and
+`preloading/helper` as `PreloadingHelper`. Separate sub-bundles live at `components/components.ts`,
+`preloading/components/components.ts`, and `preloading/helper/helper.ts` (loaded lazily through
+`application.ts`). Outside this module, visibility is restricted to `devtools_panels_visibility`
+plus entrypoints and the AI assistance panel for `application.ts`, or component docs for
+sub-bundles; ask an owner before adding a new consumer.
 
 ## Local Invariants & Anti-Patterns
 

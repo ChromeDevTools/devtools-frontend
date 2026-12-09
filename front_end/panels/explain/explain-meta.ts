@@ -6,7 +6,6 @@ import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import type * as Root from '../../core/root/root.js';
 import * as AiAssistanceModel from '../../models/ai-utils/ai-utils.js';
-import * as Console from '../../panels/console/console.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingUIRegistration from '../../ui/settings/settings.js';
 
@@ -37,8 +36,8 @@ const actions = [
     actionId: 'explain.console-message.hover',
     title: i18nLazyString(UIStrings.explainThisMessage),
     configurableBindings: false,
-    contextTypes(): [typeof Console.ConsoleViewMessage.ConsoleViewMessage] {
-      return [Console.ConsoleViewMessage.ConsoleViewMessage];
+    contextTypes(): [] {
+      return [];
     },
   },
   {

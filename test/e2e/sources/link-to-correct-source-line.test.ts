@@ -4,6 +4,7 @@
 
 import {assert} from 'chai';
 
+import {step} from '../../shared/helper.js';
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
   focusConsolePrompt,
@@ -20,6 +21,8 @@ import {
   waitForHighlightedLine,
   waitForSourceFiles,
 } from '../helpers/sources-helpers.js';
+import type {DevToolsPage} from '../shared/DevToolsPage.js';
+import type {InspectedPage} from '../shared/InspectedPage.js';
 
 describe('The Issues tab', () => {
   it('should highlight the blocked inline <script> in the Sources panel when the link is clicked',
@@ -106,4 +109,93 @@ describe('Show function definition', () => {
     const highlightedText = await devToolsPage.getTextContent('.cm-highlightedLine');
     assert.strictEqual(highlightedText, '      function jumpToMe()');
   });
+});
+
+const GENERATOR_TEST_SCRIPT = [
+  'function forward(iter, step) {',
+  '  while (step-- > 0) {',
+  '    iter.next();',
+  '  }',
+  '  return iter;',
+  '}',
+  '',
+  'function* gen() {',
+  '  yield 1;',
+  '  yield 2;',
+  '  yield 3;',
+  '}',
+  '',
+  'var iterNotStarted = gen();',
+  'var iterSuspended1 = forward(gen(), 1);',
+  'var iterSuspended2 = forward(gen(), 2);',
+  'var iterSuspended3 = forward(gen(), 3);',
+  'var iterClosed = forward(gen(), 4);',
+  '//# sourceURL=show-generator-location.js',
+].join('\n');
+
+async function verifyGeneratorLocation(
+    devToolsPage: DevToolsPage,
+    inspectedPage: InspectedPage,
+    variableName: string,
+    expectedLine: number,
+    expectedColumn: number,
+    ): Promise<void> {
+  await navigateToConsoleTab(devToolsPage);
+  await devToolsPage.click('[aria-label="Clear console"]');
+  await devToolsPage.waitForNone('.console-message-wrapper');
+  await inspectedPage.evaluate(`console.log(${variableName});`);
+
+  const section = await devToolsPage.waitFor('.console-view-object-properties-section');
+  await devToolsPage.click('li.object-properties-section-root-element', {root: section});
+
+  const locationRow =
+      await devToolsPage.waitFor('li[data-object-property-name-for-test="[[GeneratorLocation]]"]', section);
+  const linkText = await devToolsPage.waitForFunction(async () => {
+    const button = await devToolsPage.$('button.devtools-link', locationRow);
+    const text = await button?.evaluate(node => node.textContent?.trim());
+    return text?.startsWith('show-generator-location.js:') ? text : undefined;
+  });
+  assert.strictEqual(linkText, `show-generator-location.js:${expectedLine}`);
+
+  await devToolsPage.click('button.devtools-link', {root: locationRow});
+
+  await devToolsPage.waitFor('[aria-label="show-generator-location.js"][aria-selected="true"]');
+  const openSources = await devToolsPage.waitForFunction(async () => {
+    const sources = await getOpenSources(devToolsPage);
+    return sources.length > 0 ? sources : undefined;
+  });
+  assert.deepEqual(openSources, ['show-generator-location.js']);
+  await waitForHighlightedLine(devToolsPage, expectedLine);
+  const cursorPosition = await devToolsPage.waitForFunction(async () => {
+    const text = await getToolbarText(devToolsPage);
+    const entry = text.find(item => item.startsWith('Line '));
+    return entry?.startsWith(`Line ${expectedLine},`) ? entry : undefined;
+  });
+  assert.strictEqual(cursorPosition, `Line ${expectedLine}, column ${expectedColumn}`);
+}
+
+describe('Generator location in Console', function() {
+  if (this.timeout() !== 0) {
+    this.timeout(30_000);
+  }
+
+  it('reveals generator header and yield statements from [[GeneratorLocation]]',
+     async ({devToolsPage, inspectedPage}) => {
+       await inspectedPage.goToResource('empty.html');
+       await navigateToConsoleTab(devToolsPage);
+       await inspectedPage.evaluate(GENERATOR_TEST_SCRIPT);
+
+       const cases = [
+         {name: 'iterNotStarted', line: 8, column: 14},
+         {name: 'iterSuspended1', line: 9, column: 3},
+         {name: 'iterSuspended2', line: 10, column: 3},
+         {name: 'iterSuspended3', line: 11, column: 3},
+         {name: 'iterClosed', line: 8, column: 14},
+       ];
+       for (const {name, line, column} of cases) {
+         await step(name, async () => {
+           await verifyGeneratorLocation(devToolsPage, inspectedPage, name, line, column);
+         });
+       }
+     });
 });

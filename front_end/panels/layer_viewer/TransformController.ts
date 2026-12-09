@@ -91,19 +91,19 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 };
 
 export class TransformController extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
-  private mode: Modes = Modes.PAN;
+  #mode: Modes = Modes.PAN;
   #scale: number;
   #offsetX: number;
   #offsetY: number;
   #rotateX: number;
   #rotateY: number;
-  private oldRotateX: number;
-  private oldRotateY: number;
-  private originX: number;
-  private originY: number;
+  #oldRotateX: number;
+  #oldRotateY: number;
+  #originX: number;
+  #originY: number;
   element: HTMLElement;
-  private minScale: number;
-  private maxScale: number;
+  #minScale: number;
+  #maxScale: number;
   readonly #disableRotate: boolean;
   readonly #controlPanelToolbar = new UI.Toolbar.Toolbar();
   readonly #view: View;
@@ -125,28 +125,28 @@ export class TransformController extends Common.ObjectWrapper.ObjectWrapper<Even
     this.#offsetY = 0;
     this.#rotateX = 0;
     this.#rotateY = 0;
-    this.oldRotateX = 0;
-    this.oldRotateY = 0;
-    this.originX = 0;
-    this.originY = 0;
+    this.#oldRotateX = 0;
+    this.#oldRotateY = 0;
+    this.#originX = 0;
+    this.#originY = 0;
     this.element = element;
-    this.registerShortcuts();
-    UI.UIUtils.installDragHandle(element, this.onDragStart.bind(this), this.onDrag.bind(this),
-                                 this.onDragEnd.bind(this), 'move', null, 0, preventDefaultOnMouseDown);
-    element.addEventListener('wheel', this.onMouseWheel.bind(this), false);
-    this.minScale = 0;
-    this.maxScale = Infinity;
+    this.#registerShortcuts();
+    UI.UIUtils.installDragHandle(element, this.#onDragStart.bind(this), this.#onDrag.bind(this),
+                                 this.#onDragEnd.bind(this), 'move', null, 0, preventDefaultOnMouseDown);
+    element.addEventListener('wheel', this.#onMouseWheel.bind(this), false);
+    this.#minScale = 0;
+    this.#maxScale = Infinity;
 
     this.#performUpdate();
-    this.reset();
+    this.#reset();
   }
 
   #performUpdate(): void {
     this.#view(
         {
           disableRotate: this.#disableRotate,
-          mode: this.mode,
-          onSetMode: this.setMode.bind(this),
+          mode: this.#mode,
+          onSetMode: this.#setMode.bind(this),
           onReset: this.resetAndNotify.bind(this),
         },
         undefined,
@@ -158,7 +158,7 @@ export class TransformController extends Common.ObjectWrapper.ObjectWrapper<Even
     return this.#controlPanelToolbar;
   }
 
-  private registerShortcuts(): void {
+  #registerShortcuts(): void {
     const zoomFactor = 1.1;
     UI.ShortcutRegistry.ShortcutRegistry.instance().addShortcutListener(this.element, {
       'layers.reset-view': async () => {
@@ -166,27 +166,27 @@ export class TransformController extends Common.ObjectWrapper.ObjectWrapper<Even
         return true;
       },
       'layers.pan-mode': async () => {
-        this.setMode(Modes.PAN);
+        this.#setMode(Modes.PAN);
         return true;
       },
       'layers.rotate-mode': async () => {
-        this.setMode(Modes.ROTATE);
+        this.#setMode(Modes.ROTATE);
         return true;
       },
-      'layers.zoom-in': this.onKeyboardZoom.bind(this, zoomFactor),
-      'layers.zoom-out': this.onKeyboardZoom.bind(this, 1 / zoomFactor),
-      'layers.up': this.onKeyboardPanOrRotate.bind(this, 0, -1),
-      'layers.down': this.onKeyboardPanOrRotate.bind(this, 0, 1),
-      'layers.left': this.onKeyboardPanOrRotate.bind(this, -1, 0),
-      'layers.right': this.onKeyboardPanOrRotate.bind(this, 1, 0),
+      'layers.zoom-in': this.#onKeyboardZoom.bind(this, zoomFactor),
+      'layers.zoom-out': this.#onKeyboardZoom.bind(this, 1 / zoomFactor),
+      'layers.up': this.#onKeyboardPanOrRotate.bind(this, 0, -1),
+      'layers.down': this.#onKeyboardPanOrRotate.bind(this, 0, 1),
+      'layers.left': this.#onKeyboardPanOrRotate.bind(this, -1, 0),
+      'layers.right': this.#onKeyboardPanOrRotate.bind(this, 1, 0),
     });
   }
 
-  private postChangeEvent(): void {
+  #postChangeEvent(): void {
     this.dispatchEventToListeners(Events.TRANSFORM_CHANGED);
   }
 
-  private reset(): void {
+  #reset(): void {
     this.#scale = 1;
     this.#offsetX = 0;
     this.#offsetY = 0;
@@ -194,17 +194,17 @@ export class TransformController extends Common.ObjectWrapper.ObjectWrapper<Even
     this.#rotateY = 0;
   }
 
-  private setMode(mode: Modes): void {
-    if (this.mode === mode) {
+  #setMode(mode: Modes): void {
+    if (this.#mode === mode) {
       return;
     }
-    this.mode = mode;
+    this.#mode = mode;
     this.#performUpdate();
   }
 
   resetAndNotify(event?: Event): void {
-    this.reset();
-    this.postChangeEvent();
+    this.#reset();
+    this.#postChangeEvent();
     if (event) {
       event.preventDefault();
     }
@@ -212,8 +212,8 @@ export class TransformController extends Common.ObjectWrapper.ObjectWrapper<Even
   }
 
   setScaleConstraints(minScale: number, maxScale: number): void {
-    this.minScale = minScale;
-    this.maxScale = maxScale;
+    this.#minScale = minScale;
+    this.#maxScale = maxScale;
     this.#scale = Platform.NumberUtilities.clamp(this.#scale, minScale, maxScale);
   }
 
@@ -242,83 +242,84 @@ export class TransformController extends Common.ObjectWrapper.ObjectWrapper<Even
     return this.#rotateY;
   }
 
-  private onScale(scaleFactor: number, x: number, y: number): void {
-    scaleFactor = Platform.NumberUtilities.clamp(this.#scale * scaleFactor, this.minScale, this.maxScale) / this.#scale;
+  #onScale(scaleFactor: number, x: number, y: number): void {
+    scaleFactor =
+        Platform.NumberUtilities.clamp(this.#scale * scaleFactor, this.#minScale, this.#maxScale) / this.#scale;
     this.#scale *= scaleFactor;
     this.#offsetX -= (x - this.#offsetX) * (scaleFactor - 1);
     this.#offsetY -= (y - this.#offsetY) * (scaleFactor - 1);
-    this.postChangeEvent();
+    this.#postChangeEvent();
   }
 
-  private onPan(offsetX: number, offsetY: number): void {
+  #onPan(offsetX: number, offsetY: number): void {
     this.#offsetX += offsetX;
     this.#offsetY += offsetY;
-    this.postChangeEvent();
+    this.#postChangeEvent();
   }
 
-  private onRotate(rotateX: number, rotateY: number): void {
+  #onRotate(rotateX: number, rotateY: number): void {
     this.#rotateX = rotateX;
     this.#rotateY = rotateY;
-    this.postChangeEvent();
+    this.#postChangeEvent();
   }
 
-  private async onKeyboardZoom(zoomFactor: number): Promise<boolean> {
-    this.onScale(zoomFactor, this.element.clientWidth / 2, this.element.clientHeight / 2);
+  async #onKeyboardZoom(zoomFactor: number): Promise<boolean> {
+    this.#onScale(zoomFactor, this.element.clientWidth / 2, this.element.clientHeight / 2);
     return true;
   }
 
-  private async onKeyboardPanOrRotate(xMultiplier: number, yMultiplier: number): Promise<boolean> {
+  async #onKeyboardPanOrRotate(xMultiplier: number, yMultiplier: number): Promise<boolean> {
     const panStepInPixels = 6;
     const rotateStepInDegrees = 5;
 
-    if (this.mode === Modes.ROTATE) {
+    if (this.#mode === Modes.ROTATE) {
       // Sic! onRotate treats X and Y as "rotate around X" and "rotate around
       // Y", so swap X/Y multipliers.
-      this.onRotate(this.#rotateX + yMultiplier * rotateStepInDegrees,
-                    this.#rotateY + xMultiplier * rotateStepInDegrees);
+      this.#onRotate(this.#rotateX + yMultiplier * rotateStepInDegrees,
+                     this.#rotateY + xMultiplier * rotateStepInDegrees);
     } else {
-      this.onPan(xMultiplier * panStepInPixels, yMultiplier * panStepInPixels);
+      this.#onPan(xMultiplier * panStepInPixels, yMultiplier * panStepInPixels);
     }
     return true;
   }
 
-  private onMouseWheel(event: Event): void {
+  #onMouseWheel(event: Event): void {
     /** @constant */
     const zoomFactor = 1.1;
     /** @constant */
     const wheelZoomSpeed = 1 / 53;
     const mouseEvent = event as WheelEvent;
     const scaleFactor = Math.pow(zoomFactor, -mouseEvent.deltaY * wheelZoomSpeed);
-    this.onScale(scaleFactor, mouseEvent.clientX - this.element.getBoundingClientRect().left,
-                 mouseEvent.clientY - this.element.getBoundingClientRect().top);
+    this.#onScale(scaleFactor, mouseEvent.clientX - this.element.getBoundingClientRect().left,
+                  mouseEvent.clientY - this.element.getBoundingClientRect().top);
   }
 
-  private onDrag(event: Event): void {
+  #onDrag(event: Event): void {
     const {clientX, clientY} = event as MouseEvent;
-    if (this.mode === Modes.ROTATE) {
-      this.onRotate(this.oldRotateX + (this.originY - clientY) / this.element.clientHeight * 180,
-                    this.oldRotateY - (this.originX - clientX) / this.element.clientWidth * 180);
+    if (this.#mode === Modes.ROTATE) {
+      this.#onRotate(this.#oldRotateX + (this.#originY - clientY) / this.element.clientHeight * 180,
+                     this.#oldRotateY - (this.#originX - clientX) / this.element.clientWidth * 180);
     } else {
-      this.onPan(clientX - this.originX, clientY - this.originY);
-      this.originX = clientX;
-      this.originY = clientY;
+      this.#onPan(clientX - this.#originX, clientY - this.#originY);
+      this.#originX = clientX;
+      this.#originY = clientY;
     }
   }
 
-  private onDragStart(event: MouseEvent): boolean {
+  #onDragStart(event: MouseEvent): boolean {
     this.element.focus();
-    this.originX = event.clientX;
-    this.originY = event.clientY;
-    this.oldRotateX = this.#rotateX;
-    this.oldRotateY = this.#rotateY;
+    this.#originX = event.clientX;
+    this.#originY = event.clientY;
+    this.#oldRotateX = this.#rotateX;
+    this.#oldRotateY = this.#rotateY;
     return true;
   }
 
-  private onDragEnd(): void {
-    this.originX = 0;
-    this.originY = 0;
-    this.oldRotateX = 0;
-    this.oldRotateY = 0;
+  #onDragEnd(): void {
+    this.#originX = 0;
+    this.#originY = 0;
+    this.#oldRotateX = 0;
+    this.#oldRotateY = 0;
   }
 }
 

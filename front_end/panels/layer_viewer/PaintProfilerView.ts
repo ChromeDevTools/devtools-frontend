@@ -245,22 +245,21 @@ const PaintProfilerViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof 
     );
 
 export class PaintProfilerView extends PaintProfilerViewBase {
-  private canvasContainer?: HTMLElement;
+  #canvasContainer?: HTMLElement;
   #selectionWindow?: PerfUI.OverviewGrid.Window;
-  private readonly innerBarWidth: number;
-  private minBarHeight: number;
-  private readonly barPaddingWidth: number;
-  private readonly outerBarWidth: number;
+  readonly #innerBarWidth: number;
+  #minBarHeight: number;
+  readonly #barPaddingWidth: number;
+  readonly #outerBarWidth: number;
   #pendingScale: number;
   #scale: number;
-  private samplesPerBar: number;
-  private log: SDK.PaintProfiler.PaintProfilerLogItem[];
-  private snapshot?: SDK.PaintProfiler.PaintProfilerSnapshot|null;
-  private logCategories?: PaintProfilerCategory[];
-  private profiles?: Protocol.LayerTree.PaintProfile[]|null;
-  private updateImageTimer?: number;
+  #log: SDK.PaintProfiler.PaintProfilerLogItem[];
+  #snapshot?: SDK.PaintProfiler.PaintProfilerSnapshot|null;
+  #logCategories?: PaintProfilerCategory[];
+  #profiles?: Protocol.LayerTree.PaintProfile[]|null;
+  #updateImageTimer?: number;
   showImageCallback?: (arg0?: string|undefined) => void;
-  private isProfiling = false;
+  #isProfiling = false;
   #isResizeEnabled = false;
 
   readonly #view: View;
@@ -270,27 +269,27 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     super(element);
     this.#view = view;
 
-    this.innerBarWidth = 4 * window.devicePixelRatio;
-    this.minBarHeight = window.devicePixelRatio;
-    this.barPaddingWidth = 2 * window.devicePixelRatio;
-    this.outerBarWidth = this.innerBarWidth + this.barPaddingWidth;
+    this.#innerBarWidth = 4 * window.devicePixelRatio;
+    this.#minBarHeight = window.devicePixelRatio;
+    this.#barPaddingWidth = 2 * window.devicePixelRatio;
+    this.#outerBarWidth = this.#innerBarWidth + this.#barPaddingWidth;
     this.#pendingScale = 1;
     this.#scale = this.#pendingScale;
-    this.samplesPerBar = 0;
-    this.log = [];
+    this.#log = [];
 
     this.#viewOutput = {
       onCanvasContainerCreated: (el: Element|undefined) => {
-        if (el && !this.canvasContainer) {
-          this.canvasContainer = el as HTMLElement;
-          this.#selectionWindow = new PerfUI.OverviewGrid.Window(this.canvasContainer);
-          this.#selectionWindow.addEventListener(PerfUI.OverviewGrid.Events.WINDOW_CHANGED, this.onWindowChanged, this);
+        if (el && !this.#canvasContainer) {
+          this.#canvasContainer = el as HTMLElement;
+          this.#selectionWindow = new PerfUI.OverviewGrid.Window(this.#canvasContainer);
+          this.#selectionWindow.addEventListener(PerfUI.OverviewGrid.Events.WINDOW_CHANGED, this.#onWindowChanged,
+                                                 this);
           this.#selectionWindow.setResizeEnabled(this.#isResizeEnabled);
         }
       },
     };
 
-    this.reset();
+    this.#reset();
   }
 
   set snapshotAndLog(data: {
@@ -301,7 +300,7 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     const newSnapshot = data ? data.snapshot : null;
     const newLog = data ? data.log : [];
     const newClipRect = data ? (data.clipRect || null) : null;
-    if (this.snapshot === newSnapshot && this.log === newLog) {
+    if (this.#snapshot === newSnapshot && this.#log === newLog) {
       return;
     }
     void this.setSnapshotAndLog(newSnapshot, newLog, newClipRect);
@@ -311,7 +310,7 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     log: SDK.PaintProfiler.PaintProfilerLogItem[],
     snapshot?: SDK.PaintProfiler.PaintProfilerSnapshot|null,
   } {
-    return {snapshot: this.snapshot, log: this.log};
+    return {snapshot: this.#snapshot, log: this.#log};
   }
 
   static categories(): Record<string, PaintProfilerCategory> {
@@ -326,7 +325,7 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     return categories;
   }
 
-  private static initLogItemCategories(): Record<string, PaintProfilerCategory> {
+  static #initLogItemCategories(): Record<string, PaintProfilerCategory> {
     if (!logItemCategoriesMap) {
       const categories = PaintProfilerView.categories();
 
@@ -374,10 +373,10 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     return logItemCategoriesMap;
   }
 
-  private static categoryForLogItem(logItem: SDK.PaintProfiler.PaintProfilerLogItem): PaintProfilerCategory {
+  static #categoryForLogItem(logItem: SDK.PaintProfiler.PaintProfilerLogItem): PaintProfilerCategory {
     const method = Platform.StringUtilities.toTitleCase(logItem.method);
 
-    const logItemCategories = PaintProfilerView.initLogItemCategories();
+    const logItemCategories = PaintProfilerView.#initLogItemCategories();
     let result: PaintProfilerCategory = logItemCategories[method];
     if (!result) {
       result = PaintProfilerView.categories()['misc'];
@@ -398,13 +397,13 @@ export class PaintProfilerView extends PaintProfilerViewBase {
   async setSnapshotAndLog(
       snapshot: SDK.PaintProfiler.PaintProfilerSnapshot|null, log: SDK.PaintProfiler.PaintProfilerLogItem[],
       clipRect: Protocol.DOM.Rect|null): Promise<void> {
-    this.reset();
-    this.snapshot = snapshot;
-    if (this.snapshot) {
-      this.snapshot.addReference();
+    this.#reset();
+    this.#snapshot = snapshot;
+    if (this.#snapshot) {
+      this.#snapshot.addReference();
     }
-    this.log = log;
-    this.logCategories = this.log.map(PaintProfilerView.categoryForLogItem);
+    this.#log = log;
+    this.#logCategories = this.#log.map(PaintProfilerView.#categoryForLogItem);
 
     if (!snapshot) {
       this.#isResizeEnabled = false;
@@ -415,14 +414,14 @@ export class PaintProfilerView extends PaintProfilerViewBase {
 
     this.#isResizeEnabled = true;
     this.#selectionWindow?.setResizeEnabled(true);
-    this.isProfiling = true;
+    this.#isProfiling = true;
     this.requestUpdate();
-    this.updateImage();
+    this.#updateImage();
 
     const profiles = await snapshot.profile(clipRect);
 
-    this.isProfiling = false;
-    this.profiles = profiles;
+    this.#isProfiling = false;
+    this.#profiles = profiles;
     this.requestUpdate();
   }
 
@@ -430,8 +429,8 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     const needsUpdate = scale > this.#scale;
     const predictiveGrowthFactor = 2;
     this.#pendingScale = Math.min(1, scale * predictiveGrowthFactor);
-    if (needsUpdate && this.snapshot) {
-      this.updateImage();
+    if (needsUpdate && this.#snapshot) {
+      this.#updateImage();
     }
   }
 
@@ -441,57 +440,57 @@ export class PaintProfilerView extends PaintProfilerViewBase {
 
   override performUpdate(): void {
     const input: ViewInput = {
-      isProfiling: this.isProfiling,
-      log: this.log,
-      profiles: this.profiles,
-      logCategories: this.logCategories,
-      innerBarWidth: this.innerBarWidth,
-      minBarHeight: this.minBarHeight,
-      barPaddingWidth: this.barPaddingWidth,
-      outerBarWidth: this.outerBarWidth,
+      isProfiling: this.#isProfiling,
+      log: this.#log,
+      profiles: this.#profiles,
+      logCategories: this.#logCategories,
+      innerBarWidth: this.#innerBarWidth,
+      minBarHeight: this.#minBarHeight,
+      barPaddingWidth: this.#barPaddingWidth,
+      outerBarWidth: this.#outerBarWidth,
       windowLeftRatio: this.#selectionWindow?.windowLeftRatio || 0,
       windowRightRatio: this.#selectionWindow?.windowRightRatio || 0,
     };
     this.#view(input, this.#viewOutput, this.contentElement);
   }
 
-  private onWindowChanged(): void {
+  #onWindowChanged(): void {
     this.dispatchEventToListeners(Events.WINDOW_CHANGED, this.selectionWindow());
     this.requestUpdate();
-    if (this.updateImageTimer) {
+    if (this.#updateImageTimer) {
       return;
     }
-    this.updateImageTimer = window.setTimeout(this.updateImage.bind(this), 100);
+    this.#updateImageTimer = window.setTimeout(this.#updateImage.bind(this), 100);
   }
 
   selectionWindow(): {left: number, right: number}|null {
-    if (!this.log || !this.canvasContainer || !this.#selectionWindow) {
+    if (!this.#log || !this.#canvasContainer || !this.#selectionWindow) {
       return null;
     }
 
-    const canvasWidth = this.canvasContainer.clientWidth * window.devicePixelRatio;
-    const maxBars = Math.floor((canvasWidth - 2 * this.barPaddingWidth) / this.outerBarWidth);
-    const samplesPerBar = Math.ceil(this.log.length / maxBars);
+    const canvasWidth = this.#canvasContainer.clientWidth * window.devicePixelRatio;
+    const maxBars = Math.floor((canvasWidth - 2 * this.#barPaddingWidth) / this.#outerBarWidth);
+    const samplesPerBar = Math.ceil(this.#log.length / maxBars);
 
     return calculateSelectionWindow(this.#selectionWindow.windowLeftRatio || 0,
-                                    this.#selectionWindow.windowRightRatio || 0, canvasWidth, this.outerBarWidth,
-                                    this.innerBarWidth, this.barPaddingWidth, samplesPerBar, this.log.length);
+                                    this.#selectionWindow.windowRightRatio || 0, canvasWidth, this.#outerBarWidth,
+                                    this.#innerBarWidth, this.#barPaddingWidth, samplesPerBar, this.#log.length);
   }
 
-  private updateImage(): void {
-    delete this.updateImageTimer;
+  #updateImage(): void {
+    this.#updateImageTimer = undefined;
     let left;
     let right;
     const window = this.selectionWindow();
-    if (this.profiles?.length && window) {
-      left = this.log[window.left].commandIndex;
-      right = this.log[window.right - 1].commandIndex;
+    if (this.#profiles?.length && window) {
+      left = this.#log[window.left].commandIndex;
+      right = this.#log[window.right - 1].commandIndex;
     }
     const scale = this.#pendingScale;
-    if (!this.snapshot) {
+    if (!this.#snapshot) {
       return;
     }
-    void this.snapshot.replay(scale, left, right).then(image => {
+    void this.#snapshot.replay(scale, left, right).then(image => {
       if (!image) {
         return;
       }
@@ -500,16 +499,16 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     });
   }
 
-  private reset(): void {
-    if (this.snapshot) {
-      this.snapshot.release();
+  #reset(): void {
+    if (this.#snapshot) {
+      this.#snapshot.release();
     }
-    this.snapshot = null;
-    this.profiles = null;
+    this.#snapshot = null;
+    this.#profiles = null;
     this.#selectionWindow?.reset();
     this.#selectionWindow?.setResizeEnabled(false);
     this.#isResizeEnabled = false;
-    this.isProfiling = false;
+    this.#isProfiling = false;
   }
 }
 

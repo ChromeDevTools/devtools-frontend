@@ -1165,8 +1165,6 @@ export default defineConfig([
             'front_end/panels/elements/StylesSidebarPane.ts',
             'front_end/panels/emulation/DeviceModeView.ts',
             'front_end/panels/layer_viewer/Layers3DView.ts',
-            'front_end/panels/layer_viewer/PaintProfilerView.ts',
-            'front_end/panels/layer_viewer/TransformController.ts',
             'front_end/panels/layers/LayerPaintProfilerView.ts',
             'front_end/panels/layers/LayerTreeModel.ts',
             'front_end/panels/layers/LayersPanel.ts',

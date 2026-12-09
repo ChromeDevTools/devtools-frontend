@@ -17,8 +17,10 @@ import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import {html, nothing} from '../../ui/lit/lit.js';
 
 import * as Profiler from './profiler.js';
 
@@ -87,6 +89,12 @@ function unregisterProfilerActions(): void {
   }
 }
 
+const dataDisplayDelegate: Profiler.ProfileHeader.DataDisplayDelegate = {
+  showProfile: () => null,
+  showObject: () => {},
+  linkifyObject: () => Promise.resolve(null),
+};
+
 describe('ProfilesPanel', () => {
   setupLocaleHooks();
   setupSettingsHooks();
@@ -119,34 +127,207 @@ describe('ProfilesPanel', () => {
         universe.dispose();
       });
 
-  it('renders the sidebar toolbar buttons', async () => {
-    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
-    await panel.updateComplete;
-    const [recordButton, ...actionButtons] =
-        [...panel.element.querySelectorAll<Buttons.Button.Button>('.profiles-tree-sidebar devtools-button')];
-    assert.instanceOf(recordButton, Buttons.Button.Button);
-    assert.isTrue(recordButton.disabled);
-    assert.deepEqual(actionButtons.map(b => b.jslogContext), SIDEBAR_ACTION_IDS);
+  function createPanel() {
+    const view = createViewFunctionStub(ProfilesPanel);
+    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID, view);
+    return {panel, view};
+  }
+
+  function createHeapSnapshotProfile(title = 'Snapshot 1'): Profiler.HeapSnapshotView.HeapProfileHeader {
+    return new Profiler.HeapSnapshotView.HeapProfileHeader(null, ProfilesPanel.registry.heapSnapshotProfileType, title);
+  }
+
+  interface SidebarTreeNodeSnapshot {
+    title: string|null;
+    classes: string[];
+    hasIcon: boolean;
+    selected: boolean;
+    children: SidebarTreeNodeSnapshot[];
+  }
+
+  function dumpSidebarTree(container: Element): SidebarTreeNodeSnapshot[] {
+    const tree = container.querySelector('devtools-tree');
+    assert.instanceOf(tree, UI.TreeOutline.TreeViewElement);
+    tree.flushPendingUpdatesForTesting();
+    const snapshot = (item: UI.TreeOutline.TreeElement): SidebarTreeNodeSnapshot => ({
+      title: item.listItemElement.querySelector('.titles .title, .title')?.textContent ?? null,
+      classes: [...item.listItemElement.classList],
+      hasIcon: Boolean(item.listItemElement.querySelector('.icon')),
+      selected: item.selected,
+      children: item.children().map(snapshot),
+    });
+    return tree.getInternalTreeOutlineForTest().rootElement().children().map(snapshot);
+  }
+
+  function findSelectedSidebarItem(nodes: SidebarTreeNodeSnapshot[]): SidebarTreeNodeSnapshot|null {
+    for (const node of nodes) {
+      if (node.selected) {
+        return node;
+      }
+      const selectedChild = findSelectedSidebarItem(node.children);
+      if (selectedChild) {
+        return selectedChild;
+      }
+    }
+    return null;
+  }
+
+  describe('presenter', () => {
+    it('shows the launcher view when created', async () => {
+      const {panel, view} = createPanel();
+      await panel.updateComplete;
+
+      assert.strictEqual(panel.visibleView, panel.launcherView);
+      assert.strictEqual(view.input.visibleView, panel.launcherView);
+    });
+
+    it('passes the launcher state and one section per profile type to the view', async () => {
+      const {panel, view} = createPanel();
+      await panel.updateComplete;
+
+      assert.isTrue(view.input.launcherSelected);
+      assert.isNull(view.input.selectedSidebarElement);
+      assert.deepEqual(
+          view.input.sidebarSections,
+          panel.profileTypes.map(type => ({
+                                   typeId: type.id,
+                                   title: type.treeItemTitle,
+                                   entries: [],
+                                 })),
+      );
+      assert.isTrue(view.input.profileViewToolbarHidden);
+      assert.strictEqual(view.input.profileViewToolbarItems, nothing);
+    });
+
+    it('disables the record button while no profiler target is selected', async () => {
+      const {panel, view} = createPanel();
+      await panel.updateComplete;
+
+      assert.deepEqual(view.input.recordButton, {
+        jslogContext: RECORD_ACTION_ID,
+        iconName: UI.ActionRegistration.IconClass.START_RECORDING,
+        toggledIconName: UI.ActionRegistration.IconClass.STOP_RECORDING,
+        toggleType: Buttons.Button.ToggleType.RED,
+        title: 'Another profiler is already active',
+        enabled: false,
+        toggled: false,
+      });
+    });
+
+    it('executes the recording action when the record button is clicked', async () => {
+      const {panel, view} = createPanel();
+      await panel.updateComplete;
+      const execute = sinon.stub(panel.toggleRecordAction, 'execute').resolves(true);
+
+      view.input.onToggleRecord();
+
+      sinon.assert.calledOnce(execute);
+    });
+
+    it('shows a profile view and its toolbar items', async () => {
+      const {panel, view} = createPanel();
+      const profile = createHeapSnapshotProfile();
+      panel.addProfileHeader(profile);
+
+      const profileView = panel.showProfile(profile);
+
+      assert.instanceOf(profileView, Profiler.HeapSnapshotView.HeapSnapshotView);
+      assert.strictEqual(panel.visibleView, profileView);
+      assert.strictEqual(UI.Context.Context.instance().flavor(Profiler.ProfileHeader.ProfileHeader), profile);
+      await panel.updateComplete;
+      assert.strictEqual(view.input.visibleView, profileView);
+      assert.isFalse(view.input.launcherSelected);
+      assert.isNotNull(view.input.selectedSidebarElement);
+      assert.isFalse(view.input.profileViewToolbarHidden);
+      assert.notStrictEqual(view.input.profileViewToolbarItems, nothing);
+    });
+
+    it('groups multiple profiles with the same title in a section', async () => {
+      const {panel, view} = createPanel();
+      const profile1 = createHeapSnapshotProfile('Snapshot');
+      const profile2 = createHeapSnapshotProfile('Snapshot');
+
+      panel.addProfileHeader(profile1);
+      panel.addProfileHeader(profile2);
+      await panel.updateComplete;
+
+      const heapSection =
+          view.input.sidebarSections.find(s => s.typeId === ProfilesPanel.registry.heapSnapshotProfileType.id);
+      assert.exists(heapSection);
+      assert.lengthOf(heapSection.entries, 1);
+      const [groupEntry] = heapSection.entries;
+      if (groupEntry instanceof Profiler.ProfileSidebarTreeElement.ProfileSidebarTreeElement) {
+        assert.fail('Expected groupEntry to be a SidebarProfileGroup');
+      }
+      assert.strictEqual(groupEntry.title, 'Snapshot');
+      assert.lengthOf(groupEntry.elements, 2);
+    });
+
+    it('removes a file-loaded profile whose title matches an existing profile group', async () => {
+      const {panel, view} = createPanel();
+      const recorded1 = createHeapSnapshotProfile('Snapshot');
+      const recorded2 = createHeapSnapshotProfile('Snapshot');
+      const loaded = createHeapSnapshotProfile('Snapshot');
+      loaded.setFromFile();
+
+      panel.addProfileHeader(recorded1);
+      panel.addProfileHeader(recorded2);
+      panel.addProfileHeader(loaded);
+      panel.removeProfileHeader(loaded);
+      await panel.updateComplete;
+
+      const heapSection =
+          view.input.sidebarSections.find(s => s.typeId === ProfilesPanel.registry.heapSnapshotProfileType.id);
+      assert.exists(heapSection);
+      assert.lengthOf(heapSection.entries, 1);
+    });
+
+    it('shows the launcher view again when reset', async () => {
+      const {panel, view} = createPanel();
+      const profile = createHeapSnapshotProfile();
+      panel.addProfileHeader(profile);
+      panel.showProfile(profile);
+      await panel.updateComplete;
+      assert.isNotNull(view.input.selectedSidebarElement);
+
+      panel.reset();
+
+      assert.strictEqual(panel.visibleView, panel.launcherView);
+      assert.isNull(UI.Context.Context.instance().flavor(Profiler.ProfileHeader.ProfileHeader));
+      await panel.updateComplete;
+      assert.strictEqual(view.input.visibleView, panel.launcherView);
+      assert.isTrue(view.input.launcherSelected);
+      assert.isNull(view.input.selectedSidebarElement);
+      assert.isTrue(view.input.profileViewToolbarHidden);
+      assert.strictEqual(view.input.profileViewToolbarItems, nothing);
+    });
+
+    it('opens a file selector to load a profile', () => {
+      const {panel} = createPanel();
+      const click = sinon.stub(HTMLInputElement.prototype, 'click');
+
+      panel.showLoadFromFileDialog();
+
+      sinon.assert.calledOnce(click);
+      const fileSelector = click.firstCall.thisValue;
+      assert.instanceOf(fileSelector, HTMLInputElement);
+      assert.strictEqual(fileSelector.type, 'file');
+    });
   });
 
-  it('opens a file selector when showing load from file dialog', () => {
-    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
-    const click = sinon.stub(HTMLInputElement.prototype, 'click');
-    panel.showLoadFromFileDialog();
-    sinon.assert.calledOnce(click);
-  });
-
-  it('renders and selects the launcher item in the sidebar tree by default', async () => {
+  it('renders the launcher view and selects the launcher item with the default view', async () => {
     const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
     renderElementIntoDOM(panel);
     try {
       await panel.updateComplete;
-      assert.exists(panel.contentElement.querySelector('devtools-split-view'));
-      assert.isTrue(panel.contentElement.querySelector('#profile-views')?.contains(panel.launcherView.element));
-      const tree = panel.contentElement.querySelector('devtools-tree')!;
-      assert.isTrue(tree.hasAttribute('autofocus'));
-      tree.flushPendingUpdatesForTesting();
-      assert.isTrue(tree.getInternalTreeOutlineForTest().firstChild()?.selected);
+
+      const profileViews = panel.contentElement.querySelector('#profile-views');
+      assert.exists(profileViews);
+      assert.isTrue(profileViews.contains(panel.launcherView.element));
+      const [launcherItem] = dumpSidebarTree(panel.contentElement);
+      assert.exists(launcherItem);
+      assert.isTrue(launcherItem.selected);
+      assert.include(launcherItem.classes, 'profile-launcher-view-tree-item');
     } finally {
       panel.detach();
     }
@@ -154,27 +335,19 @@ describe('ProfilesPanel', () => {
 
   it('selects newly added profiles in the sidebar tree', async () => {
     const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
-    const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(
-        null, ProfilesPanel.registry.heapSnapshotProfileType, 'Snapshot 1');
+    const profile = createHeapSnapshotProfile('Snapshot 1');
     panel.addProfileHeader(profile);
     renderElementIntoDOM(panel);
     try {
       await panel.updateComplete;
       assert.strictEqual(panel.visibleView, panel.viewForProfile(profile));
-      const section = panel.typeIdToSidebarSection[profile.profileType().id].toSidebarSection();
-      assert.lengthOf(section.entries, 1);
-      const tree = panel.element.querySelector('devtools-tree')!;
-      tree.flushPendingUpdatesForTesting();
       await UI.Widget.Widget.allUpdatesComplete;
-      assert.strictEqual(tree.getInternalTreeOutlineForTest()
-                             .selectedTreeElement?.listItemElement.querySelector('.title')
-                             ?.textContent,
-                         'Snapshot 1');
+      const selectedItem = findSelectedSidebarItem(dumpSidebarTree(panel.element));
+      assert.strictEqual(selectedItem?.title, 'Snapshot 1');
     } finally {
       panel.detach();
     }
   });
-
   it('opens the profile options menu when clicking the rendered menu button', async () => {
     const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
     const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(
@@ -389,4 +562,162 @@ describe('ProfilesPanel', () => {
          panel.detach();
        }
      });
+
+  describe('view', () => {
+    const {DEFAULT_VIEW} = Profiler.ProfilesPanel;
+
+    function renderView(input: Partial<Profiler.ProfilesPanel.ViewInput> = {}, target?: HTMLElement) {
+      if (!target) {
+        target = document.createElement('div');
+        renderElementIntoDOM(target);
+      }
+      DEFAULT_VIEW({
+        panelName: 'heap-profiler',
+        recordButton: {
+          jslogContext: RECORD_ACTION_ID,
+          iconName: UI.ActionRegistration.IconClass.START_RECORDING,
+          toggledIconName: UI.ActionRegistration.IconClass.STOP_RECORDING,
+          toggleType: Buttons.Button.ToggleType.RED,
+          title: 'Take heap snapshot',
+          enabled: true,
+          toggled: false,
+        },
+        onToggleRecord: () => {},
+        launcherSelected: true,
+        onSelectLauncher: () => {},
+        sidebarSections: [],
+        selectedSidebarElement: null,
+        profileViewToolbarItems: nothing,
+        profileViewToolbarHidden: true,
+        visibleView: null,
+        ...input,
+      },
+                   undefined, target);
+      return {target};
+    }
+
+    function getSidebarButtons(target: HTMLElement): Buttons.Button.Button[] {
+      return [...target.querySelectorAll<Buttons.Button.Button>('.profiles-tree-sidebar devtools-button')];
+    }
+
+    it('renders the record button with its title and state', () => {
+      const {target} = renderView();
+
+      const [recordButton] = getSidebarButtons(target);
+      assert.instanceOf(recordButton, Buttons.Button.Button);
+      assert.strictEqual(recordButton.title, 'Take heap snapshot');
+      assert.strictEqual(recordButton.accessibleLabel, 'Take heap snapshot');
+      assert.isFalse(recordButton.disabled);
+      assert.isFalse(recordButton.toggled);
+    });
+
+    it('disables the record button', () => {
+      const {target} = renderView({
+        recordButton: {
+          jslogContext: RECORD_ACTION_ID,
+          iconName: UI.ActionRegistration.IconClass.START_RECORDING,
+          toggledIconName: UI.ActionRegistration.IconClass.STOP_RECORDING,
+          toggleType: Buttons.Button.ToggleType.RED,
+          title: 'Another profiler is already active',
+          enabled: false,
+          toggled: false,
+        },
+      });
+
+      const [recordButton] = getSidebarButtons(target);
+      assert.isTrue(recordButton.disabled);
+      assert.strictEqual(recordButton.accessibleLabel, 'Another profiler is already active');
+    });
+
+    it('calls onToggleRecord when the record button is clicked', () => {
+      const onToggleRecord = sinon.stub();
+      const {target} = renderView({onToggleRecord});
+
+      const [recordButton] = getSidebarButtons(target);
+      recordButton.click();
+
+      sinon.assert.calledOnce(onToggleRecord);
+    });
+
+    it('binds the remaining sidebar toolbar buttons to their actions', () => {
+      const {target} = renderView();
+
+      const [, ...actionButtons] = getSidebarButtons(target);
+      assert.deepEqual(actionButtons.map(button => button.jslogContext), SIDEBAR_ACTION_IDS);
+    });
+
+    it('renders the launcher item, profile sections, and profile groups in the sidebar tree', () => {
+      const profile1 = createHeapSnapshotProfile('Snapshot');
+      const profile2 = createHeapSnapshotProfile('Snapshot');
+      const element1 = new Profiler.ProfileSidebarTreeElement.ProfileSidebarTreeElement(
+          dataDisplayDelegate, profile1, 'heap-snapshot-sidebar-tree-item');
+      const element2 = new Profiler.ProfileSidebarTreeElement.ProfileSidebarTreeElement(
+          dataDisplayDelegate, profile2, 'heap-snapshot-sidebar-tree-item');
+      const {target} = renderView({
+        sidebarSections: [{
+          typeId: 'HEAP',
+          title: 'HEAP SNAPSHOTS',
+          entries: [{
+            title: 'Snapshot',
+            elements: [element1, element2],
+          }],
+        }],
+      });
+
+      const [launcherItem, sectionItem] = dumpSidebarTree(target);
+      assert.exists(launcherItem);
+      assert.include(launcherItem.classes, 'profile-launcher-view-tree-item');
+      assert.strictEqual(launcherItem.title, 'Profiles');
+      assert.exists(sectionItem);
+      assert.include(sectionItem.classes, 'profiles-tree-section');
+      const [groupItem] = sectionItem.children;
+      assert.exists(groupItem);
+      assert.include(groupItem.classes, 'profile-group-sidebar-tree-item');
+      assert.strictEqual(groupItem.title, 'Snapshot');
+      assert.isTrue(groupItem.hasIcon);
+      assert.lengthOf(groupItem.children, 2);
+      assert.include(groupItem.children[0].classes, 'heap-snapshot-sidebar-tree-item');
+      assert.include(groupItem.children[1].classes, 'heap-snapshot-sidebar-tree-item');
+      target.remove();
+    });
+
+    it('renders the profile view toolbar items', () => {
+      const {target} = renderView({
+        profileViewToolbarItems: html`<span class="test-toolbar-item">Item</span>`,
+        profileViewToolbarHidden: false,
+      });
+
+      const toolbar = target.querySelector('[slot="main"] .profiles-toolbar');
+      assert.exists(toolbar);
+      assert.isFalse(toolbar.hasAttribute('hidden'));
+      assert.strictEqual(toolbar.querySelector('.test-toolbar-item')?.textContent, 'Item');
+    });
+
+    it('hides the profile view toolbar', () => {
+      const {target} = renderView({profileViewToolbarHidden: true});
+
+      const toolbar = target.querySelector('[slot="main"] .profiles-toolbar');
+      assert.exists(toolbar);
+      assert.isTrue(toolbar.hasAttribute('hidden'));
+    });
+
+    it('shows and detaches the visible view', () => {
+      const view = new UI.Widget.VBox();
+      const {target} = renderView({visibleView: view});
+      const profileViews = target.querySelector('#profile-views');
+      assert.exists(profileViews);
+      assert.isTrue(profileViews.contains(view.element));
+
+      renderView({visibleView: null}, target);
+      assert.isFalse(profileViews.contains(view.element));
+    });
+
+    it('marks the sidebar tree with autofocus', () => {
+      const {target} = renderView();
+
+      const tree = target.querySelector('devtools-tree');
+      assert.exists(tree);
+      assert.isTrue(tree.hasAttribute('autofocus'));
+    });
+  });
 });

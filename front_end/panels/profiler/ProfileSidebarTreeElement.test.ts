@@ -83,10 +83,11 @@ describe('ProfileSidebarTreeElement', () => {
   });
 
   it('renames the profile when editing is committed', () => {
-    const {profile, treeElement} = setUp();
+    const {profile, treeElement, onStateChange} = setUp();
 
     treeElement.ondblclick();
     assert.isTrue(treeElement.isEditing);
+    sinon.assert.calledOnce(onStateChange);
 
     treeElement.commitEditing('Renamed');
     assert.isFalse(treeElement.isEditing);

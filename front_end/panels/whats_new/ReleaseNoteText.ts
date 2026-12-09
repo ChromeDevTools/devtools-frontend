@@ -50,30 +50,22 @@ export function getReleaseNote(): ReleaseNote {
 }
 
 let releaseNote: ReleaseNote = {
-  version: 159,
-  header: 'New in DevTools (December 2026)',
-  announcement: {
-    title: 'Modern Web Guidance is now stable!',
-    description: 'Upgrade your coding agents with expert-vetted web development best practices.',
-    link: {
-      url: 'https://goo.gle/mwg-stable' as Platform.DevToolsPath.UrlString,
-      text: 'Read the announcement',
-    },
-  },
+  version: 160,
+  header: 'New in DevTools (January 2027)',
   markdownLinks: [
     {
-      key: 'mcp',
-      link: 'https://developer.chrome.com/blog/new-in-devtools-december-2026/#mcp',
+      key: 'agent-context-comments',
+      link: 'https://developer.chrome.com/blog/new-in-devtools-january-2027/#agent-context-comments',
     },
     {
-      key: 'sources',
-      link: 'https://developer.chrome.com/blog/new-in-devtools-december-2026/#sources',
+      key: 'ai',
+      link: 'https://developer.chrome.com/blog/new-in-devtools-january-2027/#ai',
     },
     {
-      key: 'performance',
-      link: 'https://developer.chrome.com/blog/new-in-devtools-december-2026/#performance',
+      key: 'elements',
+      link: 'https://developer.chrome.com/blog/new-in-devtools-january-2027/#elements',
     },
   ],
   videoLinks: [],
-  link: 'https://developer.chrome.com/blog/new-in-devtools-december-2026/',
+  link: 'https://developer.chrome.com/blog/new-in-devtools-january-2027/',
 };

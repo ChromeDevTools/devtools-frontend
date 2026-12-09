@@ -1,11 +1,11 @@
-### [DevTools for agents: Logpoints, virtual WebAuthn authenticators, live config reloading, and offline heap snapshots](mcp)
+### [Steer your coding agent with agent context comments](agent-context-comments)
 
-Set source-mapped logpoints (`set_logpoints`), configure virtual WebAuthn authenticators (`configure_webauthn`), watch and hot-reload MCP configuration files with `--watchConfig`, and analyze heap snapshots and V8 execution contexts offline without a browser connection.
+Comment directly on DOM nodes in **Elements** or requests in **Network** and send them to your connected coding agent with structured context attached, without switching to a separate chat window. Queue multiple comments or live **Styles** edits, send them together, and track your agent's replies right inside DevTools.
 
-### [Sources: Original scopes view, stack traces, and expression evaluation with ECMA-426 source map scopes](sources)
+### [Troubleshoot across panels in one AI assistance chat](ai)
 
-Inspect your authored file's original lexical scope tree in the **Scope** pane, view original function names and merged outlined frames across stack traces, and evaluate expressions using original variable names powered by ECMA-426 source map `scopes`.
+Debug styling, network, sources, performance, storage, and **Lighthouse** issues in a single **AI assistance** conversation instead of switching between separate chats. Attach screenshots or images in any conversation—even without selecting a DOM node first—and get faster, more relevant answers with automatic context loading.
 
-### [Performance and Memory: Faster trace parsing, Lantern HTTP/3 simulation, and generator context analysis](performance)
+### [Elements: Variadic color-mix(), corner autocomplete, and menu issues](elements)
 
-Parse large performance traces roughly 26% faster with reduced memory usage, and analyze heap snapshot context retention across suspended generators, async functions, and finished ES modules.
+Inspect and trace `color-mix()` declarations with one color or more than two colors and get `corner` shorthand autocomplete in the **Styles** tab. The **Elements** panel also flags HTML `<menu>` content model violations and highlights issues directly on text nodes.

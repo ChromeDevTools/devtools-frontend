@@ -7,7 +7,6 @@ import '../../../ui/legacy/components/data_grid/data_grid.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
 
@@ -63,32 +62,30 @@ export interface ViewInput {
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 
-function renderOriginWarning(input: ViewInput, url: string): Promise<Lit.LitTemplate> {
-  return RenderCoordinator.write(async () => {
-    if (!input.isCrUXEnabled) {
-      return Lit.nothing;
+async function renderOriginWarning(input: ViewInput, url: string): Promise<Lit.LitTemplate> {
+  if (!input.isCrUXEnabled) {
+    return Lit.nothing;
+  }
+
+  const result = await input.getFieldDataForPage(url);
+
+  const hasFieldData = Object.entries(result).some(([key, value]) => {
+    if (key === 'warnings') {
+      return false;
     }
-
-    const result = await input.getFieldDataForPage(url);
-
-    const hasFieldData = Object.entries(result).some(([key, value]) => {
-      if (key === 'warnings') {
-        return false;
-      }
-      return Boolean(value);
-    });
-    if (hasFieldData) {
-      return Lit.nothing;
-    }
-
-    return html`
-      <devtools-icon
-        class="origin-warning-icon"
-        name="warning-filled"
-        title=${i18nString(UIStrings.pageHasNoData)}
-      ></devtools-icon>
-    `;
+    return Boolean(value);
   });
+  if (hasFieldData) {
+    return Lit.nothing;
+  }
+
+  return html`
+    <devtools-icon
+      class="origin-warning-icon"
+      name="warning-filled"
+      title=${i18nString(UIStrings.pageHasNoData)}
+    ></devtools-icon>
+  `;
 }
 
 function renderItem(input: ViewInput, originMapping: ListItem, index: number): Lit.LitTemplate {

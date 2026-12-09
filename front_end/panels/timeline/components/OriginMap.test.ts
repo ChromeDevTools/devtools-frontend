@@ -8,10 +8,9 @@ import sinon from 'sinon';
 
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
-import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {doubleRaf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as Components from './components.js';
@@ -136,7 +135,7 @@ describe('OriginMap', () => {
     });
     const view = createOriginMap();
     await view.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const mappings = getOriginMappings(view);
     assert.deepEqual(mappings, [
@@ -155,7 +154,7 @@ describe('OriginMap', () => {
     });
     const view = createOriginMap();
     await view.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const mappings = getOriginMappings(view);
     assert.deepEqual(mappings, [
@@ -178,7 +177,7 @@ describe('OriginMap', () => {
     });
     const view = createOriginMap();
     await view.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const mappings = getOriginMappings(view);
     assert.deepEqual(mappings, [
@@ -196,7 +195,7 @@ describe('OriginMap', () => {
     });
     const view = createOriginMap();
     await view.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     {
       const mappings = getOriginMappings(view);
@@ -214,7 +213,7 @@ describe('OriginMap', () => {
       ],
     });
     await view.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     {
       const mappings = getOriginMappings(view);
@@ -229,7 +228,7 @@ describe('OriginMap', () => {
     const originMap = createOriginMap();
     originMap.startCreation();
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const devInput = getDevInput(originMap);
     assert.strictEqual(devInput?.textContent, 'http://localhost:8080');
@@ -242,14 +241,14 @@ describe('OriginMap', () => {
     const originMap = createOriginMap();
     originMap.startCreation();
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const developmentOrigin = 'http://localhost:8080';
     const productionOrigin = 'https://example.com';
     const dataGrid = getDataGrid(originMap);
     dataGrid.dispatchEvent(new CustomEvent('create', {detail: {developmentOrigin, productionOrigin}}));
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const mappings = getOriginMappings(originMap);
     assert.deepEqual(mappings, [
@@ -261,14 +260,14 @@ describe('OriginMap', () => {
     const originMap = createOriginMap();
     originMap.startCreation();
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const developmentOrigin = 'http://localhost:8080';
     const productionOrigin = '';
     const dataGrid = getDataGrid(originMap);
     dataGrid.dispatchEvent(new CustomEvent('create', {detail: {developmentOrigin, productionOrigin}}));
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const mappings = getOriginMappings(originMap);
     assert.deepEqual(mappings, []);
@@ -278,14 +277,14 @@ describe('OriginMap', () => {
     const originMap = createOriginMap();
     originMap.startCreation();
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const developmentOrigin = 'http://localhost:8080/path/to/something';
     const productionOrigin = 'https://example.com?hello';
     const dataGrid = getDataGrid(originMap);
     dataGrid.dispatchEvent(new CustomEvent('create', {detail: {developmentOrigin, productionOrigin}}));
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const mappings = getOriginMappings(originMap);
     assert.deepEqual(mappings, [
@@ -297,14 +296,14 @@ describe('OriginMap', () => {
     const originMap = createOriginMap();
     originMap.startCreation();
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const developmentOrigin = 'bad-origin';
     const productionOrigin = 'jj**Sdafsdf';
     const dataGrid = getDataGrid(originMap);
     dataGrid.dispatchEvent(new CustomEvent('create', {detail: {developmentOrigin, productionOrigin}}));
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const errors = getValidationErrors(originMap);
     assert.deepEqual(errors, '"bad-origin" isn’t a valid origin or URL\n"jj**Sdafsdf" isn’t a valid origin or URL');
@@ -322,14 +321,14 @@ describe('OriginMap', () => {
     const originMap = createOriginMap();
     originMap.startCreation();
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const developmentOrigin = 'http://localhost:8080';
     const productionOrigin = 'https://example2.com';
     const dataGrid = getDataGrid(originMap);
     dataGrid.dispatchEvent(new CustomEvent('create', {detail: {developmentOrigin, productionOrigin}}));
     await originMap.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const errors = getValidationErrors(originMap);
     assert.deepEqual(errors, '"http://localhost:8080" is already mapped to a production origin');

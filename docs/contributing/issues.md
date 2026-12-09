@@ -112,6 +112,7 @@ The following components in [crbug] are owned by the Chrome DevTools team.
 | `Chromium>Platform>DevTools>Application`                 | Application panel                                             |
 | `Chromium>Platform>DevTools>Browser Automation`          | Browser Automation issues                                     |
 | `Chromium>Platform>DevTools>Browser Automation>Headless` | Chrome Headless issues                                        |
+| `Chromium>Platform>DevTools>CD4A`                        | Chrome DevTools for agents (`chrome-devtools-mcp` and CLI)    |
 | `Chromium>Platform>DevTools>Console`                     | Console panel                                                 |
 | `Chromium>Platform>DevTools>Elements`                    | Elements panel                                                |
 | `Chromium>Platform>DevTools>Infra`                       | Issues related to DevTools' infrastructure                    |

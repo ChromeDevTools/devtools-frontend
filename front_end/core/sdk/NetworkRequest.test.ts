@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Protocol from '../../generated/protocol.js';
@@ -1224,5 +1224,101 @@ describe('NetworkRequest name() and path()', () => {
       path: '',
       inspectedURL: 'http://127.0.0.1/',
     });
+  });
+});
+
+describe('NetworkRequest.populateImageSource', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  let universe: TestUniverse;
+
+  beforeEach(() => {
+    universe = new TestUniverse();
+  });
+
+  afterEach(() => {
+    universe.dispose();
+  });
+
+  function setupFailedRequest(): {
+    finishedRequestPromise: Promise<SDK.NetworkRequest.NetworkRequest>,
+    getRequestedBodyId: () => Protocol.Network.RequestId | undefined,
+  } {
+    const connection = new MockCDPConnection();
+    mockResourceTree(connection);
+    let requestedBodyId: Protocol.Network.RequestId|undefined;
+    connection.setFailureHandler('Network.getResponseBody', params => {
+      requestedBodyId = params.requestId;
+      return {
+        message: 'No resource with given identifier found',
+        code: -32000,
+      };
+    });
+    const target = universe.createTarget({connection});
+    const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+
+    const finishedRequestPromise = networkManager.once(SDK.NetworkManager.Events.RequestFinished);
+
+    connection.dispatchEvent('Network.requestWillBeSent', {
+      requestId: '1' as Protocol.Network.RequestId,
+      loaderId: '1' as Protocol.Network.LoaderId,
+      documentURL: 'http://localhost:8000/',
+      request: {
+        url: 'http://localhost:8000/',
+        method: 'GET',
+        headers: {},
+        initialPriority: Protocol.Network.ResourcePriority.High,
+        referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+      },
+      timestamp: 1,
+      wallTime: 1,
+      initiator: {type: Protocol.Network.InitiatorType.Script},
+      redirectHasExtraInfo: false,
+      frameId: 'main' as Protocol.Page.FrameId,
+      hasUserGesture: false,
+      type: Protocol.Network.ResourceType.XHR,
+    },
+                             target.sessionId);
+
+    connection.dispatchEvent('Network.loadingFailed', {
+      requestId: '1' as Protocol.Network.RequestId,
+      timestamp: 2,
+      type: Protocol.Network.ResourceType.XHR,
+      errorText: 'net::ERR_FAILED',
+      canceled: false,
+      blockedReason: Protocol.Network.BlockedReason.Inspector,
+    },
+                             target.sessionId);
+
+    return {
+      finishedRequestPromise,
+      getRequestedBodyId: () => requestedBodyId,
+    };
+  }
+
+  it('does not set preview image src when the request fails', async () => {
+    const {finishedRequestPromise, getRequestedBodyId} = setupFailedRequest();
+    const request = await finishedRequestPromise;
+    assert.strictEqual(request.url(), 'http://localhost:8000/');
+    assert.isTrue(request.failed);
+    assert.strictEqual(request.blockedReason(), Protocol.Network.BlockedReason.Inspector);
+
+    const previewImage = {src: ''};
+    await request.populateImageSource(previewImage);
+    assert.strictEqual(getRequestedBodyId(), '1');
+    assert.strictEqual(previewImage.src, '');
+  });
+
+  it('does not overwrite an existing preview image src when the request fails', async () => {
+    const {finishedRequestPromise, getRequestedBodyId} = setupFailedRequest();
+    const request = await finishedRequestPromise;
+
+    const previewImage = {src: 'data:image/png;base64,existing'};
+    await request.populateImageSource(previewImage);
+    assert.strictEqual(getRequestedBodyId(), '1');
+    assert.strictEqual(previewImage.src, 'data:image/png;base64,existing');
   });
 });

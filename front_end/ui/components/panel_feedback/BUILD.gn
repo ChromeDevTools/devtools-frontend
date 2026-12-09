@@ -9,25 +9,19 @@ import("../../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
 generate_css("css_files") {
-  sources = [
-    "panelFeedback.css",
-    "previewToggle.css",
-  ]
+  sources = [ "panelFeedback.css" ]
 }
 
 devtools_ui_module("panel_feedback") {
   sources = [
     "FeedbackButton.ts",
     "PanelFeedback.ts",
-    "PreviewToggle.ts",
   ]
   ts_deps = [
     "../../../core/host:bundle",
     "../../../core/i18n:bundle",
     "../../../core/platform:bundle",
-    "../../../core/root:bundle",
     "../../kit:bundle",
-    "../../legacy:bundle",
     "../../lit:bundle",
     "../buttons:bundle",
     "../helpers:bundle",
@@ -49,14 +43,12 @@ devtools_ui_module("unittests") {
   sources = [
     "FeedbackButton.test.ts",
     "PanelFeedback.test.ts",
-    "PreviewToggle.test.ts",
   ]
 
   ts_deps = [
     ":bundle",
     "../../../core/host:bundle",
     "../../../core/platform:bundle",
-    "../../../core/root:bundle",
     "../../../testing",
     "../render_coordinator:bundle",
   ]

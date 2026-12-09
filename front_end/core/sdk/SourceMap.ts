@@ -200,6 +200,7 @@ export class SourceMap {
   #scopesInfo: SourceMapScopesInfo|null = null;
 
   readonly #debugId?: DebugId;
+  readonly #sourceRoot?: string;
 
   #scopesFallbackPromise?: Promise<void>;
   readonly #console: Common.Console.Console;
@@ -218,6 +219,7 @@ export class SourceMap {
     this.#sourceMappingURL = sourceMappingURL;
     this.#baseURL = (Common.ParsedURL.schemeIs(sourceMappingURL, 'data:')) ? compiledURL : sourceMappingURL;
     this.#debugId = 'debugId' in payload ? (payload.debugId as DebugId | undefined) : undefined;
+    this.#sourceRoot = 'sourceRoot' in payload ? payload.sourceRoot : undefined;
     this.#console = console;
     this.#provenance = provenance;
 
@@ -274,6 +276,10 @@ export class SourceMap {
 
   debugId(): DebugId|null {
     return this.#debugId ?? null;
+  }
+
+  sourceRoot(): string|undefined {
+    return this.#sourceRoot;
   }
 
   sourceURLForSourceIndex(index: number): Platform.DevToolsPath.UrlString|undefined {

@@ -10,3 +10,4 @@ export * as StackTraceForEvent from './StackTraceForEvent.js';
 export * as ThirdParties from './ThirdParties.js';
 export * as TraceFilter from './TraceFilter.js';
 export * as TraceTree from './TraceTree.js';
+export * as Treemap from './Treemap.js';

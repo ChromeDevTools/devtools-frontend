@@ -22,7 +22,7 @@ const {widget} = UI.Widget;
 export class DuplicatedJavaScript extends
     BaseInsightComponent<Trace.Insights.Models.DuplicatedJavaScript.DuplicatedJavaScriptInsightModel> {
   override internalName = 'duplicated-javascript';
-  #treemapData: Utils.Treemap.TreemapData|null = null;
+  #treemapData: Trace.Extras.Treemap.TreemapData|null = null;
 
   #shouldShowTreemap(): boolean {
     if (!this.model) {
@@ -42,7 +42,7 @@ export class DuplicatedJavaScript extends
     }
 
     if (!this.#treemapData) {
-      this.#treemapData = Utils.Treemap.createTreemapData({scripts: this.model.scripts}, this.model.duplication);
+      this.#treemapData = Trace.Extras.Treemap.createTreemapData({scripts: this.model.scripts}, this.model.duplication);
     }
 
     const windowNameSuffix = this.insightSetKey ?? 'devtools';

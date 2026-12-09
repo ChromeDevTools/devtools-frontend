@@ -55,7 +55,6 @@ devtools_ui_module("unittests") {
     "Helpers.test.ts",
     "IgnoreList.test.ts",
     "ImageCache.test.ts",
-    "Treemap.test.ts",
   ]
 
   ts_deps = [

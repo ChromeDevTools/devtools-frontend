@@ -17,6 +17,7 @@ devtools_foundation_module("extras") {
     "ThirdParties.ts",
     "TraceFilter.ts",
     "TraceTree.ts",
+    "Treemap.ts",
   ]
 
   ts_deps = [
@@ -52,6 +53,7 @@ devtools_foundation_module("foundation_unittests") {
     "ThirdParties.test.ts",
     "TraceFilter.test.ts",
     "TraceTree.test.ts",
+    "Treemap.test.ts",
   ]
 
   ts_deps = [

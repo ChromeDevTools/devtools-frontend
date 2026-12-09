@@ -2822,6 +2822,32 @@ describe('AI Assistance Panel', () => {
         assert.isFalse(view.input.isLoading);
         assert.isEmpty(view.input.props.messages);
       });
+
+      it(`aborts a queued first-turn query before calling AIDA when opting out ${label}`, async () => {
+        setupEligibleUnoptedInPanel();
+        aiAssistanceEnabledSetting().set(true);
+        v2OptInSeenSetting().set(true);
+        const aidaClient = mockAidaClient([[{explanation: 'Element details'}]]);
+        const {panel, view} = await createAiAssistancePanel({aidaClient});
+
+        assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+        void view.input.props.onTextSubmit('Explain this element');
+
+        if (hidePanel) {
+          panel.willHide();
+        }
+        aiAssistanceEnabledSetting().set(false);
+        await panel.updateComplete;
+        if (hidePanel) {
+          panel.wasShown();
+          await panel.updateComplete;
+        }
+
+        sinon.assert.notCalled(aidaClient.doConversation);
+        assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+        assert.isFalse(view.input.isLoading);
+        assert.isEmpty(view.input.props.messages);
+      });
     }
 
     it('skips feedback AIDA requests when opted out', async () => {

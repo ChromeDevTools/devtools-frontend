@@ -479,6 +479,9 @@ export class AiConversation {
             multimodalInput?: MultimodalInput,
           } = {},
           ): AsyncGenerator<ResponseData, void, void> {
+    if (options.signal?.aborted) {
+      return;
+    }
     this.#navigationOccurredDuringRun = false;
     const originAtRunStart = this.#origin ?? getPrimaryPageSecurityOrigin(this.#targetManager);
     const listener = (event: Common.EventTarget.EventTargetEvent<

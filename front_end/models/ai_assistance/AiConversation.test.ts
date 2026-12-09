@@ -1527,4 +1527,18 @@ describe('AiConversation', () => {
          sinon.assert.notCalled(performanceRecordAndReload);
        });
   });
+
+  it('returns immediately without recording history or calling AIDA when signal is already aborted', async () => {
+    const aidaClient = mockAidaClient([[{explanation: 'Should not run'}]]);
+    const conversation = new AiAssistance.AiConversation.AiConversation({
+      type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+      aidaClient,
+    });
+
+    const responses = await Array.fromAsync(conversation.run('test query', {signal: AbortSignal.abort()}));
+
+    assert.isEmpty(responses);
+    assert.isTrue(conversation.isEmpty);
+    sinon.assert.notCalled(aidaClient.doConversation);
+  });
 });

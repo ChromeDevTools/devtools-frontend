@@ -663,12 +663,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
 
   #messages: Message[] = [];
 
-  // Whether the UI should show loading or not.
-  #isLoading = false;
   // Stores the availability status of the `AidaClient` and the reason for unavailability, if any.
   #aidaAvailability: Host.AidaClient.AidaAccessPreconditions;
   #timelinePanelInstance: TimelinePanel.TimelinePanel.TimelinePanel|null = null;
-  #runAbortController = new AbortController();
+  #runAbortController: AbortController|null = null;
   #walkthrough: WalkthroughState = {
     isInlined: false,
     isExpanded: false,
@@ -695,6 +693,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       this.#toggleSearchElementAction =
           UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search');
     }
+  }
+
+  get #isLoading(): boolean {
+    return this.#runAbortController !== null;
   }
 
   #getToolbarInput(): ToolbarViewInput {
@@ -1012,7 +1014,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
 
   async #handlePerformanceRecordAndReload(): Promise<Trace.TraceModel.ParsedTrace> {
     return await TimelinePanel.TimelinePanel.TimelinePanel.executeRecordAndReload({
-      signal: this.#runAbortController.signal,
+      signal: this.#runAbortController?.signal,
     });
   }
 
@@ -1023,7 +1025,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
           ...overrides,
         },
         {
-          signal: this.#runAbortController.signal,
+          signal: this.#runAbortController?.signal,
         });
   }
 
@@ -1126,7 +1128,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       // Cancel any previous conversation.
       this.#cancel();
       this.#messages = [];
-      this.#isLoading = false;
       this.#resetWalkthrough();
       this.#conversation?.archiveConversation();
 
@@ -1895,8 +1896,13 @@ export class AiAssistancePanel extends UI.Panel.Panel {
   }
 
   #cancel(): void {
-    this.#runAbortController.abort();
-    this.#runAbortController = new AbortController();
+    const abortController = this.#runAbortController;
+    if (!abortController) {
+      return;
+    }
+    this.#runAbortController = null;
+    abortController.abort();
+    this.requestUpdate();
   }
 
   #getConversationContext(type?: AiAssistanceModel.AiHistoryStorage.ConversationType):
@@ -1953,6 +1959,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       return null;
     }
 
+    const signal = this.#runAbortController?.signal;
     const result = new Promise<SDK.DOMModel.DOMNode|null>(resolve => {
       // Track the new flavor change for dom node.
       const handleDOMNodeFlavorChange = (ev: Common.EventTarget.EventTargetEvent<SDK.DOMModel.DOMNode>): void => {
@@ -1985,14 +1992,14 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         UI.Context.Context.instance().removeFlavorChangeListener(SDK.DOMModel.DOMNode, handleDOMNodeFlavorChange);
         this.#toggleSearchElementAction?.removeEventListener(
             UI.ActionRegistration.Events.TOGGLED, handleInspectModeToggled);
-        this.#runAbortController.signal.removeEventListener('abort', handleAbort);
+        signal?.removeEventListener('abort', handleAbort);
       };
 
       UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, handleDOMNodeFlavorChange);
       this.#toggleSearchElementAction?.addEventListener(UI.ActionRegistration.Events.TOGGLED, handleInspectModeToggled);
 
       // Clean-up listeners in case of abort.
-      this.#runAbortController.signal.addEventListener('abort', handleAbort, {once: true});
+      signal?.addEventListener('abort', handleAbort, {once: true});
     });
 
     void this.#toggleSearchElementAction.execute();
@@ -2024,7 +2031,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       void VisualLogging.logFunctionCall('ai-v2-query-submitted',
                                          getContextTypeString(this.#conversation.selectedContext));
     }
-    const signal = this.#runAbortController.signal;
 
     // Initial conversation boundary (turn 1 only).
     if (this.#conversation.isEmpty) {
@@ -2044,6 +2050,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
       };
     }
 
+    const abortController = new AbortController();
+    this.#runAbortController = abortController;
     // Keep an opt-out listener attached for the duration of the run so opting out while the panel is
     // hidden aborts in-flight tool execution and follow-up AIDA calls immediately.
     const handleOptOutDuringRun = (): void => {
@@ -2056,7 +2064,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
           this.#conversation.run(
               text,
               {
-                signal,
+                signal: abortController.signal,
                 multimodalInput,
               },
               ),
@@ -2064,6 +2072,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     } finally {
       this.#aiAssistanceEnabledSetting.removeEventListener(AiAssistanceModel.AiSetting.Events.CHANGED,
                                                            handleOptOutDuringRun);
+      if (this.#runAbortController === abortController) {
+        this.#runAbortController = null;
+        this.requestUpdate();
+      }
     }
   }
 
@@ -2120,7 +2132,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         return newStep;
       }
 
-      this.#isLoading = true;
       let announcedAnswerLoading = false;
       let announcedAnswerReady = false;
       for await (const data of items) {
@@ -2397,7 +2408,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         }
       }
 
-      this.#isLoading = false;
       this.requestUpdate();
     } finally {
       release();

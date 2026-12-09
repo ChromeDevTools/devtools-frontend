@@ -1519,10 +1519,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     };
   }
 
-  protected rerenderContent(): void {
-    this.#renderContentBox();
-  }
-
   #renderContentBox(): void {
     const contentElement = this.contentElementInternal;
     if (!this.#usesContentBox || !contentElement) {
@@ -2826,7 +2822,6 @@ export class ConsoleCommandResult extends ConsoleViewMessage {
 
 export class ConsoleTableMessageView extends ConsoleViewMessage {
   private dataGrid: DataGrid.SortableDataGrid.SortableDataGrid<unknown>|null;
-  #tableHostWidget: ConsoleTableHostWidget|null = null;
   #tableBody: LitTemplate = nothing;
 
   constructor(
@@ -2851,23 +2846,6 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
     }
     if (this.dataGrid) {
       this.dataGrid.onResize();
-    }
-  }
-
-  override updateMessageElement(): void {
-    const hadContentElement = Boolean(this.contentElementInternal);
-    if (this.#tableHostWidget) {
-      this.#tableHostWidget.detach();
-      this.#tableHostWidget = null;
-    }
-    if (this.contentElementInternal) {
-      this.#tableBody = nothing;
-      this.rerenderContent();
-    }
-    super.updateMessageElement();
-    if (hadContentElement && this.contentElementInternal) {
-      this.prepareContent();
-      this.rerenderContent();
     }
   }
 
@@ -2994,9 +2972,7 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
     return html`<span class="source-code">${anchorTemplate ?? nothing}${this.dataGrid
       ? html`<span class="console-message-text"><div class="console-message-formatted-table"><devtools-widget
           ${widget(ConsoleTableHostWidget, {dataGrid: this.dataGrid})}
-          ${widgetRef(ConsoleTableHostWidget, host => {
-            this.#tableHostWidget = host;
-          })}></devtools-widget>${
+          ${widgetRef(ConsoleTableHostWidget, ensureWidgetCreated)}></devtools-widget>${
           formattedArrayParam}</div></span>`
       : nothing}</span>`;
     // clang-format on

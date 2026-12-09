@@ -1696,6 +1696,60 @@ describe('ConsoleViewMessage', () => {
 3,,,,,,,,,,,,,,,,'b0','b1','b2','b3','b4'`;
       sinon.assert.calledOnceWithExactly(copyTextStub, expectedCSV);
     });
+
+    it('does not corrupt widget counters or throw on repeated updateMessageElement calls', async () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'table',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Table,
+            parameters: [{
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+              objectId: 'table-id' as Protocol.Runtime.RemoteObjectId,
+              description: 'Array(1)',
+              preview: {
+                type: Protocol.Runtime.ObjectPreviewType.Object,
+                subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+                description: 'Array(1)',
+                overflow: false,
+                properties: [{
+                  name: '0',
+                  type: Protocol.Runtime.PropertyPreviewType.Object,
+                  value: 'Object',
+                  valuePreview: {
+                    type: Protocol.Runtime.ObjectPreviewType.Object,
+                    overflow: false,
+                    properties: [{name: 'x', type: Protocol.Runtime.PropertyPreviewType.Accessor}],
+                  },
+                }],
+              },
+            }],
+          },
+      );
+      const {message} = createConsoleTableMessageView(rawMessage);
+      const parentWidget = new UI.Widget.Widget();
+      renderElementIntoDOM(parentWidget);
+      const childWidget = new UI.Widget.Widget();
+      childWidget.show(parentWidget.element);
+      const nestedWidget = new UI.Widget.Widget();
+      nestedWidget.show(childWidget.element);
+
+      const messageEl = message.toMessageElement();
+      parentWidget.element.appendChild(messageEl);
+      await UI.Widget.Widget.allUpdatesComplete;
+      message.updateMessageElement();
+      await UI.Widget.Widget.allUpdatesComplete;
+      message.updateMessageElement();
+      await UI.Widget.Widget.allUpdatesComplete;
+      childWidget.detach();
+      parentWidget.element.removeChildren();
+    });
   });
 
   describe('console.dir', () => {

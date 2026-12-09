@@ -16,6 +16,7 @@ import * as Protocol from '../../generated/protocol.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
+import {createStackTrace} from '../../testing/ConsoleHelpers.js';
 import {findMenuItemWithLabel, getContextMenuForElement, getMenuItemLabels} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, dispatchPasteEvent, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
@@ -23,7 +24,9 @@ import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
 import {stubFileManager} from '../../testing/FileManagerHelpers.js';
 import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
+import {getInitializedResourceTreeModel, MAIN_FRAME_ID, mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import type {TestUniverse} from '../../testing/TestUniverse.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -2521,6 +2524,111 @@ describe('ConsoleView', () => {
 
       sinon.assert.calledOnce(requestUpdateSpy);
       assert.include(issueCounter.title, 'Click to view');
+    });
+  });
+
+  describe('clearing console messages', () => {
+    afterEach(() => {
+      UI.Context.Context.instance().setFlavor(SDK.RuntimeModel.ExecutionContext, null);
+    });
+
+    it('clears console messages via clearConsole and sends CDP clear commands', async () => {
+      const connection = new MockCDPConnection([]);
+      mockResourceTree(connection);
+      const logClearSpy = sinon.spy();
+      const discardEntriesSpy = sinon.spy();
+      const releaseObjectGroupSpy = sinon.spy();
+      connection.setSuccessHandler('Log.clear', params => {
+        logClearSpy(params);
+        return {};
+      });
+      connection.setSuccessHandler('Runtime.discardConsoleEntries', params => {
+        discardEntriesSpy(params);
+        return {};
+      });
+      connection.setSuccessHandler('Runtime.releaseObjectGroup', params => {
+        releaseObjectGroupSpy(params);
+        return {};
+      });
+
+      const target = universe.createTarget({connection});
+      await getInitializedResourceTreeModel(target);
+      universe.targetManager.setScopeTarget(target);
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(consoleModel);
+
+      const scriptUrl = 'http://localhost:8000/devtools/console/console-clear.js';
+      connection.dispatchEvent('Runtime.executionContextCreated', {
+        context: {
+          id: 1 as Protocol.Runtime.ExecutionContextId,
+          origin: 'http://localhost:8000',
+          name: 'top',
+          uniqueId: 'c1',
+          auxData: {frameId: MAIN_FRAME_ID, isDefault: true},
+        },
+      },
+                               target.sessionId);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const executionContext = runtimeModel.executionContext(1);
+      assert.exists(executionContext);
+      UI.Context.Context.instance().setFlavor(SDK.RuntimeModel.ExecutionContext, executionContext);
+      connection.dispatchEvent('Debugger.scriptParsed', {
+        scriptId: '1' as Protocol.Runtime.ScriptId,
+        url: scriptUrl,
+        startLine: 0,
+        startColumn: 0,
+        endLine: 30,
+        endColumn: 0,
+        executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+        hash: '',
+        buildId: '',
+      },
+                               target.sessionId);
+
+      consoleView.markAsRoot();
+      renderElementIntoDOM(consoleView, {width: 800, height: 600});
+
+      for (const [index, text] of ['one', 'two', 'three'].entries()) {
+        connection.dispatchEvent('Runtime.consoleAPICalled', {
+          type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+          args: [{type: Protocol.Runtime.RemoteObjectType.String, value: text}],
+          executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+          timestamp: index + 1,
+          stackTrace: createStackTrace([`1::::${scriptUrl}::${15 + index}::12`]),
+        },
+                                 target.sessionId);
+      }
+
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      const readRenderedMessages =
+          (): string[] => [...consoleView.element.querySelectorAll('#console-messages .console-message-wrapper')].map(
+              element => element.deepTextContent().replace(/\u200b/g, ''),
+          );
+
+      assert.lengthOf(consoleModel.messages(), 3);
+      assert.strictEqual(consoleView.itemCount(), 3);
+      assert.deepEqual(readRenderedMessages(), [
+        'console-clear.js:16 one',
+        'console-clear.js:17 two',
+        'console-clear.js:18 three',
+      ]);
+
+      consoleView.clearConsole();
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      assert.lengthOf(consoleModel.messages(), 0);
+      assert.strictEqual(consoleView.itemCount(), 0);
+      assert.deepEqual(readRenderedMessages(), []);
+      sinon.assert.calledOnce(logClearSpy);
+      sinon.assert.calledOnce(discardEntriesSpy);
+      sinon.assert.calledOnceWithExactly(releaseObjectGroupSpy, {objectGroup: 'live-expression'});
     });
   });
 });

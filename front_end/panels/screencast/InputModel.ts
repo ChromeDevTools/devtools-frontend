@@ -20,13 +20,13 @@ const MOUSE_EVENT_TYPES: Record<string, Protocol.Input.DispatchMouseEventRequest
 };
 
 export class InputModel extends SDK.SDKModel.SDKModel<void> {
-  private readonly inputAgent: ProtocolProxyApi.InputApi;
-  private activeMouseOffsetTop: number|null;
+  readonly #inputAgent: ProtocolProxyApi.InputApi;
+  #activeMouseOffsetTop: number|null;
 
   constructor(target: SDK.Target.Target) {
     super(target);
-    this.inputAgent = target.inputAgent();
-    this.activeMouseOffsetTop = null;
+    this.#inputAgent = target.inputAgent();
+    this.#activeMouseOffsetTop = null;
   }
 
   emitKeyEvent(event: KeyboardEvent): void {
@@ -45,9 +45,9 @@ export class InputModel extends SDK.SDKModel.SDKModel<void> {
         return;
     }
     const text = event.type === 'keypress' ? String.fromCharCode(event.charCode) : undefined;
-    void this.inputAgent.invoke_dispatchKeyEvent({
+    void this.#inputAgent.invoke_dispatchKeyEvent({
       type,
-      modifiers: this.modifiersForEvent(event),
+      modifiers: this.#modifiersForEvent(event),
       text,
       unmodifiedText: text ? text.toLowerCase() : undefined,
       keyIdentifier: (event as {keyIdentifier?: string}).keyIdentifier,
@@ -66,31 +66,31 @@ export class InputModel extends SDK.SDKModel.SDKModel<void> {
     if (!(event.type in MOUSE_EVENT_TYPES)) {
       return;
     }
-    if (event.type === 'mousedown' || this.activeMouseOffsetTop === null) {
-      this.activeMouseOffsetTop = offsetTop;
+    if (event.type === 'mousedown' || this.#activeMouseOffsetTop === null) {
+      this.#activeMouseOffsetTop = offsetTop;
     }
-    void this.inputAgent.invoke_dispatchMouseEvent({
+    void this.#inputAgent.invoke_dispatchMouseEvent({
       type: MOUSE_EVENT_TYPES[event.type],
       x: Math.round(event.offsetX / zoom),
-      y: Math.round(event.offsetY / zoom - this.activeMouseOffsetTop),
-      modifiers: this.modifiersForEvent(event),
+      y: Math.round(event.offsetY / zoom - this.#activeMouseOffsetTop),
+      modifiers: this.#modifiersForEvent(event),
       button: BUTTONS[event.button],
       clickCount: event.detail,
     });
     if (event.type === 'mouseup') {
-      this.activeMouseOffsetTop = null;
+      this.#activeMouseOffsetTop = null;
     }
   }
 
   emitWheelEvent(event: WheelEvent, offsetTop: number, zoom: number): void {
-    if (this.activeMouseOffsetTop === null) {
-      this.activeMouseOffsetTop = offsetTop;
+    if (this.#activeMouseOffsetTop === null) {
+      this.#activeMouseOffsetTop = offsetTop;
     }
-    void this.inputAgent.invoke_dispatchMouseEvent({
+    void this.#inputAgent.invoke_dispatchMouseEvent({
       type: Protocol.Input.DispatchMouseEventRequestType.MouseWheel,
       x: Math.round(event.offsetX / zoom),
-      y: Math.round(event.offsetY / zoom - this.activeMouseOffsetTop),
-      modifiers: this.modifiersForEvent(event),
+      y: Math.round(event.offsetY / zoom - this.#activeMouseOffsetTop),
+      modifiers: this.#modifiersForEvent(event),
       button: BUTTONS[event.button],
       clickCount: event.detail,
       deltaX: event.deltaX / zoom,
@@ -98,7 +98,7 @@ export class InputModel extends SDK.SDKModel.SDKModel<void> {
     });
   }
 
-  private modifiersForEvent(event: KeyboardEvent|MouseEvent): number {
+  #modifiersForEvent(event: KeyboardEvent|MouseEvent): number {
     return Number(event.getModifierState('Alt')) | (Number(event.getModifierState('Control')) << 1) |
         (Number(event.getModifierState('Meta')) << 2) | (Number(event.getModifierState('Shift')) << 3);
   }

@@ -1064,4 +1064,109 @@ describe('SourceMapManager', () => {
       assert.isTrue(sourceMapManager.isLazyLoadEnabled());
     });
   });
+
+  describe('inline data source maps', () => {
+    function setupInlineSourceMapTest(inspectedURL?: Platform.DevToolsPath.UrlString) {
+      const universe = new TestUniverse();
+      const target = universe.createTarget({
+        id: 'main' as Protocol.Target.TargetID,
+        name: 'main',
+        type: SDK.Target.Type.FRAME,
+      });
+      if (inspectedURL) {
+        target.setInspectedURL(inspectedURL);
+      }
+      const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(debuggerModel);
+      const sourceMapManager = debuggerModel.sourceMapManager();
+      const createScript = (
+                               scriptSourceURL: Platform.DevToolsPath.UrlString,
+                               sourceMapURL: string,
+                               hasSourceURL = false,
+                               ): SDK.Script.Script => {
+        return new SDK.Script.Script(debuggerModel, '1' as Protocol.Runtime.ScriptId, scriptSourceURL, 0, 0, 0, 0, 0,
+                                     '', false, sourceMapURL, hasSourceURL, 0, null, null, null, null, null, null,
+                                     null);
+      };
+      return {sourceMapManager, createScript};
+    }
+
+    it('loads an inline data source map via PageResourceLoader with expected url and compiledURL', async () => {
+      const {sourceMapManager, createScript} =
+          setupInlineSourceMapTest(urlString`http://127.0.0.1:8000/devtools/resources/inspected-page.html`);
+
+      const compiledURL = urlString`test://evaluations/0/inline-source-map-loading.js`;
+      const sourceMapPayload = {
+        file: 'compiled.js',
+        mappings: 'AAASA,QAAAA,IAAG,CAACC,CAAD,CAAaC,CAAb,CACZ,CACI,MAAOD,EAAP,CAAoBC,CADxB,CAIA,IAAIC,OAAS;',
+        sources: ['source.js'],
+        sourcesContent: ['<source content>'],
+      };
+      const sourceMapURL = urlString`${`data:application/json;base64,${btoa(JSON.stringify(sourceMapPayload))}`}`;
+      const script = createScript(compiledURL, sourceMapURL, true);
+
+      const attachedPromise = sourceMapManager.once(SDK.SourceMapManager.Events.SourceMapAttached);
+      sourceMapManager.attachSourceMap(script, compiledURL, sourceMapURL, SDK.SourceMap.SourceMapProvenance.CDP);
+      const {client, sourceMap} = await attachedPromise;
+
+      const expectedDataURL = 'data:application/json;base64,' +
+          'eyJmaWxlIjoiY29tcGlsZWQuanMiLCJtYXBwaW5ncyI6IkFBQVNBLFFBQUFBLElBQUcsQ0FBQ0MsQ0FBRCxDQUFhQyxDQUFiLENBQ1os' +
+          'Q0FDSSxNQUFPRCxFQUFQLENBQW9CQyxDQUR4QixDQUlBLElBQUlDLE9BQVM7Iiwic291cmNlcyI6WyJzb3VyY2UuanMiXSwic291cmNlc0' +
+          'NvbnRlbnQiOlsiPHNvdXJjZSBjb250ZW50PiJdfQ==';
+      assert.strictEqual(client, script);
+      assert.strictEqual(sourceMap.url(), expectedDataURL);
+      assert.strictEqual(sourceMap.compiledURL(), 'test://evaluations/0/inline-source-map-loading.js');
+      assert.deepEqual(sourceMap.sourceURLs(), [urlString`test://evaluations/0/source.js`]);
+      assert.strictEqual(sourceMap.embeddedContentByURL(urlString`test://evaluations/0/source.js`), '<source content>');
+      assert.isNull(sourceMap.embeddedContentByURL(urlString`test://evaluations/0/missing.js`));
+      assert.isFalse(sourceMap.hasIgnoreListHint(urlString`test://evaluations/0/source.js`));
+      assert.isFalse(sourceMap.hasIgnoreListHint(urlString`test://evaluations/0/missing.js`));
+    });
+
+    it('skips attaching when a relative sourceMapURL cannot be resolved without a base URL', async () => {
+      const {sourceMapManager, createScript} = setupInlineSourceMapTest();
+
+      const sourceMapWillAttach = sinon.spy();
+      const sourceMapAttached = sinon.spy();
+      const sourceMapFailedToAttach = sinon.spy();
+      sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapWillAttach, sourceMapWillAttach);
+      sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapAttached, sourceMapAttached);
+      sourceMapManager.addEventListener(SDK.SourceMapManager.Events.SourceMapFailedToAttach, sourceMapFailedToAttach);
+
+      const script = createScript(Platform.DevToolsPath.EmptyUrlString, 'relative.js.map');
+      sourceMapManager.attachSourceMap(script, Platform.DevToolsPath.EmptyUrlString, 'relative.js.map',
+                                       SDK.SourceMap.SourceMapProvenance.CDP);
+
+      assert.strictEqual(sourceMapWillAttach.callCount, 0, 'SourceMapWillAttach events');
+      assert.strictEqual(sourceMapAttached.callCount, 0, 'SourceMapAttached events');
+      assert.strictEqual(sourceMapFailedToAttach.callCount, 0, 'SourceMapFailedToAttach events');
+      assert.isUndefined(await sourceMapManager.sourceMapForClientPromise(script));
+    });
+
+    it('emits SourceMapFailedToAttach when inline data URL decoding fails', async () => {
+      const {sourceMapManager, createScript} = setupInlineSourceMapTest();
+
+      const invalidDataURL = 'data:application/json;base64,!!!invalid-base64!!!';
+      const failedPromise = sourceMapManager.once(SDK.SourceMapManager.Events.SourceMapFailedToAttach);
+      const script = createScript(sourceURL, invalidDataURL);
+      sourceMapManager.attachSourceMap(script, sourceURL, invalidDataURL, SDK.SourceMap.SourceMapProvenance.CDP);
+
+      const {client: failedClient} = await failedPromise;
+      assert.strictEqual(failedClient, script);
+      assert.isUndefined(await sourceMapManager.sourceMapForClientPromise(script));
+    });
+
+    it('emits SourceMapFailedToAttach when inline data URL payload is invalid JSON', async () => {
+      const {sourceMapManager, createScript} = setupInlineSourceMapTest();
+
+      const invalidJsonDataURL = 'data:application/json,not-valid-json';
+      const failedPromise = sourceMapManager.once(SDK.SourceMapManager.Events.SourceMapFailedToAttach);
+      const script = createScript(sourceURL, invalidJsonDataURL);
+      sourceMapManager.attachSourceMap(script, sourceURL, invalidJsonDataURL, SDK.SourceMap.SourceMapProvenance.CDP);
+
+      const {client: failedClient} = await failedPromise;
+      assert.strictEqual(failedClient, script);
+      assert.isUndefined(await sourceMapManager.sourceMapForClientPromise(script));
+    });
+  });
 });

@@ -24,7 +24,6 @@ devtools_ui_module("panel_feedback") {
     "../../kit:bundle",
     "../../lit:bundle",
     "../buttons:bundle",
-    "../helpers:bundle",
   ]
   deps = [ ":css_files" ]
 }
@@ -50,6 +49,5 @@ devtools_ui_module("unittests") {
     "../../../core/host:bundle",
     "../../../core/platform:bundle",
     "../../../testing",
-    "../render_coordinator:bundle",
   ]
 }

@@ -8,7 +8,6 @@ import {describe, it} from 'mocha';
 import * as Platform from '../../../core/platform/platform.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as PanelFeedback from './panel_feedback.js';
 
@@ -25,7 +24,6 @@ describe('Panel Feedback', () => {
     };
 
     renderElementIntoDOM(component);
-    await RenderCoordinator.done();
     return component;
   }
 

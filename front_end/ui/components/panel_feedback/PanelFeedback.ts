@@ -7,7 +7,6 @@ import '../../kit/kit.js';
 
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Platform from '../../../core/platform/platform.js';
-import * as ComponentHelpers from '../../components/helpers/helpers.js';
 import {html, render} from '../../lit/lit.js';
 
 import panelFeedbackStyles from './panelFeedback.css.js';
@@ -52,14 +51,10 @@ export class PanelFeedback extends HTMLElement {
 
   set data(data: PanelFeedbackData) {
     this.#props = data;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   #render(): void {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('PanelFeedback render was not scheduled');
-    }
-
     // clang-format off
     render(html`
       <style>${panelFeedbackStyles}</style>

@@ -221,6 +221,12 @@ describe('RequestPayloadView', () => {
       setViewFormParamSource: sinon.spy(),
       viewJSONPayloadSource: true,
       setViewJSONPayloadSource: sinon.spy(),
+      queryStringExpanded: true,
+      setQueryStringExpanded: sinon.spy(),
+      formDataExpanded: true,
+      setFormDataExpanded: sinon.spy(),
+      requestPayloadExpanded: true,
+      setRequestPayloadExpanded: sinon.spy(),
       copyValue,
       formData: text,
       formParameters: undefined,
@@ -264,6 +270,12 @@ describe('RequestPayloadView', () => {
       setViewFormParamSource: sinon.spy(),
       viewJSONPayloadSource: true,
       setViewJSONPayloadSource: sinon.spy(),
+      queryStringExpanded: true,
+      setQueryStringExpanded: sinon.spy(),
+      formDataExpanded: true,
+      setFormDataExpanded: sinon.spy(),
+      requestPayloadExpanded: true,
+      setRequestPayloadExpanded: sinon.spy(),
       copyValue,
       formData: undefined,
       formParameters: undefined,
@@ -417,6 +429,12 @@ describe('RequestPayloadView', () => {
       setViewFormParamSource: sinon.spy(),
       viewJSONPayloadSource: false,
       setViewJSONPayloadSource: sinon.spy(),
+      queryStringExpanded: true,
+      setQueryStringExpanded: sinon.spy(),
+      formDataExpanded: true,
+      setFormDataExpanded: sinon.spy(),
+      requestPayloadExpanded: true,
+      setRequestPayloadExpanded: sinon.spy(),
       copyValue: sinon.spy(),
       formData: '{"foo": "bar"}',
       formParameters: undefined,
@@ -744,5 +762,104 @@ describe('RequestPayloadView', () => {
 
     sectionElement.expand();
     assert.isTrue(setting.get());
+  });
+
+  it('renders query string parameters when expanding a previously collapsed section', async () => {
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = createNetworkRequest({url: 'https://example.com/api?foo=bar'});
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+
+    const tree = view.element.querySelector('devtools-tree');
+    assert.exists(tree);
+    const sectionElement = tree.getInternalTreeOutlineForTest().rootElement().childAt(0);
+    assert.exists(sectionElement);
+    assert.strictEqual(sectionElement.childCount(), 1);
+
+    sectionElement.collapse();
+
+    view.request = createNetworkRequest({url: 'https://example.com/api?baz=qux'});
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+
+    sectionElement.expand();
+    await view.updateComplete;
+
+    assert.strictEqual(sectionElement.childCount(), 1, 'expected section to render children when expanded');
+  });
+
+  it('renders form data parameters when expanding a previously collapsed section', async () => {
+    const createFormDataRequest = (formData: string) => {
+      const request = createNetworkRequest({
+        url: 'https://example.com/api',
+        requestHeaders: [{name: 'Content-Type', value: 'application/x-www-form-urlencoded'}],
+      });
+      sinon.stub(request, 'requestFormData').resolves(formData);
+      return request;
+    };
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = createFormDataRequest('foo=bar');
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+
+    const tree = view.element.querySelector('devtools-tree');
+    assert.exists(tree);
+    const sectionElement = tree.getInternalTreeOutlineForTest().rootElement().childAt(1);
+    assert.exists(sectionElement);
+    assert.strictEqual(sectionElement.childCount(), 1);
+
+    sectionElement.collapse();
+
+    view.request = createFormDataRequest('baz=qux');
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+
+    sectionElement.expand();
+    await view.updateComplete;
+
+    assert.strictEqual(sectionElement.childCount(), 1, 'expected section to render children when expanded');
+  });
+
+  it('renders request payload when expanding a previously collapsed section', async () => {
+    const createJsonPayloadRequest = (payload: string) => {
+      const request = createNetworkRequest({
+        url: 'https://example.com/api',
+        requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+      });
+      sinon.stub(request, 'requestFormData').resolves(payload);
+      return request;
+    };
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = createJsonPayloadRequest('{"foo": "bar"}');
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+
+    const tree = view.element.querySelector('devtools-tree');
+    assert.exists(tree);
+    const sectionElement = tree.getInternalTreeOutlineForTest().rootElement().childAt(2);
+    assert.exists(sectionElement);
+    assert.strictEqual(sectionElement.childCount(), 1);
+
+    sectionElement.collapse();
+
+    view.request = createJsonPayloadRequest('{"baz": "qux"}');
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+
+    sectionElement.expand();
+    await view.updateComplete;
+
+    assert.strictEqual(sectionElement.childCount(), 1, 'expected section to render children when expanded');
   });
 });

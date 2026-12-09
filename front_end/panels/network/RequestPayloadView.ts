@@ -117,6 +117,12 @@ export interface ViewInput {
   setViewFormParamSource(value: boolean): void;
   viewJSONPayloadSource: boolean;
   setViewJSONPayloadSource(value: boolean): void;
+  queryStringExpanded: boolean;
+  setQueryStringExpanded(value: boolean): void;
+  formDataExpanded: boolean;
+  setFormDataExpanded(value: boolean): void;
+  requestPayloadExpanded: boolean;
+  setRequestPayloadExpanded(value: boolean): void;
   copyValue(value: string): void;
 
   formData: string|undefined;
@@ -214,13 +220,6 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
     `;
   };
 
-  const queryStringExpandedSetting =
-      Common.Settings.Settings.instance().createSetting('request-info-query-string-category-expanded', true);
-  const formDataExpandedSetting =
-      Common.Settings.Settings.instance().createSetting('request-info-form-data-category-expanded', true);
-  const requestPayloadExpandedSetting =
-      Common.Settings.Settings.instance().createSetting('request-info-request-payload-category-expanded', true);
-
   const onContextMenu = (
       viewSource: boolean,
       setViewSource: (value: boolean) => void,
@@ -264,8 +263,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
               },
           )}
           @expand=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) =>
-            queryStringExpandedSetting.set(e.detail.expanded)}
-          ?open=${queryStringExpandedSetting.get()}
+            input.setQueryStringExpanded(e.detail.expanded)}
+          ?open=${input.queryStringExpanded}
         >
         <div class="selection fill"></div>${i18nString(UIStrings.queryStringParameters)}<span
           class=payload-count>${`\xA0(${input.queryParameters?.length ?? 0})`}</span>${
@@ -296,8 +295,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
                 toggleDecode: () => input.setDecodeFormParameters(!input.decodeFormParameters),
               },
           )}
-          @expand=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) => formDataExpandedSetting.set(e.detail.expanded)}
-          ?open=${formDataExpandedSetting.get()}
+          @expand=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) => input.setFormDataExpanded(e.detail.expanded)}
+          ?open=${input.formDataExpanded}
         >
         <div class="selection fill"></div>${i18nString(UIStrings.formData)}<span
           class=payload-count>${`\xA0(${input.formParameters?.length ?? 0})`}</span>${
@@ -325,8 +324,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
               input.setViewJSONPayloadSource,
           )}
           @expand=${(e: UI.TreeOutline.TreeViewElement.ExpandEvent) =>
-            requestPayloadExpandedSetting.set(e.detail.expanded)}
-          ?open=${requestPayloadExpandedSetting.get()}
+            input.setRequestPayloadExpanded(e.detail.expanded)}
+          ?open=${input.requestPayloadExpanded}
         >
         <div class="selection fill"></div>${i18nString(UIStrings.requestPayload)}${
             createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}
@@ -372,11 +371,20 @@ export class RequestPayloadView extends UI.Widget.VBox {
   #viewJSONPayloadSource = false;
   #viewFormParamSource = false;
   #viewQueryParamSource = false;
+  #queryStringExpandedSetting: Common.Settings.Setting<boolean>;
+  #formDataExpandedSetting: Common.Settings.Setting<boolean>;
+  #requestPayloadExpandedSetting: Common.Settings.Setting<boolean>;
   #refreshFormDataPromiseForTest = Promise.resolve();
 
   constructor(target?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(target);
     this.#view = view;
+    this.#queryStringExpandedSetting =
+        Common.Settings.Settings.instance().createSetting('request-info-query-string-category-expanded', true);
+    this.#formDataExpandedSetting =
+        Common.Settings.Settings.instance().createSetting('request-info-form-data-category-expanded', true);
+    this.#requestPayloadExpandedSetting =
+        Common.Settings.Settings.instance().createSetting('request-info-request-payload-category-expanded', true);
   }
 
   set request(request: SDK.NetworkRequest.NetworkRequest) {
@@ -453,6 +461,21 @@ export class RequestPayloadView extends UI.Widget.VBox {
       viewJSONPayloadSource: this.#viewJSONPayloadSource,
       setViewJSONPayloadSource: (value: boolean): void => {
         this.#viewJSONPayloadSource = value;
+        this.requestUpdate();
+      },
+      queryStringExpanded: this.#queryStringExpandedSetting.get(),
+      setQueryStringExpanded: (value: boolean): void => {
+        this.#queryStringExpandedSetting.set(value);
+        this.requestUpdate();
+      },
+      formDataExpanded: this.#formDataExpandedSetting.get(),
+      setFormDataExpanded: (value: boolean): void => {
+        this.#formDataExpandedSetting.set(value);
+        this.requestUpdate();
+      },
+      requestPayloadExpanded: this.#requestPayloadExpandedSetting.get(),
+      setRequestPayloadExpanded: (value: boolean): void => {
+        this.#requestPayloadExpandedSetting.set(value);
         this.requestUpdate();
       },
       copyValue: (value: string): void => {

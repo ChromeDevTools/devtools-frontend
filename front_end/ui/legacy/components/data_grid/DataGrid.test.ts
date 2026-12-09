@@ -705,5 +705,25 @@ describe('DataGridImpl', () => {
 
       widget.detach();
     });
+
+    it('calls onResize when assigning dataGrid to an already-showing widget', () => {
+      const widget = new DataGrid.DataGrid.DataGridWidget();
+      renderElementIntoDOM(widget, {width: 360});
+
+      const dataGrid = new DataGrid.DataGrid.DataGridImpl({
+        displayName: 'Test',
+        columns: [
+          {id: 'key', title: i18n.i18n.lockedString('Key'), sortable: false, weight: 1},
+          {id: 'value', title: i18n.i18n.lockedString('Value'), sortable: false, weight: 1},
+        ],
+      });
+      const wasShownSpy = sinon.spy(dataGrid, 'wasShown');
+      const onResizeSpy = sinon.spy(dataGrid, 'onResize');
+
+      widget.dataGrid = dataGrid;
+
+      sinon.assert.calledOnce(wasShownSpy);
+      sinon.assert.calledOnce(onResizeSpy);
+    });
   });
 });

@@ -2567,6 +2567,7 @@ export class DataGridWidget<T = any> extends UI.Widget.VBox {
     this.setDefaultFocusedElement(this.#defaultFocused ? dataGrid.element : null);
     if (this.isShowing()) {
       dataGrid.wasShown();
+      dataGrid.onResize();
     }
   }
 

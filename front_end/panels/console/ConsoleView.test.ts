@@ -28,6 +28,7 @@ import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import type {TestUniverse} from '../../testing/TestUniverse.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
+import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Settings from '../../ui/settings/settings.js';
@@ -1030,6 +1031,123 @@ describe('ConsoleView', () => {
       assert.deepEqual(rendered.map(m => m.nestingLevel), [0, 1, 2, 3]);
       assert.deepEqual(rendered.map(m => m.closedGroupCount), [0, 0, 0, 3]);
       assert.deepEqual(rendered.map(m => m.repeatCount), [null, null, null, null]);
+    });
+  });
+
+  describe('group click handling', () => {
+    function getRenderedGroupMessages() {
+      const messagesElement = consoleView.element.querySelector('#console-messages');
+      assert.exists(messagesElement);
+      return [...messagesElement.querySelectorAll<HTMLElement>('.console-message-wrapper')].map(
+          wrapper => ({
+            wrapper,
+            isGroupTitle: wrapper.classList.contains('console-group-title'),
+            iconName: wrapper.querySelector('.expand-group-icon')?.getAttribute('name') ?? null,
+            text: wrapper.querySelector('.console-message-text')?.deepTextContent().trim() ?? null,
+          }));
+    }
+
+    it('expands a collapsed group and inline object on click without collapsing the group', async () => {
+      const target = universe.createTarget();
+      universe.targetManager.setScopeTarget(target);
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(consoleModel);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      renderElementIntoDOM(consoleView, {height: 400});
+
+      const groupMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'group with object',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.StartGroupCollapsed,
+            parameters: ['group with object', SDK.RemoteObject.RemoteObject.fromLocalObject({x: 1})],
+          },
+      );
+      groupMessage.timestamp = ++globalMessageTimestamp;
+      consoleModel.addMessage(groupMessage);
+      addMessage(consoleModel, target, 'Message inside group', Protocol.Runtime.ConsoleAPICalledEventType.Log,
+                 Protocol.Log.LogEntryLevel.Info);
+      addMessage(consoleModel, target, '', Protocol.Runtime.ConsoleAPICalledEventType.EndGroup,
+                 Protocol.Log.LogEntryLevel.Info);
+
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      const beforeMessages = getRenderedGroupMessages();
+      assert.deepEqual(
+          beforeMessages.map(({isGroupTitle, iconName, text}) => ({isGroupTitle, iconName, text})),
+          [
+            {
+              isGroupTitle: true,
+              iconName: 'triangle-right',
+              text: 'group with object {x: 1}',
+            },
+          ],
+      );
+
+      const objectWidgetEl = beforeMessages[0].wrapper.querySelector('.console-view-object-properties-section');
+      assert.exists(objectWidgetEl);
+      const section = UI.Widget.Widget.get(objectWidgetEl);
+      assert.instanceOf(section, ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget);
+      assert.exists(section.objectTree);
+      assert.isFalse(section.objectTree.expanded);
+
+      beforeMessages[0].wrapper.click();
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      const afterGroupClick = getRenderedGroupMessages();
+      assert.deepEqual(
+          afterGroupClick.map(({isGroupTitle, iconName, text}) => ({isGroupTitle, iconName, text})),
+          [
+            {
+              isGroupTitle: true,
+              iconName: 'triangle-down',
+              text: 'group with object {x: 1}',
+            },
+            {
+              isGroupTitle: false,
+              iconName: null,
+              text: 'Message inside group',
+            },
+          ],
+      );
+      assert.isFalse(section.objectTree.expanded);
+
+      const tree = afterGroupClick[0].wrapper.querySelector('devtools-tree');
+      assert.exists(tree?.shadowRoot);
+      const consoleObject = tree.shadowRoot.querySelector<HTMLElement>('.console-object');
+      assert.exists(consoleObject);
+
+      const expandedChanged =
+          section.objectTree.once(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED);
+      consoleObject.click();
+      await expandedChanged;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      assert.isTrue(section.objectTree.expanded);
+      const afterObjectClick = getRenderedGroupMessages();
+      assert.deepEqual(
+          afterObjectClick.map(({isGroupTitle, iconName, text}) => ({isGroupTitle, iconName, text})),
+          [
+            {
+              isGroupTitle: true,
+              iconName: 'triangle-down',
+              text: 'group with object {x: 1}x: 1',
+            },
+            {
+              isGroupTitle: false,
+              iconName: null,
+              text: 'Message inside group',
+            },
+          ],
+      );
     });
   });
 

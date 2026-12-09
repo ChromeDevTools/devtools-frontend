@@ -1688,6 +1688,7 @@ export class DOMModel extends SDKModel<EventTypes> {
   #frameOwnerNode?: DOMNode|null;
   #loadNodeAttributesTimeout?: ReturnType<typeof setTimeout>;
   #searchId?: string;
+  #searchGeneration = 0;
   #topLayerThrottler = new Common.Throttler.Throttler(100);
   #topLayerNodes: DOMNode[] = [];
   #resourceTreeModel: ResourceTreeModel|null = null;
@@ -1722,7 +1723,8 @@ export class DOMModel extends SDKModel<EventTypes> {
 
   static cancelSearch(targetManager: TargetManager): void {
     for (const domModel of targetManager.models(DOMModel)) {
-      domModel.#cancelSearch();
+      ++domModel.#searchGeneration;
+      domModel.#discardSearchResults();
     }
   }
 
@@ -2161,11 +2163,22 @@ export class DOMModel extends SDKModel<EventTypes> {
   }
 
   async performSearch(query: string, includeUserAgentShadowDOM: boolean): Promise<number> {
+    const generation = this.#searchGeneration;
     const response = await this.agent.invoke_performSearch({query, includeUserAgentShadowDOM});
-    if (!response.getError()) {
-      this.#searchId = response.searchId;
+    if (generation !== this.#searchGeneration) {
+      // A canceled search may finish after a new search has started.
+      if (!response.getError()) {
+        void this.agent.invoke_discardSearchResults({searchId: response.searchId});
+      }
+      return 0;
     }
-    return response.getError() ? 0 : response.resultCount;
+
+    this.#discardSearchResults();
+    if (response.getError()) {
+      return 0;
+    }
+    this.#searchId = response.searchId;
+    return response.resultCount;
   }
 
   async searchResult(index: number): Promise<DOMNode|null> {
@@ -2177,7 +2190,7 @@ export class DOMModel extends SDKModel<EventTypes> {
     return nodeIds?.length === 1 ? this.nodeForId(nodeIds[0]) : null;
   }
 
-  #cancelSearch(): void {
+  #discardSearchResults(): void {
     if (!this.#searchId) {
       return;
     }

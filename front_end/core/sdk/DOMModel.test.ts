@@ -29,6 +29,61 @@ describe('DOMModel', () => {
   beforeEach(() => {
     universe = new TestUniverse();
   });
+
+  function setupSearch() {
+    const target = universe.createTarget({parentTarget: universe.createTarget()});
+    const model = target.model(SDK.DOMModel.DOMModel);
+    assert.exists(model);
+    const search = sinon.stub(model.agent, 'invoke_performSearch');
+    const discard = sinon.stub(model.agent, 'invoke_discardSearchResults').resolves({getError: () => undefined});
+    const cancel = () => SDK.DOMModel.DOMModel.cancelSearch(target.targetManager());
+    return {model, search, discard, cancel};
+  }
+
+  it('discards superseded results when repeating the same search', async () => {
+    const {model, search, discard, cancel} = setupSearch();
+    search.onFirstCall().resolves({searchId: 'first', resultCount: 2, getError: () => undefined});
+    search.onSecondCall().resolves({searchId: 'second', resultCount: 2, getError: () => undefined});
+
+    assert.strictEqual(await model.performSearch('needle', false), 2);
+    assert.strictEqual(await model.performSearch('needle', false), 2);
+    sinon.assert.calledOnceWithExactly(discard, {searchId: 'first'});
+
+    cancel();
+    sinon.assert.calledTwice(discard);
+    assert.deepEqual(discard.secondCall.args, [{searchId: 'second'}]);
+  });
+
+  it('discards results arriving after cancellation without replacing the new search', async () => {
+    const {model, search, discard, cancel} = setupSearch();
+    const pending = Promise.withResolvers<Protocol.DOM.PerformSearchResponse>();
+    search.onFirstCall().returns(pending.promise);
+    search.onSecondCall().resolves({searchId: 'new', resultCount: 2, getError: () => undefined});
+
+    const canceledSearch = model.performSearch('old', false);
+    cancel();
+    assert.strictEqual(await model.performSearch('new', false), 2);
+    pending.resolve({searchId: 'old', resultCount: 1, getError: () => undefined});
+    assert.strictEqual(await canceledSearch, 0);
+    sinon.assert.calledOnceWithExactly(discard, {searchId: 'old'});
+
+    cancel();
+    sinon.assert.calledTwice(discard);
+    assert.deepEqual(discard.secondCall.args, [{searchId: 'new'}]);
+  });
+
+  it('discards the previous results when a repeated search fails', async () => {
+    const {model, search, discard, cancel} = setupSearch();
+    search.onFirstCall().resolves({searchId: 'first', resultCount: 2, getError: () => undefined});
+    search.onSecondCall().resolves({searchId: '', resultCount: 0, getError: () => 'Search failed'});
+
+    await model.performSearch('needle', false);
+    assert.strictEqual(await model.performSearch('needle', false), 0);
+    sinon.assert.calledOnceWithExactly(discard, {searchId: 'first'});
+    cancel();
+    sinon.assert.calledOnce(discard);
+  });
+
   it('updates the document on an documentUpdate event if there already is a previous document', async () => {
     const parentTarget = universe.createTarget();
     const target = universe.createTarget({parentTarget});

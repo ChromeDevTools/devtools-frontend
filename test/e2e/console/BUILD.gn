@@ -15,6 +15,7 @@ node_ts_library("console") {
     "console-clear.test.ts",
     "console-context-menu.test.ts",
     "console-context-selector.test.ts",
+    "console-custom-formatters.test.ts",
     "console-errors.test.ts",
     "console-eval-blocked-by-CSP.test.ts",
     "console-eval-fake.test.ts",

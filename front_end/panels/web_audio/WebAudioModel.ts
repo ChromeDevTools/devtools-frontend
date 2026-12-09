@@ -7,16 +7,16 @@ import type * as ProtocolProxyApi from '../../generated/protocol-proxy-api.js';
 import type * as Protocol from '../../generated/protocol.js';
 
 export class WebAudioModel extends SDK.SDKModel.SDKModel<EventTypes> implements ProtocolProxyApi.WebAudioDispatcher {
-  private enabled: boolean;
+  #enabled: boolean;
   #suspended: boolean;
-  private readonly agent: ProtocolProxyApi.WebAudioApi;
+  readonly #agent: ProtocolProxyApi.WebAudioApi;
   constructor(target: SDK.Target.Target) {
     super(target);
 
-    this.enabled = false;
+    this.#enabled = false;
     this.#suspended = target.suspended();
 
-    this.agent = target.webAudioAgent();
+    this.#agent = target.webAudioAgent();
     target.registerWebAudioDispatcher(this);
 
     // TODO(crbug.com/963510): Some OfflineAudioContexts are not uninitialized
@@ -27,35 +27,36 @@ export class WebAudioModel extends SDK.SDKModel.SDKModel<EventTypes> implements 
     // To resolve this inconsistency, we flush the leftover from the previous
     // frame when the current page is loaded. This call can be omitted when the
     // bug is fixed.
-    SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.FrameNavigated, this.flushContexts, this);
+    SDK.TargetManager.TargetManager.instance().addModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
+                                                                SDK.ResourceTreeModel.Events.FrameNavigated,
+                                                                this.#flushContexts, this);
   }
 
-  private flushContexts(): void {
+  #flushContexts(): void {
     this.dispatchEventToListeners(Events.MODEL_RESET);
   }
 
   override async suspendModel(): Promise<void> {
     this.#suspended = true;
     this.dispatchEventToListeners(Events.MODEL_SUSPEND);
-    await this.agent.invoke_disable();
-    this.flushContexts();
+    await this.#agent.invoke_disable();
+    this.#flushContexts();
   }
 
   override async resumeModel(): Promise<void> {
-    if (this.enabled) {
-      await this.agent.invoke_enable();
+    if (this.#enabled) {
+      await this.#agent.invoke_enable();
     }
     this.#suspended = false;
   }
 
   ensureEnabled(): void {
-    if (this.enabled) {
+    if (this.#enabled) {
       return;
     }
-    this.enabled = true;
+    this.#enabled = true;
     if (!this.#suspended) {
-      void this.agent.invoke_enable();
+      void this.#agent.invoke_enable();
     }
   }
 
@@ -123,7 +124,7 @@ export class WebAudioModel extends SDK.SDKModel.SDKModel<EventTypes> implements 
     if (this.#suspended) {
       return null;
     }
-    const realtimeResponse = await this.agent.invoke_getRealtimeData({contextId});
+    const realtimeResponse = await this.#agent.invoke_getRealtimeData({contextId});
     return this.#suspended ? null : realtimeResponse.realtimeData;
   }
 }

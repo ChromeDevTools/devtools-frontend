@@ -36,6 +36,7 @@ export const CONSOLE_VIEW_SELECTOR = '.console-view';
 export const CONSOLE_TOOLTIP_SELECTOR = '.cm-tooltip';
 export const CONSOLE_COMPLETION_HINT_SELECTOR = '.cm-completionHint';
 export const STACK_PREVIEW_CONTAINER = '.stack-preview-container';
+export const HIDDEN_STACK_TRACE_SELECTOR = '.hidden-stack-trace devtools-widget[data-console-selectable]';
 export const CONSOLE_MESSAGE_WRAPPER_SELECTOR = '.console-group-messages .console-message-wrapper';
 export const CONSOLE_SELECTOR = '.console-user-command-result';
 export const CONSOLE_SETTINGS_SELECTOR = '[aria-label^="Console settings"]';
@@ -222,25 +223,25 @@ export async function getStructuredConsoleMessages(devToolsPage: DevToolsPage): 
   await devToolsPage.waitFor(CONSOLE_MESSAGES_SELECTOR, undefined, asyncScope);
 
   // Ensure all messages are populated.
-  await asyncScope.exec(() => devToolsPage.page.waitForFunction((selector: string) => {
+  await asyncScope.exec(() => devToolsPage.page.waitForFunction((selector: string, stackTraceSelector: string) => {
     return Array.from(document.querySelectorAll(selector)).every(message => {
       // Messages with a stack trace need to wait for the stack trace to show up.
-      const stackTrace = message.querySelector('.hidden-stack-trace devtools-widget[data-console-selectable]');
+      const stackTrace = message.querySelector(stackTraceSelector);
       if (stackTrace) {
         return Boolean(stackTrace.shadowRoot?.querySelector('tbody'));
       }
       return message.childNodes.length > 0;
     });
-  }, {timeout: 0}, CONSOLE_ALL_MESSAGES_SELECTOR));
+  }, {timeout: 0}, CONSOLE_ALL_MESSAGES_SELECTOR, HIDDEN_STACK_TRACE_SELECTOR));
   await expectVeEvents(devToolsPage, [veImpressionForConsoleMessage()], await veRoot(devToolsPage));
 
-  return await devToolsPage.evaluate(selector => {
+  return await devToolsPage.evaluate((selector: string, stackTraceSelector: string) => {
     return Array.from(document.querySelectorAll(selector)).map(wrapper => {
       const message = wrapper.querySelector('.console-message-text')?.deepTextContent();
       const source = wrapper.querySelector('.devtools-link')?.textContent;
       const consoleMessage = wrapper.querySelector('.console-message');
       const repeatCount = wrapper.querySelector('.console-message-repeat-count');
-      const stackPreviewRoot = wrapper.querySelector('.hidden-stack-trace devtools-widget[data-console-selectable]');
+      const stackPreviewRoot = wrapper.querySelector(stackTraceSelector);
       const stackPreview = stackPreviewRoot?.shadowRoot?.querySelectorAll('tbody') ?? null;
       return {
         message,
@@ -251,7 +252,7 @@ export async function getStructuredConsoleMessages(devToolsPage: DevToolsPage): 
         wrapperClasses: wrapper?.className,
       };
     });
-  }, CONSOLE_MESSAGE_WRAPPER_SELECTOR);
+  }, CONSOLE_MESSAGE_WRAPPER_SELECTOR, HIDDEN_STACK_TRACE_SELECTOR);
 }
 
 export async function focusConsolePrompt(devToolsPage: DevToolsPage): Promise<void> {

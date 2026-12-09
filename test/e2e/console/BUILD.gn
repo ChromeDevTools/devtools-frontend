@@ -29,6 +29,7 @@ node_ts_library("console") {
     "console-log.test.ts",
     "console-message-format.test.ts",
     "console-proxy.test.ts",
+    "console-repeat-count.test.ts",
     "console-repl-mode.test.ts",
     "console-stack-trace.test.ts",
     "console-table.test.ts",

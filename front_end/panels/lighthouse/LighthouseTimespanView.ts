@@ -76,17 +76,17 @@ const renderTimespanView = (
 };
 
 export class TimespanView extends UI.Dialog.Dialog {
-  private panel: LighthousePanel;
-  private statusHeader: Element|null;
-  private contentContainer: Element|null;
-  private endButton: Buttons.Button.Button|null;
+  #panel: LighthousePanel;
+  #statusHeader: Element|null;
+  #contentContainer: Element|null;
+  #endButton: Buttons.Button.Button|null;
 
   constructor(panel: LighthousePanel) {
     super();
-    this.panel = panel;
-    this.statusHeader = null;
-    this.contentContainer = null;
-    this.endButton = null;
+    this.#panel = panel;
+    this.#statusHeader = null;
+    this.#contentContainer = null;
+    this.#endButton = null;
     this.setDimmed(true);
     this.setCloseOnEscape(false);
     this.setOutsideClickCallback(event => event.consume(true));
@@ -99,19 +99,19 @@ export class TimespanView extends UI.Dialog.Dialog {
   }
 
   reset(): void {
-    if (this.statusHeader && this.contentContainer && this.endButton) {
-      this.statusHeader.textContent = i18nString(UIStrings.timespanStarting);
-      this.contentContainer.textContent = '';
-      this.endButton.disabled = true;
+    if (this.#statusHeader && this.#contentContainer && this.#endButton) {
+      this.#statusHeader.textContent = i18nString(UIStrings.timespanStarting);
+      this.#contentContainer.textContent = '';
+      this.#endButton.disabled = true;
     }
   }
 
   ready(): void {
-    if (this.statusHeader && this.contentContainer && this.endButton) {
-      this.statusHeader.textContent = i18nString(UIStrings.timespanStarted);
-      this.contentContainer.textContent = i18nString(UIStrings.interactWithPage);
-      this.endButton.disabled = false;
-      this.endButton.focus();
+    if (this.#statusHeader && this.#contentContainer && this.#endButton) {
+      this.#statusHeader.textContent = i18nString(UIStrings.timespanStarted);
+      this.#contentContainer.textContent = i18nString(UIStrings.interactWithPage);
+      this.#endButton.disabled = false;
+      this.#endButton.focus();
     }
   }
 
@@ -119,12 +119,12 @@ export class TimespanView extends UI.Dialog.Dialog {
     const dialogRoot =
         UI.UIUtils.createShadowRootWithCoreStyles(this.contentElement, {cssFile: lighthouseDialogStyles});
 
-    this.endButton = UI.UIUtils.createTextButton(
+    this.#endButton = UI.UIUtils.createTextButton(
         i18nString(UIStrings.endTimespan),
-        this.endTimespan.bind(this),
+        this.#endTimespan.bind(this),
         {variant: Buttons.Button.Variant.PRIMARY, jslogContext: 'lighthouse.end-time-span', className: 'end-timespan'},
     );
-    const cancelButton = UI.UIUtils.createTextButton(i18nString(UIStrings.cancel), this.cancel.bind(this), {
+    const cancelButton = UI.UIUtils.createTextButton(i18nString(UIStrings.cancel), this.#cancel.bind(this), {
       className: 'cancel',
       jslogContext: 'lighthouse.cancel',
     });
@@ -134,26 +134,25 @@ export class TimespanView extends UI.Dialog.Dialog {
       contentContainer: undefined as HTMLElement | undefined,
     };
 
-    renderTimespanView(
-        {
-          cancelButton,
-          endButton: this.endButton,
-        },
-        output, dialogRoot);
+    renderTimespanView({
+      cancelButton,
+      endButton: this.#endButton,
+    },
+                       output, dialogRoot);
 
-    this.statusHeader = output.statusHeader ?? null;
-    this.contentContainer = output.contentContainer ?? null;
+    this.#statusHeader = output.statusHeader ?? null;
+    this.#contentContainer = output.contentContainer ?? null;
 
     this.setSizeBehavior(UI.GlassPane.SizeBehavior.SET_EXACT_WIDTH_MAX_HEIGHT);
     this.setMaxContentSize(new Geometry.Size(500, 400));
     this.reset();
   }
 
-  private async endTimespan(): Promise<void> {
-    await this.panel.handleTimespanEnd();
+  async #endTimespan(): Promise<void> {
+    await this.#panel.handleTimespanEnd();
   }
 
-  private async cancel(): Promise<void> {
-    await this.panel.handleRunCancel();
+  async #cancel(): Promise<void> {
+    await this.#panel.handleRunCancel();
   }
 }

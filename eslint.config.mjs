@@ -1509,8 +1509,6 @@ export default defineConfig([
             'front_end/panels/layers/LayerTreeModel.ts',
             'front_end/panels/layers/LayersPanel.ts',
             'front_end/panels/lighthouse/LighthousePanel.ts',
-            'front_end/panels/lighthouse/LighthouseStatusView.ts',
-            'front_end/panels/lighthouse/LighthouseTimespanView.ts',
             'front_end/panels/network/BinaryResourceView.ts',
             'front_end/panels/network/EventSourceMessagesView.ts',
             'front_end/panels/network/NetworkFrameGrouper.ts',

@@ -247,97 +247,97 @@ Stack Trace: ${err.stack}
 };
 
 export class StatusView {
-  private readonly panel: LighthousePanel;
-  private inspectedURL: string;
-  private textChangedAt: number;
-  private fastFactsQueued: Common.UIString.LocalizedString[];
-  private currentPhase: StatusPhase|null;
-  private scheduledFastFactTimeout: number|null;
-  private dialogRoot: ShadowRoot|null = null;
+  readonly #panel: LighthousePanel;
+  #inspectedURL: string;
+  #textChangedAt: number;
+  #fastFactsQueued: Common.UIString.LocalizedString[];
+  #currentPhase: StatusPhase|null;
+  #scheduledFastFactTimeout: number|null;
+  #dialogRoot: ShadowRoot|null = null;
   readonly dialog: UI.Dialog.Dialog;
 
-  private statusHeader: string;
-  private statusText: string;
-  private progressBarClass: string;
-  private progressBarValue: number;
-  private cancelButtonVisible: boolean;
-  private isAIControlled: boolean;
-  private bugReport: {error: Error, auditURL: string, knownBugPattern?: boolean}|null;
+  #statusHeader: string;
+  #statusText: string;
+  #progressBarClass: string;
+  #progressBarValue: number;
+  #cancelButtonVisible: boolean;
+  #isAIControlled: boolean;
+  #bugReport: {error: Error, auditURL: string, knownBugPattern?: boolean}|null;
 
   constructor(panel: LighthousePanel) {
-    this.panel = panel;
+    this.#panel = panel;
 
-    this.inspectedURL = '';
-    this.textChangedAt = 0;
-    this.fastFactsQueued = FastFacts.map(lazyString => lazyString());
-    this.currentPhase = null;
-    this.scheduledFastFactTimeout = null;
+    this.#inspectedURL = '';
+    this.#textChangedAt = 0;
+    this.#fastFactsQueued = FastFacts.map(lazyString => lazyString());
+    this.#currentPhase = null;
+    this.#scheduledFastFactTimeout = null;
 
     this.dialog = new UI.Dialog.Dialog();
     this.dialog.setDimmed(true);
     this.dialog.setCloseOnEscape(false);
     this.dialog.setOutsideClickCallback(event => event.consume(true));
 
-    this.statusHeader = '';
-    this.statusText = '';
-    this.progressBarClass = '';
-    this.progressBarValue = 0;
-    this.cancelButtonVisible = true;
-    this.isAIControlled = false;
-    this.bugReport = null;
+    this.#statusHeader = '';
+    this.#statusText = '';
+    this.#progressBarClass = '';
+    this.#progressBarValue = 0;
+    this.#cancelButtonVisible = true;
+    this.#isAIControlled = false;
+    this.#bugReport = null;
 
-    this.render();
+    this.#render();
   }
 
-  private render(): void {
-    if (!this.dialogRoot) {
-      this.dialogRoot =
+  #render(): void {
+    if (!this.#dialogRoot) {
+      this.#dialogRoot =
           UI.UIUtils.createShadowRootWithCoreStyles(this.dialog.contentElement, {cssFile: lighthouseDialogStyles});
       this.dialog.setSizeBehavior(UI.GlassPane.SizeBehavior.SET_EXACT_WIDTH_MAX_HEIGHT);
       this.dialog.setMaxContentSize(new Geometry.Size(500, 400));
     }
     DEFAULT_VIEW({
-      statusHeader: this.statusHeader,
-      statusText: this.statusText,
-      progressBarClass: this.progressBarClass,
-      progressBarValue: this.progressBarValue,
+      statusHeader: this.#statusHeader,
+      statusText: this.#statusText,
+      progressBarClass: this.#progressBarClass,
+      progressBarValue: this.#progressBarValue,
       progressBarTotal: StatusPhases.length - 1,
-      cancelButtonVisible: this.cancelButtonVisible,
-      onCancel: this.cancel.bind(this),
-      bugReport: this.bugReport || undefined,
+      cancelButtonVisible: this.#cancelButtonVisible,
+      onCancel: this.#cancel.bind(this),
+      bugReport: this.#bugReport || undefined,
     },
-                 undefined, this.dialogRoot);
+                 undefined, this.#dialogRoot);
   }
 
-  private reset(): void {
-    this.resetProgressBarClasses();
-    clearTimeout(this.scheduledFastFactTimeout as number);
+  #reset(): void {
+    this.#resetProgressBarClasses();
+    clearTimeout(this.#scheduledFastFactTimeout as number);
 
-    this.textChangedAt = 0;
-    this.fastFactsQueued = FastFacts.map(lazyString => lazyString());
-    this.currentPhase = null;
-    this.scheduledFastFactTimeout = null;
-    this.bugReport = null;
-    this.statusText = '';
-    this.progressBarValue = 0;
-    this.cancelButtonVisible = true;
+    this.#textChangedAt = 0;
+    this.#fastFactsQueued = FastFacts.map(lazyString => lazyString());
+    this.#currentPhase = null;
+    this.#scheduledFastFactTimeout = null;
+    this.#bugReport = null;
+    this.#statusText = '';
+    this.#progressBarValue = 0;
+    this.#cancelButtonVisible = true;
   }
 
   show(dialogRenderElement: Element): void {
-    this.reset();
+    this.#reset();
     this.updateStatus(i18nString(UIStrings.loading));
 
-    const statusHeader = this.getStatusHeader();
-    this.renderStatusHeader(statusHeader);
+    const statusHeader = this.#getStatusHeader();
+    this.#renderStatusHeader(statusHeader);
     this.dialog.show(dialogRenderElement);
-    this.render();
+    this.#render();
   }
 
-  private getStatusHeader(): string {
-    const parsedURL = Common.ParsedURL.ParsedURL.fromString(this.inspectedURL);
+  #getStatusHeader(): string {
+    const parsedURL = Common.ParsedURL.ParsedURL.fromString(this.#inspectedURL);
     const pageHost = parsedURL?.host;
 
-    if (this.isAIControlled) {
+    if (this.#isAIControlled) {
       return pageHost ? i18nString(UIStrings.aiAuditingS, {PH1: pageHost}) :
                         i18nString(UIStrings.aiAuditingYourWebPage);
     }
@@ -345,9 +345,9 @@ export class StatusView {
     return pageHost ? i18nString(UIStrings.auditingS, {PH1: pageHost}) : i18nString(UIStrings.auditingYourWebPage);
   }
 
-  private renderStatusHeader(statusHeader?: string): void {
-    this.statusHeader = `${statusHeader}…`;
-    this.render();
+  #renderStatusHeader(statusHeader?: string): void {
+    this.#statusHeader = `${statusHeader}…`;
+    this.#render();
   }
 
   hide(): void {
@@ -357,11 +357,11 @@ export class StatusView {
   }
 
   setAIControlled(isAIControlled: boolean): void {
-    this.isAIControlled = isAIControlled;
+    this.#isAIControlled = isAIControlled;
   }
 
   setInspectedURL(url = ''): void {
-    this.inspectedURL = url;
+    this.#inspectedURL = url;
   }
 
   updateStatus(message: string|null): void {
@@ -370,33 +370,33 @@ export class StatusView {
     }
 
     if (message.startsWith('Cancel')) {
-      this.commitTextChange(i18nString(UIStrings.cancelling));
-      clearTimeout(this.scheduledFastFactTimeout as number);
+      this.#commitTextChange(i18nString(UIStrings.cancelling));
+      clearTimeout(this.#scheduledFastFactTimeout as number);
       return;
     }
 
-    const nextPhase = this.getPhaseForMessage(message);
-    if (!nextPhase && !this.currentPhase) {
-      this.commitTextChange(i18nString(UIStrings.lighthouseIsWarmingUp));
-      clearTimeout(this.scheduledFastFactTimeout as number);
+    const nextPhase = this.#getPhaseForMessage(message);
+    if (!nextPhase && !this.#currentPhase) {
+      this.#commitTextChange(i18nString(UIStrings.lighthouseIsWarmingUp));
+      clearTimeout(this.#scheduledFastFactTimeout as number);
     } else if (nextPhase) {
-      this.currentPhase = nextPhase;
-      const text = this.getMessageForPhase(nextPhase);
-      this.commitTextChange(text);
-      this.scheduleFastFactCheck();
-      this.resetProgressBarClasses();
+      this.#currentPhase = nextPhase;
+      const text = this.#getMessageForPhase(nextPhase);
+      this.#commitTextChange(text);
+      this.#scheduleFastFactCheck();
+      this.#resetProgressBarClasses();
 
-      this.progressBarClass = nextPhase.progressBarClass;
-      this.progressBarValue = StatusPhases.indexOf(nextPhase);
-      this.render();
+      this.#progressBarClass = nextPhase.progressBarClass;
+      this.#progressBarValue = StatusPhases.indexOf(nextPhase);
+      this.#render();
     }
   }
 
-  private cancel(): void {
-    void this.panel.handleRunCancel();
+  #cancel(): void {
+    void this.#panel.handleRunCancel();
   }
 
-  private getMessageForPhase(phase: StatusPhase): string {
+  #getMessageForPhase(phase: StatusPhase): string {
     if (phase.message()) {
       return phase.message();
     }
@@ -412,75 +412,75 @@ export class StatusView {
     return match ? match.message() : i18nString(UIStrings.lighthouseIsLoadingYourPage);
   }
 
-  private getPhaseForMessage(message: string): StatusPhase|null {
+  #getPhaseForMessage(message: string): StatusPhase|null {
     return StatusPhases.find(phase => phase.statusMessageRegex.test(message)) || null;
   }
 
-  private resetProgressBarClasses(): void {
-    this.progressBarClass = '';
-    this.render();
+  #resetProgressBarClasses(): void {
+    this.#progressBarClass = '';
+    this.#render();
   }
 
-  private scheduleFastFactCheck(): void {
-    if (!this.currentPhase || this.scheduledFastFactTimeout) {
+  #scheduleFastFactCheck(): void {
+    if (!this.#currentPhase || this.#scheduledFastFactTimeout) {
       return;
     }
 
-    this.scheduledFastFactTimeout = window.setTimeout(() => {
-      this.updateFastFactIfNecessary();
-      this.scheduledFastFactTimeout = null;
+    this.#scheduledFastFactTimeout = window.setTimeout(() => {
+      this.#updateFastFactIfNecessary();
+      this.#scheduledFastFactTimeout = null;
 
-      this.scheduleFastFactCheck();
+      this.#scheduleFastFactCheck();
     }, 100);
   }
 
-  private updateFastFactIfNecessary(): void {
+  #updateFastFactIfNecessary(): void {
     const now = performance.now();
-    if (now - this.textChangedAt < fastFactRotationInterval) {
+    if (now - this.#textChangedAt < fastFactRotationInterval) {
       return;
     }
-    if (!this.fastFactsQueued.length) {
+    if (!this.#fastFactsQueued.length) {
       return;
     }
 
-    const fastFactIndex = Math.floor(Math.random() * this.fastFactsQueued.length);
-    this.commitTextChange(
-        i18nString(UIStrings.fastFactMessageWithPlaceholder, {PH1: this.fastFactsQueued[fastFactIndex]}));
-    this.fastFactsQueued.splice(fastFactIndex, 1);
+    const fastFactIndex = Math.floor(Math.random() * this.#fastFactsQueued.length);
+    this.#commitTextChange(
+        i18nString(UIStrings.fastFactMessageWithPlaceholder, {PH1: this.#fastFactsQueued[fastFactIndex]}));
+    this.#fastFactsQueued.splice(fastFactIndex, 1);
   }
 
-  private commitTextChange(text: string): void {
-    this.textChangedAt = performance.now();
-    this.statusText = text;
-    this.render();
+  #commitTextChange(text: string): void {
+    this.#textChangedAt = performance.now();
+    this.#statusText = text;
+    this.#render();
   }
 
   renderBugReport(err: Error): void {
     console.error(err);
-    if (this.scheduledFastFactTimeout) {
-      window.clearTimeout(this.scheduledFastFactTimeout);
+    if (this.#scheduledFastFactTimeout) {
+      window.clearTimeout(this.#scheduledFastFactTimeout);
     }
 
-    this.resetProgressBarClasses();
-    this.progressBarClass = 'errored';
-    this.statusText = '';
+    this.#resetProgressBarClasses();
+    this.#progressBarClass = 'errored';
+    this.#statusText = '';
 
-    this.bugReport = {
+    this.#bugReport = {
       error: err,
-      auditURL: this.inspectedURL,
+      auditURL: this.#inspectedURL,
       knownBugPattern: KnownBugPatterns.some(pattern => pattern.test(err.message)),
     };
-    this.render();
+    this.#render();
   }
 
   renderText(statusHeader: string, text: string): void {
-    this.statusHeader = `${statusHeader}…`;
-    this.commitTextChange(text);
+    this.#statusHeader = `${statusHeader}…`;
+    this.#commitTextChange(text);
   }
 
   toggleCancelButton(show: boolean): void {
-    this.cancelButtonVisible = show;
-    this.render();
+    this.#cancelButtonVisible = show;
+    this.#render();
   }
 }
 

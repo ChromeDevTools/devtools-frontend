@@ -34,7 +34,6 @@ devtools_ui_module("components") {
     "../../../../models/trace:bundle",
     "../../../../ui/components/buttons:bundle",
     "../../../../ui/components/dialogs:bundle",
-    "../../../../ui/components/helpers:bundle",
     "../../../../ui/components/spinners:bundle",
     "../../../../ui/components/tooltips:bundle",
     "../../../../ui/helpers:bundle",

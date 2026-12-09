@@ -15,7 +15,6 @@ import * as Root from '../../../../core/root/root.js';
 import * as AiAssistanceModels from '../../../../models/ai_assistance/ai_assistance.js';
 import * as Buttons from '../../../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../../../ui/components/dialogs/dialogs.js';
-import * as ComponentHelpers from '../../../../ui/components/helpers/helpers.js';
 import * as UIHelpers from '../../../../ui/helpers/helpers.js';
 import * as UI from '../../../../ui/legacy/legacy.js';
 import * as ThemeSupport from '../../../../ui/legacy/theme_support/theme_support.js';
@@ -344,7 +343,7 @@ export class EntryLabelOverlay extends HTMLElement {
 
   set entryLabelVisibleHeight(entryLabelVisibleHeight: number) {
     this.#entryLabelVisibleHeight = entryLabelVisibleHeight;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
     // If the label is editable, focus cursor on it.
     // This method needs to be called after rendering the wrapper because it is the last label overlay element to render.
     // By doing this, the cursor focuses when the label is created.
@@ -527,7 +526,6 @@ export class EntryLabelOverlay extends HTMLElement {
         // editing state is reset because the component loses focus.
         this.#render();
         this.#focusInputBox();
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
 
         this.#label = await this.#performanceAnnotations.generateAIEntryLabel(this.#callTree);
         this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
@@ -539,7 +537,7 @@ export class EntryLabelOverlay extends HTMLElement {
         this.#render();
       } catch {
         this.#currAIButtonState = AIButtonState.GENERATION_FAILED;
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
       }
     } else {
       this.#inAIConsentDialogFlow = true;

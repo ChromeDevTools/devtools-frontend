@@ -22,7 +22,6 @@ import {
 } from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Timeline from '../timeline.js';
@@ -359,7 +358,6 @@ describe('Overlays', () => {
           },
           {loadedFromFile: false, muteAriaNotifications: false});
       await overlays.update();
-      await RenderCoordinator.done();
 
       // Ensure that the overlay was created.
       const overlayDOM = container.querySelector<HTMLElement>('.overlay-type-ENTRY_LABEL');
@@ -615,7 +613,6 @@ describe('Overlays', () => {
 
          // Double click on the label box to make it editable and focus on it
          inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
-         await RenderCoordinator.done();
 
          const aiLabelButtonWrapper =
              elementsWrapper.querySelector<HTMLElement>('.ai-label-button-wrapper') as HTMLSpanElement;
@@ -626,7 +623,6 @@ describe('Overlays', () => {
          // This dialog should not be visible unless the `generate annotation` button is clicked
          assert.isFalse(showFreDialogStub.called, 'Expected FreDialog to be not shown but it\'s shown');
          aiButton.dispatchEvent(new FocusEvent('click', {bubbles: true}));
-         await RenderCoordinator.done();
 
          // This dialog should be visible
          assert.isTrue(showFreDialogStub.called, 'Expected FreDialog to be shown but it\'s not shown');
@@ -737,7 +733,6 @@ describe('Overlays', () => {
             Components.EntryLabelOverlay.EntryLabelChangeEvent.eventName, () => resolve(), {once: true});
       });
       dispatchClickEvent(generateButton);
-      await RenderCoordinator.done();
       await changeEvent;
 
       assert.strictEqual(inputField.innerHTML, 'This is an interesting entry');
@@ -1208,7 +1203,6 @@ describe('Overlays', () => {
         bounds: parsedTrace.data.Meta.traceBounds,
       });
       await overlays.update();
-      await RenderCoordinator.done();
       await UI.Widget.Widget.allUpdatesComplete;
       const overlayDOM = container.querySelector<HTMLElement>('.overlay-type-TIME_RANGE');
       assert.isOk(overlayDOM);

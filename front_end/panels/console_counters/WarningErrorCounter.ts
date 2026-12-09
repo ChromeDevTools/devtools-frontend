@@ -113,28 +113,30 @@ const DEFAULT_VIEW: View = (input, _output, target) => {
 };
 
 export class WarningErrorCounterWidget extends UI.Widget.Widget {
-  private readonly throttler: Common.Throttler.Throttler;
+  readonly #throttler: Common.Throttler.Throttler;
+  readonly #setVisibility: (visible: boolean) => void;
+  readonly #view: View;
   updatingForTest?: boolean;
-  private compact?: boolean;
+  #compact?: boolean;
   static instanceForTest: WarningErrorCounterWidget|null = null;
 
-  constructor(
-      element: HTMLElement, private readonly setVisibility: (visible: boolean) => void,
-      private readonly view: View = DEFAULT_VIEW) {
+  constructor(element: HTMLElement, setVisibility: (visible: boolean) => void, view: View = DEFAULT_VIEW) {
     super(element);
-    this.throttler = new Common.Throttler.Throttler(100);
+    this.#throttler = new Common.Throttler.Throttler(100);
+    this.#setVisibility = setVisibility;
+    this.#view = view;
 
     SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.ConsoleCleared, this.update, this);
+        SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.ConsoleCleared, this.#update, this);
     SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.MessageAdded, this.update, this);
+        SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.MessageAdded, this.#update, this);
     SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.MessageUpdated, this.update, this);
+        SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.MessageUpdated, this.#update, this);
 
     const issuesManager = IssuesManager.IssuesManager.IssuesManager.instance();
-    issuesManager.addEventListener(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED, this.update, this);
+    issuesManager.addEventListener(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED, this.#update, this);
 
-    this.update();
+    this.#update();
     WarningErrorCounterWidget.instanceForTest = this;
   }
 
@@ -143,7 +145,7 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
   }
 
   setCompactLayout(enable: boolean): void {
-    this.compact = enable;
+    this.#compact = enable;
     void this.performUpdate();
   }
 
@@ -151,9 +153,9 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
     // Sniffed in tests.
   }
 
-  private update(): void {
+  #update(): void {
     this.updatingForTest = true;
-    void this.throttler.schedule(this.performUpdate.bind(this));
+    void this.#throttler.schedule(this.performUpdate.bind(this));
   }
 
   get titlesForTesting(): string|null {
@@ -161,7 +163,7 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
     return button ? button.getAttribute('aria-label') : null;
   }
 
-  private showIssues(): void {
+  #showIssues(): void {
     Host.userMetrics.issuesPanelOpenedFrom(Host.UserMetrics.IssueOpener.STATUS_BAR_ISSUES_COUNTER);
     void UI.ViewManager.ViewManager.instance().showView('issues-pane');
   }
@@ -172,10 +174,10 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
     const issuesManager = IssuesManager.IssuesManager.IssuesManager.instance();
     const issues = issuesManager.numberOfIssues();
 
-    this.view({compact: this.compact, errors, warnings, issues, showIssuesHandler: this.showIssues.bind(this)},
-              undefined, this.contentElement);
+    this.#view({compact: this.#compact, errors, warnings, issues, showIssuesHandler: this.#showIssues.bind(this)},
+               undefined, this.contentElement);
 
-    this.setVisibility(Boolean(errors || warnings || issues));
+    this.#setVisibility(Boolean(errors || warnings || issues));
     UI.InspectorView.InspectorView.instance().toolbarItemResized();
 
     this.updatingForTest = false;
@@ -186,7 +188,7 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
 
 let warningErrorCounterInstance: WarningErrorCounter;
 export class WarningErrorCounter implements UI.Toolbar.Provider {
-  private readonly toolbarItem: UI.Toolbar.ToolbarItemWithCompactLayout;
+  readonly #toolbarItem: UI.Toolbar.ToolbarItemWithCompactLayout;
 
   private constructor() {
     const widgetElement =
@@ -198,11 +200,11 @@ export class WarningErrorCounter implements UI.Toolbar.Provider {
     toolbarItem.addEventListener(
         UI.Toolbar.ToolbarItemWithCompactLayoutEvents.COMPACT_LAYOUT_UPDATED, widget.onSetCompactLayout, widget);
 
-    this.toolbarItem = toolbarItem;
+    this.#toolbarItem = toolbarItem;
   }
 
   item(): UI.Toolbar.ToolbarItem|null {
-    return this.toolbarItem;
+    return this.#toolbarItem;
   }
 
   static instance(opts: {forceNew: boolean|null} = {forceNew: null}): WarningErrorCounter {

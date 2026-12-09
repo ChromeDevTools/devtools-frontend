@@ -160,10 +160,9 @@ describe('ChartViewport presenter', () => {
   setupGlobalTestUniverseHooks();
   const {ChartViewport} = PerfUI.ChartViewport;
 
-  function createViewport(config: PerfUI.ChartViewport.Config = {enableCursorElement: true},
-                          outputValues?: PerfUI.ChartViewport.ViewOutput) {
+  function createViewport(config: PerfUI.ChartViewport.Config = {enableCursorElement: true}) {
     const delegate = new FakeChartViewportDelegate();
-    const view = createViewFunctionStub(ChartViewport, outputValues);
+    const view = createViewFunctionStub(ChartViewport);
     const viewport = new ChartViewport(delegate, config, view);
     return {delegate, view, viewport};
   }
@@ -172,20 +171,6 @@ describe('ChartViewport presenter', () => {
     sinon.stub(viewport.element, 'offsetWidth').get(() => width);
     sinon.stub(viewport.element, 'offsetHeight').get(() => height);
     viewport.updateContentElementSize();
-  }
-
-  interface ScrollOutput extends PerfUI.ChartViewport.ViewOutput {
-    setScrollTop: sinon.SinonSpy<[number], void>;
-  }
-
-  function createScrollOutput(): ScrollOutput {
-    let scrollTop = 0;
-    return {
-      getScrollTop: () => scrollTop,
-      setScrollTop: sinon.spy((value: number) => {
-        scrollTop = value;
-      }),
-    };
   }
 
   it('renders synchronously on construction', () => {
@@ -221,14 +206,42 @@ describe('ChartViewport presenter', () => {
     assert.isTrue(view.input.verticalScrollVisible);
   });
 
-  it('clamps the scroll position when the content gets shorter', () => {
-    const output = createScrollOutput();
-    const {view, viewport} = createViewport(undefined, output);
+  it('clamps the scroll position when the content gets shorter', async () => {
+    const {view, viewport} = createViewport();
     stubSize(viewport, 600, 400);
     view.input.onScroll(500);
     viewport.setContentHeight(600);
     assert.strictEqual(viewport.scrollOffset(), 200);
-    sinon.assert.calledWith(output.setScrollTop, 200);
+    assert.strictEqual((await view.nextInput).scrollTop, 200);
+  });
+
+  it('takes the scroll position and the chart width from the scrollbar layout', () => {
+    const {view, viewport} = createViewport();
+    stubSize(viewport, 600, 400);
+    view.input.onScrollbarLayout({scrollTop: 30, left: 590});
+    viewport.updateContentElementSize();
+    assert.strictEqual(viewport.scrollOffset(), 30);
+    assert.strictEqual(viewport.offsetWidth, 590);
+  });
+
+  it('keeps scrollOffset at the rendered position until the scrollbar layout updates', async () => {
+    const {view, viewport} = createViewport();
+    stubSize(viewport, 600, 400);
+    viewport.setScrollOffset(500, 20);
+    assert.strictEqual(viewport.scrollOffset(), 0);
+    assert.strictEqual((await view.nextInput).scrollTop, 120);
+    view.input.onScrollbarLayout({scrollTop: 120, left: 590});
+    assert.strictEqual(viewport.scrollOffset(), 120);
+  });
+
+  it('applies the scroll position again when shown', () => {
+    const {view, viewport} = createViewport();
+    view.input.onScroll(70);
+    const callCountBeforeShow = view.callCount;
+    renderElementIntoDOM(viewport);
+    assert.isAbove(view.callCount, callCountBeforeShow);
+    assert.strictEqual(view.input.scrollTop, 70);
+    viewport.detach();
   });
 
   it('updates the chart after a scroll', async () => {
@@ -279,11 +292,10 @@ describe('ChartViewport presenter', () => {
     sinon.assert.notCalled(windowChanged);
   });
 
-  it('scrolls with Shift and the arrow keys', () => {
-    const output = createScrollOutput();
-    const {view} = createViewport(undefined, output);
+  it('scrolls with Shift and the arrow keys', async () => {
+    const {view} = createViewport();
     assert.isTrue(view.input.onKeyDown({code: 'ArrowDown', shiftKey: true, hasModifier: true}));
-    sinon.assert.calledWith(output.setScrollTop, 50);
+    assert.strictEqual((await view.nextInput).scrollTop, 50);
   });
 
   function setNavigation(navigation: 'classic'|'modern'): void {
@@ -292,13 +304,12 @@ describe('ChartViewport presenter', () => {
         .set(navigation);
   }
 
-  it('scrolls with Shift and the mouse wheel in the classic navigation', () => {
+  it('scrolls with Shift and the mouse wheel in the classic navigation', async () => {
     setNavigation('classic');
-    const output = createScrollOutput();
-    const {view, viewport} = createViewport(undefined, output);
+    const {view, viewport} = createViewport();
     stubSize(viewport, 600, 400);
     view.input.onWheel({deltaX: 0, deltaY: 53, shiftKey: true, ctrlOrCmd: false});
-    sinon.assert.calledWith(output.setScrollTop, 50);
+    assert.strictEqual((await view.nextInput).scrollTop, 50);
   });
 
   it('pans the chart with Shift and the mouse wheel in the modern navigation', () => {
@@ -312,15 +323,14 @@ describe('ChartViewport presenter', () => {
     sinon.assert.calledOnceWithExactly(windowChanged, 25, 525, true);
   });
 
-  it('pans and scrolls vertically during a pan drag gesture', () => {
-    const output = createScrollOutput();
-    const {delegate, view, viewport} = createViewport(undefined, output);
+  it('pans and scrolls vertically during a pan drag gesture', async () => {
+    const {delegate, view, viewport} = createViewport();
     const windowChanged = sinon.spy(delegate, 'windowChanged');
     const viewportDragStarted = sinon.spy(delegate, 'viewportDragStarted');
     stubSize(viewport, 1000, 400);
     viewport.setBoundaries(0, 1000);
     viewport.setWindowTimes(100, 600, false);
-    output.setScrollTop(40);
+    view.input.onScrollbarLayout({scrollTop: 40, left: 990});
 
     view.input.onPanStart();
     assert.isTrue(viewport.isDragging());
@@ -328,7 +338,7 @@ describe('ChartViewport presenter', () => {
 
     view.input.onPan(20, 15);
     sinon.assert.calledOnceWithExactly(windowChanged, 110, 610, false);
-    sinon.assert.calledWith(output.setScrollTop, 55);
+    assert.strictEqual((await view.nextInput).scrollTop, 55);
 
     view.input.onPanEnd();
     assert.isFalse(viewport.isDragging());
@@ -384,13 +394,15 @@ describe('ChartViewport view', () => {
       onRangeSelectionStart: sinon.stub().returns(false),
       onRangeSelectionChange: sinon.stub(),
       onRangeSelectionEnd: sinon.stub(),
+      scrollTop: 0,
+      onScrollbarLayout: sinon.stub(),
       ...overrides,
     };
   }
 
-  function renderView(input: PerfUI.ChartViewport.ViewInput, output: PerfUI.ChartViewport.ViewOutput = {}) {
+  function renderView(input: PerfUI.ChartViewport.ViewInput) {
     const target = renderElementIntoDOM(document.createElement('div'));
-    DEFAULT_VIEW(input, output, target);
+    DEFAULT_VIEW(input, undefined, target);
     const [styleElement, viewportElement, scrollElement, cursorElement] = target.children;
     assert.instanceOf(styleElement, HTMLStyleElement);
     assert.instanceOf(viewportElement, HTMLElement);
@@ -400,8 +412,7 @@ describe('ChartViewport view', () => {
   }
 
   it('renders the viewport, the vertical scrollbar and a hidden cursor', () => {
-    const output: PerfUI.ChartViewport.ViewOutput = {};
-    const {viewportElement, scrollElement, cursorElement} = renderView(createInput({contentHeight: 300}), output);
+    const {viewportElement, scrollElement, cursorElement} = renderView(createInput({contentHeight: 300}));
     assert.deepEqual([...viewportElement.classList], ['fill']);
     assert.instanceOf(viewportElement.firstElementChild, HTMLSlotElement);
     assert.strictEqual(viewportElement.style.getPropertyValue('--chart-viewport-scrollbar-gutter'),
@@ -429,18 +440,28 @@ describe('ChartViewport view', () => {
     assert.strictEqual(cursorElement.style.left, '12px');
   });
 
-  it('gives access to the scroll position through the output', () => {
-    const output: PerfUI.ChartViewport.ViewOutput = {};
-    const {scrollElement} = renderView(createInput({contentHeight: 1000}), output);
+  it('applies the requested scroll position and reports the scrollbar layout', () => {
+    const {target, scrollElement} = renderView(createInput({contentHeight: 1000}));
     let scrollTop = 0;
     sinon.stub(scrollElement, 'scrollTop').get(() => scrollTop).set((value: number) => {
       scrollTop = value;
     });
-    output.setScrollTop?.(250);
+    const onScrollbarLayout = sinon.stub();
+    DEFAULT_VIEW(createInput({contentHeight: 1000, scrollTop: 250, onScrollbarLayout}), undefined, target);
     assert.strictEqual(scrollElement.scrollTop, 250);
-    assert.strictEqual(output.getScrollTop?.(), 250);
-    assert.strictEqual(output.verticalScrollLeft?.(), scrollElement.offsetLeft);
-    assert.deepEqual(output.scrollPositionElements?.(), [scrollElement]);
+    sinon.assert.calledOnceWithExactly(onScrollbarLayout, {scrollTop: 250, left: scrollElement.offsetLeft});
+
+    DEFAULT_VIEW(createInput({contentHeight: 1000, scrollTop: 250, onScrollbarLayout}), undefined, target);
+    assert.strictEqual(scrollElement.scrollTop, 250);
+    sinon.assert.calledTwice(onScrollbarLayout);
+
+    // A hidden scrollbar has no layout box and must not overwrite scrollTop with 0.
+    DEFAULT_VIEW(
+        createInput({contentHeight: 1000, verticalScrollVisible: false, scrollTop: 250, onScrollbarLayout}),
+        undefined,
+        target,
+    );
+    sinon.assert.calledTwice(onScrollbarLayout);
   });
 
   it('passes the scroll position to the presenter', () => {
@@ -627,5 +648,26 @@ describe('ChartViewport with the default view', () => {
 
     scrollbar.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, composed: true}));
     sinon.assert.notCalled(onHostPointerDown);
+  });
+
+  it('clears offsetWidth when hidden or reset even after the scrollbar layout was cached', () => {
+    const delegate = new FakeChartViewportDelegate();
+    const viewport = new PerfUI.ChartViewport.ChartViewport(delegate, {enableCursorElement: false});
+    renderWidgetInVbox(viewport, {width: 600, height: 400, flexAuto: true});
+    viewport.setContentHeight(1000);
+    viewport.onResize();
+    assert.isAbove(viewport.offsetWidth, 0);
+
+    viewport.element.style.display = 'none';
+    viewport.updateContentElementSize();
+    assert.strictEqual(viewport.offsetWidth, 0);
+
+    viewport.element.style.display = '';
+    viewport.onResize();
+    assert.isAbove(viewport.offsetWidth, 0);
+
+    viewport.element.style.display = 'none';
+    viewport.reset();
+    assert.strictEqual(viewport.offsetWidth, 0);
   });
 });

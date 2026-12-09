@@ -94,18 +94,25 @@ export interface ViewInput {
   onRangeSelectionStart: () => boolean;
   onRangeSelectionChange: (startX: number, endX: number) => void;
   onRangeSelectionEnd: () => void;
+  /**
+   * The scroll position of the vertical scrollbar.
+   */
+  scrollTop: number;
+  /**
+   * Reports the vertical scrollbar's scroll position and left offset after
+   * every render.
+   */
+  onScrollbarLayout: (layout: ScrollbarLayout) => void;
 }
 
-export interface ViewOutput {
-  getScrollTop?: () => number;
-  setScrollTop?: (scrollTop: number) => void;
-  verticalScrollLeft?: () => number;
-  scrollPositionElements?: () => Element[];
+export interface ScrollbarLayout {
+  scrollTop: number;
+  left: number;
 }
 
-export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement|ShadowRoot) => void;
+export type View = (input: ViewInput, output: undefined, target: HTMLElement|ShadowRoot) => void;
 
-export const DEFAULT_VIEW: View = (input, output, target) => {
+export const DEFAULT_VIEW: View = (input, _output, target) => {
   const onMouseMove = (event: MouseEvent): void => {
     input.onMouseMove({offsetX: event.offsetX, shiftKey: event.shiftKey, metaKey: event.metaKey});
   };
@@ -209,17 +216,20 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       })}
       ?hidden=${!input.verticalScrollVisible}
       @scroll=${onScroll}
-      @pointerdown=${(event: PointerEvent) => event.stopPropagation()}
-      ${ref(element => {
-        const scrollElement = element instanceof HTMLElement ? element : undefined;
-        output.getScrollTop = scrollElement && (() => scrollElement.scrollTop);
-        output.setScrollTop = scrollElement && ((scrollTop: number) => {
-          scrollElement.scrollTop = scrollTop;
-        });
-        output.verticalScrollLeft = scrollElement && (() => scrollElement.offsetLeft);
-        output.scrollPositionElements = scrollElement && (() => [scrollElement]);
-      })}>
-      <div style=${styleMap({height: `${input.contentHeight}px`})}></div>
+      @pointerdown=${(event: PointerEvent) => event.stopPropagation()}>
+      <div
+        style=${styleMap({height: `${input.contentHeight}px`})}
+        ${ref(content => {
+          // The ref is on the content so that it runs after the content height is updated.
+          const scrollElement = content?.parentElement;
+          if (!scrollElement?.isConnected || !input.verticalScrollVisible) {
+            return;
+          }
+          if (scrollElement.scrollTop !== input.scrollTop) {
+            scrollElement.scrollTop = input.scrollTop;
+          }
+          input.onScrollbarLayout({scrollTop: scrollElement.scrollTop, left: scrollElement.offsetLeft});
+        })}></div>
     </div>
     <div
       class="chart-cursor-element"
@@ -244,7 +254,7 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
   #isDragging!: boolean;
   private totalHeight = 0;
   offsetHeight!: number;
-  private scrollTop!: number;
+  private scrollTop = 0;
   private rangeSelectionStart: number|null;
   private rangeSelectionEnd: number|null;
   private dragStartScrollTop!: number;
@@ -273,7 +283,8 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
 
   #config: Config;
   #view: View;
-  #output: ViewOutput = {};
+  #requestedScrollTop = 0;
+  #scrollbarLeft = 0;
 
   constructor(element: HTMLElement|undefined, delegate: ChartViewportDelegate, config: Config, view?: View);
   constructor(delegate: ChartViewportDelegate, config: Config, view?: View);
@@ -321,25 +332,38 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
       onRangeSelectionStart: this.#onRangeSelectionStart.bind(this),
       onRangeSelectionChange: this.#onRangeSelectionChange.bind(this),
       onRangeSelectionEnd: this.#onRangeSelectionEnd.bind(this),
+      scrollTop: this.#requestedScrollTop,
+      onScrollbarLayout: this.#onScrollbarLayout.bind(this),
     };
-    this.#view(input, this.#output, this.contentElement);
+    this.#view(input, undefined, this.contentElement);
+  }
+
+  #onScrollbarLayout({scrollTop, left}: ScrollbarLayout): void {
+    this.scrollTop = scrollTop;
+    this.#requestedScrollTop = scrollTop;
+    this.#scrollbarLeft = left;
   }
 
   /**
    * Renders synchronously. This is used instead of `requestUpdate()` when the
-   * caller reads the layout right after the change: the scrollbar position in
-   * `updateContentElementSize()`, or the scroll range when it sets `scrollTop`.
+   * caller reads the layout right after the change, such as the scrollbar
+   * position in `updateContentElementSize()`.
    */
   #renderNow(): void {
     this.performUpdate();
   }
 
   #getScrollTop(): number {
-    return this.#output.getScrollTop?.() ?? 0;
+    return this.#requestedScrollTop;
   }
 
   #setScrollTop(scrollTop: number): void {
-    this.#output.setScrollTop?.(scrollTop);
+    const nextScrollTop = Math.max(0, scrollTop);
+    if (nextScrollTop === this.#requestedScrollTop) {
+      return;
+    }
+    this.#requestedScrollTop = nextScrollTop;
+    this.requestUpdate();
   }
 
   alwaysShowVerticalScroll(): void {
@@ -361,8 +385,10 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
     return this.#isDragging;
   }
 
-  override elementsToRestoreScrollPositionsFor(): Element[] {
-    return this.#output.scrollPositionElements?.() ?? [];
+  override wasShown(): void {
+    super.wasShown();
+    // Reattaching resets the position of the scrollbar, so apply it again.
+    this.requestUpdate();
   }
 
   verticalScrollBarVisible(): boolean {
@@ -375,11 +401,16 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
       return;
     }
     this.#verticalScrollVisible = showScroll;
+    if (!showScroll) {
+      this.#scrollbarLeft = 0;
+    }
     this.#renderNow();
     this.updateContentElementSize();
   }
 
   override onResize(): void {
+    // Render so that the view reports the scrollbar position for the new size.
+    this.#renderNow();
     this.updateScrollBar();
     this.updateContentElementSize();
     this.scheduleUpdate();
@@ -400,13 +431,15 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
     this.targetLeftTime = 0;
     this.targetRightTime = 0;
     this.isUpdateScheduled = false;
+    this.#scrollbarLeft = 0;
     this.updateContentElementSize();
   }
 
   updateContentElementSize(): void {
-    let offsetWidth: number = this.#output.verticalScrollLeft?.() ?? 0;
+    const elementWidth = this.element.offsetWidth;
+    let offsetWidth = elementWidth ? this.#scrollbarLeft : 0;
     if (!offsetWidth) {
-      offsetWidth = this.element.offsetWidth;
+      offsetWidth = elementWidth;
     }
     this.offsetWidth = offsetWidth;
     this.offsetHeight = this.element.offsetHeight;
@@ -572,6 +605,7 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
 
   #onScroll(scrollTop: number): void {
     this.scrollTop = scrollTop;
+    this.#requestedScrollTop = scrollTop;
     this.scheduleUpdate();
   }
 
@@ -741,6 +775,7 @@ export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
 
   override willHide(): void {
     super.willHide();
+    this.#scrollbarLeft = 0;
     // Stop animations when the view is hidden (or destroyed).
     // In this case, we also jump the time immediately to the target time, so
     // that if the view is restored, the time shown is correct.

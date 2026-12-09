@@ -20,7 +20,6 @@ import {
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupUserMetricHooks} from '../../../testing/UserMetricsHelpers.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as NetworkComponents from './components.js';
@@ -46,7 +45,6 @@ async function renderHeaderSectionRow(header: NetworkComponents.HeaderSectionRow
   renderElementIntoDOM(component);
   sinon.assert.notCalled(scrollIntoViewSpy);
   component.data = {header};
-  await RenderCoordinator.done();
   await UI.Widget.Widget.allUpdatesComplete;
   assert.isNotNull(component.shadowRoot);
 
@@ -240,7 +238,6 @@ Learn more`,
     nameEditable.innerText = editedHeaderName;
     dispatchInputEvent(nameEditable, {inputType: 'insertText', data: editedHeaderName, bubbles: true, composed: true});
     nameEditable.blur();
-    await RenderCoordinator.done();
 
     assert.strictEqual(headerEditedEventCount, 1);
     assert.strictEqual(headerNameFromEvent, editedHeaderName);
@@ -253,7 +250,6 @@ Learn more`,
     dispatchInputEvent(
         valueEditable, {inputType: 'insertText', data: editedHeaderValue, bubbles: true, composed: true});
     valueEditable.blur();
-    await RenderCoordinator.done();
 
     assert.strictEqual(headerEditedEventCount, 2);
     assert.strictEqual(headerNameFromEvent, editedHeaderName);
@@ -265,7 +261,6 @@ Learn more`,
     dispatchInputEvent(
         nameEditable, {inputType: 'insertText', data: originalHeaderName, bubbles: true, composed: true});
     nameEditable.blur();
-    await RenderCoordinator.done();
 
     assert.strictEqual(headerEditedEventCount, 3);
     assert.strictEqual(headerNameFromEvent, originalHeaderName);
@@ -277,7 +272,6 @@ Learn more`,
     dispatchInputEvent(
         valueEditable, {inputType: 'insertText', data: originalHeaderValue, bubbles: true, composed: true});
     valueEditable.blur();
-    await RenderCoordinator.done();
 
     assert.strictEqual(headerEditedEventCount, 4);
     assert.strictEqual(headerNameFromEvent, originalHeaderName);
@@ -337,7 +331,6 @@ Learn more`,
     dispatchInputEvent(valueEditable,
                        {inputType: 'insertText', data: 'new value for header', bubbles: true, composed: true});
     dispatchKeyDownEvent(valueEditable, {key: 'Escape', bubbles: true, composed: true});
-    await RenderCoordinator.done();
     await UI.Widget.Widget.allUpdatesComplete;
 
     assert.strictEqual(eventCount, 0);
@@ -395,13 +388,11 @@ Learn more`,
     valueEditable.focus();
     valueEditable.innerText = 'a';
     dispatchInputEvent(valueEditable, {inputType: 'insertText', data: 'a', bubbles: true, composed: true});
-    await RenderCoordinator.done();
     assert.isTrue(row?.classList.contains('header-overridden'));
     assert.isFalse(row?.classList.contains('header-highlight'));
     assert.isTrue(hasReloadPrompt(component.shadowRoot));
 
     dispatchKeyDownEvent(valueEditable, {key: 'Escape', bubbles: true, composed: true});
-    await RenderCoordinator.done();
     assert.isFalse(component.shadowRoot.querySelector('.row')?.classList.contains('header-overridden'));
   });
 
@@ -422,11 +413,9 @@ Learn more`,
     valueEditable.focus();
     valueEditable.innerText = 'a';
     dispatchInputEvent(valueEditable, {inputType: 'insertText', data: 'a', bubbles: true, composed: true});
-    await RenderCoordinator.done();
     assert.isTrue(row?.classList.contains('header-overridden'));
 
     dispatchKeyDownEvent(valueEditable, {key: 'Escape', bubbles: true, composed: true});
-    await RenderCoordinator.done();
     assert.isFalse(component.shadowRoot.querySelector('.row')?.classList.contains('header-overridden'));
   });
 
@@ -450,12 +439,10 @@ Learn more`,
     nameEditable.focus();
     nameEditable.innerText = '*';
     dispatchInputEvent(nameEditable, {inputType: 'insertText', data: '*', bubbles: true, composed: true});
-    await RenderCoordinator.done();
     assert.instanceOf(row.querySelector('devtools-icon.disallowed-characters'), HTMLElement);
     assert.isTrue(hasReloadPrompt(component.shadowRoot));
 
     dispatchKeyDownEvent(nameEditable, {key: 'Escape', bubbles: true, composed: true});
-    await RenderCoordinator.done();
     assert.isNull(row.querySelector('devtools-icon.disallowed-characters'));
     assert.isTrue(hasReloadPrompt(component.shadowRoot));
   });
@@ -493,15 +480,15 @@ Learn more`,
     nameEditable.focus();
     dispatchPasteEvent(nameEditable, {clipboardData: dt, bubbles: true, composed: true});
     nameEditable.blur();
+    await UI.Widget.Widget.allUpdatesComplete;
 
-    await RenderCoordinator.done();
     assert.strictEqual(headerEditedEventCount, 1);
     assert.strictEqual(headerNameFromEvent, 'permissions-policy');
     assert.strictEqual(headerValueFromEvent, 'someHeaderValue');
 
     // update value on blur
     valueEditable.blur();
-    await RenderCoordinator.done();
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.strictEqual(headerEditedEventCount, 2);
     assert.strictEqual(headerNameFromEvent, 'permissions-policy');
     assert.strictEqual(headerValueFromEvent, 'unload=(https://xyz.com)');
@@ -545,13 +532,11 @@ Learn more`,
     const nameEl = getEditableSpanWidget(component.shadowRoot, '.header-name devtools-widget');
     const valueEl = getEditableSpanWidget(component.shadowRoot, '.header-value devtools-widget');
 
-    await RenderCoordinator.done();
     assert.strictEqual(nameEl.value, ':abc');
     assert.strictEqual(valueEl.value, originalHeaderValue);
 
     dispatchKeyDownEvent(nameEditable, {key: 'Escape', bubbles: true, composed: true});
 
-    await RenderCoordinator.done();
     assert.strictEqual(headerEditedEventCount, 0);
     assert.strictEqual(nameEl.value, 'some-header-name');
   });
@@ -587,13 +572,11 @@ Learn more`,
     const nameEl = getEditableSpanWidget(component.shadowRoot, '.header-name devtools-widget');
     const valueEl = getEditableSpanWidget(component.shadowRoot, '.header-value devtools-widget');
 
-    await RenderCoordinator.done();
     assert.strictEqual(nameEl.value, 'permissions-Policy');
     assert.strictEqual(valueEl.value, 'unload=(https://xyz.com)');
 
     dispatchKeyDownEvent(valueEditable, {key: 'Escape', bubbles: true, composed: true});
 
-    await RenderCoordinator.done();
     assert.strictEqual(headerEditedEventCount, 0);
     assert.strictEqual(nameEl.value, 'some-header-name');
     assert.strictEqual(valueEl.value, 'someHeaderValue');

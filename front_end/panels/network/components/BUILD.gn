@@ -43,7 +43,6 @@ devtools_ui_module("components") {
     "../../../panels/sources:bundle",
     "../../../third_party/chromium/client-variations:bundle",
     "../../../ui/components/buttons:bundle",
-    "../../../ui/components/helpers:bundle",
     "../../../ui/components/report_view:bundle",
     "../../../ui/kit:bundle",
     "../../../ui/legacy:bundle",
@@ -89,7 +88,6 @@ devtools_ui_module("unittests") {
     "../../../models/persistence:bundle",
     "../../../models/workspace:bundle",
     "../../../testing",
-    "../../../ui/components/render_coordinator:bundle",
     "../../../ui/legacy:bundle",
     "../forward:bundle",
   ]

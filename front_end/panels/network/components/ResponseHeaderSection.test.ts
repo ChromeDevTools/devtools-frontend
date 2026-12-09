@@ -30,7 +30,6 @@ import {
   resetRecordedMetrics,
   setupUserMetricHooks,
 } from '../../../testing/UserMetricsHelpers.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as NetworkForward from '../forward/forward.js';
 
@@ -51,7 +50,7 @@ async function renderResponseHeaderSection(request: SDK.NetworkRequest.NetworkRe
     request,
     toReveal: {section: NetworkForward.UIRequestLocation.UIHeaderSection.RESPONSE, header: 'highlighted-header'},
   };
-  await RenderCoordinator.done();
+  await raf();
   await UI.Widget.Widget.allUpdatesComplete;
   assert.instanceOf(component, HTMLElement);
   assert.isNotNull(component.shadowRoot);
@@ -75,7 +74,7 @@ async function editHeaderRow(
   editable.innerText = newValue;
   dispatchInputEvent(editable, {inputType: 'insertText', data: newValue, bubbles: true, composed: true});
   editable.blur();
-  await RenderCoordinator.done();
+  await raf();
   await UI.Widget.Widget.allUpdatesComplete;
 }
 
@@ -88,7 +87,7 @@ async function removeHeaderRow(
   const button = row.shadowRoot.querySelector('.remove-header');
   assert.instanceOf(button, HTMLElement);
   button.click();
-  await RenderCoordinator.done();
+  await raf();
   await UI.Widget.Widget.allUpdatesComplete;
 }
 
@@ -391,7 +390,7 @@ Learn more`,
         .resolve(Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor)
         .set(false);
     component.data = {request};
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     checkHeaderSectionRow(rows[0], 'cache-control', 'max-age=600', false, false, false);
@@ -767,7 +766,7 @@ Learn more`,
     const addHeaderButton = component.shadowRoot.querySelector('.add-header-button');
     assert.instanceOf(addHeaderButton, HTMLElement);
     addHeaderButton.click();
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     let expected = [{
@@ -840,7 +839,7 @@ Learn more`,
     const addHeaderButton = component.shadowRoot.querySelector('.add-header-button');
     assert.instanceOf(addHeaderButton, HTMLElement);
     addHeaderButton.click();
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     sinon.assert.callCount(spy, 1);
@@ -859,7 +858,7 @@ Learn more`,
     const addHeaderButton = component.shadowRoot.querySelector('.add-header-button');
     assert.instanceOf(addHeaderButton, HTMLElement);
     addHeaderButton.click();
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     const expected = [{
@@ -900,7 +899,7 @@ Learn more`,
     const addHeaderButton = component.shadowRoot.querySelector('.add-header-button');
     assert.instanceOf(addHeaderButton, HTMLElement);
     addHeaderButton.click();
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     let rows = component.shadowRoot.querySelectorAll('devtools-header-section-row');
@@ -1132,7 +1131,7 @@ Learn more`,
     const addHeaderButton = component.shadowRoot.querySelector('.add-header-button');
     assert.instanceOf(addHeaderButton, HTMLElement);
     addHeaderButton.click();
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     await editHeaderRow(component, 0, HeaderAttribute.HEADER_VALUE, 'unit test');
@@ -1185,7 +1184,7 @@ Learn more`,
     const addHeaderButton = component.shadowRoot.querySelector('.add-header-button');
     assert.instanceOf(addHeaderButton, HTMLElement);
     addHeaderButton.click();
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
     await raf();
     assert.isFalse(isRowFocused(component, 0));
@@ -1220,7 +1219,7 @@ Learn more`,
     let addHeaderButton = component.shadowRoot.querySelector('.add-header-button');
     assert.instanceOf(addHeaderButton, HTMLElement);
     addHeaderButton.click();
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     await editHeaderRow(component, 0, HeaderAttribute.HEADER_VALUE, 'unit test');
@@ -1228,7 +1227,7 @@ Learn more`,
     sinon.stub(Workspace.Workspace.WorkspaceImpl.instance(), 'uiSourceCodeForURL').callsFake(() => null);
 
     component.data = {request};
-    await RenderCoordinator.done();
+    await raf();
     await UI.Widget.Widget.allUpdatesComplete;
 
     const rows = component.shadowRoot.querySelectorAll('devtools-header-section-row');

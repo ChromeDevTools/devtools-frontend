@@ -5,6 +5,10 @@ import { type CreationOptions, TestUniverse } from './TestUniverse.js';
  * reads global singletons via `Foo.instance()`.
  */
 /**
+ * Removes UI singletons that live outside of the DevToolsContext.
+ */
+export declare function resetGlobalUISingletons(): void;
+/**
  * Before each test, creates a fresh `TestUniverse` and installs it as the global DevToolsContext,
  * so that legacy `Foo.instance()` accessors (TargetManager, Settings, Workspace, bindings, ...)
  * resolve to the universe's instances. After each test, the universe is disposed, the global

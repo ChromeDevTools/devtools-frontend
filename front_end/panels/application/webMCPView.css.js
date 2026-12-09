@@ -327,10 +327,4 @@ export default `/*
   }
 }
 
-/* The schema tree is a child of a nested devtools-widget, which the @scope above excludes. */
-.tool-details-grid .value.schema > devtools-widget > devtools-tree {
-  display: block;
-  max-width: 100%;
-}
-
 /*# sourceURL=${import.meta.resolve('./webMCPView.css')} */`;

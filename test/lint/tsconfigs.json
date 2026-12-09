@@ -559,7 +559,6 @@
   "../../front_end/entrypoints/inspector_main/unittests-tsconfig.json",
   "../../front_end/entrypoints/main/unittests-tsconfig.json",
   "../../front_end/entrypoints/node_app/app/unittests-tsconfig.json",
-  "../../front_end/entrypoints/wasmparser_worker/unittests-tsconfig.json",
   "../../front_end/models/ai-utils/unittests-tsconfig.json",
   "../../front_end/models/ai_assistance/unittests-tsconfig.json",
   "../../front_end/models/extensions/unittests-tsconfig.json",

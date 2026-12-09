@@ -17,7 +17,6 @@ export declare class SourceMappingsUpdated extends Event {
 export declare const resolvedCodeLocationDataNames: Map<string, ResolvedCodeLocationData | null>;
 export declare class SourceMapsResolver extends EventTarget {
     #private;
-    private executionContextNamesByOrigin;
     constructor(parsedTrace: Trace.TraceModel.ParsedTrace, entityMapper: Trace.EntityMapper.EntityMapper | undefined, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, targetManager: SDK.TargetManager.TargetManager);
     static clearResolvedNodeNames(): void;
     static keyForCodeLocation(callFrame: Protocol.Runtime.CallFrame): string;

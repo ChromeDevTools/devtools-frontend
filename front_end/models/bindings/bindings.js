@@ -2318,6 +2318,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -2352,6 +2360,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -6996,14 +7005,16 @@ var StackTraceTopFrameLocation = class _StackTraceTopFrameLocation extends LiveL
   #updateScheduled;
   #current;
   #locations;
-  constructor(updateDelegate, locationPool) {
+  #ignoreListManager;
+  constructor(updateDelegate, locationPool, ignoreListManager) {
     super(updateDelegate, locationPool);
     this.#updateScheduled = true;
     this.#current = null;
     this.#locations = null;
+    this.#ignoreListManager = ignoreListManager;
   }
   static async createStackTraceTopFrameLocation(rawLocations, binding, updateDelegate, locationPool) {
-    const location = new _StackTraceTopFrameLocation(updateDelegate, locationPool);
+    const location = new _StackTraceTopFrameLocation(updateDelegate, locationPool, binding.ignoreListManager);
     const locationsPromises = rawLocations.map(
       (rawLocation) => binding.createLiveLocation(rawLocation, location.#scheduleUpdate.bind(location), locationPool)
     );
@@ -7041,7 +7052,7 @@ var StackTraceTopFrameLocation = class _StackTraceTopFrameLocation extends LiveL
     this.#current = this.#locations[0];
     for (const location of this.#locations) {
       const uiLocation = await location.uiLocation();
-      if (!uiLocation?.isIgnoreListed()) {
+      if (!uiLocation?.isIgnoreListed(this.#ignoreListManager)) {
         this.#current = location;
         break;
       }

@@ -966,21 +966,23 @@ export class FilmStripRecorder {
             return;
         }
         this.#tracingManager = null;
-        await this.#traceEngine.parse(this.#collectedTraceEvents);
+        const events = this.#collectedTraceEvents;
+        this.#collectedTraceEvents = [];
+        await this.#traceEngine.parse(events);
         const data = this.#traceEngine.parsedTrace(this.#traceEngine.size() - 1)?.data;
         if (!data) {
             return;
         }
         const zeroTimeInSeconds = Trace.Types.Timing.Seconds(this.#timeCalculator.minimumBoundary());
         const filmStrip = Trace.Extras.FilmStrip.fromHandlerData(data, Trace.Helpers.Timing.secondsToMicro(zeroTimeInSeconds));
+        // Delete the parsed trace and reset the processor so previous recordings
+        // are not retained and the recorder is ready for the next reload.
+        this.#traceEngine.deleteTraceByIndex(this.#traceEngine.size() - 1);
+        this.#traceEngine.resetProcessor();
         if (this.#callback) {
             this.#callback(filmStrip);
         }
         this.#callback = null;
-        // Now we have created the film strip and stored the data, we need to reset
-        // the trace processor so that it is ready to record again if the user
-        // refreshes the page.
-        this.#traceEngine.resetProcessor();
         if (this.#resourceTreeModel) {
             this.#resourceTreeModel.resumeReload();
         }

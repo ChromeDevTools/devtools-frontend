@@ -5,6 +5,8 @@
 import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
+import * as SDK from '../../core/sdk/sdk.js';
+import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { Events, LighthouseController, } from './LighthouseController.js';
@@ -69,10 +71,12 @@ export class LighthousePanel extends UI.Panel.Panel {
     settingsPane;
     rightToolbar;
     showSettingsPaneSetting;
+    #targetManager;
     constructor(controller) {
         super('lighthouse');
         this.registerRequiredCSS(lighthousePanelStyles);
         this.controller = controller;
+        this.#targetManager = SDK.TargetManager.TargetManager.instance();
         this.startView = new StartView(this.controller, this);
         this.timespanView = new TimespanView(this);
         this.statusView = new StatusView(this);
@@ -83,6 +87,7 @@ export class LighthousePanel extends UI.Panel.Panel {
         this.controller.addEventListener(Events.PageAuditabilityChanged, this.refreshStartAuditUI.bind(this));
         this.controller.addEventListener(Events.PageWarningsChanged, this.refreshWarningsUI.bind(this));
         this.controller.addEventListener(Events.AuditProgressChanged, this.refreshStatusUI.bind(this));
+        this.#targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
         this.renderToolbar();
         this.auditResultsElement = this.contentElement.createChild('div', 'lighthouse-results-container');
         this.auditResultsElement.addEventListener('keydown', this.onKeyDown.bind(this));
@@ -92,11 +97,37 @@ export class LighthousePanel extends UI.Panel.Panel {
     }
     static instance(opts) {
         if (!lighthousePanelInstace || opts?.forceNew) {
+            if (lighthousePanelInstace) {
+                lighthousePanelInstace.#dispose();
+            }
             const protocolService = opts?.protocolService ?? new ProtocolService();
             const controller = opts?.controller ?? new LighthouseController(protocolService);
             lighthousePanelInstace = new LighthousePanel(controller);
         }
         return lighthousePanelInstace;
+    }
+    #dispose() {
+        this.#targetManager.removeModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
+    }
+    #onPrimaryPageChanged(event) {
+        const frame = event.data.frame;
+        if (frame.resourceTreeModel().target() !== this.#targetManager.primaryPageTarget()) {
+            return;
+        }
+        if (this.controller.getCurrentRun()) {
+            return;
+        }
+        const activeReport = UI.Context.Context.instance().flavor(ActiveLighthouseReport);
+        if (!activeReport || activeReport.report.isImported) {
+            return;
+        }
+        const verifiedOrigin = LighthouseModel.ReportOriginTracker.ReportOriginTracker.instance().getVerifiedOrigin(activeReport.report);
+        const urlOrigin = frame.url ? SDK.SecurityOrigin.SecurityOrigin.create(frame.url) : null;
+        const newOrigin = urlOrigin?.isFile() ? urlOrigin : frame.securityOrigin();
+        if (!verifiedOrigin || verifiedOrigin.isOpaque() || newOrigin.isOpaque() ||
+            !verifiedOrigin.isSameOriginWith(newOrigin)) {
+            UI.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+        }
     }
     static getEvents() {
         return Events;

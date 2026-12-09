@@ -208,7 +208,8 @@ export class StackTracePreviewContent extends UI.Widget.Widget {
         const hasNonIgnoredLinks = this.linkElements.some(link => {
             const uiLocation = Linkifier.uiLocation(link);
             if (uiLocation) {
-                return !uiLocation.isIgnoreListed(this.#options.ignoreListManager);
+                return !uiLocation.isIgnoreListed(this.#options.ignoreListManager ??
+                    Workspace.IgnoreListManager.IgnoreListManager.instance());
             }
             return !link.classList.contains('ignore-list-link');
         });

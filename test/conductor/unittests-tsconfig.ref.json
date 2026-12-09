@@ -13,6 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
+    "../../../../../test/conductor/changed_files.test.ts",
     "../../../../../test/conductor/paths.test.ts",
     "../../../../../test/conductor/test_config.test.ts",
     "../../../../../test/conductor/test_expectations_matcher.test.ts",

@@ -194,6 +194,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
           @change=${input.onNavigatorSplitChange}>
         <devtools-widget
             slot="sidebar"
+            class="navigator-tabbed-pane-container"
             ${widget(UI.Widget.WrapperWidget, {
         widget: input.isNavigatorSidebarOpen ? input.navigatorTabbedPane : null,
     })}>
@@ -204,13 +205,14 @@ export const DEFAULT_VIEW = (input, _output, target) => {
         </devtools-widget>
       </devtools-split-view>
       ${!input.isTraceApp && input.sidebarPaneStackWidget ? (input.isVertical ? html `
-        <devtools-widget
+        <div
             slot="sidebar"
+            class="vbox flex-auto"
             ${widget(UI.Widget.VBox, {
         minimumSize: new Geometry.Size(minToolbarWidth, 25),
     })}>
           ${renderDebugPaneContent(input)}
-        </devtools-widget>
+        </div>
       ` : html `
         <devtools-split-view
             slot="sidebar"
@@ -218,13 +220,14 @@ export const DEFAULT_VIEW = (input, _output, target) => {
             sidebar-position="second"
             name="sources-panel-debugger-sidebar-split-view-state"
             sidebar-initial-size="0.5">
-          <devtools-widget
+          <div
               slot="main"
+              class="vbox flex-auto"
               ${widget(UI.Widget.VBox, {
         minimumSize: new Geometry.Size(minToolbarWidth, 25),
     })}>
             ${renderDebugPaneContent(input)}
-          </devtools-widget>
+          </div>
           ${input.debuggerSidebarTabbedPane ? html `
             <devtools-widget
                 slot="sidebar"

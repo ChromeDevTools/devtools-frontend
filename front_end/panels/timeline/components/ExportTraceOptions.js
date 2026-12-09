@@ -63,6 +63,23 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/timeline/components/ExportTraceOptions.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+export function getExportTraceSettings(settings = Common.Settings.Settings.instance()) {
+    return {
+        includeAnnotations: settings.createSetting('export-performance-trace-include-annotations', true, "Session" /* Common.Settings.SettingStorageType.SESSION */),
+        includeResourceContent: settings.createSetting('export-performance-trace-include-resources', false, "Session" /* Common.Settings.SettingStorageType.SESSION */),
+        includeSourceMaps: settings.createSetting('export-performance-trace-include-sourcemaps', false, "Session" /* Common.Settings.SettingStorageType.SESSION */),
+        shouldCompress: settings.createSetting('export-performance-trace-should-compress', true, "Synced" /* Common.Settings.SettingStorageType.SYNCED */),
+    };
+}
+export function getCurrentExportTraceConfig(settings = Common.Settings.Settings.instance()) {
+    const { includeAnnotations, includeResourceContent, includeSourceMaps, shouldCompress } = getExportTraceSettings(settings);
+    return {
+        includeResourceContent: includeResourceContent.get(),
+        includeSourceMaps: includeSourceMaps.get(),
+        addModifications: includeAnnotations.get(),
+        shouldCompress: shouldCompress.get(),
+    };
+}
 const checkboxesWithInfoDialog = new Set(['resource-content', 'script-source-maps']);
 function accessibleLabelForInfoCheckbox(checkboxId) {
     if (checkboxId === 'script-source-maps') {
@@ -177,14 +194,11 @@ export class ExportTraceOptions extends UI.Widget.Widget {
     onExport;
     #buttonEnabled = false;
     #annotationsExist = false;
-    static #includeAnnotationsSettingString = 'export-performance-trace-include-annotations';
-    static #includeResourceContentSettingString = 'export-performance-trace-include-resources';
-    static #includeSourceMapsSettingString = 'export-performance-trace-include-sourcemaps';
-    static #shouldCompressSettingString = 'export-performance-trace-should-compress';
-    #includeAnnotationsSetting = Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeAnnotationsSettingString, true, "Session" /* Common.Settings.SettingStorageType.SESSION */);
-    #includeResourceContentSetting = Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeResourceContentSettingString, false, "Session" /* Common.Settings.SettingStorageType.SESSION */);
-    #includeSourceMapsSetting = Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#includeSourceMapsSettingString, false, "Session" /* Common.Settings.SettingStorageType.SESSION */);
-    #shouldCompressSetting = Common.Settings.Settings.instance().createSetting(ExportTraceOptions.#shouldCompressSettingString, true, "Synced" /* Common.Settings.SettingStorageType.SYNCED */);
+    #settings = getExportTraceSettings();
+    #includeAnnotationsSetting = this.#settings.includeAnnotations;
+    #includeResourceContentSetting = this.#settings.includeResourceContent;
+    #includeSourceMapsSetting = this.#settings.includeSourceMaps;
+    #shouldCompressSetting = this.#settings.shouldCompress;
     #dialogState = "collapsed" /* Dialogs.Dialog.DialogState.COLLAPSED */;
     #includeAnnotations = this.#includeAnnotationsSetting.get();
     #includeResourceContent = this.#includeResourceContentSetting.get();

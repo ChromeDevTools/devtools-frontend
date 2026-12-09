@@ -1544,10 +1544,10 @@ var DEFAULT_VIEW2 = (input, output, target) => {
   );
 };
 var ProtocolMonitorImpl = class extends UI2.Panel.Panel {
-  started;
-  startTime;
-  messageForId = /* @__PURE__ */ new Map();
-  filterParser;
+  #started;
+  #startTime;
+  #messageForId = /* @__PURE__ */ new Map();
+  #filterParser;
   #filterKeys = ["method", "request", "response", "target", "session"];
   #commandAutocompleteSuggestionProvider = new CommandAutocompleteSuggestionProvider();
   #selectedTargetId;
@@ -1566,10 +1566,10 @@ var ProtocolMonitorImpl = class extends UI2.Panel.Panel {
   constructor(view = DEFAULT_VIEW2) {
     super("protocol-monitor", true);
     this.#view = view;
-    this.started = false;
-    this.startTime = 0;
+    this.#started = false;
+    this.#startTime = 0;
     this.#filterKeys = ["method", "request", "response", "type", "target", "session"];
-    this.filterParser = new TextUtils.TextUtils.FilterParser(this.#filterKeys);
+    this.#filterParser = new TextUtils.TextUtils.FilterParser(this.#filterKeys);
     this.#selectedTargetId = "main";
     this.performUpdate();
     SDK2.TargetManager.TargetManager.instance().addEventListener(
@@ -1606,7 +1606,7 @@ var ProtocolMonitorImpl = class extends UI2.Panel.Panel {
       commandSuggestions: this.#commandAutocompleteSuggestionProvider.allSuggestions(),
       filterKeys: this.#filterKeys,
       filter: this.#filter,
-      parseFilter: this.filterParser.parse.bind(this.filterParser),
+      parseFilter: this.#filterParser.parse.bind(this.#filterParser),
       onSplitChange: (onlyMain) => {
         if (onlyMain) {
           this.#populateToolbarInput();
@@ -1619,15 +1619,15 @@ var ProtocolMonitorImpl = class extends UI2.Panel.Panel {
         this.requestUpdate();
       },
       onRecord: (recording) => {
-        this.setRecording(recording);
+        this.#setRecording(recording);
       },
       onClear: () => {
         this.#messages = [];
-        this.messageForId.clear();
+        this.#messageForId.clear();
         this.requestUpdate();
       },
       onSave: () => {
-        void this.saveAsFile();
+        void this.#saveAsFile();
       },
       onSelect: (message) => {
         this.#selectedMessage = message;
@@ -1706,33 +1706,33 @@ var ProtocolMonitorImpl = class extends UI2.Panel.Panel {
   }
   wasShown() {
     super.wasShown();
-    if (this.started) {
+    if (this.#started) {
       return;
     }
-    this.started = true;
-    this.startTime = Date.now();
-    this.setRecording(true);
+    this.#started = true;
+    this.#startTime = Date.now();
+    this.#setRecording(true);
   }
-  setRecording(recording) {
+  #setRecording(recording) {
     const test = ProtocolClient.InspectorBackend.test;
     if (recording) {
-      test.onMessageSent = this.messageSent.bind(this);
-      test.onMessageReceived = this.messageReceived.bind(this);
+      test.onMessageSent = this.#messageSent.bind(this);
+      test.onMessageReceived = this.#messageReceived.bind(this);
     } else {
       test.onMessageSent = null;
       test.onMessageReceived = null;
     }
   }
-  messageReceived(message) {
+  #messageReceived(message) {
     if ("id" in message && message.id) {
-      const existingMessage = this.messageForId.get(message.id);
+      const existingMessage = this.#messageForId.get(message.id);
       if (!existingMessage) {
         return;
       }
       existingMessage.result = message.result;
       existingMessage.error = message.error;
-      existingMessage.elapsedTime = Date.now() - this.startTime - existingMessage.requestTime;
-      this.messageForId.delete(message.id);
+      existingMessage.elapsedTime = Date.now() - this.#startTime - existingMessage.requestTime;
+      this.#messageForId.delete(message.id);
       this.requestUpdate();
       return;
     }
@@ -1741,12 +1741,12 @@ var ProtocolMonitorImpl = class extends UI2.Panel.Panel {
       method: message.method,
       sessionId: message.sessionId,
       target,
-      requestTime: Date.now() - this.startTime,
+      requestTime: Date.now() - this.#startTime,
       result: message.params
     });
     this.requestUpdate();
   }
-  messageSent(message) {
+  #messageSent(message) {
     const target = message.sessionId !== void 0 ? this.#targetsBySessionId.get(message.sessionId) : void 0;
     const messageRecord = {
       method: message.method,
@@ -1754,13 +1754,13 @@ var ProtocolMonitorImpl = class extends UI2.Panel.Panel {
       id: message.id,
       sessionId: message.sessionId,
       target,
-      requestTime: Date.now() - this.startTime
+      requestTime: Date.now() - this.#startTime
     };
     this.#messages.push(messageRecord);
     this.requestUpdate();
-    this.messageForId.set(message.id, messageRecord);
+    this.#messageForId.set(message.id, messageRecord);
   }
-  async saveAsFile() {
+  async #saveAsFile() {
     const now = /* @__PURE__ */ new Date();
     const fileName = "ProtocolMonitor-" + Platform2.DateUtilities.toISO8601Compact(now) + ".json";
     const stream = new Bindings.FileUtils.FileOutputStream(Workspace.FileManager.FileManager.instance());

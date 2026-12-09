@@ -2503,6 +2503,43 @@
                     ]
                 },
                 {
+                    "id": "WebMCPToolRejectionReason",
+                    "description": "Represents the reason a set of WebMCP script tools was rejected.",
+                    "type": "string",
+                    "enum": [
+                        "Unspecified",
+                        "Security",
+                        "Throttling",
+                        "Quality",
+                        "ScanPending"
+                    ]
+                },
+                {
+                    "id": "WebMCPToolRejectionIssueDetails",
+                    "description": "Details for issues about WebMCP script tools that were rejected and not\nexposed to an agent.",
+                    "type": "object",
+                    "properties": [
+                        {
+                            "name": "reason",
+                            "description": "Reason why the tool set was rejected.",
+                            "$ref": "WebMCPToolRejectionReason"
+                        },
+                        {
+                            "name": "toolNames",
+                            "description": "Names of the rejected tools.",
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        {
+                            "name": "frameId",
+                            "description": "The frame that declared the rejected tools.",
+                            "$ref": "Page.FrameId"
+                        }
+                    ]
+                },
+                {
                     "id": "InspectorIssueCode",
                     "description": "A unique identifier for the type of issue. Each type may use one of the\noptional fields in InspectorIssueDetails to convey more specific\ninformation about the kind of issue.",
                     "type": "string",
@@ -2538,7 +2575,8 @@
                         "EmailVerificationRequestIssue",
                         "LazyLoadImageIssue",
                         "WebInstallIssue",
-                        "ViewportFitCoverMissingSafeAreaInsetTopIssue"
+                        "ViewportFitCoverMissingSafeAreaInsetTopIssue",
+                        "WebMCPToolRejectionIssue"
                     ]
                 },
                 {
@@ -2706,6 +2744,11 @@
                             "name": "viewportFitCoverMissingSafeAreaInsetTopIssueDetails",
                             "optional": true,
                             "$ref": "ViewportFitCoverMissingSafeAreaInsetTopIssueDetails"
+                        },
+                        {
+                            "name": "webMCPToolRejectionIssueDetails",
+                            "optional": true,
+                            "$ref": "WebMCPToolRejectionIssueDetails"
                         }
                     ]
                 },

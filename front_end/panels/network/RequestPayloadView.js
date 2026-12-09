@@ -197,7 +197,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         decode: input.decodeQueryParameters,
         toggleDecode: () => input.setDecodeQueryParameters(!input.decodeQueryParameters),
     })}
-          @expanded=${(e) => queryStringExpandedSetting.set(e.detail.expanded)}
+          @expand=${(e) => queryStringExpandedSetting.set(e.detail.expanded)}
           ?open=${queryStringExpandedSetting.get()}
         >
         <div class="selection fill"></div>${i18nString(UIStrings.queryStringParameters)}<span
@@ -224,7 +224,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         decode: input.decodeFormParameters,
         toggleDecode: () => input.setDecodeFormParameters(!input.decodeFormParameters),
     })}
-          @expanded=${(e) => formDataExpandedSetting.set(e.detail.expanded)}
+          @expand=${(e) => formDataExpandedSetting.set(e.detail.expanded)}
           ?open=${formDataExpandedSetting.get()}
         >
         <div class="selection fill"></div>${i18nString(UIStrings.formData)}<span
@@ -248,7 +248,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
           ?hidden=${!input.formData || Boolean(input.formParameters) || Boolean(input.binaryPayloadContentData)}
           jslog=${VisualLogging.section().context('request-payload')}
           @contextmenu=${onContextMenu(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}
-          @expanded=${(e) => requestPayloadExpandedSetting.set(e.detail.expanded)}
+          @expand=${(e) => requestPayloadExpandedSetting.set(e.detail.expanded)}
           ?open=${requestPayloadExpandedSetting.get()}
         >
         <div class="selection fill"></div>${i18nString(UIStrings.requestPayload)}${createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}

@@ -566,6 +566,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -600,6 +608,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -11009,64 +11018,30 @@ var serviceWorkerCacheViews_css_default = `/*
  * found in the LICENSE file.
  */
 
-.service-worker-cache-data-view .data-view-toolbar {
-  position: relative;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  padding-right: 10px;
-}
+@scope to (devtools-widget > *) {
+  :scope.service-worker-cache-data-view .data-view-toolbar {
+    position: relative;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    padding-right: 10px;
+  }
 
-.service-worker-cache-data-view .data-grid {
-  flex: auto;
-}
+  .cache-preview-panel-resizer {
+    background-color: var(--sys-color-surface1);
+    height: var(--sys-size-3);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-.service-worker-cache-data-view .data-grid .data-container tr:nth-last-child(1) td {
-  border: 0;
-}
-
-.service-worker-cache-data-view .data-grid .data-container tr:nth-last-child(2) td {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.service-worker-cache-data-view .data-grid .data-container tr.selected {
-  background-color: var(--sys-color-neutral-container);
-  color: inherit;
-}
-
-.service-worker-cache-data-view .data-grid:focus .data-container tr.selected {
-  background-color: var(--sys-color-tonal-container);
-  color: var(--sys-color-on-tonal-container);
-}
-
-.service-worker-cache-data-view .section,
-.service-worker-cache-data-view .section > .header,
-.service-worker-cache-data-view .section > .header .title {
-  margin: 0;
-  min-height: inherit;
-  line-height: inherit;
-}
-
-.service-worker-cache-data-view .data-grid .data-container td .section .header .title {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.cache-preview-panel-resizer {
-  background-color: var(--sys-color-surface1);
-  height: var(--sys-size-3);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.cache-storage-summary-bar {
-  flex: 0 0 27px;
-  line-height: 27px;
-  padding-left: 5px;
-  background-color: var(--sys-color-cdt-base-container);
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  .cache-storage-summary-bar {
+    flex: 0 0 27px;
+    line-height: 27px;
+    padding-left: 5px;
+    background-color: var(--sys-color-cdt-base-container);
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./serviceWorkerCacheViews.css")} */`;
@@ -11214,13 +11189,13 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
           </table>
         </devtools-data-grid>
       </devtools-widget>
-      <devtools-widget slot="main" ${widget7(UI16.Widget.VBox)}>
+      <div slot="main" class="vbox flex-auto" ${widget7(UI16.Widget.VBox)}>
         <div class="cache-preview-panel-resizer"></div>
         ${input.selectedRequest ? widget7(RequestView, { request: input.selectedRequest }) : widget7(UI16.EmptyWidget.EmptyWidget, {
     header: i18nString16(UIStrings16.noCacheEntrySelected),
     text: i18nString16(UIStrings16.selectACacheEntryAboveToPreview)
   })}
-      </devtools-widget>
+      </div>
     </devtools-split-view>
     ${input.returnCount !== null ? html12`
       <div class="cache-storage-summary-bar">
@@ -17145,60 +17120,6 @@ import {
 } from "../../ui/lit/lit.js";
 import * as VisualLogging21 from "../../ui/visual_logging/visual_logging.js";
 import * as Console2 from "../console/console.js";
-
-// gen/front_end/panels/console/symbolizedErrorWidget.css.js
-var symbolizedErrorWidget_css_default = `/*
- * Copyright 2026 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-.symbolized-error-widget {
-  white-space: pre-wrap;
-  word-break: break-all;
-
-  --display-formatted-stack-frame-default: block;
-  --display-ignored-formatted-stack-frame-local: var(--display-ignored-formatted-stack-frame, none);
-
-  &.show-hidden-rows {
-    --display-ignored-formatted-stack-frame-local: var(--display-formatted-stack-frame-default);
-  }
-}
-
-.symbolized-error-widget .formatted-stack-frame {
-  display: var(--display-formatted-stack-frame-default);
-
-  &:has(.ignore-list-link) {
-    display: var(--display-ignored-formatted-stack-frame-local);
-    opacity: 60%;
-
-    /* Subsequent builtin stack frames are also treated as ignored */
-    & + .formatted-builtin-stack-frame {
-      display: var(--display-ignored-formatted-stack-frame-local);
-      opacity: 60%;
-    }
-  }
-}
-
-.symbolized-error-widget .formatted-builtin-stack-frame {
-  display: var(--display-formatted-stack-frame-default);
-}
-
-.symbolized-error-widget-host {
-  display: inline;
-}
-
-.symbolized-error-header {
-  display: block;
-}
-
-.error-message-text {
-  display: inline;
-}
-
-/*# sourceURL=${import.meta.resolve("./symbolizedErrorWidget.css")} */`;
-
-// ../../front_end/panels/application/WebMCPView.ts
 import * as ProtocolMonitor from "../protocol_monitor/protocol_monitor.js";
 
 // gen/front_end/panels/application/webMCPView.css.js
@@ -17524,12 +17445,6 @@ var webMCPView_css_default = `/*
     align-self: flex-end;
     margin: var(--sys-size-6) var(--sys-size-8);
   }
-}
-
-/* The schema tree is a child of a nested devtools-widget, which the @scope above excludes. */
-.tool-details-grid .value.schema > devtools-widget > devtools-tree {
-  display: block;
-  max-width: 100%;
 }
 
 /*# sourceURL=${import.meta.resolve("./webMCPView.css")} */`;
@@ -17968,7 +17883,7 @@ var DEFAULT_VIEW16 = (input, output, target) => {
   };
   render22(html21`
     <style>${webMCPView_css_default}</style>
-    <style>${UI30.FilterBar.filterStyles}</style>
+    <style>@scope to (devtools-widget > *) { ${UI30.FilterBar.filterStyles} }</style>
     <devtools-split-view class="webmcp-view" direction="row" sidebar-position="second" name="webmcp-split-view" jslog=${VisualLogging21.pane("webmcp-view")}>
       <div slot="main" class="call-log" jslog=${VisualLogging21.section("call-log")}>
         <div class="webmcp-toolbar-container" role="toolbar" jslog=${VisualLogging21.toolbar()}>
@@ -18453,7 +18368,6 @@ var PAYLOAD_DEFAULT_VIEW = (input, output, target) => {
   render22(
     html21`
     <style>${webMCPView_css_default}</style>
-    <style>${symbolizedErrorWidget_css_default}</style>
     <div class="call-payload-view">
       <div class="call-payload-content">
             ${isParsable ? createPayload(input.valueObject) : input.valueString !== void 0 ? createSourceText(input.valueString) : input.symbolizedError ? createException(input.symbolizedError) : input.errorText ? createErrorText(input.errorText) : nothing13}

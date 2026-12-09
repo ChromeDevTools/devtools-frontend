@@ -15,6 +15,21 @@ import { TestUniverse } from './TestUniverse.js';
  * reads global singletons via `Foo.instance()`.
  */
 /**
+ * Removes UI singletons that live outside of the DevToolsContext.
+ */
+export function resetGlobalUISingletons() {
+    UI.Context.Context.removeInstance();
+    UI.ViewManager.ViewManager.removeInstance();
+    UI.ViewManager.resetViewRegistration();
+    UI.InspectorView.InspectorView.removeInstance();
+    UI.ZoomManager.ZoomManager.removeInstance();
+    UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
+    UI.ActionRegistry.ActionRegistry.reset();
+    Common.Revealer.RevealerRegistry.removeInstance();
+    Highlighting.HighlightManager.HighlightManager.removeInstance();
+    SettingsUI.SettingUIRegistration.resetSettings();
+}
+/**
  * Before each test, creates a fresh `TestUniverse` and installs it as the global DevToolsContext,
  * so that legacy `Foo.instance()` accessors (TargetManager, Settings, Workspace, bindings, ...)
  * resolve to the universe's instances. After each test, the universe is disposed, the global
@@ -49,17 +64,7 @@ export function setupGlobalTestUniverseHooks(options) {
         finally {
             universe = undefined;
             Root.DevToolsContext.setGlobalInstance(null);
-            // UI singletons that are not stored in the DevToolsContext.
-            UI.Context.Context.removeInstance();
-            UI.ViewManager.ViewManager.removeInstance();
-            UI.ViewManager.resetViewRegistration();
-            UI.InspectorView.InspectorView.removeInstance();
-            UI.ZoomManager.ZoomManager.removeInstance();
-            UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
-            UI.ActionRegistry.ActionRegistry.reset();
-            Common.Revealer.RevealerRegistry.removeInstance();
-            Highlighting.HighlightManager.HighlightManager.removeInstance();
-            SettingsUI.SettingUIRegistration.resetSettings();
+            resetGlobalUISingletons();
         }
     });
     return {

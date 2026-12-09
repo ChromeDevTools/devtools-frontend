@@ -422,18 +422,6 @@ var LighthouseFormatter = class {
     }
   }
   /**
-   * Formats a Lighthouse report for an AI Agent. If categoryId is 'all', returns
-   * each category's audits. Otherwise, returns audits for the specified category.
-   * The output does not include the report summary, because the conversation
-   * context already sends it.
-   */
-  formatReport(report, categoryId) {
-    if (categoryId === "all") {
-      return Object.values(report.categories).map((category) => this.audits(report, category)).join("\n\n");
-    }
-    return this.audits(report, categoryId);
-  }
-  /**
    * Formats non-hidden failing, errored, and detail-bearing informative audits in a
    * category, capping large tables, sub-item lists, and network-tree branches.
    */
@@ -1383,6 +1371,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -1417,6 +1413,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -8472,7 +8469,7 @@ import * as Host7 from "../../core/host/host.js";
 var GetLighthouseAuditsTool = class {
   name = "getLighthouseAudits" /* GET_LIGHTHOUSE_AUDITS */;
   permissionPrompt = "never" /* NEVER */;
-  description = `Retrieves audit results and diagnostic details from the active Lighthouse report for all categories (using categoryId: "all") or a specific category (e.g., 'accessibility').`;
+  description = "Retrieves audit results and diagnostic details for one category from the active Lighthouse report.";
   parameters = {
     type: Host7.AidaClient.ParametersTypes.OBJECT,
     description: "Arguments for retrieving Lighthouse category audits.",
@@ -8480,7 +8477,7 @@ var GetLighthouseAuditsTool = class {
     properties: {
       categoryId: {
         type: Host7.AidaClient.ParametersTypes.STRING,
-        description: 'The category of audits to retrieve. Use "all" to retrieve the full report and all categories, or specify a category: "accessibility", "performance", "best-practices", "seo", or "agentic-browsing" (only present when the active report includes an agentic browsing audit).',
+        description: 'The single Lighthouse category ID to retrieve: "accessibility", "performance", "best-practices", "seo", or "agentic-browsing" (only present when the active report includes an agentic browsing audit). Do not pass "all".',
         nullable: false
       }
     },
@@ -8497,15 +8494,15 @@ var GetLighthouseAuditsTool = class {
     if (!report) {
       return { error: "Error: Active context is not a Lighthouse report." };
     }
-    const audits = new LighthouseFormatter().formatReport(report, params.categoryId);
-    if (params.categoryId === "all" && audits.length > MAX_FUNCTION_RESULT_BYTE_LENGTH) {
+    const category = Object.entries(report.categories).find(([id]) => id === params.categoryId)?.[1];
+    if (!category) {
+      const available = Object.keys(report.categories);
+      const availableList = available.length > 0 ? available.join(", ") : "none";
       return {
-        error: 'The Lighthouse audits output for "all" is too large to fit in the context window. Request a single category instead.'
+        error: `Error: Category "${params.categoryId}" not found in the active Lighthouse report. Call getLighthouseAudits once per category (in parallel for multiple categories). Available categories: ${availableList}.`
       };
     }
-    return {
-      result: { audits }
-    };
+    return { result: { audits: new LighthouseFormatter().audits(report, category) } };
   }
 };
 
@@ -8735,7 +8732,10 @@ var ListSourcesTool = class _ListSourcesTool {
    * Collects readable text network `UISourceCode`s allowed by the origin lock, skipping ignore-listed and binary files.
    * Returns the deduplicated files alongside the count of distinct omitted binary URLs that have no readable counterpart.
    */
-  static getUISourceCodes(originLock, workspace = Workspace3.Workspace.WorkspaceImpl.instance()) {
+  static getUISourceCodes(originLock, workspace = Workspace3.Workspace.WorkspaceImpl.instance(), ignoreListManager = (
+    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+    Workspace3.IgnoreListManager.IgnoreListManager.instance()
+  )) {
     if (originLock.status !== "ESTABLISHED_ORIGIN" || originLock.origin.isOpaque()) {
       return { files: [], omittedBinaryCount: 0 };
     }
@@ -8747,7 +8747,7 @@ var ListSourcesTool = class _ListSourcesTool {
         continue;
       }
       for (const uiSourceCode of project.uiSourceCodes()) {
-        if (uiSourceCode.isIgnoreListed()) {
+        if (uiSourceCode.isIgnoreListed(ignoreListManager)) {
           continue;
         }
         if (!isOriginAllowedByLock(originLock, uiSourceCode.securityOrigin())) {
@@ -14136,13 +14136,15 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
    * coming from SourceMaps (usually only one) as that has simple code and
    * usually is what the user authored.
    */
-  // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-  static getUISourceCodes(workspace = Workspace7.Workspace.WorkspaceImpl.instance()) {
+  static getUISourceCodes(workspace = Workspace7.Workspace.WorkspaceImpl.instance(), ignoreListManager = (
+    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+    Workspace7.IgnoreListManager.IgnoreListManager.instance()
+  )) {
     const projects = workspace.projects().filter((project) => project.type() === Workspace7.Workspace.projectTypes.Network);
     const uiSourceCodes = /* @__PURE__ */ new Map();
     for (const project of projects) {
       for (const uiSourceCode of project.uiSourceCodes()) {
-        if (uiSourceCode.isIgnoreListed()) {
+        if (uiSourceCode.isIgnoreListed(ignoreListManager)) {
           continue;
         }
         const url = uiSourceCode.url();
@@ -16167,7 +16169,7 @@ var skill = {
     "getElementAccessibilityDetails",
     "executeJavaScript"
   ],
-  "instructions": "# Tools & Workflow\n\n1. **Lighthouse Audits (`runLighthouse` & `getLighthouseAudits`)**:\n   - The Lighthouse report context contains only category scores and failing audit titles. To answer any question about a Lighthouse run, failing audits, or how to improve a score, you MUST call `getLighthouseAudits` for the relevant category to fetch the full audit details. Never reply using only the initial summary.\n   - If an active Lighthouse report context already exists and no fresh audit is requested:\n     - To inspect the entire report, multiple categories, or general opportunities to improve the score, call `getLighthouseAudits` with `categoryId: 'all'`.\n     - For a specific category, call `getLighthouseAudits` with the corresponding category ID (e.g. `'performance'`, `'accessibility'`, `'best-practices'`, `'seo'`).\n   - If no active report exists or a fresh audit is requested, call `runLighthouse`:\n     - If the user asks for a general report or multiple categories, use `categoryId: 'all'`.\n     - For a single category, pass that category ID (e.g. `'accessibility'`).\n     - Only pass `categoryId: 'agentic-browsing'` when the user explicitly asks for an agentic browsing audit, such as how ready the page is for AI agents to navigate and use it, or WebMCP checks. `'all'` does not include it, so never pick it for general audits, and never substitute another category (such as `'seo'`) when the user asks for it. Use `\"navigation\"` mode for `'agentic-browsing'` unless the user explicitly asks for another mode, because its WebMCP audits only run in `\"navigation\"` mode.\n     - Execution mode:\n       - Use `\"navigation\"` mode for full page-load audits (default for full site reviews).\n       - Use `\"snapshot\"` mode (and recommend Snapshot mode rather than \"Analyze page load\" if instructing the user) to re-evaluate live in-page DOM/CSS modifications, because `\"navigation\"` mode reloads the page and wipes out temporary live changes.\n       - Use `\"timespan\"` mode for user interaction flows.\n       - Always honor explicit mode requests from the user.\n     - **CRITICAL**: `runLighthouse` only records the report and returns `\"Lighthouse audit completed\"` without audit details. Immediately after `runLighthouse` completes, you MUST call `getLighthouseAudits` (with the matching `categoryId`) to retrieve the audit results before responding.\n\n2. **Resolving & Inspecting Failing Audit Elements (`resolveDevtoolsNodePath`, `getStyles`, `getElementAccessibilityDetails`)**:\n   - `getLighthouseAudits` only returns static HTML snippets and DevTools `node path` strings (e.g. `\"1,HTML,1,BODY,2,BUTTON\"`), not live CSS rules, rendered dimensions, or accessibility tree state.\n   - Whenever failing audits reference specific page elements by `node path` (excluding document-level `\"1,HTML\"` landmark checks) and those elements have not yet been resolved and inspected in the conversation:\n     1. Deduplicate `node path` strings first so an element referenced across multiple failing audits is only resolved once.\n     2. You MUST call `resolveDevtoolsNodePath` for each unique failing element's `node path` to obtain its `backendNodeId`. Never guess `backendNodeId` numbers; only pass `backendNodeId` values provided by the active context or returned by `resolveDevtoolsNodePath`.\n     3. You MUST then inspect those `backendNodeId`s using dedicated tools before answering:\n        - Call `getStyles` on the `backendNodeId` for sizing/layout audits (such as `unsized-images` to find the actual rendered CSS `width` and `height`), color contrast, or link styling (`link-in-text-block`).\n        - Call `getElementAccessibilityDetails` on the `backendNodeId` for accessibility, ARIA, role, or accessible name audits (such as `button-name`).\n   - Never guess CSS dimensions, styles, or ARIA properties from the static HTML snippet alone, and never use `executeJavaScript` (`document.querySelector`) as a substitute for `resolveDevtoolsNodePath`, `getStyles`, or `getElementAccessibilityDetails`.\n\n3. **Direct Element Accessibility Inspection (`getElementAccessibilityDetails` & `getStyles`)**:\n   - When inspecting a selected DOM element for accessibility, ALWAYS call `getElementAccessibilityDetails` on its `backendNodeId` to retrieve the computed role, accessible name, name source, ARIA attributes, ignored state, and accessibility properties directly from the accessibility tree.\n   - Call `getStyles` on the `backendNodeId` to inspect layout, color contrast, or font properties when relevant.\n\n4. **Supplementary DOM & Dynamic Interaction Checks (`executeJavaScript`)**:\n   - Only after calling `resolveDevtoolsNodePath`, `getStyles`, and `getElementAccessibilityDetails` on failing elements with a `node path`, you may use `executeJavaScript` if you need supplementary DOM state not available from single-node tools (such as `<head>` `<meta>` tags, `document.body.children` for `<main>` landmarks, parent element computed styles, or pseudo-element styles) or to test dynamic keyboard/focus interactions.\n   - Never use executeJavaScript to modify element CSS styles or as a substitute for dedicated skills (such as styling for setElementStyles, storage, network, or sources); call learnSkills to load the relevant skill instead.\n\n# Considerations\n\n- Base all analysis on empirical Lighthouse audit data and live element inspection. Never fabricate audit scores or results.\n- For performance-only questions (e.g. loading speed, Core Web Vitals) when no Lighthouse report is active, do not run Lighthouse unless the user mentions Lighthouse or a Lighthouse score. Record a performance trace with the performance skill instead.\n- When summarizing a full Lighthouse run, highlight overall category scores first, then detail failing audits (score < 90)."
+  "instructions": '# Tools & Workflow\n\n1. **Lighthouse Audits (`runLighthouse` & `getLighthouseAudits`)**:\n   - `# Lighthouse Report Summary` lists category scores and titles of failing, errored, or informative audits without full descriptions or element details.\n   - **Inspecting an active report**: Call `getLighthouseAudits` once for each relevant category that lists audits in `# Lighthouse Report Summary` - in parallel in the same turn when multiple categories apply. Skip categories marked `"No failing audits."`, and respond directly from the summary when every relevant category shows `"No failing audits."`.\n   - If no active report exists or a fresh audit is requested, call `runLighthouse`:\n     - If the user asks for a general report or multiple categories, use `categoryId: \'all\'`.\n     - For a single category, pass that category ID (e.g. `\'accessibility\'`).\n     - Only pass `categoryId: \'agentic-browsing\'` when the user explicitly asks for an agentic browsing audit, such as how ready the page is for AI agents to navigate and use it, or WebMCP checks. `\'all\'` does not include it, so never pick it for general audits, and never substitute another category (such as `\'seo\'`) when the user asks for it. Use `"navigation"` mode for `\'agentic-browsing\'` unless the user explicitly asks for another mode, because its WebMCP audits only run in `"navigation"` mode.\n     - Execution mode:\n       - Use `"navigation"` mode for full page-load audits (default for full site reviews).\n       - Use `"snapshot"` mode (and recommend Snapshot mode rather than "Analyze page load" if instructing the user) to re-evaluate live in-page DOM/CSS modifications, because `"navigation"` mode reloads the page and wipes out temporary live changes.\n       - Use `"timespan"` mode for user interaction flows.\n       - Always honor explicit mode requests from the user.\n     - **CRITICAL**: `runLighthouse` records the report and refreshes `# Lighthouse Report Summary`. Immediately after `runLighthouse` completes, follow the **Inspecting an active report** bullet above before responding.\n\n2. **Resolving & Inspecting Failing Audit Elements (`resolveDevtoolsNodePath`, `getStyles`, `getElementAccessibilityDetails`)**:\n   - `getLighthouseAudits` only returns static HTML snippets and DevTools `node path` strings (e.g. `"1,HTML,1,BODY,2,BUTTON"`), not live CSS rules, rendered dimensions, or accessibility tree state.\n   - Whenever failing audits reference specific page elements by `node path` (excluding document-level `"1,HTML"` landmark checks) and those elements have not yet been resolved and inspected in the conversation:\n     1. Deduplicate `node path` strings first so an element referenced across multiple failing audits is only resolved once.\n     2. You MUST call `resolveDevtoolsNodePath` for each unique failing element\'s `node path` to obtain its `backendNodeId`. Never guess `backendNodeId` numbers; only pass `backendNodeId` values provided by the active context or returned by `resolveDevtoolsNodePath`.\n     3. You MUST then inspect those `backendNodeId`s using dedicated tools before answering:\n        - Call `getStyles` on the `backendNodeId` for sizing/layout audits (such as `unsized-images` to find the actual rendered CSS `width` and `height`), color contrast, or link styling (`link-in-text-block`).\n        - Call `getElementAccessibilityDetails` on the `backendNodeId` for accessibility, ARIA, role, or accessible name audits (such as `button-name`).\n   - Never guess CSS dimensions, styles, or ARIA properties from the static HTML snippet alone, and never use `executeJavaScript` (`document.querySelector`) as a substitute for `resolveDevtoolsNodePath`, `getStyles`, or `getElementAccessibilityDetails`.\n\n3. **Direct Element Accessibility Inspection (`getElementAccessibilityDetails` & `getStyles`)**:\n   - When inspecting a selected DOM element for accessibility, ALWAYS call `getElementAccessibilityDetails` on its `backendNodeId` to retrieve the computed role, accessible name, name source, ARIA attributes, ignored state, and accessibility properties directly from the accessibility tree.\n   - Call `getStyles` on the `backendNodeId` to inspect layout, color contrast, or font properties when relevant.\n\n4. **Supplementary DOM & Dynamic Interaction Checks (`executeJavaScript`)**:\n   - Only after calling `resolveDevtoolsNodePath`, `getStyles`, and `getElementAccessibilityDetails` on failing elements with a `node path`, you may use `executeJavaScript` if you need supplementary DOM state not available from single-node tools (such as `<head>` `<meta>` tags, `document.body.children` for `<main>` landmarks, parent element computed styles, or pseudo-element styles) or to test dynamic keyboard/focus interactions.\n   - Never use executeJavaScript to modify element CSS styles or as a substitute for dedicated skills (such as styling for setElementStyles, storage, network, or sources); call learnSkills to load the relevant skill instead.\n\n# Considerations\n\n- Base all analysis on empirical Lighthouse audit data and live element inspection. Never fabricate audit scores or results.\n- For performance-only questions (e.g. loading speed, Core Web Vitals) when no Lighthouse report is active, do not run Lighthouse unless the user mentions Lighthouse or a Lighthouse score. Record a performance trace with the performance skill instead.\n- When summarizing a full Lighthouse run, highlight overall category scores first, then detail failing audits (score < 90).'
 };
 
 // gen/front_end/models/ai_assistance/skills/network.skill.js

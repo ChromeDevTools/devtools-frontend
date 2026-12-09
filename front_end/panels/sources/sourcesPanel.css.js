@@ -32,31 +32,23 @@ export default `/*
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-.paused-message {
-  display: flex;
-  justify-content: center;
-}
+@scope to (devtools-widget > *) {
+  .scripts-debug-toolbar {
+    flex: 0 0 auto;
+    background-color: var(--app-color-toolbar-background);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    overflow: hidden;
+    z-index: 1;
+  }
 
-.scripts-debug-toolbar {
-  flex: 0 0 auto;
-  background-color: var(--app-color-toolbar-background);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  overflow: hidden;
-  z-index: 1;
-}
+  .navigator-tabbed-pane-container {
+    --override-tabbed-pane-background-color: var(--sys-color-cdt-base-container);
+  }
 
-.y-overflow-only {
-  overflow: hidden auto;
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.navigator-tabbed-pane {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-devtools-split-view {
-  flex: auto;
-  height: 100%;
+  devtools-split-view {
+    flex: auto;
+    height: 100%;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./sourcesPanel.css')} */`;

@@ -1638,6 +1638,34 @@ export declare namespace Audits {
         frameId: Page.FrameId;
     }
     /**
+     * Represents the reason a set of WebMCP script tools was rejected.
+     */
+    const enum WebMCPToolRejectionReason {
+        Unspecified = "Unspecified",
+        Security = "Security",
+        Throttling = "Throttling",
+        Quality = "Quality",
+        ScanPending = "ScanPending"
+    }
+    /**
+     * Details for issues about WebMCP script tools that were rejected and not
+     * exposed to an agent.
+     */
+    interface WebMCPToolRejectionIssueDetails {
+        /**
+         * Reason why the tool set was rejected.
+         */
+        reason: WebMCPToolRejectionReason;
+        /**
+         * Names of the rejected tools.
+         */
+        toolNames: string[];
+        /**
+         * The frame that declared the rejected tools.
+         */
+        frameId: Page.FrameId;
+    }
+    /**
      * A unique identifier for the type of issue. Each type may use one of the
      * optional fields in InspectorIssueDetails to convey more specific
      * information about the kind of issue.
@@ -1674,7 +1702,8 @@ export declare namespace Audits {
         EmailVerificationRequestIssue = "EmailVerificationRequestIssue",
         LazyLoadImageIssue = "LazyLoadImageIssue",
         WebInstallIssue = "WebInstallIssue",
-        ViewportFitCoverMissingSafeAreaInsetTopIssue = "ViewportFitCoverMissingSafeAreaInsetTopIssue"
+        ViewportFitCoverMissingSafeAreaInsetTopIssue = "ViewportFitCoverMissingSafeAreaInsetTopIssue",
+        WebMCPToolRejectionIssue = "WebMCPToolRejectionIssue"
     }
     /**
      * This struct holds a list of optional fields with additional information
@@ -1717,6 +1746,7 @@ export declare namespace Audits {
         lazyLoadImageIssueDetails?: LazyLoadImageIssueDetails;
         webInstallIssueDetails?: WebInstallIssueDetails;
         viewportFitCoverMissingSafeAreaInsetTopIssueDetails?: ViewportFitCoverMissingSafeAreaInsetTopIssueDetails;
+        webMCPToolRejectionIssueDetails?: WebMCPToolRejectionIssueDetails;
     }
     /**
      * A unique id for a DevTools inspector issue. Allows other entities (e.g.

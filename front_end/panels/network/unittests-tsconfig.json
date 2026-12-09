@@ -120,6 +120,9 @@
       "path": "../../models/persistence/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../models/trace/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../models/workspace/bundle-tsconfig.ref.json"
     },
     {

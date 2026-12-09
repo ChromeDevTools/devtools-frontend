@@ -4362,6 +4362,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -4396,6 +4404,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -7492,8 +7501,12 @@ var ChatInput = class extends UI4.Widget.Widget {
     const text = this.#textAreaRef?.value?.value ?? this.textInputValue;
     return !text.trim();
   }
-  onTextSubmit = () => {
-  };
+  /**
+   * Called when the user submits a prompt. Returns `true` if the submission was
+   * accepted and the input should clear, or `false` to keep the draft text and
+   * image attachment.
+   */
+  onTextSubmit = () => true;
   onTextChange = () => {
   };
   onContextClick = () => {
@@ -7719,21 +7732,35 @@ var ChatInput = class extends UI4.Widget.Widget {
   focusTextInput() {
     this.#textAreaRef.value?.focus();
   }
+  #submit(text) {
+    const loadedImage = this.#imageInput && !this.#imageInput.isLoading ? this.#imageInput : void 0;
+    const imageInput = loadedImage?.data ? { inlineData: { data: loadedImage.data, mimeType: loadedImage.mimeType } } : void 0;
+    const clearIfSubmitted = (submitted) => {
+      if (!submitted) {
+        return;
+      }
+      this.#imageInput = void 0;
+      this.#historyOffset = -1;
+      this.#uncommittedText = "";
+      this.setInputValue("");
+    };
+    const result = this.onTextSubmit(text, imageInput, loadedImage?.inputType);
+    if (typeof result === "boolean") {
+      clearIfSubmitted(result);
+    } else {
+      void result.then(clearIfSubmitted);
+    }
+  }
   onSubmit = (event) => {
     event.preventDefault();
     if (this.#imageInput?.isLoading) {
       return;
     }
-    const imageInput = !this.#imageInput?.isLoading && this.#imageInput?.data ? { inlineData: { data: this.#imageInput.data, mimeType: this.#imageInput.mimeType } } : void 0;
-    const text = this.#textAreaRef.value?.value?.trim() ?? "";
-    if (!text && !imageInput) {
+    const text = this.#textAreaRef.value?.value ?? "";
+    if (!text.trim() && !this.#imageInput?.data) {
       return;
     }
-    this.onTextSubmit(this.#textAreaRef.value?.value ?? "", imageInput, this.#imageInput?.inputType);
-    this.#imageInput = void 0;
-    this.#historyOffset = -1;
-    this.#uncommittedText = "";
-    this.setInputValue("");
+    this.#submit(text);
   };
   onTextAreaKeyDown = (event) => {
     if (!event.target || !(event.target instanceof HTMLTextAreaElement)) {
@@ -7760,12 +7787,7 @@ var ChatInput = class extends UI4.Widget.Widget {
       if (!event.target?.value || this.#imageInput?.isLoading) {
         return;
       }
-      const imageInput = !this.#imageInput?.isLoading && this.#imageInput?.data ? { inlineData: { data: this.#imageInput.data, mimeType: this.#imageInput.mimeType } } : void 0;
-      this.onTextSubmit(event.target.value, imageInput, this.#imageInput?.inputType);
-      this.#imageInput = void 0;
-      this.#historyOffset = -1;
-      this.#uncommittedText = "";
-      this.setInputValue("");
+      this.#submit(event.target.value);
     }
   };
   onCancel = (ev) => {
@@ -8515,9 +8537,6 @@ var ChatView = class extends HTMLElement {
       return;
     }
     textArea.focus();
-  }
-  setInputValue(text) {
-    this.#output.input?.getWidget()?.setInputValue(text);
   }
   restoreScrollPosition() {
     if (this.#scrollTop === void 0) {
@@ -9914,10 +9933,11 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     }
   }
   #getToolbarInput() {
+    const showChatActions = this.#shouldShowChatActions();
     return {
       isLoading: this.#isLoading,
-      showChatActions: this.#shouldShowChatActions(),
-      showActiveConversationActions: Boolean(this.#conversation && !this.#conversation.isEmpty),
+      showChatActions,
+      showActiveConversationActions: showChatActions && Boolean(this.#conversation && !this.#conversation.isEmpty),
       onNewChatClick: this.#handleNewChatRequest.bind(this),
       populateHistoryMenu: this.#populateHistoryMenu.bind(this),
       onDeleteClick: this.#onDeleteClicked.bind(this),
@@ -10005,6 +10025,9 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
           markdownRenderer,
           conversationMarkdown: conversation.getConversationMarkdown(),
           generateConversationSummary: async (markdown) => {
+            if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+              throw new Error("AI assistance is disabled");
+            }
             if (!this.#conversationSummary) {
               this.#conversationSummary = new AiAssistanceModel8.ConversationSummary.ConversationSummary({
                 aidaClient: this.#aidaClient
@@ -10015,42 +10038,40 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
               conversation.serverSideLoggingAllowed
             );
           },
-          onTextSubmit: async (text, imageInput, multimodalInputType) => {
+          onTextSubmit: (text, imageInput, multimodalInputType) => {
             const submit = () => {
               void this.#submitQuery(text, imageInput, multimodalInputType);
             };
             if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
-              const consentResult = await this.#requestInlineConsent();
-              if (consentResult === "already-open" /* ALREADY_OPEN */) {
-                return;
-              }
-              if (consentResult === "rejected" /* REJECTED */) {
-                this.#textInputValue = text;
-                this.#viewOutput.chatView?.setInputValue(text);
-                this.requestUpdate();
-                return;
-              }
-              submit();
-              return;
+              return this.#requestInlineConsent().then((accepted) => {
+                if (!accepted) {
+                  return false;
+                }
+                submit();
+                return true;
+              });
             }
             const seenSetting = Common6.Settings.Settings.instance().resolve(
               AiAssistanceModel8.AiUtils.aiAssistanceV2OptInChangeDialogSeenSettingDescriptor
             );
             if (!seenSetting.get()) {
-              OptInChangeDialog.show({
-                onGotIt: () => {
-                  seenSetting.set(true);
-                  submit();
-                },
-                onManageSettings: () => {
-                  seenSetting.set(true);
-                  this.#viewOutput.chatView?.setInputValue(text);
-                  void UI10.ViewManager.ViewManager.instance().showView("chrome-ai");
-                }
+              return new Promise((resolve) => {
+                OptInChangeDialog.show({
+                  onGotIt: () => {
+                    seenSetting.set(true);
+                    submit();
+                    resolve(true);
+                  },
+                  onManageSettings: () => {
+                    seenSetting.set(true);
+                    void UI10.ViewManager.ViewManager.instance().showView("chrome-ai");
+                    resolve(false);
+                  }
+                });
               });
-              return;
             }
             submit();
+            return true;
           },
           onInspectElementClick: this.#handleSelectElementClick.bind(this),
           onFeedbackSubmit: this.#handleFeedbackSubmit.bind(this, conversation),
@@ -10271,6 +10292,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
       this.#cancel();
       this.#messages = [];
       this.#isLoading = false;
+      this.#resetWalkthrough();
       this.#conversation?.archiveConversation();
       if (!conversation) {
         const conversationType = this.#getDefaultConversationType();
@@ -10323,7 +10345,9 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
       UI10.Context.Context.instance().flavor(LighthousePanel2.LighthousePanel.ActiveLighthouseReport)
     );
     this.#selectedStorage = createStorageContext(UI10.Context.Context.instance().flavor(AiAssistanceModel8.StorageItem.StorageItem));
-    this.#updateConversationState(this.#conversation);
+    if (!this.#resetConversationIfOptedOut()) {
+      this.#updateConversationState(this.#conversation);
+    }
     AiAssistanceModel8.AiHistoryStorage.AiHistoryStorage.instance().addEventListener(
       AiAssistanceModel8.AiHistoryStorage.Events.HISTORY_DELETED,
       this.#onHistoryDeleted,
@@ -10331,8 +10355,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     );
     this.#aiAssistanceEnabledSetting.addEventListener(
       AiAssistanceModel8.AiSetting.Events.CHANGED,
-      this.requestUpdate,
-      this
+      this.#handleAiAssistanceSettingChanged
     );
     Host5.AidaClient.HostConfigTracker.instance().addEventListener(
       Host5.AidaClient.Events.AIDA_AVAILABILITY_CHANGED,
@@ -10402,8 +10425,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     );
     this.#aiAssistanceEnabledSetting.removeEventListener(
       AiAssistanceModel8.AiSetting.Events.CHANGED,
-      this.requestUpdate,
-      this
+      this.#handleAiAssistanceSettingChanged
     );
     Host5.AidaClient.HostConfigTracker.instance().removeEventListener(
       Host5.AidaClient.Events.AIDA_AVAILABILITY_CHANGED,
@@ -10466,6 +10488,29 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
       this.#timelinePanelInstance = null;
     }
   }
+  /**
+   * Clears any active or in-flight conversation and walkthrough when AI assistance is opted out.
+   *
+   * Inline first-prompt consent keeps the panel in `CHAT_VIEW` after opt-out instead of switching to
+   * `DISABLED_VIEW`. Checking `#isLoading` aborts an in-flight first turn before messages are recorded,
+   * while idle empty conversations are left untouched. Returns `true` when state was reset and an update
+   * was already scheduled.
+   */
+  #resetConversationIfOptedOut() {
+    if (this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+      return false;
+    }
+    if (!this.#isLoading && (!this.#conversation || this.#conversation.isEmpty)) {
+      return false;
+    }
+    this.#updateConversationState();
+    return true;
+  }
+  #handleAiAssistanceSettingChanged = () => {
+    if (!this.#resetConversationIfOptedOut()) {
+      this.requestUpdate();
+    }
+  };
   #updateAidaAvailability(aidaAvailability) {
     if (aidaAvailability !== this.#aidaAvailability) {
       this.#aidaAvailability = aidaAvailability;
@@ -10623,6 +10668,9 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     return lockedString8(UIStringsNotTranslate7.inputDisclaimerEnterpriseNoLogging);
   }
   #handleFeedbackSubmit(conversation, rpcId, rating, feedback) {
+    if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+      return;
+    }
     void this.#aidaClient.registerClientEvent({
       corresponding_aida_rpc_global_id: rpcId,
       disable_user_content_logging: !conversation.serverSideLoggingAllowed,
@@ -10701,11 +10749,8 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
    * before the user responds.
    */
   async #requestInlineConsent() {
-    if (this.#isShowingConsentDialog) {
-      return "already-open" /* ALREADY_OPEN */;
-    }
-    if (!this.#isEligibleForInlineConsent()) {
-      return "rejected" /* REJECTED */;
+    if (this.#isShowingConsentDialog || !this.#isEligibleForInlineConsent()) {
+      return false;
     }
     this.#isShowingConsentDialog = true;
     try {
@@ -10760,14 +10805,14 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         ]
       });
       if (!accepted || !this.#isEligibleForInlineConsent()) {
-        return "rejected" /* REJECTED */;
+        return false;
       }
       if (this.#aiAssistanceEnabledSetting.getIfNotDisabled() === false) {
         this.#aiAssistanceEnabledSetting.set(true);
         Common6.Settings.Settings.instance().resolve(AiAssistanceModel8.AiUtils.aiAssistanceV2OptInChangeDialogSeenSettingDescriptor).set(true);
         Host5.userMetrics.aiAssistanceOptIn(Host5.UserMetrics.AiAssistanceOptIn.FIRST_PROMPT_DIALOG);
       }
-      return "accepted" /* ACCEPTED */;
+      return true;
     } finally {
       this.#isShowingConsentDialog = false;
     }
@@ -10854,7 +10899,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         return;
       }
       if (this.#aiAssistanceEnabledSetting.getIfNotDisabled() !== true) {
-        if (await this.#requestInlineConsent() !== "accepted" /* ACCEPTED */) {
+        if (!await this.#requestInlineConsent()) {
           return;
         }
       }
@@ -10912,7 +10957,6 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     if (!this.#conversation) {
       return;
     }
-    this.#resetWalkthrough();
     void AiAssistanceModel8.AiHistoryStorage.AiHistoryStorage.instance().deleteHistoryEntry(this.#conversation.id);
     this.#updateConversationState();
     UI10.ARIAUtils.LiveAnnouncer.alert(i18nString7(UIStrings7.chatDeleted));
@@ -10933,7 +10977,6 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
   #handleNewChatRequest() {
     this.#textInputValue = "";
     this.#updateConversationState();
-    this.#resetWalkthrough();
     UI10.ARIAUtils.LiveAnnouncer.alert(i18nString7(UIStrings7.newChatCreated));
   }
   #cancel() {
@@ -11030,7 +11073,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
    * Executes on every turn (both initial prompt and follow-up turns).
    */
   async #submitQuery(text, imageInput, multimodalInputType) {
-    if (!this.#conversation) {
+    if (!this.#conversation || !this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
       return;
     }
     this.#cancel();
@@ -11054,15 +11097,29 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         type: multimodalInputType
       };
     }
-    await this.#consumeResponseStream(
-      this.#conversation.run(
-        text,
-        {
-          signal,
-          multimodalInput
-        }
-      )
+    const handleOptOutDuringRun = () => {
+      this.#resetConversationIfOptedOut();
+    };
+    this.#aiAssistanceEnabledSetting.addEventListener(
+      AiAssistanceModel8.AiSetting.Events.CHANGED,
+      handleOptOutDuringRun
     );
+    try {
+      await this.#consumeResponseStream(
+        this.#conversation.run(
+          text,
+          {
+            signal,
+            multimodalInput
+          }
+        )
+      );
+    } finally {
+      this.#aiAssistanceEnabledSetting.removeEventListener(
+        AiAssistanceModel8.AiSetting.Events.CHANGED,
+        handleOptOutDuringRun
+      );
+    }
   }
   /**
    * Consumes response items (live generator or historic array) and drives UI updates.

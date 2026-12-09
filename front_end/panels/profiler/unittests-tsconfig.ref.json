@@ -48,16 +48,10 @@
       "path": "../../generated/generated-tsconfig.ref.json"
     },
     {
-      "path": "../../models/bindings/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../models/cpu_profile/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../models/heap_snapshot/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../../models/issues_manager/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../models/workspace/bundle-tsconfig.ref.json"

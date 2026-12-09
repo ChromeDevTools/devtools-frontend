@@ -2485,7 +2485,7 @@ function setUpLifecycleTracking(element) {
   } else {
     tracker = document.createElement("devtools-widget");
     tracker.style.display = "none";
-    element.appendChild(tracker);
+    element.prepend(tracker);
   }
   tracker.onDisconnect = () => {
     if (element.parentElement instanceof WidgetElement && element.parentElement.controlsChildWidget(element)) {
@@ -5121,6 +5121,10 @@ var tabbedPane_css_default = `/*
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+
+:host {
+  background-color: var(--override-tabbed-pane-background-color);
+}
 
 .tabbed-pane {
   flex: auto;
@@ -15468,6 +15472,11 @@ iframe.fill {
 
 .overflow-auto {
   overflow: auto;
+  background-color: var(--sys-color-cdt-base-container);
+}
+
+.y-overflow-only {
+  overflow: hidden auto;
   background-color: var(--sys-color-cdt-base-container);
 }
 

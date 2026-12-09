@@ -3,11 +3,10 @@
 // found in the LICENSE file.
 import * as Host from '../../../core/host/host.js';
 import { LighthouseFormatter } from '../data_formatters/LighthouseFormatter.js';
-import { MAX_FUNCTION_RESULT_BYTE_LENGTH, } from './Tool.js';
 export class GetLighthouseAuditsTool {
     name = "getLighthouseAudits" /* ToolName.GET_LIGHTHOUSE_AUDITS */;
     permissionPrompt = "never" /* PermissionPrompt.NEVER */;
-    description = 'Retrieves audit results and diagnostic details from the active Lighthouse report for all categories (using categoryId: "all") or a specific category (e.g., \'accessibility\').';
+    description = 'Retrieves audit results and diagnostic details for one category from the active Lighthouse report.';
     parameters = {
         type: 6 /* Host.AidaClient.ParametersTypes.OBJECT */,
         description: 'Arguments for retrieving Lighthouse category audits.',
@@ -15,7 +14,7 @@ export class GetLighthouseAuditsTool {
         properties: {
             categoryId: {
                 type: 1 /* Host.AidaClient.ParametersTypes.STRING */,
-                description: 'The category of audits to retrieve. Use "all" to retrieve the full report and all categories, or specify a category: "accessibility", "performance", "best-practices", "seo", or "agentic-browsing" (only present when the active report includes an agentic browsing audit).',
+                description: 'The single Lighthouse category ID to retrieve: "accessibility", "performance", "best-practices", "seo", or "agentic-browsing" (only present when the active report includes an agentic browsing audit). Do not pass "all".',
                 nullable: false,
             },
         },
@@ -32,17 +31,16 @@ export class GetLighthouseAuditsTool {
         if (!report) {
             return { error: 'Error: Active context is not a Lighthouse report.' };
         }
-        const audits = new LighthouseFormatter().formatReport(report, params.categoryId);
-        // Reject oversized "all" requests so the agent narrows its query to a single category.
-        // Single-category requests bypass this limit so the agent is not left without a narrower query to make.
-        if (params.categoryId === 'all' && audits.length > MAX_FUNCTION_RESULT_BYTE_LENGTH) {
+        const category = Object.entries(report.categories).find(([id]) => id === params.categoryId)?.[1];
+        if (!category) {
+            const available = Object.keys(report.categories);
+            const availableList = available.length > 0 ? available.join(', ') : 'none';
             return {
-                error: 'The Lighthouse audits output for "all" is too large to fit in the context window. Request a single category instead.',
+                error: `Error: Category "${params.categoryId}" not found in the active Lighthouse report. ` +
+                    `Call getLighthouseAudits once per category (in parallel for multiple categories). Available categories: ${availableList}.`,
             };
         }
-        return {
-            result: { audits },
-        };
+        return { result: { audits: new LighthouseFormatter().audits(report, category) } };
     }
 }
 //# sourceMappingURL=GetLighthouseAudits.js.map

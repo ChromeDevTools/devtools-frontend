@@ -17,6 +17,11 @@ export default `/*
   display: block;
 }
 
+:host(devtools-tree[hide-overflow]) {
+  display: block;
+  max-width: 100%;
+}
+
 .object-properties-section {
   padding: 0;
   margin: 0;

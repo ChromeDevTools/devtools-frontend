@@ -25,21 +25,9 @@ export declare class IgnoreListManager extends Common.ObjectWrapper.ObjectWrappe
     removeChangeListener(listener: () => void): void;
     modelAdded(debuggerModel: SDK.DebuggerModel.DebuggerModel): void;
     modelRemoved(debuggerModel: SDK.DebuggerModel.DebuggerModel): void;
-    private isContentScript;
-    private onExecutionContextCreated;
-    private onExecutionContextDestroyed;
-    private clearCacheIfNeeded;
-    private getSkipStackFramesPatternSetting;
-    private setIgnoreListPatterns;
-    private updateIgnoredExecutionContexts;
-    private getGeneralRulesForUISourceCode;
     isUserOrSourceMapIgnoreListedUISourceCode(uiSourceCode: UISourceCode): boolean;
     isUserIgnoreListedURL(url: Platform.DevToolsPath.UrlString | null, options?: IgnoreListGeneralRules): boolean;
     getFirstMatchedRegex(url: Platform.DevToolsPath.UrlString): RegExp | null;
-    private sourceMapAttached;
-    private sourceMapDetached;
-    private updateScriptRanges;
-    private uiSourceCodeURL;
     canIgnoreListUISourceCode(uiSourceCode: UISourceCode): boolean;
     ignoreListUISourceCode(uiSourceCode: UISourceCode): void;
     unIgnoreListUISourceCode(uiSourceCode: UISourceCode): void;
@@ -57,17 +45,12 @@ export declare class IgnoreListManager extends Common.ObjectWrapper.ObjectWrappe
     ignoreListURL(url: Platform.DevToolsPath.UrlString): void;
     addRegexToIgnoreList(regexValue: string, disabledForUrl?: Platform.DevToolsPath.UrlString): void;
     unIgnoreListURL(url: Platform.DevToolsPath.UrlString | null, options?: IgnoreListGeneralRules): void;
-    private removeIgnoreListPattern;
-    private ignoreListHasPattern;
-    private patternChanged;
     private patternChangeFinishedForTests;
-    private urlToRegExpString;
     getIgnoreListURLContextMenuItems(uiSourceCode: UISourceCode): Array<{
         text: string;
         callback: () => void;
         jslogContext: string;
     }>;
-    private getIgnoreListGeneralContextMenuItems;
     getIgnoreListFolderContextMenuItems(url: Platform.DevToolsPath.UrlString, options?: IgnoreListGeneralRules): Array<{
         text: string;
         callback: () => void;

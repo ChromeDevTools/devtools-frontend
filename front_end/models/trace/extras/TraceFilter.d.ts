@@ -5,7 +5,6 @@ export declare abstract class TraceFilter {
 }
 export declare class VisibleEventsFilter extends TraceFilter {
     #private;
-    private readonly visibleTypes;
     constructor(visibleTypes: string[]);
     accept(event: Types.Events.Event): boolean;
     static eventType(event: Types.Events.Event): Types.Events.Name;

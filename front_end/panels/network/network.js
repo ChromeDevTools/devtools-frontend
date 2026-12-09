@@ -1574,6 +1574,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -1608,6 +1616,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -15604,18 +15613,21 @@ var FilmStripRecorder = class {
       return;
     }
     this.#tracingManager = null;
-    await this.#traceEngine.parse(this.#collectedTraceEvents);
+    const events = this.#collectedTraceEvents;
+    this.#collectedTraceEvents = [];
+    await this.#traceEngine.parse(events);
     const data = this.#traceEngine.parsedTrace(this.#traceEngine.size() - 1)?.data;
     if (!data) {
       return;
     }
     const zeroTimeInSeconds = Trace2.Types.Timing.Seconds(this.#timeCalculator.minimumBoundary());
     const filmStrip = Trace2.Extras.FilmStrip.fromHandlerData(data, Trace2.Helpers.Timing.secondsToMicro(zeroTimeInSeconds));
+    this.#traceEngine.deleteTraceByIndex(this.#traceEngine.size() - 1);
+    this.#traceEngine.resetProcessor();
     if (this.#callback) {
       this.#callback(filmStrip);
     }
     this.#callback = null;
-    this.#traceEngine.resetProcessor();
     if (this.#resourceTreeModel) {
       this.#resourceTreeModel.resumeReload();
     }
@@ -16349,6 +16361,11 @@ var objectPropertiesSection_css_default = `/*
   display: block;
 }
 
+:host(devtools-tree[hide-overflow]) {
+  display: block;
+  max-width: 100%;
+}
+
 .object-properties-section {
   padding: 0;
   margin: 0;
@@ -16862,7 +16879,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       toggleDecode: () => input.setDecodeQueryParameters(!input.decodeQueryParameters)
     }
   )}
-          @expanded=${(e) => queryStringExpandedSetting.set(e.detail.expanded)}
+          @expand=${(e) => queryStringExpandedSetting.set(e.detail.expanded)}
           ?open=${queryStringExpandedSetting.get()}
         >
         <div class="selection fill"></div>${i18nString17(UIStrings18.queryStringParameters)}<span
@@ -16895,7 +16912,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       toggleDecode: () => input.setDecodeFormParameters(!input.decodeFormParameters)
     }
   )}
-          @expanded=${(e) => formDataExpandedSetting.set(e.detail.expanded)}
+          @expand=${(e) => formDataExpandedSetting.set(e.detail.expanded)}
           ?open=${formDataExpandedSetting.get()}
         >
         <div class="selection fill"></div>${i18nString17(UIStrings18.formData)}<span
@@ -16924,7 +16941,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
     input.viewJSONPayloadSource,
     input.setViewJSONPayloadSource
   )}
-          @expanded=${(e) => requestPayloadExpandedSetting.set(e.detail.expanded)}
+          @expand=${(e) => requestPayloadExpandedSetting.set(e.detail.expanded)}
           ?open=${requestPayloadExpandedSetting.get()}
         >
         <div class="selection fill"></div>${i18nString17(UIStrings18.requestPayload)}${createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}

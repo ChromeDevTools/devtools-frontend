@@ -5813,6 +5813,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -5847,6 +5855,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -9396,6 +9405,31 @@ var timelineOverviewInfo_css_default = `/*
 
 /*# sourceURL=${import.meta.resolve("./timelineOverviewInfo.css")} */`;
 
+// gen/front_end/ui/legacy/components/perf_ui/timelineOverviewPane.css.js
+var timelineOverviewPane_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  #timeline-overview-container {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .timeline-minimap-dim-highlight-svg {
+    width: 100%;
+    position: absolute;
+    height: 100%;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./timelineOverviewPane.css")} */`;
+
 // ../../front_end/ui/legacy/components/perf_ui/TimelineOverviewPane.ts
 var { ref: ref2, styleMap: styleMap2 } = Directives2;
 var BRACKET_TRIANGLE_SIZE = 5;
@@ -9473,6 +9507,7 @@ var DEFAULT_VIEW2 = (input, output, target) => {
       <polygon ?hidden=${!highlight?.withBracket} fill=${input.highlightBracketColor}
           points=${highlight?.withBracket ? bracketPoints(highlight) : nothing2}></polygon>
     </svg>
+    <style>${timelineOverviewPane_css_default}</style>
   `, target, {
     container: {
       attributes: { id: `${input.prefix}-overview-pane` }

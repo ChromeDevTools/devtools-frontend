@@ -89,9 +89,6 @@
       "path": "../../models/logs/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../models/workspace/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../network/forward/bundle-tsconfig.ref.json"
     },
     {

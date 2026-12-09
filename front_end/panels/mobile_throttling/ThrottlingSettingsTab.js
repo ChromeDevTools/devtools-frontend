@@ -310,11 +310,11 @@ export const CPU_THROTTLING_CARD_DEFAULT_VIEW = (input, _output, target) => {
 };
 export class CPUThrottlingCard extends UI.Widget.Widget {
     #setting;
-    computePressurePromise;
-    computePressureAbortController;
-    controller;
-    state = 'cta';
-    warnings = [];
+    #computePressurePromise;
+    #computePressureAbortController;
+    #controller;
+    #state = 'cta';
+    #warnings = [];
     #view;
     #progressWorked = 0;
     constructor(element, view = CPU_THROTTLING_CARD_DEFAULT_VIEW) {
@@ -324,20 +324,20 @@ export class CPUThrottlingCard extends UI.Widget.Widget {
     }
     wasShown() {
         super.wasShown();
-        if (!this.computePressureAbortController) {
-            this.computePressureAbortController = new AbortController();
-            this.computePressurePromise = createComputePressurePromise(this.computePressureAbortController.signal);
+        if (!this.#computePressureAbortController) {
+            this.#computePressureAbortController = new AbortController();
+            this.#computePressurePromise = createComputePressurePromise(this.#computePressureAbortController.signal);
         }
-        this.state = 'cta';
+        this.#state = 'cta';
         this.performUpdate();
     }
     willHide() {
         super.willHide();
-        this.computePressureAbortController?.abort();
-        this.computePressureAbortController = undefined;
-        this.computePressurePromise = undefined;
-        if (this.controller) {
-            this.controller.abort();
+        this.#computePressureAbortController?.abort();
+        this.#computePressureAbortController = undefined;
+        this.#computePressurePromise = undefined;
+        if (this.#controller) {
+            this.#controller.abort();
         }
     }
     performUpdate() {
@@ -345,8 +345,8 @@ export class CPUThrottlingCard extends UI.Widget.Widget {
             this.#setting =
                 Common.Settings.Settings.instance().createSetting('calibrated-cpu-throttling', {}, "Global" /* Common.Settings.SettingStorageType.GLOBAL */);
         }
-        if (this.state !== 'calibrating') {
-            this.controller = undefined;
+        if (this.#state !== 'calibrating') {
+            this.#controller = undefined;
         }
         const result = this.#setting?.get() ?? {};
         const hasCalibrated = Boolean(result.low || result.mid);
@@ -365,24 +365,24 @@ export class CPUThrottlingCard extends UI.Widget.Widget {
             return i18nString(UIStrings.dSlowdown, { PH1: result.toFixed(1) });
         };
         this.#view({
-            state: this.state,
+            state: this.#state,
             hasCalibrated,
             lowResultText: resultToString(result.low),
             lowNotCalibrated: result.low === undefined,
             midResultText: resultToString(result.mid),
             midNotCalibrated: result.mid === undefined,
-            warnings: this.warnings,
+            warnings: this.#warnings,
             progressWorked: this.#progressWorked,
             onCalibrateClick: () => {
-                void this.calibrateButtonClicked();
+                void this.#calibrateButtonClicked();
             },
-            onCancelClick: () => this.cancelButtonClicked(),
+            onCancelClick: () => this.#cancelButtonClicked(),
         }, undefined, this.element);
     }
-    async getCalibrationWarnings() {
+    async #getCalibrationWarnings() {
         const warnings = [];
-        if (this.computePressurePromise) {
-            const computePressure = await this.computePressurePromise;
+        if (this.#computePressurePromise) {
+            const computePressure = await this.#computePressurePromise;
             if (computePressure.state === 'critical' || computePressure.state === 'serious') {
                 warnings.push(i18nString(UIStrings.calibrationWarningHighCPU));
             }
@@ -397,37 +397,37 @@ export class CPUThrottlingCard extends UI.Widget.Widget {
         }
         return warnings;
     }
-    async calibrateButtonClicked() {
-        if (this.state === 'cta') {
-            this.warnings = await this.getCalibrationWarnings();
-            this.state = 'prompting';
+    async #calibrateButtonClicked() {
+        if (this.#state === 'cta') {
+            this.#warnings = await this.#getCalibrationWarnings();
+            this.#state = 'prompting';
             this.requestUpdate();
         }
-        else if (this.state === 'prompting') {
-            this.state = 'calibrating';
+        else if (this.#state === 'prompting') {
+            this.#state = 'calibrating';
             this.requestUpdate();
-            void this.runCalibration();
+            void this.#runCalibration();
         }
     }
-    cancelButtonClicked() {
-        if (this.controller) {
-            this.controller.abort();
+    #cancelButtonClicked() {
+        if (this.#controller) {
+            this.#controller.abort();
         }
         else {
-            this.state = 'cta';
+            this.#state = 'cta';
             this.requestUpdate();
         }
     }
-    async runCalibration() {
+    async #runCalibration() {
         this.#progressWorked = 0;
         this.requestUpdate();
-        this.controller = new CalibrationController();
+        this.#controller = new CalibrationController();
         try {
-            if (!await this.controller.start()) {
+            if (!await this.#controller.start()) {
                 console.error('Calibration failed to start');
                 return;
             }
-            for await (const result of this.controller.iterator()) {
+            for await (const result of this.#controller.iterator()) {
                 this.#progressWorked = result.progress;
                 this.requestUpdate();
             }
@@ -436,9 +436,9 @@ export class CPUThrottlingCard extends UI.Widget.Widget {
             console.error(e);
         }
         finally {
-            await this.controller.end();
+            await this.#controller.end();
         }
-        const result = this.controller.result();
+        const result = this.#controller.result();
         if (result && (result.low || result.mid) && this.#setting) {
             this.#setting.set(result);
             // Let the user bask in the glory of a 100% progress bar, for a bit.
@@ -446,7 +446,7 @@ export class CPUThrottlingCard extends UI.Widget.Widget {
             this.requestUpdate();
             await new Promise(resolve => setTimeout(resolve, 200));
         }
-        this.state = 'cta';
+        this.#state = 'cta';
         this.requestUpdate();
     }
 }
@@ -716,7 +716,7 @@ const EMPTY_EDITOR_VALUES = {
     packetReordering: false,
 };
 export class ThrottlingSettingsTab extends UI.Widget.VBox {
-    customUserConditions;
+    #customUserConditions;
     #view;
     /**
      * We store how many custom conditions the user has defined when we load up
@@ -735,9 +735,9 @@ export class ThrottlingSettingsTab extends UI.Widget.VBox {
             useShadowDom: true,
         });
         this.#view = view;
-        this.customUserConditions = SDK.NetworkManager.customUserNetworkConditionsSetting(settings);
-        this.customUserConditions.addChangeListener(this.#conditionsUpdated, this);
-        const customConditions = this.customUserConditions.get();
+        this.#customUserConditions = SDK.NetworkManager.customUserNetworkConditionsSetting(settings);
+        this.#customUserConditions.addChangeListener(this.#conditionsUpdated, this);
+        const customConditions = this.#customUserConditions.get();
         // We need to parse out the current max condition key index. If the last
         // one added is USER_CUSTOM_SETTING_9, then we need to set the
         // customUserConditionsCount property to 9, so that the next item added
@@ -758,7 +758,7 @@ export class ThrottlingSettingsTab extends UI.Widget.VBox {
         this.performUpdate();
     }
     performUpdate() {
-        const customConditions = this.customUserConditions.get();
+        const customConditions = this.#customUserConditions.get();
         const validationErrors = this.#editingIndex !== null ? this.#validateEditorValues(this.#editingValues) : {};
         this.#view({
             presets: ThrottlingPresets.networkPresets,
@@ -789,7 +789,7 @@ export class ThrottlingSettingsTab extends UI.Widget.VBox {
     }
     #addButtonClicked() {
         this.#customUserConditionsCount++;
-        const customConditions = this.customUserConditions.get();
+        const customConditions = this.#customUserConditions.get();
         this.#editingIndex = customConditions.length;
         this.#editingConditions = {
             key: `USER_CUSTOM_SETTING_${this.#customUserConditionsCount}`,
@@ -805,7 +805,7 @@ export class ThrottlingSettingsTab extends UI.Widget.VBox {
         this.requestUpdate();
     }
     #beginEdit(index) {
-        const customConditions = this.customUserConditions.get();
+        const customConditions = this.#customUserConditions.get();
         const conditions = customConditions[index];
         if (!conditions) {
             return;
@@ -862,7 +862,7 @@ export class ThrottlingSettingsTab extends UI.Widget.VBox {
         const packetQueueLength = this.#editingValues.packetQueueLength.trim();
         conditions.packetQueueLength = packetQueueLength ? parseFloat(packetQueueLength) : 0;
         conditions.packetReordering = this.#editingValues.packetReordering;
-        const list = [...this.customUserConditions.get()];
+        const list = [...this.#customUserConditions.get()];
         if (this.#editingIndex === list.length) {
             list.push(conditions);
         }
@@ -870,12 +870,12 @@ export class ThrottlingSettingsTab extends UI.Widget.VBox {
         this.#editingConditions = null;
         this.#editingValues = { ...EMPTY_EDITOR_VALUES };
         this.#showValidationErrors = false;
-        this.customUserConditions.set(list);
+        this.#customUserConditions.set(list);
     }
     #removeCustomProfile(index) {
-        const list = [...this.customUserConditions.get()];
+        const list = [...this.#customUserConditions.get()];
         list.splice(index, 1);
-        this.customUserConditions.set(list);
+        this.#customUserConditions.set(list);
     }
     #validateEditorValues(values) {
         const errors = {};

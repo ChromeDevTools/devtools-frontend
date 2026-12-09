@@ -20,7 +20,6 @@ import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, nothing, render, } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as Console from '../console/console.js';
-import symbolizedErrorWidgetStyles from '../console/symbolizedErrorWidget.css.js';
 import * as ProtocolMonitor from '../protocol_monitor/protocol_monitor.js';
 import webMCPViewStyles from './webMCPView.css.js';
 const UIStrings = {
@@ -443,7 +442,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
     <style>${webMCPViewStyles}</style>
-    <style>${UI.FilterBar.filterStyles}</style>
+    <style>@scope to (devtools-widget > *) { ${UI.FilterBar.filterStyles} }</style>
     <devtools-split-view class="webmcp-view" direction="row" sidebar-position="second" name="webmcp-split-view" jslog=${VisualLogging.pane('webmcp-view')}>
       <div slot="main" class="call-log" jslog=${VisualLogging.section('call-log')}>
         <div class="webmcp-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
@@ -902,7 +901,6 @@ export const PAYLOAD_DEFAULT_VIEW = (input, output, target) => {
     };
     render(html `
     <style>${webMCPViewStyles}</style>
-    <style>${symbolizedErrorWidgetStyles}</style>
     <div class="call-payload-view">
       <div class="call-payload-content">
             ${isParsable ?

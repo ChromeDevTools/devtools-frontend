@@ -8,7 +8,6 @@ import * as Bindings from '../../models/bindings/bindings.js';
 import type * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
 import * as Workspace from '../../models/workspace/workspace.js';
-import { Icon } from '../../ui/kit/kit.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -91,8 +90,34 @@ interface StackTraceToggleViewInput {
     onToggle: () => boolean;
     onPreviewCreated: (preview: Components.JSPresentationUtils.StackTracePreviewContent) => void;
 }
-type StackTraceToggleView = (input: StackTraceToggleViewInput, output: undefined, target: HTMLElement) => void;
-export declare const STACK_TRACE_TOGGLE_VIEW: StackTraceToggleView;
+interface TimestampInput {
+    text: string;
+    tooltip: string;
+}
+interface TableContent {
+    kind: 'table';
+    body: LitTemplate;
+}
+interface MessageContent {
+    kind: 'message';
+    isCommandResult: boolean;
+    showCommandResultIcon: boolean;
+    contentTabIndex?: number;
+    toggle: StackTraceToggleViewInput;
+    /** Set on the toggle element for web tests; null if there is no stack trace. */
+    expandStackTraceForTest: (() => void) | null;
+}
+export type MessageContentVariant = TableContent | MessageContent;
+interface MessageContentBoxInput {
+    repeatCount: number;
+    timestamp?: TimestampInput;
+    messageIcon?: {
+        name: string;
+        accessibleName: string;
+    };
+    content: MessageContentVariant;
+}
+export declare const CONTENT_BOX_VIEW: (input: MessageContentBoxInput, _output: undefined, target: HTMLElement) => void;
 interface TableCellViewInput {
     columnId: string;
     content: LitTemplate;
@@ -116,7 +141,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     protected consoleRowWrapper: HTMLElement | null;
     protected readonly previewFormatter: ObjectUI.RemoteObjectPreviewFormatter.RemoteObjectPreviewFormatter;
     private searchRegexInternal;
-    protected messageIcon: Icon | null;
     private traceExpanded;
     private expandTrace;
     private hasStackTrace;
@@ -128,7 +152,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     private isVisibleInternal;
     private cachedHeight;
     private messagePrefix;
-    private timestampElement;
     private inSimilarGroup;
     private similarGroupMarker;
     private lastInSimilarGroup;
@@ -151,6 +174,13 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     private formatAsNetworkRequest;
     private createAffectedResourceLinks;
     protected buildMessageAnchor(): LitTemplate | null;
+    protected isCommandResultMessage(): boolean;
+    protected getContentTabIndex(): number | undefined;
+    /** Builds the parts of the content that don't change when it re-renders. Called once. */
+    protected prepareContent(): void;
+    protected buildMessageContentVariant(stackTraceAriaLabel: string): MessageContentVariant;
+    protected timestampInput(): TimestampInput | undefined;
+    protected rerenderContent(): void;
     private format;
     protected formatParameter(output: SDK.RemoteObject.RemoteObject, forceObjectFormat?: boolean, includePreview?: boolean): LitTemplate;
     private formatParameterAsValue;
@@ -201,7 +231,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     getExplainLabel(): string;
     getExplainActionId(): string;
     private shouldRenderAsWarning;
-    private updateMessageIcon;
     setAdjacentUserCommandResult(adjacentUserCommandResult: boolean): void;
     repeatCount(): number;
     resetIncrementRepeatCount(): void;
@@ -239,6 +268,7 @@ export declare class ConsoleGroupViewMessage extends ConsoleViewMessage {
     setCollapsed(collapsed: boolean): void;
     setCollapsedSilent(collapsed: boolean): void;
     collapsed(): boolean;
+    protected getContentTabIndex(): number | undefined;
     maybeHandleOnKeyDown(event: KeyboardEvent): boolean;
     toMessageElement(): HTMLElement;
     showRepeatCountElement(): void;
@@ -247,13 +277,15 @@ export declare class ConsoleGroupViewMessage extends ConsoleViewMessage {
     groupEnd(): ConsoleViewMessage | null;
 }
 export declare class ConsoleCommand extends ConsoleViewMessage {
+    #private;
     private formattedCommand;
     constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
     contentElement(): HTMLElement;
+    updateTimestamp(): void;
     private updateSearch;
 }
 export declare class ConsoleCommandResult extends ConsoleViewMessage {
-    contentElement(): HTMLElement;
+    protected isCommandResultMessage(): boolean;
 }
 export declare class ConsoleTableMessageView extends ConsoleViewMessage {
     #private;
@@ -262,7 +294,8 @@ export declare class ConsoleTableMessageView extends ConsoleViewMessage {
     wasShown(): void;
     onResize(): void;
     updateMessageElement(): void;
-    contentElement(): HTMLElement;
+    protected prepareContent(): void;
+    protected buildMessageContentVariant(): MessageContentVariant;
     private buildTableMessage;
     approximateFastHeight(): number;
     private populateTableContextMenu;

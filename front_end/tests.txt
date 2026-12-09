@@ -396,7 +396,6 @@ entrypoints/main/ExecutionContextSelector.test.js
 entrypoints/main/GlobalAiButton.test.js
 entrypoints/main/MainImpl.test.js
 entrypoints/node_app/app/NodeMain.test.js
-entrypoints/wasmparser_worker/wasmparser_worker.test.js
 models/ai-utils/BuiltInAi.test.js
 models/ai_assistance/DOMHelpers.test.js
 models/extensions/ExtensionAPI.test.js
@@ -479,10 +478,8 @@ panels/browser_debugger/DOMBreakpointsSidebarPane.test.js
 panels/browser_debugger/EventListenerBreakpointsSidebarPane.test.js
 panels/browser_debugger/ObjectEventListenersSidebarPane.test.js
 panels/browser_debugger/XHRBreakpointsSidebarPane.test.js
-panels/browser_debugger/browser_debugger.test.js
 panels/changes/ChangesSidebar.test.js
 panels/changes/CombinedDiffView.test.js
-panels/changes/changes.test.js
 panels/comments/CommentsPane.test.js
 panels/common/AiCodeCompletionSummaryToolbar.test.js
 panels/common/BadgeNotification.test.js

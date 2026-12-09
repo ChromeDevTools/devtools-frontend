@@ -9,6 +9,11 @@ export default `/*
  * found in the LICENSE file.
  */
 
+:host {
+  display: flex;
+  justify-content: center;
+}
+
 .paused-status {
   margin: var(--sys-size-4);
   padding: var(--sys-size-3) 10px;

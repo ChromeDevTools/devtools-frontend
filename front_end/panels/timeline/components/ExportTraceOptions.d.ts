@@ -1,6 +1,7 @@
 import '../../../ui/kit/kit.js';
 import '../../../ui/components/tooltips/tooltips.js';
 import '../../../ui/components/buttons/buttons.js';
+import * as Common from '../../../core/common/common.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 export interface ExportTraceConfig {
@@ -9,6 +10,14 @@ export interface ExportTraceConfig {
     addModifications: boolean;
     shouldCompress: boolean;
 }
+export interface ExportTraceSettings {
+    includeAnnotations: Common.Settings.Setting<boolean>;
+    includeResourceContent: Common.Settings.Setting<boolean>;
+    includeSourceMaps: Common.Settings.Setting<boolean>;
+    shouldCompress: Common.Settings.Setting<boolean>;
+}
+export declare function getExportTraceSettings(settings?: Common.Settings.Settings): ExportTraceSettings;
+export declare function getCurrentExportTraceConfig(settings?: Common.Settings.Settings): ExportTraceConfig;
 export interface ExportTraceOptionsState {
     dialogState: Dialogs.Dialog.DialogState;
     includeAnnotations: boolean;

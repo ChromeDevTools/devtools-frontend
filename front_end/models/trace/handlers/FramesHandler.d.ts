@@ -82,8 +82,7 @@ declare class BeginFrameInfo {
  * from the queue and their timestamps are used for visualization.
  **/
 export declare class TimelineFrameBeginFrameQueue {
-    private queueFrames;
-    private mapFrames;
+    #private;
     addFrameIfNotExists(seqId: number, startTime: Types.Timing.Micro, isDropped: boolean, isPartial: boolean): void;
     setDropped(seqId: number, isDropped: boolean): void;
     setPartial(seqId: number, isPartial: boolean): void;

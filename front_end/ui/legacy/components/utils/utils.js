@@ -902,7 +902,9 @@ var Linkifier = class _Linkifier extends Common2.ObjectWrapper.ObjectWrapper {
       }
     }
     UI.Tooltip.Tooltip.install(anchor, titleText);
-    const isIgnoreListed = Boolean(uiLocation?.isIgnoreListed(ignoreListManager));
+    const isIgnoreListed = Boolean(
+      uiLocation?.isIgnoreListed(ignoreListManager ?? Workspace.IgnoreListManager.IgnoreListManager.instance())
+    );
     anchor.classList.toggle("ignore-list-link", isIgnoreListed);
     _Linkifier.updateLinkDecorations(anchor);
   }
@@ -1700,7 +1702,7 @@ var StackTracePreviewContent = class extends UI2.Widget.Widget {
     const hasNonIgnoredLinks = this.linkElements.some((link3) => {
       const uiLocation = Linkifier.uiLocation(link3);
       if (uiLocation) {
-        return !uiLocation.isIgnoreListed(this.#options.ignoreListManager);
+        return !uiLocation.isIgnoreListed(this.#options.ignoreListManager ?? Workspace3.IgnoreListManager.IgnoreListManager.instance());
       }
       return !link3.classList.contains("ignore-list-link");
     });

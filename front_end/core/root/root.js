@@ -82,7 +82,7 @@ __export(Runtime_exports, {
 import * as Platform from "../platform/platform.js";
 var runtimePlatform = "";
 var runtimeInstance;
-var isNode;
+var isNodeAppEntry;
 var isTraceAppEntry;
 var globalObject = globalThis;
 function getRemoteBase(location = globalObject.self?.location?.toString() ?? "") {
@@ -139,11 +139,15 @@ var Runtime = class _Runtime {
   static setQueryParamForTesting(name, value) {
     _Runtime.#getSearchParams()?.set(name, value);
   }
-  static isNode() {
-    if (isNode === void 0) {
-      isNode = isNodeEntry(getPathName());
+  /**
+   * Returns true if viewing DevTools in Node.js debugging mode,
+   * e.g. `node_app.html` or `js_app.html`.
+   */
+  static isNodeApp() {
+    if (isNodeAppEntry === void 0) {
+      isNodeAppEntry = isNodeEntry(getPathName());
     }
-    return isNode;
+    return isNodeAppEntry;
   }
   /**
    * Returns true if viewing the slimmed-down devtools meant for just viewing a

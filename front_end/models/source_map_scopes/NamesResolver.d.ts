@@ -34,14 +34,12 @@ export declare const resolveThisObject: (callFrame: SDK.DebuggerModel.CallFrame,
 export declare const resolveScopeInObject: (scope: SDK.DebuggerModel.ScopeChainEntry, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding) => SDK.RemoteObject.RemoteObject;
 export declare class RemoteObject extends SDK.RemoteObject.RemoteObject {
     #private;
-    private readonly scope;
-    private readonly object;
     constructor(scope: SDK.DebuggerModel.ScopeChainEntry, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding);
     customPreview(): Protocol.Runtime.CustomPreview | null;
     get objectId(): Protocol.Runtime.RemoteObjectId | undefined;
     get type(): string;
     get subtype(): string | undefined;
-    get value(): typeof this.object.value;
+    get value(): SDK.RemoteObject.RemoteObject['value'];
     get description(): string | undefined;
     get hasChildren(): boolean;
     get preview(): Protocol.Runtime.ObjectPreview | undefined;

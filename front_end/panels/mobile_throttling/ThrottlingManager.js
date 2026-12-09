@@ -63,37 +63,37 @@ const str_ = i18n.i18n.registerUIStrings('panels/mobile_throttling/ThrottlingMan
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let throttlingManagerInstance;
 export class ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
-    customNetworkConditionsSetting;
-    currentNetworkThrottlingConditionKeySetting;
-    calibratedCpuThrottlingSetting;
-    lastNetworkThrottlingConditions;
-    cpuThrottlingManager;
+    #customNetworkConditionsSetting;
+    #currentNetworkThrottlingConditionKeySetting;
+    #calibratedCpuThrottlingSetting;
+    #lastNetworkThrottlingConditions;
+    #cpuThrottlingManager;
     #currentCPUThrottlingOption = PanelsCommon.CPUThrottlingOption.NoThrottlingOption;
     constructor(settings) {
         super();
-        this.cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
-        this.cpuThrottlingManager.addEventListener("RateChanged" /* SDK.CPUThrottlingManager.Events.RATE_CHANGED */, (event) => this.onCPUThrottlingRateChangedOnSDK(event.data));
-        this.customNetworkConditionsSetting = SDK.NetworkManager.customUserNetworkConditionsSetting(settings);
-        this.currentNetworkThrottlingConditionKeySetting = SDK.NetworkManager.activeNetworkThrottlingKeySetting(settings);
-        this.calibratedCpuThrottlingSetting =
+        this.#cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
+        this.#cpuThrottlingManager.addEventListener("RateChanged" /* SDK.CPUThrottlingManager.Events.RATE_CHANGED */, (event) => this.onCPUThrottlingRateChangedOnSDK(event.data));
+        this.#customNetworkConditionsSetting = SDK.NetworkManager.customUserNetworkConditionsSetting(settings);
+        this.#currentNetworkThrottlingConditionKeySetting = SDK.NetworkManager.activeNetworkThrottlingKeySetting(settings);
+        this.#calibratedCpuThrottlingSetting =
             settings.createSetting('calibrated-cpu-throttling', {}, "Global" /* Common.Settings.SettingStorageType.GLOBAL */);
-        this.calibratedCpuThrottlingSetting.addChangeListener(this.onCalibratedSettingChanged, this);
+        this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedSettingChanged, this);
         SDK.NetworkManager.MultitargetNetworkManager.instance().addEventListener("ConditionsChanged" /* SDK.NetworkManager.MultitargetNetworkManager.Events.CONDITIONS_CHANGED */, () => {
-            this.lastNetworkThrottlingConditions = this.#getCurrentNetworkConditions();
+            this.#lastNetworkThrottlingConditions = this.#getCurrentNetworkConditions();
             const conditions = SDK.NetworkManager.MultitargetNetworkManager.instance().networkConditions();
-            this.currentNetworkThrottlingConditionKeySetting.set(conditions.key);
+            this.#currentNetworkThrottlingConditionKeySetting.set(conditions.key);
         });
-        if (this.isDirty()) {
+        if (this.#isDirty()) {
             SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(this.#getCurrentNetworkConditions());
         }
     }
     #getCurrentNetworkConditions() {
-        const activeKey = this.currentNetworkThrottlingConditionKeySetting.get();
+        const activeKey = this.#currentNetworkThrottlingConditionKeySetting.get();
         const definition = SDK.NetworkManager.getPredefinedCondition(activeKey);
         if (definition) {
             return definition;
         }
-        const custom = this.customNetworkConditionsSetting.get().find(conditions => conditions.key === activeKey);
+        const custom = this.#customNetworkConditionsSetting.get().find(conditions => conditions.key === activeKey);
         // Fall back to NoThrottling if we failed to find a match.
         return custom ?? SDK.NetworkManager.NoThrottlingConditions;
     }
@@ -113,9 +113,9 @@ export class ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
                 SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(SDK.NetworkManager.OfflineConditions);
             }
             else {
-                const newConditions = (!this.lastNetworkThrottlingConditions.download && !this.lastNetworkThrottlingConditions.upload) ?
+                const newConditions = (!this.#lastNetworkThrottlingConditions.download && !this.#lastNetworkThrottlingConditions.upload) ?
                     SDK.NetworkManager.NoThrottlingConditions :
-                    this.lastNetworkThrottlingConditions;
+                    this.#lastNetworkThrottlingConditions;
                 SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(newConditions);
             }
         }
@@ -124,9 +124,9 @@ export class ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
         }
         return checkbox;
     }
-    updatePanelIcon() {
+    #updatePanelIcon() {
         const warnings = [];
-        if (this.cpuThrottlingManager.cpuThrottlingRate() !==
+        if (this.#cpuThrottlingManager.cpuThrottlingRate() !==
             PanelsCommon.CPUThrottlingOption.CPUThrottlingRates.NO_THROTTLING) {
             warnings.push(i18nString(UIStrings.cpuThrottlingIsEnabled));
         }
@@ -140,9 +140,9 @@ export class ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
             return;
         }
         this.#currentCPUThrottlingOption = option;
-        this.cpuThrottlingManager.setCPUThrottlingRate(option.rate());
+        this.#cpuThrottlingManager.setCPUThrottlingRate(option.rate());
     }
-    onCalibratedSettingChanged() {
+    #onCalibratedSettingChanged() {
         if (!this.#currentCPUThrottlingOption.calibratedDeviceType) {
             return;
         }
@@ -151,7 +151,7 @@ export class ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
             this.setCPUThrottlingOption(PanelsCommon.CPUThrottlingOption.NoThrottlingOption);
             return;
         }
-        this.cpuThrottlingManager.setCPUThrottlingRate(rate);
+        this.#cpuThrottlingManager.setCPUThrottlingRate(rate);
     }
     onCPUThrottlingRateChangedOnSDK(rate) {
         if (rate !== PanelsCommon.CPUThrottlingOption.CPUThrottlingRates.NO_THROTTLING) {
@@ -159,15 +159,15 @@ export class ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
         }
         const option = PanelsCommon.CPUThrottlingOption.determineOptionFromRate(rate, this.#currentCPUThrottlingOption);
         this.#currentCPUThrottlingOption = option;
-        this.updatePanelIcon();
+        this.#updatePanelIcon();
     }
     effectiveCPUPerformanceTier() {
-        return this.cpuThrottlingManager.effectiveCPUPerformanceTier();
+        return this.#cpuThrottlingManager.effectiveCPUPerformanceTier();
     }
     setCPUPerformanceTier(tier) {
-        this.cpuThrottlingManager.setCPUPerformanceTier(tier);
+        this.#cpuThrottlingManager.setCPUPerformanceTier(tier);
     }
-    isDirty() {
+    #isDirty() {
         const networkConditions = SDK.NetworkManager.MultitargetNetworkManager.instance().networkConditions();
         const knownCurrentConditions = this.#getCurrentNetworkConditions();
         return !SDK.NetworkManager.networkConditionsEqual(networkConditions, knownCurrentConditions);

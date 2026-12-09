@@ -27,8 +27,7 @@ var WorkspaceDiffImpl = class extends Common.ObjectWrapper.ObjectWrapper {
   #networkPersistenceManager;
   #settings;
   #diffs = /* @__PURE__ */ new WeakMap();
-  /** used in web tests */
-  loadingUISourceCodes = /* @__PURE__ */ new Map();
+  #loadingUISourceCodes = /* @__PURE__ */ new Map();
   #modified = /* @__PURE__ */ new Set();
   constructor(workspace, persistence, networkPersistenceManager, settings) {
     super();
@@ -81,7 +80,7 @@ var WorkspaceDiffImpl = class extends Common.ObjectWrapper.ObjectWrapper {
     }
   }
   #removeUISourceCode(uiSourceCode) {
-    this.loadingUISourceCodes.delete(uiSourceCode);
+    this.#loadingUISourceCodes.delete(uiSourceCode);
     const uiSourceCodeDiff = this.#diffs.get(uiSourceCode);
     if (uiSourceCodeDiff) {
       uiSourceCodeDiff.dispose = true;
@@ -115,7 +114,7 @@ var WorkspaceDiffImpl = class extends Common.ObjectWrapper.ObjectWrapper {
     }
   }
   async #updateModifiedState(uiSourceCode) {
-    this.loadingUISourceCodes.delete(uiSourceCode);
+    this.#loadingUISourceCodes.delete(uiSourceCode);
     if (!this.#shouldTrack(uiSourceCode)) {
       this.#markAsUnmodified(uiSourceCode);
       return;
@@ -132,12 +131,12 @@ var WorkspaceDiffImpl = class extends Common.ObjectWrapper.ObjectWrapper {
       this.requestOriginalContentForUISourceCode(uiSourceCode),
       uiSourceCode.requestContentData().then((contentDataOrError) => TextUtils.ContentData.ContentData.textOr(contentDataOrError, null))
     ]);
-    this.loadingUISourceCodes.set(uiSourceCode, contentsPromise);
+    this.#loadingUISourceCodes.set(uiSourceCode, contentsPromise);
     const contents = await contentsPromise;
-    if (this.loadingUISourceCodes.get(uiSourceCode) !== contentsPromise) {
+    if (this.#loadingUISourceCodes.get(uiSourceCode) !== contentsPromise) {
       return;
     }
-    this.loadingUISourceCodes.delete(uiSourceCode);
+    this.#loadingUISourceCodes.delete(uiSourceCode);
     if (contents[0] !== null && contents[1] !== null && contents[0] !== contents[1]) {
       this.#markAsModified(uiSourceCode);
     } else {

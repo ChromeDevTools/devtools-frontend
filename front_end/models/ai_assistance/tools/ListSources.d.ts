@@ -26,7 +26,7 @@ export declare class ListSourcesTool implements DataTool<Record<string, never>, 
      * Collects readable text network `UISourceCode`s allowed by the origin lock, skipping ignore-listed and binary files.
      * Returns the deduplicated files alongside the count of distinct omitted binary URLs that have no readable counterpart.
      */
-    static getUISourceCodes(originLock: OriginLockState, workspace?: Workspace.Workspace.WorkspaceImpl): {
+    static getUISourceCodes(originLock: OriginLockState, workspace?: Workspace.Workspace.WorkspaceImpl, ignoreListManager?: Workspace.IgnoreListManager.IgnoreListManager): {
         files: Workspace.UISourceCode.UISourceCode[];
         omittedBinaryCount: number;
     };

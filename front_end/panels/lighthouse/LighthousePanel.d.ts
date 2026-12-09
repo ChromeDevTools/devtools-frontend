@@ -1,6 +1,6 @@
 import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
-import type * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
+import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Events, LighthouseController } from './LighthouseController.js';
 import { ProtocolService } from './LighthouseProtocolService.js';
@@ -9,6 +9,7 @@ export declare class ActiveLighthouseReport {
     constructor(report: LighthouseModel.ReporterTypes.ReportJSON);
 }
 export declare class LighthousePanel extends UI.Panel.Panel {
+    #private;
     private readonly controller;
     private readonly startView;
     private readonly statusView;

@@ -12,7 +12,7 @@ var resolvedCodeLocationDataNames = /* @__PURE__ */ new Map();
 var SourceMapsResolver = class _SourceMapsResolver extends EventTarget {
   #debuggerWorkspaceBinding;
   #targetManager;
-  executionContextNamesByOrigin = /* @__PURE__ */ new Map();
+  #executionContextNamesByOrigin = /* @__PURE__ */ new Map();
   #parsedTrace;
   #entityMapper = null;
   #isResolving = false;
@@ -211,10 +211,10 @@ var SourceMapsResolver = class _SourceMapsResolver extends EventTarget {
   #updateExtensionNames() {
     for (const runtimeModel of this.#targetManager.models(SDK.RuntimeModel.RuntimeModel)) {
       for (const context of runtimeModel.executionContexts()) {
-        this.executionContextNamesByOrigin.set(context.origin, context.name);
+        this.#executionContextNamesByOrigin.set(context.origin, context.name);
       }
     }
-    this.#entityMapper?.updateExtensionEntitiesWithName(this.executionContextNamesByOrigin);
+    this.#entityMapper?.updateExtensionEntitiesWithName(this.#executionContextNamesByOrigin);
   }
 };
 export {

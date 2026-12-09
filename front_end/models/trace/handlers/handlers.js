@@ -1390,6 +1390,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -1424,6 +1432,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -5610,47 +5619,47 @@ var BeginFrameInfo = class {
   }
 };
 var TimelineFrameBeginFrameQueue = class {
-  queueFrames = [];
+  #queueFrames = [];
   // Maps frameSeqId to BeginFrameInfo.
-  mapFrames = /* @__PURE__ */ new Map();
+  #mapFrames = /* @__PURE__ */ new Map();
   // Add a BeginFrame to the queue, if it does not already exit.
   addFrameIfNotExists(seqId, startTime, isDropped, isPartial) {
-    if (!this.mapFrames.has(seqId)) {
-      this.mapFrames.set(seqId, new BeginFrameInfo(seqId, startTime, isDropped, isPartial));
-      this.queueFrames.push(seqId);
+    if (!this.#mapFrames.has(seqId)) {
+      this.#mapFrames.set(seqId, new BeginFrameInfo(seqId, startTime, isDropped, isPartial));
+      this.#queueFrames.push(seqId);
     }
   }
   // Set a BeginFrame in queue as dropped.
   setDropped(seqId, isDropped) {
-    const frame = this.mapFrames.get(seqId);
+    const frame = this.#mapFrames.get(seqId);
     if (frame) {
       frame.isDropped = isDropped;
     }
   }
   setPartial(seqId, isPartial) {
-    const frame = this.mapFrames.get(seqId);
+    const frame = this.#mapFrames.get(seqId);
     if (frame) {
       frame.isPartial = isPartial;
     }
   }
   processPendingBeginFramesOnDrawFrame(seqId) {
     const framesToVisualize = [];
-    if (this.mapFrames.has(seqId)) {
-      while (this.queueFrames[0] !== seqId) {
-        const currentSeqId = this.queueFrames[0];
-        const currentFrame = this.mapFrames.get(currentSeqId);
+    if (this.#mapFrames.has(seqId)) {
+      while (this.#queueFrames[0] !== seqId) {
+        const currentSeqId = this.#queueFrames[0];
+        const currentFrame = this.#mapFrames.get(currentSeqId);
         if (currentFrame && currentFrame.isDropped) {
           framesToVisualize.push(currentFrame);
         }
-        this.mapFrames.delete(currentSeqId);
-        this.queueFrames.shift();
+        this.#mapFrames.delete(currentSeqId);
+        this.#queueFrames.shift();
       }
-      const frame = this.mapFrames.get(seqId);
+      const frame = this.#mapFrames.get(seqId);
       if (frame) {
         framesToVisualize.push(frame);
       }
-      this.mapFrames.delete(seqId);
-      this.queueFrames.shift();
+      this.#mapFrames.delete(seqId);
+      this.#queueFrames.shift();
     }
     return framesToVisualize;
   }

@@ -578,6 +578,17 @@ export var Audits;
         WebInstallIssueReason["NoManifest"] = "NoManifest";
     })(WebInstallIssueReason = Audits.WebInstallIssueReason || (Audits.WebInstallIssueReason = {}));
     /**
+     * Represents the reason a set of WebMCP script tools was rejected.
+     */
+    let WebMCPToolRejectionReason;
+    (function (WebMCPToolRejectionReason) {
+        WebMCPToolRejectionReason["Unspecified"] = "Unspecified";
+        WebMCPToolRejectionReason["Security"] = "Security";
+        WebMCPToolRejectionReason["Throttling"] = "Throttling";
+        WebMCPToolRejectionReason["Quality"] = "Quality";
+        WebMCPToolRejectionReason["ScanPending"] = "ScanPending";
+    })(WebMCPToolRejectionReason = Audits.WebMCPToolRejectionReason || (Audits.WebMCPToolRejectionReason = {}));
+    /**
      * A unique identifier for the type of issue. Each type may use one of the
      * optional fields in InspectorIssueDetails to convey more specific
      * information about the kind of issue.
@@ -616,6 +627,7 @@ export var Audits;
         InspectorIssueCode["LazyLoadImageIssue"] = "LazyLoadImageIssue";
         InspectorIssueCode["WebInstallIssue"] = "WebInstallIssue";
         InspectorIssueCode["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+        InspectorIssueCode["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
     })(InspectorIssueCode = Audits.InspectorIssueCode || (Audits.InspectorIssueCode = {}));
     let GetEncodedResponseRequestEncoding;
     (function (GetEncodedResponseRequestEncoding) {

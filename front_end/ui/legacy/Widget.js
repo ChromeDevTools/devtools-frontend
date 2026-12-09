@@ -361,7 +361,7 @@ function setUpLifecycleTracking(element) {
     else {
         tracker = document.createElement('devtools-widget');
         tracker.style.display = 'none';
-        element.appendChild(tracker);
+        element.prepend(tracker);
     }
     tracker.onDisconnect = () => {
         if (element.parentElement instanceof WidgetElement && element.parentElement.controlsChildWidget(element)) {

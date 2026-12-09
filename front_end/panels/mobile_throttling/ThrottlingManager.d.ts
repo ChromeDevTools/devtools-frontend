@@ -6,25 +6,17 @@ import * as PanelsCommon from '../common/common.js';
 export import CPUPerformanceTier = SDK.CPUThrottlingManager.CPUPerformanceTier;
 export declare class ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper<void> {
     #private;
-    private readonly customNetworkConditionsSetting;
-    private readonly currentNetworkThrottlingConditionKeySetting;
-    private readonly calibratedCpuThrottlingSetting;
-    private lastNetworkThrottlingConditions;
-    private readonly cpuThrottlingManager;
     private constructor();
     static instance(opts?: {
         forceNew: boolean | null;
         settings?: Common.Settings.Settings;
     }): ThrottlingManager;
     createOfflineToolbarCheckbox(): UI.Toolbar.ToolbarCheckbox;
-    private updatePanelIcon;
     cpuThrottlingOption(): PanelsCommon.CPUThrottlingOption.CPUThrottlingOption;
     setCPUThrottlingOption(option: PanelsCommon.CPUThrottlingOption.CPUThrottlingOption): void;
-    private onCalibratedSettingChanged;
     onCPUThrottlingRateChangedOnSDK(rate: number): void;
     effectiveCPUPerformanceTier(): CPUPerformanceTier | undefined;
     setCPUPerformanceTier(tier?: CPUPerformanceTier): void;
-    private isDirty;
 }
 export interface HardwareConcurrencyViewInput {
     initialized: boolean;

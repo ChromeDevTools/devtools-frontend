@@ -9,104 +9,20 @@ export default `/*
  * found in the LICENSE file.
  */
 
-.timeline-minimap {
-  position: relative;
+@scope to (devtools-widget > *) {
+  :scope {
+    position: relative;
 
-  &.no-trace-active {
-    display: none;
+    &.no-trace-active {
+      display: none;
+    }
   }
-}
 
-
-.timeline-minimap .overview-strip {
-  margin-top: var(--sys-size-2);
-  justify-content: center;
-}
-
-.timeline-minimap .overview-strip .timeline-overview-strip-title {
-  color: var(--sys-color-token-subtle);
-  font-size: var(--sys-typescale-body5-size);
-  font-weight: bold;
-  z-index: 100;
-  background-color: var(--sys-color-cdt-base-container);
-  padding: 0 var(--sys-size-3);
-  position: absolute;
-  /* 2px upward offset (--sys-size-2 = 2px) matching parent .overview-strip top margin */
-  top: calc(var(--sys-size-2) * -1);
-  right: 0;
-}
-
-.timeline-minimap #timeline-overview-cpu-activity {
-  flex-basis: var(--sys-size-9);
-}
-
-.timeline-minimap #timeline-overview-network {
-  flex-basis: var(--sys-size-5);
-}
-
-.timeline-minimap #timeline-overview-filmstrip {
-  flex-basis: var(--sys-size-12);
-}
-
-.timeline-minimap #timeline-overview-memory {
-  flex-basis: var(--sys-size-9);
-}
-
-.timeline-minimap #timeline-overview-network::before,
-.timeline-minimap #timeline-overview-cpu-activity::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  border-bottom: var(--sys-size-1) solid var(--divider-line);
-  z-index: -200;
-}
-
-.timeline-minimap .overview-strip .background {
-  z-index: -10;
-}
-
-.timeline-minimap #timeline-overview-responsiveness {
-  flex-basis: var(--sys-size-4);
-  margin-top: 0 !important; /* stylelint-disable-line declaration-no-important */
-}
-
-
-.timeline-minimap #timeline-overview-pane {
-  flex: auto;
-  position: relative;
-  overflow: hidden;
-}
-
-.timeline-minimap #timeline-overview-container {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  position: relative;
-  overflow: hidden;
-}
-
-.timeline-minimap #timeline-overview-container canvas {
-  width: 100%;
-  height: 100%;
-}
-
-.timeline-minimap-dim-highlight-svg {
-  width: 100%;
-  position: absolute;
-  height: 100%;
-}
-
-.timeline-minimap .memory-graph-label {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  font-size: var(--sys-size-5);
-  color: var(--sys-color-token-subtle);
-  white-space: nowrap;
-  padding: 0 var(--sys-size-3);
-  background-color: var(--sys-color-cdt-base-container);
+  #timeline-overview-pane {
+    flex: auto;
+    position: relative;
+    overflow: hidden;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./timelineMiniMap.css')} */`;

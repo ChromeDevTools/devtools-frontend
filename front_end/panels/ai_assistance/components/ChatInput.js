@@ -449,7 +449,12 @@ export class ChatInput extends UI.Widget.Widget {
         const text = this.#textAreaRef?.value?.value ?? this.textInputValue;
         return !text.trim();
     }
-    onTextSubmit = () => { };
+    /**
+     * Called when the user submits a prompt. Returns `true` if the submission was
+     * accepted and the input should clear, or `false` to keep the draft text and
+     * image attachment.
+     */
+    onTextSubmit = () => true;
     onTextChange = () => { };
     onContextClick = () => { };
     onInspectElementClick = () => { };
@@ -658,23 +663,36 @@ export class ChatInput extends UI.Widget.Widget {
     focusTextInput() {
         this.#textAreaRef.value?.focus();
     }
+    #submit(text) {
+        const loadedImage = this.#imageInput && !this.#imageInput.isLoading ? this.#imageInput : undefined;
+        const imageInput = loadedImage?.data ? { inlineData: { data: loadedImage.data, mimeType: loadedImage.mimeType } } : undefined;
+        const clearIfSubmitted = (submitted) => {
+            if (!submitted) {
+                return;
+            }
+            this.#imageInput = undefined;
+            this.#historyOffset = -1;
+            this.#uncommittedText = '';
+            this.setInputValue('');
+        };
+        const result = this.onTextSubmit(text, imageInput, loadedImage?.inputType);
+        if (typeof result === 'boolean') {
+            clearIfSubmitted(result);
+        }
+        else {
+            void result.then(clearIfSubmitted);
+        }
+    }
     onSubmit = (event) => {
         event.preventDefault();
         if (this.#imageInput?.isLoading) {
             return;
         }
-        const imageInput = !this.#imageInput?.isLoading && this.#imageInput?.data ?
-            { inlineData: { data: this.#imageInput.data, mimeType: this.#imageInput.mimeType } } :
-            undefined;
-        const text = this.#textAreaRef.value?.value?.trim() ?? '';
-        if (!text && !imageInput) {
+        const text = this.#textAreaRef.value?.value ?? '';
+        if (!text.trim() && !this.#imageInput?.data) {
             return;
         }
-        this.onTextSubmit(this.#textAreaRef.value?.value ?? '', imageInput, this.#imageInput?.inputType);
-        this.#imageInput = undefined;
-        this.#historyOffset = -1;
-        this.#uncommittedText = '';
-        this.setInputValue('');
+        this.#submit(text);
     };
     onTextAreaKeyDown = (event) => {
         if (!event.target || !(event.target instanceof HTMLTextAreaElement)) {
@@ -705,14 +723,7 @@ export class ChatInput extends UI.Widget.Widget {
             if (!event.target?.value || this.#imageInput?.isLoading) {
                 return;
             }
-            const imageInput = !this.#imageInput?.isLoading && this.#imageInput?.data ?
-                { inlineData: { data: this.#imageInput.data, mimeType: this.#imageInput.mimeType } } :
-                undefined;
-            this.onTextSubmit(event.target.value, imageInput, this.#imageInput?.inputType);
-            this.#imageInput = undefined;
-            this.#historyOffset = -1;
-            this.#uncommittedText = '';
-            this.setInputValue('');
+            this.#submit(event.target.value);
         }
     };
     onCancel = (ev) => {

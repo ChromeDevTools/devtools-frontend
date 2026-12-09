@@ -50,10 +50,12 @@
   },
   "files": [
     "../../../../../scripts/verify_cl/checks/orphan_test_manifest.ts",
+    "../../../../../scripts/verify_cl/checks/run_tests.ts",
     "../../../../../scripts/verify_cl/cli.ts",
     "../../../../../scripts/verify_cl/gn_reader.ts",
     "../../../../../scripts/verify_cl/tests/gn_reader.test.ts",
-    "../../../../../scripts/verify_cl/tests/orphan_test_manifest.test.ts"
+    "../../../../../scripts/verify_cl/tests/orphan_test_manifest.test.ts",
+    "../../../../../scripts/verify_cl/tests/run_tests.test.ts"
   ],
   "references": [
 

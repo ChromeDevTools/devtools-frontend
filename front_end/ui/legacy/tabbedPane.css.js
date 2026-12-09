@@ -33,6 +33,10 @@ export default `/*
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+:host {
+  background-color: var(--override-tabbed-pane-background-color);
+}
+
 .tabbed-pane {
   flex: auto;
   overflow: hidden;

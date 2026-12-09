@@ -7,6 +7,7 @@ import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 import { ConsoleViewMessage, getLongStringVisibleLength, getMaxTokenizableStringLength } from './ConsoleViewMessage.js';
+import symbolizedErrorWidgetStyles from './symbolizedErrorWidget.css.js';
 const { html, render } = Lit;
 const { widget } = UI.Widget;
 function renderHeader(content, isCause) {
@@ -132,7 +133,10 @@ const DEFAULT_VIEW = (input, _output, target) => {
         // clang-format on
     };
     // clang-format off
-    render(html `<span class="symbolized-error-widget">${renderError(input.error, false)}</span>`, target, { container: { classes: ['symbolized-error-widget-host'] } });
+    render(html `
+        <style>${symbolizedErrorWidgetStyles}</style>
+        <span class="symbolized-error-widget">${renderError(input.error, false)}</span>
+      `, target);
     // clang-format on
 };
 export class SymbolizedErrorWidget extends UI.Widget.Widget {

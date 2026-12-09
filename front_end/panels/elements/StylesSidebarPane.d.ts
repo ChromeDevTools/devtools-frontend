@@ -79,7 +79,6 @@ export declare class StylesSidebarPane extends StylesSidebarPaneBase implements 
     private initialUpdateCompleted;
     hasMatchedStyles: boolean;
     sectionBlocks: SectionBlock[];
-    private idleCallbackManager;
     private needsForceUpdate;
     private isSuppressingResets;
     private readonly resizeThrottler;
@@ -219,16 +218,6 @@ export declare class SectionBlock {
      * The text content of the rendered title, or `null` if the block has no title.
      */
     titleText(): string | null;
-}
-export declare class IdleCallbackManager {
-    private discarded;
-    private readonly promises;
-    private readonly queue;
-    constructor();
-    discard(): void;
-    schedule(fn: () => void): void;
-    protected scheduleIdleCallback(timeout: number): void;
-    awaitDone(): Promise<void[]>;
 }
 export declare function quoteFamilyName(familyName: string): string;
 export declare class CSSPropertyPrompt extends UI.TextPrompt.TextPrompt {

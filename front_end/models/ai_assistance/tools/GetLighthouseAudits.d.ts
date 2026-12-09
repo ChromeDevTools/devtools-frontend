@@ -1,8 +1,7 @@
 import * as Host from '../../../core/host/host.js';
-import { type LighthouseCategoryArg } from '../data_formatters/LighthouseFormatter.js';
 import { type BaseToolCapability, type DataHandlerResult, type DataTool, type LighthouseReportCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
 export interface GetLighthouseAuditsArgs extends ToolArgs {
-    categoryId: LighthouseCategoryArg;
+    categoryId: string;
 }
 export declare class GetLighthouseAuditsTool implements DataTool<GetLighthouseAuditsArgs, {
     audits: string;

@@ -19,19 +19,10 @@ export type CPUThrottlingCardView = (input: CPUThrottlingCardViewInput, output: 
 export declare const CPU_THROTTLING_CARD_DEFAULT_VIEW: CPUThrottlingCardView;
 export declare class CPUThrottlingCard extends UI.Widget.Widget {
     #private;
-    private computePressurePromise?;
-    private computePressureAbortController?;
-    private controller?;
-    private state;
-    private warnings;
     constructor(element?: HTMLElement, view?: CPUThrottlingCardView);
     wasShown(): void;
     willHide(): void;
     performUpdate(): void;
-    private getCalibrationWarnings;
-    private calibrateButtonClicked;
-    private cancelButtonClicked;
-    private runCalibration;
 }
 export interface EditorValues {
     title: string;
@@ -61,7 +52,6 @@ export type View = (input: ViewInput, output: undefined, target: HTMLElement) =>
 export declare const DEFAULT_VIEW: View;
 export declare class ThrottlingSettingsTab extends UI.Widget.VBox {
     #private;
-    private readonly customUserConditions;
     constructor(settings: Common.Settings.Settings, view?: View);
     performUpdate(): void;
     wasShown(): void;

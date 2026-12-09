@@ -592,10 +592,6 @@ export class DebuggerModel extends SDKModel {
             this.#resumeBackend();
             return;
         }
-        if (this.#skipAllPausesSetting.get()) {
-            this.resume();
-            return;
-        }
         const pausedDetails = new DebuggerPausedDetails(this, callFrames, reason, auxData, breakpointIds, asyncStackTrace, asyncStackTraceId);
         if (this.continueToLocationCallback) {
             const callback = this.continueToLocationCallback;

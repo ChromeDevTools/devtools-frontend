@@ -53,6 +53,6 @@ export declare class SettingUI {
     get reloadRequired(): boolean;
     get learnMore(): Common.SettingRegistration.LearnMore | null;
 }
-export declare function maybeResolve(settingDescriptor: Common.Settings.SettingDescriptor<unknown>): SettingUI | null;
-export declare function resolve(settingDescriptor: Common.Settings.SettingDescriptor<unknown>): SettingUI;
+export declare function maybeResolve(settingOrDescriptor: Common.Settings.Setting<unknown> | Common.Settings.SettingDescriptor<unknown>): SettingUI | null;
+export declare function resolve(settingOrDescriptor: Common.Settings.Setting<unknown> | Common.Settings.SettingDescriptor<unknown>): SettingUI;
 export declare function resetSettings(): void;

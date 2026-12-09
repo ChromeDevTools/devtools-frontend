@@ -151,7 +151,7 @@ export class CookieIssue extends Issue {
         return resolveLazyDescription(description);
     }
     isCausedByThirdParty() {
-        const outermostFrame = this.#frameManager.getOutermostFrame();
+        const outermostFrame = this.#frameManager?.getOutermostFrame() ?? null;
         return isCausedByThirdParty(outermostFrame, this.details().cookieUrl, this.details().siteForCookies);
     }
     getKind() {

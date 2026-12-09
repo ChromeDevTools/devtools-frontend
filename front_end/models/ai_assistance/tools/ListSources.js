@@ -52,7 +52,9 @@ export class ListSourcesTool {
      */
     static getUISourceCodes(originLock, 
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    workspace = Workspace.Workspace.WorkspaceImpl.instance()) {
+    workspace = Workspace.Workspace.WorkspaceImpl.instance(), ignoreListManager = 
+    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+    Workspace.IgnoreListManager.IgnoreListManager.instance()) {
         if (originLock.status !== 'ESTABLISHED_ORIGIN' || originLock.origin.isOpaque()) {
             return { files: [], omittedBinaryCount: 0 };
         }
@@ -64,7 +66,7 @@ export class ListSourcesTool {
                 continue;
             }
             for (const uiSourceCode of project.uiSourceCodes()) {
-                if (uiSourceCode.isIgnoreListed()) {
+                if (uiSourceCode.isIgnoreListed(ignoreListManager)) {
                     continue;
                 }
                 // A source map on an allowed page can still point to cross-origin URLs,

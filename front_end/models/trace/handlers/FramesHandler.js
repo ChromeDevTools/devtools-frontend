@@ -429,25 +429,25 @@ class BeginFrameInfo {
  * from the queue and their timestamps are used for visualization.
  **/
 export class TimelineFrameBeginFrameQueue {
-    queueFrames = [];
+    #queueFrames = [];
     // Maps frameSeqId to BeginFrameInfo.
-    mapFrames = new Map();
+    #mapFrames = new Map();
     // Add a BeginFrame to the queue, if it does not already exit.
     addFrameIfNotExists(seqId, startTime, isDropped, isPartial) {
-        if (!this.mapFrames.has(seqId)) {
-            this.mapFrames.set(seqId, new BeginFrameInfo(seqId, startTime, isDropped, isPartial));
-            this.queueFrames.push(seqId);
+        if (!this.#mapFrames.has(seqId)) {
+            this.#mapFrames.set(seqId, new BeginFrameInfo(seqId, startTime, isDropped, isPartial));
+            this.#queueFrames.push(seqId);
         }
     }
     // Set a BeginFrame in queue as dropped.
     setDropped(seqId, isDropped) {
-        const frame = this.mapFrames.get(seqId);
+        const frame = this.#mapFrames.get(seqId);
         if (frame) {
             frame.isDropped = isDropped;
         }
     }
     setPartial(seqId, isPartial) {
-        const frame = this.mapFrames.get(seqId);
+        const frame = this.#mapFrames.get(seqId);
         if (frame) {
             frame.isPartial = isPartial;
         }
@@ -456,29 +456,29 @@ export class TimelineFrameBeginFrameQueue {
         const framesToVisualize = [];
         // Do not visualize this frame in the rare case where the current DrawFrame
         // does not have a corresponding BeginFrame.
-        if (this.mapFrames.has(seqId)) {
+        if (this.#mapFrames.has(seqId)) {
             // Pop all BeginFrames before the current frame, and add only the dropped
             // ones in |frames_to_visualize|.
             // Non-dropped frames popped here are BeginFrames that are never
             // drawn (but not considered dropped either for some reason).
             // Those frames do not require an proactive visualization effort and will
             // be naturally presented as continuationss of other frames.
-            while (this.queueFrames[0] !== seqId) {
-                const currentSeqId = this.queueFrames[0];
-                const currentFrame = this.mapFrames.get(currentSeqId);
+            while (this.#queueFrames[0] !== seqId) {
+                const currentSeqId = this.#queueFrames[0];
+                const currentFrame = this.#mapFrames.get(currentSeqId);
                 if (currentFrame && currentFrame.isDropped) {
                     framesToVisualize.push(currentFrame);
                 }
-                this.mapFrames.delete(currentSeqId);
-                this.queueFrames.shift();
+                this.#mapFrames.delete(currentSeqId);
+                this.#queueFrames.shift();
             }
             // Pop the BeginFrame associated with the current DrawFrame.
-            const frame = this.mapFrames.get(seqId);
+            const frame = this.#mapFrames.get(seqId);
             if (frame) {
                 framesToVisualize.push(frame);
             }
-            this.mapFrames.delete(seqId);
-            this.queueFrames.shift();
+            this.#mapFrames.delete(seqId);
+            this.#queueFrames.shift();
         }
         return framesToVisualize;
     }

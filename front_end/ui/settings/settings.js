@@ -557,14 +557,14 @@ var SettingUI = class {
     return this.#raw.learnMore ?? null;
   }
 };
-function maybeResolve(settingDescriptor) {
-  const settingUI = registeredSettings.get(settingDescriptor.name);
+function maybeResolve(settingOrDescriptor) {
+  const settingUI = registeredSettings.get(settingOrDescriptor.name);
   return settingUI ? new SettingUI(settingUI.uiDescriptor) : null;
 }
-function resolve(settingDescriptor) {
-  const ui = maybeResolve(settingDescriptor);
+function resolve(settingOrDescriptor) {
+  const ui = maybeResolve(settingOrDescriptor);
   if (!ui) {
-    throw new Error(`No UI descriptor registered for setting '${settingDescriptor.name}'`);
+    throw new Error(`No UI descriptor registered for setting '${settingOrDescriptor.name}'`);
   }
   return ui;
 }

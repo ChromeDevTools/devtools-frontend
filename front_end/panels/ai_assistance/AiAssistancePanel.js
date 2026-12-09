@@ -343,12 +343,6 @@ export var ViewState;
     ViewState["CHAT_VIEW"] = "chat-view";
     ViewState["EXPLORE_VIEW"] = "explore-view";
 })(ViewState || (ViewState = {}));
-var InlineConsentResult;
-(function (InlineConsentResult) {
-    InlineConsentResult["ACCEPTED"] = "accepted";
-    InlineConsentResult["REJECTED"] = "rejected";
-    InlineConsentResult["ALREADY_OPEN"] = "already-open";
-})(InlineConsentResult || (InlineConsentResult = {}));
 function toolbarView(input) {
     // clang-format off
     return html `
@@ -554,10 +548,11 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         }
     }
     #getToolbarInput() {
+        const showChatActions = this.#shouldShowChatActions();
         return {
             isLoading: this.#isLoading,
-            showChatActions: this.#shouldShowChatActions(),
-            showActiveConversationActions: Boolean(this.#conversation && !this.#conversation.isEmpty),
+            showChatActions,
+            showActiveConversationActions: showChatActions && Boolean(this.#conversation && !this.#conversation.isEmpty),
             onNewChatClick: this.#handleNewChatRequest.bind(this),
             populateHistoryMenu: this.#populateHistoryMenu.bind(this),
             onDeleteClick: this.#onDeleteClicked.bind(this),
@@ -651,6 +646,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
                     markdownRenderer,
                     conversationMarkdown: conversation.getConversationMarkdown(),
                     generateConversationSummary: async (markdown) => {
+                        // Block stale callbacks from sending AIDA summary requests before the opt-out re-render completes.
+                        if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+                            throw new Error('AI assistance is disabled');
+                        }
                         if (!this.#conversationSummary) {
                             this.#conversationSummary = new AiAssistanceModel.ConversationSummary.ConversationSummary({
                                 aidaClient: this.#aidaClient,
@@ -658,44 +657,38 @@ export class AiAssistancePanel extends UI.Panel.Panel {
                         }
                         return await this.#conversationSummary.summarizeConversation(markdown, conversation.serverSideLoggingAllowed);
                     },
-                    onTextSubmit: async (text, imageInput, multimodalInputType) => {
+                    onTextSubmit: (text, imageInput, multimodalInputType) => {
                         const submit = () => {
                             void this.#submitQuery(text, imageInput, multimodalInputType);
                         };
                         if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
-                            const consentResult = await this.#requestInlineConsent();
-                            if (consentResult === "already-open" /* InlineConsentResult.ALREADY_OPEN */) {
-                                return;
-                            }
-                            if (consentResult === "rejected" /* InlineConsentResult.REJECTED */) {
-                                // `ChatInput#onSubmit` synchronously clears its textarea and fires
-                                // `onTextChange('')` right after calling `onTextSubmit`. Restore both
-                                // panel state (in case the textarea unmounted) and the live input when
-                                // consent does not complete.
-                                this.#textInputValue = text;
-                                this.#viewOutput.chatView?.setInputValue(text);
-                                this.requestUpdate();
-                                return;
-                            }
-                            submit();
-                            return;
+                            return this.#requestInlineConsent().then(accepted => {
+                                if (!accepted) {
+                                    return false;
+                                }
+                                submit();
+                                return true;
+                            });
                         }
                         const seenSetting = Common.Settings.Settings.instance().resolve(AiAssistanceModel.AiUtils.aiAssistanceV2OptInChangeDialogSeenSettingDescriptor);
                         if (!seenSetting.get()) {
-                            OptInChangeDialog.show({
-                                onGotIt: () => {
-                                    seenSetting.set(true);
-                                    submit();
-                                },
-                                onManageSettings: () => {
-                                    seenSetting.set(true);
-                                    this.#viewOutput.chatView?.setInputValue(text);
-                                    void UI.ViewManager.ViewManager.instance().showView('chrome-ai');
-                                },
+                            return new Promise(resolve => {
+                                OptInChangeDialog.show({
+                                    onGotIt: () => {
+                                        seenSetting.set(true);
+                                        submit();
+                                        resolve(true);
+                                    },
+                                    onManageSettings: () => {
+                                        seenSetting.set(true);
+                                        void UI.ViewManager.ViewManager.instance().showView('chrome-ai');
+                                        resolve(false);
+                                    },
+                                });
                             });
-                            return;
                         }
                         submit();
+                        return true;
                     },
                     onInspectElementClick: this.#handleSelectElementClick.bind(this),
                     onFeedbackSubmit: this.#handleFeedbackSubmit.bind(this, conversation),
@@ -928,10 +921,11 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     #updateConversationState(conversation) {
         const isNewConversation = this.#conversation !== conversation;
         if (isNewConversation) {
-            // Cancel any previous conversation
+            // Cancel any previous conversation.
             this.#cancel();
             this.#messages = [];
             this.#isLoading = false;
+            this.#resetWalkthrough();
             this.#conversation?.archiveConversation();
             if (!conversation) {
                 const conversationType = this.#getDefaultConversationType();
@@ -992,9 +986,12 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         this.#selectedLighthouse = createLighthouseContext(UI.Context.Context.instance().flavor(LighthousePanel.LighthousePanel.ActiveLighthouseReport));
         this.#selectedStorage =
             createStorageContext(UI.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem));
-        this.#updateConversationState(this.#conversation);
+        // Reconcile opt-outs that happened while hidden, since `willHide()` detaches the setting listener.
+        if (!this.#resetConversationIfOptedOut()) {
+            this.#updateConversationState(this.#conversation);
+        }
         AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().addEventListener("AiHistoryDeleted" /* AiAssistanceModel.AiHistoryStorage.Events.HISTORY_DELETED */, this.#onHistoryDeleted, this);
-        this.#aiAssistanceEnabledSetting.addEventListener("Changed" /* AiAssistanceModel.AiSetting.Events.CHANGED */, this.requestUpdate, this);
+        this.#aiAssistanceEnabledSetting.addEventListener("Changed" /* AiAssistanceModel.AiSetting.Events.CHANGED */, this.#handleAiAssistanceSettingChanged);
         Host.AidaClient.HostConfigTracker.instance().addEventListener("aidaAvailabilityChanged" /* Host.AidaClient.Events.AIDA_AVAILABILITY_CHANGED */, this.#handleAidaAvailabilityChange);
         const initialAvailability = Host.AidaClient.HostConfigTracker.instance().aidaAvailability;
         if (initialAvailability !== undefined) {
@@ -1024,7 +1021,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     willHide() {
         super.willHide();
         AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().removeEventListener("AiHistoryDeleted" /* AiAssistanceModel.AiHistoryStorage.Events.HISTORY_DELETED */, this.#onHistoryDeleted, this);
-        this.#aiAssistanceEnabledSetting.removeEventListener("Changed" /* AiAssistanceModel.AiSetting.Events.CHANGED */, this.requestUpdate, this);
+        this.#aiAssistanceEnabledSetting.removeEventListener("Changed" /* AiAssistanceModel.AiSetting.Events.CHANGED */, this.#handleAiAssistanceSettingChanged);
         Host.AidaClient.HostConfigTracker.instance().removeEventListener("aidaAvailabilityChanged" /* Host.AidaClient.Events.AIDA_AVAILABILITY_CHANGED */, this.#handleAidaAvailabilityChange);
         this.#toggleSearchElementAction?.removeEventListener("Toggled" /* UI.ActionRegistration.Events.TOGGLED */, this.requestUpdate, this);
         UI.Context.Context.instance().removeFlavorChangeListener(SDK.DOMModel.DOMNode, this.#handleDOMNodeFlavorChange);
@@ -1042,6 +1039,29 @@ export class AiAssistancePanel extends UI.Panel.Panel {
             this.#timelinePanelInstance = null;
         }
     }
+    /**
+     * Clears any active or in-flight conversation and walkthrough when AI assistance is opted out.
+     *
+     * Inline first-prompt consent keeps the panel in `CHAT_VIEW` after opt-out instead of switching to
+     * `DISABLED_VIEW`. Checking `#isLoading` aborts an in-flight first turn before messages are recorded,
+     * while idle empty conversations are left untouched. Returns `true` when state was reset and an update
+     * was already scheduled.
+     */
+    #resetConversationIfOptedOut() {
+        if (this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+            return false;
+        }
+        if (!this.#isLoading && (!this.#conversation || this.#conversation.isEmpty)) {
+            return false;
+        }
+        this.#updateConversationState();
+        return true;
+    }
+    #handleAiAssistanceSettingChanged = () => {
+        if (!this.#resetConversationIfOptedOut()) {
+            this.requestUpdate();
+        }
+    };
     #updateAidaAvailability(aidaAvailability) {
         if (aidaAvailability !== this.#aidaAvailability) {
             this.#aidaAvailability = aidaAvailability;
@@ -1216,6 +1236,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         return lockedString(UIStringsNotTranslate.inputDisclaimerEnterpriseNoLogging);
     }
     #handleFeedbackSubmit(conversation, rpcId, rating, feedback) {
+        // Block stale callbacks from sending AIDA feedback events before the opt-out re-render completes.
+        if (!this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
+            return;
+        }
         void this.#aidaClient.registerClientEvent({
             corresponding_aida_rpc_global_id: rpcId,
             disable_user_content_logging: !conversation.serverSideLoggingAllowed,
@@ -1296,11 +1320,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
      * before the user responds.
      */
     async #requestInlineConsent() {
-        if (this.#isShowingConsentDialog) {
-            return "already-open" /* InlineConsentResult.ALREADY_OPEN */;
-        }
-        if (!this.#isEligibleForInlineConsent()) {
-            return "rejected" /* InlineConsentResult.REJECTED */;
+        if (this.#isShowingConsentDialog || !this.#isEligibleForInlineConsent()) {
+            return false;
         }
         this.#isShowingConsentDialog = true;
         try {
@@ -1361,7 +1382,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
             });
             // Re-check eligibility because account, network, or policy state can change while the modal is open.
             if (!accepted || !this.#isEligibleForInlineConsent()) {
-                return "rejected" /* InlineConsentResult.REJECTED */;
+                return false;
             }
             // Only opt in and record UMA if the user did not already enable the setting concurrently (e.g. in Settings).
             if (this.#aiAssistanceEnabledSetting.getIfNotDisabled() === false) {
@@ -1373,7 +1394,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
                     .set(true);
                 Host.userMetrics.aiAssistanceOptIn(Host.UserMetrics.AiAssistanceOptIn.FIRST_PROMPT_DIALOG);
             }
-            return "accepted" /* InlineConsentResult.ACCEPTED */;
+            return true;
         }
         finally {
             this.#isShowingConsentDialog = false;
@@ -1463,7 +1484,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
                 return;
             }
             if (this.#aiAssistanceEnabledSetting.getIfNotDisabled() !== true) {
-                if (await this.#requestInlineConsent() !== "accepted" /* InlineConsentResult.ACCEPTED */) {
+                if (!await this.#requestInlineConsent()) {
                     return;
                 }
             }
@@ -1517,8 +1538,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         if (!this.#conversation) {
             return;
         }
-        // Ensure we clear the walkthrough so it doesn't hold onto a chat that is about to be deleted.
-        this.#resetWalkthrough();
         void AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().deleteHistoryEntry(this.#conversation.id);
         this.#updateConversationState();
         UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.chatDeleted));
@@ -1539,7 +1558,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     #handleNewChatRequest() {
         this.#textInputValue = '';
         this.#updateConversationState();
-        this.#resetWalkthrough();
         UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.newChatCreated));
     }
     #cancel() {
@@ -1647,7 +1665,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
      * Executes on every turn (both initial prompt and follow-up turns).
      */
     async #submitQuery(text, imageInput, multimodalInputType) {
-        if (!this.#conversation) {
+        if (!this.#conversation || !this.#aiAssistanceEnabledSetting.getIfNotDisabled()) {
             return;
         }
         // Cancel any previous in-flight query.
@@ -1673,10 +1691,21 @@ export class AiAssistancePanel extends UI.Panel.Panel {
                 type: multimodalInputType,
             };
         }
-        await this.#consumeResponseStream(this.#conversation.run(text, {
-            signal,
-            multimodalInput,
-        }));
+        // Keep an opt-out listener attached for the duration of the run so opting out while the panel is
+        // hidden aborts in-flight tool execution and follow-up AIDA calls immediately.
+        const handleOptOutDuringRun = () => {
+            this.#resetConversationIfOptedOut();
+        };
+        this.#aiAssistanceEnabledSetting.addEventListener("Changed" /* AiAssistanceModel.AiSetting.Events.CHANGED */, handleOptOutDuringRun);
+        try {
+            await this.#consumeResponseStream(this.#conversation.run(text, {
+                signal,
+                multimodalInput,
+            }));
+        }
+        finally {
+            this.#aiAssistanceEnabledSetting.removeEventListener("Changed" /* AiAssistanceModel.AiSetting.Events.CHANGED */, handleOptOutDuringRun);
+        }
     }
     /**
      * Consumes response items (live generator or historic array) and drives UI updates.

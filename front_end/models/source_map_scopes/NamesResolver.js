@@ -529,46 +529,46 @@ class ScopeWithSourceMappedVariables {
     }
 }
 export class RemoteObject extends SDK.RemoteObject.RemoteObject {
-    scope;
-    object;
+    #scope;
+    #object;
     #debuggerWorkspaceBinding;
     #allPropertiesPromise;
     #cachedWithPreview = false;
     constructor(scope, debuggerWorkspaceBinding) {
         super();
-        this.scope = scope;
-        this.object = scope.object();
+        this.#scope = scope;
+        this.#object = scope.object();
         this.#debuggerWorkspaceBinding = debuggerWorkspaceBinding;
     }
     customPreview() {
-        return this.object.customPreview();
+        return this.#object.customPreview();
     }
     get objectId() {
-        return this.object.objectId;
+        return this.#object.objectId;
     }
     get type() {
-        return this.object.type;
+        return this.#object.type;
     }
     get subtype() {
-        return this.object.subtype;
+        return this.#object.subtype;
     }
     get value() {
-        return this.object.value;
+        return this.#object.value;
     }
     get description() {
-        return this.object.description;
+        return this.#object.description;
     }
     get hasChildren() {
-        return this.object.hasChildren;
+        return this.#object.hasChildren;
     }
     get preview() {
-        return this.object.preview;
+        return this.#object.preview;
     }
     arrayLength() {
-        return this.object.arrayLength();
+        return this.#object.arrayLength();
     }
     getOwnProperties(generatePreview) {
-        return this.object.getOwnProperties(generatePreview);
+        return this.#object.getOwnProperties(generatePreview);
     }
     async getAllProperties(accessorPropertiesOnly, generatePreview) {
         if (accessorPropertiesOnly) {
@@ -581,8 +581,8 @@ export class RemoteObject extends SDK.RemoteObject.RemoteObject {
         return await this.#allPropertiesPromise;
     }
     async #resolveAllProperties(accessorPropertiesOnly, generatePreview) {
-        const allProperties = await this.object.getAllProperties(accessorPropertiesOnly, generatePreview);
-        const { variableMapping } = await resolveDebuggerScope(this.scope, this.#debuggerWorkspaceBinding);
+        const allProperties = await this.#object.getAllProperties(accessorPropertiesOnly, generatePreview);
+        const { variableMapping } = await resolveDebuggerScope(this.#scope, this.#debuggerWorkspaceBinding);
         const properties = allProperties.properties;
         const internalProperties = allProperties.internalProperties;
         const newProperties = properties?.map(property => {
@@ -594,7 +594,7 @@ export class RemoteObject extends SDK.RemoteObject.RemoteObject {
     async setPropertyValue(argumentName, value) {
         this.#allPropertiesPromise = undefined;
         this.#cachedWithPreview = false;
-        const { variableMapping } = await resolveDebuggerScope(this.scope, this.#debuggerWorkspaceBinding);
+        const { variableMapping } = await resolveDebuggerScope(this.#scope, this.#debuggerWorkspaceBinding);
         let name;
         if (typeof argumentName === 'string') {
             name = argumentName;
@@ -609,30 +609,30 @@ export class RemoteObject extends SDK.RemoteObject.RemoteObject {
                 break;
             }
         }
-        return await this.object.setPropertyValue(actualName, value);
+        return await this.#object.setPropertyValue(actualName, value);
     }
     async deleteProperty(name) {
         this.#allPropertiesPromise = undefined;
         this.#cachedWithPreview = false;
-        return await this.object.deleteProperty(name);
+        return await this.#object.deleteProperty(name);
     }
     callFunction(functionDeclaration, args) {
-        return this.object.callFunction(functionDeclaration, args);
+        return this.#object.callFunction(functionDeclaration, args);
     }
     callFunctionJSON(functionDeclaration, args) {
-        return this.object.callFunctionJSON(functionDeclaration, args);
+        return this.#object.callFunctionJSON(functionDeclaration, args);
     }
     release() {
-        this.object.release();
+        this.#object.release();
     }
     debuggerModel() {
-        return this.object.debuggerModel();
+        return this.#object.debuggerModel();
     }
     runtimeModel() {
-        return this.object.runtimeModel();
+        return this.#object.runtimeModel();
     }
     isNode() {
-        return this.object.isNode();
+        return this.#object.isNode();
     }
 }
 /**

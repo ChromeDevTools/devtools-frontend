@@ -37,8 +37,8 @@ export class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineTreeView 
     #onBottomUpButtonClicked;
     #onRowClicked;
     #isInAIWidget = false;
-    constructor(element) {
-        super(element, `${VisualLogging.pane('third-party-tree').track({ hover: true })}`);
+    constructor(element, view = TimelineTreeView.DEFAULT_VIEW) {
+        super(element, `${VisualLogging.pane('third-party-tree').track({ hover: true })}`, view);
         this.init();
         this.dataGrid.markColumnAsSortedBy('self', DataGrid.DataGrid.Order.Descending);
         this.dataGrid.setResizeMethod("nearest" /* DataGrid.DataGrid.ResizeMethod.NEAREST */);

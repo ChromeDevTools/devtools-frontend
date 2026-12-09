@@ -544,6 +544,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -578,6 +586,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -3587,7 +3596,7 @@ var CookieIssue = class _CookieIssue extends Issue {
     return resolveLazyDescription(description);
   }
   isCausedByThirdParty() {
-    const outermostFrame = this.#frameManager.getOutermostFrame();
+    const outermostFrame = this.#frameManager?.getOutermostFrame() ?? null;
     return isCausedByThirdParty(outermostFrame, this.details().cookieUrl, this.details().siteForCookies);
   }
   getKind() {
@@ -8217,7 +8226,7 @@ var issueCodeHandlers = /* @__PURE__ */ new Map(
 function isIssueCodeSupported(code) {
   return issueCodeHandlers.has(code);
 }
-function createIssuesFromProtocolIssue(issuesModel, inspectorIssue, frameManager = SDK3.FrameManager.FrameManager.instance()) {
+function createIssuesFromProtocolIssue(issuesModel, inspectorIssue, frameManager) {
   const handler = issueCodeHandlers.get(inspectorIssue.code);
   if (handler) {
     return handler(issuesModel, inspectorIssue, frameManager);
@@ -8234,7 +8243,7 @@ function defaultHideIssueByCodeSetting() {
   const setting = {};
   return setting;
 }
-function getHideIssueByCodeSetting(settings = Common5.Settings.Settings.instance()) {
+function getHideIssueByCodeSetting(settings) {
   return settings.createSetting("hide-issue-by-code-setting-experiment-2021", defaultHideIssueByCodeSetting());
 }
 var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWrapper {
@@ -8250,13 +8259,7 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
   #targetManager;
   #showThirdPartyIssuesSetting;
   #hideIssueSetting;
-  constructor(showThirdPartyIssuesSetting, hideIssueSetting, frameManager = SDK3.FrameManager.FrameManager.instance(), targetManager = SDK3.TargetManager.TargetManager.instance(), workspace = Workspace2.Workspace.WorkspaceImpl.instance(), debuggerWorkspaceBinding = (
-    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance()
-  ), cssWorkspaceBinding = (
-    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    Bindings2.CSSWorkspaceBinding.CSSWorkspaceBinding.instance()
-  )) {
+  constructor(showThirdPartyIssuesSetting, hideIssueSetting, frameManager, targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding) {
     super();
     this.#showThirdPartyIssuesSetting = showThirdPartyIssuesSetting;
     this.#hideIssueSetting = hideIssueSetting;
@@ -8302,7 +8305,15 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
     if (!Root.DevToolsContext.globalInstance().has(_IssuesManager) || opts.forceNew) {
       Root.DevToolsContext.globalInstance().set(
         _IssuesManager,
-        new _IssuesManager(opts.showThirdPartyIssuesSetting, opts.hideIssueSetting, opts.frameManager)
+        new _IssuesManager(
+          opts.showThirdPartyIssuesSetting,
+          opts.hideIssueSetting,
+          opts.frameManager ?? SDK3.FrameManager.FrameManager.instance(),
+          SDK3.TargetManager.TargetManager.instance(),
+          Workspace2.Workspace.WorkspaceImpl.instance(),
+          Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
+          Bindings2.CSSWorkspaceBinding.CSSWorkspaceBinding.instance()
+        )
       );
     }
     return Root.DevToolsContext.globalInstance().get(_IssuesManager);

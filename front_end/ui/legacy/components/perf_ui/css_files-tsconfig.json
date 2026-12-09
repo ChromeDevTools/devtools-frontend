@@ -10,6 +10,7 @@
     "overviewGrid.css.js",
     "pieChart.css.js",
     "timelineGrid.css.js",
-    "timelineOverviewInfo.css.js"
+    "timelineOverviewInfo.css.js",
+    "timelineOverviewPane.css.js"
   ]
 }

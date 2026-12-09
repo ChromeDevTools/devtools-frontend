@@ -13,6 +13,42 @@ import { type TimelineSelection } from './TimelineSelection.js';
  * https://chromium.googlesource.com/devtools/devtools-frontend/+/refs/heads/main/front_end/panels/timeline/README.md#timeline-tree-views
  */
 declare const TimelineTreeViewBase: Common.ObjectWrapper.EventMixin<TimelineTreeView.EventTypes, typeof UI.Widget.VBox>;
+export interface GroupBySelectInput {
+    options: Array<{
+        label: string;
+        value: AggregatedTimelineTreeView.GroupBy;
+    }>;
+    selected: AggregatedTimelineTreeView.GroupBy;
+    settingName: string;
+    onChange: (value: AggregatedTimelineTreeView.GroupBy) => void;
+}
+export interface ViewInput {
+    compactMode: boolean;
+    showing?: boolean;
+    jslog?: string;
+    /**
+     * Legacy `SortableDataGrid` retained for lazy hierarchical row construction;
+     * planned for follow-up migration to `<devtools-data-grid>`.
+     */
+    dataGrid: DataGrid.DataGrid.DataGridImpl<GridNode>;
+    matchCase: boolean;
+    regex: boolean;
+    wholeWord: boolean;
+    textFilterValue: string;
+    showFilterControls: boolean;
+    groupBy?: GroupBySelectInput;
+    toolbarItems: LitTemplate;
+    showDetailsSidebarToggle: boolean;
+    detailsSidebarVisible: boolean;
+    details: LitTemplate | null;
+    onMatchCaseToggled: () => void;
+    onRegexToggled: () => void;
+    onWholeWordToggled: () => void;
+    onTextFilterChanged: (text: string) => void;
+    onDetailsSidebarToggled: () => void;
+}
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export declare const enum CellKind {
     NAME = "name",
     VALUE = "value"
@@ -88,22 +124,16 @@ export declare class TimelineTreeView extends TimelineTreeViewBase implements UI
     private taskFilter;
     protected startTimeInternal?: Trace.Types.Timing.Micro;
     protected endTimeInternal?: Trace.Types.Timing.Micro;
-    splitWidget: UI.SplitWidget.SplitWidget;
-    detailsView: UI.Widget.Widget;
     private searchableView;
     private lastSelectedNodeInternal?;
     private root?;
     private currentResult?;
-    textFilterUI?: UI.Toolbar.ToolbarInput;
-    private caseSensitiveButton;
-    private regexButton;
-    private matchWholeWord;
     /**
      * Determines if the first child in the data grid will be selected
      * by default when refreshTree() gets called.
      */
     protected autoSelectFirstChildOnRefresh: boolean;
-    constructor(element?: HTMLElement, jslog?: string);
+    constructor(element?: HTMLElement, jslog?: string, view?: View);
     get selectedEvents(): Trace.Types.Events.Event[];
     set selectedEvents(selectedEvents: Trace.Types.Events.Event[] | null);
     set parsedTrace(parsedTrace: Trace.TraceModel.ParsedTrace | null);
@@ -135,6 +165,7 @@ export declare class TimelineTreeView extends TimelineTreeViewBase implements UI
     nodeIsFirstParty(_node: Trace.Extras.TraceTree.Node): boolean;
     nodeIsExtension(_node: Trace.Extras.TraceTree.Node): boolean;
     init(): void;
+    performUpdate(): void;
     wasShown(): void;
     lastSelectedNode(): Trace.Extras.TraceTree.Node | null | undefined;
     set activeSelection(selection: TimelineSelection);
@@ -144,6 +175,10 @@ export declare class TimelineTreeView extends TimelineTreeViewBase implements UI
     filtersWithoutTextFilter(): Trace.Extras.TraceFilter.TraceFilter[];
     textFilter(): TimelineRegExp;
     exposePercentages(): boolean;
+    /**
+     * Optional group-by dropdown descriptor rendered before custom toolbar items.
+     */
+    protected groupByInput(): GroupBySelectInput | undefined;
     /**
      * Returns additional toolbar items that are rendered after the text filter.
      * Subclasses override this to add their own controls.
@@ -158,8 +193,6 @@ export declare class TimelineTreeView extends TimelineTreeViewBase implements UI
      * Whether the toolbar has a button to show and hide the details sidebar.
      */
     protected showsDetailsSidebarToggle(): boolean;
-    populateToolbar(toolbar: UI.Toolbar.Toolbar): void;
-    protected refreshToolbarItems(): void;
     appendContextMenuItems(_contextMenu: UI.ContextMenu.ContextMenu, _node: Trace.Extras.TraceTree.Node): void;
     selectProfileNode(treeNode: Trace.Extras.TraceTree.Node, suppressSelectedEvent: boolean): void;
     /**
@@ -175,7 +208,6 @@ export declare class TimelineTreeView extends TimelineTreeViewBase implements UI
     populateColumns(columns: DataGrid.DataGrid.ColumnDescriptor[]): void;
     sortingChanged(): void;
     getSortingFunction(columnId: string): ((a: DataGrid.SortableDataGrid.SortableDataGridNode<GridNode>, b: DataGrid.SortableDataGrid.SortableDataGridNode<GridNode>) => number) | null;
-    private onShowModeChanged;
     protected updateDetailsForSelection(): void;
     /**
      * Returns the details of `node` to render in the details sidebar, or `null`
@@ -248,7 +280,7 @@ export declare class TreeGridNode extends GridNode {
 export declare class AggregatedTimelineTreeView extends TimelineTreeView {
     #private;
     protected readonly groupBySetting: Common.Settings.Setting<AggregatedTimelineTreeView.GroupBy>;
-    constructor(element?: HTMLElement, jslog?: string);
+    constructor(element?: HTMLElement, jslog?: string, view?: View);
     refreshTree(forceRefresh?: boolean): void;
     wasShown(): void;
     willHide(): void;
@@ -259,7 +291,7 @@ export declare class AggregatedTimelineTreeView extends TimelineTreeView {
         name: string;
         color: string;
     };
-    protected toolbarItems(): LitTemplate;
+    protected groupByInput(): GroupBySelectInput;
     protected showsDetailsSidebarToggle(): boolean;
     private buildHeaviestStack;
     exposePercentages(): boolean;
@@ -287,11 +319,11 @@ export declare namespace AggregatedTimelineTreeView {
     }
 }
 export declare class CallTreeTimelineTreeView extends AggregatedTimelineTreeView {
-    constructor(element?: HTMLElement);
+    constructor(element?: HTMLElement, view?: View);
     buildTree(): Trace.Extras.TraceTree.Node;
 }
 export declare class BottomUpTimelineTreeView extends AggregatedTimelineTreeView {
-    constructor(element?: HTMLElement);
+    constructor(element?: HTMLElement, view?: View);
     buildTree(): Trace.Extras.TraceTree.Node;
 }
 /** A row of the heaviest stack, with the presentation data of its cells. */

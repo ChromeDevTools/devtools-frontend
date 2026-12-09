@@ -592,8 +592,7 @@ var UISourceCode = class extends Common2.ObjectWrapper.ObjectWrapper {
   editDisabled() {
     return this.#disableEdit;
   }
-  // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-  isIgnoreListed(ignoreListManager = IgnoreListManager.instance()) {
+  isIgnoreListed(ignoreListManager) {
     return ignoreListManager.isUserOrSourceMapIgnoreListedUISourceCode(this);
   }
 };
@@ -668,8 +667,7 @@ var UILocation = class {
     }
     return this.columnNumber - other.columnNumber;
   }
-  // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-  isIgnoreListed(ignoreListManager = IgnoreListManager.instance()) {
+  isIgnoreListed(ignoreListManager) {
     return this.uiSourceCode.isIgnoreListed(ignoreListManager);
   }
 };
@@ -1040,28 +1038,28 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     this.#targetManager.addModelListener(
       SDK2.DebuggerModel.DebuggerModel,
       SDK2.DebuggerModel.Events.GlobalObjectCleared,
-      this.clearCacheIfNeeded.bind(this),
+      this.#clearCacheIfNeeded.bind(this),
       this
     );
     this.#targetManager.addModelListener(
       SDK2.RuntimeModel.RuntimeModel,
       SDK2.RuntimeModel.Events.ExecutionContextCreated,
-      this.onExecutionContextCreated,
+      this.#onExecutionContextCreated,
       this,
       { scoped: true }
     );
     this.#targetManager.addModelListener(
       SDK2.RuntimeModel.RuntimeModel,
       SDK2.RuntimeModel.Events.ExecutionContextDestroyed,
-      this.onExecutionContextDestroyed,
+      this.#onExecutionContextDestroyed,
       this,
       { scoped: true }
     );
-    this.#settings.resolve(skipStackFramesPatternSettingDescriptor).addChangeListener(this.patternChanged.bind(this));
-    this.#settings.resolve(skipContentScriptsSettingDescriptor).addChangeListener(this.patternChanged.bind(this));
-    this.#settings.resolve(automaticallyIgnoreListKnownThirdPartyScriptsSettingDescriptor).addChangeListener(this.patternChanged.bind(this));
-    this.#settings.resolve(enableIgnoreListingSettingDescriptor).addChangeListener(this.patternChanged.bind(this));
-    this.#settings.resolve(skipAnonymousScriptsSettingDescriptor).addChangeListener(this.patternChanged.bind(this));
+    this.#settings.resolve(skipStackFramesPatternSettingDescriptor).addChangeListener(this.#patternChanged.bind(this));
+    this.#settings.resolve(skipContentScriptsSettingDescriptor).addChangeListener(this.#patternChanged.bind(this));
+    this.#settings.resolve(automaticallyIgnoreListKnownThirdPartyScriptsSettingDescriptor).addChangeListener(this.#patternChanged.bind(this));
+    this.#settings.resolve(enableIgnoreListingSettingDescriptor).addChangeListener(this.#patternChanged.bind(this));
+    this.#settings.resolve(skipAnonymousScriptsSettingDescriptor).addChangeListener(this.#patternChanged.bind(this));
     this.#targetManager.observeModels(SDK2.DebuggerModel.DebuggerModel, this);
   }
   static instance(opts = {
@@ -1091,50 +1089,50 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     this.#listeners.delete(listener);
   }
   modelAdded(debuggerModel) {
-    void this.setIgnoreListPatterns(debuggerModel);
+    void this.#setIgnoreListPatterns(debuggerModel);
     const sourceMapManager = debuggerModel.sourceMapManager();
-    sourceMapManager.addEventListener(SDK2.SourceMapManager.Events.SourceMapAttached, this.sourceMapAttached, this);
-    sourceMapManager.addEventListener(SDK2.SourceMapManager.Events.SourceMapDetached, this.sourceMapDetached, this);
+    sourceMapManager.addEventListener(SDK2.SourceMapManager.Events.SourceMapAttached, this.#sourceMapAttached, this);
+    sourceMapManager.addEventListener(SDK2.SourceMapManager.Events.SourceMapDetached, this.#sourceMapDetached, this);
   }
   modelRemoved(debuggerModel) {
-    this.clearCacheIfNeeded();
+    this.#clearCacheIfNeeded();
     const sourceMapManager = debuggerModel.sourceMapManager();
-    sourceMapManager.removeEventListener(SDK2.SourceMapManager.Events.SourceMapAttached, this.sourceMapAttached, this);
-    sourceMapManager.removeEventListener(SDK2.SourceMapManager.Events.SourceMapDetached, this.sourceMapDetached, this);
+    sourceMapManager.removeEventListener(SDK2.SourceMapManager.Events.SourceMapAttached, this.#sourceMapAttached, this);
+    sourceMapManager.removeEventListener(SDK2.SourceMapManager.Events.SourceMapDetached, this.#sourceMapDetached, this);
   }
-  isContentScript(executionContext) {
+  #isContentScript(executionContext) {
     return !executionContext.isDefault;
   }
-  onExecutionContextCreated(event) {
-    if (this.isContentScript(event.data)) {
+  #onExecutionContextCreated(event) {
+    if (this.#isContentScript(event.data)) {
       this.#contentScriptExecutionContexts.add(event.data.uniqueId);
       if (this.skipContentScripts) {
         for (const debuggerModel of this.#targetManager.models(SDK2.DebuggerModel.DebuggerModel)) {
-          void this.updateIgnoredExecutionContexts(debuggerModel);
+          void this.#updateIgnoredExecutionContexts(debuggerModel);
         }
       }
     }
   }
-  onExecutionContextDestroyed(event) {
-    if (this.isContentScript(event.data)) {
+  #onExecutionContextDestroyed(event) {
+    if (this.#isContentScript(event.data)) {
       this.#contentScriptExecutionContexts.delete(event.data.uniqueId);
       if (this.skipContentScripts) {
         for (const debuggerModel of this.#targetManager.models(SDK2.DebuggerModel.DebuggerModel)) {
-          void this.updateIgnoredExecutionContexts(debuggerModel);
+          void this.#updateIgnoredExecutionContexts(debuggerModel);
         }
       }
     }
   }
-  clearCacheIfNeeded() {
+  #clearCacheIfNeeded() {
     if (this.#isIgnoreListedURLCache.size > 1024) {
       this.#isIgnoreListedURLCache.clear();
     }
   }
-  getSkipStackFramesPatternSetting() {
+  #getSkipStackFramesPatternSetting() {
     return this.#settings.resolve(skipStackFramesPatternSettingDescriptor);
   }
-  setIgnoreListPatterns(debuggerModel) {
-    const regexPatterns = this.enableIgnoreListing ? this.getSkipStackFramesPatternSetting().getAsArray() : [];
+  #setIgnoreListPatterns(debuggerModel) {
+    const regexPatterns = this.enableIgnoreListing ? this.#getSkipStackFramesPatternSetting().getAsArray() : [];
     const patterns = [];
     for (const item of regexPatterns) {
       if (!item.disabled && item.pattern) {
@@ -1143,12 +1141,12 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     }
     return debuggerModel.setBlackboxPatterns(patterns, this.skipAnonymousScripts);
   }
-  updateIgnoredExecutionContexts(debuggerModel) {
+  #updateIgnoredExecutionContexts(debuggerModel) {
     return debuggerModel.setBlackboxExecutionContexts(
       this.skipContentScripts ? Array.from(this.#contentScriptExecutionContexts) : []
     );
   }
-  getGeneralRulesForUISourceCode(uiSourceCode) {
+  #getGeneralRulesForUISourceCode(uiSourceCode) {
     const projectType = uiSourceCode.project().type();
     const isContentScript = projectType === "contentscripts" /* ContentScripts */;
     const isKnownThirdParty = uiSourceCode.isKnownThirdParty();
@@ -1158,8 +1156,8 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     if (uiSourceCode.isUnconditionallyIgnoreListed()) {
       return true;
     }
-    const url = this.uiSourceCodeURL(uiSourceCode);
-    return this.isUserIgnoreListedURL(url, this.getGeneralRulesForUISourceCode(uiSourceCode));
+    const url = this.#uiSourceCodeURL(uiSourceCode);
+    return this.isUserIgnoreListedURL(url, this.#getGeneralRulesForUISourceCode(uiSourceCode));
   }
   isUserIgnoreListedURL(url, options) {
     if (!this.enableIgnoreListing) {
@@ -1185,8 +1183,8 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     if (!url) {
       return null;
     }
-    const regexPatterns = this.getSkipStackFramesPatternSetting().getAsArray();
-    const regexValue = this.urlToRegExpString(url);
+    const regexPatterns = this.#getSkipStackFramesPatternSetting().getAsArray();
+    const regexValue = this.#urlToRegExpString(url);
     if (!regexValue) {
       return null;
     }
@@ -1202,16 +1200,16 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     }
     return null;
   }
-  sourceMapAttached(event) {
+  #sourceMapAttached(event) {
     const script = event.data.client;
     const sourceMap = event.data.sourceMap;
-    void this.updateScriptRanges(script, sourceMap);
+    void this.#updateScriptRanges(script, sourceMap);
   }
-  sourceMapDetached(event) {
+  #sourceMapDetached(event) {
     const script = event.data.client;
-    void this.updateScriptRanges(script, void 0);
+    void this.#updateScriptRanges(script, void 0);
   }
-  async updateScriptRanges(script, sourceMap) {
+  async #updateScriptRanges(script, sourceMap) {
     let hasIgnoreListedMappings = false;
     let artificialRanges = [];
     if (!this.isUserIgnoreListedURL(script.sourceURL, { isContentScript: script.isContentScript() })) {
@@ -1256,21 +1254,21 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
       return true;
     }
   }
-  uiSourceCodeURL(uiSourceCode) {
+  #uiSourceCodeURL(uiSourceCode) {
     return uiSourceCode.project().type() === "debugger" /* Debugger */ ? null : uiSourceCode.url();
   }
   canIgnoreListUISourceCode(uiSourceCode) {
-    const url = this.uiSourceCodeURL(uiSourceCode);
-    return url ? Boolean(this.urlToRegExpString(url)) : false;
+    const url = this.#uiSourceCodeURL(uiSourceCode);
+    return url ? Boolean(this.#urlToRegExpString(url)) : false;
   }
   ignoreListUISourceCode(uiSourceCode) {
-    const url = this.uiSourceCodeURL(uiSourceCode);
+    const url = this.#uiSourceCodeURL(uiSourceCode);
     if (url) {
       this.ignoreListURL(url);
     }
   }
   unIgnoreListUISourceCode(uiSourceCode) {
-    this.unIgnoreListURL(this.uiSourceCodeURL(uiSourceCode), this.getGeneralRulesForUISourceCode(uiSourceCode));
+    this.unIgnoreListURL(this.#uiSourceCodeURL(uiSourceCode), this.#getGeneralRulesForUISourceCode(uiSourceCode));
   }
   get enableIgnoreListing() {
     return this.#settings.resolve(enableIgnoreListingSettingDescriptor).get();
@@ -1315,14 +1313,14 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     this.#settings.resolve(automaticallyIgnoreListKnownThirdPartyScriptsSettingDescriptor).set(false);
   }
   ignoreListURL(url) {
-    const regexValue = this.urlToRegExpString(url);
+    const regexValue = this.#urlToRegExpString(url);
     if (!regexValue) {
       return;
     }
     this.addRegexToIgnoreList(regexValue, url);
   }
   addRegexToIgnoreList(regexValue, disabledForUrl) {
-    const regexPatterns = this.getSkipStackFramesPatternSetting().getAsArray();
+    const regexPatterns = this.#getSkipStackFramesPatternSetting().getAsArray();
     let found = false;
     for (let i = 0; i < regexPatterns.length; ++i) {
       const item = regexPatterns[i];
@@ -1338,7 +1336,7 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     if (!this.enableIgnoreListing) {
       this.enableIgnoreListing = true;
     }
-    this.getSkipStackFramesPatternSetting().setAsArray(regexPatterns);
+    this.#getSkipStackFramesPatternSetting().setAsArray(regexPatterns);
   }
   unIgnoreListURL(url, options) {
     if (options?.isContentScript) {
@@ -1351,8 +1349,8 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
       this.unIgnoreListAnonymousScripts();
       return;
     }
-    let regexPatterns = this.getSkipStackFramesPatternSetting().getAsArray();
-    const regexValue = this.urlToRegExpString(url);
+    let regexPatterns = this.#getSkipStackFramesPatternSetting().getAsArray();
+    const regexValue = this.#urlToRegExpString(url);
     if (!regexValue) {
       return;
     }
@@ -1373,29 +1371,29 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
       } catch {
       }
     }
-    this.getSkipStackFramesPatternSetting().setAsArray(regexPatterns);
+    this.#getSkipStackFramesPatternSetting().setAsArray(regexPatterns);
   }
-  removeIgnoreListPattern(regexValue) {
-    let regexPatterns = this.getSkipStackFramesPatternSetting().getAsArray();
+  #removeIgnoreListPattern(regexValue) {
+    let regexPatterns = this.#getSkipStackFramesPatternSetting().getAsArray();
     regexPatterns = regexPatterns.filter(function(item) {
       return item.pattern !== regexValue;
     });
-    this.getSkipStackFramesPatternSetting().setAsArray(regexPatterns);
+    this.#getSkipStackFramesPatternSetting().setAsArray(regexPatterns);
   }
-  ignoreListHasPattern(regexValue, enabledOnly) {
-    const regexPatterns = this.getSkipStackFramesPatternSetting().getAsArray();
+  #ignoreListHasPattern(regexValue, enabledOnly) {
+    const regexPatterns = this.#getSkipStackFramesPatternSetting().getAsArray();
     return regexPatterns.some((item) => !(enabledOnly && item.disabled) && item.pattern === regexValue);
   }
-  async patternChanged() {
+  async #patternChanged() {
     this.#isIgnoreListedURLCache.clear();
     const promises = [];
     for (const debuggerModel of this.#targetManager.models(SDK2.DebuggerModel.DebuggerModel)) {
-      promises.push(this.setIgnoreListPatterns(debuggerModel));
+      promises.push(this.#setIgnoreListPatterns(debuggerModel));
       const sourceMapManager = debuggerModel.sourceMapManager();
       for (const script of debuggerModel.scripts()) {
-        promises.push(this.updateScriptRanges(script, sourceMapManager.sourceMapForClient(script)));
+        promises.push(this.#updateScriptRanges(script, sourceMapManager.sourceMapForClient(script)));
       }
-      promises.push(this.updateIgnoredExecutionContexts(debuggerModel));
+      promises.push(this.#updateIgnoredExecutionContexts(debuggerModel));
     }
     await Promise.all(promises);
     const listeners = Array.from(this.#listeners);
@@ -1406,7 +1404,7 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
   }
   patternChangeFinishedForTests() {
   }
-  urlToRegExpString(url) {
+  #urlToRegExpString(url) {
     const parsedURL = new Common4.ParsedURL.ParsedURL(url);
     if (parsedURL.isAboutBlank() || parsedURL.isDataURL()) {
       return "";
@@ -1444,8 +1442,8 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
     const menuItems = [];
     const canIgnoreList = this.canIgnoreListUISourceCode(uiSourceCode);
     const isIgnoreListed = this.isUserOrSourceMapIgnoreListedUISourceCode(uiSourceCode);
-    const isAnonymous = !this.uiSourceCodeURL(uiSourceCode);
-    const { isContentScript, isKnownThirdParty } = this.getGeneralRulesForUISourceCode(uiSourceCode);
+    const isAnonymous = !this.#uiSourceCodeURL(uiSourceCode);
+    const { isContentScript, isKnownThirdParty } = this.#getGeneralRulesForUISourceCode(uiSourceCode);
     if (isIgnoreListed) {
       if (canIgnoreList || isContentScript || isKnownThirdParty || isAnonymous) {
         menuItems.push({
@@ -1468,11 +1466,11 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
           jslogContext: "add-anonymous-scripts-to-ignorelist"
         });
       }
-      menuItems.push(...this.getIgnoreListGeneralContextMenuItems({ isContentScript, isKnownThirdParty }));
+      menuItems.push(...this.#getIgnoreListGeneralContextMenuItems({ isContentScript, isKnownThirdParty }));
     }
     return menuItems;
   }
-  getIgnoreListGeneralContextMenuItems(options) {
+  #getIgnoreListGeneralContextMenuItems(options) {
     const menuItems = [];
     if (options?.isContentScript) {
       menuItems.push({
@@ -1493,10 +1491,10 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
   getIgnoreListFolderContextMenuItems(url, options) {
     const menuItems = [];
     const regexValue = "^" + Platform2.StringUtilities.escapeForRegExp(url) + "/";
-    if (this.ignoreListHasPattern(regexValue, true)) {
+    if (this.#ignoreListHasPattern(regexValue, true)) {
       menuItems.push({
         text: i18nString2(UIStrings2.removeFromIgnoreList),
-        callback: this.removeIgnoreListPattern.bind(this, regexValue),
+        callback: this.#removeIgnoreListPattern.bind(this, regexValue),
         jslogContext: "remove-from-ignore-list"
       });
     } else if (this.isUserIgnoreListedURL(url, options)) {
@@ -1511,7 +1509,7 @@ var IgnoreListManager = class _IgnoreListManager extends Common4.ObjectWrapper.O
         callback: this.addRegexToIgnoreList.bind(this, regexValue),
         jslogContext: "add-directory-to-ignore-list"
       });
-      menuItems.push(...this.getIgnoreListGeneralContextMenuItems(options));
+      menuItems.push(...this.#getIgnoreListGeneralContextMenuItems(options));
     }
     return menuItems;
   }

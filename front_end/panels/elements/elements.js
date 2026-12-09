@@ -547,6 +547,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -581,6 +589,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -3319,7 +3328,6 @@ __export(StylesSidebarPane_exports, {
   DEFAULT_VIEW: () => DEFAULT_VIEW5,
   Events: () => Events,
   FUNCTION_SECTION_NAME: () => FUNCTION_SECTION_NAME,
-  IdleCallbackManager: () => IdleCallbackManager,
   REGISTERED_PROPERTY_SECTION_NAME: () => REGISTERED_PROPERTY_SECTION_NAME,
   SectionBlock: () => SectionBlock,
   StylesSidebarPane: () => StylesSidebarPane,
@@ -3334,7 +3342,6 @@ import * as Common4 from "../../core/common/common.js";
 import * as Host4 from "../../core/host/host.js";
 import * as i18n14 from "../../core/i18n/i18n.js";
 import * as Platform4 from "../../core/platform/platform.js";
-import { assertNotNullOrUndefined } from "../../core/platform/platform.js";
 import * as Root3 from "../../core/root/root.js";
 import * as SDK6 from "../../core/sdk/sdk.js";
 import * as TextUtils5 from "../../core/text_utils/text_utils.js";
@@ -12093,7 +12100,6 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   sectionBlocks = [];
   #allKnownBlocks = /* @__PURE__ */ new Map();
   #lastNode = null;
-  idleCallbackManager = null;
   needsForceUpdate = false;
   isSuppressingResets = false;
   resizeThrottler = new Common4.Throttler.Throttler(100);
@@ -12964,10 +12970,6 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     );
   }
   async rebuildSectionsForMatchedStyleRules(signal, matchedStyles, computedStyles, parentsComputedStyles, computedStyleExtraFields) {
-    if (this.idleCallbackManager) {
-      this.idleCallbackManager.discard();
-    }
-    this.idleCallbackManager = new IdleCallbackManager();
     const blocks = [new SectionBlock(null, void 0, void 0, "main")];
     let sectionIdx = 0;
     let lastParentNode = null;
@@ -13005,28 +13007,26 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       if (parentNode && parentNode !== lastParentNode) {
         lastParentNode = parentNode;
         const block = await SectionBlock.createInheritedNodeBlock(lastParentNode);
+        if (signal?.aborted) {
+          return [];
+        }
         lastLayerParent = block;
         blocks.push(block);
       }
       addLayerSeparator(style);
       const lastBlock = blocks[blocks.length - 1];
       if (lastBlock && (!isTransitionOrAnimationStyle || style.allProperties().length > 0)) {
-        this.idleCallbackManager.schedule(() => {
-          if (signal?.aborted) {
-            return;
-          }
-          const section5 = new StylePropertiesSection(
-            this,
-            matchedStyles,
-            style,
-            sectionIdx,
-            computedStyles,
-            parentsComputedStyles,
-            computedStyleExtraFields
-          );
-          sectionIdx++;
-          lastBlock.sections.push(section5);
-        });
+        const section5 = new StylePropertiesSection(
+          this,
+          matchedStyles,
+          style,
+          sectionIdx,
+          computedStyles,
+          parentsComputedStyles,
+          computedStyleExtraFields
+        );
+        sectionIdx++;
+        lastBlock.sections.push(section5);
       }
     }
     lastLayerParent = void 0;
@@ -13064,6 +13064,9 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
           lastLayers = null;
           if (parentNode) {
             const block = await SectionBlock.createInheritedPseudoTypeBlock(pseudo.pseudoType, pseudo.highlightName, parentNode);
+            if (signal?.aborted) {
+              return [];
+            }
             lastLayerParent = block;
             blocks.push(block);
           } else {
@@ -13075,34 +13078,24 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
         lastParentNode = parentNode;
         addLayerSeparator(style);
         const lastBlock = blocks[blocks.length - 1];
-        this.idleCallbackManager.schedule(() => {
-          if (signal?.aborted) {
-            return;
-          }
-          const section5 = new HighlightPseudoStylePropertiesSection(
-            this,
-            matchedStyles,
-            style,
-            sectionIdx,
-            computedStyles,
-            parentsComputedStyles,
-            computedStyleExtraFields
-          );
-          sectionIdx++;
-          lastBlock.sections.push(section5);
-        });
+        const section5 = new HighlightPseudoStylePropertiesSection(
+          this,
+          matchedStyles,
+          style,
+          sectionIdx,
+          computedStyles,
+          parentsComputedStyles,
+          computedStyleExtraFields
+        );
+        sectionIdx++;
+        lastBlock.sections.push(section5);
       }
     }
     for (const keyframesRule of matchedStyles.keyframes()) {
       const block = SectionBlock.createKeyframesBlock(keyframesRule.name().text);
       for (const keyframe of keyframesRule.keyframes()) {
-        this.idleCallbackManager.schedule(() => {
-          if (signal?.aborted) {
-            return;
-          }
-          block.sections.push(new KeyframePropertiesSection(this, matchedStyles, keyframe.style, sectionIdx));
-          sectionIdx++;
-        });
+        block.sections.push(new KeyframePropertiesSection(this, matchedStyles, keyframe.style, sectionIdx));
+        sectionIdx++;
       }
       blocks.push(block);
     }
@@ -13111,51 +13104,32 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       const expandedByDefault = atRules.length <= MIN_FOLDED_SECTIONS_COUNT;
       const block = SectionBlock.createAtRuleBlock(expandedByDefault);
       for (const atRule of atRules) {
-        this.idleCallbackManager.schedule(() => {
-          if (signal?.aborted) {
-            return;
-          }
-          block.sections.push(new AtRuleSection(this, matchedStyles, atRule.style, sectionIdx, expandedByDefault));
-          sectionIdx++;
-        });
+        block.sections.push(new AtRuleSection(this, matchedStyles, atRule.style, sectionIdx, expandedByDefault));
+        sectionIdx++;
       }
       blocks.push(block);
     }
     for (const positionTryRule of matchedStyles.positionTryRules()) {
       const block = SectionBlock.createPositionTryBlock(positionTryRule.name().text);
-      this.idleCallbackManager.schedule(() => {
-        if (signal?.aborted) {
-          return;
-        }
-        block.sections.push(new PositionTryRuleSection(
-          this,
-          matchedStyles,
-          positionTryRule.style,
-          sectionIdx,
-          positionTryRule.active()
-        ));
-        sectionIdx++;
-      });
+      block.sections.push(
+        new PositionTryRuleSection(this, matchedStyles, positionTryRule.style, sectionIdx, positionTryRule.active())
+      );
+      sectionIdx++;
       blocks.push(block);
     }
     if (matchedStyles.registeredProperties().length > 0) {
       const expandedByDefault = matchedStyles.registeredProperties().length <= MIN_FOLDED_SECTIONS_COUNT;
       const block = SectionBlock.createRegisteredPropertiesBlock(expandedByDefault);
       for (const propertyRule of matchedStyles.registeredProperties()) {
-        this.idleCallbackManager.schedule(() => {
-          if (signal?.aborted) {
-            return;
-          }
-          block.sections.push(new RegisteredPropertiesSection(
-            this,
-            matchedStyles,
-            propertyRule.style(),
-            sectionIdx,
-            propertyRule.propertyName(),
-            expandedByDefault
-          ));
-          sectionIdx++;
-        });
+        block.sections.push(new RegisteredPropertiesSection(
+          this,
+          matchedStyles,
+          propertyRule.style(),
+          sectionIdx,
+          propertyRule.propertyName(),
+          expandedByDefault
+        ));
+        sectionIdx++;
       }
       blocks.push(block);
     }
@@ -13163,21 +13137,16 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       const expandedByDefault = matchedStyles.functionRules().length <= MIN_FOLDED_SECTIONS_COUNT;
       const block = SectionBlock.createFunctionBlock(expandedByDefault);
       for (const functionRule of matchedStyles.functionRules()) {
-        this.idleCallbackManager.schedule(() => {
-          if (signal?.aborted) {
-            return;
-          }
-          block.sections.push(new FunctionRuleSection(
-            this,
-            matchedStyles,
-            functionRule.style,
-            functionRule.children(),
-            sectionIdx,
-            functionRule.nameWithParameters(),
-            expandedByDefault
-          ));
-          sectionIdx++;
-        });
+        block.sections.push(new FunctionRuleSection(
+          this,
+          matchedStyles,
+          functionRule.style,
+          functionRule.children(),
+          sectionIdx,
+          functionRule.nameWithParameters(),
+          expandedByDefault
+        ));
+        sectionIdx++;
       }
       blocks.push(block);
     }
@@ -13186,7 +13155,6 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     } else if (LayersWidget.instance().isShowing()) {
       ElementsPanel.instance().showToolbarPane(null, ButtonProvider.instance().item());
     }
-    await this.idleCallbackManager.awaitDone();
     const showInactiveCSSRules = Common4.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.showInactiveCSSRulesSettingDescriptor).get();
     if (!showInactiveCSSRules) {
       return blocks;
@@ -13738,49 +13706,6 @@ var SectionBlock = class _SectionBlock {
       return null;
     }
     return `${this.title.text}${this.title.layerName ?? ""}`;
-  }
-};
-var IdleCallbackManager = class {
-  discarded;
-  promises;
-  queue;
-  constructor() {
-    this.discarded = false;
-    this.promises = [];
-    this.queue = [];
-  }
-  discard() {
-    this.discarded = true;
-  }
-  schedule(fn) {
-    if (this.discarded) {
-      return;
-    }
-    const promise = new Promise((resolve, reject) => {
-      this.queue.push({ fn, resolve, reject });
-    });
-    this.promises.push(promise);
-    this.scheduleIdleCallback(
-      /* timeout=*/
-      100
-    );
-  }
-  scheduleIdleCallback(timeout) {
-    window.requestIdleCallback(() => {
-      const next = this.queue.shift();
-      assertNotNullOrUndefined(next);
-      try {
-        if (!this.discarded) {
-          next.fn();
-        }
-        next.resolve();
-      } catch (err) {
-        next.reject(err);
-      }
-    }, { timeout });
-  }
-  awaitDone() {
-    return Promise.all(this.promises);
   }
 };
 function quoteFamilyName(familyName) {

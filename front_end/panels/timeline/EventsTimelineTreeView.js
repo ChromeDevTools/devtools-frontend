@@ -9,7 +9,7 @@ import { Directives, html, nothing } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { Category, IsLong } from './TimelineFilters.js';
 import { selectionIsEvent } from './TimelineSelection.js';
-import { TimelineTreeView } from './TimelineTreeView.js';
+import { DEFAULT_VIEW, TimelineTreeView } from './TimelineTreeView.js';
 import { TimelineUIUtils } from './TimelineUIUtils.js';
 function renderNodeDetails(details) {
     return html `${Directives.until(details, nothing)}`;
@@ -66,17 +66,25 @@ const str_ = i18n.i18n.registerUIStrings('panels/timeline/EventsTimelineTreeView
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class EventsTimelineTreeView extends TimelineTreeView {
     filtersControl;
-    delegate;
+    #delegate;
     currentTree;
     #eventToTreeNode = new WeakMap();
-    constructor(delegate, element) {
-        super(element, `${VisualLogging.pane('event-log').track({ resize: true })}`);
+    constructor(elementOrDelegate, delegateOrView, view = DEFAULT_VIEW) {
+        const element = elementOrDelegate instanceof HTMLElement ? elementOrDelegate : undefined;
+        const delegate = elementOrDelegate && !(elementOrDelegate instanceof HTMLElement) ?
+            elementOrDelegate :
+            (typeof delegateOrView === 'object' ? delegateOrView : undefined);
+        const resolvedView = typeof delegateOrView === 'function' ? delegateOrView : view;
+        super(element, `${VisualLogging.pane('event-log').track({ resize: true })}`, resolvedView);
         this.filtersControl = new Filters();
         this.filtersControl.addEventListener("FilterChanged" /* Events.FILTER_CHANGED */, this.onFilterChanged, this);
         this.init();
-        this.delegate = delegate;
+        this.#delegate = delegate;
         this.dataGrid.markColumnAsSortedBy('start-time', DataGrid.DataGrid.Order.Ascending);
         this.detailsSidebarVisible = true;
+    }
+    set delegate(delegate) {
+        this.#delegate = delegate;
     }
     filters() {
         return [...super.filters(), ...this.filtersControl.filters()];
@@ -147,7 +155,7 @@ export class EventsTimelineTreeView extends TimelineTreeView {
         return renderNodeDetails(TimelineUIUtils.buildTraceEventDetails(parsedTrace, traceEvent, this.linkifier, false, null));
     }
     onHover(node) {
-        this.delegate.highlightEvent(node?.event ?? null);
+        this.#delegate?.highlightEvent(node?.event ?? null);
     }
 }
 export class Filters extends Common.ObjectWrapper.ObjectWrapper {

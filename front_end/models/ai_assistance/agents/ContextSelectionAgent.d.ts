@@ -41,7 +41,7 @@ export declare class ContextSelectionAgent extends AiAgent<never> {
      * coming from SourceMaps (usually only one) as that has simple code and
      * usually is what the user authored.
      */
-    static getUISourceCodes(workspace?: Workspace.Workspace.WorkspaceImpl): Workspace.UISourceCode.UISourceCode[];
+    static getUISourceCodes(workspace?: Workspace.Workspace.WorkspaceImpl, ignoreListManager?: Workspace.IgnoreListManager.IgnoreListManager): Workspace.UISourceCode.UISourceCode[];
     /**
      * Resolves a workspace source file by its ID, ensuring that the file's security
      * origin is authorized by the conversation's established origin lock.

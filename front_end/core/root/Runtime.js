@@ -4,7 +4,7 @@
 import * as Platform from '../platform/platform.js';
 let runtimePlatform = '';
 let runtimeInstance;
-let isNode;
+let isNodeAppEntry;
 let isTraceAppEntry;
 const globalObject = globalThis;
 /**
@@ -66,11 +66,15 @@ export class Runtime {
     static setQueryParamForTesting(name, value) {
         Runtime.#getSearchParams()?.set(name, value);
     }
-    static isNode() {
-        if (isNode === undefined) {
-            isNode = isNodeEntry(getPathName());
+    /**
+     * Returns true if viewing DevTools in Node.js debugging mode,
+     * e.g. `node_app.html` or `js_app.html`.
+     */
+    static isNodeApp() {
+        if (isNodeAppEntry === undefined) {
+            isNodeAppEntry = isNodeEntry(getPathName());
         }
-        return isNode;
+        return isNodeAppEntry;
     }
     /**
      * Returns true if viewing the slimmed-down devtools meant for just viewing a

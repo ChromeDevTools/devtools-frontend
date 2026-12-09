@@ -4,7 +4,7 @@ import * as TimelineTreeView from './TimelineTreeView.js';
 export declare class ThirdPartyTreeViewWidget extends TimelineTreeView.TimelineTreeView {
     #private;
     protected autoSelectFirstChildOnRefresh: boolean;
-    constructor(element?: HTMLElement);
+    constructor(element?: HTMLElement, view?: TimelineTreeView.View);
     isThirdPartyTreeView(): boolean;
     wasShown(): void;
     set model(model: {

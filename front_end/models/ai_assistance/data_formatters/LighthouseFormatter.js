@@ -7,7 +7,7 @@ import { bytes, millis } from './UnitFormatters.js';
 // not export `Util`, so this threshold is defined locally.
 const PASS_THRESHOLD = 0.9;
 // Cap per-audit detail sections so large reports fit within the prompt budget.
-// Single-category `getLighthouseAudits` calls bypass `MAX_FUNCTION_RESULT_BYTE_LENGTH`.
+// `getLighthouseAudits` calls bypass `MAX_FUNCTION_RESULT_BYTE_LENGTH`.
 const MAX_TABLE_ITEMS = 10;
 const MAX_SUB_ITEMS = 5;
 const MAX_NON_LONGEST_SIBLINGS = 3;
@@ -136,18 +136,6 @@ export class LighthouseFormatter {
             default:
                 return Number(audit.score) >= PASS_THRESHOLD;
         }
-    }
-    /**
-     * Formats a Lighthouse report for an AI Agent. If categoryId is 'all', returns
-     * each category's audits. Otherwise, returns audits for the specified category.
-     * The output does not include the report summary, because the conversation
-     * context already sends it.
-     */
-    formatReport(report, categoryId) {
-        if (categoryId === 'all') {
-            return Object.values(report.categories).map(category => this.audits(report, category)).join('\n\n');
-        }
-        return this.audits(report, categoryId);
     }
     /**
      * Formats non-hidden failing, errored, and detail-bearing informative audits in a

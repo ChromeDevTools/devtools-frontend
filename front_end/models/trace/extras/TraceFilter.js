@@ -8,16 +8,16 @@ export class VisibleEventsFilter extends TraceFilter {
     // Real traces contain ~15 distinct category strings; memoizing the substring
     // checks avoids scanning event.cat on every event in hot tree-build loops.
     static #categoryToEventName = new Map();
-    visibleTypes;
+    #visibleTypes;
     constructor(visibleTypes) {
         super();
-        this.visibleTypes = new Set(visibleTypes);
+        this.#visibleTypes = new Set(visibleTypes);
     }
     accept(event) {
         if (Types.Extensions.isSyntheticExtensionEntry(event)) {
             return true;
         }
-        return this.visibleTypes.has(VisibleEventsFilter.eventType(event));
+        return this.#visibleTypes.has(VisibleEventsFilter.eventType(event));
     }
     static eventType(event) {
         let type = VisibleEventsFilter.#categoryToEventName.get(event.cat);

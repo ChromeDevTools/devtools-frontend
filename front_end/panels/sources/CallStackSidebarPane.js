@@ -590,7 +590,8 @@ export class Item {
         const item = new Item(UI.UIUtils.beautifyFunctionName(frame.name ?? ''));
         const uiSourceCode = frame.uiSourceCode;
         if (uiSourceCode) {
-            item.isIgnoreListed = uiSourceCode.isIgnoreListed() ?? false;
+            item.isIgnoreListed =
+                uiSourceCode.isIgnoreListed(Workspace.IgnoreListManager.IgnoreListManager.instance()) ?? false;
             item.uiLocation = uiSourceCode.uiLocation(frame.line, frame.column);
             item.linkText = item.uiLocation.linkText();
         }
@@ -600,8 +601,9 @@ export class Item {
         const description = UI.UIUtils.asyncFragmentLabel(stackTrace, fragment);
         const item = new Item(description);
         item.isAsyncHeader = true;
-        item.isIgnoreListed =
-            fragment.frames.length > 0 && fragment.frames.every(frame => Boolean(frame.uiSourceCode?.isIgnoreListed()));
+        const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance();
+        item.isIgnoreListed = fragment.frames.length > 0 &&
+            fragment.frames.every(frame => Boolean(frame.uiSourceCode?.isIgnoreListed(ignoreListManager)));
         return item;
     }
     constructor(title) {

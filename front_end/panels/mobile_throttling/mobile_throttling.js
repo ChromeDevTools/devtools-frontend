@@ -121,46 +121,46 @@ var str_ = i18n.i18n.registerUIStrings("panels/mobile_throttling/ThrottlingManag
 var i18nString = i18n.i18n.getLocalizedString.bind(void 0, str_);
 var throttlingManagerInstance;
 var ThrottlingManager = class _ThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
-  customNetworkConditionsSetting;
-  currentNetworkThrottlingConditionKeySetting;
-  calibratedCpuThrottlingSetting;
-  lastNetworkThrottlingConditions;
-  cpuThrottlingManager;
+  #customNetworkConditionsSetting;
+  #currentNetworkThrottlingConditionKeySetting;
+  #calibratedCpuThrottlingSetting;
+  #lastNetworkThrottlingConditions;
+  #cpuThrottlingManager;
   #currentCPUThrottlingOption = PanelsCommon.CPUThrottlingOption.NoThrottlingOption;
   constructor(settings) {
     super();
-    this.cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
-    this.cpuThrottlingManager.addEventListener(
+    this.#cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
+    this.#cpuThrottlingManager.addEventListener(
       SDK.CPUThrottlingManager.Events.RATE_CHANGED,
       (event) => this.onCPUThrottlingRateChangedOnSDK(event.data)
     );
-    this.customNetworkConditionsSetting = SDK.NetworkManager.customUserNetworkConditionsSetting(settings);
-    this.currentNetworkThrottlingConditionKeySetting = SDK.NetworkManager.activeNetworkThrottlingKeySetting(settings);
-    this.calibratedCpuThrottlingSetting = settings.createSetting(
+    this.#customNetworkConditionsSetting = SDK.NetworkManager.customUserNetworkConditionsSetting(settings);
+    this.#currentNetworkThrottlingConditionKeySetting = SDK.NetworkManager.activeNetworkThrottlingKeySetting(settings);
+    this.#calibratedCpuThrottlingSetting = settings.createSetting(
       "calibrated-cpu-throttling",
       {},
       Common.Settings.SettingStorageType.GLOBAL
     );
-    this.calibratedCpuThrottlingSetting.addChangeListener(this.onCalibratedSettingChanged, this);
+    this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedSettingChanged, this);
     SDK.NetworkManager.MultitargetNetworkManager.instance().addEventListener(
       SDK.NetworkManager.MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
       () => {
-        this.lastNetworkThrottlingConditions = this.#getCurrentNetworkConditions();
+        this.#lastNetworkThrottlingConditions = this.#getCurrentNetworkConditions();
         const conditions = SDK.NetworkManager.MultitargetNetworkManager.instance().networkConditions();
-        this.currentNetworkThrottlingConditionKeySetting.set(conditions.key);
+        this.#currentNetworkThrottlingConditionKeySetting.set(conditions.key);
       }
     );
-    if (this.isDirty()) {
+    if (this.#isDirty()) {
       SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(this.#getCurrentNetworkConditions());
     }
   }
   #getCurrentNetworkConditions() {
-    const activeKey = this.currentNetworkThrottlingConditionKeySetting.get();
+    const activeKey = this.#currentNetworkThrottlingConditionKeySetting.get();
     const definition = SDK.NetworkManager.getPredefinedCondition(activeKey);
     if (definition) {
       return definition;
     }
-    const custom = this.customNetworkConditionsSetting.get().find((conditions) => conditions.key === activeKey);
+    const custom = this.#customNetworkConditionsSetting.get().find((conditions) => conditions.key === activeKey);
     return custom ?? SDK.NetworkManager.NoThrottlingConditions;
   }
   static instance(opts = { forceNew: null }) {
@@ -188,7 +188,7 @@ var ThrottlingManager = class _ThrottlingManager extends Common.ObjectWrapper.Ob
           SDK.NetworkManager.OfflineConditions
         );
       } else {
-        const newConditions = !this.lastNetworkThrottlingConditions.download && !this.lastNetworkThrottlingConditions.upload ? SDK.NetworkManager.NoThrottlingConditions : this.lastNetworkThrottlingConditions;
+        const newConditions = !this.#lastNetworkThrottlingConditions.download && !this.#lastNetworkThrottlingConditions.upload ? SDK.NetworkManager.NoThrottlingConditions : this.#lastNetworkThrottlingConditions;
         SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(newConditions);
       }
     }
@@ -197,9 +197,9 @@ var ThrottlingManager = class _ThrottlingManager extends Common.ObjectWrapper.Ob
     }
     return checkbox;
   }
-  updatePanelIcon() {
+  #updatePanelIcon() {
     const warnings = [];
-    if (this.cpuThrottlingManager.cpuThrottlingRate() !== PanelsCommon.CPUThrottlingOption.CPUThrottlingRates.NO_THROTTLING) {
+    if (this.#cpuThrottlingManager.cpuThrottlingRate() !== PanelsCommon.CPUThrottlingOption.CPUThrottlingRates.NO_THROTTLING) {
       warnings.push(i18nString(UIStrings.cpuThrottlingIsEnabled));
     }
     UI.InspectorView.InspectorView.instance().setPanelWarnings("timeline", warnings);
@@ -212,9 +212,9 @@ var ThrottlingManager = class _ThrottlingManager extends Common.ObjectWrapper.Ob
       return;
     }
     this.#currentCPUThrottlingOption = option;
-    this.cpuThrottlingManager.setCPUThrottlingRate(option.rate());
+    this.#cpuThrottlingManager.setCPUThrottlingRate(option.rate());
   }
-  onCalibratedSettingChanged() {
+  #onCalibratedSettingChanged() {
     if (!this.#currentCPUThrottlingOption.calibratedDeviceType) {
       return;
     }
@@ -223,7 +223,7 @@ var ThrottlingManager = class _ThrottlingManager extends Common.ObjectWrapper.Ob
       this.setCPUThrottlingOption(PanelsCommon.CPUThrottlingOption.NoThrottlingOption);
       return;
     }
-    this.cpuThrottlingManager.setCPUThrottlingRate(rate);
+    this.#cpuThrottlingManager.setCPUThrottlingRate(rate);
   }
   onCPUThrottlingRateChangedOnSDK(rate) {
     if (rate !== PanelsCommon.CPUThrottlingOption.CPUThrottlingRates.NO_THROTTLING) {
@@ -231,15 +231,15 @@ var ThrottlingManager = class _ThrottlingManager extends Common.ObjectWrapper.Ob
     }
     const option = PanelsCommon.CPUThrottlingOption.determineOptionFromRate(rate, this.#currentCPUThrottlingOption);
     this.#currentCPUThrottlingOption = option;
-    this.updatePanelIcon();
+    this.#updatePanelIcon();
   }
   effectiveCPUPerformanceTier() {
-    return this.cpuThrottlingManager.effectiveCPUPerformanceTier();
+    return this.#cpuThrottlingManager.effectiveCPUPerformanceTier();
   }
   setCPUPerformanceTier(tier) {
-    this.cpuThrottlingManager.setCPUPerformanceTier(tier);
+    this.#cpuThrottlingManager.setCPUPerformanceTier(tier);
   }
-  isDirty() {
+  #isDirty() {
     const networkConditions = SDK.NetworkManager.MultitargetNetworkManager.instance().networkConditions();
     const knownCurrentConditions = this.#getCurrentNetworkConditions();
     return !SDK.NetworkManager.networkConditionsEqual(networkConditions, knownCurrentConditions);
@@ -1979,11 +1979,11 @@ var CPU_THROTTLING_CARD_DEFAULT_VIEW = (input, _output, target) => {
 };
 var CPUThrottlingCard = class extends UI5.Widget.Widget {
   #setting;
-  computePressurePromise;
-  computePressureAbortController;
-  controller;
-  state = "cta";
-  warnings = [];
+  #computePressurePromise;
+  #computePressureAbortController;
+  #controller;
+  #state = "cta";
+  #warnings = [];
   #view;
   #progressWorked = 0;
   constructor(element, view = CPU_THROTTLING_CARD_DEFAULT_VIEW) {
@@ -1993,20 +1993,20 @@ var CPUThrottlingCard = class extends UI5.Widget.Widget {
   }
   wasShown() {
     super.wasShown();
-    if (!this.computePressureAbortController) {
-      this.computePressureAbortController = new AbortController();
-      this.computePressurePromise = createComputePressurePromise(this.computePressureAbortController.signal);
+    if (!this.#computePressureAbortController) {
+      this.#computePressureAbortController = new AbortController();
+      this.#computePressurePromise = createComputePressurePromise(this.#computePressureAbortController.signal);
     }
-    this.state = "cta";
+    this.#state = "cta";
     this.performUpdate();
   }
   willHide() {
     super.willHide();
-    this.computePressureAbortController?.abort();
-    this.computePressureAbortController = void 0;
-    this.computePressurePromise = void 0;
-    if (this.controller) {
-      this.controller.abort();
+    this.#computePressureAbortController?.abort();
+    this.#computePressureAbortController = void 0;
+    this.#computePressurePromise = void 0;
+    if (this.#controller) {
+      this.#controller.abort();
     }
   }
   performUpdate() {
@@ -2017,8 +2017,8 @@ var CPUThrottlingCard = class extends UI5.Widget.Widget {
         Common5.Settings.SettingStorageType.GLOBAL
       );
     }
-    if (this.state !== "calibrating") {
-      this.controller = void 0;
+    if (this.#state !== "calibrating") {
+      this.#controller = void 0;
     }
     const result = this.#setting?.get() ?? {};
     const hasCalibrated = Boolean(result.low || result.mid);
@@ -2036,27 +2036,27 @@ var CPUThrottlingCard = class extends UI5.Widget.Widget {
     };
     this.#view(
       {
-        state: this.state,
+        state: this.#state,
         hasCalibrated,
         lowResultText: resultToString(result.low),
         lowNotCalibrated: result.low === void 0,
         midResultText: resultToString(result.mid),
         midNotCalibrated: result.mid === void 0,
-        warnings: this.warnings,
+        warnings: this.#warnings,
         progressWorked: this.#progressWorked,
         onCalibrateClick: () => {
-          void this.calibrateButtonClicked();
+          void this.#calibrateButtonClicked();
         },
-        onCancelClick: () => this.cancelButtonClicked()
+        onCancelClick: () => this.#cancelButtonClicked()
       },
       void 0,
       this.element
     );
   }
-  async getCalibrationWarnings() {
+  async #getCalibrationWarnings() {
     const warnings = [];
-    if (this.computePressurePromise) {
-      const computePressure = await this.computePressurePromise;
+    if (this.#computePressurePromise) {
+      const computePressure = await this.#computePressurePromise;
       if (computePressure.state === "critical" || computePressure.state === "serious") {
         warnings.push(i18nString7(UIStrings7.calibrationWarningHighCPU));
       }
@@ -2069,51 +2069,51 @@ var CPUThrottlingCard = class extends UI5.Widget.Widget {
     }
     return warnings;
   }
-  async calibrateButtonClicked() {
-    if (this.state === "cta") {
-      this.warnings = await this.getCalibrationWarnings();
-      this.state = "prompting";
+  async #calibrateButtonClicked() {
+    if (this.#state === "cta") {
+      this.#warnings = await this.#getCalibrationWarnings();
+      this.#state = "prompting";
       this.requestUpdate();
-    } else if (this.state === "prompting") {
-      this.state = "calibrating";
+    } else if (this.#state === "prompting") {
+      this.#state = "calibrating";
       this.requestUpdate();
-      void this.runCalibration();
+      void this.#runCalibration();
     }
   }
-  cancelButtonClicked() {
-    if (this.controller) {
-      this.controller.abort();
+  #cancelButtonClicked() {
+    if (this.#controller) {
+      this.#controller.abort();
     } else {
-      this.state = "cta";
+      this.#state = "cta";
       this.requestUpdate();
     }
   }
-  async runCalibration() {
+  async #runCalibration() {
     this.#progressWorked = 0;
     this.requestUpdate();
-    this.controller = new CalibrationController();
+    this.#controller = new CalibrationController();
     try {
-      if (!await this.controller.start()) {
+      if (!await this.#controller.start()) {
         console.error("Calibration failed to start");
         return;
       }
-      for await (const result2 of this.controller.iterator()) {
+      for await (const result2 of this.#controller.iterator()) {
         this.#progressWorked = result2.progress;
         this.requestUpdate();
       }
     } catch (e) {
       console.error(e);
     } finally {
-      await this.controller.end();
+      await this.#controller.end();
     }
-    const result = this.controller.result();
+    const result = this.#controller.result();
     if (result && (result.low || result.mid) && this.#setting) {
       this.#setting.set(result);
       this.#progressWorked = 1;
       this.requestUpdate();
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
-    this.state = "cta";
+    this.#state = "cta";
     this.requestUpdate();
   }
 };
@@ -2376,7 +2376,7 @@ var EMPTY_EDITOR_VALUES = {
   packetReordering: false
 };
 var ThrottlingSettingsTab = class extends UI5.Widget.VBox {
-  customUserConditions;
+  #customUserConditions;
   #view;
   /**
    * We store how many custom conditions the user has defined when we load up
@@ -2395,9 +2395,9 @@ var ThrottlingSettingsTab = class extends UI5.Widget.VBox {
       useShadowDom: true
     });
     this.#view = view;
-    this.customUserConditions = SDK7.NetworkManager.customUserNetworkConditionsSetting(settings);
-    this.customUserConditions.addChangeListener(this.#conditionsUpdated, this);
-    const customConditions = this.customUserConditions.get();
+    this.#customUserConditions = SDK7.NetworkManager.customUserNetworkConditionsSetting(settings);
+    this.#customUserConditions.addChangeListener(this.#conditionsUpdated, this);
+    const customConditions = this.#customUserConditions.get();
     const lastCondition = customConditions.at(-1);
     const key = lastCondition?.key;
     if (key && SDK7.NetworkManager.keyIsCustomUser(key)) {
@@ -2409,7 +2409,7 @@ var ThrottlingSettingsTab = class extends UI5.Widget.VBox {
     this.performUpdate();
   }
   performUpdate() {
-    const customConditions = this.customUserConditions.get();
+    const customConditions = this.#customUserConditions.get();
     const validationErrors = this.#editingIndex !== null ? this.#validateEditorValues(this.#editingValues) : {};
     this.#view(
       {
@@ -2444,7 +2444,7 @@ var ThrottlingSettingsTab = class extends UI5.Widget.VBox {
   }
   #addButtonClicked() {
     this.#customUserConditionsCount++;
-    const customConditions = this.customUserConditions.get();
+    const customConditions = this.#customUserConditions.get();
     this.#editingIndex = customConditions.length;
     this.#editingConditions = {
       key: `USER_CUSTOM_SETTING_${this.#customUserConditionsCount}`,
@@ -2460,7 +2460,7 @@ var ThrottlingSettingsTab = class extends UI5.Widget.VBox {
     this.requestUpdate();
   }
   #beginEdit(index) {
-    const customConditions = this.customUserConditions.get();
+    const customConditions = this.#customUserConditions.get();
     const conditions = customConditions[index];
     if (!conditions) {
       return;
@@ -2517,7 +2517,7 @@ var ThrottlingSettingsTab = class extends UI5.Widget.VBox {
     const packetQueueLength = this.#editingValues.packetQueueLength.trim();
     conditions.packetQueueLength = packetQueueLength ? parseFloat(packetQueueLength) : 0;
     conditions.packetReordering = this.#editingValues.packetReordering;
-    const list = [...this.customUserConditions.get()];
+    const list = [...this.#customUserConditions.get()];
     if (this.#editingIndex === list.length) {
       list.push(conditions);
     }
@@ -2525,12 +2525,12 @@ var ThrottlingSettingsTab = class extends UI5.Widget.VBox {
     this.#editingConditions = null;
     this.#editingValues = { ...EMPTY_EDITOR_VALUES };
     this.#showValidationErrors = false;
-    this.customUserConditions.set(list);
+    this.#customUserConditions.set(list);
   }
   #removeCustomProfile(index) {
-    const list = [...this.customUserConditions.get()];
+    const list = [...this.#customUserConditions.get()];
     list.splice(index, 1);
-    this.customUserConditions.set(list);
+    this.#customUserConditions.set(list);
   }
   #validateEditorValues(values) {
     const errors = {};

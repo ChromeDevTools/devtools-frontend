@@ -58,14 +58,14 @@ export class SettingUI {
         return this.#raw.learnMore ?? null;
     }
 }
-export function maybeResolve(settingDescriptor) {
-    const settingUI = registeredSettings.get(settingDescriptor.name);
+export function maybeResolve(settingOrDescriptor) {
+    const settingUI = registeredSettings.get(settingOrDescriptor.name);
     return settingUI ? new SettingUI(settingUI.uiDescriptor) : null;
 }
-export function resolve(settingDescriptor) {
-    const ui = maybeResolve(settingDescriptor);
+export function resolve(settingOrDescriptor) {
+    const ui = maybeResolve(settingOrDescriptor);
     if (!ui) {
-        throw new Error(`No UI descriptor registered for setting '${settingDescriptor.name}'`);
+        throw new Error(`No UI descriptor registered for setting '${settingOrDescriptor.name}'`);
     }
     return ui;
 }

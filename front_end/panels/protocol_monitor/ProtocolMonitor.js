@@ -291,10 +291,10 @@ export const DEFAULT_VIEW = (input, output, target) => {
     // clang-format on
 };
 export class ProtocolMonitorImpl extends UI.Panel.Panel {
-    started;
-    startTime;
-    messageForId = new Map();
-    filterParser;
+    #started;
+    #startTime;
+    #messageForId = new Map();
+    #filterParser;
     #filterKeys = ['method', 'request', 'response', 'target', 'session'];
     #commandAutocompleteSuggestionProvider = new CommandAutocompleteSuggestionProvider();
     #selectedTargetId;
@@ -310,10 +310,10 @@ export class ProtocolMonitorImpl extends UI.Panel.Panel {
     constructor(view = DEFAULT_VIEW) {
         super('protocol-monitor', true);
         this.#view = view;
-        this.started = false;
-        this.startTime = 0;
+        this.#started = false;
+        this.#startTime = 0;
         this.#filterKeys = ['method', 'request', 'response', 'type', 'target', 'session'];
-        this.filterParser = new TextUtils.TextUtils.FilterParser(this.#filterKeys);
+        this.#filterParser = new TextUtils.TextUtils.FilterParser(this.#filterKeys);
         this.#selectedTargetId = 'main';
         this.performUpdate();
         SDK.TargetManager.TargetManager.instance().addEventListener("AvailableTargetsChanged" /* SDK.TargetManager.Events.AVAILABLE_TARGETS_CHANGED */, () => {
@@ -347,7 +347,7 @@ export class ProtocolMonitorImpl extends UI.Panel.Panel {
             commandSuggestions: this.#commandAutocompleteSuggestionProvider.allSuggestions(),
             filterKeys: this.#filterKeys,
             filter: this.#filter,
-            parseFilter: this.filterParser.parse.bind(this.filterParser),
+            parseFilter: this.#filterParser.parse.bind(this.#filterParser),
             onSplitChange: (onlyMain) => {
                 if (onlyMain) {
                     this.#populateToolbarInput();
@@ -361,15 +361,15 @@ export class ProtocolMonitorImpl extends UI.Panel.Panel {
                 this.requestUpdate();
             },
             onRecord: (recording) => {
-                this.setRecording(recording);
+                this.#setRecording(recording);
             },
             onClear: () => {
                 this.#messages = [];
-                this.messageForId.clear();
+                this.#messageForId.clear();
                 this.requestUpdate();
             },
             onSave: () => {
-                void this.saveAsFile();
+                void this.#saveAsFile();
             },
             onSelect: (message) => {
                 this.#selectedMessage = message;
@@ -462,37 +462,37 @@ export class ProtocolMonitorImpl extends UI.Panel.Panel {
     }
     wasShown() {
         super.wasShown();
-        if (this.started) {
+        if (this.#started) {
             return;
         }
-        this.started = true;
-        this.startTime = Date.now();
-        this.setRecording(true);
+        this.#started = true;
+        this.#startTime = Date.now();
+        this.#setRecording(true);
     }
-    setRecording(recording) {
+    #setRecording(recording) {
         const test = ProtocolClient.InspectorBackend.test;
         if (recording) {
             // @ts-expect-error
-            test.onMessageSent = this.messageSent.bind(this);
+            test.onMessageSent = this.#messageSent.bind(this);
             // @ts-expect-error
-            test.onMessageReceived = this.messageReceived.bind(this);
+            test.onMessageReceived = this.#messageReceived.bind(this);
         }
         else {
             test.onMessageSent = null;
             test.onMessageReceived = null;
         }
     }
-    messageReceived(message) {
+    #messageReceived(message) {
         if ('id' in message && message.id) {
-            const existingMessage = this.messageForId.get(message.id);
+            const existingMessage = this.#messageForId.get(message.id);
             if (!existingMessage) {
                 return;
             }
             existingMessage.result = message.result;
             existingMessage.error = message.error;
-            existingMessage.elapsedTime = Date.now() - this.startTime - existingMessage.requestTime;
+            existingMessage.elapsedTime = Date.now() - this.#startTime - existingMessage.requestTime;
             // Now we've updated the message, it won't be updated again, so we can delete it from the tracking map.
-            this.messageForId.delete(message.id);
+            this.#messageForId.delete(message.id);
             this.requestUpdate();
             return;
         }
@@ -501,12 +501,12 @@ export class ProtocolMonitorImpl extends UI.Panel.Panel {
             method: message.method,
             sessionId: message.sessionId,
             target,
-            requestTime: Date.now() - this.startTime,
+            requestTime: Date.now() - this.#startTime,
             result: message.params,
         });
         this.requestUpdate();
     }
-    messageSent(message) {
+    #messageSent(message) {
         const target = message.sessionId !== undefined ? this.#targetsBySessionId.get(message.sessionId) : undefined;
         const messageRecord = {
             method: message.method,
@@ -514,13 +514,13 @@ export class ProtocolMonitorImpl extends UI.Panel.Panel {
             id: message.id,
             sessionId: message.sessionId,
             target,
-            requestTime: Date.now() - this.startTime,
+            requestTime: Date.now() - this.#startTime,
         };
         this.#messages.push(messageRecord);
         this.requestUpdate();
-        this.messageForId.set(message.id, messageRecord);
+        this.#messageForId.set(message.id, messageRecord);
     }
-    async saveAsFile() {
+    async #saveAsFile() {
         const now = new Date();
         const fileName = 'ProtocolMonitor-' + Platform.DateUtilities.toISO8601Compact(now) + '.json';
         const stream = new Bindings.FileUtils.FileOutputStream(Workspace.FileManager.FileManager.instance());

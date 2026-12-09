@@ -605,14 +605,16 @@ class StackTraceTopFrameLocation extends LiveLocationWithPool {
     #updateScheduled;
     #current;
     #locations;
-    constructor(updateDelegate, locationPool) {
+    #ignoreListManager;
+    constructor(updateDelegate, locationPool, ignoreListManager) {
         super(updateDelegate, locationPool);
         this.#updateScheduled = true;
         this.#current = null;
         this.#locations = null;
+        this.#ignoreListManager = ignoreListManager;
     }
     static async createStackTraceTopFrameLocation(rawLocations, binding, updateDelegate, locationPool) {
-        const location = new StackTraceTopFrameLocation(updateDelegate, locationPool);
+        const location = new StackTraceTopFrameLocation(updateDelegate, locationPool, binding.ignoreListManager);
         const locationsPromises = rawLocations.map(rawLocation => binding.createLiveLocation(rawLocation, location.#scheduleUpdate.bind(location), locationPool));
         location.#locations = ((await Promise.all(locationsPromises)).filter(l => !!l));
         await location.#updateLocation();
@@ -648,7 +650,7 @@ class StackTraceTopFrameLocation extends LiveLocationWithPool {
         this.#current = this.#locations[0];
         for (const location of this.#locations) {
             const uiLocation = await location.uiLocation();
-            if (!uiLocation?.isIgnoreListed()) {
+            if (!uiLocation?.isIgnoreListed(this.#ignoreListManager)) {
                 this.#current = location;
                 break;
             }

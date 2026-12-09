@@ -134,6 +134,11 @@ iframe.fill {
   background-color: var(--sys-color-cdt-base-container);
 }
 
+.y-overflow-only {
+  overflow: hidden auto;
+  background-color: var(--sys-color-cdt-base-container);
+}
+
 iframe.widget {
   position: absolute;
   width: 100%;

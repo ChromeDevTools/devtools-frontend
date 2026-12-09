@@ -11,7 +11,7 @@ export declare function isIssueCodeSupported(code: Protocol.Audits.InspectorIssu
  * Each issue reported by the backend can result in multiple `Issue` instances.
  * Handlers are simple functions hard-coded into a map.
  */
-export declare function createIssuesFromProtocolIssue(issuesModel: SDK.IssuesModel.IssuesModel | null, inspectorIssue: Protocol.Audits.InspectorIssue, frameManager?: SDK.FrameManager.FrameManager): Issue[];
+export declare function createIssuesFromProtocolIssue(issuesModel: SDK.IssuesModel.IssuesModel | null, inspectorIssue: Protocol.Audits.InspectorIssue, frameManager: SDK.FrameManager.FrameManager | null): Issue[];
 export interface IssuesManagerCreationOptions {
     forceNew: boolean;
     frameManager?: SDK.FrameManager.FrameManager;
@@ -26,7 +26,7 @@ export declare const enum IssueStatus {
     UNHIDDEN = "Unhidden"
 }
 export declare function defaultHideIssueByCodeSetting(): HideIssueMenuSetting;
-export declare function getHideIssueByCodeSetting(settings?: Common.Settings.Settings): Common.Settings.Setting<HideIssueMenuSetting>;
+export declare function getHideIssueByCodeSetting(settings: Common.Settings.Settings): Common.Settings.Setting<HideIssueMenuSetting>;
 /**
  * The `IssuesManager` is the central storage for issues. It collects issues from all the
  * `IssuesModel` instances in the page, and deduplicates them wrt their primary key.
@@ -40,7 +40,7 @@ export declare function getHideIssueByCodeSetting(settings?: Common.Settings.Set
  */
 export declare class IssuesManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDK.TargetManager.SDKModelObserver<SDK.IssuesModel.IssuesModel> {
     #private;
-    constructor(showThirdPartyIssuesSetting?: Common.Settings.Setting<boolean>, hideIssueSetting?: Common.Settings.Setting<HideIssueMenuSetting>, frameManager?: SDK.FrameManager.FrameManager, targetManager?: SDK.TargetManager.TargetManager, workspace?: Workspace.Workspace.WorkspaceImpl, debuggerWorkspaceBinding?: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, cssWorkspaceBinding?: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding);
+    constructor(showThirdPartyIssuesSetting: Common.Settings.Setting<boolean> | undefined, hideIssueSetting: Common.Settings.Setting<HideIssueMenuSetting> | undefined, frameManager: SDK.FrameManager.FrameManager, targetManager: SDK.TargetManager.TargetManager, workspace: Workspace.Workspace.WorkspaceImpl, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, cssWorkspaceBinding: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding);
     static instance(opts?: IssuesManagerCreationOptions): IssuesManager;
     static removeInstance(): void;
     modelAdded(issuesModel: SDK.IssuesModel.IssuesModel): void;

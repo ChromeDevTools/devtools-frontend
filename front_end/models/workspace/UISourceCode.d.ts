@@ -2,7 +2,7 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
-import { IgnoreListManager } from './IgnoreListManager.js';
+import type { IgnoreListManager } from './IgnoreListManager.js';
 import { type Project } from './WorkspaceImpl.js';
 export declare class UISourceCode extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements TextUtils.ContentProvider.ContentProvider {
     #private;
@@ -72,7 +72,7 @@ export declare class UISourceCode extends Common.ObjectWrapper.ObjectWrapper<Eve
     getDecorationData(type: string): any;
     disableEdit(): void;
     editDisabled(): boolean;
-    isIgnoreListed(ignoreListManager?: IgnoreListManager): boolean;
+    isIgnoreListed(ignoreListManager: IgnoreListManager): boolean;
 }
 export declare enum Events {
     WorkingCopyChanged = "WorkingCopyChanged",
@@ -106,7 +106,7 @@ export declare class UILocation {
     lineId(): string;
     static comparator(location1: UILocation, location2: UILocation): number;
     compareTo(other: UILocation): number;
-    isIgnoreListed(ignoreListManager?: IgnoreListManager): boolean;
+    isIgnoreListed(ignoreListManager: IgnoreListManager): boolean;
 }
 /**
  * A text range inside a specific {@link UISourceCode}.

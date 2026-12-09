@@ -9,8 +9,6 @@ interface DiffResponse {
 }
 export declare class WorkspaceDiffImpl extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
-    /** used in web tests */
-    private readonly loadingUISourceCodes;
     constructor(workspace: Workspace.Workspace.WorkspaceImpl, persistence: Persistence.Persistence.PersistenceImpl, networkPersistenceManager: Persistence.NetworkPersistenceManager.NetworkPersistenceManager, settings: Common.Settings.Settings);
     requestDiff(uiSourceCode: Workspace.UISourceCode.UISourceCode): Promise<DiffResponse | null>;
     subscribeToDiffChange(uiSourceCode: Workspace.UISourceCode.UISourceCode, callback: () => void, thisObj?: Object): void;

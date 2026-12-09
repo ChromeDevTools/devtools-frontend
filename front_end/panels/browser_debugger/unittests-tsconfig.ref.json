@@ -18,7 +18,6 @@
     "../../../../../../front_end/panels/browser_debugger/EventListenerBreakpointsSidebarPane.test.ts",
     "../../../../../../front_end/panels/browser_debugger/ObjectEventListenersSidebarPane.test.ts",
     "../../../../../../front_end/panels/browser_debugger/XHRBreakpointsSidebarPane.test.ts",
-    "../../../../../../front_end/panels/browser_debugger/browser_debugger.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",

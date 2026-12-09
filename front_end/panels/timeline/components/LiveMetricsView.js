@@ -958,7 +958,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
     }
 };
 export class LiveMetricsView extends UI.Widget.Widget {
-    isNode = Root.Runtime.Runtime.isNode();
+    isNode = Root.Runtime.Runtime.isNodeApp();
     #lcpValue;
     #clsValue;
     #inpValue;

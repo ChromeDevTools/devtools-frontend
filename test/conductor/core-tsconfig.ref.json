@@ -13,6 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
+    "../../../../../test/conductor/changed_files.ts",
     "../../../../../test/conductor/commandline.ts",
     "../../../../../test/conductor/diff-utils.ts",
     "../../../../../test/conductor/paths.ts",

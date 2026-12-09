@@ -29,17 +29,17 @@ export declare class Node {
     searchTree(matchFunction: (arg0: Types.Events.Event) => boolean, results?: Node[]): Node[];
 }
 export declare class TopDownNode extends Node {
+    #private;
     root: TopDownRootNode | null;
-    private hasChildrenInternal;
     childrenInternal: ChildrenCache | null;
     parent: TopDownNode | null;
     constructor(id: string | symbol, event: Types.Events.Event, parent: TopDownNode | null);
     hasChildren(): boolean;
     setHasChildren(value: boolean): void;
     children(): ChildrenCache;
-    private buildChildren;
 }
 export declare class TopDownRootNode extends TopDownNode {
+    #private;
     readonly filter: (e: Types.Events.Event) => boolean;
     readonly startTime: Types.Timing.Micro;
     readonly endTime: Types.Timing.Micro;
@@ -57,18 +57,14 @@ export declare class TopDownRootNode extends TopDownNode {
         includeInstantEvents?: boolean;
     });
     children(): ChildrenCache;
-    private grouppedTopNodes;
     getEventGroupIdCallback(): ((arg0: Types.Events.Event) => string) | null | undefined;
 }
 export declare class BottomUpRootNode extends Node {
-    private childrenInternal;
-    private textFilter;
+    #private;
     readonly filter: (e: Types.Events.Event) => boolean;
     readonly startTime: Types.Timing.Micro;
     readonly endTime: Types.Timing.Micro;
     eventGroupIdCallback: ((arg0: Types.Events.Event) => string) | null | undefined;
-    private calculateTransferSize?;
-    private forceGroupIdCallback?;
     readonly eventId: (event: Types.Events.Event) => string;
     constructor(events: Types.Events.Event[], { textFilter, filters, startTime, endTime, eventGroupIdCallback, calculateTransferSize, forceGroupIdCallback, }: {
         textFilter: TraceFilter;
@@ -92,11 +88,9 @@ export declare class BottomUpRootNode extends Node {
     hasChildren(): boolean;
     filterChildren(children: ChildrenCache): ChildrenCache;
     children(): ChildrenCache;
-    private ungroupedTopNodes;
-    private grouppedTopNodes;
 }
 export declare class GroupNode extends Node {
-    private readonly childrenInternal;
+    #private;
     isGroupNodeInternal: boolean;
     events: Types.Events.Event[];
     constructor(id: string, parent: BottomUpRootNode | TopDownRootNode, events: Types.Events.Event[]);
@@ -105,11 +99,9 @@ export declare class GroupNode extends Node {
     children(): ChildrenCache;
 }
 export declare class BottomUpNode extends Node {
+    #private;
     parent: Node;
-    private root;
     depth: number;
-    private cachedChildren;
-    private hasChildrenInternal;
     constructor(root: BottomUpRootNode, id: string, event: Types.Events.Event, hasChildren: boolean, parent: Node);
     hasChildren(): boolean;
     setHasChildren(value: boolean): void;

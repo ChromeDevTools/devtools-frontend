@@ -768,6 +768,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -802,6 +810,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -3907,6 +3916,8 @@ __export(LighthousePanel_exports, {
 import "../../ui/legacy/legacy.js";
 import * as Common6 from "../../core/common/common.js";
 import * as i18n12 from "../../core/i18n/i18n.js";
+import * as SDK4 from "../../core/sdk/sdk.js";
+import * as LighthouseModel2 from "../../models/lighthouse/lighthouse.js";
 import * as UI8 from "../../ui/legacy/legacy.js";
 import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
 
@@ -6256,10 +6267,12 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
   settingsPane;
   rightToolbar;
   showSettingsPaneSetting;
+  #targetManager;
   constructor(controller) {
     super("lighthouse");
     this.registerRequiredCSS(lighthousePanel_css_default);
     this.controller = controller;
+    this.#targetManager = SDK4.TargetManager.TargetManager.instance();
     this.startView = new StartView(this.controller, this);
     this.timespanView = new TimespanView(this);
     this.statusView = new StatusView(this);
@@ -6275,6 +6288,12 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
     this.controller.addEventListener("PageAuditabilityChanged" /* PageAuditabilityChanged */, this.refreshStartAuditUI.bind(this));
     this.controller.addEventListener("PageWarningsChanged" /* PageWarningsChanged */, this.refreshWarningsUI.bind(this));
     this.controller.addEventListener("AuditProgressChanged" /* AuditProgressChanged */, this.refreshStatusUI.bind(this));
+    this.#targetManager.addModelListener(
+      SDK4.ResourceTreeModel.ResourceTreeModel,
+      SDK4.ResourceTreeModel.Events.PrimaryPageChanged,
+      this.#onPrimaryPageChanged,
+      this
+    );
     this.renderToolbar();
     this.auditResultsElement = this.contentElement.createChild("div", "lighthouse-results-container");
     this.auditResultsElement.addEventListener("keydown", this.onKeyDown.bind(this));
@@ -6284,11 +6303,41 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
   }
   static instance(opts) {
     if (!lighthousePanelInstace || opts?.forceNew) {
+      if (lighthousePanelInstace) {
+        lighthousePanelInstace.#dispose();
+      }
       const protocolService = opts?.protocolService ?? new ProtocolService();
       const controller = opts?.controller ?? new LighthouseController(protocolService);
       lighthousePanelInstace = new _LighthousePanel(controller);
     }
     return lighthousePanelInstace;
+  }
+  #dispose() {
+    this.#targetManager.removeModelListener(
+      SDK4.ResourceTreeModel.ResourceTreeModel,
+      SDK4.ResourceTreeModel.Events.PrimaryPageChanged,
+      this.#onPrimaryPageChanged,
+      this
+    );
+  }
+  #onPrimaryPageChanged(event) {
+    const frame = event.data.frame;
+    if (frame.resourceTreeModel().target() !== this.#targetManager.primaryPageTarget()) {
+      return;
+    }
+    if (this.controller.getCurrentRun()) {
+      return;
+    }
+    const activeReport = UI8.Context.Context.instance().flavor(ActiveLighthouseReport);
+    if (!activeReport || activeReport.report.isImported) {
+      return;
+    }
+    const verifiedOrigin = LighthouseModel2.ReportOriginTracker.ReportOriginTracker.instance().getVerifiedOrigin(activeReport.report);
+    const urlOrigin = frame.url ? SDK4.SecurityOrigin.SecurityOrigin.create(frame.url) : null;
+    const newOrigin = urlOrigin?.isFile() ? urlOrigin : frame.securityOrigin();
+    if (!verifiedOrigin || verifiedOrigin.isOpaque() || newOrigin.isOpaque() || !verifiedOrigin.isSameOriginWith(newOrigin)) {
+      UI8.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+    }
   }
   static getEvents() {
     return Events;

@@ -28,7 +28,7 @@ export interface IsolateSelectorViewInput {
     title: string;
     options: IsolateOption[];
     selectedId: string | null;
-    disabled: boolean;
+    onSelect: (id: string) => void;
 }
 export interface MainToolbarViewInput {
     isNode: boolean;
@@ -41,9 +41,7 @@ export interface MainToolbarViewInput {
     onToggleSidebar: () => void;
     historyButton: HistoryButtonState;
     onHistoryClick: () => void;
-    isolateSelector: (Omit<IsolateSelectorViewInput, 'disabled'> & {
-        onSelect: (id: string) => void;
-    }) | null;
+    isolateSelector: IsolateSelectorViewInput | null;
     uiControlsEnabled: boolean;
     showScreenshotsSetting: Common.Settings.Setting<boolean>;
     showScreenshotsTitle: string;
@@ -103,7 +101,6 @@ export declare const DEFAULT_SETTINGS_PANE_VIEW: SettingsPaneView;
 export declare class TimelinePanel extends TimelinePanelBase implements Client, TimelineModeViewDelegate {
     #private;
     private readonly dropTarget;
-    private readonly recordingOptionUIControls;
     private state;
     private recordingPageReload;
     private readonly toggleRecordAction;
@@ -114,26 +111,19 @@ export declare class TimelinePanel extends TimelinePanelBase implements Client, 
     private readonly screenshotCaptureModeSetting;
     private showScreenshotsSetting;
     private showMemorySetting;
-    private readonly panelToolbar;
     private readonly timelinePane;
     private readonly statusPaneContainer;
     private readonly flameChart;
     private showSettingsPaneSetting;
     private controller;
     private cpuProfiler;
-    private clearButton;
-    private loadButton;
-    private saveButton;
-    private homeButton?;
-    private askAiButton?;
     private statusDialog;
     private landingPage;
     private loader?;
-    private showScreenshotsToolbarCheckbox?;
-    private showMemoryToolbarCheckbox?;
     private selection;
     private traceLoadStart;
-    constructor(resourceLoader: SDK.PageResourceLoader.ResourceLoader, targetManager: SDK.TargetManager.TargetManager, isolateManager: SDK.IsolateManager.IsolateManager, commentManager: CommentManager.CommentManager.CommentManager, traceModel?: Trace.TraceModel.Model, rightToolbarView?: RightToolbarView, settingsPaneView?: SettingsPaneView);
+    constructor(resourceLoader: SDK.PageResourceLoader.ResourceLoader, targetManager: SDK.TargetManager.TargetManager, isolateManager: SDK.IsolateManager.IsolateManager, commentManager: CommentManager.CommentManager.CommentManager, traceModel?: Trace.TraceModel.Model, rightToolbarView?: RightToolbarView, mainToolbarView?: MainToolbarView, settingsPaneView?: SettingsPaneView);
+    get panelToolbar(): HTMLElement | null;
     get panelRightToolbar(): HTMLElement | null;
     get showSettingsPaneButton(): {
         element: HTMLElement;
@@ -183,13 +173,7 @@ export declare class TimelinePanel extends TimelinePanelBase implements Client, 
     getTraceEngineRawTraceEventsForLayoutTests(): readonly Trace.Types.Events.Event[];
     loadFromCpuProfile(profile: Protocol.Profiler.Profile | null, title?: string): void;
     private setState;
-    private createSettingCheckbox;
-    /**
-     * Returns false if DevTools is in a standalone context where tracing/recording are
-     * NOT available.
-     */
     private canRecord;
-    private populateToolbar;
     private createSettingsPane;
     private prepareToLoadTimeline;
     private contextMenu;

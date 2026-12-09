@@ -348,6 +348,9 @@ export class TestUniverse {
     }
     // eslint-disable-next-line @devtools/enforce-test-universe-return-types
     dispose() {
+        if (this.#context.has(Host.AidaClient.HostConfigTracker)) {
+            this.hostConfigTracker.dispose();
+        }
         if (this.#context.has(CommentManager.CD4ABridge.CD4ABridge)) {
             this.cd4aBridge.dispose();
         }

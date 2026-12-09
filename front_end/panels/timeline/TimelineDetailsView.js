@@ -242,7 +242,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
       <devtools-widget
           id=${Tab.EventLog}
           label=${i18nString(UIStrings.eventLog)}
-          ${widget(element => new EventsTimelineTreeView({ highlightEvent: input.onEventLogEventHovered }, element), treeViewParams(input, Tab.EventLog))}
+          ${widget(element => new EventsTimelineTreeView(element, { highlightEvent: input.onEventLogEventHovered }), treeViewParams(input, Tab.EventLog))}
           @TreeRowHovered=${onTreeRowHovered}
           @TreeRowClicked=${onTreeRowClicked}></devtools-widget>
       ${input.showLayerViewer ? renderLayerViewerTab(input.onPaintProfilerRequested, output) : nothing}

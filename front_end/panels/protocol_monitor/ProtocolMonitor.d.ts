@@ -70,20 +70,12 @@ export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) =
 export declare const DEFAULT_VIEW: View;
 export declare class ProtocolMonitorImpl extends UI.Panel.Panel implements SDK.TargetManager.Observer {
     #private;
-    private started;
-    private startTime;
-    private readonly messageForId;
-    private readonly filterParser;
     constructor(view?: View);
     targetAdded(target: SDK.Target.Target): void;
     targetRemoved(target: SDK.Target.Target): void;
     performUpdate(): void;
     onCommandSend(command: string, parameters: object, target?: string): void;
     wasShown(): void;
-    private setRecording;
-    private messageReceived;
-    private messageSent;
-    private saveAsFile;
 }
 export declare class CommandAutocompleteSuggestionProvider {
     #private;

@@ -2826,6 +2826,14 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let WebMCPToolRejectionReason;
+  ((WebMCPToolRejectionReason2) => {
+    WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
+    WebMCPToolRejectionReason2["Security"] = "Security";
+    WebMCPToolRejectionReason2["Throttling"] = "Throttling";
+    WebMCPToolRejectionReason2["Quality"] = "Quality";
+    WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
+  })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -2860,6 +2868,7 @@ var Audits;
     InspectorIssueCode2["LazyLoadImageIssue"] = "LazyLoadImageIssue";
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
+    InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -5323,6 +5332,11 @@ var debuggerPausedMessage_css_default = `/*
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
+
+:host {
+  display: flex;
+  justify-content: center;
+}
 
 .paused-status {
   margin: var(--sys-size-4);
@@ -9159,31 +9173,23 @@ var sourcesPanel_css_default = `/*
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-.paused-message {
-  display: flex;
-  justify-content: center;
-}
+@scope to (devtools-widget > *) {
+  .scripts-debug-toolbar {
+    flex: 0 0 auto;
+    background-color: var(--app-color-toolbar-background);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    overflow: hidden;
+    z-index: 1;
+  }
 
-.scripts-debug-toolbar {
-  flex: 0 0 auto;
-  background-color: var(--app-color-toolbar-background);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  overflow: hidden;
-  z-index: 1;
-}
+  .navigator-tabbed-pane-container {
+    --override-tabbed-pane-background-color: var(--sys-color-cdt-base-container);
+  }
 
-.y-overflow-only {
-  overflow: hidden auto;
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.navigator-tabbed-pane {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-devtools-split-view {
-  flex: auto;
-  height: 100%;
+  devtools-split-view {
+    flex: auto;
+    height: 100%;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./sourcesPanel.css")} */`;
@@ -15797,6 +15803,7 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
           @change=${input.onNavigatorSplitChange}>
         <devtools-widget
             slot="sidebar"
+            class="navigator-tabbed-pane-container"
             ${widget7(UI17.Widget.WrapperWidget, {
     widget: input.isNavigatorSidebarOpen ? input.navigatorTabbedPane : null
   })}>
@@ -15807,13 +15814,14 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
         </devtools-widget>
       </devtools-split-view>
       ${!input.isTraceApp && input.sidebarPaneStackWidget ? input.isVertical ? html18`
-        <devtools-widget
+        <div
             slot="sidebar"
+            class="vbox flex-auto"
             ${widget7(UI17.Widget.VBox, {
     minimumSize: new Geometry2.Size(minToolbarWidth, 25)
   })}>
           ${renderDebugPaneContent(input)}
-        </devtools-widget>
+        </div>
       ` : html18`
         <devtools-split-view
             slot="sidebar"
@@ -15821,13 +15829,14 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
             sidebar-position="second"
             name="sources-panel-debugger-sidebar-split-view-state"
             sidebar-initial-size="0.5">
-          <devtools-widget
+          <div
               slot="main"
+              class="vbox flex-auto"
               ${widget7(UI17.Widget.VBox, {
     minimumSize: new Geometry2.Size(minToolbarWidth, 25)
   })}>
             ${renderDebugPaneContent(input)}
-          </devtools-widget>
+          </div>
           ${input.debuggerSidebarTabbedPane ? html18`
             <devtools-widget
                 slot="sidebar"
@@ -17555,7 +17564,7 @@ var Item = class _Item {
     const item2 = new _Item(UI18.UIUtils.beautifyFunctionName(frame.name ?? ""));
     const uiSourceCode = frame.uiSourceCode;
     if (uiSourceCode) {
-      item2.isIgnoreListed = uiSourceCode.isIgnoreListed() ?? false;
+      item2.isIgnoreListed = uiSourceCode.isIgnoreListed(Workspace25.IgnoreListManager.IgnoreListManager.instance()) ?? false;
       item2.uiLocation = uiSourceCode.uiLocation(frame.line, frame.column);
       item2.linkText = item2.uiLocation.linkText();
     }
@@ -17565,7 +17574,8 @@ var Item = class _Item {
     const description = UI18.UIUtils.asyncFragmentLabel(stackTrace, fragment);
     const item2 = new _Item(description);
     item2.isAsyncHeader = true;
-    item2.isIgnoreListed = fragment.frames.length > 0 && fragment.frames.every((frame) => Boolean(frame.uiSourceCode?.isIgnoreListed()));
+    const ignoreListManager = Workspace25.IgnoreListManager.IgnoreListManager.instance();
+    item2.isIgnoreListed = fragment.frames.length > 0 && fragment.frames.every((frame) => Boolean(frame.uiSourceCode?.isIgnoreListed(ignoreListManager)));
     return item2;
   }
   constructor(title) {

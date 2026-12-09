@@ -457,7 +457,7 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper {
             }
         }
         UI.Tooltip.Tooltip.install(anchor, titleText);
-        const isIgnoreListed = Boolean(uiLocation?.isIgnoreListed(ignoreListManager));
+        const isIgnoreListed = Boolean(uiLocation?.isIgnoreListed(ignoreListManager ?? Workspace.IgnoreListManager.IgnoreListManager.instance()));
         anchor.classList.toggle('ignore-list-link', isIgnoreListed);
         Linkifier.updateLinkDecorations(anchor);
     }

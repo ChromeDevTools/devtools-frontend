@@ -16,7 +16,7 @@ export const resolvedCodeLocationDataNames = new Map();
 export class SourceMapsResolver extends EventTarget {
     #debuggerWorkspaceBinding;
     #targetManager;
-    executionContextNamesByOrigin = new Map();
+    #executionContextNamesByOrigin = new Map();
     #parsedTrace;
     #entityMapper = null;
     #isResolving = false;
@@ -216,10 +216,10 @@ export class SourceMapsResolver extends EventTarget {
     #updateExtensionNames() {
         for (const runtimeModel of this.#targetManager.models(SDK.RuntimeModel.RuntimeModel)) {
             for (const context of runtimeModel.executionContexts()) {
-                this.executionContextNamesByOrigin.set(context.origin, context.name);
+                this.#executionContextNamesByOrigin.set(context.origin, context.name);
             }
         }
-        this.#entityMapper?.updateExtensionEntitiesWithName(this.executionContextNamesByOrigin);
+        this.#entityMapper?.updateExtensionEntitiesWithName(this.#executionContextNamesByOrigin);
     }
 }
 _a = SourceMapsResolver;

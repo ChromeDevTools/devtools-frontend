@@ -1,10 +1,9 @@
 import * as Host from '../../../core/host/host.js';
 import * as LHModel from '../../lighthouse/lighthouse.js';
-import type { LighthouseCategoryArg } from '../data_formatters/LighthouseFormatter.js';
 import { type BaseToolCapability, type ContextHandlerResult, type ContextTool, type LighthouseRecordingCapability, type OriginLockCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 export interface RunLighthouseArgs extends ToolArgs {
     explanation: string;
-    categoryId: LighthouseCategoryArg;
+    categoryId: 'all' | LHModel.RunTypes.CategoryId;
     mode?: LHModel.RunTypes.RunMode;
 }
 /**

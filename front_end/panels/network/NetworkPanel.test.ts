@@ -7,16 +7,20 @@ import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as Logs from '../../models/logs/logs.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as Tracing from '../../services/tracing/tracing.js';
+import {dispatchClickEvent} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
   updateHostConfig,
 } from '../../testing/EnvironmentHelpers.js';
-import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {spyCall} from '../../testing/ExpectStubCall.js';
+import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createNetworkPanelForMockConnection} from '../../testing/NetworkHelpers.js';
@@ -316,6 +320,173 @@ describe('NetworkPanel', () => {
     const secondFilmStrip = await recordFilmStrip(recorder, tracingManager, [makeScreenshot(2), makeScreenshot(3)]);
     assert.deepEqual(screenshotTimestamps(secondFilmStrip), [2, 3]);
     assert.strictEqual(traceModel.size(), 0);
+  });
+});
+
+describe('NetworkPanel request details view', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+
+  let target: SDK.Target.Target;
+  let connection: MockCDPConnection;
+  let networkPanel: Network.NetworkPanel.NetworkPanel;
+
+  beforeEach(async () => {
+    connection = new MockCDPConnection();
+    target = env.universe.createTarget({connection});
+    registerActions([
+      {
+        actionId: 'network.hide-request-details',
+        category: UI.ActionRegistration.ActionCategory.NETWORK,
+        title: () => 'Hide request details' as Platform.UIString.LocalizedString,
+        contextTypes() {
+          return [Network.NetworkPanel.NetworkPanel];
+        },
+        async loadActionDelegate() {
+          return new Network.NetworkPanel.ActionDelegate();
+        },
+      },
+    ]);
+    networkPanel = await createNetworkPanelForMockConnection();
+  });
+
+  afterEach(async () => {
+    networkPanel.detach();
+    for (const activeTarget of env.universe.targetManager.targets()) {
+      activeTarget.dispose('afterEach');
+    }
+    await UI.Widget.Widget.allUpdatesComplete;
+    await RenderCoordinator.done();
+  });
+
+  async function addRequest(
+      requestId: string,
+      type: Protocol.Network.ResourceType,
+      url: string,
+      ): Promise<SDK.NetworkRequest.NetworkRequest> {
+    const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+    const requestUrl = Platform.DevToolsPath.urlString`${url}`;
+    connection.dispatchEvent(
+        'Network.requestWillBeSent',
+        {
+          requestId: requestId as Protocol.Network.RequestId,
+          loaderId: 'loaderId' as Protocol.Network.LoaderId,
+          documentURL: requestUrl,
+          request: {
+            url: requestUrl,
+            method: 'GET',
+            headers: {},
+            initialPriority: Protocol.Network.ResourcePriority.High,
+            referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+          },
+          timestamp: 1 as Protocol.Network.MonotonicTime,
+          wallTime: 1 as Protocol.Network.TimeSinceEpoch,
+          initiator: {type: Protocol.Network.InitiatorType.Other},
+          redirectHasExtraInfo: false,
+          type,
+        },
+        target.sessionId,
+    );
+    const request = networkManager.requestForId(requestId as Protocol.Network.RequestId);
+    assert.exists(request);
+    await RenderCoordinator.done();
+    return request;
+  }
+
+  function getNetworkItemView(): Network.NetworkItemView.NetworkItemView|null {
+    return networkPanel.networkItemView;
+  }
+
+  async function openRequestDetails(request: SDK.NetworkRequest.NetworkRequest):
+      Promise<Network.NetworkItemView.NetworkItemView> {
+    const node = networkPanel.networkLogView.nodeForRequest(request);
+    assert.exists(node);
+    const nameCell = node.element().querySelector('td');
+    assert.instanceOf(nameCell, HTMLTableCellElement);
+    nameCell.dispatchEvent(new MouseEvent('mousedown', {button: 0, bubbles: true}));
+    await UI.Widget.Widget.allUpdatesComplete;
+    const itemView = getNetworkItemView();
+    assert.isNotNull(itemView);
+    return itemView;
+  }
+
+  async function closeRequestDetailsViaButton(): Promise<void> {
+    const closeButton = networkPanel.element.querySelector('.network-item-view dt-close-button');
+    assert.instanceOf(closeButton, HTMLElement);
+    const hidden = spyCall(networkPanel, 'hideRequestPanel');
+    dispatchClickEvent(closeButton);
+    await hidden;
+    await UI.Widget.Widget.allUpdatesComplete;
+  }
+
+  it('shows and hides NetworkItemView for a selected request', async () => {
+    const request = await addRequest('foo', Protocol.Network.ResourceType.XHR, 'http://example.com/foo');
+    assert.isNull(getNetworkItemView());
+
+    const itemView = await openRequestDetails(request);
+    assert.isTrue(itemView.isShowing());
+    assert.strictEqual(itemView.request(), request);
+    assert.strictEqual(UI.Context.Context.instance().flavor(SDK.NetworkRequest.NetworkRequest), request);
+    assert.isNotNull(networkPanel.element.querySelector('.network-item-view'));
+
+    networkPanel.hideRequestPanel();
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isNull(getNetworkItemView());
+    assert.isNull(networkPanel.element.querySelector('.network-item-view'));
+  });
+
+  it('reopens and closes NetworkItemView via the close button', async () => {
+    const request = await addRequest('foo', Protocol.Network.ResourceType.XHR, 'http://example.com/foo');
+
+    const firstItemView = await openRequestDetails(request);
+    assert.isTrue(firstItemView.isShowing());
+
+    await closeRequestDetailsViaButton();
+    assert.isNull(getNetworkItemView());
+    assert.isNull(networkPanel.element.querySelector('.network-item-view'));
+
+    const secondItemView = await openRequestDetails(request);
+    assert.notStrictEqual(secondItemView, firstItemView);
+    assert.isTrue(secondItemView.isShowing());
+
+    await closeRequestDetailsViaButton();
+    assert.isNull(getNetworkItemView());
+  });
+
+  it('hides NetworkItemView when resource type filter changes', async () => {
+    const docRequest = await addRequest('doc', Protocol.Network.ResourceType.Document, 'http://example.com/page.html');
+    const xhrRequest = await addRequest('xhr', Protocol.Network.ResourceType.XHR, 'http://example.com/data.json');
+
+    const firstItemView = await openRequestDetails(xhrRequest);
+    assert.isTrue(firstItemView.isShowing());
+
+    const xhrCategoryTitle = Common.ResourceType.resourceTypes.XHR.category().title();
+    const xhrFilterOption =
+        networkPanel.element.querySelector(`.filter-bitset-filter [role="option"][title="${xhrCategoryTitle}"]`);
+    assert.instanceOf(xhrFilterOption, HTMLElement);
+    dispatchClickEvent(xhrFilterOption);
+    assert.strictEqual(xhrFilterOption.getAttribute('aria-selected'), 'true');
+    assert.isNull(getNetworkItemView());
+
+    const docNode = networkPanel.networkLogView.nodeForRequest(docRequest);
+    const xhrNode = networkPanel.networkLogView.nodeForRequest(xhrRequest);
+    assert.exists(docNode);
+    assert.exists(xhrNode);
+    assert.isTrue(Network.NetworkLogView.isRequestFilteredOut(docNode));
+    assert.isFalse(Network.NetworkLogView.isRequestFilteredOut(xhrNode));
+
+    const secondItemView = await openRequestDetails(xhrRequest);
+    assert.isTrue(secondItemView.isShowing());
+
+    const allFilterOption = networkPanel.element.querySelector('.filter-bitset-filter [role="option"].all');
+    assert.instanceOf(allFilterOption, HTMLElement);
+    dispatchClickEvent(allFilterOption);
+    assert.strictEqual(allFilterOption.getAttribute('aria-selected'), 'true');
+    assert.isNull(getNetworkItemView());
+    assert.isFalse(Network.NetworkLogView.isRequestFilteredOut(docNode));
+    assert.isFalse(Network.NetworkLogView.isRequestFilteredOut(xhrNode));
   });
 });
 

@@ -37,7 +37,7 @@ const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined
 let snippetsQuickOpenInstance: SnippetsQuickOpen;
 
 export class SnippetsQuickOpen extends QuickOpen.FilteredListWidget.Provider {
-  private snippets: Workspace.UISourceCode.UISourceCode[] = [];
+  #snippets: Workspace.UISourceCode.UISourceCode[] = [];
 
   static instance(opts: {forceNew: boolean|null} = {forceNew: null}): SnippetsQuickOpen {
     const {forceNew} = opts;
@@ -52,7 +52,7 @@ export class SnippetsQuickOpen extends QuickOpen.FilteredListWidget.Provider {
     if (itemIndex === null) {
       return;
     }
-    void evaluateScriptSnippet(this.snippets[itemIndex]);
+    void evaluateScriptSnippet(this.#snippets[itemIndex]);
   }
 
   override notFoundText(_query: string): string {
@@ -60,29 +60,29 @@ export class SnippetsQuickOpen extends QuickOpen.FilteredListWidget.Provider {
   }
 
   override attach(): void {
-    this.snippets = [...findSnippetsProject().uiSourceCodes()];
+    this.#snippets = [...findSnippetsProject().uiSourceCodes()];
   }
 
   override detach(): void {
-    this.snippets = [];
+    this.#snippets = [];
   }
 
   override itemScoreAt(itemIndex: number, query: string): number {
     // Prefer short matches over long matches
-    return query.length / this.snippets[itemIndex].name().length;
+    return query.length / this.#snippets[itemIndex].name().length;
   }
 
   override itemCount(): number {
-    return this.snippets.length;
+    return this.#snippets.length;
   }
 
   override itemKeyAt(itemIndex: number): string {
-    return this.snippets[itemIndex].name();
+    return this.#snippets[itemIndex].name();
   }
 
   override renderItem(itemIndex: number, query: string): TemplateResult {
     // clang-format off
-    const snippet = this.snippets[itemIndex].name();
+    const snippet = this.#snippets[itemIndex].name();
     const highlightRanges = QuickOpen.FilteredListWidget.FilteredListWidget.getHighlightRanges(snippet, query, true);
     return html`
       <devtools-icon class="snippet" name="snippet"></devtools-icon>

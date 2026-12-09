@@ -2982,6 +2982,29 @@ describe('AI Assistance Panel', () => {
          assert.isFalse(view.input.showChatActions);
          assert.isFalse(view.input.showActiveConversationActions);
        });
+
+    it('hides chat and active conversation actions when off the record', async () => {
+      Common.Settings.Settings.instance().createSetting('ai-assistance-enabled', false).set(true);
+      updateHostConfig({
+        isOffTheRecord: true,
+      });
+
+      const {view} = await createAiAssistancePanel();
+
+      assert.isFalse(view.input.showChatActions);
+      assert.isFalse(view.input.showActiveConversationActions);
+    });
+
+    it('hides chat and active conversation actions when offline', async () => {
+      Common.Settings.Settings.instance().createSetting('ai-assistance-enabled', false).set(true);
+
+      const {view} = await createAiAssistancePanel({
+        aidaAvailability: Host.AidaClient.AidaAccessPreconditions.NO_INTERNET,
+      });
+
+      assert.isFalse(view.input.showChatActions);
+      assert.isFalse(view.input.showActiveConversationActions);
+    });
   });
 
   describe('history interactions', () => {

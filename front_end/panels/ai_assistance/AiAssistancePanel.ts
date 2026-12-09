@@ -743,7 +743,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
 
   async #getPanelViewInput(): Promise<PanelViewInput> {
     const hasDisabledReasons = AiAssistanceModel.AiUtils.getDisabledReasons(this.#aidaAvailability).length > 0;
-    const isOptedIn = Boolean(this.#aiAssistanceEnabledSetting?.getIfNotDisabled());
+    const isOptedIn = Boolean(this.#aiAssistanceEnabledSetting.getIfNotDisabled());
     // Un-opted-in users eligible for inline first-prompt consent fall back to
     // DISABLED_VIEW when there is no conversation because EXPLORE_VIEW has no prompt input.
     const canShowInlineConsentChat = this.#isEligibleForInlineConsent() && Boolean(this.#conversation);
@@ -1453,16 +1453,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
   }
 
   #shouldShowChatActions(): boolean {
-    const aiAssistanceSetting = this.#aiAssistanceEnabledSetting?.getIfNotDisabled();
-    const isBlockedByAge = Root.Runtime.hostConfig.aidaAvailability?.blockedByAge === true;
-    if (!aiAssistanceSetting || isBlockedByAge) {
-      return false;
-    }
-    if (this.#aidaAvailability === Host.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL ||
-        this.#aidaAvailability === Host.AidaClient.AidaAccessPreconditions.SYNC_IS_PAUSED) {
-      return false;
-    }
-    return true;
+    return Boolean(this.#aiAssistanceEnabledSetting.getIfNotDisabled()) &&
+        AiAssistanceModel.AiUtils.getDisabledReasons(this.#aidaAvailability).length === 0;
   }
 
   #getContextlessPlaceholder(): Platform.UIString.LocalizedString {

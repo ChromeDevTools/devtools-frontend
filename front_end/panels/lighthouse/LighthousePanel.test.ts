@@ -660,4 +660,60 @@ describe('LighthousePanel', () => {
     assert.strictEqual(selectRect.width, 176);
     assert.strictEqual(clearButtonRect.left, selectRect.right);
   });
+
+  function getStartButton(panel: LighthouseModule.LighthousePanel.LighthousePanel): HTMLElement {
+    for (const el of panel.contentElement.querySelectorAll('*')) {
+      const button = el.shadowRoot?.querySelector<HTMLElement>('.lighthouse-start-button-container devtools-button');
+      if (button) {
+        return button;
+      }
+    }
+    assert.fail('Could not find Lighthouse start button');
+  }
+
+  it('starts a complete run when StartView triggers start in navigation mode', async () => {
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    const completeRunStub = sinon.stub(instance, 'handleCompleteRun').resolves({status: 'cancelled'});
+    const timespanStartStub = sinon.stub(instance, 'handleTimespanStart').resolves();
+    renderElementIntoDOM(instance);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    getStartButton(instance).click();
+
+    sinon.assert.calledOnce(completeRunStub);
+    sinon.assert.notCalled(timespanStartStub);
+    instance.detach();
+  });
+
+  it('starts a timespan run when StartView triggers start in timespan mode', async () => {
+    (controller.getFlags as sinon.SinonStub).returns({formFactor: 'desktop', mode: 'timespan'});
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    const completeRunStub = sinon.stub(instance, 'handleCompleteRun').resolves({status: 'cancelled'});
+    const timespanStartStub = sinon.stub(instance, 'handleTimespanStart').resolves();
+    renderElementIntoDOM(instance);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    getStartButton(instance).click();
+
+    sinon.assert.calledOnce(timespanStartStub);
+    sinon.assert.notCalled(completeRunStub);
+    instance.detach();
+  });
+
+  it('recomputes page auditability when shown on the start view', async () => {
+    const recomputeSpy = sinon.spy(controller, 'recomputePageAuditability');
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    sinon.assert.calledOnce(recomputeSpy);
+
+    recomputeSpy.resetHistory();
+    renderElementIntoDOM(instance);
+    sinon.assert.calledOnce(recomputeSpy);
+
+    await instance.handleCompleteRun();
+    instance.detach();
+    recomputeSpy.resetHistory();
+    renderElementIntoDOM(instance);
+    sinon.assert.notCalled(recomputeSpy);
+    instance.detach();
+  });
 });

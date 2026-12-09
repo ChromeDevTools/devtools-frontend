@@ -14,8 +14,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
-import {getPresets, getRuntimeSettings, type LighthouseController} from './LighthouseController.js';
-import type {LighthousePanel} from './LighthousePanel.js';
+import {getPresets, getRuntimeSettings} from './LighthouseController.js';
 import lighthouseStartViewStyles from './lighthouseStartView.css.js';
 import {type RadioOption, RadioSetting} from './RadioSetting.js';
 
@@ -231,64 +230,75 @@ function getCategory(preset: LHModel.RunTypes.Preset, mode: string): Category {
   };
 }
 
+/**
+ * The Lighthouse start view. The Lighthouse panel creates it declaratively
+ * and passes the current mode, the start button state, the unauditable
+ * explanation, the warning text and the `onStart` callback as widget params.
+ */
 export class StartView extends UI.Widget.Widget<ShadowRoot> {
-  readonly #controller: LighthouseController;
-  readonly #panel: LighthousePanel;
   readonly #view: View;
   #layout = Layout.DEFAULT;
+  #mode = 'navigation';
   #startButtonEnabled = true;
   #unauditableExplanation: string|null = null;
   #warningText: string|null = null;
 
-  constructor(
-      element: HTMLElement|undefined,
-      controller: LighthouseController,
-      panel: LighthousePanel,
-      view?: View,
-  );
-  constructor(
-      controller: LighthouseController,
-      panel: LighthousePanel,
-      view?: View,
-      element?: HTMLElement,
-  );
-  constructor(
-      elementOrController: HTMLElement|LighthouseController|undefined,
-      controllerOrPanel: LighthouseController|LighthousePanel,
-      panelOrView?: LighthousePanel|View,
-      viewOrElement?: View|HTMLElement,
-  ) {
-    const isElementFirst = elementOrController === undefined || elementOrController instanceof HTMLElement;
-    const element = isElementFirst ? elementOrController : (viewOrElement as HTMLElement | undefined);
-    const controller = (isElementFirst ? controllerOrPanel : elementOrController) as LighthouseController;
-    const panel = (isElementFirst ? panelOrView : controllerOrPanel) as LighthousePanel;
-    const view = ((isElementFirst ? viewOrElement : panelOrView) as View | undefined) ?? DEFAULT_VIEW;
+  /**
+   * Called when the user clicks the start button.
+   */
+  onStart: () => void = () => {};
+
+  constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(element, {useShadowDom: 'pure'});
-    this.#controller = controller;
-    this.#panel = panel;
     this.#view = view;
   }
 
+  /**
+   * The Lighthouse mode (`navigation`, `timespan` or `snapshot`). It selects
+   * the start button label and the categories that are supported.
+   */
+  set mode(mode: string) {
+    if (this.#mode === mode) {
+      return;
+    }
+    this.#mode = mode;
+    this.requestUpdate();
+  }
+
+  set startButtonEnabled(isEnabled: boolean) {
+    if (this.#startButtonEnabled === isEnabled) {
+      return;
+    }
+    this.#startButtonEnabled = isEnabled;
+    this.requestUpdate();
+  }
+
+  set unauditableExplanation(text: string|null) {
+    if (this.#unauditableExplanation === text) {
+      return;
+    }
+    this.#unauditableExplanation = text;
+    this.requestUpdate();
+  }
+
+  set warningText(text: string|null) {
+    if (this.#warningText === text) {
+      return;
+    }
+    this.#warningText = text;
+    this.requestUpdate();
+  }
+
   override performUpdate(): void {
-    const {mode} = this.#controller.getFlags();
+    const mode = this.#mode;
 
     let startButtonLabel: Platform.UIString.LocalizedString;
-    let onStart: () => void;
     if (mode === 'timespan') {
       startButtonLabel = i18nString(UIStrings.startTimespan);
-      onStart = () => {
-        void this.#panel.handleTimespanStart();
-      };
     } else if (mode === 'snapshot') {
       startButtonLabel = i18nString(UIStrings.analyzeSnapshot);
-      onStart = () => {
-        void this.#panel.handleCompleteRun();
-      };
     } else {
       startButtonLabel = i18nString(UIStrings.analyzeNavigation);
-      onStart = () => {
-        void this.#panel.handleCompleteRun();
-      };
     }
 
     const input: ViewInput = {
@@ -300,13 +310,9 @@ export class StartView extends UI.Widget.Widget<ShadowRoot> {
       startButtonEnabled: this.#startButtonEnabled,
       unauditableExplanation: this.#unauditableExplanation,
       warningText: this.#warningText,
-      onStart,
+      onStart: () => this.onStart(),
     };
     this.#view(input, undefined, this.contentElement);
-  }
-
-  refresh(): void {
-    this.requestUpdate();
   }
 
   override onResize(): void {
@@ -319,37 +325,15 @@ export class StartView extends UI.Widget.Widget<ShadowRoot> {
     this.requestUpdate();
   }
 
-  setStartButtonEnabled(isEnabled: boolean): void {
-    if (this.#startButtonEnabled === isEnabled) {
-      return;
-    }
-    this.#startButtonEnabled = isEnabled;
-    this.requestUpdate();
-  }
-
-  setUnauditableExplanation(text: string|null): void {
-    if (this.#unauditableExplanation === text) {
-      return;
-    }
-    this.#unauditableExplanation = text;
-    this.requestUpdate();
-  }
-
-  setWarningText(text: string|null): void {
-    if (this.#warningText === text) {
-      return;
-    }
-    this.#warningText = text;
-    this.requestUpdate();
-  }
-
   override wasShown(): void {
     super.wasShown();
     this.requestUpdate();
-    this.#controller.recomputePageAuditability();
   }
 }
 
+/**
+ * A boolean runtime setting that is rendered as a toolbar checkbox.
+ */
 export interface ToolbarCheckboxInput {
   setting: Common.Settings.Setting<boolean>;
   title: Platform.UIString.LocalizedString;

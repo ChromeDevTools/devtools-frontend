@@ -151,7 +151,14 @@ export class LighthousePanel extends UI.Panel.Panel {
 
     this.controller = controller;
     this.#targetManager = SDK.TargetManager.TargetManager.instance();
-    this.startView = new StartView(this.controller, this);
+    this.startView = new StartView();
+    this.startView.onStart = () => {
+      if (this.controller.getFlags().mode === 'timespan') {
+        void this.handleTimespanStart();
+      } else {
+        void this.handleCompleteRun();
+      }
+    };
     this.timespanView = new TimespanView(this);
     this.statusView = new StatusView(this);
 
@@ -179,7 +186,6 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.auditResultsElement.addEventListener('keydown', this.onKeyDown.bind(this));
     this.renderStartView();
 
-    this.controller.recomputePageAuditability();
     UI.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
   }
 
@@ -190,6 +196,9 @@ export class LighthousePanel extends UI.Panel.Panel {
       getRuntimeSetting(settingName).setting.addChangeListener(this.#onHeaderSettingChanged);
     }
     this.requestUpdate();
+    if (this.#showingStartView) {
+      this.controller.recomputePageAuditability();
+    }
   }
 
   override willHide(): void {
@@ -311,7 +320,7 @@ export class LighthousePanel extends UI.Panel.Panel {
     }
 
     this.warningText = evt.data.warning;
-    this.startView.setWarningText(evt.data.warning);
+    this.startView.warningText = evt.data.warning;
   }
 
   private refreshStartAuditUI(evt: Common.EventTarget.EventTargetEvent<PageAuditabilityChangedEvent>): void {
@@ -320,11 +329,10 @@ export class LighthousePanel extends UI.Panel.Panel {
       return;
     }
 
-    this.startView.refresh();
-
+    this.startView.mode = this.controller.getFlags().mode;
     this.unauditableExplanation = evt.data.helpText;
-    this.startView.setUnauditableExplanation(evt.data.helpText);
-    this.startView.setStartButtonEnabled(!evt.data.helpText);
+    this.startView.unauditableExplanation = evt.data.helpText;
+    this.startView.startButtonEnabled = !evt.data.helpText;
   }
 
   private refreshStatusUI(evt: Common.EventTarget.EventTargetEvent<AuditProgressChangedEvent>): void {
@@ -369,14 +377,16 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.contentElement.classList.toggle('in-progress', false);
 
     this.#showingStartView = true;
+    this.startView.mode = this.controller.getFlags().mode;
     this.startView.show(this.contentElement);
+    this.controller.recomputePageAuditability();
     this.requestUpdate();
-    this.startView.setUnauditableExplanation(this.unauditableExplanation);
-    this.startView.setStartButtonEnabled(!this.unauditableExplanation);
+    this.startView.unauditableExplanation = this.unauditableExplanation;
+    this.startView.startButtonEnabled = !this.unauditableExplanation;
     if (!this.unauditableExplanation) {
       void this.startView.updateComplete.then(() => this.startView.focus());
     }
-    this.startView.setWarningText(this.warningText);
+    this.startView.warningText = this.warningText;
     this.setDefaultFocusedElement(this.startView.element);
   }
 

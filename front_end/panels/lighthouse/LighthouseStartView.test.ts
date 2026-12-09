@@ -30,26 +30,8 @@ describe('LighthouseStartView', () => {
     lighthouse.LighthouseController.clearSettingsCacheForTest();
   });
 
-  function createController(mode = 'navigation'):
-      sinon.SinonStubbedInstance<LighthouseModule.LighthouseController.LighthouseController> {
-    const controller = sinon.createStubInstance(lighthouse.LighthouseController.LighthouseController);
-    controller.getFlags.returns({formFactor: undefined, mode});
-    return controller;
-  }
-
-  function createPanel(): sinon.SinonStubbedInstance<LighthouseModule.LighthousePanel.LighthousePanel> {
-    const panel = sinon.createStubInstance(lighthouse.LighthousePanel.LighthousePanel);
-    panel.handleTimespanStart.resolves();
-    panel.handleCompleteRun.resolves({status: 'cancelled'});
-    return panel;
-  }
-
-  function createStartView(): LighthouseModule.LighthouseStartView.StartView {
-    return new lighthouse.LighthouseStartView.StartView(createController(), createPanel());
-  }
-
   it('renders correctly', async () => {
-    const view = createStartView();
+    const view = new lighthouse.LighthouseStartView.StartView();
     renderElementIntoDOM(view, {includeCommonStyles: true});
     await UI.Widget.Widget.allUpdatesComplete;
     await raf();
@@ -59,7 +41,7 @@ describe('LighthouseStartView', () => {
   });
 
   it('renders the title as a level-1 heading for accessibility', async () => {
-    const view = createStartView();
+    const view = new lighthouse.LighthouseStartView.StartView();
     renderElementIntoDOM(view);
     await view.updateComplete;
 
@@ -71,19 +53,16 @@ describe('LighthouseStartView', () => {
   describe('presenter', () => {
     async function createPresenter(mode = 'navigation', width?: number) {
       const view = createViewFunctionStub(lighthouse.LighthouseStartView.StartView);
-      const panel = createPanel();
-      const controller = createController(mode);
-      const recomputePageAuditability = controller.recomputePageAuditability;
-      const startView = new lighthouse.LighthouseStartView.StartView(controller, panel, view);
+      const startView = new lighthouse.LighthouseStartView.StartView(undefined, view);
+      startView.mode = mode;
       renderElementIntoDOM(startView, {width});
       const input = await view.nextInput;
-      return {view, input, panel, startView, recomputePageAuditability};
+      return {view, input, startView};
     }
 
     it('passes the runtime settings and categories for navigation mode', async () => {
-      const {input, recomputePageAuditability} = await createPresenter();
+      const {input} = await createPresenter();
 
-      sinon.assert.calledOnce(recomputePageAuditability);
       assert.strictEqual(input.startButtonLabel, 'Analyze page load');
       assert.isTrue(input.startButtonEnabled);
       assert.isNull(input.unauditableExplanation);
@@ -119,54 +98,42 @@ describe('LighthouseStartView', () => {
       ]);
     });
 
-    it('starts a timespan in timespan mode', async () => {
-      const {input, panel} = await createPresenter('timespan');
-
-      input.onStart();
-
-      sinon.assert.calledOnce(panel.handleTimespanStart);
-      sinon.assert.notCalled(panel.handleCompleteRun);
-    });
-
-    it('starts a complete run in snapshot mode', async () => {
-      const {input, panel} = await createPresenter('snapshot');
+    it('uses the snapshot label in snapshot mode', async () => {
+      const {input} = await createPresenter('snapshot');
 
       assert.strictEqual(input.startButtonLabel, 'Analyze page state');
-      input.onStart();
-
-      sinon.assert.calledOnce(panel.handleCompleteRun);
-      sinon.assert.notCalled(panel.handleTimespanStart);
     });
 
-    it('starts a complete run in navigation mode', async () => {
-      const {input, panel} = await createPresenter('navigation');
+    it('calls onStart when the start button is clicked', async () => {
+      const {input, startView} = await createPresenter();
+      const onStart = sinon.stub();
+      startView.onStart = onStart;
 
       input.onStart();
 
-      sinon.assert.calledOnce(panel.handleCompleteRun);
-      sinon.assert.notCalled(panel.handleTimespanStart);
+      sinon.assert.calledOnce(onStart);
     });
 
     it('passes the start button enabled state', async () => {
       const {view, startView} = await createPresenter();
-      startView.setStartButtonEnabled(false);
+      startView.startButtonEnabled = false;
       assert.isFalse((await view.nextInput).startButtonEnabled);
     });
 
     it('passes the unauditable explanation', async () => {
       const {view, startView} = await createPresenter();
-      startView.setUnauditableExplanation('Can only audit pages on HTTP or HTTPS.');
+      startView.unauditableExplanation = 'Can only audit pages on HTTP or HTTPS.';
       assert.strictEqual((await view.nextInput).unauditableExplanation, 'Can only audit pages on HTTP or HTTPS.');
     });
 
     it('passes the warning text', async () => {
       const {view, startView} = await createPresenter();
-      startView.setWarningText('There may be stored data affecting loading performance.');
+      startView.warningText = 'There may be stored data affecting loading performance.';
       assert.strictEqual((await view.nextInput).warningText, 'There may be stored data affecting loading performance.');
     });
 
     it('focuses the autofocus start button when focus is called after update', async () => {
-      const startView = createStartView();
+      const startView = new lighthouse.LighthouseStartView.StartView();
       renderElementIntoDOM(startView);
       await startView.updateComplete;
       const button = startView.contentElement.querySelector('.lighthouse-start-button-container devtools-button');
@@ -201,12 +168,14 @@ describe('LighthouseStartView', () => {
       assert.strictEqual(input.layout, lighthouse.LighthouseStartView.Layout.WIDE);
     });
 
-    it('re-renders when refreshed', async () => {
+    it('re-renders when the mode changes', async () => {
       const {view, startView} = await createPresenter();
 
-      startView.refresh();
+      startView.mode = 'timespan';
+      const input = await view.nextInput;
 
-      assert.strictEqual((await view.nextInput).startButtonLabel, 'Analyze page load');
+      assert.strictEqual(input.startButtonLabel, 'Start timespan');
+      assert.isFalse(input.categories.find(category => category.configID === 'seo')?.supported);
     });
   });
 

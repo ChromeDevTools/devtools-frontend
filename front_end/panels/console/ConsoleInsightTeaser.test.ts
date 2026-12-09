@@ -18,7 +18,6 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
-import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Settings from '../../ui/settings/settings.js';
 
@@ -67,20 +66,18 @@ describe('ConsoleInsightTeaser', () => {
   });
 
   it('shows the tooltip', async () => {
-    const tooltip = new Tooltips.Tooltip.Tooltip();
-    tooltip.setAttribute('popover', 'manual');
-    const showTooltipStub = sinon.stub(tooltip, 'showTooltip');
+    const showTooltip = sinon.stub();
 
-    const view = createViewFunctionStub(Console.ConsoleInsightTeaser.ConsoleInsightTeaser, {tooltip});
+    const view = createViewFunctionStub(Console.ConsoleInsightTeaser.ConsoleInsightTeaser, {showTooltip});
     const teaser =
         new Console.ConsoleInsightTeaser.ConsoleInsightTeaser('test-uuid', consoleViewMessage, undefined, view);
     await view.nextInput;
-    sinon.assert.calledOnce(showTooltipStub);
+    sinon.assert.calledOnce(showTooltip);
 
-    showTooltipStub.resetHistory();
+    showTooltip.resetHistory();
     await teaser.maybeGenerateTeaser();
     await view.nextInput;
-    sinon.assert.notCalled(showTooltipStub);
+    sinon.assert.notCalled(showTooltip);
   });
 
   const setupBuiltInAi = (generateResponse: () => AsyncGenerator): Console.ConsoleViewMessage.ConsoleViewMessage => {

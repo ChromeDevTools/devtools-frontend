@@ -793,6 +793,7 @@ describe('ConsoleViewMessage', () => {
           Protocol.Log.LogEntryLevel.Error,
           'got here',
       );
+      renderElementIntoDOM(messageElement);
       const showTeaserStub = sinon.stub(
           Console.ConsoleInsightTeaser.ConsoleInsightTeaser.prototype,
           'show',
@@ -809,6 +810,7 @@ describe('ConsoleViewMessage', () => {
     });
 
     it('detaches teaser when message is hidden and re-shows it when message is shown again', () => {
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       sinon.stub(UI.ActionRegistry.ActionRegistry.instance(), 'hasAction')
           .withArgs('explain.console-message.hover')
           .returns(true);
@@ -840,9 +842,12 @@ describe('ConsoleViewMessage', () => {
           parentWidget.children().some(child => child instanceof Console.ConsoleInsightTeaser.ConsoleInsightTeaser));
 
       message.willHide();
+      messageElement.remove();
+      clock.tick(0);
       assert.isFalse(
           parentWidget.children().some(child => child instanceof Console.ConsoleInsightTeaser.ConsoleInsightTeaser));
 
+      parentWidget.contentElement.appendChild(messageElement);
       message.wasShown();
       assert.isTrue(
           parentWidget.children().some(child => child instanceof Console.ConsoleInsightTeaser.ConsoleInsightTeaser));

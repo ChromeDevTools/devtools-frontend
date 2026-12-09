@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import '../../ui/components/tooltips/tooltips.js';
 import '../../ui/kit/kit.js';
 
 import * as Common from '../../core/common/common.js';
@@ -13,7 +12,7 @@ import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
-import type * as Tooltips from '../../ui/components/tooltips/tooltips.js';
+import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 import * as Settings from '../../ui/settings/settings.js';
@@ -161,7 +160,7 @@ interface ViewInput {
 }
 
 interface ViewOutput {
-  tooltip?: Tooltips.Tooltip.Tooltip;
+  showTooltip?: () => void;
 }
 
 function renderNoModel(input: ViewInput): Lit.TemplateResult {
@@ -360,6 +359,7 @@ function renderTeaser(input: ViewInput): Lit.TemplateResult {
 
 export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLElement): void => {
   if (input.isInactive) {
+    output.showTooltip = undefined;
     render(Lit.nothing, target);
     return;
   }
@@ -369,7 +369,11 @@ export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLE
     <style>${consoleInsightTeaserStyles}</style>
     <devtools-tooltip
       ${ref(element => {
-        output.tooltip = element as Tooltips.Tooltip.Tooltip;
+        output.showTooltip = element instanceof Tooltips.Tooltip.Tooltip ? () => {
+          if (element.hasAttribute('popover')) {
+            element.showTooltip();
+          }
+        } : undefined;
       })}
       id=${'teaser-' + input.uuid}
       hover-delay=1000
@@ -401,14 +405,22 @@ export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLE
 
 export type View = typeof DEFAULT_VIEW;
 
+export interface ConsoleInsightTeaserContext {
+  isForWarning: boolean;
+  getHeaderText: () => string;
+  buildPrompt: () => Promise<{prompt: string}>;
+  executeAction: () => void;
+}
+
 export class ConsoleInsightTeaser extends UI.Widget.Widget {
   #view: View;
-  #uuid: string;
+  #uuid = '';
   #builtInAi: AiAssistanceModel.BuiltInAi.BuiltInAi;
-  #promptBuilder: PromptBuilder;
+  #promptBuilder?: PromptBuilder;
+  #teaserContext?: ConsoleInsightTeaserContext;
   #headerText = '';
   #mainText = '';
-  #consoleViewMessage: ConsoleViewMessage;
+  #consoleViewMessage?: ConsoleViewMessage;
   #isInactive = false;
   #abortController: null|AbortController = null;
   #isSlow = false;
@@ -421,25 +433,84 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
   #downloadProgress: number|null = null;
   #state: State;
   #eventListeners: Common.EventTarget.EventDescriptor[] = [];
-  #isForWarning: boolean;
+  #isForWarning = false;
   #callShowTooltip = false;
   #startTime = 0;
 
+  constructor(element?: HTMLElement, view?: View, builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
   constructor(uuid: string, consoleViewMessage: ConsoleViewMessage, element?: HTMLElement, view?: View,
+              builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
+  constructor(uuidOrElement?: string|HTMLElement, consoleViewMessageOrView?: ConsoleViewMessage|View,
+              elementOrBuiltInAi?: HTMLElement|AiAssistanceModel.BuiltInAi.BuiltInAi, view?: View,
               builtInAi: AiAssistanceModel.BuiltInAi.BuiltInAi = AiAssistanceModel.BuiltInAi.BuiltInAi.instance()) {
-    super(element);
-    this.#view = view ?? DEFAULT_VIEW;
-    this.#uuid = uuid;
-    this.#promptBuilder = new PromptBuilder(consoleViewMessage);
-    this.#consoleViewMessage = consoleViewMessage;
-    this.#isForWarning = this.#consoleViewMessage.consoleMessage().level === Protocol.Log.LogEntryLevel.Warning;
+    const isLegacyCall = typeof uuidOrElement === 'string';
+    super(isLegacyCall ? elementOrBuiltInAi as HTMLElement | undefined : uuidOrElement);
+    this.#view = (isLegacyCall ? view : consoleViewMessageOrView as View | undefined) ?? DEFAULT_VIEW;
     this.#boundOnAidaAvailabilityChange = this.#onAidaAvailabilityChange.bind(this);
     this.#boundOnDownloadProgressChange = this.#onDownloadProgressChange.bind(this);
     this.#boundOnSessionCreation = this.#onSessionCreation.bind(this);
-    this.#builtInAi = builtInAi;
+    this.#builtInAi = isLegacyCall ? builtInAi :
+                                     (elementOrBuiltInAi as AiAssistanceModel.BuiltInAi.BuiltInAi | undefined) ??
+            AiAssistanceModel.BuiltInAi.BuiltInAi.instance();
     this.#state = this.#builtInAi.hasSession() ? State.READY : State.NO_MODEL;
     this.#callShowTooltip = true;
+    if (isLegacyCall) {
+      this.#uuid = uuidOrElement;
+      const msg = consoleViewMessageOrView as ConsoleViewMessage;
+      this.#consoleViewMessage = msg;
+      this.#promptBuilder = new PromptBuilder(msg);
+      this.#isForWarning = msg.consoleMessage().level === Protocol.Log.LogEntryLevel.Warning;
+    }
     this.requestUpdate();
+  }
+
+  get uuid(): string {
+    return this.#uuid;
+  }
+
+  set uuid(uuid: string) {
+    if (this.#uuid === uuid) {
+      return;
+    }
+    this.#uuid = uuid;
+    this.requestUpdate();
+  }
+
+  get consoleViewMessage(): ConsoleViewMessage|undefined {
+    return this.#consoleViewMessage;
+  }
+
+  set consoleViewMessage(consoleViewMessage: ConsoleViewMessage|undefined) {
+    if (this.#consoleViewMessage === consoleViewMessage) {
+      return;
+    }
+    this.#consoleViewMessage = consoleViewMessage;
+    this.#promptBuilder = consoleViewMessage ? new PromptBuilder(consoleViewMessage) : undefined;
+    this.#isForWarning = consoleViewMessage?.consoleMessage().level === Protocol.Log.LogEntryLevel.Warning;
+    this.requestUpdate();
+  }
+
+  get teaserContext(): ConsoleInsightTeaserContext|undefined {
+    return this.#teaserContext;
+  }
+
+  set teaserContext(context: ConsoleInsightTeaserContext|undefined) {
+    if (this.#teaserContext === context) {
+      return;
+    }
+    this.#teaserContext = context;
+    if (context) {
+      this.#isForWarning = context.isForWarning;
+    }
+    this.requestUpdate();
+  }
+
+  get inactive(): boolean {
+    return this.#isInactive;
+  }
+
+  set inactive(isInactive: boolean) {
+    this.setInactive(isInactive);
   }
 
   #getConsoleInsightsEnabledSetting(): AiAssistanceModel.AiSetting.AiSetting<boolean> {
@@ -466,6 +537,13 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
   }
 
   #executeConsoleInsightAction(): void {
+    if (this.#teaserContext) {
+      this.#teaserContext.executeAction();
+      return;
+    }
+    if (!this.#consoleViewMessage) {
+      return;
+    }
     UI.Context.Context.instance().setFlavor(ConsoleViewMessage, this.#consoleViewMessage);
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction(EXPLAIN_TEASER_ACTION_ID);
     void action.execute();
@@ -630,7 +708,13 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
   }
 
   async #generateTeaserText(): Promise<void> {
-    this.#headerText = this.#consoleViewMessage.toMessageTextString().substring(0, 70);
+    if (this.#teaserContext) {
+      this.#headerText = this.#teaserContext.getHeaderText();
+    } else if (this.#consoleViewMessage) {
+      this.#headerText = this.#consoleViewMessage.toMessageTextString().substring(0, 70);
+    } else {
+      return;
+    }
     this.#state = State.GENERATING;
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightTeaserGenerationStarted);
     this.#timeoutId = setTimeout(this.#setSlow.bind(this), SLOW_GENERATION_CUTOFF_MILLISECONDS);
@@ -682,7 +766,14 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
   }
 
   async * #getOnDeviceInsight(): AsyncGenerator<string> {
-    const {prompt} = await this.#promptBuilder.buildPrompt();
+    let prompt: string;
+    if (this.#teaserContext) {
+      ({prompt} = await this.#teaserContext.buildPrompt());
+    } else if (this.#promptBuilder) {
+      ({prompt} = await this.#promptBuilder.buildPrompt());
+    } else {
+      return;
+    }
     this.#abortController = new AbortController();
     const stream = this.#builtInAi.getConsoleInsight(prompt, this.#abortController);
     for await (const chunk of stream) {
@@ -731,11 +822,11 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
       isForWarning: this.#isForWarning,
     },
                output, this.contentElement);
-    if (this.#callShowTooltip && output.tooltip?.hasAttribute('popover')) {
+    if (this.#callShowTooltip) {
       // The ConsoleInsightTeaser is created on hover, which means the tooltip's
       // event listener is created after the hover event is received. We therefore
       // explicitly call `showTooltip()`, otherwise the tooltip wouldn't show up.
-      output.tooltip.showTooltip();
+      output.showTooltip?.();
     }
     this.#callShowTooltip = false;
   }

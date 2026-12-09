@@ -1,8 +1,6 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 /*
  * Copyright (C) 2011 Google Inc.  All rights reserved.
@@ -73,9 +71,10 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as Elements from '../elements/elements.js';
 
 import {format, updateStyle} from './ConsoleFormat.js';
-import {ConsoleInsightTeaser} from './ConsoleInsightTeaser.js';
+import {ConsoleInsightTeaser, type ConsoleInsightTeaserContext} from './ConsoleInsightTeaser.js';
 import consoleViewStyles from './consoleView.css.js';
 import type {ConsoleViewportElement} from './ConsoleViewport.js';
+import {PromptBuilder} from './PromptBuilder.js';
 import {SymbolizedErrorWidget} from './SymbolizedErrorWidget.js';
 
 const {ifDefined, ref, repeat, styleMap, until} = Directives;
@@ -988,7 +987,7 @@ function renderHoverButton(hoverButton?: HoverButtonInput): LitTemplate {
   // clang-format on
 }
 
-const ROW_WRAPPER_VIEW = (input: RowWrapperViewInput, _output: undefined, target: HTMLElement): void => {
+function renderConsoleRowWrapper(input: RowWrapperViewInput): LitTemplate {
   const marker = (closed: boolean): LitTemplate =>
       html`<div class=${closed ? 'nesting-level-marker group-closed' : 'nesting-level-marker'}></div>`;
   const expandGroupIcon = input.expandGroupIconName ?
@@ -999,14 +998,94 @@ const ROW_WRAPPER_VIEW = (input: RowWrapperViewInput, _output: undefined, target
     class="console-message-repeat-count"
     aria-label=${ifDefined(input.repeatCountAriaLabel)}
     .type=${input.repeatCountBubbleType}>${expandGroupIcon}${input.repeatCount}</dt-small-bubble>` : expandGroupIcon;
-  render(html`<div class="console-row-wrapper">${input.inSimilarGroup ? marker(input.lastInSimilarGroup) : nothing}${
+  return html`<div class="console-row-wrapper">${input.inSimilarGroup ? marker(input.lastInSimilarGroup) : nothing}${
     input.nestingLevels.map(marker)}${repeatCount}${renderMessageContent(input)}${
-    renderHoverButton(input.hoverButton)}</div>`, target);
+    renderHoverButton(input.hoverButton)}</div>`;
+  // clang-format on
+}
+
+export interface ViewInput extends RowWrapperViewInput {
+  wrapperClasses: string[];
+  ariaLabel?: string;
+  role?: string;
+  teaserUuid?: string;
+  teaserContext?: ConsoleInsightTeaserContext;
+  teaserInactive?: boolean;
+  onKeyDown: (key: string) => boolean;
+  onMouseEnter: () => void;
+  onFocusIn: () => void;
+  onMouseLeave: () => void;
+  onFocusOut: () => void;
+  onCloseInsight: () => void;
+  onGroupClick?: () => void;
+  insight: LitTemplate|null;
+}
+
+export interface ViewOutput {
+  maybeGenerateTeaser?: () => void;
+  abortTeaserGeneration?: () => {
+    okToRemove: boolean,
+  };
+}
+
+export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLElement): void => {
+  const listeners: Record<string, EventListener> = {
+    keydown: (event: Event) => {
+      const keyboardEvent = event as KeyboardEvent;
+      if (target.hasFocus() && !target.hasSelection() && input.onKeyDown(keyboardEvent.key)) {
+        keyboardEvent.consume(true);
+      }
+    },
+    mouseenter: () => input.onMouseEnter(),
+    focusin: () => input.onFocusIn(),
+    mouseleave: () => input.onMouseLeave(),
+    focusout: () => input.onFocusOut(),
+    closeinsight: () => input.onCloseInsight(),
+  };
+  if (input.onGroupClick) {
+    listeners.click = input.onGroupClick;
+  }
+
+  const teaserUuid = input.teaserUuid;
+  if (!teaserUuid) {
+    output.maybeGenerateTeaser = undefined;
+    output.abortTeaserGeneration = undefined;
+  }
+  // clang-format off
+  const teaser = teaserUuid ? html`<devtools-widget
+    ${widget(ConsoleInsightTeaser, {
+      uuid: teaserUuid,
+      teaserContext: input.teaserContext,
+      inactive: Boolean(input.teaserInactive),
+    })}
+    ${widgetRef(ConsoleInsightTeaser, teaser => {
+      output.maybeGenerateTeaser = () => teaser.maybeGenerateTeaser();
+      output.abortTeaserGeneration = () => teaser.abortTeaserGeneration();
+    })}></devtools-widget>` : nothing;
+  render(html`${teaser}${renderConsoleRowWrapper(input)}${input.insight ?? nothing}`, target, {
+    container: {
+      classes: input.wrapperClasses,
+      attributes: {
+        tabindex: '-1',
+        jslog: VisualLogging.item('console-message').track({
+          click: true,
+          resize: true,
+          keydown: 'ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space|Home|End',
+        }),
+        'aria-label': input.ariaLabel,
+        role: input.role,
+        'aria-details': teaserUuid ? `teaser-${teaserUuid}` : undefined,
+      },
+      listeners,
+    },
+  });
   // clang-format on
   if (input.content.kind === 'message') {
     syncStackTraceAriaLabel(target, input.content.toggle.hasStackTrace, input.content.toggle.stackTableState);
   }
 };
+
+export type View = typeof DEFAULT_VIEW;
 
 class ObserveHoverButtonDirective extends AsyncDirective.AsyncDirective {
   #observedElement?: Element;
@@ -1209,10 +1288,13 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   private requestResolver: Logs.RequestResolver.RequestResolver;
   private issueResolver: IssuesManager.IssueResolver.IssueResolver;
   #adjacentUserCommandResult = false;
-  #teaser: ConsoleInsightTeaser|undefined = undefined;
+  readonly #view: View;
+  readonly #viewOutput: ViewOutput = {};
+  #teaserUuid: string|undefined = undefined;
+  #teaserContext?: ConsoleInsightTeaserContext;
+  #insight: LitTemplate|null = null;
   #hoverMetricRecorded = false;
   #anchorLinkElement: HTMLElement|null|undefined = undefined;
-  #rowHost: HTMLElement|null = null;
   #contentPrepared = false;
   #messageBody: LitTemplate = nothing;
   #resolvedStackTrace: ResolvedStackTrace|null = null;
@@ -1221,11 +1303,13 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   /** Formatting Error#stack is asynchronous. Allow tests to wait for the result */
   #formatErrorStackPromiseForTest = Promise.resolve();
 
-  constructor(
-      consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
-      requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver,
-      onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void) {
+  constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
+              requestResolver: Logs.RequestResolver.RequestResolver,
+              issueResolver: IssuesManager.IssueResolver.IssueResolver,
+              onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void,
+              view: View = DEFAULT_VIEW) {
     this.message = consoleMessage;
+    this.#view = view;
     this.linkifier = linkifier;
     this.requestResolver = requestResolver;
     this.issueResolver = issueResolver;
@@ -1254,18 +1338,32 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
 
   setInsight(insight: LitTemplate): void {
     if (this.elementInternal) {
-      render(insight, this.elementInternal);
-      this.elementInternal.classList.toggle('has-insight', true);
-      this.elementInternal.addEventListener('closeinsight', () => {
-        Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightClosed);
-        if (this.elementInternal) {
-          this.elementInternal.classList.toggle('has-insight', false);
-          render(nothing, this.elementInternal);
-        }
-        this.#teaser?.setInactive(false);
-      }, {once: true});
-      this.#teaser?.setInactive(true);
+      this.#insight = insight;
+      this.performMessageUpdate();
     }
+  }
+
+  #onCloseInsight(): void {
+    if (this.#insight === null) {
+      return;
+    }
+    Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightClosed);
+    this.#insight = null;
+    this.performMessageUpdate();
+  }
+
+  #buildTeaserContext(): ConsoleInsightTeaserContext {
+    this.#teaserContext ??= {
+      isForWarning: this.message.level === Protocol.Log.LogEntryLevel.Warning,
+      getHeaderText: () => this.toMessageTextString().substring(0, 70),
+      buildPrompt: () => new PromptBuilder(this).buildPrompt(),
+      executeAction: () => {
+        UI.Context.Context.instance().setFlavor(ConsoleViewMessage, this);
+        const action = UI.ActionRegistry.ActionRegistry.instance().getAction('explain.console-message.teaser');
+        void action.execute();
+      },
+    };
+    return this.#teaserContext;
   }
 
   element(): HTMLElement {
@@ -1278,9 +1376,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       nodeParam.visible = true;
     }
     this.#stackTracePreview?.wasShown();
-    if (this.elementInternal && this.#teaser) {
-      this.#teaser.show(this.elementInternal, this.#rowHost);
-    }
   }
 
   onResize(): void {
@@ -1298,11 +1393,11 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       nodeParam.visible = false;
     }
     this.#stackTracePreview?.willHide();
-    if (this.#teaser) {
-      const {okToRemove} = this.#teaser.abortTeaserGeneration();
-      this.#teaser.detach();
-      if (okToRemove) {
-        this.#teaser = undefined;
+    if (this.#teaserUuid) {
+      const result = this.#viewOutput.abortTeaserGeneration?.();
+      if (result?.okToRemove) {
+        this.#teaserUuid = undefined;
+        this.performMessageUpdate();
       }
     }
   }
@@ -1533,7 +1628,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
         clearTimeout(debounce);
       }
       this.traceExpanded = expand;
-      this.#renderRow();
+      this.performMessageUpdate();
       UI.ARIAUtils.LiveAnnouncer.alert(expand ? i18nString(UIStrings.stackMessageExpanded) :
                                                 i18nString(UIStrings.stackMessageCollapsed));
     };
@@ -1546,7 +1641,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
                                     .createStackTraceFromProtocolRuntime(stackTrace, runtimeModel.target())
                                     .then(resolved => {
                                       this.#resolvedStackTrace = resolved;
-                                      this.#renderRow();
+                                      this.performMessageUpdate();
                                       return this.#stackTracePreview?.updateComplete;
                                     });
       this.#formatErrorStackPromiseForTest =
@@ -1586,6 +1681,10 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   }
 
   protected getExpandGroupIconName(): string|undefined {
+    return undefined;
+  }
+
+  protected getOnGroupClick(): (() => void)|undefined {
     return undefined;
   }
 
@@ -1637,9 +1736,9 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     };
   }
 
-  #renderRow(): void {
-    const rowHost = this.#rowHost;
-    if (!rowHost) {
+  protected performMessageUpdate(): void {
+    const element = this.elementInternal;
+    if (!element) {
       return;
     }
     const firstRender = !this.#contentPrepared;
@@ -1668,7 +1767,22 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       this.#hoverMetricRecorded = true;
       Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightConsoleMessageShown);
     }
-    const input: RowWrapperViewInput = {
+    const {wrapperClasses, ariaLabel, role} = this.#computeWrapperAttributes(this.#insight !== null);
+    const input: ViewInput = {
+      wrapperClasses,
+      ariaLabel,
+      role,
+      teaserUuid: this.#teaserUuid,
+      teaserContext: this.#teaserUuid ? this.#buildTeaserContext() : undefined,
+      teaserInactive: this.#insight !== null,
+      onKeyDown: this.#onKeyDown,
+      onMouseEnter: this.#startTeaserGeneration,
+      onFocusIn: this.#startTeaserGeneration,
+      onMouseLeave: this.#abortTeaserGeneration,
+      onFocusOut: this.#abortTeaserGeneration,
+      onCloseInsight: this.#onCloseInsight.bind(this),
+      onGroupClick: this.getOnGroupClick(),
+      insight: this.#insight,
       inSimilarGroup: this.inSimilarGroup,
       lastInSimilarGroup: this.lastInSimilarGroup,
       nestingLevels,
@@ -1681,8 +1795,8 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       content: this.buildMessageContentVariant(stackTableState),
       hoverButton,
     };
-    ROW_WRAPPER_VIEW(input, undefined, rowHost);
-    this.consoleRowWrapper = rowHost.querySelector<HTMLElement>(':scope > .console-row-wrapper');
+    this.#view(input, this.#viewOutput, element);
+    this.consoleRowWrapper = element.querySelector<HTMLElement>(':scope > .console-row-wrapper');
     this.contentElementInternal = this.consoleRowWrapper?.querySelector<HTMLElement>(
                                       ':scope > .console-message, :scope > .console-user-command') ??
         null;
@@ -2130,11 +2244,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   }
 
   updateTimestamp(): void {
-    this.#renderRow();
-  }
-
-  protected requestRowRender(): void {
-    this.#renderRow();
+    this.performMessageUpdate();
   }
 
   nestingLevel(): number {
@@ -2180,7 +2290,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     }
     this.inSimilarGroup = inSimilarGroup;
     this.lastInSimilarGroup = lastInSimilarGroup;
-    this.#renderRow();
+    this.performMessageUpdate();
   }
 
   isLastInSimilarGroup(): boolean {
@@ -2192,12 +2302,12 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       return;
     }
     this.closeGroupDecorationCount = 0;
-    this.#renderRow();
+    this.performMessageUpdate();
   }
 
   incrementCloseGroupDecorationCount(): void {
     ++this.closeGroupDecorationCount;
-    this.#renderRow();
+    this.performMessageUpdate();
   }
 
   private get selectableChildren(): SelectableChild[] {
@@ -2208,15 +2318,12 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     return this.selectableChildren.findIndex(child => child.element.hasFocus());
   }
 
-  private onKeyDown(event: KeyboardEvent): void {
-    if (UI.UIUtils.isEditing() || !this.elementInternal || !this.elementInternal.hasFocus() ||
-        this.elementInternal.hasSelection()) {
-      return;
+  readonly #onKeyDown = (key: string): boolean => {
+    if (UI.UIUtils.isEditing() || !this.elementInternal) {
+      return false;
     }
-    if (this.maybeHandleOnKeyDown(event)) {
-      event.consume(true);
-    }
-  }
+    return this.maybeHandleOnKeyDown(new KeyboardEvent('keydown', {key}));
+  };
 
   maybeHandleOnKeyDown(event: KeyboardEvent): boolean {
     // Handle trace expansion.
@@ -2313,78 +2420,44 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     return this.contentElementInternal ?? messageElement;
   }
 
-  #startTeaserGeneration(): void {
+  readonly #startTeaserGeneration = (): void => {
     if (!this.elementInternal) {
       return;
     }
     if (this.shouldShowTeaser()) {
-      if (!this.#teaser) {
-        const uuid = crypto.randomUUID();
-        this.elementInternal.setAttribute('aria-details', `teaser-${uuid}`);
-        this.#teaser = new ConsoleInsightTeaser(uuid, this);
-        this.#teaser.show(this.elementInternal, this.#rowHost);
+      if (!this.#teaserUuid) {
+        this.#teaserUuid = crypto.randomUUID();
+        this.performMessageUpdate();
       }
-      this.#teaser.maybeGenerateTeaser();
-    } else {  // Removes teaser if preferences have changed
-      this.#teaser?.detach();
-      this.#teaser = undefined;
+      this.#viewOutput.maybeGenerateTeaser?.();
+    } else if (this.#teaserUuid) {  // Removes teaser if preferences have changed
+      this.#teaserUuid = undefined;
+      this.performMessageUpdate();
     }
-  }
+  };
 
-  #abortTeaserGeneration(): void {
-    if (this.#teaser) {
-      const {okToRemove} = this.#teaser.abortTeaserGeneration();
-      if (okToRemove) {
-        this.#teaser.detach();
-        this.#teaser = undefined;
+  readonly #abortTeaserGeneration = (): void => {
+    if (this.#teaserUuid) {
+      const result = this.#viewOutput.abortTeaserGeneration?.();
+      if (result?.okToRemove) {
+        this.#teaserUuid = undefined;
+        this.performMessageUpdate();
       }
     }
-  }
+  };
 
   toMessageElement(): HTMLElement {
     if (this.elementInternal) {
       return this.elementInternal;
     }
     this.elementInternal = document.createElement('div');
-    this.elementInternal.tabIndex = -1;
-    this.elementInternal.addEventListener('keydown', (this.onKeyDown.bind(this) as EventListener));
-    this.elementInternal.addEventListener('mouseenter', this.#startTeaserGeneration.bind(this));
-    this.elementInternal.addEventListener('focusin', this.#startTeaserGeneration.bind(this));
-    this.elementInternal.addEventListener('mouseleave', this.#abortTeaserGeneration.bind(this));
-    this.elementInternal.addEventListener('focusout', this.#abortTeaserGeneration.bind(this));
+    elementToMessage.set(this.elementInternal, this);
     this.updateMessageElement();
-    this.elementInternal.classList.toggle('console-adjacent-user-command-result', this.#adjacentUserCommandResult);
     return this.elementInternal;
   }
 
   updateMessageElement(): void {
-    if (!this.elementInternal) {
-      return;
-    }
-
-    this.elementInternal.setAttribute('jslog', `${VisualLogging.item('console-message').track({
-                                        click: true,
-                                        resize: true,
-                                        keydown: 'ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space|Home|End',
-                                      })}`);
-    this.elementInternal.removeChildren();
-    const {wrapperClasses, ariaLabel, role} = this.#computeWrapperAttributes(false);
-    this.elementInternal.className = wrapperClasses.join(' ');
-    if (ariaLabel !== undefined) {
-      UI.ARIAUtils.setLabel(this.elementInternal, ariaLabel);
-    }
-    if (role) {
-      this.elementInternal.role = role;
-    }
-    elementToMessage.set(this.elementInternal, this);
-
-    // The row keeps its DOM, and so the state of the widgets in it, when the message element is updated.
-    if (!this.#rowHost) {
-      this.#rowHost = document.createElement('div');
-      this.#rowHost.style.display = 'contents';
-    }
-    this.elementInternal.appendChild(this.#rowHost);
-    this.#renderRow();
+    this.performMessageUpdate();
   }
 
   shouldShowInsights(): boolean {
@@ -2573,8 +2646,11 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   }
 
   setAdjacentUserCommandResult(adjacentUserCommandResult: boolean): void {
+    if (this.#adjacentUserCommandResult === adjacentUserCommandResult) {
+      return;
+    }
     this.#adjacentUserCommandResult = adjacentUserCommandResult;
-    this.elementInternal?.classList.toggle('console-adjacent-user-command-result', this.#adjacentUserCommandResult);
+    this.performMessageUpdate();
   }
 
   repeatCount(): number {
@@ -2586,7 +2662,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       return;
     }
     this.repeatCountInternal = 1;
-    this.#renderRow();
+    this.performMessageUpdate();
   }
 
   incrementRepeatCount(): void {
@@ -2603,7 +2679,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   }
 
   showRepeatCountElement(): void {
-    this.#renderRow();
+    this.performMessageUpdate();
   }
 
   get text(): string {
@@ -2789,13 +2865,13 @@ export class ConsoleGroupViewMessage extends ConsoleViewMessage {
   private readonly onToggle: () => void;
   private groupEndMessageInternal: ConsoleViewMessage|null;
 
-  constructor(
-      consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
-      requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver,
-      onToggle: () => void,
-      onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void) {
+  constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
+              requestResolver: Logs.RequestResolver.RequestResolver,
+              issueResolver: IssuesManager.IssueResolver.IssueResolver, onToggle: () => void,
+              onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void,
+              view: View = DEFAULT_VIEW) {
     console.assert(consoleMessage.isGroupStartMessage());
-    super(consoleMessage, linkifier, requestResolver, issueResolver, onResize);
+    super(consoleMessage, linkifier, requestResolver, issueResolver, onResize, view);
     this.collapsedInternal = consoleMessage.type === Protocol.Runtime.ConsoleAPICalledEventType.StartGroupCollapsed;
     this.onToggle = onToggle;
     this.groupEndMessageInternal = null;
@@ -2811,7 +2887,7 @@ export class ConsoleGroupViewMessage extends ConsoleViewMessage {
       return;
     }
     this.collapsedInternal = collapsed;
-    this.requestRowRender();
+    this.performMessageUpdate();
   }
 
   collapsed(): boolean {
@@ -2839,13 +2915,8 @@ export class ConsoleGroupViewMessage extends ConsoleViewMessage {
     return this.collapsedInternal ? 'triangle-right' : 'triangle-down';
   }
 
-  override toMessageElement(): HTMLElement {
-    if (this.elementInternal) {
-      return this.elementInternal;
-    }
-    const element = super.toMessageElement();
-    element.addEventListener('click', () => this.setCollapsed(!this.collapsedInternal));
-    return element;
+  protected override getOnGroupClick(): () => void {
+    return () => this.setCollapsed(!this.collapsedInternal);
   }
 
   messagesHidden(): boolean {
@@ -2885,7 +2956,7 @@ export class ConsoleCommand extends ConsoleViewMessage {
         tokens.push({text, style});
       });
       this.#commandTokens = tokens;
-      this.requestRowRender();
+      this.performMessageUpdate();
     });
   }
 
@@ -2914,11 +2985,12 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
   private dataGrid: DataGrid.SortableDataGrid.SortableDataGrid<unknown>|null;
   #tableBody: LitTemplate = nothing;
 
-  constructor(
-      consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
-      requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver,
-      onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void) {
-    super(consoleMessage, linkifier, requestResolver, issueResolver, onResize);
+  constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
+              requestResolver: Logs.RequestResolver.RequestResolver,
+              issueResolver: IssuesManager.IssueResolver.IssueResolver,
+              onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void,
+              view: View = DEFAULT_VIEW) {
+    super(consoleMessage, linkifier, requestResolver, issueResolver, onResize, view);
     console.assert(consoleMessage.type === Protocol.Runtime.ConsoleAPICalledEventType.Table);
     this.dataGrid = null;
   }
@@ -3007,7 +3079,7 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
       if (rows.length && columnDisplayNames.length) {
         const columns: DataGrid.DataGrid.ColumnDescriptor[] = columnDisplayNames.map(
             (title, i) => ({id: String(i), title: title as Common.UIString.LocalizedString, sortable: true}));
-        // eslint-disable-next-line @devtools/no-imperative-data-grid
+        // eslint-disable-next-line @devtools/no-imperative-data-grid, @devtools/no-imperative-dom-api
         const dataGrid = new DataGrid.SortableDataGrid.SortableDataGrid<ConsoleTableDataGridNode>({
           displayName: i18nString(UIStrings.console),
           columns,

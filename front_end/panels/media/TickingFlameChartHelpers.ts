@@ -17,15 +17,15 @@ export class Bounds {
   #max: number;
   #low: number;
   #high: number;
-  private readonly maxRange: number;
-  private readonly minRange: number;
+  readonly #maxRange: number;
+  readonly #minRange: number;
   constructor(initialLow: number, initialHigh: number, maxRange: number, minRange: number) {
     this.#min = initialLow;
     this.#max = initialHigh;
     this.#low = this.#min;
     this.#high = this.#max;
-    this.maxRange = maxRange;
-    this.minRange = minRange;
+    this.#maxRange = maxRange;
+    this.#minRange = minRange;
   }
 
   get low(): number {
@@ -48,13 +48,13 @@ export class Bounds {
     return this.#high - this.#low;
   }
 
-  private reassertBounds(): void {
+  #reassertBounds(): void {
     let needsAdjustment = true;
     while (needsAdjustment) {
       needsAdjustment = false;
-      if (this.range < this.minRange) {
+      if (this.range < this.#minRange) {
         needsAdjustment = true;
-        const delta = (this.minRange - this.range) / 2;
+        const delta = (this.#minRange - this.range) / 2;
         this.#high += delta;
         this.#low -= delta;
       }
@@ -81,7 +81,7 @@ export class Bounds {
     const highEnd = growSize - lowEnd;
     this.#low -= lowEnd;
     this.#high += highEnd;
-    this.reassertBounds();
+    this.#reassertBounds();
   }
 
   /**
@@ -89,7 +89,7 @@ export class Bounds {
    */
   zoomIn(amount: number, position: number): void {
     const range = this.#high - this.#low;
-    if (this.range <= this.minRange) {
+    if (this.range <= this.#minRange) {
       return;
     }
 
@@ -98,7 +98,7 @@ export class Bounds {
     const highEnd = shrinkSize - lowEnd;
     this.#low += lowEnd;
     this.#high -= highEnd;
-    this.reassertBounds();
+    this.#reassertBounds();
   }
 
   /**
@@ -107,13 +107,13 @@ export class Bounds {
   addMax(amount: number): void {
     const range = this.#high - this.#low;
     const isAtHighEnd = this.#high === this.#max;
-    const isZoomedOut = this.#low === this.#min || range >= this.maxRange;
+    const isZoomedOut = this.#low === this.#min || range >= this.#maxRange;
 
     this.#max += amount;
     if (isAtHighEnd && isZoomedOut) {
       this.#high = this.#max;
     }
-    this.reassertBounds();
+    this.#reassertBounds();
   }
 
   /**

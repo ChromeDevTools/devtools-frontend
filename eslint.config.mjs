@@ -1513,8 +1513,6 @@ export default defineConfig([
             'front_end/panels/lighthouse/LighthouseProtocolService.ts',
             'front_end/panels/lighthouse/LighthouseStatusView.ts',
             'front_end/panels/lighthouse/LighthouseTimespanView.ts',
-            'front_end/panels/media/TickingFlameChart.ts',
-            'front_end/panels/media/TickingFlameChartHelpers.ts',
             'front_end/panels/network/BinaryResourceView.ts',
             'front_end/panels/network/EventSourceMessagesView.ts',
             'front_end/panels/network/NetworkFrameGrouper.ts',

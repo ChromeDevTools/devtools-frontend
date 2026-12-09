@@ -331,10 +331,10 @@ deps = {
     'condition': 'build_with_chromium == False and non_git_source',
     'objects': [
       {
-        'object_name': 'devtools-frontend/for_agents/9fb92a3ef2b6ccb5c764e021740c60f72029f710d5a2d341bbbc907876429030',
-        'sha256sum': '9fb92a3ef2b6ccb5c764e021740c60f72029f710d5a2d341bbbc907876429030',
-        'size_bytes': 19717538,
-        'generation': 1796391216419221,
+        'object_name': 'devtools-frontend/for_agents/a58771a61b348bdf915bf18fb72ef62137954a638384ef99557b238c1da275cd',
+        'sha256sum': 'a58771a61b348bdf915bf18fb72ef62137954a638384ef99557b238c1da275cd',
+        'size_bytes': 19209778,
+        'generation': 1796839548144706,
         'output_file': 'node_modules.tar.gz',
       },
     ],

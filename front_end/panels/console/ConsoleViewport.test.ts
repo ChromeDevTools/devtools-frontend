@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
@@ -907,6 +907,316 @@ describe('ConsoleViewport', () => {
       const drag = new DragEvent('dragstart', {dataTransfer: new DataTransfer()});
       target.dispatchEvent(drag);
       assert.strictEqual(drag.dataTransfer?.getData('text/plain'), 'dragged');
+    });
+  });
+
+  describe('selection', () => {
+    const ITEM_HEIGHT = 20;
+    const MESSAGES_COUNT = 150;
+    const MIDDLE_MESSAGE = MESSAGES_COUNT / 2;
+    const MINIMUM_VIEWPORT_MESSAGES_COUNT = 10;
+    let items: Console.ConsoleViewport.ConsoleViewportElement[];
+
+    function createMessageItems(count: number): Console.ConsoleViewport.ConsoleViewportElement[] {
+      const items: Console.ConsoleViewport.ConsoleViewportElement[] = [];
+      for (let i = 0; i < count; ++i) {
+        const el = document.createElement('div');
+        el.style.height = `${ITEM_HEIGHT}px`;
+        Object.defineProperty(el, 'offsetHeight', {value: ITEM_HEIGHT, configurable: true});
+        if (i === count - 1) {
+          const link = document.createElement('span');
+          link.textContent = 'console-viewport-selection.js:19';
+          const blueSpan = document.createElement('span');
+          blueSpan.style.color = 'blue';
+          blueSpan.textContent = 'world';
+          el.append(link, document.createTextNode(' hello '), blueSpan);
+        } else {
+          const link = document.createElement('span');
+          link.textContent = 'console-viewport-selection.js:18';
+          el.append(link, document.createTextNode(` Message #${i}`));
+        }
+        items.push({
+          willHide: () => {},
+          wasShown: () => {},
+          element: () => el,
+          focusLastChildOrSelf: () => {},
+        });
+      }
+      return items;
+    }
+
+    function populateConsoleViewport(): Console.ConsoleViewport.ConsoleViewportElement[] {
+      const createdItems = createMessageItems(MESSAGES_COUNT);
+      mockProvider.minimumRowHeightValue = ITEM_HEIGHT;
+      mockProvider.setItems(Array(MESSAGES_COUNT).fill(ITEM_HEIGHT));
+      mockProvider.setItemElements(createdItems);
+      viewport.invalidate();
+      return createdItems;
+    }
+
+    function selectionContainerAndOffset(container: Node, offset: number): {container: Node, offset: number} {
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      let charCount = 0;
+      let node = walker.nextNode();
+      while (node) {
+        const length = node.textContent?.length ?? 0;
+        if (charCount + length >= offset) {
+          return {container: node, offset: offset - charCount};
+        }
+        charCount += length;
+        node = walker.nextNode();
+      }
+      throw new Error(`Could not resolve text offset ${offset} inside node`);
+    }
+
+    function selectMessages(fromMessage: number, fromTextOffset: number, toMessage: number,
+                            toTextOffset: number): void {
+      assert.isAtMost(Math.abs(toMessage - fromMessage), MINIMUM_VIEWPORT_MESSAGES_COUNT);
+      viewport.forceScrollItemToBeFirst(Math.min(fromMessage, toMessage));
+      const fromElement = viewport.renderedElementAt(fromMessage);
+      const toElement = viewport.renderedElementAt(toMessage);
+      assert.exists(fromElement);
+      assert.exists(toElement);
+      const from = selectionContainerAndOffset(fromElement, fromTextOffset);
+      const to = selectionContainerAndOffset(toElement, toTextOffset);
+      const selection = window.getSelection();
+      assert.exists(selection);
+      selection.setBaseAndExtent(from.container, from.offset, to.container, to.offset);
+      viewport.refresh();
+    }
+
+    function emulateShiftClickOnMessage(messageIndex: number): void {
+      viewport.refresh();
+      const selection = window.getSelection();
+      assert.exists(selection);
+      assert.isAbove(selection.rangeCount, 0);
+      assert.exists(selection.anchorNode);
+      viewport.forceScrollItemToBeFirst(Math.max(messageIndex - MINIMUM_VIEWPORT_MESSAGES_COUNT / 2, 0));
+      const element = items[messageIndex].element();
+      assert.isTrue(element.isConnected);
+      selection.setBaseAndExtent(selection.anchorNode, selection.anchorOffset, element, 0);
+      viewport.refresh();
+    }
+
+    function copySelectedText(): string {
+      viewport.refresh();
+      const clipboardData = new DataTransfer();
+      const copyEvent = new ClipboardEvent('copy', {bubbles: true, cancelable: true, clipboardData});
+      viewport.element.dispatchEvent(copyEvent);
+      return clipboardData.getData('text/plain');
+    }
+
+    function expectedMessageSlice(startItem: number, startOffset: number, endItem: number, endOffset: number): string {
+      const lines: string[] = [];
+      for (let i = startItem; i <= endItem; ++i) {
+        lines.push(`console-viewport-selection.js:18 Message #${i}`);
+      }
+      lines[lines.length - 1] = lines[lines.length - 1].substring(0, endOffset);
+      lines[0] = lines[0].substring(startOffset);
+      return lines.join('\n');
+    }
+
+    function assertSelectionEndpoints(
+        anchorItem: {item: number, offset: number}|'top-gap-start'|'top-gap-end'|'bottom-gap-start'|'bottom-gap-end',
+        headItem: {item: number, offset: number}|'top-gap-start'|'top-gap-end'|'bottom-gap-start'|'bottom-gap-end',
+        ): void {
+      const selection = window.getSelection();
+      assert.exists(selection);
+      assert.strictEqual(selection.rangeCount, 1);
+      const topGap = viewport.element.children[0];
+      const bottomGap = viewport.element.children[2];
+
+      const check =
+          (actualNode: Node|null, actualOffset: number,
+           expected: {item: number, offset: number}|'top-gap-start'|'top-gap-end'|'bottom-gap-start'|'bottom-gap-end',
+           label: string) => {
+            if (expected === 'top-gap-start') {
+              assert.strictEqual(actualNode, topGap, `${label} node should be topGap`);
+              assert.strictEqual(actualOffset, 0, `${label} offset`);
+            } else if (expected === 'top-gap-end') {
+              assert.strictEqual(actualNode, topGap, `${label} node should be topGap`);
+              assert.strictEqual(actualOffset, topGap.childNodes.length, `${label} offset`);
+            } else if (expected === 'bottom-gap-start') {
+              assert.strictEqual(actualNode, bottomGap, `${label} node should be bottomGap`);
+              assert.strictEqual(actualOffset, 0, `${label} offset`);
+            } else if (expected === 'bottom-gap-end') {
+              assert.strictEqual(actualNode, bottomGap, `${label} node should be bottomGap`);
+              assert.strictEqual(actualOffset, bottomGap.childNodes.length, `${label} offset`);
+            } else {
+              const itemEl = items[expected.item].element();
+              assert.isTrue(itemEl.contains(actualNode), `${label} should be inside item #${expected.item}`);
+              assert.strictEqual(actualOffset, expected.offset, `${label} offset`);
+            }
+          };
+
+      check(selection.anchorNode, selection.anchorOffset, anchorItem, 'anchor');
+      check(selection.focusNode, selection.focusOffset, headItem, 'head');
+    }
+
+    beforeEach(() => {
+      items = populateConsoleViewport();
+    });
+
+    afterEach(() => {
+      window.getSelection()?.removeAllRanges();
+    });
+
+    it('copies single-line forward selection text', () => {
+      viewport.forceScrollItemToBeFirst(0);
+      assert.strictEqual(viewport.lastVisibleIndex() - viewport.firstVisibleIndex() + 1,
+                         MINIMUM_VIEWPORT_MESSAGES_COUNT);
+
+      selectMessages(MIDDLE_MESSAGE, 2, MIDDLE_MESSAGE, 7);
+      assert.strictEqual(copySelectedText(), 'nsole');
+    });
+
+    it('copies single-line reversed selection text', () => {
+      selectMessages(MIDDLE_MESSAGE, 7, MIDDLE_MESSAGE, 2);
+      assert.strictEqual(copySelectedText(), 'nsole');
+    });
+
+    it('copies multi-line selection text across messages', () => {
+      selectMessages(MIDDLE_MESSAGE - 1, 4, MIDDLE_MESSAGE + 1, 7);
+      assert.strictEqual(copySelectedText(),
+                         'ole-viewport-selection.js:18 Message #74\n' +
+                             'console-viewport-selection.js:18 Message #75\n' +
+                             'console');
+    });
+
+    it('tracks visible forward selection endpoints', () => {
+      // testSimpleVisibleSelection: anchor = {item: 72, offset: 6}, head = {item: 77, offset: 6}
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      assertSelectionEndpoints({item: 72, offset: 6}, {item: 77, offset: 6});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(72, 6, 77, 6));
+    });
+
+    it('preserves forward selection when partially scrolled up', () => {
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      viewport.forceScrollItemToBeFirst(MIDDLE_MESSAGE);
+      assertSelectionEndpoints({item: 72, offset: 6}, {item: 77, offset: 6});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(72, 6, 77, 6));
+    });
+
+    it('preserves forward selection when partially scrolled down', () => {
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      viewport.forceScrollItemToBeLast(MIDDLE_MESSAGE);
+      assertSelectionEndpoints({item: 72, offset: 6}, {item: 77, offset: 6});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(72, 6, 77, 6));
+    });
+
+    it('clamps forward selection to bottom gap when scrolled above selection', () => {
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      viewport.forceScrollItemToBeFirst(0);
+      assertSelectionEndpoints('bottom-gap-start', 'bottom-gap-end');
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(72, 6, 77, 6));
+    });
+
+    it('clamps forward selection to top gap when scrolled below selection', () => {
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      viewport.setStickToBottom(true);
+      viewport.refresh();
+      assert.strictEqual(viewport.lastVisibleIndex(), MESSAGES_COUNT - 1);
+      assertSelectionEndpoints('top-gap-start', 'top-gap-end');
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(72, 6, 77, 6));
+    });
+
+    it('extends forward selection upward on shift-click above selection', () => {
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      // testShiftClickSelectionOver: anchor = {item: 72, offset: 6}, head = {item: 10, offset: 0}
+      emulateShiftClickOnMessage(MINIMUM_VIEWPORT_MESSAGES_COUNT);
+      assertSelectionEndpoints('bottom-gap-end', {item: 10, offset: 0});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(10, 0, 72, 6));
+    });
+
+    it('extends forward selection downward on shift-click below selection', () => {
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      // testShiftClickSelectionBelow: anchor = {item: 72, offset: 6}, head = {item: 140, offset: 0}
+      emulateShiftClickOnMessage(MESSAGES_COUNT - MINIMUM_VIEWPORT_MESSAGES_COUNT);
+      assertSelectionEndpoints('top-gap-start', {item: 140, offset: 0});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(72, 6, 140, 0));
+    });
+
+    it('keeps selection cleared across scrolling after removing all ranges', () => {
+      selectMessages(MIDDLE_MESSAGE - 3, 6, MIDDLE_MESSAGE + 2, 6);
+      assertSelectionEndpoints({item: 72, offset: 6}, {item: 77, offset: 6});
+
+      // testRemoveSelection: anchor = null, head = null
+      const selection = window.getSelection();
+      assert.exists(selection);
+      selection.removeAllRanges();
+      viewport.refresh();
+      assert.strictEqual(selection.rangeCount, 0);
+      assert.strictEqual(copySelectedText(), '');
+      viewport.forceScrollItemToBeFirst(72);
+      assert.strictEqual(selection.rangeCount, 0);
+    });
+
+    it('tracks visible reversed selection endpoints', () => {
+      // testReversedVisibleSelection: anchor = {item: 76, offset: 6}, head = {item: 71, offset: 6}
+      selectMessages(MIDDLE_MESSAGE + 1, 6, MIDDLE_MESSAGE - 4, 6);
+      assertSelectionEndpoints({item: 76, offset: 6}, {item: 71, offset: 6});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(71, 6, 76, 6));
+    });
+
+    it('clamps reversed selection to bottom gap when scrolled above selection', () => {
+      selectMessages(MIDDLE_MESSAGE + 1, 6, MIDDLE_MESSAGE - 4, 6);
+      // Reversed selection maps anchor to end of gap and head to start.
+      viewport.forceScrollItemToBeFirst(0);
+      assertSelectionEndpoints('bottom-gap-end', 'bottom-gap-start');
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(71, 6, 76, 6));
+    });
+
+    it('extends reversed selection upward on shift-click above selection', () => {
+      selectMessages(MIDDLE_MESSAGE + 1, 6, MIDDLE_MESSAGE - 4, 6);
+      // testShiftClickReversedSelectionOver: anchor = {item: 76, offset: 6}, head = {item: 10, offset: 0}
+      emulateShiftClickOnMessage(MINIMUM_VIEWPORT_MESSAGES_COUNT);
+      assertSelectionEndpoints('bottom-gap-end', {item: 10, offset: 0});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(10, 0, 76, 6));
+    });
+
+    it('extends reversed selection downward on shift-click below selection', () => {
+      selectMessages(MIDDLE_MESSAGE + 1, 6, MIDDLE_MESSAGE - 4, 6);
+      // testShiftClickReversedSelectionBelow: anchor = {item: 76, offset: 6}, head = {item: 140, offset: 0}
+      emulateShiftClickOnMessage(MESSAGES_COUNT - MINIMUM_VIEWPORT_MESSAGES_COUNT);
+      assertSelectionEndpoints('top-gap-start', {item: 140, offset: 0});
+      assert.strictEqual(copySelectedText(), expectedMessageSlice(76, 6, 140, 0));
+    });
+
+    it('handles zero-offset selection on a nested inline span element', () => {
+      viewport.forceScrollItemToBeLast(MESSAGES_COUNT - 1);
+      const lastMessageElement = viewport.renderedElementAt(MESSAGES_COUNT - 1);
+      assert.exists(lastMessageElement);
+      assert.strictEqual(lastMessageElement, items[MESSAGES_COUNT - 1].element());
+
+      const blueSpan =
+          Array.from(lastMessageElement.querySelectorAll('span')).find(span => span.textContent === 'world');
+      assert.exists(blueSpan);
+
+      const selection = window.getSelection();
+      assert.exists(selection);
+      selection.setBaseAndExtent(blueSpan, 0, blueSpan, blueSpan.childNodes.length);
+      assert.strictEqual(copySelectedText(), 'world');
+    });
+
+    it('handles selection endpoints with non-text container elements', () => {
+      viewport.forceScrollItemToBeFirst(0);
+
+      const nonTextNodeBase = items[1].element();
+      const nonTextNodeExtent = items[2].element();
+      const textNodeBase = selectionContainerAndOffset(nonTextNodeBase, 0).container;
+      const textNodeExtent = selectionContainerAndOffset(nonTextNodeExtent, 0).container;
+
+      const selection = window.getSelection();
+      assert.exists(selection);
+
+      selection.setBaseAndExtent(nonTextNodeBase, 0, nonTextNodeExtent, 0);
+      assert.strictEqual(copySelectedText(), 'console-viewport-selection.js:18 Message #1\n');
+
+      selection.setBaseAndExtent(textNodeBase, 0, nonTextNodeExtent, 0);
+      assert.strictEqual(copySelectedText(), 'console-viewport-selection.js:18 Message #1\n');
+
+      selection.setBaseAndExtent(nonTextNodeBase, 0, textNodeExtent, 0);
+      assert.strictEqual(copySelectedText(), 'console-viewport-selection.js:18 Message #1\n');
     });
   });
 });

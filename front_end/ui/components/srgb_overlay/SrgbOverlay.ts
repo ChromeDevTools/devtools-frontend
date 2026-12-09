@@ -4,7 +4,6 @@
 /* eslint-disable @devtools/no-lit-render-outside-of-view, @devtools/enforce-custom-element-definitions-location */
 
 import * as Common from '../../../core/common/common.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import {html, render} from '../../../ui/lit/lit.js';
 
 import srgbOverlayStyles from './srgbOverlay.css.js';
@@ -79,29 +78,26 @@ export class SrgbOverlay extends HTMLElement {
     return closestPoint;
   }
 
-  render({hue, width, height}: SrgbOverlayProps): Promise<void> {
-    return RenderCoordinator.write('Srgb Overlay render', () => {
-      const points = this.#getLinePoints({hue, width, height});
-      if (!points || points.length === 0) {
-        return;
-      }
+  render({hue, width, height}: SrgbOverlayProps): void {
+    const points = this.#getLinePoints({hue, width, height});
+    if (!points || points.length === 0) {
+      return;
+    }
 
-      const closestPoint = this.#closestPointAtHeight(points, height - SRGB_TEXT_UPPER_POINT_FROM_BOTTOM);
-      if (!closestPoint) {
-        return;
-      }
+    const closestPoint = this.#closestPointAtHeight(points, height - SRGB_TEXT_UPPER_POINT_FROM_BOTTOM);
+    if (!closestPoint) {
+      return;
+    }
 
-      render(
-          html`
-          <style>${srgbOverlayStyles}</style>
-          <span class="label" style="right: ${width - closestPoint.x}px">sRGB</span>
-          <svg>
-            <polyline points=${
-              points.map(point => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')} class="gamut-line" />
-          </svg>
-        `,
-          this.#shadow, {host: this});
-    });
+    render(html`
+        <style>${srgbOverlayStyles}</style>
+        <span class="label" style="right: ${width - closestPoint.x}px">sRGB</span>
+        <svg>
+          <polyline points=${
+               points.map(point => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')} class="gamut-line" />
+        </svg>
+      `,
+           this.#shadow, {host: this});
   }
 }
 

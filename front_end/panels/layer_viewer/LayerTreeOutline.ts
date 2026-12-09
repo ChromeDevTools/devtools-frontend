@@ -148,8 +148,8 @@ const LayerTreeOutlineBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof U
 export class LayerTreeOutline extends LayerTreeOutlineBase implements Common.EventTarget.EventTarget<EventTypes>,
                                                                       LayerView {
   #layerViewHost?: LayerViewHost;
-  private layerTree?: SDK.LayerTreeBase.LayerTreeBase|null;
-  private layerSnapshotMap?: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>;
+  #layerTree?: SDK.LayerTreeBase.LayerTreeBase|null;
+  #layerSnapshotMap?: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>;
   #layerCount = 0;
   #totalLayerMemory = 0;
   #treeData: LayerTreeNode[] = [];
@@ -174,26 +174,26 @@ export class LayerTreeOutline extends LayerTreeOutlineBase implements Common.Eve
       return;
     }
     if (this.isShowing()) {
-      this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.update, this);
+      this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.#update, this);
     }
     this.#layerViewHost = layerViewHost;
     if (this.#layerViewHost) {
       this.#layerViewHost.registerView(this);
       if (this.isShowing()) {
-        this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.update, this);
-        this.update();
+        this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.#update, this);
+        this.#update();
       }
     }
   }
 
   override wasShown(): void {
     super.wasShown();
-    this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.update, this);
-    this.update();
+    this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.#update, this);
+    this.#update();
   }
 
   override willHide(): void {
-    this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.update, this);
+    this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.#update, this);
     super.willHide();
   }
 
@@ -204,9 +204,9 @@ export class LayerTreeOutline extends LayerTreeOutlineBase implements Common.Eve
       hoveredLayer: this.#hoveredLayer,
       layerCount: this.#layerCount,
       totalLayerMemory: this.#totalLayerMemory,
-      onSelect: this.onSelect.bind(this),
-      onHover: this.onHover.bind(this),
-      onContextMenu: this.onContextMenu.bind(this),
+      onSelect: this.#onSelect.bind(this),
+      onHover: this.#onHover.bind(this),
+      onContextMenu: this.#onContextMenu.bind(this),
     },
                this.#viewOutput, this.contentElement);
   }
@@ -232,28 +232,28 @@ export class LayerTreeOutline extends LayerTreeOutlineBase implements Common.Eve
   }
 
   setLayerTree(layerTree: SDK.LayerTreeBase.LayerTreeBase|null): void {
-    this.layerTree = layerTree;
-    this.update();
+    this.#layerTree = layerTree;
+    this.#update();
   }
 
-  private update(): void {
+  #update(): void {
     let layerCount = 0;
     let totalLayerMemory = 0;
 
     const showInternalLayers = this.#layerViewHost?.showInternalLayersSetting().get() ?? false;
     let root: SDK.LayerTreeBase.Layer|null = null;
-    if (this.layerTree) {
+    if (this.#layerTree) {
       if (!showInternalLayers) {
-        root = this.layerTree.contentRoot();
+        root = this.#layerTree.contentRoot();
       }
       if (!root) {
-        root = this.layerTree.root();
+        root = this.#layerTree.root();
       }
     }
 
     const childrenMap = new Map<SDK.LayerTreeBase.Layer, SDK.LayerTreeBase.Layer[]>();
 
-    if (this.layerTree && root) {
+    if (this.#layerTree && root) {
       const buildTree = (layer: SDK.LayerTreeBase.Layer): void => {
         if (!layer.drawsContent() && !showInternalLayers) {
           return;
@@ -284,7 +284,7 @@ export class LayerTreeOutline extends LayerTreeOutlineBase implements Common.Eve
         }
       };
 
-      this.layerTree.forEachLayer(buildTree, root);
+      this.#layerTree.forEachLayer(buildTree, root);
     }
 
     const makeTreeNode = (layer: SDK.LayerTreeBase.Layer): LayerTreeNode => {
@@ -301,30 +301,30 @@ export class LayerTreeOutline extends LayerTreeOutlineBase implements Common.Eve
     this.#totalLayerMemory = totalLayerMemory;
     this.requestUpdate();
 
-    if (!this.#layerViewHost?.selection() && this.layerTree && this.#treeData.length > 0) {
-      const elementToSelect = this.layerTree.contentRoot() || this.layerTree.root();
+    if (!this.#layerViewHost?.selection() && this.#layerTree && this.#treeData.length > 0) {
+      const elementToSelect = this.#layerTree.contentRoot() || this.#layerTree.root();
       if (elementToSelect) {
         this.#layerViewHost?.selectObject(new LayerSelection(elementToSelect));
       }
     }
   }
 
-  private onHover(layer: SDK.LayerTreeBase.Layer|null): void {
+  #onHover(layer: SDK.LayerTreeBase.Layer|null): void {
     this.#layerViewHost?.hoverObject(layer ? new LayerSelection(layer) : null);
   }
 
-  private onSelect(layer: SDK.LayerTreeBase.Layer): void {
+  #onSelect(layer: SDK.LayerTreeBase.Layer): void {
     if (this.#layerViewHost?.selection()?.layer() === layer) {
       return;
     }
     this.#layerViewHost?.selectObject(new LayerSelection(layer));
   }
 
-  private onContextMenu(event: MouseEvent, layer: SDK.LayerTreeBase.Layer|null): void {
+  #onContextMenu(event: MouseEvent, layer: SDK.LayerTreeBase.Layer|null): void {
     const selection = layer ? new LayerSelection(layer) : null;
     const contextMenu = new UI.ContextMenu.ContextMenu(event);
-    this.layerSnapshotMap = this.#layerViewHost?.getLayerSnapshotMap();
-    if (layer && this.layerSnapshotMap?.has(layer) && selection) {
+    this.#layerSnapshotMap = this.#layerViewHost?.getLayerSnapshotMap();
+    if (layer && this.#layerSnapshotMap?.has(layer) && selection) {
       contextMenu.defaultSection().appendItem(
           i18nString(UIStrings.showPaintProfiler),
           () => this.dispatchEventToListeners(Events.PAINT_PROFILER_REQUESTED, selection),

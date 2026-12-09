@@ -96,81 +96,81 @@ export class SnapshotSelection extends Selection {
 }
 
 export class LayerViewHost {
-  private readonly views: LayerView[];
-  private selectedObject: Selection|null;
-  private hoveredObject: Selection|null;
+  readonly #views: LayerView[];
+  #selectedObject: Selection|null;
+  #hoveredObject: Selection|null;
   #showInternalLayersSetting: Common.Settings.Setting<boolean>;
-  private snapshotLayers: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>;
+  #snapshotLayers: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>;
   constructor() {
-    this.views = [];
-    this.selectedObject = null;
-    this.hoveredObject = null;
+    this.#views = [];
+    this.#selectedObject = null;
+    this.#hoveredObject = null;
     this.#showInternalLayersSetting =
         Common.Settings.Settings.instance().createSetting('layers-show-internal-layers', false);
-    this.snapshotLayers = new Map();
+    this.#snapshotLayers = new Map();
   }
 
   registerView(layerView: LayerView): void {
-    this.views.push(layerView);
+    this.#views.push(layerView);
   }
 
   setLayerSnapshotMap(snapshotLayers: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>): void {
-    this.snapshotLayers = snapshotLayers;
+    this.#snapshotLayers = snapshotLayers;
   }
 
   getLayerSnapshotMap(): Map<SDK.LayerTreeBase.Layer, SnapshotSelection> {
-    return this.snapshotLayers;
+    return this.#snapshotLayers;
   }
 
   setLayerTree(layerTree: SDK.LayerTreeBase.LayerTreeBase|null): void {
     if (!layerTree) {
       return;
     }
-    const selectedLayer = this.selectedObject?.layer();
+    const selectedLayer = this.#selectedObject?.layer();
     if (selectedLayer && (!layerTree?.layerById(selectedLayer.id()))) {
       this.selectObject(null);
     }
-    const hoveredLayer = this.hoveredObject?.layer();
+    const hoveredLayer = this.#hoveredObject?.layer();
     if (hoveredLayer && (!layerTree?.layerById(hoveredLayer.id()))) {
       this.hoverObject(null);
     }
-    for (const view of this.views) {
+    for (const view of this.#views) {
       view.setLayerTree(layerTree);
     }
   }
 
   hoverObject(selection: Selection|null): void {
-    if (Selection.isEqual(this.hoveredObject, selection)) {
+    if (Selection.isEqual(this.#hoveredObject, selection)) {
       return;
     }
-    this.hoveredObject = selection;
+    this.#hoveredObject = selection;
     const layer = selection?.layer();
-    this.toggleNodeHighlight(layer ? layer.nodeForSelfOrAncestor() : null);
-    for (const view of this.views) {
+    this.#toggleNodeHighlight(layer ? layer.nodeForSelfOrAncestor() : null);
+    for (const view of this.#views) {
       view.hoverObject(selection);
     }
   }
 
   selectObject(selection: Selection|null): void {
-    if (Selection.isEqual(this.selectedObject, selection)) {
+    if (Selection.isEqual(this.#selectedObject, selection)) {
       return;
     }
-    this.selectedObject = selection;
-    for (const view of this.views) {
+    this.#selectedObject = selection;
+    for (const view of this.#views) {
       view.selectObject(selection);
     }
   }
 
   selection(): Selection|null {
-    return this.selectedObject;
+    return this.#selectedObject;
   }
 
   showContextMenu(contextMenu: UI.ContextMenu.ContextMenu, selection: Selection|null): void {
-    contextMenu.defaultSection().appendCheckboxItem(
-        i18nString(UIStrings.showInternalLayers), this.toggleShowInternalLayers.bind(this), {
-          checked: this.#showInternalLayersSetting.get(),
-          jslogContext: this.#showInternalLayersSetting.name,
-        });
+    contextMenu.defaultSection().appendCheckboxItem(i18nString(UIStrings.showInternalLayers),
+                                                    this.#toggleShowInternalLayers.bind(this), {
+                                                      checked: this.#showInternalLayersSetting.get(),
+                                                      jslogContext: this.#showInternalLayersSetting.name,
+                                                    });
     const node = selection?.layer()?.nodeForSelfOrAncestor();
     if (node) {
       contextMenu.appendApplicableItems(node);
@@ -182,11 +182,11 @@ export class LayerViewHost {
     return this.#showInternalLayersSetting;
   }
 
-  private toggleShowInternalLayers(): void {
+  #toggleShowInternalLayers(): void {
     this.#showInternalLayersSetting.set(!this.#showInternalLayersSetting.get());
   }
 
-  private toggleNodeHighlight(node: SDK.DOMModel.DOMNode|null): void {
+  #toggleNodeHighlight(node: SDK.DOMModel.DOMNode|null): void {
     if (node) {
       node.highlightForTwoSeconds();
       return;

@@ -4182,7 +4182,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    */
   // If moved update release-please config
   // x-release-please-start-version
-  const packageVersion = '26.0.0';
+  const packageVersion = '26.1.0';
   // x-release-please-end
 
   /**
@@ -5010,6 +5010,42 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      * @experimental
      */
     restrictNetwork(conditions) {
+      throw new UnsupportedOperation();
+    }
+    /**
+     * Configures input visualization for all pages and frames of the browser,
+     * including the pages and frames that open after this call. When click
+     * visualization is enabled, the browser draws a marker at the position of
+     * each click. The marker does not change the DOM, and it shows in
+     * screenshots and screencasts.
+     *
+     * Each call replaces the previous configuration. To disable input
+     * visualization, pass `null`. Disconnecting from the browser also disables
+     * the visualization.
+     *
+     * @example
+     *
+     * ```ts
+     * // Enable click visualization.
+     * await browser.visualizeInput({clicks: true});
+     * // Disable input visualization.
+     * await browser.visualizeInput(null);
+     * ```
+     *
+     * @param options - The input visualization options to apply, or `null` to
+     * disable input visualization.
+     *
+     * @remarks
+     * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+     * that supports `Page.setInputVisualization`.
+     *
+     * Pages that open after this call only apply the configuration once Puppeteer
+     * creates their {@link Page} object (for example with {@link Browser.newPage},
+     * {@link Browser.pages} or {@link Target.page}).
+     *
+     * @experimental
+     */
+    visualizeInput(options) {
       throw new UnsupportedOperation();
     }
     /**
@@ -13150,6 +13186,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      *
      * Outputs mp4 video stream.
      *
+     * To record the entire browser window instead of only the page, set
+     * {@link RecordOptions.browserWindow} to `true` (Chrome 159+).
+     *
      * @example
      * Recording a {@link Page | page}:
      *
@@ -13699,6 +13738,37 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      */
     waitForFunction(pageFunction, options, ...args) {
       return this.mainFrame().waitForFunction(pageFunction, options, ...args);
+    }
+    /**
+     * Configures input visualization for all frames of this page, including
+     * frames that attach after this call. When click visualization is enabled,
+     * the browser draws a marker at the position of each click. The marker does
+     * not change the DOM, and it shows in screenshots and screencasts.
+     *
+     * Each call replaces the previous configuration for this page. To disable
+     * input visualization, pass `null`. Disconnecting from the browser also
+     * disables the visualization.
+     *
+     * @example
+     *
+     * ```ts
+     * // Enable click visualization on this page.
+     * await page.visualizeInput({clicks: true});
+     * // Disable input visualization on this page.
+     * await page.visualizeInput(null);
+     * ```
+     *
+     * @param options - The input visualization options to apply, or `null` to
+     * disable input visualization.
+     *
+     * @remarks
+     * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+     * that supports `Page.setInputVisualization`.
+     *
+     * @experimental
+     */
+    visualizeInput(options) {
+      throw new UnsupportedOperation();
     }
     [disposeSymbol]() {
       return void this[asyncDisposeSymbol]().catch(error => {
@@ -21751,6 +21821,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   var _client11 = /*#__PURE__*/new WeakMap();
   var _scriptsToEvaluateOnNewDocument = /*#__PURE__*/new WeakMap();
   var _bindings2 = /*#__PURE__*/new WeakMap();
+  var _inputVisualization = /*#__PURE__*/new WeakMap();
   var _frameNavigatedReceived = /*#__PURE__*/new WeakMap();
   var _deviceRequestPromptManagerMap = /*#__PURE__*/new WeakMap();
   var _frameTreeHandled = /*#__PURE__*/new WeakMap();
@@ -21781,6 +21852,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _client11, void 0);
       _classPrivateFieldInitSpec(this, _scriptsToEvaluateOnNewDocument, new Map());
       _classPrivateFieldInitSpec(this, _bindings2, new Set());
+      _classPrivateFieldInitSpec(this, _inputVisualization, void 0);
       _defineProperty(this, "_frameTree", new FrameTree());
       /**
        * For each session, the IDs of the frames that have received a
@@ -21794,6 +21866,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _logger20, void 0);
       _classPrivateFieldSet(_client11, this, _client12);
       _classPrivateFieldSet(_page, this, page);
+      _classPrivateFieldSet(_inputVisualization, this, {
+        ...page._inputVisualization()
+      });
       _classPrivateFieldSet(_networkManager2, this, new NetworkManager(this, page.browser().isNetworkEnabled(), logger));
       _classPrivateFieldSet(_timeoutSettings3, this, timeoutSettings);
       _classPrivateFieldSet(_logger20, this, logger);
@@ -21893,7 +21968,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           return frame?.addPreloadScript(script);
         }), ...(frame ? Array.from(_classPrivateFieldGet(_bindings2, this).values()) : []).map(binding => {
           return frame?.addExposedFunctionBinding(binding);
-        }), _classPrivateFieldGet(_page, this).browser().isIssuesEnabled() && client.send('Audits.enable')]);
+        }), _classPrivateFieldGet(_page, this).browser().isIssuesEnabled() && client.send('Audits.enable'), _classPrivateFieldGet(_inputVisualization, this).clicks && client.send('Page.setInputVisualization', _classPrivateFieldGet(_inputVisualization, this))]);
       } catch (error) {
         _classPrivateFieldGet(_frameTreeHandled, this)?.resolve();
         // The target might have been closed before the initialization finished.
@@ -21922,6 +21997,29 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
     frame(frameId) {
       return this._frameTree.getById(frameId) || null;
+    }
+    /**
+     * Sends the input visualization configuration to the session of the main
+     * frame and to the session of each out-of-process frame, and stores it for
+     * frames of this page that attach later.
+     */
+    async setInputVisualization(options) {
+      _classPrivateFieldSet(_inputVisualization, this, {
+        clicks: options?.clicks ?? false
+      });
+      const clients = new Set(this.frames().map(frame => {
+        return frame._client();
+      }));
+      await Promise.all(Array.from(clients).map(async client => {
+        try {
+          await client.send('Page.setInputVisualization', _classPrivateFieldGet(_inputVisualization, this));
+        } catch (error) {
+          // Only an out-of-process frame has a session of its own to lose.
+          if (client === _classPrivateFieldGet(_client11, this) || !isErrorLike(error) || !isTargetClosedError(error)) {
+            throw error;
+          }
+        }
+      }));
     }
     async addExposedFunctionBinding(binding) {
       _classPrivateFieldGet(_bindings2, this).add(binding);
@@ -24440,7 +24538,12 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           audio: this.options.audio,
           maxWidth: this.options.maxWidth,
           maxHeight: this.options.maxHeight,
-          frameRate
+          frameRate,
+          // Only send `captureArea` when it is necessary, so that the request
+          // does not change for Chrome versions before 159.
+          ...(this.options.browserWindow ? {
+            captureArea: 'browserWindow'
+          } : {})
         });
         _classPrivateFieldSet(_streamHandle, this, result.stream);
       }
@@ -24741,6 +24844,10 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
        */
       _defineProperty(this, "inputSchema", void 0);
       /**
+       * Schema for the tool's output.
+       */
+      _defineProperty(this, "outputSchema", void 0);
+      /**
        * Optional annotations for the tool.
        */
       _defineProperty(this, "annotations", void 0);
@@ -24760,6 +24867,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       this.name = tool.name;
       this.description = tool.description;
       this.inputSchema = tool.inputSchema;
+      this.outputSchema = tool.outputSchema;
       this.annotations = tool.annotations;
       this.frame = frame;
       _classPrivateFieldSet(_backendNodeId2, this, tool.backendNodeId);
@@ -24928,6 +25036,11 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         });
       });
       _classPrivateFieldInitSpec(this, _onToolInvoked, event => {
+        // The protocol omits `toolName` when the tool was invoked by its
+        // identifier and could not be found.
+        if (event.toolName === undefined) {
+          return;
+        }
         const tool = _classPrivateFieldGet(_tools, this).get(event.frameId)?.get(event.toolName);
         if (!tool) {
           return;
@@ -25360,6 +25473,16 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
     _isUrlAllowed(url) {
       return _classPrivateFieldGet(_targetManager, this).isUrlAllowed(url);
+    }
+    /**
+     * The initial input visualization configuration inherited from the browser.
+     * See {@link Browser.visualizeInput}.
+     */
+    _inputVisualization() {
+      return this.browser()._inputVisualization();
+    }
+    async visualizeInput(options) {
+      await _classPrivateFieldGet(_frameManager3, this).setInputVisualization(options);
     }
     isServiceWorkerBypassed() {
       return _classPrivateFieldGet(_serviceWorkerBypassed, this);
@@ -27709,6 +27832,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   var _prefetchedExtensionIds = /*#__PURE__*/new WeakMap();
   var _version2 = /*#__PURE__*/new WeakMap();
   var _hasNetworkRestrictions = /*#__PURE__*/new WeakMap();
+  var _inputVisualization2 = /*#__PURE__*/new WeakMap();
   var _subscriptions6 = /*#__PURE__*/new WeakMap();
   var _emitDisconnected = /*#__PURE__*/new WeakMap();
   var _CdpBrowser_brand = /*#__PURE__*/new WeakSet();
@@ -27752,6 +27876,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _prefetchedExtensionIds, new Set());
       _classPrivateFieldInitSpec(this, _version2, void 0);
       _classPrivateFieldInitSpec(this, _hasNetworkRestrictions, false);
+      _classPrivateFieldInitSpec(this, _inputVisualization2, {
+        clicks: false
+      });
       _classPrivateFieldInitSpec(this, _subscriptions6, new DisposableStack());
       _classPrivateFieldInitSpec(this, _emitDisconnected, () => {
         this.emit("disconnected" /* BrowserEvent.Disconnected */, undefined);
@@ -27857,6 +27984,24 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       // the browser and connection out of sync with the target manager.
       _classPrivateFieldSet(_hasNetworkRestrictions, this, Boolean(conditions?.blocklist && conditions.blocklist.length > 0 || conditions?.allowlist && conditions.allowlist.length > 0));
       _classPrivateFieldGet(_connection5, this).rejectEmulateNetworkConditionsCalls = _classPrivateFieldGet(_hasNetworkRestrictions, this);
+    }
+    async visualizeInput(options) {
+      _classPrivateFieldSet(_inputVisualization2, this, {
+        clicks: options?.clicks ?? false
+      });
+      const pages = await this.pages();
+      await Promise.all(pages.map(page => {
+        return page.visualizeInput(options);
+      }));
+    }
+    /**
+     * The input visualization configuration for all pages of the browser. See
+     * {@link CdpBrowser.visualizeInput}.
+     *
+     * @internal
+     */
+    _inputVisualization() {
+      return _classPrivateFieldGet(_inputVisualization2, this);
     }
     _getIsPageTargetCallback() {
       return _classPrivateFieldGet(_isPageTargetCallback, this);
@@ -30752,9 +30897,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    * @internal
    */
   const PUPPETEER_REVISIONS = Object.freeze({
-    chrome: '158.0.8127.91',
-    'chrome-headless-shell': '158.0.8127.91',
-    firefox: 'stable_161.0'
+    chrome: '159.0.8154.59',
+    'chrome-headless-shell': '159.0.8154.59',
+    firefox: 'stable_162.0'
   });
 
   /**

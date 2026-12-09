@@ -34,6 +34,10 @@ export declare class WebMCPTool extends EventEmitter<{
      */
     inputSchema?: object;
     /**
+     * Schema for the tool's output.
+     */
+    outputSchema?: object;
+    /**
      * Optional annotations for the tool.
      */
     annotations?: Protocol.WebMCP.Annotation;

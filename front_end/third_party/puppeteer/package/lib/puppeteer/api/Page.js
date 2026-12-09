@@ -57,7 +57,7 @@ var __disposeResources = (this && this.__disposeResources) || (function (Suppres
 });
 import { distinctUntilChanged, EMPTY, filter, first, firstValueFrom, from, map, merge, raceWith, ReplaySubject, startWith, switchMap, takeUntil, timer, } from '../../third_party/rxjs/rxjs.js';
 import { DEBUG_PREFIXES } from '../common/Debug.js';
-import { TargetCloseError } from '../common/Errors.js';
+import { TargetCloseError, UnsupportedOperation } from '../common/Errors.js';
 import { EventEmitter, } from '../common/EventEmitter.js';
 import { TimeoutSettings } from '../common/TimeoutSettings.js';
 import { fromEmitterEvent, filterAsync, isString, NETWORK_IDLE_TIME, timeout, withSourcePuppeteerURLIfNone, fromAbortSignal, } from '../common/util.js';
@@ -922,6 +922,9 @@ export class Page extends EventEmitter {
      *
      * Outputs mp4 video stream.
      *
+     * To record the entire browser window instead of only the page, set
+     * {@link RecordOptions.browserWindow} to `true` (Chrome 159+).
+     *
      * @example
      * Recording a {@link Page | page}:
      *
@@ -1517,6 +1520,38 @@ export class Page extends EventEmitter {
      */
     waitForFunction(pageFunction, options, ...args) {
         return this.mainFrame().waitForFunction(pageFunction, options, ...args);
+    }
+    /**
+     * Configures input visualization for all frames of this page, including
+     * frames that attach after this call. When click visualization is enabled,
+     * the browser draws a marker at the position of each click. The marker does
+     * not change the DOM, and it shows in screenshots and screencasts.
+     *
+     * Each call replaces the previous configuration for this page. To disable
+     * input visualization, pass `null`. Disconnecting from the browser also
+     * disables the visualization.
+     *
+     * @example
+     *
+     * ```ts
+     * // Enable click visualization on this page.
+     * await page.visualizeInput({clicks: true});
+     * // Disable input visualization on this page.
+     * await page.visualizeInput(null);
+     * ```
+     *
+     * @param options - The input visualization options to apply, or `null` to
+     * disable input visualization.
+     *
+     * @remarks
+     * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+     * that supports `Page.setInputVisualization`.
+     *
+     * @experimental
+     */
+    visualizeInput(options) {
+        void options;
+        throw new UnsupportedOperation();
     }
     [disposeSymbol]() {
         return void this[asyncDisposeSymbol]().catch(error => {

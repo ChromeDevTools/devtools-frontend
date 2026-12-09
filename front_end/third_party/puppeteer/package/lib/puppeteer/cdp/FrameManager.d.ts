@@ -3,7 +3,7 @@
  * Copyright 2017 Google Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
-import type { Browser } from '../api/Browser.js';
+import type { Browser, InputVisualizationOptions } from '../api/Browser.js';
 import { type CDPSession } from '../api/CDPSession.js';
 import { type NewDocumentScriptEvaluation } from '../api/Page.js';
 import type { WebWorker } from '../api/WebWorker.js';
@@ -46,6 +46,12 @@ export declare class FrameManager extends EventEmitter<FrameManagerEvents> {
     mainFrame(): CdpFrame;
     frames(): CdpFrame[];
     frame(frameId: string): CdpFrame | null;
+    /**
+     * Sends the input visualization configuration to the session of the main
+     * frame and to the session of each out-of-process frame, and stores it for
+     * frames of this page that attach later.
+     */
+    setInputVisualization(options: InputVisualizationOptions | null): Promise<void>;
     addExposedFunctionBinding(binding: Binding): Promise<void>;
     removeExposedFunctionBinding(binding: Binding): Promise<void>;
     evaluateOnNewDocument(source: string): Promise<NewDocumentScriptEvaluation>;

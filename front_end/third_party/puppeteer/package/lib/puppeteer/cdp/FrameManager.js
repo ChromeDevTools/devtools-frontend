@@ -89,6 +89,7 @@ export class FrameManager extends EventEmitter {
     #client;
     #scriptsToEvaluateOnNewDocument = new Map();
     #bindings = new Set();
+    #inputVisualization;
     _frameTree = new FrameTree();
     /**
      * For each session, the IDs of the frames that have received a
@@ -113,6 +114,7 @@ export class FrameManager extends EventEmitter {
         super(undefined, logger);
         this.#client = client;
         this.#page = page;
+        this.#inputVisualization = { ...page._inputVisualization() };
         this.#networkManager = new NetworkManager(this, page.browser().isNetworkEnabled(), logger);
         this.#timeoutSettings = timeoutSettings;
         this.#logger = logger;
@@ -335,6 +337,8 @@ export class FrameManager extends EventEmitter {
                     return frame?.addExposedFunctionBinding(binding);
                 }),
                 this.#page.browser().isIssuesEnabled() && client.send('Audits.enable'),
+                this.#inputVisualization.clicks &&
+                    client.send('Page.setInputVisualization', this.#inputVisualization),
             ]);
         }
         catch (error) {
@@ -372,6 +376,30 @@ export class FrameManager extends EventEmitter {
             const client = frame._client();
             try {
                 await action(frame);
+            }
+            catch (error) {
+                // Only an out-of-process frame has a session of its own to lose.
+                if (client === this.#client ||
+                    !isErrorLike(error) ||
+                    !isTargetClosedError(error)) {
+                    throw error;
+                }
+            }
+        }));
+    }
+    /**
+     * Sends the input visualization configuration to the session of the main
+     * frame and to the session of each out-of-process frame, and stores it for
+     * frames of this page that attach later.
+     */
+    async setInputVisualization(options) {
+        this.#inputVisualization = { clicks: options?.clicks ?? false };
+        const clients = new Set(this.frames().map(frame => {
+            return frame._client();
+        }));
+        await Promise.all(Array.from(clients).map(async (client) => {
+            try {
+                await client.send('Page.setInputVisualization', this.#inputVisualization);
             }
             catch (error) {
                 // Only an out-of-process frame has a session of its own to lose.

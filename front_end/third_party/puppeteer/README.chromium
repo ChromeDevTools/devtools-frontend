@@ -1,10 +1,10 @@
 Name: Puppeteer Core
 Short Name: Puppeteer Core
 URL: https://github.com/puppeteer/puppeteer/tree/main/packages/puppeteer-core
-Version: 26.0.0
+Version: 26.1.0
 License: Apache-2.0
 License File: LICENSE
-Revision: 273cca54f7e158685478cd3ac931fd2c8f6e12e5
+Revision: b21c17e31228ec47bdfeeeb0add246b04dfcd763
 Security Critical: no
 Shipped: yes
 Update Mechanism: Autoroll

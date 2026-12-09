@@ -39,6 +39,7 @@ var __esDecorate = (this && this.__esDecorate) || function (ctor, descriptorIn, 
 };
 import { ScreenRecording } from '../api/ScreenRecording.js';
 import { DEBUG_PREFIXES } from '../common/Debug.js';
+import { UnsupportedOperation } from '../common/Errors.js';
 import { environment } from '../environment.js';
 import { guarded } from '../util/decorators.js';
 /**
@@ -73,6 +74,9 @@ let BidiScreenRecording = (() => {
          * @internal
          */
         async _start() {
+            if (this.options.browserWindow) {
+                throw new UnsupportedOperation('`browserWindow` is not supported in WebDriver BiDi.');
+            }
             const frameRate = this.options.frameRate ?? this.options.fps;
             const video = this.options.maxWidth !== undefined ||
                 this.options.maxHeight !== undefined ||

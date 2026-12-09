@@ -80,6 +80,11 @@ let CdpScreenRecording = (() => {
                 maxWidth: this.options.maxWidth,
                 maxHeight: this.options.maxHeight,
                 frameRate,
+                // Only send `captureArea` when it is necessary, so that the request
+                // does not change for Chrome versions before 159.
+                ...(this.options.browserWindow
+                    ? { captureArea: 'browserWindow' }
+                    : {}),
             }));
             this.#streamHandle = result.stream;
         }

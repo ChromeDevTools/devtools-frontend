@@ -5,7 +5,7 @@
  */
 import type { Protocol } from 'devtools-protocol';
 import type { BluetoothEmulation } from '../api/BluetoothEmulation.js';
-import { type Browser, type WindowId } from '../api/Browser.js';
+import { type Browser, type InputVisualizationOptions, type WindowId } from '../api/Browser.js';
 import { type BrowserContext } from '../api/BrowserContext.js';
 import { type CDPSession } from '../api/CDPSession.js';
 import type { DeviceRequestPrompt } from '../api/DeviceRequestPrompt.js';
@@ -51,6 +51,12 @@ export declare class CdpPage extends Page {
     tabInfo(): Promise<TabInfo | null>;
     _client(): CDPSession;
     _isUrlAllowed(url: string): boolean;
+    /**
+     * The initial input visualization configuration inherited from the browser.
+     * See {@link Browser.visualizeInput}.
+     */
+    _inputVisualization(): Required<InputVisualizationOptions>;
+    visualizeInput(options: InputVisualizationOptions | null): Promise<void>;
     isServiceWorkerBypassed(): boolean;
     isDragInterceptionEnabled(): boolean;
     isJavaScriptEnabled(): boolean;

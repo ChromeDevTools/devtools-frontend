@@ -54,6 +54,9 @@ export class CdpBrowser extends BrowserBase {
     #prefetchedExtensionIds = new Set();
     #version;
     #hasNetworkRestrictions = false;
+    #inputVisualization = {
+        clicks: false,
+    };
     #subscriptions = new DisposableStack();
     constructor(connection, contextIds, defaultViewport = undefined, process = undefined, closeCallback = undefined, targetFilterCallback = undefined, isPageTargetCallback = undefined, waitForInitiallyDiscoveredTargets = true, networkEnabled = true, issuesEnabled = true, handleDevToolsAsPage = false, blocklist = undefined, allowlist = undefined, logger) {
         super(logger);
@@ -114,6 +117,22 @@ export class CdpBrowser extends BrowserBase {
             (conditions?.allowlist && conditions.allowlist.length > 0));
         this.#connection.rejectEmulateNetworkConditionsCalls =
             this.#hasNetworkRestrictions;
+    }
+    async visualizeInput(options) {
+        this.#inputVisualization = { clicks: options?.clicks ?? false };
+        const pages = await this.pages();
+        await Promise.all(pages.map(page => {
+            return page.visualizeInput(options);
+        }));
+    }
+    /**
+     * The input visualization configuration for all pages of the browser. See
+     * {@link CdpBrowser.visualizeInput}.
+     *
+     * @internal
+     */
+    _inputVisualization() {
+        return this.#inputVisualization;
     }
     #setIsPageTargetCallback(isPageTargetCallback) {
         this.#isPageTargetCallback =

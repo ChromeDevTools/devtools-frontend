@@ -29,6 +29,10 @@ export class WebMCPTool extends EventEmitter {
      */
     inputSchema;
     /**
+     * Schema for the tool's output.
+     */
+    outputSchema;
+    /**
      * Optional annotations for the tool.
      */
     annotations;
@@ -53,6 +57,7 @@ export class WebMCPTool extends EventEmitter {
         this.name = tool.name;
         this.description = tool.description;
         this.inputSchema = tool.inputSchema;
+        this.outputSchema = tool.outputSchema;
         this.annotations = tool.annotations;
         this.frame = frame;
         this.#backendNodeId = tool.backendNodeId;
@@ -196,6 +201,11 @@ export class WebMCP extends EventEmitter {
         this.emit('toolsremoved', { tools });
     };
     #onToolInvoked = (event) => {
+        // The protocol omits `toolName` when the tool was invoked by its
+        // identifier and could not be found.
+        if (event.toolName === undefined) {
+            return;
+        }
         const tool = this.#tools.get(event.frameId)?.get(event.toolName);
         if (!tool) {
             return;

@@ -466,6 +466,40 @@ export declare abstract class Browser extends EventEmitter<BrowserEvents> {
    */
   restrictNetwork(conditions?: NetworkRestrictions | null): Promise<void>;
   /**
+   * Configures input visualization for all pages and frames of the browser,
+   * including the pages and frames that open after this call. When click
+   * visualization is enabled, the browser draws a marker at the position of
+   * each click. The marker does not change the DOM, and it shows in
+   * screenshots and screencasts.
+   *
+   * Each call replaces the previous configuration. To disable input
+   * visualization, pass `null`. Disconnecting from the browser also disables
+   * the visualization.
+   *
+   * @example
+   *
+   * ```ts
+   * // Enable click visualization.
+   * await browser.visualizeInput({clicks: true});
+   * // Disable input visualization.
+   * await browser.visualizeInput(null);
+   * ```
+   *
+   * @param options - The input visualization options to apply, or `null` to
+   * disable input visualization.
+   *
+   * @remarks
+   * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+   * that supports `Page.setInputVisualization`.
+   *
+   * Pages that open after this call only apply the configuration once Puppeteer
+   * creates their {@link Page} object (for example with {@link Browser.newPage},
+   * {@link Browser.pages} or {@link Target.page}).
+   *
+   * @experimental
+   */
+  visualizeInput(options: InputVisualizationOptions | null): Promise<void>;
+  /**
    * Waits until a {@link Target | target} matching the given `predicate`
    * appears and returns it.
    *
@@ -4788,6 +4822,21 @@ export declare type InnerParams<T extends unknown[]> = {
 };
 
 /**
+ * Options for {@link Browser.visualizeInput} and {@link Page.visualizeInput}.
+ *
+ * @experimental
+ * @public
+ */
+export declare interface InputVisualizationOptions {
+  /**
+   * Whether to visualize mouse clicks.
+   *
+   * @defaultValue `false`
+   */
+  clicks?: boolean;
+}
+
+/**
  * Options for {@link Browser.installPWA}.
  *
  * @public
@@ -7994,6 +8043,9 @@ export declare abstract class Page extends EventEmitter<PageEvents> {
    *
    * Outputs mp4 video stream.
    *
+   * To record the entire browser window instead of only the page, set
+   * {@link RecordOptions.browserWindow} to `true` (Chrome 159+).
+   *
    * @example
    * Recording a {@link Page | page}:
    *
@@ -8492,6 +8544,35 @@ export declare abstract class Page extends EventEmitter<PageEvents> {
    * @experimental
    */
   abstract tabInfo(): Promise<TabInfo | null>;
+  /**
+   * Configures input visualization for all frames of this page, including
+   * frames that attach after this call. When click visualization is enabled,
+   * the browser draws a marker at the position of each click. The marker does
+   * not change the DOM, and it shows in screenshots and screencasts.
+   *
+   * Each call replaces the previous configuration for this page. To disable
+   * input visualization, pass `null`. Disconnecting from the browser also
+   * disables the visualization.
+   *
+   * @example
+   *
+   * ```ts
+   * // Enable click visualization on this page.
+   * await page.visualizeInput({clicks: true});
+   * // Disable input visualization on this page.
+   * await page.visualizeInput(null);
+   * ```
+   *
+   * @param options - The input visualization options to apply, or `null` to
+   * disable input visualization.
+   *
+   * @remarks
+   * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+   * that supports `Page.setInputVisualization`.
+   *
+   * @experimental
+   */
+  visualizeInput(options: InputVisualizationOptions | null): Promise<void>;
   [disposeSymbol](): void;
   [asyncDisposeSymbol](): Promise<void>;
   /**
@@ -9178,6 +9259,7 @@ declare namespace Puppeteer_2 {
     GetPWAStateOptions,
     PWAState,
     NetworkRestrictions,
+    InputVisualizationOptions,
     BrowserContextEvents,
     CDPEvents,
     CDPSessionEvents,
@@ -9767,6 +9849,35 @@ export declare interface RecordOptions {
    * Frame rate in frames per second (alias for frameRate).
    */
   fps?: number;
+  /**
+   * Records the browser window that shows this page, instead of only the
+   * page’s content area. The recording includes the browser UI, for example
+   * the tab strip and the omnibox. If DevTools is docked in the window, the
+   * recording also includes DevTools.
+   *
+   * Requires Chrome 159 or later. Not supported in WebDriver BiDi.
+   *
+   * @remarks
+   *
+   * - The recording shows what the window shows. If this page is not the
+   *   active tab of its window, the recording shows the active tab.
+   *
+   * - Chrome shows a screen sharing notification while it records. If the
+   *   user stops the capture from the notification, the video stops at that
+   *   point. {@link ScreenRecording.stop} still returns the video.
+   *
+   * - Not available in `chrome-headless-shell` (`headless: 'shell'`). In
+   *   `headless: true`, the recording uses the size of the browser window.
+   *   Use the `--window-size` argument to change it.
+   *
+   * - Chrome returns an error when the target is an undocked DevTools window
+   *   or when the `ScreenCaptureAllowed` policy blocks screen capture.
+   *
+   * - Audio (with `audio: true`) comes from this page only.
+   *
+   * @defaultValue `false`
+   */
+  browserWindow?: boolean;
 }
 
 /**
@@ -10982,6 +11093,10 @@ export declare class WebMCPTool extends EventEmitter<{
    * Schema for the tool's input parameters.
    */
   inputSchema?: object;
+  /**
+   * Schema for the tool's output.
+   */
+  outputSchema?: object;
   /**
    * Optional annotations for the tool.
    */

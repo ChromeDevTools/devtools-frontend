@@ -39,7 +39,7 @@ import type {
 import type {Logger} from '../common/Debug.js';
 import {DEBUG_PREFIXES} from '../common/Debug.js';
 import type {Device} from '../common/Device.js';
-import {TargetCloseError} from '../common/Errors.js';
+import {TargetCloseError, UnsupportedOperation} from '../common/Errors.js';
 import {
   EventEmitter,
   type EventsWithWildcard,
@@ -79,7 +79,7 @@ import {
 import {stringToTypedArray} from '../util/encoding.js';
 
 import type {BluetoothEmulation} from './BluetoothEmulation.js';
-import type {Browser, WindowId} from './Browser.js';
+import type {Browser, InputVisualizationOptions, WindowId} from './Browser.js';
 import type {BrowserContext} from './BrowserContext.js';
 import type {CDPSession} from './CDPSession.js';
 import type {DeviceRequestPrompt} from './DeviceRequestPrompt.js';
@@ -507,6 +507,35 @@ export interface RecordOptions {
    * Frame rate in frames per second (alias for frameRate).
    */
   fps?: number;
+  /**
+   * Records the browser window that shows this page, instead of only the
+   * page’s content area. The recording includes the browser UI, for example
+   * the tab strip and the omnibox. If DevTools is docked in the window, the
+   * recording also includes DevTools.
+   *
+   * Requires Chrome 159 or later. Not supported in WebDriver BiDi.
+   *
+   * @remarks
+   *
+   * - The recording shows what the window shows. If this page is not the
+   *   active tab of its window, the recording shows the active tab.
+   *
+   * - Chrome shows a screen sharing notification while it records. If the
+   *   user stops the capture from the notification, the video stops at that
+   *   point. {@link ScreenRecording.stop} still returns the video.
+   *
+   * - Not available in `chrome-headless-shell` (`headless: 'shell'`). In
+   *   `headless: true`, the recording uses the size of the browser window.
+   *   Use the `--window-size` argument to change it.
+   *
+   * - Chrome returns an error when the target is an undocked DevTools window
+   *   or when the `ScreenCaptureAllowed` policy blocks screen capture.
+   *
+   * - Audio (with `audio: true`) comes from this page only.
+   *
+   * @defaultValue `false`
+   */
+  browserWindow?: boolean;
 }
 
 /**
@@ -2821,6 +2850,9 @@ export abstract class Page extends EventEmitter<PageEvents> {
    *
    * Outputs mp4 video stream.
    *
+   * To record the entire browser window instead of only the page, set
+   * {@link RecordOptions.browserWindow} to `true` (Chrome 159+).
+   *
    * @example
    * Recording a {@link Page | page}:
    *
@@ -3579,6 +3611,39 @@ export abstract class Page extends EventEmitter<PageEvents> {
    * @experimental
    */
   abstract tabInfo(): Promise<TabInfo | null>;
+
+  /**
+   * Configures input visualization for all frames of this page, including
+   * frames that attach after this call. When click visualization is enabled,
+   * the browser draws a marker at the position of each click. The marker does
+   * not change the DOM, and it shows in screenshots and screencasts.
+   *
+   * Each call replaces the previous configuration for this page. To disable
+   * input visualization, pass `null`. Disconnecting from the browser also
+   * disables the visualization.
+   *
+   * @example
+   *
+   * ```ts
+   * // Enable click visualization on this page.
+   * await page.visualizeInput({clicks: true});
+   * // Disable input visualization on this page.
+   * await page.visualizeInput(null);
+   * ```
+   *
+   * @param options - The input visualization options to apply, or `null` to
+   * disable input visualization.
+   *
+   * @remarks
+   * Only supported in Chrome with the CDP protocol. Requires a Chrome version
+   * that supports `Page.setInputVisualization`.
+   *
+   * @experimental
+   */
+  visualizeInput(options: InputVisualizationOptions | null): Promise<void> {
+    void options;
+    throw new UnsupportedOperation();
+  }
 
   override [disposeSymbol](): void {
     return void this[asyncDisposeSymbol]().catch(error => {

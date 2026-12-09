@@ -241,13 +241,17 @@ export class BrowserLauncher {
             throw error;
         }
         if (Array.isArray(enableExtensions)) {
-            await Promise.all([
-                enableExtensions.map(path => {
+            try {
+                await Promise.all(enableExtensions.map(path => {
                     return browser.installExtension(path, {
                         enabledInIncognito: extensionsEnabledInIncognito.includes(path),
                     });
-                }),
-            ]);
+                }));
+            }
+            catch (error) {
+                await browser.close();
+                throw error;
+            }
         }
         if (waitForInitialPage) {
             await this.waitForPageTarget(browser, timeout);

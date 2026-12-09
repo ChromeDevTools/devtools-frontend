@@ -466,6 +466,16 @@ export class CdpPage extends Page {
     _isUrlAllowed(url) {
         return this.#targetManager.isUrlAllowed(url);
     }
+    /**
+     * The initial input visualization configuration inherited from the browser.
+     * See {@link Browser.visualizeInput}.
+     */
+    _inputVisualization() {
+        return this.browser()._inputVisualization();
+    }
+    async visualizeInput(options) {
+        await this.#frameManager.setInputVisualization(options);
+    }
     isServiceWorkerBypassed() {
         return this.#serviceWorkerBypassed;
     }

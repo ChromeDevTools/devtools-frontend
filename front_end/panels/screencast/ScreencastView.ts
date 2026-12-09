@@ -380,32 +380,32 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
   #viewOutput: ViewOutput;
 
   #screenCaptureModel?: SDK.ScreenCaptureModel.ScreenCaptureModel;
-  private domModel: SDK.DOMModel.DOMModel|null = null;
-  private overlayModel: SDK.OverlayModel.OverlayModel|null = null;
-  private resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel|null = null;
-  private networkManager: SDK.NetworkManager.NetworkManager|null = null;
-  private inputModel: InputModel|null = null;
-  private shortcuts: Record<number, (arg0?: Event|undefined) => boolean>;
-  private scrollOffsetX: number;
-  private scrollOffsetY: number;
-  private screenZoom: number;
-  private screenOffsetTop: number;
-  private pageScaleFactor: number;
-  private imageElement: HTMLImageElement;
-  private imageZoom: number;
-  private model!: Protocol.DOM.BoxModel|null;
-  private highlightConfig!: Protocol.Overlay.HighlightConfig|null;
-  private targetInactive?: boolean;
-  private deferredCasting?: number;
-  private highlightNode?: SDK.DOMModel.DOMNode|null;
-  private config?: Protocol.Overlay.HighlightConfig|null;
-  private node?: SDK.DOMModel.DOMNode|null;
-  private inspectModeConfig?: Protocol.Overlay.HighlightConfig|null;
-  private navigationProgressBar?: ProgressTracker;
-  private historyIndex?: number;
-  private historyEntries?: Protocol.Page.NavigationEntry[];
-  private isCasting = false;
-  private screencastOperationId?: number;
+  #domModel: SDK.DOMModel.DOMModel|null = null;
+  #overlayModel: SDK.OverlayModel.OverlayModel|null = null;
+  #resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel|null = null;
+  #networkManager: SDK.NetworkManager.NetworkManager|null = null;
+  #inputModel: InputModel|null = null;
+  #shortcuts: Record<number, (arg0?: Event|undefined) => boolean>;
+  #scrollOffsetX: number;
+  #scrollOffsetY: number;
+  #screenZoom: number;
+  #screenOffsetTop: number;
+  #pageScaleFactor: number;
+  #imageElement: HTMLImageElement;
+  #imageZoom: number;
+  #model!: Protocol.DOM.BoxModel|null;
+  #highlightConfig!: Protocol.Overlay.HighlightConfig|null;
+  #targetInactive?: boolean;
+  #deferredCasting?: number;
+  #highlightNode?: SDK.DOMModel.DOMNode|null;
+  #config?: Protocol.Overlay.HighlightConfig|null;
+  #node?: SDK.DOMModel.DOMNode|null;
+  #inspectModeConfig?: Protocol.Overlay.HighlightConfig|null;
+  #navigationProgressBar?: ProgressTracker;
+  #historyIndex?: number;
+  #historyEntries?: Protocol.Page.NavigationEntry[];
+  #isCasting = false;
+  #screencastOperationId?: number;
 
   #navigationUrlText = '';
   #canGoBack = false;
@@ -426,16 +426,16 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
 
     this.setMinimumSize(150, 150);
 
-    this.imageElement = new Image();
-    this.shortcuts = {};
-    this.shortcuts[UI.KeyboardShortcut.KeyboardShortcut.makeKey('l', UI.KeyboardShortcut.Modifiers.Ctrl.value)] =
-        this.focusNavigationBar.bind(this);
-    this.scrollOffsetX = 0;
-    this.scrollOffsetY = 0;
-    this.screenZoom = 1;
-    this.screenOffsetTop = 0;
-    this.pageScaleFactor = 1;
-    this.imageZoom = 1;
+    this.#imageElement = new Image();
+    this.#shortcuts = {};
+    this.#shortcuts[UI.KeyboardShortcut.KeyboardShortcut.makeKey('l', UI.KeyboardShortcut.Modifiers.Ctrl.value)] =
+        this.#focusNavigationBar.bind(this);
+    this.#scrollOffsetX = 0;
+    this.#scrollOffsetY = 0;
+    this.#screenZoom = 1;
+    this.#screenOffsetTop = 0;
+    this.#pageScaleFactor = 1;
+    this.#imageZoom = 1;
   }
 
   get screenCaptureModel(): SDK.ScreenCaptureModel.ScreenCaptureModel|undefined {
@@ -446,55 +446,55 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
     if (this.#screenCaptureModel === screenCaptureModel) {
       return;
     }
-    this.stopCasting();
+    this.#stopCasting();
     this.#cleanup();
     this.#screenCaptureModel = screenCaptureModel;
     if (screenCaptureModel) {
-      this.domModel = screenCaptureModel.target().model(SDK.DOMModel.DOMModel);
-      this.overlayModel = screenCaptureModel.target().model(SDK.OverlayModel.OverlayModel);
-      this.resourceTreeModel = screenCaptureModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
-      this.networkManager = screenCaptureModel.target().model(SDK.NetworkManager.NetworkManager);
-      this.inputModel = screenCaptureModel.target().model(InputModel);
+      this.#domModel = screenCaptureModel.target().model(SDK.DOMModel.DOMModel);
+      this.#overlayModel = screenCaptureModel.target().model(SDK.OverlayModel.OverlayModel);
+      this.#resourceTreeModel = screenCaptureModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
+      this.#networkManager = screenCaptureModel.target().model(SDK.NetworkManager.NetworkManager);
+      this.#inputModel = screenCaptureModel.target().model(InputModel);
       if (this.isShowing()) {
-        this.createNavigationBar();
+        this.#createNavigationBar();
         this.#scheduleCasting();
       }
     } else {
-      this.domModel = null;
-      this.overlayModel = null;
-      this.resourceTreeModel = null;
-      this.networkManager = null;
-      this.inputModel = null;
+      this.#domModel = null;
+      this.#overlayModel = null;
+      this.#resourceTreeModel = null;
+      this.#networkManager = null;
+      this.#inputModel = null;
     }
   }
 
   #scheduleCasting(): void {
-    if (this.deferredCasting) {
-      clearTimeout(this.deferredCasting);
-      delete this.deferredCasting;
+    if (this.#deferredCasting) {
+      clearTimeout(this.#deferredCasting);
+      this.#deferredCasting = undefined;
     }
-    this.deferredCasting = window.setTimeout(this.startCasting.bind(this), 100);
+    this.#deferredCasting = window.setTimeout(this.#startCasting.bind(this), 100);
   }
 
   #cleanup(): void {
-    this.navigationProgressBar?.dispose();
-    this.navigationProgressBar = undefined;
-    if (this.resourceTreeModel) {
-      this.resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
-                                                 this.requestNavigationHistoryEvent, this);
-      this.resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.CachedResourcesLoaded,
-                                                 this.requestNavigationHistoryEvent, this);
-      this.resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.FrameNavigatedWithinDocument,
-                                                 this.onFrameNavigated, this);
+    this.#navigationProgressBar?.dispose();
+    this.#navigationProgressBar = undefined;
+    if (this.#resourceTreeModel) {
+      this.#resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
+                                                  this.#requestNavigationHistoryEvent, this);
+      this.#resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.CachedResourcesLoaded,
+                                                  this.#requestNavigationHistoryEvent, this);
+      this.#resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.FrameNavigatedWithinDocument,
+                                                  this.#onFrameNavigated, this);
     }
   }
 
   override wasShown(): void {
     super.wasShown();
     SDK.TargetManager.TargetManager.instance().addEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
-                                                                this.onSuspendStateChange, this);
-    this.createNavigationBar();
-    this.updateGlasspane();
+                                                                this.#onSuspendStateChange, this);
+    this.#createNavigationBar();
+    this.#updateGlasspane();
     this.#scheduleCasting();
     this.requestUpdate();
   }
@@ -512,39 +512,39 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
       viewportHeight: this.#viewportHeight,
       progressPercent: this.#progressPercent,
       elementTitleData: this.#elementTitleData,
-      screencastImage: this.imageElement,
-      screenOffsetTop: this.screenOffsetTop,
-      screenZoom: this.screenZoom,
-      imageZoom: this.imageZoom,
-      highlightModel: this.model,
-      highlightConfig: this.config,
-      onBackClick: () => this.navigateToHistoryEntry(-1),
-      onForwardClick: () => this.navigateToHistoryEntry(1),
-      onReloadClick: () => this.navigateReload(),
-      onUrlInputKeyUp: (e: KeyboardEvent) => this.navigationUrlKeyUp(e),
+      screencastImage: this.#imageElement,
+      screenOffsetTop: this.#screenOffsetTop,
+      screenZoom: this.#screenZoom,
+      imageZoom: this.#imageZoom,
+      highlightModel: this.#model,
+      highlightConfig: this.#config,
+      onBackClick: () => this.#navigateToHistoryEntry(-1),
+      onForwardClick: () => this.#navigateToHistoryEntry(1),
+      onReloadClick: () => this.#navigateReload(),
+      onUrlInputKeyUp: (e: KeyboardEvent) => this.#navigationUrlKeyUp(e),
       onToggleTouch: (emulateTouch: boolean) => this.#toggleTouchEmulation(emulateTouch),
-      onCanvasMouseEvent: (e: MouseEvent) => void this.handleMouseEvent(e),
-      onCanvasWheel: (e: WheelEvent) => void this.handleWheelEvent(e),
-      onCanvasKeyEvent: (e: KeyboardEvent) => this.handleKeyEvent(e),
-      onCanvasContextMenu: (e: Event) => this.handleContextMenuEvent(e),
-      onCanvasBlur: () => this.handleBlurEvent(),
+      onCanvasMouseEvent: (e: MouseEvent) => void this.#handleMouseEvent(e),
+      onCanvasWheel: (e: WheelEvent) => void this.#handleWheelEvent(e),
+      onCanvasKeyEvent: (e: KeyboardEvent) => this.#handleKeyEvent(e),
+      onCanvasContextMenu: (e: Event) => this.#handleContextMenuEvent(e),
+      onCanvasBlur: () => this.#handleBlurEvent(),
     };
     this.#view(input, this.#viewOutput, this.contentElement);
   }
 
   override willHide(): void {
     super.willHide();
-    if (this.deferredCasting) {
-      clearTimeout(this.deferredCasting);
-      delete this.deferredCasting;
+    if (this.#deferredCasting) {
+      clearTimeout(this.#deferredCasting);
+      this.#deferredCasting = undefined;
     }
-    this.stopCasting();
+    this.#stopCasting();
     this.#cleanup();
     SDK.TargetManager.TargetManager.instance().removeEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
-                                                                   this.onSuspendStateChange, this);
+                                                                   this.#onSuspendStateChange, this);
   }
 
-  private async startCasting(): Promise<void> {
+  async #startCasting(): Promise<void> {
     if (!this.#screenCaptureModel) {
       return;
     }
@@ -552,68 +552,67 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
       return;
     }
 
-    if (this.isCasting) {
+    if (this.#isCasting) {
       return;
     }
-    this.isCasting = true;
+    this.#isCasting = true;
 
     const maxImageDimension = 2048;
-    const dimensions = this.viewportDimensions();
+    const dimensions = this.#viewportDimensions();
     if (dimensions.width < 0 || dimensions.height < 0) {
-      this.isCasting = false;
+      this.#isCasting = false;
       return;
     }
     dimensions.width *= window.devicePixelRatio;
     dimensions.height *= window.devicePixelRatio;
     // Note: startScreencast width and height are expected to be integers so must be floored.
-    this.screencastOperationId = await this.#screenCaptureModel.startScreencast(
+    this.#screencastOperationId = await this.#screenCaptureModel.startScreencast(
         Protocol.Page.StartScreencastRequestFormat.Jpeg, 80, Math.floor(Math.min(maxImageDimension, dimensions.width)),
-        Math.floor(Math.min(maxImageDimension, dimensions.height)), undefined, this.screencastFrame.bind(this),
-        this.screencastVisibilityChanged.bind(this));
-    if (this.overlayModel) {
-      this.overlayModel.setHighlighter(this);
+        Math.floor(Math.min(maxImageDimension, dimensions.height)), undefined, this.#screencastFrame.bind(this),
+        this.#screencastVisibilityChanged.bind(this));
+    if (this.#overlayModel) {
+      this.#overlayModel.setHighlighter(this);
     }
   }
 
-  private stopCasting(): void {
-    if (!this.screencastOperationId || !this.#screenCaptureModel) {
+  #stopCasting(): void {
+    if (!this.#screencastOperationId || !this.#screenCaptureModel) {
       return;
     }
-    this.#screenCaptureModel.stopScreencast(this.screencastOperationId);
-    this.screencastOperationId = undefined;
-    this.isCasting = false;
+    this.#screenCaptureModel.stopScreencast(this.#screencastOperationId);
+    this.#screencastOperationId = undefined;
+    this.#isCasting = false;
     for (const emulationModel of SDK.TargetManager.TargetManager.instance().models(SDK.EmulationModel.EmulationModel)) {
       void emulationModel.overrideEmulateTouch(false);
     }
     this.#isTouchEmulated = false;
-    if (this.overlayModel) {
-      this.overlayModel.setHighlighter(null);
+    if (this.#overlayModel) {
+      this.#overlayModel.setHighlighter(null);
     }
   }
 
-  private screencastFrame(base64Data: string, metadata: Protocol.Page.ScreencastFrameMetadata): void {
-    this.imageElement.onload = () => {
-      this.pageScaleFactor = metadata.pageScaleFactor;
-      this.screenOffsetTop = metadata.offsetTop;
-      this.scrollOffsetX = metadata.scrollOffsetX;
-      this.scrollOffsetY = metadata.scrollOffsetY;
+  #screencastFrame(base64Data: string, metadata: Protocol.Page.ScreencastFrameMetadata): void {
+    this.#imageElement.onload = () => {
+      this.#pageScaleFactor = metadata.pageScaleFactor;
+      this.#screenOffsetTop = metadata.offsetTop;
+      this.#scrollOffsetX = metadata.scrollOffsetX;
+      this.#scrollOffsetY = metadata.scrollOffsetY;
 
       const deviceSizeRatio = metadata.deviceHeight / metadata.deviceWidth;
-      const dimensionsCSS = this.viewportDimensions();
+      const dimensionsCSS = this.#viewportDimensions();
       if (dimensionsCSS.width <= 0 || dimensionsCSS.height <= 0) {
         return;
       }
 
-      this.imageZoom = Math.min(
-          dimensionsCSS.width / this.imageElement.naturalWidth,
-          dimensionsCSS.height / (this.imageElement.naturalWidth * deviceSizeRatio));
+      this.#imageZoom = Math.min(dimensionsCSS.width / this.#imageElement.naturalWidth,
+                                 dimensionsCSS.height / (this.#imageElement.naturalWidth * deviceSizeRatio));
       const bordersSize = BORDERS_SIZE;
-      if (this.imageZoom < 1.01 / window.devicePixelRatio) {
-        this.imageZoom = 1 / window.devicePixelRatio;
+      if (this.#imageZoom < 1.01 / window.devicePixelRatio) {
+        this.#imageZoom = 1 / window.devicePixelRatio;
       }
-      this.screenZoom = this.imageElement.naturalWidth * this.imageZoom / metadata.deviceWidth;
-      const newWidth = metadata.deviceWidth * this.screenZoom + bordersSize + 'px';
-      const newHeight = metadata.deviceHeight * this.screenZoom + bordersSize + 'px';
+      this.#screenZoom = this.#imageElement.naturalWidth * this.#imageZoom / metadata.deviceWidth;
+      const newWidth = metadata.deviceWidth * this.#screenZoom + bordersSize + 'px';
+      const newHeight = metadata.deviceHeight * this.#screenZoom + bordersSize + 'px';
       if (this.#viewportWidth !== newWidth || this.#viewportHeight !== newHeight || this.#isViewportHidden) {
         this.#viewportWidth = newWidth;
         this.#viewportHeight = newHeight;
@@ -621,34 +620,34 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
         this.requestUpdate();
       }
 
-      const data = this.highlightNode ? {node: this.highlightNode} : {clear: true};
-      void this.updateHighlightInOverlayAndRepaint(data, this.highlightConfig);
+      const data = this.#highlightNode ? {node: this.#highlightNode} : {clear: true};
+      void this.#updateHighlightInOverlayAndRepaint(data, this.#highlightConfig);
     };
-    this.imageElement.src = 'data:image/jpg;base64,' + base64Data;
+    this.#imageElement.src = 'data:image/jpg;base64,' + base64Data;
   }
 
-  private isGlassPaneActive(): boolean {
+  #isGlassPaneActive(): boolean {
     return !this.#glassPaneHidden;
   }
 
-  private screencastVisibilityChanged(visible: boolean): void {
-    this.targetInactive = !visible;
-    this.updateGlasspane();
+  #screencastVisibilityChanged(visible: boolean): void {
+    this.#targetInactive = !visible;
+    this.#updateGlasspane();
   }
 
-  private onSuspendStateChange(): void {
+  #onSuspendStateChange(): void {
     if (SDK.TargetManager.TargetManager.instance().allTargetsSuspended()) {
-      this.stopCasting();
+      this.#stopCasting();
     } else {
-      void this.startCasting();
+      void this.#startCasting();
     }
-    this.updateGlasspane();
+    this.#updateGlasspane();
   }
 
-  private updateGlasspane(): void {
+  #updateGlasspane(): void {
     let newText = '';
     let newHidden = true;
-    if (this.targetInactive) {
+    if (this.#targetInactive) {
       newText = i18nString(UIStrings.theTabIsInactive);
       newHidden = false;
     } else if (SDK.TargetManager.TargetManager.instance().allTargetsSuspended()) {
@@ -663,17 +662,17 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
     }
   }
 
-  private async handleMouseEvent(event: MouseEvent): Promise<void> {
-    if (this.isGlassPaneActive()) {
+  async #handleMouseEvent(event: MouseEvent): Promise<void> {
+    if (this.#isGlassPaneActive()) {
       event.consume();
       return;
     }
-    if (!this.pageScaleFactor || !this.domModel) {
+    if (!this.#pageScaleFactor || !this.#domModel) {
       return;
     }
-    if (!this.inspectModeConfig) {
-      if (this.inputModel) {
-        this.inputModel.emitMouseEvent(event, this.screenOffsetTop, this.screenZoom);
+    if (!this.#inspectModeConfig) {
+      if (this.#inputModel) {
+        this.#inputModel.emitMouseEvent(event, this.#screenOffsetTop, this.#screenZoom);
       }
       event.preventDefault();
       if (event.type === 'mousedown') {
@@ -682,87 +681,87 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
       return;
     }
 
-    const position = this.convertIntoScreenSpace(event);
+    const position = this.#convertIntoScreenSpace(event);
     const showUAShadowDOM =
         Common.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showUAShadowDOMSettingDescriptor).get();
-    const node = await this.domModel.nodeForLocation(Math.floor(position.x / this.pageScaleFactor + this.scrollOffsetX),
-                                                     Math.floor(position.y / this.pageScaleFactor + this.scrollOffsetY),
-                                                     showUAShadowDOM);
+    const node = await this.#domModel.nodeForLocation(
+        Math.floor(position.x / this.#pageScaleFactor + this.#scrollOffsetX),
+        Math.floor(position.y / this.#pageScaleFactor + this.#scrollOffsetY), showUAShadowDOM);
     if (!node) {
       return;
     }
 
     if (event.type === 'mousemove') {
-      void this.updateHighlightInOverlayAndRepaint({node}, this.inspectModeConfig);
-      this.domModel.overlayModel().nodeHighlightRequested({nodeId: node.id});
+      void this.#updateHighlightInOverlayAndRepaint({node}, this.#inspectModeConfig);
+      this.#domModel.overlayModel().nodeHighlightRequested({nodeId: node.id});
     } else if (event.type === 'click') {
-      this.domModel.overlayModel().inspectNodeRequested({backendNodeId: node.backendNodeId()});
+      this.#domModel.overlayModel().inspectNodeRequested({backendNodeId: node.backendNodeId()});
     }
   }
 
-  private async handleWheelEvent(event: WheelEvent): Promise<void> {
-    if (this.isGlassPaneActive()) {
+  async #handleWheelEvent(event: WheelEvent): Promise<void> {
+    if (this.#isGlassPaneActive()) {
       event.consume();
       return;
     }
-    if (!this.pageScaleFactor || !this.domModel) {
+    if (!this.#pageScaleFactor || !this.#domModel) {
       return;
     }
-    if (this.inputModel) {
-      this.inputModel.emitWheelEvent(event, this.screenOffsetTop, this.screenZoom);
+    if (this.#inputModel) {
+      this.#inputModel.emitWheelEvent(event, this.#screenOffsetTop, this.#screenZoom);
     }
     event.preventDefault();
   }
 
-  private handleKeyEvent(event: KeyboardEvent): void {
-    if (this.isGlassPaneActive()) {
+  #handleKeyEvent(event: KeyboardEvent): void {
+    if (this.#isGlassPaneActive()) {
       event.consume();
       return;
     }
 
     const shortcutKey = UI.KeyboardShortcut.KeyboardShortcut.makeKeyFromEvent(event);
-    const handler = this.shortcuts[shortcutKey];
+    const handler = this.#shortcuts[shortcutKey];
     if (handler?.(event)) {
       event.consume();
       return;
     }
 
-    if (this.inputModel) {
-      this.inputModel.emitKeyEvent(event);
+    if (this.#inputModel) {
+      this.#inputModel.emitKeyEvent(event);
     }
     event.consume();
     this.#viewOutput.focusCanvas?.();
   }
 
-  private handleBlurEvent(): void {
-    if (this.inputModel && !this.#isTouchEmulated) {
+  #handleBlurEvent(): void {
+    if (this.#inputModel && !this.#isTouchEmulated) {
       const event = new MouseEvent('mouseup');
-      this.inputModel.emitMouseEvent(event, this.screenOffsetTop, this.screenZoom);
+      this.#inputModel.emitMouseEvent(event, this.#screenOffsetTop, this.#screenZoom);
     }
   }
 
-  private handleContextMenuEvent(event: Event): void {
+  #handleContextMenuEvent(event: Event): void {
     event.consume(true);
   }
 
-  private convertIntoScreenSpace(event: MouseEvent): Point {
+  #convertIntoScreenSpace(event: MouseEvent): Point {
     return {
-      x: Math.round(event.offsetX / this.screenZoom),
-      y: Math.round(event.offsetY / this.screenZoom - this.screenOffsetTop),
+      x: Math.round(event.offsetX / this.#screenZoom),
+      y: Math.round(event.offsetY / this.#screenZoom - this.#screenOffsetTop),
     };
   }
 
   override onResize(): void {
-    this.stopCasting();
+    this.#stopCasting();
     this.#scheduleCasting();
   }
 
   highlightInOverlay(data: SDK.OverlayModel.HighlightData, config: Protocol.Overlay.HighlightConfig|null): void {
-    void this.updateHighlightInOverlayAndRepaint(data, config);
+    void this.#updateHighlightInOverlayAndRepaint(data, config);
   }
 
-  private async updateHighlightInOverlayAndRepaint(
-      data: SDK.OverlayModel.HighlightData, config: Protocol.Overlay.HighlightConfig|null): Promise<void> {
+  async #updateHighlightInOverlayAndRepaint(data: SDK.OverlayModel.HighlightData,
+                                            config: Protocol.Overlay.HighlightConfig|null): Promise<void> {
     let node: SDK.DOMModel.DOMNode|null = null;
     if ('node' in data) {
       node = data.node;
@@ -777,51 +776,51 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
       }
     }
 
-    this.highlightNode = node;
-    this.highlightConfig = config;
+    this.#highlightNode = node;
+    this.#highlightConfig = config;
     if (!node) {
-      this.model = null;
-      this.config = null;
-      this.node = null;
+      this.#model = null;
+      this.#config = null;
+      this.#node = null;
       if (this.#elementTitleData.visible) {
         this.#elementTitleData = {visible: false};
       }
-      this.drawElementTitle();
+      this.#drawElementTitle();
       this.requestUpdate();
       return;
     }
 
-    this.node = node;
+    this.#node = node;
     void node.boxModel().then(model => {
-      if (!model || !this.pageScaleFactor) {
-        this.drawElementTitle();
+      if (!model || !this.#pageScaleFactor) {
+        this.#drawElementTitle();
         this.requestUpdate();
         return;
       }
-      this.model = this.scaleModel(model);
-      this.config = config;
-      this.drawElementTitle();
+      this.#model = this.#scaleModel(model);
+      this.#config = config;
+      this.#drawElementTitle();
       this.requestUpdate();
     });
   }
 
-  private scaleModel(model: Protocol.DOM.BoxModel): Protocol.DOM.BoxModel {
-    function scaleQuad(this: ScreencastView, quad: Protocol.DOM.Quad): void {
+  #scaleModel(model: Protocol.DOM.BoxModel): Protocol.DOM.BoxModel {
+    const scaleQuad = (quad: Protocol.DOM.Quad): void => {
       for (let i = 0; i < quad.length; i += 2) {
-        quad[i] = quad[i] * this.pageScaleFactor * this.screenZoom;
-        quad[i + 1] = (quad[i + 1] * this.pageScaleFactor + this.screenOffsetTop) * this.screenZoom;
+        quad[i] = quad[i] * this.#pageScaleFactor * this.#screenZoom;
+        quad[i + 1] = (quad[i + 1] * this.#pageScaleFactor + this.#screenOffsetTop) * this.#screenZoom;
       }
-    }
+    };
 
-    scaleQuad.call(this, model.content);
-    scaleQuad.call(this, model.padding);
-    scaleQuad.call(this, model.border);
-    scaleQuad.call(this, model.margin);
+    scaleQuad(model.content);
+    scaleQuad(model.padding);
+    scaleQuad(model.border);
+    scaleQuad(model.margin);
     return model;
   }
 
-  private drawElementTitle(): void {
-    if (!this.node) {
+  #drawElementTitle(): void {
+    if (!this.#node) {
       if (this.#elementTitleData.visible) {
         this.#elementTitleData = {visible: false};
         this.requestUpdate();
@@ -829,10 +828,10 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
       return;
     }
 
-    const lowerCaseName = this.node.localName() || this.node.nodeName().toLowerCase();
-    const attribute = getAttributesForElementTitle(this.node);
-    const width = String(this.model ? this.model.width : 0);
-    const height = String(this.model ? this.model.height : 0);
+    const lowerCaseName = this.#node.localName() || this.#node.nodeName().toLowerCase();
+    const attribute = getAttributesForElementTitle(this.#node);
+    const width = String(this.#model ? this.#model.width : 0);
+    const height = String(this.#model ? this.#model.height : 0);
 
     if (!this.#elementTitleData.visible || this.#elementTitleData.tagName !== lowerCaseName ||
         this.#elementTitleData.attribute !== attribute || this.#elementTitleData.width !== width ||
@@ -848,7 +847,7 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
     }
   }
 
-  private viewportDimensions(): {width: number, height: number} {
+  #viewportDimensions(): {width: number, height: number} {
     const gutterSize = 30;
     const bordersSize = BORDERS_SIZE;
     const width = this.element.offsetWidth - bordersSize - gutterSize;
@@ -857,53 +856,53 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
   }
 
   setInspectMode(mode: Protocol.Overlay.InspectMode, config: Protocol.Overlay.HighlightConfig): Promise<void> {
-    this.inspectModeConfig = mode !== Protocol.Overlay.InspectMode.None ? config : null;
+    this.#inspectModeConfig = mode !== Protocol.Overlay.InspectMode.None ? config : null;
     return Promise.resolve();
   }
 
   highlightFrame(_frameId: string): void {
   }
 
-  private createNavigationBar(): void {
-    this.navigationProgressBar =
-        new ProgressTracker(this.resourceTreeModel, this.networkManager, (progress: number) => {
+  #createNavigationBar(): void {
+    this.#navigationProgressBar =
+        new ProgressTracker(this.#resourceTreeModel, this.#networkManager, (progress: number) => {
           if (this.#progressPercent !== progress) {
             this.#progressPercent = progress;
             this.requestUpdate();
           }
         });
 
-    if (this.resourceTreeModel) {
-      void this.requestNavigationHistory();
-      this.resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
-                                              this.requestNavigationHistoryEvent, this);
-      this.resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.CachedResourcesLoaded,
-                                              this.requestNavigationHistoryEvent, this);
-      this.resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameNavigatedWithinDocument,
-                                              this.onFrameNavigated, this);
+    if (this.#resourceTreeModel) {
+      void this.#requestNavigationHistory();
+      this.#resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
+                                               this.#requestNavigationHistoryEvent, this);
+      this.#resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.CachedResourcesLoaded,
+                                               this.#requestNavigationHistoryEvent, this);
+      this.#resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameNavigatedWithinDocument,
+                                               this.#onFrameNavigated, this);
     }
   }
 
-  private navigateToHistoryEntry(offset: number): void {
-    if (!this.resourceTreeModel) {
+  #navigateToHistoryEntry(offset: number): void {
+    if (!this.#resourceTreeModel) {
       return;
     }
-    const newIndex = (this.historyIndex || 0) + offset;
-    if (!this.historyEntries || newIndex < 0 || newIndex >= this.historyEntries.length) {
+    const newIndex = (this.#historyIndex || 0) + offset;
+    if (!this.#historyEntries || newIndex < 0 || newIndex >= this.#historyEntries.length) {
       return;
     }
-    this.resourceTreeModel.navigateToHistoryEntry(this.historyEntries[newIndex]);
-    void this.requestNavigationHistory();
+    this.#resourceTreeModel.navigateToHistoryEntry(this.#historyEntries[newIndex]);
+    void this.#requestNavigationHistory();
   }
 
-  private navigateReload(): void {
-    if (!this.resourceTreeModel) {
+  #navigateReload(): void {
+    if (!this.#resourceTreeModel) {
       return;
     }
-    this.resourceTreeModel.reloadPage(undefined, undefined, /* checkForRepost */ true);
+    this.#resourceTreeModel.reloadPage(undefined, undefined, /* checkForRepost */ true);
   }
 
-  private navigationUrlKeyUp(event: KeyboardEvent): void {
+  #navigationUrlKeyUp(event: KeyboardEvent): void {
     if (event.key !== 'Enter') {
       return;
     }
@@ -915,14 +914,14 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
     if (!url.match(SCHEME_REGEX)) {
       url = 'http://' + url;
     }
-    if (this.resourceTreeModel) {
-      void this.resourceTreeModel.navigate(url as Platform.DevToolsPath.UrlString);
+    if (this.#resourceTreeModel) {
+      void this.#resourceTreeModel.navigate(url as Platform.DevToolsPath.UrlString);
     }
     this.#viewOutput.focusCanvas?.();
   }
 
   #toggleTouchEmulation(value: boolean): void {
-    if (!this.isCasting) {
+    if (!this.#isCasting) {
       return;
     }
     const models = SDK.TargetManager.TargetManager.instance().models(SDK.EmulationModel.EmulationModel);
@@ -933,30 +932,30 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
     this.requestUpdate();
   }
 
-  private requestNavigationHistoryEvent(): void {
-    void this.requestNavigationHistory();
+  #requestNavigationHistoryEvent(): void {
+    void this.#requestNavigationHistory();
   }
 
-  private onFrameNavigated(event: Common.EventTarget.EventTargetEvent<SDK.ResourceTreeModel.ResourceTreeFrame>): void {
+  #onFrameNavigated(event: Common.EventTarget.EventTargetEvent<SDK.ResourceTreeModel.ResourceTreeFrame>): void {
     const frame = event.data;
     if (frame.isOutermostFrame()) {
-      this.requestNavigationHistoryEvent();
+      this.#requestNavigationHistoryEvent();
     }
   }
 
-  private async requestNavigationHistory(): Promise<void> {
-    const history = this.resourceTreeModel ? await this.resourceTreeModel.navigationHistory() : null;
+  async #requestNavigationHistory(): Promise<void> {
+    const history = this.#resourceTreeModel ? await this.#resourceTreeModel.navigationHistory() : null;
     if (!history) {
       return;
     }
 
-    this.historyIndex = history.currentIndex;
-    this.historyEntries = history.entries;
+    this.#historyIndex = history.currentIndex;
+    this.#historyEntries = history.entries;
 
-    this.#canGoBack = this.historyIndex > 0;
-    this.#canGoForward = this.historyIndex < (this.historyEntries.length - 1);
+    this.#canGoBack = this.#historyIndex > 0;
+    this.#canGoForward = this.#historyIndex < (this.#historyEntries.length - 1);
 
-    let url: string = this.historyEntries[this.historyIndex].url;
+    let url: string = this.#historyEntries[this.#historyIndex].url;
     const match = url.match(HTTP_REGEX);
     if (match) {
       url = match[1];
@@ -967,7 +966,7 @@ export class ScreencastView extends UI.Widget.Widget implements SDK.OverlayModel
     this.requestUpdate();
   }
 
-  private focusNavigationBar(): boolean {
+  #focusNavigationBar(): boolean {
     this.#viewOutput.focusUrlInput?.();
     return true;
   }
@@ -981,70 +980,71 @@ export const HTTP_REGEX: RegExp = /^http:\/\/(.+)/;
 export const SCHEME_REGEX: RegExp = /^(https?|about|chrome):/;
 
 export class ProgressTracker {
-  private readonly resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel|null;
-  private readonly networkManager: SDK.NetworkManager.NetworkManager|null;
-  private requestIds: Map<string, SDK.NetworkRequest.NetworkRequest>|null;
-  private startedRequests: number;
-  private finishedRequests: number;
-  private maxDisplayedProgress: number;
-  private readonly onProgressUpdate?: (progress: number) => void;
+  readonly #resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel|null;
+  readonly #networkManager: SDK.NetworkManager.NetworkManager|null;
+  #requestIds: Map<string, SDK.NetworkRequest.NetworkRequest>|null;
+  #startedRequests: number;
+  #finishedRequests: number;
+  #maxDisplayedProgress: number;
+  readonly #onProgressUpdate?: (progress: number) => void;
 
   constructor(resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel|null,
               networkManager: SDK.NetworkManager.NetworkManager|null, onProgressUpdate?: (progress: number) => void) {
-    this.resourceTreeModel = resourceTreeModel;
-    this.networkManager = networkManager;
-    this.onProgressUpdate = onProgressUpdate;
-    if (this.resourceTreeModel) {
-      this.resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
-                                              this.onPrimaryPageChanged, this);
-      this.resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.Load, this.onLoad, this);
+    this.#resourceTreeModel = resourceTreeModel;
+    this.#networkManager = networkManager;
+    this.#onProgressUpdate = onProgressUpdate;
+    if (this.#resourceTreeModel) {
+      this.#resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
+                                               this.#onPrimaryPageChanged, this);
+      this.#resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.Load, this.#onLoad, this);
     }
-    if (this.networkManager) {
-      this.networkManager.addEventListener(SDK.NetworkManager.Events.RequestStarted, this.onRequestStarted, this);
-      this.networkManager.addEventListener(SDK.NetworkManager.Events.RequestFinished, this.onRequestFinished, this);
+    if (this.#networkManager) {
+      this.#networkManager.addEventListener(SDK.NetworkManager.Events.RequestStarted, this.#onRequestStarted, this);
+      this.#networkManager.addEventListener(SDK.NetworkManager.Events.RequestFinished, this.#onRequestFinished, this);
     }
-    this.requestIds = null;
-    this.startedRequests = 0;
-    this.finishedRequests = 0;
-    this.maxDisplayedProgress = 0;
+    this.#requestIds = null;
+    this.#startedRequests = 0;
+    this.#finishedRequests = 0;
+    this.#maxDisplayedProgress = 0;
   }
 
   dispose(): void {
-    if (this.resourceTreeModel) {
-      this.resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
-                                                 this.onPrimaryPageChanged, this);
-      this.resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.Load, this.onLoad, this);
+    if (this.#resourceTreeModel) {
+      this.#resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged,
+                                                  this.#onPrimaryPageChanged, this);
+      this.#resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.Load, this.#onLoad, this);
     }
-    if (this.networkManager) {
-      this.networkManager.removeEventListener(SDK.NetworkManager.Events.RequestStarted, this.onRequestStarted, this);
-      this.networkManager.removeEventListener(SDK.NetworkManager.Events.RequestFinished, this.onRequestFinished, this);
+    if (this.#networkManager) {
+      this.#networkManager.removeEventListener(SDK.NetworkManager.Events.RequestStarted, this.#onRequestStarted, this);
+      this.#networkManager.removeEventListener(SDK.NetworkManager.Events.RequestFinished, this.#onRequestFinished,
+                                               this);
     }
   }
 
-  private onPrimaryPageChanged(): void {
-    this.requestIds = new Map();
-    this.startedRequests = 0;
-    this.finishedRequests = 0;
-    this.maxDisplayedProgress = 0;
-    this.updateProgress(0.1);  // Display first 10% on navigation start.
+  #onPrimaryPageChanged(): void {
+    this.#requestIds = new Map();
+    this.#startedRequests = 0;
+    this.#finishedRequests = 0;
+    this.#maxDisplayedProgress = 0;
+    this.#updateProgress(0.1);  // Display first 10% on navigation start.
   }
 
-  private onLoad(): void {
-    this.requestIds = null;
-    this.updateProgress(1);  // Display 100% progress on load, hide it in 0.5s.
+  #onLoad(): void {
+    this.#requestIds = null;
+    this.#updateProgress(1);  // Display 100% progress on load, hide it in 0.5s.
     window.setTimeout(() => {
-      if (!this.navigationProgressVisible()) {
-        this.displayProgress(0);
+      if (!this.#navigationProgressVisible()) {
+        this.#displayProgress(0);
       }
     }, 500);
   }
 
-  private navigationProgressVisible(): boolean {
-    return this.requestIds !== null;
+  #navigationProgressVisible(): boolean {
+    return this.#requestIds !== null;
   }
 
-  private onRequestStarted(event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.RequestStartedEvent>): void {
-    if (!this.navigationProgressVisible()) {
+  #onRequestStarted(event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.RequestStartedEvent>): void {
+    if (!this.#navigationProgressVisible()) {
       return;
     }
     const request = event.data.request;
@@ -1052,40 +1052,40 @@ export class ProgressTracker {
     if (request.resourceType() === Common.ResourceType.resourceTypes.WebSocket) {
       return;
     }
-    if (this.requestIds) {
-      this.requestIds.set(request.requestId(), request);
+    if (this.#requestIds) {
+      this.#requestIds.set(request.requestId(), request);
     }
-    ++this.startedRequests;
+    ++this.#startedRequests;
   }
 
-  private onRequestFinished(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
-    if (!this.navigationProgressVisible()) {
+  #onRequestFinished(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
+    if (!this.#navigationProgressVisible()) {
       return;
     }
     const request = event.data;
-    if (this.requestIds && !this.requestIds.has(request.requestId())) {
+    if (this.#requestIds && !this.#requestIds.has(request.requestId())) {
       return;
     }
-    ++this.finishedRequests;
+    ++this.#finishedRequests;
     window.setTimeout(() => {
-      this.updateProgress(
-          this.finishedRequests / this.startedRequests * 0.9);  // Finished requests drive the progress up to 90%.
-    }, 500);  // Delay to give the new requests time to start. This makes the progress smoother.
+      this.#updateProgress(this.#finishedRequests / this.#startedRequests *
+                           0.9);  // Finished requests drive the progress up to 90%.
+    }, 500);                      // Delay to give the new requests time to start. This makes the progress smoother.
   }
 
-  private updateProgress(progress: number): void {
-    if (!this.navigationProgressVisible()) {
+  #updateProgress(progress: number): void {
+    if (!this.#navigationProgressVisible()) {
       return;
     }
-    if (this.maxDisplayedProgress >= progress) {
+    if (this.#maxDisplayedProgress >= progress) {
       return;
     }
-    this.maxDisplayedProgress = progress;
-    this.displayProgress(progress);
+    this.#maxDisplayedProgress = progress;
+    this.#displayProgress(progress);
   }
 
-  private displayProgress(progress: number): void {
-    this.onProgressUpdate?.(progress);
+  #displayProgress(progress: number): void {
+    this.#onProgressUpdate?.(progress);
   }
 }
 

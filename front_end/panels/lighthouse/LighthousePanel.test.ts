@@ -626,4 +626,38 @@ describe('LighthousePanel', () => {
        assert.isFalse(settingsPane.hidden);
        instance.detach();
      });
+
+  it('styles the report selector as a direct toolbar select item without shrinking relative to a wrapper', async () => {
+    (protocolService.collectLighthouseResults as sinon.SinonStub).resolves({
+      ...LH_REPORT,
+      lhr: {
+        ...LH_REPORT.lhr,
+        finalDisplayedUrl: 'http://very-long-example-domain-name-for-testing.example.com',
+      },
+    });
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance, {includeCommonStyles: true});
+
+    await instance.handleCompleteRun();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const toolbar = instance.element.querySelector('devtools-toolbar');
+    assert.exists(toolbar);
+    const select = toolbar.querySelector<HTMLSelectElement>('select.lighthouse-report');
+    assert.exists(select);
+
+    const clearButton = toolbar.querySelector<HTMLElement>('devtools-button[title="Clear all"]');
+    assert.exists(clearButton);
+    const style = window.getComputedStyle(select);
+    const height = style.height;
+    const borderTopStyle = style.borderTopStyle;
+    const selectRect = select.getBoundingClientRect();
+    const clearButtonRect = clearButton.getBoundingClientRect();
+    instance.detach();
+
+    assert.strictEqual(height, '20px');
+    assert.strictEqual(borderTopStyle, 'none');
+    assert.strictEqual(selectRect.width, 176);
+    assert.strictEqual(clearButtonRect.left, selectRect.right);
+  });
 });

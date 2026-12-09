@@ -2103,6 +2103,35 @@ describe('ConsoleViewMessage', () => {
 
       assert.notExists(contentElement.querySelector('.console-timestamp'));
     });
+
+    it('highlights command tokens asynchronously, re-applies active search, and keeps element-to-message mapping',
+       async () => {
+         const target = createTarget();
+         const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+         const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+             runtimeModel, Common.Console.FrontendMessageSource.ConsoleAPI, Protocol.Log.LogEntryLevel.Info,
+             'const x = 1;', {type: SDK.ConsoleModel.FrontendMessageType.Command});
+         const commandMessage = new Console.ConsoleViewMessage.ConsoleCommand(
+             rawMessage, sinon.createStubInstance(Components.Linkifier.Linkifier),
+             sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+             sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver), /* onResize */ () => {});
+
+         const contentElement = commandMessage.contentElement();
+         const formattedCommand = contentElement.querySelector('.source-code');
+         assert.exists(formattedCommand);
+         commandMessage.setSearchRegex(/const/gi);
+         assert.strictEqual(commandMessage.searchCount(), 1);
+
+         for (let i = 0; i < 50 && !formattedCommand.querySelector('span.token-keyword'); ++i) {
+           await raf();
+         }
+
+         assert.exists(formattedCommand.querySelector('span.token-keyword'));
+         assert.strictEqual(formattedCommand.textContent, 'const x = 1;');
+         assert.strictEqual(commandMessage.searchCount(), 1);
+         assert.exists(formattedCommand.querySelector('.highlighted-search-result'));
+         assert.strictEqual(Console.ConsoleViewMessage.getMessageForElement(contentElement), commandMessage);
+       });
   });
 
   describe('ConsoleGroupViewMessage', () => {

@@ -883,7 +883,14 @@ interface MessageContent {
   expandStackTraceForTest: (() => void)|null;
 }
 
-export type MessageContentVariant = TableContent|MessageContent;
+interface CommandContent {
+  kind: 'command';
+  commandText: string;
+  /** The highlighted command, once the highlighter is done. */
+  commandTokens: Array<{text: string, style: string}>|null;
+}
+
+export type MessageContentVariant = CommandContent|TableContent|MessageContent;
 
 interface MessageContentBoxInput {
   repeatCount: number;
@@ -905,6 +912,19 @@ export const CONTENT_BOX_VIEW = (input: MessageContentBoxInput, _output: undefin
     ...(content.kind === 'message' && content.isCommandResult ? ['console-user-command-result'] : []),
     ...(input.repeatCount > 1 ? ['repeated-message'] : []),
   ];
+  if (content.kind === 'command') {
+    const commandClasses = ['console-user-command', ...(input.repeatCount > 1 ? ['repeated-message'] : [])];
+    const command = content.commandTokens ?
+        content.commandTokens.map(token => token.style ? html`<span class=${token.style}>${token.text}</span>` :
+                                                         token.text) :
+        content.commandText;
+    // clang-format off
+    render(html`${renderTimestamp(input.timestamp)}<devtools-icon
+      name="chevron-right" class="command-result-icon medium"></devtools-icon><span class="source-code">${
+      command}</span>`, target, {container: {classes: commandClasses}});
+    // clang-format on
+    return;
+  }
   if (content.kind === 'table') {
     // clang-format off
     render(html`${renderTimestamp(input.timestamp)}${messageIcon}${content.body}`, target, {container: {classes}});
@@ -1095,6 +1115,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   private issueResolver: IssuesManager.IssueResolver.IssueResolver;
   #adjacentUserCommandResult = false;
   #teaser: ConsoleInsightTeaser|undefined = undefined;
+  #hoverMetricRecorded = false;
   #anchorLinkElement: HTMLElement|null|undefined = undefined;
   #usesContentBox = false;
   #messageBody: LitTemplate = nothing;
@@ -1542,6 +1563,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     };
     CONTENT_BOX_VIEW(input, undefined, contentElement);
     this.anchorElement = contentElement.querySelector<HTMLElement>('.console-message-anchor');
+    this.afterMessageRender();
     if (this.searchRegexInternal) {
       this.setSearchRegex(this.searchRegexInternal);
       if (currentHighlightIndex >= 0 && currentHighlightIndex < this.searchHighlightNodes.length) {
@@ -1549,6 +1571,9 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
             Highlighting.highlightedCurrentSearchResultClassName);
       }
     }
+  }
+
+  protected afterMessageRender(): void {
   }
 
   private format(rawParameters: Array<string|SDK.RemoteObject.RemoteObject|Protocol.Runtime.RemoteObject|undefined>):
@@ -1978,6 +2003,10 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     this.#renderContentBox();
   }
 
+  protected refreshContent(): void {
+    this.#renderContentBox();
+  }
+
   nestingLevel(): number {
     let nestingLevel = 0;
     for (let group = this.consoleGroup(); group !== null; group = group.consoleGroup()) {
@@ -2237,11 +2266,13 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     this.consoleRowWrapper = this.elementInternal.createChild('div');
     this.consoleRowWrapper.classList.add('console-row-wrapper');
 
-    if (this.message.isGroupStartMessage()) {
-      this.elementInternal.classList.add('console-group-title');
+    const {wrapperClasses, ariaLabel, role} = this.#computeWrapperAttributes(false);
+    this.elementInternal.className = wrapperClasses.join(' ');
+    if (ariaLabel !== undefined) {
+      UI.ARIAUtils.setLabel(this.elementInternal, ariaLabel);
     }
-    if (this.message.source === Common.Console.FrontendMessageSource.ConsoleAPI) {
-      this.elementInternal.classList.add('console-from-api');
+    if (role) {
+      this.elementInternal.role = role;
     }
     if (this.inSimilarGroup) {
       this.similarGroupMarker = this.consoleRowWrapper.createChild('div', 'nesting-level-marker');
@@ -2255,42 +2286,19 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     this.updateCloseGroupDecorations();
     elementToMessage.set(this.elementInternal, this);
 
-    switch (this.message.level) {
-      case Protocol.Log.LogEntryLevel.Verbose:
-        this.elementInternal.classList.add('console-verbose-level');
-        UI.ARIAUtils.setLabel(this.elementInternal, this.text);
-        break;
-      case Protocol.Log.LogEntryLevel.Info:
-        this.elementInternal.classList.add('console-info-level');
-        if (this.message.type === SDK.ConsoleModel.FrontendMessageType.System) {
-          this.elementInternal.classList.add('console-system-type');
-        }
-        UI.ARIAUtils.setLabel(this.elementInternal, this.text);
-        break;
-      case Protocol.Log.LogEntryLevel.Warning:
-        this.elementInternal.classList.add('console-warning-level');
-        this.elementInternal.role = 'log';
-        UI.ARIAUtils.setLabel(this.elementInternal, this.text);
-        break;
-      case Protocol.Log.LogEntryLevel.Error:
-        this.elementInternal.classList.add('console-error-level');
-        this.elementInternal.role = 'log';
-        UI.ARIAUtils.setLabel(this.elementInternal, this.text);
-        break;
-    }
-    if (this.shouldRenderAsWarning()) {
-      this.elementInternal.classList.add('console-warning-level');
-    }
-
     if (this.#usesContentBox) {
       this.#renderContentBox();
     }
     const contentElement = this.contentElement();
     this.consoleRowWrapper.appendChild(contentElement);
 
-    if (UI.ActionRegistry.ActionRegistry.instance().hasAction(EXPLAIN_HOVER_ACTION_ID) && this.shouldShowInsights()) {
-      Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightConsoleMessageShown);
-      this.consoleRowWrapper.append(this.#createHoverButton());
+    const hoverButton = this.#computeHoverButton();
+    if (hoverButton) {
+      if (!this.#hoverMetricRecorded) {
+        this.#hoverMetricRecorded = true;
+        Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightConsoleMessageShown);
+      }
+      this.consoleRowWrapper.append(this.#createHoverButton(hoverButton));
     }
 
     if (this.repeatCountInternal > 1) {
@@ -2358,7 +2366,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     return EXPLAIN_CONTEXT_OTHER_ACTION_ID;
   }
 
-  #createHoverButton(): HTMLButtonElement {
+  #createHoverButton(hoverButton: {label: string, ariaLabel: string, onClick: () => void}): HTMLButtonElement {
     const icon = new Icon();
     icon.name = 'lightbulb-spark';
     icon.style.color = 'var(--devtools-icon-color)';
@@ -2367,21 +2375,16 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     button.append(icon);
     button.onclick = (event: Event) => {
       event.stopPropagation();
-      UI.Context.Context.instance().setFlavor(ConsoleViewMessage, this);
-      const action = UI.ActionRegistry.ActionRegistry.instance().getAction(EXPLAIN_HOVER_ACTION_ID);
-      void action.execute();
+      hoverButton.onClick();
     };
     const label = document.createElement('div');
     label.classList.add('button-label');
     const text = document.createElement('div');
-    // We use a data attribute and a CSS pseudo-element for the button label
-    // to prevent the text from being picked up by the console's custom
-    // copy-to-clipboard traversal, which only collects actual text nodes.
-    text.setAttribute('data-text', this.getExplainLabel());
+    text.setAttribute('data-text', hoverButton.label);
     label.append(text);
     button.append(label);
     button.classList.add('hover-button');
-    button.ariaLabel = this.#getExplainAriaLabel();
+    button.ariaLabel = hoverButton.ariaLabel;
     button.tabIndex = 0;
     button.setAttribute('jslog', `${VisualLogging.action(EXPLAIN_HOVER_ACTION_ID).track({click: true})}`);
     hoverButtonObserver.observe(button);
@@ -2395,6 +2398,106 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
          this.message.source === Protocol.Log.LogEntrySource.Deprecation ||
          this.message.source === Protocol.Log.LogEntrySource.Intervention ||
          this.message.source === Protocol.Log.LogEntrySource.Recommendation);
+  }
+
+  #computeWrapperAttributes(hasInsight: boolean): {
+    wrapperClasses: string[],
+    ariaLabel?: string,
+    role?: string,
+  } {
+    const wrapperClasses = ['console-message-wrapper'];
+    if (this.message.isGroupStartMessage()) {
+      wrapperClasses.push('console-group-title');
+    }
+    if (this.message.source === Common.Console.FrontendMessageSource.ConsoleAPI) {
+      wrapperClasses.push('console-from-api');
+    }
+
+    let ariaLabel: string|undefined;
+    let role: string|undefined;
+    switch (this.message.level) {
+      case Protocol.Log.LogEntryLevel.Verbose:
+        wrapperClasses.push('console-verbose-level');
+        ariaLabel = this.text;
+        break;
+      case Protocol.Log.LogEntryLevel.Info:
+        wrapperClasses.push('console-info-level');
+        if (this.message.type === SDK.ConsoleModel.FrontendMessageType.System) {
+          wrapperClasses.push('console-system-type');
+        }
+        ariaLabel = this.text;
+        break;
+      case Protocol.Log.LogEntryLevel.Warning:
+        wrapperClasses.push('console-warning-level');
+        role = 'log';
+        ariaLabel = this.text;
+        break;
+      case Protocol.Log.LogEntryLevel.Error:
+        wrapperClasses.push('console-error-level');
+        role = 'log';
+        ariaLabel = this.text;
+        break;
+    }
+    if (this.shouldRenderAsWarning() && !wrapperClasses.includes('console-warning-level')) {
+      wrapperClasses.push('console-warning-level');
+    }
+    if (this.#adjacentUserCommandResult) {
+      wrapperClasses.push('console-adjacent-user-command-result');
+    }
+    if (hasInsight) {
+      wrapperClasses.push('has-insight');
+    }
+    return {wrapperClasses, ariaLabel, role};
+  }
+
+  #computeRepeatCountState(): {
+    repeatCount: number,
+    repeatCountBubbleType: string,
+    repeatCountAriaLabel?: string,
+  } {
+    const repeatCount = this.repeatCountInternal;
+    let repeatCountBubbleType = 'info';
+    switch (this.message.level) {
+      case Protocol.Log.LogEntryLevel.Warning:
+        repeatCountBubbleType = 'warning';
+        break;
+      case Protocol.Log.LogEntryLevel.Error:
+        repeatCountBubbleType = 'error';
+        break;
+      case Protocol.Log.LogEntryLevel.Verbose:
+        repeatCountBubbleType = 'verbose';
+        break;
+    }
+    if (this.shouldRenderAsWarning()) {
+      repeatCountBubbleType = 'warning';
+    }
+
+    let repeatCountAriaLabel: string|undefined;
+    if (repeatCount > 1) {
+      if (this.message.level === Protocol.Log.LogEntryLevel.Warning) {
+        repeatCountAriaLabel = i18nString(UIStrings.warningS, {n: repeatCount});
+      } else if (this.message.level === Protocol.Log.LogEntryLevel.Error) {
+        repeatCountAriaLabel = i18nString(UIStrings.errorS, {n: repeatCount});
+      } else {
+        repeatCountAriaLabel = i18nString(UIStrings.repeatS, {n: repeatCount});
+      }
+    }
+    return {repeatCount, repeatCountBubbleType, repeatCountAriaLabel};
+  }
+
+  #computeHoverButton(): {label: string, ariaLabel: string, onClick: () => void}|undefined {
+    if (!UI.ActionRegistry.ActionRegistry.instance().hasAction(EXPLAIN_HOVER_ACTION_ID) || !this.shouldShowInsights()) {
+      return undefined;
+    }
+    return {
+      label: this.getExplainLabel(),
+      ariaLabel: this.#getExplainAriaLabel(),
+      onClick: () => {
+        UI.Context.Context.instance().setFlavor(ConsoleViewMessage, this);
+        const action = UI.ActionRegistry.ActionRegistry.instance().getAction(EXPLAIN_HOVER_ACTION_ID);
+        void action.execute();
+      },
+    };
   }
 
   #messageIcon(): {name: string, accessibleName: string}|undefined {
@@ -2429,10 +2532,8 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     }
 
     this.repeatCountElement.remove();
-    if (this.contentElementInternal) {
-      this.contentElementInternal.classList.remove('repeated-message');
-    }
     this.repeatCountElement = null;
+    this.#renderContentBox();
   }
 
   incrementRepeatCount(): void {
@@ -2449,41 +2550,21 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     if (!this.elementInternal) {
       return;
     }
-
+    const {repeatCount, repeatCountBubbleType, repeatCountAriaLabel} = this.#computeRepeatCountState();
+    const isNewBubble = !this.repeatCountElement;
     if (!this.repeatCountElement) {
       this.repeatCountElement = document.createElement('dt-small-bubble');
       this.repeatCountElement.classList.add('console-message-repeat-count');
-      switch (this.message.level) {
-        case Protocol.Log.LogEntryLevel.Warning:
-          this.repeatCountElement.type = 'warning';
-          break;
-        case Protocol.Log.LogEntryLevel.Error:
-          this.repeatCountElement.type = 'error';
-          break;
-        case Protocol.Log.LogEntryLevel.Verbose:
-          this.repeatCountElement.type = 'verbose';
-          break;
-        default:
-          this.repeatCountElement.type = 'info';
-      }
-      if (this.shouldRenderAsWarning()) {
-        this.repeatCountElement.type = 'warning';
-      }
-
+      this.repeatCountElement.type = repeatCountBubbleType;
       this.consoleRowWrapper?.insertBefore(this.repeatCountElement, this.contentElementInternal);
-      this.contentElement().classList.add('repeated-message');
     }
-    this.repeatCountElement.textContent = `${this.repeatCountInternal}`;
-
-    let accessibleName;
-    if (this.message.level === Protocol.Log.LogEntryLevel.Warning) {
-      accessibleName = i18nString(UIStrings.warningS, {n: this.repeatCountInternal});
-    } else if (this.message.level === Protocol.Log.LogEntryLevel.Error) {
-      accessibleName = i18nString(UIStrings.errorS, {n: this.repeatCountInternal});
-    } else {
-      accessibleName = i18nString(UIStrings.repeatS, {n: this.repeatCountInternal});
+    this.repeatCountElement.textContent = `${repeatCount}`;
+    if (repeatCountAriaLabel) {
+      UI.ARIAUtils.setLabel(this.repeatCountElement, repeatCountAriaLabel);
     }
-    UI.ARIAUtils.setLabel(this.repeatCountElement, accessibleName);
+    if (isNewBubble) {
+      this.#renderContentBox();
+    }
   }
 
   get text(): string {
@@ -2763,60 +2844,35 @@ export class ConsoleGroupViewMessage extends ConsoleViewMessage {
 }
 
 export class ConsoleCommand extends ConsoleViewMessage {
-  private formattedCommand: HTMLElement|null;
-  #userCommandIcon: Icon|null = null;
+  #commandTokens: Array<{text: string, style: string}>|null = null;
 
-  constructor(
-      consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier,
-      requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver,
-      onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement|UI.TreeOutline.TreeElement>) => void) {
-    super(consoleMessage, linkifier, requestResolver, issueResolver, onResize);
-    this.formattedCommand = null;
-  }
-
-  override contentElement(): HTMLElement {
-    const contentElement = this.getContentElement();
-    if (contentElement) {
-      return contentElement;
-    }
-    const newContentElement = document.createElement('div');
-    this.setContentElement(newContentElement);
-    newContentElement.classList.add('console-user-command');
-    const userCommandIcon = new Icon();
-    userCommandIcon.name = 'chevron-right';
-    userCommandIcon.classList.add('command-result-icon', 'medium');
-    newContentElement.appendChild(userCommandIcon);
-    this.#userCommandIcon = userCommandIcon;
-
-    elementToMessage.set(newContentElement, this);
-    this.formattedCommand = document.createElement('span');
-    this.formattedCommand.classList.add('source-code');
-    this.formattedCommand.textContent = Platform.StringUtilities.replaceControlCharacters(this.text);
-    newContentElement.appendChild(this.formattedCommand);
-
-    if (this.formattedCommand.textContent.length < MaxLengthToIgnoreHighlighter) {
-      void CodeHighlighter.CodeHighlighter.highlightNode(this.formattedCommand, 'text/javascript')
-          .then(this.updateSearch.bind(this));
-    } else {
-      this.updateSearch();
-    }
-
-    this.updateTimestamp();
-    return newContentElement;
-  }
-
-  // The command is not rendered through the content box, so render its
-  // timestamp in front of the command icon directly.
-  override updateTimestamp(): void {
-    const contentElement = this.getContentElement();
-    if (!contentElement || !this.#userCommandIcon) {
+  protected override prepareContent(): void {
+    const commandText = Platform.StringUtilities.replaceControlCharacters(this.text);
+    if (commandText.length >= MaxLengthToIgnoreHighlighter) {
       return;
     }
-    render(renderTimestamp(this.timestampInput()), contentElement, {renderBefore: this.#userCommandIcon});
+    void CodeHighlighter.CodeHighlighter.create(commandText, 'text/javascript').then(highlighter => {
+      const tokens: Array<{text: string, style: string}> = [];
+      highlighter.highlight((text, style) => {
+        tokens.push({text, style});
+      });
+      this.#commandTokens = tokens;
+      this.refreshContent();
+    });
   }
 
-  private updateSearch(): void {
-    this.setSearchRegex(this.searchRegex());
+  protected override buildMessageContentVariant(): MessageContentVariant {
+    return {
+      kind: 'command',
+      commandText: Platform.StringUtilities.replaceControlCharacters(this.text),
+      commandTokens: this.#commandTokens,
+    };
+  }
+
+  protected override afterMessageRender(): void {
+    if (this.contentElementInternal) {
+      elementToMessage.set(this.contentElementInternal, this);
+    }
   }
 }
 

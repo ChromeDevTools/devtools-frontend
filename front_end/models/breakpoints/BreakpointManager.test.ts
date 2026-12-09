@@ -180,6 +180,114 @@ describe('BreakpointManager', () => {
         restrictToFunction: false,
       })));
     });
+
+    const fooScriptDescription = {
+      url: urlString`https://example.com/foo.js`,
+      content: [
+        '',
+        '      function foo() {',
+        '        Promise.resolve().then(() => 239).then(() => 42);',
+        '        Promise.resolve();',
+        '        return;',
+        '      }',
+        '      //# sourceURL=foo.js',
+        '    ',
+      ].join('\n'),
+      startLine: 0,
+      startColumn: 0,
+      hasSourceURL: true,
+    };
+
+    async function setupFooScriptWithPossibleBreakpoints(
+        responseLocations: (scriptId: Protocol.Runtime.ScriptId) => Protocol.Debugger.BreakLocation[],
+        ): Promise<Workspace.UISourceCode.UISourceCode> {
+      const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(debuggerModel);
+
+      const script = await backend.addScript(target, fooScriptDescription, null);
+      const {scriptId} = script;
+      const uiSourceCode = await uiSourceCodeFromScript(debuggerModel, script);
+      assert.exists(uiSourceCode);
+
+      backend.cdpConnection.setSuccessHandler(
+          'Debugger.getPossibleBreakpoints',
+          () => ({locations: responseLocations(scriptId)}),
+      );
+      return uiSourceCode;
+    }
+
+    async function findPossibleBreakpointPositions(
+        uiSourceCode: Workspace.UISourceCode.UISourceCode,
+        textRange: TextUtils.TextRange.TextRange,
+    ) {
+      const possibleBreakpoints = await breakpointManager.possibleBreakpoints(uiSourceCode, textRange);
+      return possibleBreakpoints.map(({lineNumber, columnNumber}) => ({lineNumber, columnNumber}));
+    }
+
+    it('returns all breakable locations across multiple lines in range', async () => {
+      const uiSourceCode = await setupFooScriptWithPossibleBreakpoints(
+          scriptId => [{scriptId, lineNumber: 2, columnNumber: 8},
+                       {scriptId, lineNumber: 2, columnNumber: 8},
+                       {scriptId, lineNumber: 2, columnNumber: 16, type: Protocol.Debugger.BreakLocationType.Call},
+                       {scriptId, lineNumber: 2, columnNumber: 26, type: Protocol.Debugger.BreakLocationType.Call},
+                       {scriptId, lineNumber: 2, columnNumber: 37},
+                       {scriptId, lineNumber: 2, columnNumber: 40, type: Protocol.Debugger.BreakLocationType.Return},
+                       {scriptId, lineNumber: 2, columnNumber: 42, type: Protocol.Debugger.BreakLocationType.Call},
+                       {scriptId, lineNumber: 2, columnNumber: 53},
+                       {scriptId, lineNumber: 2, columnNumber: 55, type: Protocol.Debugger.BreakLocationType.Return},
+                       {scriptId, lineNumber: 3, columnNumber: 8},
+                       {scriptId, lineNumber: 3, columnNumber: 16, type: Protocol.Debugger.BreakLocationType.Call},
+                       {scriptId, lineNumber: 4, columnNumber: 8},
+                       {scriptId, lineNumber: 4, columnNumber: 15, type: Protocol.Debugger.BreakLocationType.Return},
+                       {scriptId, lineNumber: 6, columnNumber: 0},
+      ]);
+      const positions =
+          await findPossibleBreakpointPositions(uiSourceCode, new TextUtils.TextRange.TextRange(0, 0, 6, 0));
+      assert.deepEqual(positions, [
+        {lineNumber: 2, columnNumber: 8},
+        {lineNumber: 2, columnNumber: 16},
+        {lineNumber: 2, columnNumber: 26},
+        {lineNumber: 2, columnNumber: 37},
+        {lineNumber: 2, columnNumber: 40},
+        {lineNumber: 2, columnNumber: 42},
+        {lineNumber: 2, columnNumber: 53},
+        {lineNumber: 2, columnNumber: 55},
+        {lineNumber: 3, columnNumber: 8},
+        {lineNumber: 3, columnNumber: 16},
+        {lineNumber: 4, columnNumber: 8},
+        {lineNumber: 4, columnNumber: 15},
+      ]);
+    });
+
+    it('returns an existing location matching a single-line range', async () => {
+      const uiSourceCode =
+          await setupFooScriptWithPossibleBreakpoints(scriptId => [{scriptId, lineNumber: 2, columnNumber: 37},
+                                                                   {scriptId, lineNumber: 2, columnNumber: 38},
+      ]);
+      const positions =
+          await findPossibleBreakpointPositions(uiSourceCode, new TextUtils.TextRange.TextRange(2, 37, 2, 38));
+      assert.deepEqual(positions, [
+        {lineNumber: 2, columnNumber: 37},
+      ]);
+    });
+
+    it('returns no locations for a single-line range without breakable positions', async () => {
+      const uiSourceCode =
+          await setupFooScriptWithPossibleBreakpoints(scriptId => [{scriptId, lineNumber: 2, columnNumber: 37},
+                                                                   {scriptId, lineNumber: 2, columnNumber: 39},
+      ]);
+      assert.deepEqual(
+          await findPossibleBreakpointPositions(uiSourceCode, new TextUtils.TextRange.TextRange(2, 37, 2, 40)),
+          [
+            {lineNumber: 2, columnNumber: 37},
+            {lineNumber: 2, columnNumber: 39},
+          ],
+      );
+      assert.deepEqual(
+          await findPossibleBreakpointPositions(uiSourceCode, new TextUtils.TextRange.TextRange(2, 38, 2, 39)),
+          [],
+      );
+    });
   });
 
   describe('Breakpoints', () => {

@@ -1433,11 +1433,10 @@ describe('DOMTreeElementWidget in Snapshot Mode', () => {
       const mediaAdorner = Array.from(adorners).find(a => a.name === 'media');
       assert.exists(mediaAdorner);
 
-      const viewManager = UI.ViewManager.ViewManager.instance();
-      const showViewSpy = sinon.spy(viewManager, 'showView');
+      const revealSpy = sinon.spy(Common.Revealer.RevealerRegistry.instance(), 'reveal');
 
       mediaAdorner!.dispatchEvent(new Event('click'));
-      sinon.assert.notCalled(showViewSpy);
+      sinon.assert.notCalled(revealSpy);
     });
 
     it('popover adorner click is no-op', async () => {
@@ -2293,6 +2292,58 @@ describe('DOMTreeElementWidget issue management', () => {
       assert.deepEqual(forceParams4, {nodeId: popoverNode.id, enable: false});
       assert.isFalse(input.popoverAdornerActive);
     });
+  });
+});
+
+describe('DOMTreeElementWidget media adorner', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+
+  it('reveals the media node when clicked in normal mode', async () => {
+    const universe = env.universe;
+    setTestUniverseForWidgets(universe);
+    sinon.stub(Workspace.Workspace.WorkspaceImpl, 'instance').returns(universe.workspace);
+    sinon.stub(SDK.TargetManager.TargetManager, 'instance').returns(universe.targetManager);
+    sinon.stub(Workspace.IgnoreListManager.IgnoreListManager, 'instance').returns(universe.ignoreListManager);
+
+    const target = universe.createTarget({connection: new MockCDPConnection()});
+    const domModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
+    const videoNode = SDK.DOMModel.DOMNode.create(domModel, null, false, {
+      nodeId: 2 as Protocol.DOM.NodeId,
+      backendNodeId: 42 as Protocol.DOM.BackendNodeId,
+      nodeType: Node.ELEMENT_NODE,
+      nodeName: 'VIDEO',
+      localName: 'video',
+      nodeValue: '',
+      childNodeCount: 0,
+      attributes: [],
+    });
+
+    const widget = new Elements.DOMTreeElementWidget.DOMTreeElementWidget();
+    widget.node = videoNode;
+    renderElementIntoDOM(widget);
+    try {
+      await widget.updateComplete;
+
+      const adorners = widget.contentElement.querySelectorAll('devtools-adorner');
+      const mediaAdorner = Array.from(adorners).find(a => a.name === 'media');
+      assert.exists(mediaAdorner);
+
+      const revealStub = sinon.stub(Common.Revealer.RevealerRegistry.instance(), 'reveal').resolves();
+      const clickEvent = new Event('click', {bubbles: true});
+      const stopPropagationSpy = sinon.spy(clickEvent, 'stopPropagation');
+
+      mediaAdorner.dispatchEvent(clickEvent);
+
+      sinon.assert.calledOnce(stopPropagationSpy);
+      sinon.assert.calledOnce(revealStub);
+      const [revealable] = revealStub.firstCall.args;
+      assert.instanceOf(revealable, SDK.DOMModel.RevealableMediaNode);
+      assert.strictEqual(revealable.node, videoNode);
+    } finally {
+      widget.detach();
+    }
   });
 });
 

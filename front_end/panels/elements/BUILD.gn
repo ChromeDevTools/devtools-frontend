@@ -91,7 +91,6 @@ devtools_ui_module("elements") {
     "../../panels/common:bundle",
     "../../panels/emulation:bundle",
     "../../panels/event_listeners:bundle",
-    "../../panels/media:bundle",
     "../../panels/utils:bundle",
     "../../third_party/codemirror.next:bundle",
     "../../ui/components/adorners:bundle",

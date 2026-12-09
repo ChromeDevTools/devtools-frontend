@@ -10,7 +10,7 @@ import type * as Common from '../../core/common/common.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -239,6 +239,51 @@ describe('MediaMainView', () => {
 
     await promise;  // This will time out if the promise is not resolved.
     mainView.detach();
+  });
+
+  it('MediaDOMNodeRevealer shows media view and selects player for the DOM node', async () => {
+    const model = target.model(Media.MediaModel.MediaModel);
+    assert.exists(model);
+    const domModel = target.model(SDK.DOMModel.DOMModel);
+    assert.exists(domModel);
+
+    const domNodeId = 42 as Protocol.DOM.BackendNodeId;
+    const videoNode = SDK.DOMModel.DOMNode.create(domModel, null, false, {
+      nodeId: 2 as Protocol.DOM.NodeId,
+      backendNodeId: domNodeId,
+      nodeType: Node.ELEMENT_NODE,
+      nodeName: 'VIDEO',
+      localName: 'video',
+      nodeValue: '',
+      childNodeCount: 0,
+      attributes: [],
+    });
+
+    const mainView = new Media.MainView.MainView();
+    const renderMainPanelSpy = sinon.spy(mainView, 'renderMainPanel');
+    renderElementIntoDOM(mainView);
+    try {
+      const viewManager = UI.ViewManager.ViewManager.instance();
+      const showViewStub = sinon.stub(viewManager, 'showView').resolves();
+      const viewStub = sinon.createStubInstance(UI.View.SimpleView);
+      viewStub.widget.resolves(mainView);
+      sinon.stub(viewManager, 'view').withArgs('medias').returns(viewStub);
+
+      const revealer = new Media.MainView.MediaDOMNodeRevealer();
+      const revealPromise = revealer.reveal(new SDK.DOMModel.RevealableMediaNode(videoNode));
+
+      // Let reveal() pass showView() and view.widget() and suspend on waitForInitialPlayers().
+      await raf();
+      sinon.assert.calledOnceWithExactly(showViewStub, 'medias');
+      sinon.assert.notCalled(renderMainPanelSpy);
+
+      model.dispatchEventToListeners(Media.MediaModel.Events.PLAYER_CREATED, {playerId: PLAYER_ID, domNodeId});
+      await revealPromise;
+
+      sinon.assert.calledOnceWithExactly(renderMainPanelSpy, PLAYER_ID);
+    } finally {
+      mainView.detach();
+    }
   });
 
   it('continues updating player details after receiving an unsupported property', async () => {

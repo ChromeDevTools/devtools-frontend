@@ -465,3 +465,17 @@ export class MainView extends UI.Panel.Panel implements SDK.TargetManager.SDKMod
     anchor.click();
   }
 }
+
+export class MediaDOMNodeRevealer implements Common.Revealer.Revealer<SDK.DOMModel.RevealableMediaNode> {
+  async reveal(mediaNode: SDK.DOMModel.RevealableMediaNode): Promise<void> {
+    await UI.ViewManager.ViewManager.instance().showView('medias');
+    const view = UI.ViewManager.ViewManager.instance().view('medias');
+    if (view) {
+      const widget = await view.widget();
+      if (widget instanceof MainView) {
+        await widget.waitForInitialPlayers();
+        widget.selectPlayerByDOMNodeId(mediaNode.node.backendNodeId());
+      }
+    }
+  }
+}

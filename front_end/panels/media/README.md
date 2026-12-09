@@ -11,9 +11,10 @@ and generic widgets belong in [ui/legacy](../../ui/legacy/README.md).
 ## Public Interface & Entrypoints
 
 The public barrel is `media.ts` (`:bundle`), and `media-meta.ts` registers the lazy `medias` panel
-view. Beyond entrypoints and `devtools_panels_visibility`, `:bundle` is also visible to the
-Elements panel. To open a player from a DOM node, the Elements panel calls
-`waitForInitialPlayers()` and then `selectPlayerByDOMNodeId()` on `MainView`, so keep both working.
+view along with a `Common.Revealer` for `SDK.DOMModel.RevealableMediaNode`. To open a player from a
+DOM node, callers pass an `SDK.DOMModel.RevealableMediaNode` to `Common.Revealer.reveal()`, which
+delegates to `MainView.MediaDOMNodeRevealer` (`waitForInitialPlayers()` then
+`selectPlayerByDOMNodeId()`).
 
 ## Local Invariants & Anti-Patterns
 

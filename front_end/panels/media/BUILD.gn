@@ -58,7 +58,6 @@ devtools_ui_entrypoint("bundle") {
   visibility = [
     ":*",
     "../../entrypoints/*",
-    "../../panels/elements/*",
   ]
 
   visibility += devtools_panels_visibility
@@ -69,7 +68,9 @@ devtools_ui_entrypoint("meta") {
 
   ts_deps = [
     ":bundle",
+    "../../core/common:bundle",
     "../../core/i18n:bundle",
+    "../../core/sdk:bundle",
     "../../ui/legacy:bundle",
   ]
 

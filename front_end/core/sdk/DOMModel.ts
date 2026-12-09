@@ -1585,6 +1585,18 @@ export class DOMNodeShortcut {
   }
 }
 
+/**
+ * Wraps a {@link DOMNode} passed to `Common.Revealer.reveal` to open and
+ * select its player in the Media panel.
+ */
+export class RevealableMediaNode {
+  readonly node: DOMNode;
+
+  constructor(node: DOMNode) {
+    this.node = node;
+  }
+}
+
 export class DOMDocument extends DOMNode {
   body: DOMNode|null;
   documentElement: DOMNode|null;

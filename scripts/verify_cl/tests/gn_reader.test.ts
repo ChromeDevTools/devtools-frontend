@@ -283,4 +283,71 @@ group("unittests") {
     assert.strictEqual(invalid.targets.size, 0);
     assert.strictEqual(invalid.unresolved.size, 0);
   });
+
+  it('parses BUILD.gn from in-memory content and separates compileDeps from allDeps', async () => {
+    const gn = await createReader();
+    const targets = await gn.parseBuildContent(
+        'front_end/panels/a/BUILD.gn',
+        `
+devtools_ui_module("a") {
+  deps = [ ":css_files" ]
+  ts_deps = [ "../shared:bundle" ]
+  public_deps = [ "sub:helpers" ]
+  data_deps = [ "//front_end/testing" ]
+}
+`,
+    );
+
+    const target = targets.get('//front_end/panels/a:a');
+    assert.isDefined(target);
+    assert.sameMembers(target.compileDeps, [
+      '//front_end/panels/a:css_files',
+      '//front_end/panels/shared:bundle',
+      '//front_end/panels/a/sub:helpers',
+    ]);
+    assert.sameMembers(target.allDeps, [
+      '//front_end/panels/a:css_files',
+      '//front_end/panels/shared:bundle',
+      '//front_end/panels/a/sub:helpers',
+      '//front_end/testing:testing',
+    ]);
+  });
+
+  it('extracts raw visibility entries and defaults to an empty array when unset', async () => {
+    const gn = await createReader();
+    const targets = await gn.parseBuildContent(
+        'front_end/panels/a/BUILD.gn',
+        `
+devtools_module("unset_vis") {
+  sources = [ "a.ts" ]
+}
+devtools_module("explicit_vis") {
+  visibility = [
+    ":*",
+    "../b/*",
+  ]
+}
+devtools_entrypoint("wildcard_vis") {
+  visibility = [ "*" ]
+}
+`,
+    );
+
+    assert.deepEqual(targets.get('//front_end/panels/a:unset_vis')?.visibility, []);
+    assert.deepEqual(targets.get('//front_end/panels/a:explicit_vis')?.visibility, [':*', '../b/*']);
+    assert.deepEqual(targets.get('//front_end/panels/a:wildcard_vis')?.visibility, ['*']);
+  });
+
+  it('rejects with file path on invalid GN content', async () => {
+    const gn = await createReader();
+    let caught: unknown;
+    try {
+      await gn.parseBuildContent('front_end/bad/BUILD.gn', '{{{');
+    } catch (error) {
+      caught = error;
+    }
+
+    assert.instanceOf(caught, Error);
+    assert.include(caught.message, 'front_end/bad/BUILD.gn');
+  });
 });

@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
 
+import {checkBuildGnBoundary} from './checks/build_gn_boundary.ts';
 import {checkOrphanTestManifest} from './checks/orphan_test_manifest.ts';
 import {runTestsCheck, type RunTestsReport, type VerifyFinding} from './checks/run_tests.ts';
 
@@ -122,7 +123,10 @@ async function main(): Promise<void> {
   }
 
   try {
-    const orphanReport = await checkOrphanTestManifest(argv.root);
+    const [orphanReport, boundaryWarnings] = await Promise.all([
+      checkOrphanTestManifest(argv.root),
+      checkBuildGnBoundary(argv.root),
+    ]);
     let runTestsReport: RunTestsReport|undefined;
     if (argv['run-tests']) {
       const explicitFiles = readPositionalFiles(argv['files']);
@@ -136,7 +140,8 @@ async function main(): Promise<void> {
     }
 
     const findings: VerifyFinding[] = [...orphanReport.findings, ...(runTestsReport?.findings ?? [])];
-    const warnings: VerifyFinding[] = [...orphanReport.warnings, ...(runTestsReport?.warnings ?? [])];
+    const warnings: VerifyFinding[] =
+        [...orphanReport.warnings, ...boundaryWarnings, ...(runTestsReport?.warnings ?? [])];
     const ok = findings.length === 0;
     const payload = runTestsReport ? {ok, findings, warnings, executedTestFiles: runTestsReport.executedTestFiles} :
                                      {ok, findings, warnings};

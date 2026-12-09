@@ -16,10 +16,12 @@ ts_type_check("verify_cl") {
   rootdir = ".."
 
   sources = [
+    "checks/build_gn_boundary.ts",
     "checks/orphan_test_manifest.ts",
     "checks/run_tests.ts",
     "cli.ts",
     "gn_reader.ts",
+    "tests/build_gn_boundary.test.ts",
     "tests/gn_reader.test.ts",
     "tests/orphan_test_manifest.test.ts",
     "tests/run_tests.test.ts",

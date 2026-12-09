@@ -4,6 +4,7 @@
 
 import {execFile} from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import {promisify} from 'node:util';
 
@@ -26,7 +27,9 @@ const TESTONLY_BY_DEFAULT_TEMPLATES = new Set([
   'node_ts_library',
   'script_test',
 ]);
-const DEP_ATTRIBUTES = ['deps', 'ts_deps', 'public_deps', 'data_deps'] as const;
+// Compile-time dependency attributes checked by boundary rules. `data_deps` is merged separately
+// into `allDeps` so runtime/test asset dependencies still participate in test-graph reachability.
+const COMPILE_DEP_ATTRIBUTES = ['deps', 'ts_deps', 'public_deps'] as const;
 
 export interface GnTarget {
   /** Canonical GN target label (for example, `//front_end/core/common:common` or `//:root_tests`). */
@@ -37,8 +40,12 @@ export interface GnTarget {
   buildFile: string;
   /** Normalized repository-relative POSIX paths for each entry declared in `sources`. */
   resolvedSources: string[];
+  /** Canonical GN labels resolved across compile-time dependencies (`deps`, `ts_deps`, `public_deps`). */
+  compileDeps: string[];
   /** Canonical GN labels resolved across `deps`, `ts_deps`, `public_deps`, and `data_deps`. */
   allDeps: string[];
+  /** Raw `visibility` entries declared on the target (empty when unset). */
+  visibility: string[];
   /** Effective `testonly` flag from explicit assignments or template defaults. */
   testonly: boolean;
 }
@@ -78,6 +85,24 @@ function stripToolchainSuffix(label: string): string {
   return label;
 }
 
+function resolveTargetDeps(
+    scopedVariables: Map<string, string[]>,
+    attributes: readonly string[],
+    absDir: string,
+    rootDir: string,
+    ): string[] {
+  const resolved = new Set<string>();
+  for (const attr of attributes) {
+    for (const rawDep of scopedVariables.get(attr) ?? []) {
+      if (!rawDep) {
+        continue;
+      }
+      resolved.add(GnLabel.resolveDeclaredDep(stripToolchainSuffix(rawDep), absDir, rootDir));
+    }
+  }
+  return Array.from(resolved);
+}
+
 /**
  * Determines whether BFS traversal continues through `target`'s dependencies.
  *
@@ -91,13 +116,14 @@ function shouldExpandTarget(target: GnTarget, isEntryTarget: boolean): boolean {
 }
 
 /**
- * Reads `BUILD.gn` target metadata and test-graph reachability directly from disk.
+ * Reads `BUILD.gn` target metadata and test-graph reachability from disk or in-memory content.
  *
- * Exists separately from `scripts/gn_deps_verifier/` because manifest checks require `sources`-only
- * ownership (excluding `inputs`/`entrypoint`), all four dependency attributes (`deps`, `ts_deps`,
- * `public_deps`, `data_deps`), and transitive reachability queries. Walks `if`/`else` blocks
- * sequentially (by design: `devtools-frontend` `BUILD.gn` files only use additive `+=` inside
- * conditionals on dependencies and never overwrite `sources`, `deps`, or `testonly` across
+ * Exists separately from `scripts/gn_deps_verifier/` because verification checks require
+ * `sources`-only ownership (excluding `inputs`/`entrypoint`), separated compile and full
+ * dependency lists (`compileDeps` vs. `allDeps`), raw `visibility` extraction, in-memory
+ * `BUILD.gn` parsing for base-vs-head diffs, and transitive reachability queries. Walks `if`/`else`
+ * blocks sequentially (by design: `devtools-frontend` `BUILD.gn` files only use additive `+=`
+ * inside conditionals on dependencies and never overwrite `sources`, `deps`, or `testonly` across
  * branches) and prunes reachability at non-testonly targets.
  */
 export class GnBuildReader {
@@ -126,15 +152,25 @@ export class GnBuildReader {
     return loadPromise;
   }
 
+  async #dumpGnAst(absPath: string, relBuildPath: string): Promise<GnAstNode> {
+    try {
+      const {stdout} = await execFileAsync(this.#gnBinary, ['format', '--dump-tree=json', absPath], {
+        encoding: 'utf-8',
+        maxBuffer: GN_MAX_BUFFER_BYTES,
+      });
+      const parsed: unknown = JSON.parse(stdout);
+      if (!isGnAstNode(parsed)) {
+        throw new Error('Unexpected GN AST output');
+      }
+      return parsed;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to parse GN AST for ${relBuildPath}: ${message}`, {cause: error});
+    }
+  }
+
   /**
-   * Loads and parses a single `BUILD.gn` file via `gn format --dump-tree=json`.
-   *
-   * Inspects `FUNCTION` AST nodes shaped as `child[0].child[0]` (`LITERAL` target name) and
-   * `child[1]` (`BLOCK` body), walks `if`/`else` blocks sequentially into one variable map (by
-   * design, because `devtools-frontend` `BUILD.gn` files only use additive `+=` inside conditionals
-   * rather than branch-overwriting `sources`/`deps`/`testonly` assignments), records only `sources`
-   * (excluding `inputs` and `entrypoint`), resolves dependencies across `DEP_ATTRIBUTES`, and
-   * computes `testonly` using last-assignment-wins (`=== 'true'`) with template-default fallback.
+   * Loads and parses a single `BUILD.gn` file from disk via `gn format --dump-tree=json`.
    */
   async #loadBuildFile(relBuildPath: string): Promise<Map<string, GnTarget>|null> {
     const absPath = path.resolve(this.#rootDir, relBuildPath);
@@ -146,23 +182,40 @@ export class GnBuildReader {
       }
       throw error;
     }
+    const ast = await this.#dumpGnAst(absPath, relBuildPath);
+    return this.#parseAst(ast, relBuildPath);
+  }
 
-    let ast: GnAstNode;
+  /**
+   * Parses in-memory `BUILD.gn` content via `gn format --dump-tree=json` using `relBuildPath` for
+   * label resolution.
+   */
+  async parseBuildContent(relBuildPath: string, content: string): Promise<Map<string, GnTarget>> {
+    const normalizedPath = normalizeRepoRelPath(relBuildPath);
+    const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'verify-cl-gn-'));
     try {
-      const {stdout} = await execFileAsync(this.#gnBinary, ['format', '--dump-tree=json', absPath], {
-        encoding: 'utf-8',
-        maxBuffer: GN_MAX_BUFFER_BYTES,
-      });
-      const parsed: unknown = JSON.parse(stdout);
-      if (!isGnAstNode(parsed)) {
-        throw new Error('Unexpected GN AST output');
-      }
-      ast = parsed;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new Error(`Failed to parse GN AST for ${relBuildPath}: ${message}`, {cause: error});
+      const tmpFile = path.join(tmpDir, 'BUILD.gn');
+      await fs.promises.writeFile(tmpFile, content, 'utf-8');
+      const ast = await this.#dumpGnAst(tmpFile, normalizedPath);
+      return this.#parseAst(ast, normalizedPath);
+    } finally {
+      await fs.promises.rm(tmpDir, {recursive: true, force: true});
     }
+  }
 
+  /**
+   * Extracts targets from a parsed GN AST for `relBuildPath`.
+   *
+   * Inspects `FUNCTION` AST nodes shaped as `child[0].child[0]` (`LITERAL` target name) and
+   * `child[1]` (`BLOCK` body), walks `if`/`else` blocks sequentially into one variable map (by
+   * design, because `devtools-frontend` `BUILD.gn` files only use additive `+=` inside conditionals
+   * rather than branch-overwriting `sources`/`deps`/`testonly` assignments), records only `sources`
+   * (excluding `inputs` and `entrypoint`), resolves `compileDeps` and `allDeps`, records
+   * deduplicated raw `visibility` entries (empty when unset), and computes `testonly` using
+   * last-assignment-wins (`=== 'true'`) with template-default fallback.
+   */
+  #parseAst(ast: GnAstNode, relBuildPath: string): Map<string, GnTarget> {
+    const absPath = path.resolve(this.#rootDir, relBuildPath);
     const dirName = path.posix.dirname(relBuildPath);
     const relDir = dirName === '.' ? '' : dirName;
     const absDir = path.dirname(absPath);
@@ -197,11 +250,13 @@ export class GnBuildReader {
           return normalizeRepoRelPath(relDir === '' ? posixSource : `${relDir}/${posixSource}`);
         });
 
-        const allDeps = Array.from(new Set(
-            DEP_ATTRIBUTES.flatMap(attr => scopedVariables.get(attr) ?? [])
-                .filter(Boolean)
-                .map(dep => GnLabel.resolveDeclaredDep(stripToolchainSuffix(dep), absDir, this.#rootDir)),
-            ));
+        const compileDeps = resolveTargetDeps(scopedVariables, COMPILE_DEP_ATTRIBUTES, absDir, this.#rootDir);
+        const dataDeps = resolveTargetDeps(scopedVariables, ['data_deps'], absDir, this.#rootDir);
+        // Merge `data_deps` into `allDeps` so runtime/test-manifest deps participate in reachability
+        // without triggering compile-time boundary checks.
+        const allDeps = Array.from(new Set([...compileDeps, ...dataDeps]));
+
+        const visibility = Array.from(new Set((scopedVariables.get('visibility') ?? []).filter(Boolean)));
 
         const lastTestonly = scopedVariables.get('testonly')?.at(-1);
         const testonly =
@@ -212,7 +267,9 @@ export class GnBuildReader {
           templateName,
           buildFile: relBuildPath,
           resolvedSources,
+          compileDeps,
           allDeps,
+          visibility,
           testonly,
         });
         // Do not recurse into FUNCTION bodies so local assignments do not leak to file-level variables.

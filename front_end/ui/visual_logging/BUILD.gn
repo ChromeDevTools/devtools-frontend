@@ -23,7 +23,6 @@ devtools_ui_module("visual_logging") {
     "../../core/host:bundle",
     "../../core/platform:bundle",
     "../../core/root:bundle",
-    "../components/render_coordinator:bundle",
   ]
 }
 

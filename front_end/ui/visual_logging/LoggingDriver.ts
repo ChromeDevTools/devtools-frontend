@@ -4,7 +4,6 @@
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
-import * as RenderCoordinator from '../components/render_coordinator/render_coordinator.js';
 
 import {processForDebugging, processStartLoggingForDebugging} from './Debugging.js';
 import {getDomState, visibleOverlap} from './DomState.js';
@@ -142,7 +141,11 @@ export function scheduleProcessing(): void {
   if (!processingThrottler) {
     return;
   }
-  void processingThrottler.schedule(() => RenderCoordinator.read('processForLogging', process));
+  void processingThrottler.schedule(() => new Promise<void>((resolve, reject) => {
+                                      window.requestAnimationFrame(() => {
+                                        process().then(resolve, reject);
+                                      });
+                                    }));
 }
 
 let viewportRects = new WeakMap<Document, DOMRect>();

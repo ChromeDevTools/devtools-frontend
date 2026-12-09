@@ -49,7 +49,7 @@ const UIStrings = {
   /**
    * @description Placeholder text for filter input in event source messages view of the Network panel.
    */
-  filterByRegex: 'Filter using regex (example: https?)',
+  filterByRegex: 'Filter using regex (example: `https?`)',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/network/EventSourceMessagesView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);

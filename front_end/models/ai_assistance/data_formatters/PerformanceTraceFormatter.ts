@@ -21,6 +21,10 @@ export interface NetworkRequestFormatOptions {
   customTitle?: string;
 }
 
+export type ExtensionTrackSummaryResult = {
+  output: string,
+}|{error: string};
+
 interface FormatFactByInsightSetOptions {
   insights: Trace.Insights.Types.TraceInsightSets|null;
   title: string;
@@ -567,10 +571,10 @@ export class PerformanceTraceFormatter {
     return results.join('\n\n');
   }
 
-  formatExtensionTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): string {
+  formatExtensionTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): ExtensionTrackSummaryResult {
     const extensionTrackData = this.#parsedTrace.data.ExtensionTraceData?.extensionTrackData;
     if (!extensionTrackData || extensionTrackData.length === 0) {
-      return 'No custom track activity found';
+      return {error: 'No custom track activity found'};
     }
 
     const results: string[] = [];
@@ -611,10 +615,10 @@ export class PerformanceTraceFormatter {
     }
 
     if (results.length === 0) {
-      return 'No custom track activity found in the given bounds';
+      return {output: 'No custom track activity found in the given bounds'};
     }
 
-    return results.join('\n\n');
+    return {output: results.join('\n\n')};
   }
 
   async formatCallTree(tree: AICallTree, headerLevel = 1): Promise<string> {

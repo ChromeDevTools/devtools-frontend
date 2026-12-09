@@ -168,10 +168,11 @@ function captureEngine(parsedTrace: Trace.TraceModel.ParsedTrace, serializer: Tr
     const focus = AiAssistance.AIContext.AgentFocus.fromParsedTrace(parsedTrace);
     const traceFormatter = new AiAssistance.PerformanceTraceFormatter.PerformanceTraceFormatter(focus);
     const {traceBounds} = parsedTrace.data.Meta;
+    const extensionTrackSummary = traceFormatter.formatExtensionTrackSummary(traceBounds);
     summary = [
       traceFormatter.formatTraceSummary(),
       traceFormatter.formatNetworkTrackSummary(traceBounds),
-      traceFormatter.formatExtensionTrackSummary(traceBounds),
+      'output' in extensionTrackSummary ? extensionTrackSummary.output : extensionTrackSummary.error,
     ].join('\n\n');
 
     for (const [id, insightSet] of parsedTrace.insights) {

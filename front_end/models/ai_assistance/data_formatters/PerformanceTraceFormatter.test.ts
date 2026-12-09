@@ -353,6 +353,13 @@ describe('PerformanceTraceFormatter', function() {
       assert.include(output, 'Track: Track 1');
     });
 
+    function assertTrackSummaryOutput(result: PerformanceTraceFormatter.ExtensionTrackSummaryResult): string {
+      if ('error' in result) {
+        assert.fail(`Expected output, got error: ${result.error}`);
+      }
+      return result.output;
+    }
+
     it('formats custom track summary', async () => {
       const extensionData: PerformanceAPIExtensionTestData[] = [
         {
@@ -385,7 +392,7 @@ describe('PerformanceTraceFormatter', function() {
           Trace.Types.Timing.Micro(0),
           Trace.Types.Timing.Micro(500),
       );
-      const output = formatter.formatExtensionTrackSummary(bounds);
+      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(bounds));
       assert.include(output, '# Track: An extension track');
       assert.include(output, 'Name: An extension measurement');
       assert.include(output, 'duration: 0.1\u00a0ms');

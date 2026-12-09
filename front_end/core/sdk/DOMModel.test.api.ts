@@ -1149,3 +1149,122 @@ describe('DOMModel setOuterHTML and undo/redo edits', () => {
     assert.strictEqual(addAttrNode.getAttribute('newattr'), 'new-value');
   });
 });
+
+describe('DOMModel iframe src attribute', () => {
+  it('navigates a same-origin iframe cross-origin when changing its src attribute',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const domModel = primaryTarget.model(SDK.DOMModel.DOMModel);
+       assert.isNotNull(domModel);
+
+       const childTargetManager = new SDK.ChildTargetManager.ChildTargetManager(primaryTarget);
+       await childTargetManager.getTargetInfo();
+
+       const origin127 = inspectedPage.domain('127.0.0.1');
+       const originLocalhost = inspectedPage.domain('localhost');
+       const mainUrl = `${origin127}/change-iframe-src.html`;
+       const iframeSameOriginUrl = `${origin127}/resources/iframe-from-different-domain-data.html`;
+       const iframeCrossOriginUrl = `${originLocalhost}/resources/iframe-from-different-domain-data.html`;
+       const iframeHtml = `<body id="iframe-body" style="background:green;" onload="onload()">
+<script>
+function onload() {
+  console.log("IFRAME HOST: " + window.location.host);
+}
+</script>
+</body>`;
+
+       const consoleMessages: string[] = [];
+       let pendingConsoleResolve: ((text: string) => void)|null = null;
+       const waitForConsoleMessage = (): Promise<string> => {
+         const next = consoleMessages.shift();
+         if (next !== undefined) {
+           return Promise.resolve(next);
+         }
+         const {promise, resolve} = Promise.withResolvers<string>();
+         pendingConsoleResolve = resolve;
+         return promise;
+       };
+       const onConsoleMessage = (event: Common.EventTarget.EventTargetEvent<SDK.ConsoleModel.ConsoleMessage>): void => {
+         const text = event.data.messageText;
+         if (!text.startsWith('IFRAME HOST: ')) {
+           return;
+         }
+         if (pendingConsoleResolve) {
+           const resolve = pendingConsoleResolve;
+           pendingConsoleResolve = null;
+           resolve(text);
+         } else {
+           consoleMessages.push(text);
+         }
+       };
+       let fetchSession: Awaited<ReturnType<typeof inspectedPage.page.createCDPSession>>|null = null;
+       let onRequestPaused: ((event: {requestId: string, request: {url: string}}) => void)|null = null;
+
+       try {
+         universe.targetManager.addModelListener(
+             SDK.ConsoleModel.ConsoleModel,
+             SDK.ConsoleModel.Events.MessageAdded,
+             onConsoleMessage,
+         );
+
+         const session = await inspectedPage.page.createCDPSession();
+         fetchSession = session;
+         onRequestPaused = (event: {requestId: string, request: {url: string}}): void => {
+           const {requestId, request} = event;
+           if (request.url === mainUrl) {
+             void session
+                 .send('Fetch.fulfillRequest', {
+                   requestId,
+                   responseCode: 200,
+                   responseHeaders: [{name: 'Content-Type', value: 'text/html'}],
+                   body: btoa('<iframe src="resources/iframe-from-different-domain-data.html" id="receiver"></iframe>'),
+                 })
+                 .catch(() => {});
+           } else if (request.url === iframeSameOriginUrl || request.url === iframeCrossOriginUrl) {
+             void session
+                 .send('Fetch.fulfillRequest', {
+                   requestId,
+                   responseCode: 200,
+                   responseHeaders: [{name: 'Content-Type', value: 'text/html'}],
+                   body: btoa(iframeHtml),
+                 })
+                 .catch(() => {});
+           } else {
+             void session.send('Fetch.continueRequest', {requestId}).catch(() => {});
+           }
+         };
+         session.on('Fetch.requestPaused', onRequestPaused);
+         await session.send('Fetch.enable', {patterns: [{urlPattern: '*'}]});
+
+         await inspectedPage.goTo(mainUrl);
+         assert.strictEqual(await waitForConsoleMessage(), `IFRAME HOST: 127.0.0.1:${inspectedPage.serverPort}`);
+
+         const doc = await domModel.requestDocument();
+         assert.isNotNull(doc);
+         await doc.getSubtree(5, true);
+         const receiver = findNode(doc, n => n.getAttribute('id') === 'receiver');
+         assert.isNotNull(receiver);
+         assert.strictEqual(receiver.getAttribute('src'), 'resources/iframe-from-different-domain-data.html');
+
+         const err = await new Promise<string|null>(
+             resolve => receiver.setAttribute('src', `src="${iframeCrossOriginUrl}"`, resolve));
+         assert.isNull(err);
+         assert.strictEqual(await waitForConsoleMessage(), `IFRAME HOST: localhost:${inspectedPage.serverPort}`);
+         assert.strictEqual(receiver.getAttribute('src'), iframeCrossOriginUrl);
+       } finally {
+         if (fetchSession) {
+           if (onRequestPaused) {
+             fetchSession.off('Fetch.requestPaused', onRequestPaused);
+           }
+           await fetchSession.send('Fetch.disable').catch(() => {});
+           await fetchSession.detach().catch(() => {});
+         }
+         universe.targetManager.removeModelListener(
+             SDK.ConsoleModel.ConsoleModel,
+             SDK.ConsoleModel.Events.MessageAdded,
+             onConsoleMessage,
+         );
+       }
+     });
+});

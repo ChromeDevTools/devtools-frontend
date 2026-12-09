@@ -677,10 +677,6 @@
       status: "experimental",
     },
     {
-      name: "AllowSvgUseToReferenceExternalDocumentRoot",
-      status: "stable",
-    },
-    {
       name: "AllowSyntheticTimingForCanvasCapture",
       base_feature: "none",
       status: {
@@ -1410,11 +1406,6 @@
       status: "stable",
     },
     {
-      // Killswitch crbug.com/547894783
-      name: "ClearDisplayLockPrePaintFlags",
-      status: "stable",
-    },
-    {
       // Fixes a bug where ancestor elements retain a stale :focus-within
       // state if the focused element's subtree is removed during blur
       // or focusout events.
@@ -1705,8 +1696,9 @@
       status: "stable",
     },
     {
-      // TODO(crbug.com/547302825): Do not enable this feature before adding
-      // Permissions Policy support.
+      // TODO(crbug.com/547302825): Do not enable this feature before keying COS
+      // grants by top-level site (`COS partition`), adding Public Hash List
+      // gating, and enforcing quota/eviction limits.
       name: "CrossOriginStorage",
       base_feature: "CrossOriginStorage",
       public: true,
@@ -2168,7 +2160,14 @@
     },
     {
       name: "CSSPropertyDescriptorsOptional",
-      status: "test",
+      status: "experimental",
+    },
+    {
+      // Allows @property to register a custom property without a descriptor block.
+      // https://drafts.css-houdini.org/css-properties-values-api-1/#shorthand
+      name: "CSSPropertyRuleShorthand",
+      depends_on: ["CSSPropertyDescriptorsOptional"],
+      status: "experimental",
     },
     {
       // For ::column pseudo-element for fragment styling.
@@ -2595,6 +2594,12 @@
       status: "experimental",
     },
     {
+      // Killswitch for deferring Document::CheckCompletedInternal() when script
+      // is forbidden or during style/layout. See https://crbug.com/591409498.
+      name: "DeferCheckCompletedWhenScriptForbidden",
+      status: "stable",
+    },
+    {
       name: "DeferLineBoxHitTestToBackground",
       status: "stable",
     },
@@ -2780,8 +2785,21 @@
       status: { "Android": "stable" },
     },
     {
+      // Killswitch for validating display lock containment eligibility against
+      // the LayoutObject rather than style heuristics.
+      name: "DisplayLockLayoutObjectEligibility",
+      status: "stable",
+    },
+    {
       name: "DisplayLockPropagateDirtyBitsWhenAllowed",
       status: "stable",
+    },
+    {
+      // Adds the `application` value to the `display-mode` media feature and
+      // allows `display-mode` values to match concurrently, so `application`
+      // can match alongside the applied display mode (e.g. `browser`).
+      name: "DisplayModeApplication",
+      status: "experimental",
     },
 
     {
@@ -3603,6 +3621,11 @@
       base_feature: "none",
       // No status, as the web platform runtime enabled feature is controlled by
       // a Chromium level feature (kFontDataServiceForCSSLocalFonts).
+    },
+    {
+      // Kill switch for https://crbug.com/591913150.
+      name: "FontFaceCacheStoredKeys",
+      status: "stable",
     },
     {
       // Kill switch for https://crbug.com/589815780.
@@ -4543,6 +4566,15 @@
       status: "stable",
     },
     {
+      // Kill switch for firing `load` instead of `error` events on
+      // <link rel="prefetch"> when receiving HTTP 4xx/5xx responses, matching
+      // the HTML specification
+      // (https://html.spec.whatwg.org/multipage/links.html#link-type-prefetch).
+      // See https://crbug.com/581608762.
+      name: "LinkPrefetchLoadEventsOnHttpError",
+      status: "stable",
+    },
+    {
       // CHECKs that LocalFrameView::plugins_ is not mutated during iteration.
       // When disabled, falls back to iterating a snapshot.
       // https://crbug.com/591965513
@@ -5226,6 +5258,10 @@
     {
       name: "OrientationEvent",
       status: {"Android": "stable"},
+      // Install bindings per context because DevTools mobile emulation can
+      // toggle the renderer-wide flag after shared templates are cached.
+      // Emulation does not set a browser override.
+      browser_process_read_write_access: true,
     },
     {
       name: "OriginAPI",
@@ -5904,14 +5940,6 @@
       // enabled to make the whole feature work.
     },
     {
-      // Kill switch for https://crbug.com/376516545.
-      // Releases paint holding (deferred compositor commits) early for pages
-      // that finish parsing and produce a first paint but never reach First
-      // Contentful Paint (e.g. background-color only pages).
-      name: "ReleasePaintHoldingWithoutContentfulPaint",
-      status: "stable",
-    },
-    {
       name: "RelOpenerBcgDependencyHint",
       status: "experimental",
     },
@@ -6066,6 +6094,13 @@
       // boundaries.
       // crbug.com/515272369
       name: "RetargetEventsInPointerEventLists",
+      status: "stable",
+    },
+    {
+      // Prevent TouchEvent touch lists from leaking shadow DOM nodes after
+      // DOM mutations or post-dispatch.
+      // crbug.com/591913137
+      name: "RetargetTouchEventLists",
       status: "stable",
     },
     {
@@ -7273,12 +7308,17 @@
       status: "stable",
     },
     {
+      // Reject negative SVGLengths earlier when parsing.
+      name: "SvgLengthNegativeValueHandling",
+      status: "stable",
+    },
+    {
       name: "SvgLengthResolveUnparsedValue",
       status: "stable",
     },
     {
       name: "SvgNaturalSizeOnlyAbsoluteNumeric",
-      status: "stable",
+      status: "experimental",
     },
     {
       name: "SvgNewZoom",
@@ -7353,14 +7393,6 @@
       status: "stable",
     },
     {
-      name: "SvgUseNestedResourceDocuments",
-      status: "stable",
-    },
-    {
-      name: "SvgUseNestedResourceDocumentsDelayLoad",
-      status: "stable",
-    },
-    {
       name: "SyncCrossDocumentAnimationTiming",
       status: "stable",
     },
@@ -7401,6 +7433,11 @@
     },
     {
       name: "TabSizeInRubyBase",
+      status: "stable",
+    },
+    {
+      // Kill switch for the 0.5ch tab stop threshold. crbug.com/579016027
+      name: "TabStopThresholdCh",
       status: "stable",
     },
     {

@@ -1243,7 +1243,6 @@ describe('TimelinePanel', function() {
       select.dispatchEvent(new Event('change'));
       sinon.assert.calledOnceWithExactly(onSelect, 'isolate-1');
     });
-
     function renderMainToolbar(overrides: Partial<Timeline.TimelinePanel.MainToolbarViewInput> = {},
                                target: HTMLElement = document.createElement('div')): HTMLElement {
       const s = Common.Settings.Settings.instance().createSetting('main-toolbar-view-test', false);
@@ -1313,6 +1312,46 @@ describe('TimelinePanel', function() {
       renderMainToolbar({isLoading: false, isIdle: true}, target);
       assert.isUndefined(recordButton.jslogContext);
       assert.strictEqual(recordButton.getAttribute('jslog'), jslogBefore);
+    });
+
+    it('renders split view and child widgets in DEFAULT_SPLIT_PANE_VIEW', () => {
+      const host = new UI.Widget.Widget();
+      renderElementIntoDOM(host, {allowMultipleChildren: true});
+      const noop = (): void => {};
+      Timeline.TimelinePanel.DEFAULT_SPLIT_PANE_VIEW({
+        flameChartDelegate: timeline,
+        commentManager: new CommentManager.CommentManager.CommentManager(),
+        showMemoryGraph: true,
+        minimapData: null,
+        parsedTrace: null,
+        annotationsData: {annotations: [], annotationEntryToColorMap: new Map()},
+        showLandingPage: true,
+        statusDialog: null,
+        onOverviewMouseMove: noop,
+        onOverviewMouseLeave: noop,
+        onMainEntryHovered: noop,
+        onEntryLabelAnnotationClicked: noop,
+        onTimeRangeBoundsHovered: noop,
+        onInsightDeactivated: noop,
+        onInsightActivated: noop,
+        onInsightProvideOverlays: noop,
+        onEventReferenceClick: noop,
+        onRemoveAnnotation: noop,
+        onRevealAnnotation: noop,
+        onHoverAnnotation: noop,
+        onAnnotationHoverOut: noop,
+        onInsightSetHovered: noop,
+        onInsightSetZoom: noop,
+        onSidebarShowModeChanged: noop,
+      },
+                                                     undefined, host.contentElement);
+      const splitView = host.contentElement.querySelector<UI.SplitWidget.SplitWidgetElement>('devtools-split-view');
+      assert.instanceOf(splitView?.getWidget(), UI.SplitWidget.SplitWidget);
+      const searchableEl = host.contentElement.querySelector<UI.Widget.WidgetElement<UI.SearchableView.SearchableView>>(
+          'devtools-widget.searchable-view');
+      assert.instanceOf(searchableEl?.getWidget(), UI.SearchableView.SearchableView);
+      assert.isNotNull(host.contentElement.querySelector('.timeline-landing-page'));
+      host.detach();
     });
   });
 

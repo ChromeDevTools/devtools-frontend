@@ -79,7 +79,8 @@ interface ResolvedEntry {
  */
 export class TimelineCommentController {
   readonly #delegate: TimelineCommentControllerDelegate;
-  readonly #commentManager: CommentManager.CommentManager.CommentManager;
+  #commentManager: CommentManager.CommentManager.CommentManager;
+  #isShowing = false;
   #parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
   /**
    * Whether COMMENT_PIN overlays existed at the last OverlaysUpdated event or
@@ -130,10 +131,26 @@ export class TimelineCommentController {
 
   constructor(
       delegate: TimelineCommentControllerDelegate,
-      commentManager: CommentManager.CommentManager.CommentManager,
+      commentManager: CommentManager.CommentManager.CommentManager = new CommentManager.CommentManager.CommentManager(),
   ) {
     this.#delegate = delegate;
     this.#commentManager = commentManager;
+  }
+
+  setCommentManager(commentManager: CommentManager.CommentManager.CommentManager): void {
+    if (this.#commentManager === commentManager) {
+      return;
+    }
+    if (this.#isShowing) {
+      this.#commentManager.removeEventListener(CommentManager.CommentManager.Events.COMMENT_THREADS_CHANGED,
+                                               this.#onCommentThreadsChanged);
+    }
+    this.#commentManager = commentManager;
+    if (this.#isShowing) {
+      this.#commentManager.addEventListener(CommentManager.CommentManager.Events.COMMENT_THREADS_CHANGED,
+                                            this.#onCommentThreadsChanged);
+      this.#syncCommentOverlays();
+    }
   }
 
   /**
@@ -150,6 +167,7 @@ export class TimelineCommentController {
    * registers the anchor resolver and shows pins for existing threads.
    */
   wasShown(): void {
+    this.#isShowing = true;
     this.#commentManager.addEventListener(CommentManager.CommentManager.Events.COMMENT_THREADS_CHANGED,
                                           this.#onCommentThreadsChanged);
     this.#delegate.overlays.addEventListener(Overlays.Overlays.OverlaysUpdated.eventName, this.#onOverlaysUpdated);
@@ -170,6 +188,7 @@ export class TimelineCommentController {
    * pins, because the resolver no longer supplies their anchor elements.
    */
   willHide(): void {
+    this.#isShowing = false;
     this.#commentManager.removeEventListener(CommentManager.CommentManager.Events.COMMENT_THREADS_CHANGED,
                                              this.#onCommentThreadsChanged);
     this.#delegate.overlays.removeEventListener(Overlays.Overlays.OverlaysUpdated.eventName, this.#onOverlaysUpdated);

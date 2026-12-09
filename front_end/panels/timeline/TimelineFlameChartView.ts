@@ -219,6 +219,7 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
       [CommentManager.CommentManager.CommentManager] as const;
 
   #delegate?: TimelineModeViewDelegate;
+  #lastShowMemoryGraph?: boolean;
   /**
    * Tracks the indexes of matched entries when the user searches the panel.
    * Defaults to undefined which indicates the user has not searched.
@@ -599,6 +600,26 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase implement
     this.mainDataProvider.connectImageCache();
     this.#groupBySetting.addChangeListener(this.refreshMainFlameChart, this);
     TraceBounds.TraceBounds.onChange(this.#onTraceBoundsChangeBound);
+  }
+
+  set modeViewDelegate(delegate: TimelineModeViewDelegate) {
+    if (this.#delegate === delegate) {
+      return;
+    }
+    this.#delegate = delegate;
+    this.requestUpdate();
+  }
+
+  set commentManager(commentManager: CommentManager.CommentManager.CommentManager) {
+    this.#commentController.setCommentManager(commentManager);
+  }
+
+  set showMemoryGraph(show: boolean) {
+    if (this.#lastShowMemoryGraph === show) {
+      return;
+    }
+    this.#lastShowMemoryGraph = show;
+    this.updateCountersGraphToggle(show);
   }
 
   #detachListeners(): void {

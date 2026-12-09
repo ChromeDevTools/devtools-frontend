@@ -232,7 +232,7 @@ button.timeline-filmstrip-preview {
   background-color: var(--sys-color-surface1);
 }
 
-.timeline.panel .status-pane-container > div {
+.timeline.panel .status-pane-container > :is(div, devtools-widget) {
   pointer-events: auto;
 }
 

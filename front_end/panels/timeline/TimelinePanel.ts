@@ -71,16 +71,15 @@ import {ActiveFilters} from './ActiveFilters.js';
 import * as AnnotationHelpers from './AnnotationHelpers.js';
 import {TraceLoadEvent} from './BenchmarkEvents.js';
 import * as TimelineComponents from './components/components.js';
-import * as TimelineInsights from './components/insights/insights.js';
+import type * as TimelineInsights from './components/insights/insights.js';
 import {Events as IsolateSelectorEvents, type IsolateOption, IsolateSelector} from './IsolateSelector.js';
 import {AnnotationModifiedEvent, ModificationsManager} from './ModificationsManager.js';
 import * as Overlays from './overlays/overlays.js';
 import {traceJsonGenerator} from './SaveFileFormatter.js';
-import {StatusDialog} from './StatusDialog.js';
+import {StatusDialog, type StatusDialogConfig} from './StatusDialog.js';
 import {type Client, TimelineController} from './TimelineController.js';
 import {Tab} from './TimelineDetailsView.js';
-import type {TimelineFlameChartDataProvider} from './TimelineFlameChartDataProvider.js';
-import {Events as TimelineFlameChartViewEvents, TimelineFlameChartView} from './TimelineFlameChartView.js';
+import {TimelineFlameChartView} from './TimelineFlameChartView.js';
 import {
   Events as TimelineHistoryManagerEvents,
   type HistoryButtonState,
@@ -88,7 +87,7 @@ import {
   TimelineHistoryManager,
 } from './TimelineHistoryManager.js';
 import {TimelineLoader} from './TimelineLoader.js';
-import {TimelineMiniMap} from './TimelineMiniMap.js';
+import {type OverviewData, TimelineMiniMap} from './TimelineMiniMap.js';
 import timelinePanelStyles from './timelinePanel.css.js';
 import {
   rangeForSelection,
@@ -104,8 +103,10 @@ import {UIDevtoolsUtils} from './UIDevtoolsUtils.js';
 import type * as Utils from './utils/utils.js';
 
 const {bindToAction, bindToSetting} = UI.UIUtils;
-const {widget} = UI.Widget;
-const {live, ref, repeat} = Directives;
+const {widget, widgetRef} = UI.Widget;
+const {classMap, live, ref, repeat} = Directives;
+
+const initializedSplitWidgets = new WeakSet<UI.SplitWidget.SplitWidget>();
 
 const UIStrings = {
   /**
@@ -703,6 +704,152 @@ export const DEFAULT_SETTINGS_PANE_VIEW: SettingsPaneView = (input, output, targ
   render(renderSettingsPane(input, output), target);
 };
 
+export interface SplitPaneViewInput {
+  flameChartDelegate: TimelineModeViewDelegate;
+  commentManager: CommentManager.CommentManager.CommentManager;
+  showMemoryGraph: boolean;
+  minimapData: OverviewData|null;
+  parsedTrace: Trace.TraceModel.ParsedTrace|null;
+  annotationsData: {
+    annotations: Trace.Types.File.Annotation[],
+    annotationEntryToColorMap: Map<Trace.Types.Events.Event, string>,
+  };
+  showLandingPage: boolean;
+  statusDialog: StatusDialogConfig|null;
+  onOverviewMouseMove: (timeInMicroSeconds: Trace.Types.Timing.Micro) => void;
+  onOverviewMouseLeave: () => void;
+  onMainEntryHovered: (entryIndex: number) => void;
+  onEntryLabelAnnotationClicked: (entry: Trace.Types.Events.Event) => void;
+  onTimeRangeBoundsHovered: (bounds: Trace.Types.Timing.TraceWindowMicro|null) => void;
+  onInsightDeactivated: () => void;
+  onInsightActivated: (model: Trace.Insights.Types.InsightModel, insightSetKey: string) => void;
+  onInsightProvideOverlays: (overlays: Trace.Types.Overlays.Overlay[],
+                             options: Overlays.Overlays.TimelineOverlaySetOptions) => void;
+  onEventReferenceClick: (event: Trace.Types.Events.Event) => void;
+  onRemoveAnnotation: (annotation: Trace.Types.File.Annotation) => void;
+  onRevealAnnotation: (annotation: Trace.Types.File.Annotation) => void;
+  onHoverAnnotation: (annotation: Trace.Types.File.Annotation) => void;
+  onAnnotationHoverOut: () => void;
+  onInsightSetHovered: (bounds?: Trace.Types.Timing.TraceWindowMicro) => void;
+  onInsightSetZoom: (bounds: Trace.Types.Timing.TraceWindowMicro) => void;
+  onSidebarShowModeChanged: (showMode: UI.SplitWidget.ShowMode) => void;
+}
+
+export type SplitPaneView = (input: SplitPaneViewInput, output: undefined, target: HTMLElement) => void;
+
+function renderSplitPane(input: SplitPaneViewInput): LitTemplate {
+  let searchableViewWidget: UI.SearchableView.SearchableView|undefined;
+  let flameChartWidget: TimelineFlameChartView|undefined;
+  const syncSearchable = (): void => {
+    if (searchableViewWidget && flameChartWidget) {
+      searchableViewWidget.searchProvider = flameChartWidget;
+      flameChartWidget.setSearchableView(searchableViewWidget);
+    }
+  };
+  // clang-format off
+  return html`
+    <devtools-split-view direction="column" sidebar-position="first" name="timeline-panel-sidebar-state"
+        show="main" sidebar-initial-size=${TimelineComponents.Sidebar.DEFAULT_SIDEBAR_WIDTH_PX}
+        @change=${(event: Event) => {
+          // Ignore bubbling `change` events from form controls inside the split view.
+          if (event.target === event.currentTarget && event instanceof CustomEvent) {
+            input.onSidebarShowModeChanged(event.detail as UI.SplitWidget.ShowMode);
+          }
+        }}
+        ${widgetRef(UI.SplitWidget.SplitWidget, splitWidget => {
+          if (!initializedSplitWidgets.has(splitWidget)) {
+            initializedSplitWidgets.add(splitWidget);
+            splitWidget.enableShowModeSaving();
+          }
+        })}>
+      <devtools-widget slot="sidebar" data-timeline-sidebar
+          ${widget(TimelineComponents.Sidebar.SidebarWidget, {
+            parsedTrace: input.parsedTrace,
+            annotationsData: input.annotationsData,
+          })}
+          ${widgetRef(TimelineComponents.Sidebar.SidebarWidget, () => {})}
+          @insightdeactivated=${() => input.onInsightDeactivated()}
+          @insightactivated=${(event: TimelineInsights.SidebarInsight.InsightActivated) =>
+              input.onInsightActivated(event.model, event.insightSetKey)}
+          @insightprovideoverlays=${(event: TimelineInsights.SidebarInsight.InsightProvideOverlays) =>
+              input.onInsightProvideOverlays(event.overlays, event.options)}
+          @eventreferenceclick=${(event: TimelineInsights.EventRef.EventReferenceClick) =>
+              input.onEventReferenceClick(event.event)}
+          @removeannotation=${(event: TimelineComponents.Sidebar.RemoveAnnotation) =>
+              input.onRemoveAnnotation(event.removedAnnotation)}
+          @revealannotation=${(event: TimelineComponents.Sidebar.RevealAnnotation) =>
+              input.onRevealAnnotation(event.annotation)}
+          @hoverannotation=${(event: TimelineComponents.Sidebar.HoverAnnotation) =>
+              input.onHoverAnnotation(event.annotation)}
+          @annotationhoverout=${() => input.onAnnotationHoverOut()}
+          @insightsethovered=${(event: TimelineInsights.SidebarInsight.InsightSetHovered) =>
+              input.onInsightSetHovered(event.bounds)}
+          @insightsetzoom=${(event: TimelineInsights.SidebarInsight.InsightSetZoom) =>
+              input.onInsightSetZoom(event.bounds)}>
+      </devtools-widget>
+      <devtools-widget slot="main" ${widget(UI.Widget.VBox)}>
+        <div id="timeline-overview-panel" class="hbox">
+          <devtools-widget data-timeline-minimap
+              ${widget(TimelineMiniMap, {data: input.minimapData})}
+              ${widgetRef(TimelineMiniMap, () => {})}
+              @OverviewPaneMouseMove=${(
+                  event: CustomEvent<PerfUI.TimelineOverviewPane.OverviewPaneMouseMoveEvent>) =>
+                  input.onOverviewMouseMove(event.detail.timeInMicroSeconds)}
+              @OverviewPaneMouseLeave=${() => input.onOverviewMouseLeave()}>
+          </devtools-widget>
+        </div>
+        <div class=${classMap({
+          'status-pane-container': true,
+          fill: true,
+          tinted: input.statusDialog?.mode === 'tinted',
+          opaque: Boolean(input.statusDialog && input.statusDialog.mode !== 'tinted'),
+        })}>
+          ${input.showLandingPage ? html`
+            <devtools-widget class="timeline-landing-page fill"
+                ${widget(TimelineComponents.LiveMetricsView.LiveMetricsView)}
+                ${widgetRef(TimelineComponents.LiveMetricsView.LiveMetricsView,
+                            w => w.contentElement.classList.add('fill'))}>
+            </devtools-widget>` : nothing}
+          ${input.statusDialog ? widget(StatusDialog, {config: input.statusDialog}) : nothing}
+        </div>
+        <devtools-widget class="searchable-view"
+            ${widget(UI.SearchableView.SearchableView, {minimalSearchQuerySize: 2})}
+            ${widgetRef(UI.SearchableView.SearchableView, sv => {
+              sv.setMinimumSize(0, 100);
+              searchableViewWidget = sv;
+              syncSearchable();
+            })}>
+          <devtools-widget data-timeline-flamechart
+              ${widget((el: HTMLElement) => new TimelineFlameChartView(el, [input.commentManager]), {
+                delegate: input.flameChartDelegate,
+                commentManager: input.commentManager,
+                showMemoryGraph: input.showMemoryGraph,
+              })}
+              ${widgetRef(TimelineFlameChartView, fc => {
+                flameChartWidget = fc;
+                syncSearchable();
+              })}
+              @MainEntryHovered=${(event: CustomEvent<number>) => input.onMainEntryHovered(event.detail)}
+              @TimeRangeMouseOver=${(event: CustomEvent<Trace.Types.Overlays.TimeRangeLabel>) => {
+                const overlayBounds = Overlays.Overlays.traceWindowContainingOverlays([event.detail]);
+                if (overlayBounds) {
+                  input.onTimeRangeBoundsHovered(overlayBounds);
+                }
+              }}
+              @TimeRangeMouseOut=${() => input.onTimeRangeBoundsHovered(null)}
+              @EntryLabelAnnotationClicked=${(event: CustomEvent<{entry: Trace.Types.Events.Event}>) =>
+                  input.onEntryLabelAnnotationClicked(event.detail.entry)}>
+          </devtools-widget>
+        </devtools-widget>
+      </devtools-widget>
+    </devtools-split-view>`;
+  // clang-format on
+}
+
+export const DEFAULT_SPLIT_PANE_VIEW: SplitPaneView = (input, _output, target) => {
+  render(renderSplitPane(input), target);
+};
+
 export class TimelinePanel extends TimelinePanelBase implements Client, TimelineModeViewDelegate {
   private readonly dropTarget: UI.DropTarget.DropTarget;
   private state: State;
@@ -723,8 +870,14 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   readonly #isolateSelector?: IsolateSelector;
   #thirdPartyCheckboxDisabled = false;
   #annotationsExist = false;
-  private readonly timelinePane: UI.Widget.VBox;
-  readonly #minimapComponent = new TimelineMiniMap();
+  readonly #splitPaneContainer = document.createElement('div');
+  #minimapData: OverviewData|null = null;
+  #activeParsedTrace: Trace.TraceModel.ParsedTrace|null = null;
+  #annotationsData: {
+    annotations: Trace.Types.File.Annotation[],
+    annotationEntryToColorMap: Map<Trace.Types.Events.Event, string>,
+  } = {annotations: [], annotationEntryToColorMap: new Map()};
+  #statusDialogConfig: StatusDialogConfig|null = null;
   #viewMode: ViewMode = {mode: 'LANDING_PAGE'};
   readonly #dimThirdPartiesSetting: Common.Settings.Setting<boolean>|null = null;
   #isNode = Root.Runtime.Runtime.isNodeApp();
@@ -738,19 +891,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
    * to a previous trace we can reinstate the filters from this map.
    */
   #exclusiveFilterPerTrace = new Map<number, Trace.Extras.TraceFilter.TraceFilter>();
-  /**
-   * This widget holds the timeline sidebar which shows Insights & Annotations,
-   * and the main UI which shows the timeline
-   */
-  readonly #splitWidget = new UI.SplitWidget.SplitWidget(
-      true,                            // isVertical
-      false,                           // secondIsSidebar
-      'timeline-panel-sidebar-state',  // settingName (to persist the open/closed state for the user)
-      TimelineComponents.Sidebar.DEFAULT_SIDEBAR_WIDTH_PX,
-  );
-  private readonly statusPaneContainer: HTMLElement;
-  private readonly flameChart: TimelineFlameChartView;
-  readonly #searchableView: UI.SearchableView.SearchableView;
   #hasSettingsToggle = false;
   /** Warnings shown in the settings toggle tooltip, e.g. enabled throttling or capture overhead. */
   #settingsToggleWarnings: string[] = [];
@@ -761,8 +901,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   readonly #settingsPaneOutput: SettingsPaneViewOutput = {};
   private controller!: TimelineController|null;
   private cpuProfiler!: SDK.CPUProfilerModel.CPUProfilerModel|null;
-  private statusDialog: StatusDialog|null = null;
-  private landingPage!: UI.Widget.Widget;
   private loader?: TimelineLoader;
   private selection: TimelineSelection|null = null;
   private traceLoadStart!: Trace.Types.Timing.Milli|null;
@@ -774,7 +912,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   readonly #onSaveToFile = this.saveToFile.bind(this);
   #sidebarShown = false;
 
-  #sideBar = new TimelineComponents.Sidebar.SidebarWidget();
   #eventToRelatedInsights: TimelineComponents.RelatedInsightChips.EventToRelatedInsightsMap = new Map();
   /**
    * Track if the user has opened the shortcuts dialog before. We do this so that the
@@ -801,15 +938,85 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   #navigationSettingInitialized = false;
   #shortcutsDialogOpen = false;
 
-  #onMainEntryHovered: (event: Common.EventTarget.EventTargetEvent<number>) => void;
   #hiddenTracksInfoBarByParsedTrace = new WeakMap<Trace.TraceModel.ParsedTrace, UI.Infobar.Infobar|'DISMISSED'>();
 
   readonly #resourceLoader: SDK.PageResourceLoader.ResourceLoader;
   readonly #targetManager: SDK.TargetManager.TargetManager;
   readonly #isolateManager: SDK.IsolateManager.IsolateManager;
+  readonly #commentManager: CommentManager.CommentManager.CommentManager;
   readonly #rightToolbarView: RightToolbarView;
   readonly #mainToolbarView: MainToolbarView;
+  readonly #splitPaneView: SplitPaneView;
   readonly #settingsPaneView: SettingsPaneView;
+
+  readonly #onOverviewMouseMoveBound = (timeInMicroSeconds: Trace.Types.Timing.Micro): void => {
+    this.#tryGetFlameChart()?.addTimestampMarkerOverlay(timeInMicroSeconds);
+  };
+  readonly #onOverviewMouseLeaveBound = (): void => {
+    void this.#tryGetFlameChart()?.removeTimestampMarkerOverlay();
+  };
+  readonly #onMainEntryHoveredBound = (entryIndex: number): void => {
+    this.#onEntryHovered(entryIndex);
+  };
+  readonly #onEntryLabelAnnotationClickedBound = (entry: Trace.Types.Events.Event): void => {
+    this.select(selectionFromEvent(entry));
+  };
+  readonly #onTimeRangeBoundsHoveredBound = (bounds: Trace.Types.Timing.TraceWindowMicro|null): void => {
+    if (bounds) {
+      this.#tryGetMinimap()?.highlightBounds(bounds, /* withBracket */ false);
+    } else {
+      this.#tryGetMinimap()?.clearBoundsHighlight();
+    }
+  };
+  readonly #onInsightDeactivatedBound = (): void => {
+    this.#setActiveInsight(null);
+  };
+  readonly #onInsightActivatedBound = (model: Trace.Insights.Types.InsightModel, insightSetKey: string): void => {
+    this.#setActiveInsight({model, insightSetKey});
+    if (model.insightKey === Trace.Insights.Types.InsightKeys.THIRD_PARTIES) {
+      void window.scheduler.postTask(() => {
+        this.#openSummaryTab();
+      }, {priority: 'background'});
+    }
+  };
+  readonly #onInsightProvideOverlaysBound =
+      (overlays: Trace.Types.Overlays.Overlay[], options: Overlays.Overlays.TimelineOverlaySetOptions): void => {
+        void window.scheduler.postTask(() => {
+          this.#tryGetFlameChart()?.setOverlays(overlays, options);
+          const overlaysBounds = Overlays.Overlays.traceWindowContainingOverlays(overlays);
+          if (overlaysBounds) {
+            this.#tryGetMinimap()?.highlightBounds(overlaysBounds, /* withBracket */ true);
+          } else {
+            this.#tryGetMinimap()?.clearBoundsHighlight();
+          }
+        }, {priority: 'user-visible'});
+      };
+  readonly #onEventReferenceClickBound = (event: Trace.Types.Events.Event): void => {
+    this.select(selectionFromEvent(event));
+  };
+  readonly #onRemoveAnnotationBound = (removedAnnotation: Trace.Types.File.Annotation): void => {
+    ModificationsManager.activeManager()?.removeAnnotation(removedAnnotation);
+  };
+  readonly #onRevealAnnotationBound = (annotation: Trace.Types.File.Annotation): void => {
+    this.#tryGetFlameChart()?.revealAnnotation(annotation);
+  };
+  readonly #onHoverAnnotationBound = (annotation: Trace.Types.File.Annotation): void => {
+    this.#tryGetFlameChart()?.hoverAnnotationInSidebar(annotation);
+  };
+  readonly #onAnnotationHoverOutBound = (): void => {
+    this.#tryGetFlameChart()?.sidebarAnnotationHoverOut();
+  };
+  readonly #onInsightSetHoveredBound = (bounds?: Trace.Types.Timing.TraceWindowMicro): void => {
+    if (bounds) {
+      this.#tryGetMinimap()?.highlightBounds(bounds, /* withBracket */ true);
+    } else {
+      this.#tryGetMinimap()?.clearBoundsHighlight();
+    }
+  };
+  readonly #onInsightSetZoomBound = (bounds: Trace.Types.Timing.TraceWindowMicro): void => {
+    TraceBounds.TraceBounds.BoundsManager.instance().setTimelineVisibleWindow(
+        bounds, {ignoreMiniMapBounds: true, shouldAnimate: true});
+  };
 
   constructor(
       resourceLoader: SDK.PageResourceLoader.ResourceLoader,
@@ -819,15 +1026,18 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       traceModel?: Trace.TraceModel.Model,
       rightToolbarView: RightToolbarView = DEFAULT_RIGHT_TOOLBAR_VIEW,
       mainToolbarView: MainToolbarView = DEFAULT_MAIN_TOOLBAR_VIEW,
+      splitPaneView: SplitPaneView = DEFAULT_SPLIT_PANE_VIEW,
       settingsPaneView: SettingsPaneView = DEFAULT_SETTINGS_PANE_VIEW,
   ) {
     super('timeline');
     this.#rightToolbarView = rightToolbarView;
     this.#mainToolbarView = mainToolbarView;
+    this.#splitPaneView = splitPaneView;
     this.#settingsPaneView = settingsPaneView;
     this.#resourceLoader = resourceLoader;
     this.#targetManager = targetManager;
     this.#isolateManager = isolateManager;
+    this.#commentManager = commentManager;
     this.registerRequiredCSS(timelinePanelStyles);
     this.#traceEngineModel = traceModel || this.#instantiateNewModel();
 
@@ -841,7 +1051,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.toggleRecordAction = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.toggle-recording');
     this.recordReloadAction = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.record-reload');
 
-    this.#historyManager = new TimelineHistoryManager(this.#minimapComponent, this.#isNode);
+    this.#historyManager = new TimelineHistoryManager(() => this.#tryGetMinimap(), this.#isNode);
     this.#historyManager.addEventListener(TimelineHistoryManagerEvents.BUTTON_STATE_CHANGED, () => this.requestUpdate(),
                                           this);
     if (this.#isNode) {
@@ -862,8 +1072,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
     this.showScreenshotsSetting = Common.Settings.Settings.instance().resolve(
         SettingUIRegistration.TimelineSettings.timelineShowScreenshotsSettingDescriptor);
-    this.showScreenshotsSetting.addChangeListener(this.updateMiniMap, this);
-    this.showScreenshotsSetting.addChangeListener(this.requestUpdate, this);
 
     this.showMemorySetting = Common.Settings.Settings.instance().resolve(
         SettingUIRegistration.TimelineSettings.timelineShowMemorySettingDescriptor);
@@ -892,138 +1100,45 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     }
     this.#settingsPaneContainer.style.display = 'contents';
     this.element.appendChild(this.#settingsPaneContainer);
-    this.timelinePane = new UI.Widget.VBox();
-    const topPaneElement = this.timelinePane.element.createChild('div', 'hbox');
-    topPaneElement.id = 'timeline-overview-panel';
+    this.#splitPaneContainer.style.display = 'contents';
+    this.element.appendChild(this.#splitPaneContainer);
+    this.element.addEventListener('toggle-popover',
+                                  event => this.#tryGetFlameChart()?.togglePopover((event as CustomEvent).detail));
 
-    this.#minimapComponent.show(topPaneElement);
-    this.#minimapComponent.addEventListener(PerfUI.TimelineOverviewPane.Events.OVERVIEW_PANE_MOUSE_MOVE, event => {
-      this.flameChart.addTimestampMarkerOverlay(event.data.timeInMicroSeconds);
-    });
-    this.#minimapComponent.addEventListener(PerfUI.TimelineOverviewPane.Events.OVERVIEW_PANE_MOUSE_LEAVE, async () => {
-      await this.flameChart.removeTimestampMarkerOverlay();
-    });
-
-    this.statusPaneContainer = this.timelinePane.element.createChild('div', 'status-pane-container fill');
-
-    this.flameChart = new TimelineFlameChartView(undefined, [commentManager]);
-    this.flameChart.delegate = this;
-    this.element.addEventListener(
-        'toggle-popover', event => this.flameChart.togglePopover((event as CustomEvent).detail));
-
-    this.#onMainEntryHovered = this.#onEntryHovered.bind(this, this.flameChart.getMainDataProvider());
-    this.flameChart.addEventListener(TimelineFlameChartViewEvents.MAIN_ENTRY_HOVERED, this.#onMainEntryHovered);
-
-    this.flameChart.addEventListener(TimelineFlameChartViewEvents.ENTRY_LABEL_ANNOTATION_CLICKED, event => {
-      const selection = selectionFromEvent(event.data.entry);
-      this.select(selection);
-    });
-
-    this.#searchableView = new UI.SearchableView.SearchableView(this.flameChart, null);
-    this.#searchableView.setMinimumSize(0, 100);
-    this.#searchableView.setMinimalSearchQuerySize(2);  // At 1 it can introduce a bit of jank.
-    this.#searchableView.element.classList.add('searchable-view');
-    this.#searchableView.show(this.timelinePane.element);
-    this.flameChart.show(this.#searchableView.element);
-    this.flameChart.setSearchableView(this.#searchableView);
-    this.#searchableView.hideWidget();
-
-    this.#splitWidget.setMainWidget(this.timelinePane);
-    this.#splitWidget.setSidebarWidget(this.#sideBar);
-    this.#splitWidget.addEventListener(UI.SplitWidget.Events.SHOW_MODE_CHANGED, event => {
-      this.#sidebarShown = event.data !== UI.SplitWidget.ShowMode.ONLY_MAIN;
-      this.requestUpdate();
-    });
-    this.#splitWidget.enableShowModeSaving();
-    this.#sidebarShown = this.#splitWidget.showMode() !== UI.SplitWidget.ShowMode.ONLY_MAIN;
-    this.#splitWidget.show(this.element);
-
-    this.flameChart.addEventListener(TimelineFlameChartViewEvents.TIME_RANGE_MOUSE_OVER, event => {
-      const overlayBounds = Overlays.Overlays.traceWindowContainingOverlays([event.data]);
-      if (!overlayBounds) {
-        return;
-      }
-      this.#minimapComponent.highlightBounds(overlayBounds, /* withBracket */ false);
-    });
-
-    this.flameChart.addEventListener(TimelineFlameChartViewEvents.TIME_RANGE_MOUSE_OUT, () => {
-      this.#minimapComponent.clearBoundsHighlight();
-    });
-
-    this.#sideBar.element.addEventListener(TimelineInsights.SidebarInsight.InsightDeactivated.eventName, () => {
-      this.#setActiveInsight(null);
-    });
-
-    this.#sideBar.element.addEventListener(TimelineInsights.SidebarInsight.InsightActivated.eventName, event => {
-      const {model, insightSetKey} = event;
-      this.#setActiveInsight({model, insightSetKey});
-
-      // Open the summary panel for the 3p insight.
-      if (model.insightKey === Trace.Insights.Types.InsightKeys.THIRD_PARTIES) {
-        void window.scheduler.postTask(() => {
-          this.#openSummaryTab();
-        }, {priority: 'background'});
-      }
-    });
-
-    this.#sideBar.element.addEventListener(TimelineInsights.SidebarInsight.InsightProvideOverlays.eventName, event => {
-      const {overlays, options} = event;
-
-      void window.scheduler.postTask(() => {
-        this.flameChart.setOverlays(overlays, options);
-
-        const overlaysBounds = Overlays.Overlays.traceWindowContainingOverlays(overlays);
-        if (overlaysBounds) {
-          this.#minimapComponent.highlightBounds(overlaysBounds, /* withBracket */ true);
-        } else {
-          this.#minimapComponent.clearBoundsHighlight();
-        }
-      }, {priority: 'user-visible'});
-    });
-
-    this.#sideBar.contentElement.addEventListener(TimelineInsights.EventRef.EventReferenceClick.eventName, event => {
-      this.select(selectionFromEvent(event.event));
-    });
-
-    this.#sideBar.element.addEventListener(TimelineComponents.Sidebar.RemoveAnnotation.eventName, event => {
-      const {removedAnnotation} = (event as TimelineComponents.Sidebar.RemoveAnnotation);
-      ModificationsManager.activeManager()?.removeAnnotation(removedAnnotation);
-    });
-
-    this.#sideBar.element.addEventListener(TimelineComponents.Sidebar.RevealAnnotation.eventName, event => {
-      this.flameChart.revealAnnotation(event.annotation);
-    });
-
-    this.#sideBar.element.addEventListener(TimelineComponents.Sidebar.HoverAnnotation.eventName, event => {
-      this.flameChart.hoverAnnotationInSidebar(event.annotation);
-    });
-
-    this.#sideBar.element.addEventListener(TimelineComponents.Sidebar.AnnotationHoverOut.eventName, () => {
-      this.flameChart.sidebarAnnotationHoverOut();
-    });
-
-    this.#sideBar.element.addEventListener(TimelineInsights.SidebarInsight.InsightSetHovered.eventName, event => {
-      if (event.bounds) {
-        this.#minimapComponent.highlightBounds(event.bounds, /* withBracket */ true);
-      } else {
-        this.#minimapComponent.clearBoundsHighlight();
-      }
-    });
-
-    this.#sideBar.element.addEventListener(TimelineInsights.SidebarInsight.InsightSetZoom.eventName, event => {
-      TraceBounds.TraceBounds.BoundsManager.instance().setTimelineVisibleWindow(
-          event.bounds, {ignoreMiniMapBounds: true, shouldAnimate: true});
-    });
-
-    this.onMemoryModeChanged();
-    // The viewMode is set by default to the landing page, so we don't call
-    // `#changeView` here and can instead directly call showLandingPage();
-    this.#showLandingPage();
     this.updateTimelineControls();
-
-    SDK.TargetManager.TargetManager.instance().addEventListener(
-        SDK.TargetManager.Events.SUSPEND_STATE_CHANGED, this.onSuspendStateChanged, this);
     this.performUpdate();
+    this.onMemoryModeChanged();
+    this.#showLandingPage();
+
+    SDK.TargetManager.TargetManager.instance().addEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
+                                                                this.onSuspendStateChanged, this);
+  }
+
+  #tryGetSplitWidget(): UI.SplitWidget.SplitWidget|undefined {
+    return this.element
+               .querySelector<UI.SplitWidget.SplitWidgetElement>(
+                   'devtools-split-view[name="timeline-panel-sidebar-state"]')
+               ?.getWidget() ??
+        undefined;
+  }
+
+  #tryGetSidebar(): TimelineComponents.Sidebar.SidebarWidget|undefined {
+    return this.element
+        .querySelector<UI.Widget.WidgetElement<TimelineComponents.Sidebar.SidebarWidget>>(
+            'devtools-widget[data-timeline-sidebar]')
+        ?.getWidget();
+  }
+
+  #tryGetMinimap(): TimelineMiniMap|undefined {
+    return this.element
+        .querySelector<UI.Widget.WidgetElement<TimelineMiniMap>>('devtools-widget[data-timeline-minimap]')
+        ?.getWidget();
+  }
+
+  #tryGetFlameChart(): TimelineFlameChartView|undefined {
+    return this.element
+        .querySelector<UI.Widget.WidgetElement<TimelineFlameChartView>>('devtools-widget[data-timeline-flamechart]')
+        ?.getWidget();
   }
 
   // Accessed in web_tests.
@@ -1047,7 +1162,45 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     return this.element.querySelector<HTMLElement>('.timeline-settings-pane');
   }
 
+  // Accessed in web_tests.
+  get flameChart(): TimelineFlameChartView {
+    return this.getFlameChart();
+  }
+
   override performUpdate(): void {
+    this.#splitPaneView(
+        {
+          flameChartDelegate: this,
+          commentManager: this.#commentManager,
+          showMemoryGraph: this.showMemorySetting.get(),
+          minimapData: this.#minimapData,
+          parsedTrace: this.#activeParsedTrace,
+          annotationsData: this.#annotationsData,
+          showLandingPage: this.#viewMode.mode === 'LANDING_PAGE',
+          statusDialog: this.#statusDialogConfig,
+          onOverviewMouseMove: this.#onOverviewMouseMoveBound,
+          onOverviewMouseLeave: this.#onOverviewMouseLeaveBound,
+          onMainEntryHovered: this.#onMainEntryHoveredBound,
+          onEntryLabelAnnotationClicked: this.#onEntryLabelAnnotationClickedBound,
+          onTimeRangeBoundsHovered: this.#onTimeRangeBoundsHoveredBound,
+          onInsightDeactivated: this.#onInsightDeactivatedBound,
+          onInsightActivated: this.#onInsightActivatedBound,
+          onInsightProvideOverlays: this.#onInsightProvideOverlaysBound,
+          onEventReferenceClick: this.#onEventReferenceClickBound,
+          onRemoveAnnotation: this.#onRemoveAnnotationBound,
+          onRevealAnnotation: this.#onRevealAnnotationBound,
+          onHoverAnnotation: this.#onHoverAnnotationBound,
+          onAnnotationHoverOut: this.#onAnnotationHoverOutBound,
+          onInsightSetHovered: this.#onInsightSetHoveredBound,
+          onInsightSetZoom: this.#onInsightSetZoomBound,
+          onSidebarShowModeChanged: showMode => {
+            this.#sidebarShown = showMode !== UI.SplitWidget.ShowMode.ONLY_MAIN;
+            this.requestUpdate();
+          },
+        },
+        undefined,
+        this.#splitPaneContainer,
+    );
     this.#mainToolbarView(
         {
           isNode: this.#isNode,
@@ -1144,10 +1297,15 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
         this.#settingsPaneOutput,
         this.#settingsPaneContainer,
     );
+    this.#syncSearchableViewVisibility();
   }
 
   readonly #toggleSidebar = (): void => {
-    const shown = this.#splitWidget.toggleSidebar();
+    const splitWidget = this.#tryGetSplitWidget();
+    if (!splitWidget) {
+      return;
+    }
+    const shown = splitWidget.toggleSidebar();
     UI.ARIAUtils.LiveAnnouncer.alert(shown ? i18nString(UIStrings.sidebarShown) : i18nString(UIStrings.sidebarHidden));
   };
 
@@ -1165,7 +1323,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   zoomEvent(event: Trace.Types.Events.Event): void {
-    this.flameChart.zoomEvent(event);
+    this.#tryGetFlameChart()?.zoomEvent(event);
   }
 
   /**
@@ -1175,11 +1333,12 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   #setActiveInsight(insight: TimelineComponents.Sidebar.ActiveInsight|null, opts: {
     highlightInsight: boolean,
   } = {highlightInsight: false}): void {
-    if (insight && this.#splitWidget.showMode() !== UI.SplitWidget.ShowMode.BOTH) {
-      this.#splitWidget.showBoth();
+    const splitWidget = this.#tryGetSplitWidget();
+    if (insight && splitWidget && splitWidget.showMode() !== UI.SplitWidget.ShowMode.BOTH) {
+      splitWidget.showBoth();
     }
-    this.#sideBar.setActiveInsight(insight, {highlight: opts.highlightInsight});
-    this.flameChart.setActiveInsight(insight);
+    this.#tryGetSidebar()?.setActiveInsight(insight, {highlight: opts.highlightInsight});
+    this.#tryGetFlameChart()?.setActiveInsight(insight);
 
     if (insight) {
       const selectedInsight = new SelectedInsight(insight);
@@ -1259,15 +1418,32 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       const traceParseMaxProgress = 0.7;
 
       if (updateEvent.data.type === Trace.TraceModel.ModelUpdateType.COMPLETE) {
-        this.statusDialog?.updateProgressBar(str, 100 * traceParseMaxProgress);
+        this.#updateStatusDialogProgress(str, 100 * traceParseMaxProgress);
       } else if (updateEvent.data.type === Trace.TraceModel.ModelUpdateType.PROGRESS_UPDATE) {
         const data = updateEvent.data.data;
-        this.statusDialog?.updateProgressBar(str, data.percent * 100 * traceParseMaxProgress);
+        this.#updateStatusDialogProgress(str, data.percent * 100 * traceParseMaxProgress);
       }
     });
 
     this.#traceEngineModel = traceEngineModel;
     return this.#traceEngineModel;
+  }
+
+  #setStatusDialog(config: StatusDialogConfig|null): void {
+    this.#statusDialogConfig = config;
+    this.requestUpdate();
+  }
+
+  #updateStatusDialog(patch: Partial<StatusDialogConfig>): void {
+    if (!this.#statusDialogConfig) {
+      return;
+    }
+    this.#statusDialogConfig = {...this.#statusDialogConfig, ...patch};
+    this.requestUpdate();
+  }
+
+  #updateStatusDialogProgress(activity: string, percent: number): void {
+    this.#updateStatusDialog({progressActivity: activity, progressPercent: percent});
   }
 
   static extensionDataVisibilitySetting(): Common.Settings.Setting<boolean> {
@@ -1277,19 +1453,51 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
         SettingUIRegistration.TimelineSettings.timelineShowExtensionDataSettingDescriptor);
   }
   override searchableView(): UI.SearchableView.SearchableView|null {
-    return this.#searchableView;
+    return this.element
+               .querySelector<UI.Widget.WidgetElement<UI.SearchableView.SearchableView>>(
+                   'devtools-widget.searchable-view')
+               ?.getWidget() ??
+        null;
+  }
+
+  override show(parentElement: Element|DocumentFragment, insertBefore?: Node|null,
+                suppressOrphanWidgetError?: boolean): void {
+    super.show(parentElement, insertBefore, suppressOrphanWidgetError);
+    if (!this.#hasActiveTrace()) {
+      this.#hideSidebar();
+    }
+    this.#syncSearchableViewVisibility();
+  }
+
+  #syncSearchableViewVisibility(): void {
+    const searchableView = this.searchableView();
+    if (!searchableView?.parentWidget()) {
+      return;
+    }
+    if (this.#hasActiveTrace()) {
+      searchableView.showWidget();
+    } else {
+      searchableView.hideWidget();
+    }
   }
 
   override wasShown(): void {
     super.wasShown();
     UI.Context.Context.instance().setFlavor(TimelinePanel, this);
+    this.showScreenshotsSetting.addChangeListener(this.updateMiniMap, this);
+    this.showScreenshotsSetting.addChangeListener(this.requestUpdate, this);
+    this.screenshotCaptureModeSetting.addChangeListener(this.requestUpdate, this);
     this.#navigationSetting.addChangeListener(this.requestUpdate, this);
+    this.updateMiniMap();
     this.requestUpdate();
     // Record the performance tool load time.
     UI.UIUserMetrics.UIUserMetrics.instance().panelLoaded('timeline', 'DevTools.Launch.Timeline');
   }
 
   override willHide(): void {
+    this.showScreenshotsSetting.removeChangeListener(this.updateMiniMap, this);
+    this.showScreenshotsSetting.removeChangeListener(this.requestUpdate, this);
+    this.screenshotCaptureModeSetting.removeChangeListener(this.requestUpdate, this);
     this.#navigationSetting.removeChangeListener(this.requestUpdate, this);
     super.willHide();
     UI.Context.Context.instance().setFlavor(TimelinePanel, null);
@@ -1313,7 +1521,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   getFlameChart(): TimelineFlameChartView {
-    return this.flameChart;
+    const flameChart = this.#tryGetFlameChart();
+    if (!flameChart) {
+      throw new Error('TimelineFlameChartView is not initialized');
+    }
+    return flameChart;
   }
 
   /**
@@ -1352,10 +1564,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   #removeStatusPane(): void {
-    if (this.statusDialog) {
-      this.statusDialog.remove();
-    }
-    this.statusDialog = null;
+    this.#setStatusDialog(null);
   }
 
   hasActiveTrace(): boolean {
@@ -1419,7 +1628,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
         // Whilst we don't reset this, we hide it, mainly so the user cannot
         // hit Ctrl/Cmd-F and try to search when it isn't visible.
-        this.#searchableView.hideWidget();
+        this.#syncSearchableViewVisibility();
         return;
       }
 
@@ -1428,7 +1637,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
         this.#setModelForActiveTrace();
         this.#removeStatusPane();
         this.#showSidebarIfRequired();
-        this.flameChart.dimThirdPartiesIfRequired();
+        this.#tryGetFlameChart()?.dimThirdPartiesIfRequired();
         this.dispatchEventToListeners(Events.IS_VIEWING_TRACE, true);
 
         return;
@@ -1447,7 +1656,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
         // Hide the SearchableView so Ctrl/Cmd-F cannot search a hidden trace
         // and flame chart overlays (such as comment pins rendered on
         // document.body) do not remain visible above the StatusDialog.
-        this.#searchableView.hideWidget();
+        this.#syncSearchableViewVisibility();
         return;
       }
       default:
@@ -1505,19 +1714,17 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     return data.traceEvents;
   }
 
-  #onEntryHovered(dataProvider: TimelineFlameChartDataProvider, event: Common.EventTarget.EventTargetEvent<number>):
-      void {
-    const entryIndex = event.data;
+  #onEntryHovered(entryIndex: number): void {
     if (entryIndex === -1) {
-      this.#minimapComponent.clearBoundsHighlight();
+      this.#tryGetMinimap()?.clearBoundsHighlight();
       return;
     }
-    const traceEvent = dataProvider.eventByIndex(entryIndex);
+    const traceEvent = this.#tryGetFlameChart()?.getMainDataProvider().eventByIndex(entryIndex);
     if (!traceEvent) {
       return;
     }
     const bounds = Trace.Helpers.Timing.traceWindowFromEvent(traceEvent);
-    this.#minimapComponent.highlightBounds(bounds, /* withBracket */ false);
+    this.#tryGetMinimap()?.highlightBounds(bounds, /* withBracket */ false);
   }
 
   loadFromCpuProfile(profile: Protocol.Profiler.Profile|null, title?: string): void {
@@ -1699,7 +1906,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
     // Do not show this Context menu on FlameChart entries because we have a different context menu for FlameChart entries
     const mouseEvent = (event as MouseEvent);
-    if (this.flameChart.hasMainEntryAt(mouseEvent.offsetX, mouseEvent.offsetY)) {
+    if (this.#tryGetFlameChart()?.hasMainEntryAt(mouseEvent.offsetX, mouseEvent.offsetY)) {
       return;
     }
     const contextMenu = new UI.ContextMenu.ContextMenu(event);
@@ -1795,8 +2002,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
       this.#showExportTraceErrorDialog(error);
     } finally {
-      this.statusDialog?.remove();
-      this.statusDialog = null;
+      this.#setStatusDialog(null);
     }
   }
 
@@ -1806,20 +2012,19 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     addModifications: boolean,
     shouldCompress: boolean,
   }): Promise<void> {
-    this.statusDialog = new StatusDialog(
-        {
-          hideStopButton: true,
-          showProgress: true,
-        },
-        async () => {
-          this.statusDialog?.remove();
-          this.statusDialog = null;
-        });
-    this.statusDialog.showPane(this.statusPaneContainer, 'tinted');
-    this.statusDialog.updateStatus(i18nString(UIStrings.preparingTraceForDownload));
-    this.statusDialog.updateProgressBar(i18nString(UIStrings.preparingTraceForDownload), 0);
-    this.statusDialog.requestUpdate();
-    await this.statusDialog.updateComplete;
+    this.#setStatusDialog({
+      mode: 'tinted',
+      hideStopButton: true,
+      showProgress: true,
+      statusText: i18nString(UIStrings.preparingTraceForDownload),
+      progressActivity: i18nString(UIStrings.preparingTraceForDownload),
+      progressPercent: 0,
+      onButtonClick: () => {
+        this.#setStatusDialog(null);
+      },
+    });
+    await this.updateComplete;
+    await UI.Widget.Widget.allUpdatesComplete;
     // Not sure why the above isn't sufficient.
     await new Promise(resolve => requestAnimationFrame(resolve));
     await new Promise(resolve => requestAnimationFrame(resolve));
@@ -1865,14 +2070,17 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     blobParts.length = 0;  // Don't retain this large object for the remaining lifetime of this function.
 
     if (config.shouldCompress) {
-      this.statusDialog.updateStatus(i18nString(UIStrings.compressingTraceForDownload));
-      this.statusDialog.updateProgressBar(i18nString(UIStrings.compressingTraceForDownload), 0);
+      this.#updateStatusDialog({
+        statusText: i18nString(UIStrings.compressingTraceForDownload),
+        progressActivity: i18nString(UIStrings.compressingTraceForDownload),
+        progressPercent: 0,
+      });
 
       fileName = `${fileName}.gz` as Platform.DevToolsPath.RawPathString;
       const inputSize = blob.size;
       const monitoredStream = Common.Gzip.createMonitoredStream(blob.stream(), bytesRead => {
-        this.statusDialog?.updateProgressBar(
-            i18nString(UIStrings.compressingTraceForDownload), bytesRead / inputSize * 100);
+        this.#updateStatusDialogProgress(i18nString(UIStrings.compressingTraceForDownload),
+                                         bytesRead / inputSize * 100);
       });
       const gzStream = Common.Gzip.compressStream(monitoredStream);
       blob = await new Response(gzStream, {
@@ -1890,8 +2098,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     try {
       // The maximum string length in v8 is `2 ** 29 - 23`, aka 538 MB.
       // If the gzipped&base64-encoded trace is larger than that, this'll throw a RangeError.
-      this.statusDialog.updateStatus(i18nString(UIStrings.encodingTraceForDownload));
-      this.statusDialog.updateProgressBar(i18nString(UIStrings.encodingTraceForDownload), 100);
+      this.#updateStatusDialog({
+        statusText: i18nString(UIStrings.encodingTraceForDownload),
+        progressActivity: i18nString(UIStrings.encodingTraceForDownload),
+        progressPercent: 100,
+      });
       bytesAsB64 = await Common.Base64.encode(blob);
       blob = new Blob();  // Don't retain this large object for the remaining lifetime of this function.
     } catch (err) {
@@ -1909,15 +2120,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     } else {
       // Fallback scenario used in edge case where trace.gz.base64 is larger than 538 MB.
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      a.click();
+      Object.assign(document.createElement('a'), {href: url, download: fileName}).click();
       URL.revokeObjectURL(url);
     }
 
-    this.statusDialog.remove();
-    this.statusDialog = null;
+    this.#setStatusDialog(null);
   }
 
   async handleSaveToFileAction(): Promise<void> {
@@ -1945,24 +2152,18 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   #showExportTraceErrorDialog(error: Error): void {
-    if (this.statusDialog) {
-      this.statusDialog.remove();
-    }
-
-    this.statusDialog = new StatusDialog(
-        {
-          description: error.message ?? error.toString(),
-          buttonText: i18nString(UIStrings.close),
-          hideStopButton: false,
-          showProgress: false,
-          showTimer: false,
-        },
-        async () => {
-          this.statusDialog?.remove();
-          this.statusDialog = null;
-        });
-    this.statusDialog.showPane(this.statusPaneContainer);
-    this.statusDialog.updateStatus(i18nString(UIStrings.exportingFailed));
+    this.#setStatusDialog({
+      mode: 'opaque',
+      description: error.message ?? error.toString(),
+      buttonText: i18nString(UIStrings.close),
+      hideStopButton: false,
+      showProgress: false,
+      showTimer: false,
+      statusText: i18nString(UIStrings.exportingFailed),
+      onButtonClick: () => {
+        this.#setStatusDialog(null);
+      },
+    });
   }
 
   async showHistoryDropdown(): Promise<void> {
@@ -2093,7 +2294,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
   private updateMiniMap(): void {
     if (this.#viewMode.mode !== 'VIEWING_TRACE') {
-      this.#minimapComponent.setData(null);
+      this.#minimapData = null;
+      this.#tryGetMinimap()?.setData(null);
+      this.requestUpdate();
       return;
     }
 
@@ -2103,18 +2306,20 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       return;
     }
 
-    this.#minimapComponent.setData({
+    this.#minimapData = {
       parsedTrace,
       isCpuProfile,
       settings: {
         showScreenshots: this.showScreenshotsSetting.get(),
         showMemory: this.showMemorySetting.get(),
       },
-    });
+    };
+    this.#tryGetMinimap()?.setData(this.#minimapData);
+    this.requestUpdate();
   }
 
   private onMemoryModeChanged(): void {
-    this.flameChart.updateCountersGraphToggle(this.showMemorySetting.get());
+    this.#tryGetFlameChart()?.updateCountersGraphToggle(this.showMemorySetting.get());
     this.updateMiniMap();
     this.doResize();
     this.select(null);
@@ -2125,11 +2330,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     if (this.#viewMode.mode !== 'VIEWING_TRACE') {
       return;
     }
-    this.flameChart.dimThirdPartiesIfRequired();
+    this.#tryGetFlameChart()?.dimThirdPartiesIfRequired();
   }
 
   #extensionDataVisibilityChanged(): void {
-    this.flameChart.rebuildDataForTrace({updateType: 'REDRAW_EXISTING_TRACE'});
+    this.#tryGetFlameChart()?.rebuildDataForTrace({updateType: 'REDRAW_EXISTING_TRACE'});
   }
 
   private updateSettingsPaneVisibility(): void {
@@ -2221,7 +2426,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       await SDK.TargetManager.TargetManager.instance().suspendAllTargets('performance-timeline');
       await this.cpuProfiler.startRecording();
 
-      this.statusDialog?.updateStatus(i18nString(UIStrings.tracing));
+      this.#updateStatusDialog({statusText: i18nString(UIStrings.tracing)});
       this.recordingStarted();
     } catch (e) {
       await this.recordingFailed(e.message);
@@ -2284,7 +2489,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   private async startRecording(): Promise<void> {
-    console.assert(!this.statusDialog, 'Status pane is already opened.');
+    console.assert(!this.#statusDialogConfig, 'Status pane is already opened.');
     this.setState(State.START_PENDING);
     this.showRecordingStarted();
     if (this.#isNode) {
@@ -2296,11 +2501,13 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   private async stopRecording(): Promise<void> {
-    if (this.statusDialog) {
-      this.statusDialog.finish();
-      this.statusDialog.updateStatus(i18nString(UIStrings.stoppingTimeline));
-      this.statusDialog.updateProgressBar(i18nString(UIStrings.received), 0);
-    }
+    this.#updateStatusDialog({
+      timerRunning: false,
+      hideStopButton: true,
+      statusText: i18nString(UIStrings.stoppingTimeline),
+      progressActivity: i18nString(UIStrings.received),
+      progressPercent: 0,
+    });
     this.setState(State.STOP_PENDING);
     if (this.controller) {
       await this.controller.stopRecording();
@@ -2322,29 +2529,22 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   private async recordingFailed(error: string, rawEvents?: Trace.Types.Events.Event[]): Promise<void> {
-    if (this.statusDialog) {
-      this.statusDialog.remove();
-    }
-    this.statusDialog = new StatusDialog(
-        {
-          description: error,
-          buttonText: i18nString(UIStrings.close),
-          hideStopButton: false,
-        },
-        // When recording failed, we should load null to go back to the landing page.
-        async () => {
-          this.statusDialog?.remove();
-          await this.loadingComplete(
-              /* no collectedEvents */[],
-              /* exclusiveFilter= */ null,
-              /* metadata= */ null);
-        });
-    this.statusDialog.showPane(this.statusPaneContainer);
-    this.statusDialog.updateStatus(i18nString(UIStrings.recordingFailed));
-
-    if (rawEvents) {
-      this.statusDialog.enableDownloadOfEvents(rawEvents);
-    }
+    this.#setStatusDialog({
+      mode: 'opaque',
+      description: error,
+      buttonText: i18nString(UIStrings.close),
+      hideStopButton: false,
+      statusText: i18nString(UIStrings.recordingFailed),
+      rawEvents,
+      // When recording failed, we should load null to go back to the landing page.
+      onButtonClick: async () => {
+        this.#setStatusDialog(null);
+        await this.loadingComplete(
+            /* no collectedEvents */[],
+            /* exclusiveFilter= */ null,
+            /* metadata= */ null);
+      },
+    });
 
     this.setState(State.RECORDING_FAILED);
     this.traceLoadStart = null;
@@ -2400,7 +2600,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.#instantiateNewModel();
     ModificationsManager.reset();
     this.#uninstallSourceMapsResolver();
-    this.flameChart.setModel(null);
+    this.#activeParsedTrace = null;
+    this.#annotationsData = {annotations: [], annotationEntryToColorMap: new Map()};
+    this.#tryGetFlameChart()?.setModel(null);
     this.#changeView({mode: 'LANDING_PAGE'});
     UI.Context.Context.instance().setFlavor(AiAssistanceModel.AIContext.AgentFocus, null);
   }
@@ -2455,7 +2657,8 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
     Trace.Helpers.SyntheticEvents.SyntheticEventsManager.activate(syntheticEventsManager);
 
-    this.#minimapComponent.reset();
+    this.#minimapData = null;
+    this.#tryGetMinimap()?.reset();
 
     // Order is important: the bounds must be set before we initiate any UI
     // rendering.
@@ -2472,15 +2675,17 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     if (!currentManager) {
       console.error('ModificationsManager could not be created or activated.');
     }
-    this.statusDialog?.updateProgressBar(i18nString(UIStrings.processed), 70);
+    this.#updateStatusDialogProgress(i18nString(UIStrings.processed), 70);
 
-    this.flameChart.setModel({parsedTrace, eventToRelatedInsightsMap: this.#eventToRelatedInsights});
-    this.flameChart.resizeToPreferredHeights();
+    const flameChart = this.#tryGetFlameChart();
+    flameChart?.setModel({parsedTrace, eventToRelatedInsightsMap: this.#eventToRelatedInsights});
+    flameChart?.resizeToPreferredHeights();
     // Reset the visual selection as we've just swapped to a new trace.
-    void this.flameChart.setSelectionAndReveal(null);
-    this.#sideBar.setParsedTrace(parsedTrace);
+    void flameChart?.setSelectionAndReveal(null);
+    this.#activeParsedTrace = parsedTrace;
+    this.#tryGetSidebar()?.setParsedTrace(parsedTrace);
 
-    this.#searchableView.showWidget();
+    this.#syncSearchableViewVisibility();
 
     const exclusiveFilter = this.#exclusiveFilterPerTrace.get(traceIndex) ?? null;
     this.#applyActiveFilters(parsedTrace.data.Meta.traceIsGeneric, exclusiveFilter);
@@ -2498,7 +2703,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     const hasActiveBreadcrumb = breadcrumbs ? breadcrumbs.activeBreadcrumb !== breadcrumbs.initialBreadcrumb : false;
     if (!hasActiveBreadcrumb) {
       const topMostMainThreadAppender =
-          this.flameChart.getMainDataProvider().compatibilityTracksAppenderInstance().threadAppenders().at(0);
+          flameChart?.getMainDataProvider().compatibilityTracksAppenderInstance().threadAppenders().at(0);
       const zoomWindow = calculateAutoZoomWindow(
           parsedTrace.data.Meta.traceBounds,
           topMostMainThreadAppender?.getEntries(),
@@ -2513,8 +2718,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     if (currModificationManager) {
       const annotations = currModificationManager.getAnnotations();
       const annotationEntryToColorMap = this.buildColorsAnnotationsMap(annotations);
-      this.#sideBar.setAnnotations(annotations, annotationEntryToColorMap);
-      this.flameChart.bulkAddOverlays(currModificationManager.getOverlays());
+      this.#annotationsData = {annotations, annotationEntryToColorMap};
+      this.#tryGetSidebar()?.setAnnotations(annotations, annotationEntryToColorMap);
+      flameChart?.bulkAddOverlays(currModificationManager.getOverlays());
     }
 
     // Set up line level profiling with CPU profiles.
@@ -2540,9 +2746,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
         SourceMapsResolver.SourceMappingsUpdated.eventName, this.#onSourceMapsNodeNamesResolvedBound);
     void this.#sourceMapsResolver.install();
 
-    this.statusDialog?.updateProgressBar(i18nString(UIStrings.processed), 80);
+    this.#updateStatusDialogProgress(i18nString(UIStrings.processed), 80);
     this.updateMiniMap();
-    this.statusDialog?.updateProgressBar(i18nString(UIStrings.processed), 90);
+    this.#updateStatusDialogProgress(i18nString(UIStrings.processed), 90);
     this.updateTimelineControls();
     this.#maybeCreateHiddenTracksBanner(parsedTrace);
 
@@ -2602,28 +2808,30 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     }
 
     const {overlay, action} = event;
+    const flameChart = this.#tryGetFlameChart();
     if (action === 'Add') {
-      this.flameChart.addOverlay(overlay);
+      flameChart?.addOverlay(overlay);
     } else if (action === 'Remove') {
-      this.flameChart.removeOverlay(overlay);
+      flameChart?.removeOverlay(overlay);
     } else if (action === 'UpdateTimeRange' && AnnotationHelpers.isTimeRangeLabel(overlay)) {
-      this.flameChart.updateExistingOverlay(overlay, {
+      flameChart?.updateExistingOverlay(overlay, {
         bounds: overlay.bounds,
       });
     } else if (action === 'UpdateLinkToEntry' && AnnotationHelpers.isEntriesLink(overlay)) {
-      this.flameChart.updateExistingOverlay(overlay, {
+      flameChart?.updateExistingOverlay(overlay, {
         entryTo: overlay.entryTo,
       });
     } else if (action === 'EnterLabelEditState' && AnnotationHelpers.isEntryLabel(overlay)) {
-      this.flameChart.enterLabelEditMode(overlay);
+      flameChart?.enterLabelEditMode(overlay);
     } else if (action === 'LabelBringForward' && AnnotationHelpers.isEntryLabel(overlay)) {
-      this.flameChart.bringLabelForward(overlay);
+      flameChart?.bringLabelForward(overlay);
     }
 
     const currentManager = ModificationsManager.activeManager();
     const annotations = currentManager?.getAnnotations() ?? [];
     const annotationEntryToColorMap = this.buildColorsAnnotationsMap(annotations);
-    this.#sideBar.setAnnotations(annotations, annotationEntryToColorMap);
+    this.#annotationsData = {annotations, annotationEntryToColorMap};
+    this.#tryGetSidebar()?.setAnnotations(annotations, annotationEntryToColorMap);
     this.#annotationsExist = Boolean(currentManager && currentManager.getAnnotations().length > 0);
     this.requestUpdate();
   }
@@ -2642,10 +2850,14 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     }
 
     const needToRestore = this.#restoreSidebarVisibilityOnTraceLoad;
-    const userHasSeenSidebar = this.#sideBar.sidebarHasBeenOpened();
+    const userHasSeenSidebar = this.#tryGetSidebar()?.sidebarHasBeenOpened() ??
+        Common.Settings.Settings.instance()
+            .createSetting<boolean>('timeline-sidebar-opened-at-least-once', false)
+            .get();
 
-    if ((!userHasSeenSidebar || needToRestore) && !this.#splitWidget.sidebarIsShowing()) {
-      this.#splitWidget.showBoth();
+    const splitWidget = this.#tryGetSplitWidget();
+    if ((!userHasSeenSidebar || needToRestore) && splitWidget && !splitWidget.sidebarIsShowing()) {
+      splitWidget.showBoth();
     }
     this.#restoreSidebarVisibilityOnTraceLoad = false;
   }
@@ -2654,7 +2866,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
    * Exposed for testing.
    */
   splitWidget(): UI.SplitWidget.SplitWidget {
-    return this.#splitWidget;
+    const splitWidget = this.#tryGetSplitWidget();
+    if (!splitWidget) {
+      throw new Error('SplitWidget is not initialized');
+    }
+    return splitWidget;
   }
 
   // Build a map mapping annotated entries to the colours that are used to display them in the FlameChart.
@@ -2682,33 +2898,34 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
    * if that happens we do not want to bring it back again.
    */
   #maybeCreateHiddenTracksBanner(parsedTrace: Trace.TraceModel.ParsedTrace): void {
-    const hasHiddenTracks = this.flameChart.hasHiddenTracks();
-    if (!hasHiddenTracks) {
+    const flameChart = this.#tryGetFlameChart();
+    if (!flameChart?.hasHiddenTracks()) {
       return;
     }
 
     const maybeOverlay = createHiddenTracksOverlay(parsedTrace, {
       onClose: () => {
-        this.flameChart.removeOverlaysOfType('BOTTOM_INFO_BAR');
+        this.#tryGetFlameChart()?.removeOverlaysOfType('BOTTOM_INFO_BAR');
         this.#hiddenTracksInfoBarByParsedTrace.set(parsedTrace, 'DISMISSED');
       },
       onShowAllTracks: () => {
-        this.flameChart.showAllMainChartTracks();
+        this.#tryGetFlameChart()?.showAllMainChartTracks();
       },
       onShowTrackConfigurationMode: () => {
-        this.flameChart.enterMainChartTrackConfigurationMode();
+        this.#tryGetFlameChart()?.enterMainChartTrackConfigurationMode();
       },
     });
     if (maybeOverlay) {
-      this.flameChart.addOverlay(maybeOverlay);
+      flameChart.addOverlay(maybeOverlay);
     }
   }
 
   private getEntryColorByEntry(entry: Trace.Types.Events.Event): string {
-    const mainIndex = this.flameChart.getMainDataProvider().indexForEvent(entry);
-    const networkIndex = this.flameChart.getNetworkDataProvider().indexForEvent(entry);
-    if (mainIndex !== null) {
-      const color = this.flameChart.getMainDataProvider().entryColor(mainIndex);
+    const flameChart = this.#tryGetFlameChart();
+    const mainIndex = flameChart?.getMainDataProvider().indexForEvent(entry) ?? null;
+    const networkIndex = flameChart?.getNetworkDataProvider().indexForEvent(entry) ?? null;
+    if (mainIndex !== null && flameChart) {
+      const color = flameChart.getMainDataProvider().entryColor(mainIndex);
 
       // The color for idle frames will be white in flame chart, which will display weird in the sidebar, so just use a
       // light gray color instead.
@@ -2717,8 +2934,8 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       }
       return color;
     }
-    if (networkIndex !== null) {
-      const color = this.flameChart.getNetworkDataProvider().entryColor(networkIndex);
+    if (networkIndex !== null && flameChart) {
+      const color = flameChart.getNetworkDataProvider().entryColor(networkIndex);
       return color;
     }
 
@@ -2729,23 +2946,21 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   private recordingStarted(): void {
     this.#changeView({mode: 'STATUS_PANE_OVERLAY'});
     this.setState(State.RECORDING);
-    if (this.statusDialog) {
-      this.statusDialog.enableAndFocusButton();
-      this.statusDialog.updateProgressBar(i18nString(UIStrings.bufferUsage), 0);
-      this.statusDialog.startTimer();
-    }
+    this.#updateStatusDialog({
+      hideStopButton: false,
+      focusStopButton: true,
+      progressActivity: i18nString(UIStrings.bufferUsage),
+      progressPercent: 0,
+      timerRunning: true,
+    });
   }
 
   recordingProgress(usage: number): void {
-    if (this.statusDialog) {
-      this.statusDialog.updateProgressBar(i18nString(UIStrings.bufferUsage), usage * 100);
-    }
+    this.#updateStatusDialogProgress(i18nString(UIStrings.bufferUsage), usage * 100);
   }
 
   recordingStatus(status: string): void {
-    if (this.statusDialog) {
-      this.statusDialog.updateStatus(status);
-    }
+    this.#updateStatusDialog({statusText: status});
   }
 
   /**
@@ -2753,9 +2968,10 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
    * trace we want to revert the sidebar back to what it was.
    */
   #hideSidebar(): void {
-    if (this.#splitWidget.sidebarIsShowing()) {
+    const splitWidget = this.#tryGetSplitWidget();
+    if (splitWidget?.sidebarIsShowing()) {
       this.#restoreSidebarVisibilityOnTraceLoad = true;
-      this.#splitWidget.hideSidebar();
+      splitWidget.hideSidebar();
     }
   }
 
@@ -2763,21 +2979,10 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.updateSettingsPaneVisibility();
     this.#removeSidebarIconFromToolbar();
     this.#hideSidebar();
-
-    if (this.landingPage) {
-      this.landingPage.show(this.statusPaneContainer);
-      return;
-    }
-
-    this.landingPage = new TimelineComponents.LiveMetricsView.LiveMetricsView();
-    this.landingPage.element.classList.add('timeline-landing-page', 'fill');
-    this.landingPage.contentElement.classList.add('fill');
-    this.landingPage.show(this.statusPaneContainer);
+    this.requestUpdate();
   }
 
   #hideLandingPage(): void {
-    this.landingPage.detach();
-
     // Hide pane settings in trace view to conserve UI space, but preserve underlying setting.
     this.#showSettingsPane = false;
     this.requestUpdate();
@@ -2793,33 +2998,25 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       this.setState(State.STOP_PENDING);
     }
 
-    if (this.statusDialog) {
-      this.statusDialog.remove();
-    }
-    this.statusDialog = new StatusDialog(
-        {
-          showProgress: true,
-          hideStopButton: true,
-        },
-        () => this.cancelLoading());
-    this.statusDialog.showPane(this.statusPaneContainer);
-    this.statusDialog.updateStatus(i18nString(UIStrings.loadingTrace));
-    // FIXME: make loading from backend cancelable as well.
-    if (!this.loader) {
-      this.statusDialog.finish();
-    }
+    this.#setStatusDialog({
+      mode: 'opaque',
+      showProgress: true,
+      hideStopButton: true,
+      statusText: i18nString(UIStrings.loadingTrace),
+      onButtonClick: () => this.cancelLoading(),
+    });
     this.traceLoadStart = Trace.Types.Timing.Milli(performance.now());
     await this.loadingProgress(0);
   }
 
   async loadingProgress(progress?: number): Promise<void> {
-    if (typeof progress === 'number' && this.statusDialog) {
-      this.statusDialog.updateProgressBar(i18nString(UIStrings.received), progress * 100);
+    if (typeof progress === 'number') {
+      this.#updateStatusDialogProgress(i18nString(UIStrings.received), progress * 100);
     }
   }
 
   async processingStarted(): Promise<void> {
-    this.statusDialog?.updateStatus(i18nString(UIStrings.processingTrace));
+    this.#updateStatusDialog({statusText: i18nString(UIStrings.processingTrace)});
   }
 
   #onSourceMapsNodeNamesResolved(): void {
@@ -2827,8 +3024,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     // the flame chart (f.e. if some calls are ignore listed after
     // resolving source maps). Thus, we must reappend the flamechart
     // entries.
-    this.flameChart.getMainDataProvider().timelineData(true);
-    this.flameChart.refreshMainFlameChart();
+    const flameChart = this.#tryGetFlameChart();
+    flameChart?.getMainDataProvider().timelineData(true);
+    flameChart?.refreshMainFlameChart();
   }
 
   /**
@@ -3242,19 +3440,16 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
   private showRecordingStarted(): void {
     this.#changeView({mode: 'STATUS_PANE_OVERLAY'});
-    if (this.statusDialog) {
-      this.statusDialog.remove();
-    }
-    this.statusDialog = new StatusDialog(
-        {
-          showTimer: true,
-          showProgress: true,
-          hideStopButton: false,
-        },
-        () => this.stopRecording());
-    this.statusDialog.showPane(this.statusPaneContainer);
-    this.statusDialog.updateStatus(i18nString(UIStrings.initializingTracing));
-    this.statusDialog.updateProgressBar(i18nString(UIStrings.bufferUsage), 0);
+    this.#setStatusDialog({
+      mode: 'opaque',
+      showTimer: true,
+      showProgress: true,
+      hideStopButton: false,
+      statusText: i18nString(UIStrings.initializingTracing),
+      progressActivity: i18nString(UIStrings.bufferUsage),
+      progressPercent: 0,
+      onButtonClick: () => this.stopRecording(),
+    });
   }
 
   private cancelLoading(): void {
@@ -3348,7 +3543,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   select(selection: TimelineSelection|null): void {
     this.#announceSelectionToAria(this.selection, selection);
     this.selection = selection;
-    void this.flameChart.setSelectionAndReveal(selection);
+    void this.#tryGetFlameChart()?.setSelectionAndReveal(selection);
   }
 
   selectEntryAtTime(events: Trace.Types.Events.Event[]|null, time: number): void {
@@ -3378,7 +3573,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   highlightEvent(event: Trace.Types.Events.Event|null): void {
-    this.flameChart.highlightEvent(event);
+    this.#tryGetFlameChart()?.highlightEvent(event);
   }
 
   #revealTimeRange(startTime: Trace.Types.Timing.Milli, endTime: Trace.Types.Timing.Milli): void {
@@ -3428,8 +3623,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
   #openSummaryTab(): void {
     // If we have a selection, we should remove it.
-    void this.flameChart.setSelectionAndReveal(null);
-    this.flameChart.selectDetailsViewTab(Tab.Details, null);
+    const flameChart = this.#tryGetFlameChart();
+    void flameChart?.setSelectionAndReveal(null);
+    flameChart?.selectDetailsViewTab(Tab.Details, null);
   }
 
   /**
@@ -3447,12 +3643,14 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   revealCoreVitals(revealable: Utils.Helpers.RevealableCoreVitals): void {
-    if (this.#splitWidget.showMode() !== UI.SplitWidget.ShowMode.BOTH) {
-      this.#splitWidget.showBoth();
+    const splitWidget = this.#tryGetSplitWidget();
+    if (splitWidget && splitWidget.showMode() !== UI.SplitWidget.ShowMode.BOTH) {
+      splitWidget.showBoth();
     }
-    this.#sideBar.openInsightsTab();
+    const sidebar = this.#tryGetSidebar();
+    sidebar?.openInsightsTab();
     if (revealable.insightSetKey) {
-      this.#sideBar.setActiveInsightSet(revealable.insightSetKey);
+      sidebar?.setActiveInsightSet(revealable.insightSetKey);
       this.#setActiveInsight(null);
     }
   }

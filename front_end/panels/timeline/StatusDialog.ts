@@ -119,46 +119,112 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format on
 };
 
+export interface StatusDialogOptions {
+  hideStopButton: boolean;
+  showTimer?: boolean;
+  showProgress?: boolean;
+  description?: string;
+  buttonText?: string;
+}
+
+export interface StatusDialogConfig extends StatusDialogOptions {
+  mode?: 'opaque'|'tinted';
+  statusText: string;
+  timerRunning?: boolean;
+  progressActivity?: string;
+  progressPercent?: number;
+  focusStopButton?: boolean;
+  rawEvents?: Trace.Types.Events.Event[];
+  onButtonClick: () => Promise<void>| void;
+}
+
 /**
  * This is the dialog shown whilst a trace is being recorded/imported.
  */
 export class StatusDialog extends UI.Widget.VBox<ShadowRoot> {
   readonly #view: View;
   #statusText = '';
-  readonly #showTimer: boolean;
+  #showTimer = false;
   #timeText = '';
-  readonly #showProgress: boolean;
+  #showProgress = false;
   #progressActivity = '';
   #progressPercent = 0;
-  readonly #descriptionText: string|undefined;
-  readonly #buttonText: string;
-  #hideStopButton: boolean;
+  #descriptionText: string|undefined;
+  #buttonText: string = i18nString(UIStrings.stop);
+  #hideStopButton = true;
   #focusStopButton = false;
+  #appliedFocusStopButton = false;
   #showDownloadButton = false;
   #downloadButtonDisabled = true;
-  readonly #onButtonClickCallback: () => (Promise<void>| void);
+  #onButtonClickCallback: () => (Promise<void>| void) = () => {};
   #startTime!: number;
   #timeUpdateTimer?: number;
   #rawEvents?: Trace.Types.Events.Event[];
 
+  constructor(element?: HTMLElement, view?: View);
   constructor(
-      options: {
-        hideStopButton: boolean,
-        showTimer?: boolean,
-        showProgress?: boolean,
-        description?: string,
-        buttonText?: string,
-      },
-      onButtonClickCallback: () => (Promise<void>| void), view: View = DEFAULT_VIEW) {
+      options: StatusDialogOptions,
+      onButtonClickCallback: () => (Promise<void>| void),
+      view?: View,
+  );
+  constructor(
+      elementOrOptions?: HTMLElement|StatusDialogOptions,
+      onButtonClickOrView?: (() => (Promise<void>| void))|View,
+      view: View = DEFAULT_VIEW,
+  ) {
+    if (elementOrOptions instanceof HTMLElement || elementOrOptions === undefined) {
+      super(elementOrOptions, {useShadowDom: 'pure'});
+      this.#view = typeof onButtonClickOrView === 'function' ? (onButtonClickOrView as View) : view;
+      return;
+    }
     super({useShadowDom: 'pure'});
 
     this.#view = view;
-    this.#showTimer = Boolean(options.showTimer);
-    this.#showProgress = Boolean(options.showProgress);
-    this.#descriptionText = options.description;
-    this.#buttonText = options.buttonText || i18nString(UIStrings.stop);
-    this.#hideStopButton = options.hideStopButton;
-    this.#onButtonClickCallback = onButtonClickCallback;
+    this.#showTimer = Boolean(elementOrOptions.showTimer);
+    this.#showProgress = Boolean(elementOrOptions.showProgress);
+    this.#descriptionText = elementOrOptions.description;
+    this.#buttonText = elementOrOptions.buttonText || i18nString(UIStrings.stop);
+    this.#hideStopButton = elementOrOptions.hideStopButton;
+    if (typeof onButtonClickOrView === 'function') {
+      this.#onButtonClickCallback = onButtonClickOrView as () => (Promise<void>| void);
+    }
+  }
+
+  set config(config: StatusDialogConfig) {
+    this.#statusText = config.statusText;
+    this.#showTimer = Boolean(config.showTimer);
+    this.#showProgress = Boolean(config.showProgress);
+    this.#descriptionText = config.description;
+    this.#buttonText = config.buttonText || i18nString(UIStrings.stop);
+    this.#hideStopButton = config.hideStopButton;
+    this.#onButtonClickCallback = config.onButtonClick;
+    if (config.focusStopButton && !this.#appliedFocusStopButton) {
+      this.#appliedFocusStopButton = true;
+      this.#focusStopButton = true;
+    } else if (!config.focusStopButton) {
+      this.#appliedFocusStopButton = false;
+    }
+    if (config.rawEvents) {
+      this.#rawEvents = config.rawEvents;
+      this.#showDownloadButton = true;
+      this.#downloadButtonDisabled = false;
+    }
+    if (config.timerRunning && !this.#timeUpdateTimer) {
+      this.startTimer();
+    } else if (!config.timerRunning && this.#timeUpdateTimer) {
+      this.#stopTimer();
+    }
+    if (config.progressActivity !== undefined && config.progressPercent !== undefined) {
+      this.#progressActivity = config.progressActivity;
+      this.#progressPercent = config.progressPercent;
+      this.#updateTimerTick();
+    }
+    this.requestUpdate();
+  }
+
+  override onDetach(): void {
+    this.#stopTimer();
+    super.onDetach();
   }
 
   finish(): void {

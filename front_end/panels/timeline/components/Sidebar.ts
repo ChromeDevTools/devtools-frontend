@@ -180,10 +180,25 @@ export class SidebarWidget extends UI.Widget.VBox {
   #hasOpenedOnce =
       Common.Settings.Settings.instance().createSetting<boolean>('timeline-sidebar-opened-at-least-once', false);
 
-  constructor(view: View = DEFAULT_VIEW) {
-    super();
-    this.#view = view;
+  constructor(view?: View);
+  constructor(element?: HTMLElement, view?: View);
+  constructor(elementOrView?: HTMLElement|View, view: View = DEFAULT_VIEW) {
+    const element = elementOrView instanceof HTMLElement ? elementOrView : undefined;
+    const resolvedView = typeof elementOrView === 'function' ? elementOrView : view;
+    super(element);
+    this.#view = resolvedView;
     this.setMinimumSize(MIN_SIDEBAR_WIDTH_PX, 0);
+  }
+
+  set parsedTrace(parsedTrace: Trace.TraceModel.ParsedTrace|null) {
+    this.setParsedTrace(parsedTrace);
+  }
+
+  set annotationsData(data: {
+    annotations: Trace.Types.File.Annotation[],
+    annotationEntryToColorMap: Map<Trace.Types.Events.Event, string>,
+  }) {
+    this.setAnnotations(data.annotations, data.annotationEntryToColorMap);
   }
 
   #hasInsights(): boolean {
@@ -209,7 +224,9 @@ export class SidebarWidget extends UI.Widget.VBox {
 
   override wasShown(): void {
     super.wasShown();
-    this.#hasOpenedOnce.set(true);
+    if (this.#parsedTrace) {
+      this.#hasOpenedOnce.set(true);
+    }
 
     if (this.#insightToRestoreOnOpen) {
       this.element.dispatchEvent(new Insights.SidebarInsight.InsightActivated(
@@ -222,7 +239,7 @@ export class SidebarWidget extends UI.Widget.VBox {
     // Swap to the Annotations tab if:
     // 1. Insights is currently selected.
     // 2. The Insights tab is disabled (which means we have no insights for this trace)
-    if (this.#selectedTabId === SidebarTabs.INSIGHTS && !this.#hasInsights()) {
+    if (this.#parsedTrace && this.#selectedTabId === SidebarTabs.INSIGHTS && !this.#hasInsights()) {
       this.#selectedTabId = SidebarTabs.ANNOTATIONS;
     }
     this.requestUpdate();

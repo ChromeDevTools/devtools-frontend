@@ -140,13 +140,13 @@ export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper<E
   #totalHeight: number;
   #enabled: boolean;
   #lastActiveTrace: RecordingData|null = null;
-  #minimapComponent?: TimelineMiniMap;
+  #minimapProvider?: () => TimelineMiniMap | undefined;
   #landingPageTitle: Common.UIString.LocalizedString;
 
-  constructor(minimapComponent?: TimelineMiniMap, isNode?: boolean) {
+  constructor(minimapComponent?: TimelineMiniMap|(() => TimelineMiniMap | undefined), isNode?: boolean) {
     super();
     this.#recordings = [];
-    this.#minimapComponent = minimapComponent;
+    this.#minimapProvider = typeof minimapComponent === 'function' ? minimapComponent : () => minimapComponent;
     this.#action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
     this.#nextNumberByDomain = new Map();
 
@@ -165,8 +165,8 @@ export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper<E
 
         constructor: parsedTrace => {
           const responsivenessOverviewFromMinimap =
-              this.#minimapComponent?.getControls().find(
-                  control => control instanceof TimelineEventOverviewResponsiveness) as
+              this.#minimapProvider?.()?.getControls().find(control => control instanceof
+                                                                TimelineEventOverviewResponsiveness) as
               TimelineEventOverviewResponsiveness;
           return responsivenessOverviewFromMinimap || new TimelineEventOverviewResponsiveness(parsedTrace);
         },
@@ -175,7 +175,7 @@ export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper<E
       {
         constructor: parsedTrace => {
           const cpuOverviewFromMinimap =
-              this.#minimapComponent?.getControls().find(
+              this.#minimapProvider?.()?.getControls().find(
                   control => control instanceof TimelineEventOverviewCPUActivity) as TimelineEventOverviewCPUActivity;
           if (cpuOverviewFromMinimap) {
             return cpuOverviewFromMinimap;
@@ -187,8 +187,8 @@ export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper<E
       {
         constructor: parsedTrace => {
           const networkOverviewFromMinimap =
-              this.#minimapComponent?.getControls().find(control => control instanceof TimelineEventOverviewNetwork) as
-              TimelineEventOverviewNetwork;
+              this.#minimapProvider?.()?.getControls().find(
+                  control => control instanceof TimelineEventOverviewNetwork) as TimelineEventOverviewNetwork;
           return networkOverviewFromMinimap || new TimelineEventOverviewNetwork(parsedTrace);
         },
         height: 8,

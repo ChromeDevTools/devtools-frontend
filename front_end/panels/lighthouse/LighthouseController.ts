@@ -634,6 +634,15 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper<Eve
     return await evaluateBrowserAuthoritativeURL() ?? inspectedURL;
   }
 
+  /**
+   * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+   * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+   * to pass a custom Lighthouse config to the worker. Must not be deleted.
+   */
+  setConfigForTesting(config: object): void {
+    this.#protocolService.setConfigForTesting(config);
+  }
+
   getCurrentRun(): LighthouseRunType|undefined {
     if (!this.#currentLighthouseRun?.isRunning()) {
       return;

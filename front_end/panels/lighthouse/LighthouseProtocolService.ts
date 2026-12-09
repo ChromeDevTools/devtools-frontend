@@ -76,6 +76,7 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
   #lighthouseWorkerPromise?: Promise<Worker>;
   #lighthouseMessageUpdateCallback?: ((arg0: string) => void);
   #removeDialogHandler?: () => void;
+  #configForTesting?: object;
   #connection?: ProtocolClient.CDPConnection.CDPConnection;
 
   /**
@@ -166,6 +167,15 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
     this.#mainSessionId = sessionId;
   }
 
+  /**
+   * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+   * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+   * to pass a custom Lighthouse config to the worker. Must not be deleted.
+   */
+  setConfigForTesting(config: object): void {
+    this.#configForTesting = config;
+  }
+
   getLocales(): readonly string[] {
     return [i18n.DevToolsLocale.DevToolsLocale.instance().locale];
   }
@@ -181,6 +191,7 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
       url: inspectedURL,
       categoryIDs,
       flags,
+      config: this.#configForTesting,
       locales: this.getLocales(),
       mainSessionId: this.#mainSessionId,
       rootTargetId: this.#rootTargetId,
@@ -204,6 +215,7 @@ export class ProtocolService implements ProtocolClient.CDPConnection.CDPConnecti
       url: inspectedURL,
       categoryIDs,
       flags,
+      config: this.#configForTesting,
       locales: this.getLocales(),
       mainSessionId: this.#mainSessionId,
       rootTargetId: this.#rootTargetId,

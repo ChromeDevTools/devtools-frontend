@@ -224,6 +224,15 @@ export class LighthousePanel extends UI.Panel.Panel {
     return lighthousePanelInstace;
   }
 
+  /**
+   * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+   * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+   * to pass a custom Lighthouse config to the worker. Must not be deleted.
+   */
+  setConfigForTesting(config: object): void {
+    this.controller.setConfigForTesting(config);
+  }
+
   #dispose(): void {
     this.#targetManager.removeModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
                                             SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged,

@@ -203,6 +203,51 @@ describe('LighthouseProtocolService', () => {
                             sinon.match(/Lighthouse auto-accept for dialog on https:\/\/attacker\.com\/page blocked/));
   });
 
+  it('forwards configForTesting to the worker', async () => {
+    const mockWorker = new EventTarget() as unknown as Worker;
+    const workerPostMessage = sinon.stub();
+    mockWorker.postMessage = workerPostMessage as unknown as typeof mockWorker.postMessage;
+    mockWorker.terminate = sinon.stub() as unknown as typeof mockWorker.terminate;
+    sinon.stub(globalThis, 'Worker').returns(mockWorker);
+
+    connection.setSuccessHandler('Target.attachToTarget',
+                                 () => ({sessionId: 'mock-session-id' as Protocol.Target.SessionID}));
+    const service = new Lighthouse.LighthouseProtocolService.ProtocolService();
+    const controller = new Lighthouse.LighthouseController.LighthouseController(service);
+    await service.attach(urlString`https://example.com/page`);
+
+    const customConfig = {extends: 'lighthouse:default', settings: {onlyAudits: ['first-contentful-paint']}};
+    controller.setConfigForTesting(customConfig);
+
+    const workerReady = service.ensureWorkerExists();
+    mockWorker.dispatchEvent(new MessageEvent('message', {data: 'workerReady'}));
+    await workerReady;
+
+    const startPromise = service.startTimespan({
+      inspectedURL: urlString`https://example.com`,
+      categoryIDs: ['performance'],
+      flags: {formFactor: 'mobile', mode: 'timespan'},
+    });
+    await service.ensureWorkerExists();
+    const startMessage = workerPostMessage.lastCall.args[0];
+    assert.strictEqual(startMessage.action, 'startTimespan');
+    assert.deepEqual(startMessage.args.config, customConfig);
+    mockWorker.dispatchEvent(new MessageEvent('message', {data: {id: startMessage.id, result: {}}}));
+    await startPromise;
+
+    const collectPromise = service.collectLighthouseResults({
+      inspectedURL: urlString`https://example.com`,
+      categoryIDs: ['performance'],
+      flags: {formFactor: 'mobile', mode: 'navigation'},
+    });
+    await service.ensureWorkerExists();
+    const collectMessage = workerPostMessage.lastCall.args[0];
+    assert.strictEqual(collectMessage.action, 'navigation');
+    assert.deepEqual(collectMessage.args.config, customConfig);
+    mockWorker.dispatchEvent(new MessageEvent('message', {data: {id: collectMessage.id, result: {}}}));
+    await collectPromise;
+  });
+
   describe('worker protocol proxying', () => {
     const MAIN_SESSION_ID = 'LH_MAIN_SESSION' as Protocol.Target.SessionID;
     const CHILD_SESSION_ID = 'LH_CHILD_SESSION' as Protocol.Target.SessionID;

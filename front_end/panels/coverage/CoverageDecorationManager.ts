@@ -13,9 +13,9 @@ import type {CoverageInfo, CoverageModel} from './CoverageModel.js';
 export const decoratorType = 'coverage';
 
 export class CoverageDecorationManager {
-  private coverageModel: CoverageModel;
-  private readonly textByProvider: Map<TextUtils.ContentProvider.ContentProvider, TextUtils.Text.Text|null>;
-  private readonly uiSourceCodeByContentProvider:
+  #coverageModel: CoverageModel;
+  readonly #textByProvider: Map<TextUtils.ContentProvider.ContentProvider, TextUtils.Text.Text|null>;
+  readonly #uiSourceCodeByContentProvider:
       Platform.MapUtilities.Multimap<TextUtils.ContentProvider.ContentProvider, Workspace.UISourceCode.UISourceCode>;
 
   readonly #workspace: Workspace.Workspace.WorkspaceImpl;
@@ -26,18 +26,18 @@ export class CoverageDecorationManager {
       coverageModel: CoverageModel, workspace: Workspace.Workspace.WorkspaceImpl,
       debuggerBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding,
       cssBinding: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding) {
-    this.coverageModel = coverageModel;
+    this.#coverageModel = coverageModel;
     this.#workspace = workspace;
     this.#debuggerBinding = debuggerBinding;
     this.#cssBinding = cssBinding;
 
-    this.textByProvider = new Map();
-    this.uiSourceCodeByContentProvider = new Platform.MapUtilities.Multimap();
+    this.#textByProvider = new Map();
+    this.#uiSourceCodeByContentProvider = new Platform.MapUtilities.Multimap();
 
     for (const uiSourceCode of this.#workspace.uiSourceCodes()) {
       uiSourceCode.setDecorationData(decoratorType, this);
     }
-    this.#workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, this.onUISourceCodeAdded, this);
+    this.#workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, this.#onUISourceCodeAdded, this);
   }
 
   reset(): void {
@@ -48,12 +48,12 @@ export class CoverageDecorationManager {
 
   dispose(): void {
     this.reset();
-    this.#workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, this.onUISourceCodeAdded, this);
+    this.#workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, this.#onUISourceCodeAdded, this);
   }
 
   update(updatedEntries: CoverageInfo[]): void {
     for (const entry of updatedEntries) {
-      for (const uiSourceCode of this.uiSourceCodeByContentProvider.get(entry.getContentProvider())) {
+      for (const uiSourceCode of this.#uiSourceCodeByContentProvider.get(entry.getContentProvider())) {
         const alreadyDecorated = uiSourceCode.getDecorationData(decoratorType) === this;
         uiSourceCode.setDecorationData(decoratorType, this);
         // We set the decoration data to `this` (the manager itself), which acts as a singleton.
@@ -79,24 +79,24 @@ export class CoverageDecorationManager {
   async usageByLine(uiSourceCode: Workspace.UISourceCode.UISourceCode, lineMappings: TextUtils.TextRange.TextRange[]):
       Promise<Array<boolean|undefined>> {
     const result = [];
-    await this.updateTexts(uiSourceCode, lineMappings);
+    await this.#updateTexts(uiSourceCode, lineMappings);
 
     for (const {startLine, startColumn, endLine, endColumn} of lineMappings) {
-      const startLocationsPromise = this.rawLocationsForSourceLocation(uiSourceCode, startLine, startColumn);
-      const endLocationsPromise = this.rawLocationsForSourceLocation(uiSourceCode, endLine, endColumn);
+      const startLocationsPromise = this.#rawLocationsForSourceLocation(uiSourceCode, startLine, startColumn);
+      const endLocationsPromise = this.#rawLocationsForSourceLocation(uiSourceCode, endLine, endColumn);
       const [startLocations, endLocations] = await Promise.all([startLocationsPromise, endLocationsPromise]);
       let used: (boolean|undefined)|undefined = undefined;
       for (let startIndex = 0, endIndex = 0; startIndex < startLocations.length; ++startIndex) {
         const start = startLocations[startIndex];
         while (endIndex < endLocations.length &&
-               CoverageDecorationManager.compareLocations(start, endLocations[endIndex]) >= 0) {
+               CoverageDecorationManager.#compareLocations(start, endLocations[endIndex]) >= 0) {
           ++endIndex;
         }
         if (endIndex >= endLocations.length || endLocations[endIndex].id !== start.id) {
           continue;
         }
         const end = endLocations[endIndex++];
-        const text = this.textByProvider.get(end.contentProvider);
+        const text = this.#textByProvider.get(end.contentProvider);
         if (!text) {
           continue;
         }
@@ -110,7 +110,7 @@ export class CoverageDecorationManager {
           --endOffset;
         }
         if (startOffset <= endOffset) {
-          used = this.coverageModel.usageForRange(end.contentProvider, startOffset, endOffset);
+          used = this.#coverageModel.usageForRange(end.contentProvider, startOffset, endOffset);
         }
         if (used) {
           break;
@@ -121,30 +121,30 @@ export class CoverageDecorationManager {
     return result;
   }
 
-  private async updateTexts(
-      uiSourceCode: Workspace.UISourceCode.UISourceCode, lineMappings: TextUtils.TextRange.TextRange[]): Promise<void> {
+  async #updateTexts(uiSourceCode: Workspace.UISourceCode.UISourceCode,
+                     lineMappings: TextUtils.TextRange.TextRange[]): Promise<void> {
     const promises = [];
     for (const range of lineMappings) {
-      for (const entry of await this.rawLocationsForSourceLocation(uiSourceCode, range.startLine, 0)) {
-        if (this.textByProvider.has(entry.contentProvider)) {
+      for (const entry of await this.#rawLocationsForSourceLocation(uiSourceCode, range.startLine, 0)) {
+        if (this.#textByProvider.has(entry.contentProvider)) {
           continue;
         }
-        this.textByProvider.set(entry.contentProvider, null);
-        this.uiSourceCodeByContentProvider.set(entry.contentProvider, uiSourceCode);
-        promises.push(this.updateTextForProvider(entry.contentProvider));
+        this.#textByProvider.set(entry.contentProvider, null);
+        this.#uiSourceCodeByContentProvider.set(entry.contentProvider, uiSourceCode);
+        promises.push(this.#updateTextForProvider(entry.contentProvider));
       }
     }
     await Promise.all(promises);
   }
 
-  private async updateTextForProvider(contentProvider: TextUtils.ContentProvider.ContentProvider): Promise<void> {
+  async #updateTextForProvider(contentProvider: TextUtils.ContentProvider.ContentProvider): Promise<void> {
     const contentData =
         TextUtils.ContentData.ContentData.contentDataOrEmpty(await contentProvider.requestContentData());
-    this.textByProvider.set(contentProvider, contentData.textObj);
+    this.#textByProvider.set(contentProvider, contentData.textObj);
   }
 
-  private async rawLocationsForSourceLocation(
-      uiSourceCode: Workspace.UISourceCode.UISourceCode, line: number, column: number): Promise<RawLocation[]> {
+  async #rawLocationsForSourceLocation(uiSourceCode: Workspace.UISourceCode.UISourceCode, line: number,
+                                       column: number): Promise<RawLocation[]> {
     const result: RawLocation[] = [];
     const contentType = uiSourceCode.contentType();
     if (contentType.hasScripts()) {
@@ -191,14 +191,14 @@ export class CoverageDecorationManager {
         });
       }
     }
-    return result.sort(CoverageDecorationManager.compareLocations);
+    return result.sort(CoverageDecorationManager.#compareLocations);
   }
 
-  private static compareLocations(a: RawLocation, b: RawLocation): number {
+  static #compareLocations(a: RawLocation, b: RawLocation): number {
     return a.id.localeCompare(b.id) || a.line - b.line || a.column - b.column;
   }
 
-  private onUISourceCodeAdded(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void {
+  #onUISourceCodeAdded(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void {
     const uiSourceCode = event.data;
     uiSourceCode.setDecorationData(decoratorType, this);
   }

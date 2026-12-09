@@ -18,6 +18,7 @@ import {
   showVerboseMessages,
   typeIntoConsoleAndWaitForResult,
   waitForConsoleInfoMessageAndClickOnLink,
+  waitForConsoleMessagesToBeNonEmpty,
   waitForLastConsoleMessageToHaveContent,
 } from '../helpers/console-helpers.js';
 import {
@@ -263,6 +264,61 @@ describe('The Console Tab', () => {
       assert.deepEqual(actualMessages, test.expectedMessages, 'Console message does not match the expected message');
     });
   }
+
+  it('displays object constructor names as their type', async ({devToolsPage, inspectedPage}) => {
+    await navigateToConsoleTab(devToolsPage);
+    await inspectedPage.goToResource('empty.html');
+
+    await inspectedPage.evaluate(() => {
+      eval([
+        'function Parent() {}',
+        'function Child() {}',
+        'Child.prototype = new Parent();',
+        'Child.prototype.constructor = Child;',
+        'var outer = {inner: function() {}};',
+        'console.log(new Parent());',
+        'console.log(new Child());',
+        'console.log(new outer.inner());',
+        '//# sourceURL=console-object-constructor-name.js',
+      ].join('\n'));
+    });
+
+    await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 3);
+    const messages = await devToolsPage.waitForFunction(async () => {
+      const currentMessages = await getStructuredConsoleMessages(devToolsPage);
+      return currentMessages.length === 3 &&
+              currentMessages.every(message => Boolean(message.message) && Boolean(message.source)) ?
+          currentMessages :
+          undefined;
+    });
+
+    assert.deepEqual(messages, [
+      {
+        message: 'Parent\u00a0{}',
+        messageClasses: 'console-message',
+        repeatCount: null,
+        source: 'console-object-constructor-name.js:6',
+        stackPreview: null,
+        wrapperClasses: 'console-message-wrapper console-from-api console-info-level',
+      },
+      {
+        message: 'Child\u00a0{}',
+        messageClasses: 'console-message',
+        repeatCount: null,
+        source: 'console-object-constructor-name.js:7',
+        stackPreview: null,
+        wrapperClasses: 'console-message-wrapper console-from-api console-info-level',
+      },
+      {
+        message: 'inner\u00a0{}',
+        messageClasses: 'console-message',
+        repeatCount: null,
+        source: 'console-object-constructor-name.js:8',
+        stackPreview: null,
+        wrapperClasses: 'console-message-wrapper console-from-api console-info-level',
+      },
+    ]);
+  });
 
   describe('keyboard navigation', () => {
     it('can navigate between individual messages', async ({devToolsPage, inspectedPage}) => {

@@ -26,7 +26,11 @@ import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/G
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
-import {mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
+import {
+  getInitializedResourceTreeModel,
+  MAIN_FRAME_ID,
+  mockResourceTree,
+} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
@@ -3793,6 +3797,194 @@ describe('ConsoleViewMessage', () => {
       const marker = el.querySelector('.nesting-level-marker');
       assert.exists(marker);
       assert.isTrue(marker.nextElementSibling?.classList.contains('console-message'));
+    });
+  });
+
+  describe('exporting console messages', () => {
+    const SCRIPT_URL = 'http://localhost:8000/devtools/console/console-export.js';
+    const SCRIPT_ID = '1' as Protocol.Runtime.ScriptId;
+    const EXECUTION_CONTEXT_ID = 1 as Protocol.Runtime.ExecutionContextId;
+    const NON_URL = 'foo';
+    const URL = 'www.chromium.org';
+    const LONG_NON_URL =
+        'baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaar';
+    const LONG_URL =
+        'www.loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooongurl.com';
+
+    async function renderConsoleCalls(
+        calls: Array<{
+          type: Protocol.Runtime.ConsoleAPICalledEventType,
+          text: string,
+          lineNumber: number,
+          timestamp: number,
+          includeCallerFrame?: boolean,
+        }>,
+        linkifier: Components.Linkifier.Linkifier,
+        ): Promise<Console.ConsoleViewMessage.ConsoleViewMessage[]> {
+      env.universe.settings.resolve(Settings.ConsoleSettings.consoleTraceExpandSettingDescriptor).set(true);
+      const connection = new MockCDPConnection([]);
+      mockResourceTree(connection);
+      const target = env.universe.createTarget({connection});
+      await getInitializedResourceTreeModel(target);
+      void env.universe.debuggerWorkspaceBinding;
+      linkifier.targetAdded(target);
+
+      const rawMessages: SDK.ConsoleModel.ConsoleMessage[] = [];
+      env.universe.targetManager.addModelListener(
+          SDK.ConsoleModel.ConsoleModel,
+          SDK.ConsoleModel.Events.MessageAdded,
+          event => rawMessages.push(event.data),
+      );
+
+      connection.dispatchEvent(
+          'Runtime.executionContextCreated',
+          {
+            context: {
+              id: EXECUTION_CONTEXT_ID,
+              origin: 'http://localhost:8000',
+              name: 'top',
+              uniqueId: 'top',
+              auxData: {isDefault: true, frameId: MAIN_FRAME_ID},
+            },
+          },
+          target.sessionId,
+      );
+      connection.dispatchEvent(
+          'Debugger.scriptParsed',
+          {
+            scriptId: SCRIPT_ID,
+            url: SCRIPT_URL,
+            startLine: 0,
+            startColumn: 0,
+            endLine: 40,
+            endColumn: 0,
+            executionContextId: EXECUTION_CONTEXT_ID,
+            hash: '',
+            buildId: '',
+            executionContextAuxData: {isDefault: true},
+          },
+          target.sessionId,
+      );
+
+      for (const call of calls) {
+        const frames = [`${SCRIPT_ID}::log::${SCRIPT_URL}::${call.lineNumber}::16`];
+        if (call.includeCallerFrame) {
+          frames.push(`${SCRIPT_ID}::::${SCRIPT_URL}::28::4`);
+        }
+        connection.dispatchEvent(
+            'Runtime.consoleAPICalled',
+            {
+              type: call.type,
+              args: [{type: Protocol.Runtime.RemoteObjectType.String, value: call.text}],
+              executionContextId: EXECUTION_CONTEXT_ID,
+              timestamp: call.timestamp,
+              stackTrace: createStackTrace(frames),
+            },
+            target.sessionId,
+        );
+      }
+
+      const requestResolver = sinon.createStubInstance(Logs.RequestResolver.RequestResolver);
+      const issuesResolver = sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver);
+      const viewMessages =
+          rawMessages.map(rawMessage => new Console.ConsoleViewMessage.ConsoleViewMessage(
+                              rawMessage, linkifier, requestResolver, issuesResolver, /* onResize */ () => {}));
+      for (const message of viewMessages) {
+        renderElementIntoDOM(message.toMessageElement(), {allowMultipleChildren: true});
+      }
+      await Promise.all(viewMessages.map(message => message.formatErrorStackPromiseForTest()));
+      await env.universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      return viewMessages;
+    }
+
+    it('truncates long URLs in rendered messages while preserving full URLs in toExportString()', async () => {
+      const linkifier = new Components.Linkifier.Linkifier();
+      try {
+        const viewMessages = await renderConsoleCalls(
+            [
+              {type: Protocol.Runtime.ConsoleAPICalledEventType.Log, text: NON_URL, lineNumber: 20, timestamp: 1},
+              {type: Protocol.Runtime.ConsoleAPICalledEventType.Log, text: URL, lineNumber: 21, timestamp: 2},
+              {type: Protocol.Runtime.ConsoleAPICalledEventType.Log, text: LONG_NON_URL, lineNumber: 22, timestamp: 3},
+              {type: Protocol.Runtime.ConsoleAPICalledEventType.Log, text: LONG_URL, lineNumber: 23, timestamp: 4},
+              {
+                type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+                text: `${URL} ${LONG_URL} ${NON_URL} ${LONG_NON_URL} ${URL} ${LONG_URL}`,
+                lineNumber: 24,
+                timestamp: 5,
+              },
+            ],
+            linkifier,
+        );
+
+        assert.deepEqual(
+            viewMessages.map(message => message.element().deepTextContent().replace(/\u200b/g, '')),
+            [
+              'console-export.js:21 foo',
+              'console-export.js:22 www.chromium.org',
+              'console-export.js:23 baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaar',
+              'console-export.js:24 www.loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo…ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooongurl.com',
+              'console-export.js:25 www.chromium.org www.loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo…ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooongurl.com foo baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaar www.chromium.org www.loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo…ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooongurl.com',
+            ],
+        );
+
+        assert.deepEqual(
+            viewMessages.map(message => message.toExportString()),
+            [
+              'console-export.js:21 foo',
+              'console-export.js:22 www.chromium.org',
+              'console-export.js:23 baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaar',
+              'console-export.js:24 www.loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooongurl.com',
+              'console-export.js:25 www.chromium.org www.loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooongurl.com foo baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaar www.chromium.org www.loooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooongurl.com',
+            ],
+        );
+      } finally {
+        linkifier.dispose();
+      }
+    });
+
+    it('includes stack traces in rendered messages and toExportString() for console.trace and console.error', async () => {
+      const linkifier = new Components.Linkifier.Linkifier();
+      try {
+        const viewMessages = await renderConsoleCalls(
+            [
+              {
+                type: Protocol.Runtime.ConsoleAPICalledEventType.Trace,
+                text: 'My important trace',
+                lineNumber: 25,
+                timestamp: 6,
+                includeCallerFrame: true,
+              },
+              {
+                type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+                text: 'My error',
+                lineNumber: 26,
+                timestamp: 7,
+                includeCallerFrame: true,
+              },
+            ],
+            linkifier,
+        );
+
+        assert.deepEqual(
+            viewMessages.map(message => message.element().deepTextContent().replace(/\u200b/g, '')),
+            [
+              'console-export.js:26 My important trace\nlog @ console-export.js:26\n(anonymous) @ console-export.js:29',
+              'console-export.js:27 My error\nlog @ console-export.js:27\n(anonymous) @ console-export.js:29',
+            ],
+        );
+
+        assert.deepEqual(
+            viewMessages.map(message => message.toExportString()),
+            [
+              'console-export.js:26 My important trace\nlog @ console-export.js:26\n(anonymous) @ console-export.js:29',
+              'console-export.js:27 My error\nlog @ console-export.js:27\n(anonymous) @ console-export.js:29',
+            ],
+        );
+      } finally {
+        linkifier.dispose();
+      }
     });
   });
 });

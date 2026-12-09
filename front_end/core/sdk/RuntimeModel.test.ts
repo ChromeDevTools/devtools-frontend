@@ -4,6 +4,7 @@
 
 import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import type * as Protocol from '../../generated/protocol.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
@@ -82,5 +83,25 @@ describe('ExecutionContext', () => {
     const executionContextA = createExecutionContext(target, /* name=*/ 'a');
     const executionContextB = createExecutionContext(target, /* name=*/ 'b');
     assert.strictEqual(SDK.RuntimeModel.ExecutionContext.comparator(executionContextA, executionContextB), -1);
+  });
+});
+
+describe('RuntimeModel', () => {
+  it('removes customFormatters setting listener when disposed via Symbol.dispose', () => {
+    const universe = new TestUniverse();
+    const target = universe.createTarget();
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+
+    const setFormatterSpy = sinon.stub(target.runtimeAgent(), 'invoke_setCustomObjectFormatterEnabled');
+    const setting = universe.settings.resolve(SDK.SDKSettings.customFormattersSettingDescriptor);
+    setting.set(true);
+    sinon.assert.calledOnce(setFormatterSpy);
+
+    setFormatterSpy.resetHistory();
+    runtimeModel[Symbol.dispose]();
+
+    setting.set(false);
+    sinon.assert.notCalled(setFormatterSpy);
   });
 });

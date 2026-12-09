@@ -4739,3 +4739,73 @@ describe('InterceptedRequest', () => {
     });
   });
 });
+
+describe('NetworkManager disposal', () => {
+  it('disposes NetworkDispatcher listeners when NetworkManager is disposed', () => {
+    const universe = new TestUniverse();
+    const target = universe.createTarget();
+    const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+    const multitargetNetworkManager = universe.multitargetNetworkManager;
+    assert.isTrue(multitargetNetworkManager.hasEventListeners(
+        SDK.NetworkManager.MultitargetNetworkManager.Events.REQUEST_INTERCEPTED));
+
+    networkManager[Symbol.dispose]();
+
+    assert.isFalse(multitargetNetworkManager.hasEventListeners(
+        SDK.NetworkManager.MultitargetNetworkManager.Events.REQUEST_INTERCEPTED));
+  });
+
+  it('removes setting and condition listeners when RequestConditions is disposed', () => {
+    const universe = new TestUniverse();
+    const requestConditions = new SDK.NetworkManager.RequestConditions(universe.settings);
+    const condition = SDK.NetworkManager.RequestCondition.createFromSetting(
+        {url: 'https://example.test/*', enabled: true}, universe.settings);
+    requestConditions.add(condition);
+    const listener = sinon.spy();
+    requestConditions.addEventListener(SDK.NetworkManager.RequestConditions.Events.REQUEST_CONDITIONS_CHANGED,
+                                       listener);
+
+    requestConditions[Symbol.dispose]();
+    // Disposal is idempotent.
+    requestConditions[Symbol.dispose]();
+
+    universe.settings.resolve(SDK.SDKSettings.requestBlockingEnabledSettingDescriptor).set(false);
+    condition.enabled = false;
+    sinon.assert.notCalled(listener);
+  });
+
+  it('clears collections and cancels queued interception updates when MultitargetNetworkManager is disposed',
+     async () => {
+       const universe = new TestUniverse();
+       const target = universe.createTarget();
+       const multitargetNetworkManager = universe.multitargetNetworkManager;
+       const fetchEnableSpy = sinon.stub(target.fetchAgent(), 'invoke_enable');
+       const userAgentSpy = sinon.stub(target.networkAgent(), 'invoke_setUserAgentOverride');
+       const cacheDisabledSetting = universe.settings.resolve(SDK.SDKSettings.cacheDisabledSettingDescriptor);
+       cacheDisabledSetting.set(false);
+
+       const request = SDK.NetworkRequest.NetworkRequest.create('req-1' as Protocol.Network.RequestId,
+                                                                urlString`https://example.test/`,
+                                                                urlString`https://example.test/`, null, null, null);
+       multitargetNetworkManager.inflightMainResourceRequests.set('req-1', request);
+
+       const updatePromise = multitargetNetworkManager.setInterceptionHandlerForPatterns(
+           [{urlPattern: '*', requestStage: Protocol.Fetch.RequestStage.Request}], async () => {});
+       assert.isTrue(multitargetNetworkManager.isIntercepting());
+
+       // Dispose before TargetManager and before the queued microtask runs.
+       multitargetNetworkManager[Symbol.dispose]();
+       await updatePromise;
+
+       assert.isFalse(multitargetNetworkManager.isIntercepting());
+       assert.strictEqual(multitargetNetworkManager.inflightMainResourceRequests.size, 0);
+       assert.isFalse(cacheDisabledSetting.get());
+       sinon.assert.notCalled(fetchEnableSpy);
+
+       // Cleared #networkAgents means subsequent overrides do not call stale agents.
+       userAgentSpy.resetHistory();
+       multitargetNetworkManager.setCustomUserAgentOverride('AfterDispose');
+       sinon.assert.notCalled(userAgentSpy);
+     });
+});

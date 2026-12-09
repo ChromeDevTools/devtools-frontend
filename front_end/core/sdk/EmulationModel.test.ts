@@ -191,4 +191,24 @@ describe('EmulationModel', () => {
     sinon.assert.calledWithExactly(spySetVisionDeficiency,
                                    {type: Protocol.Emulation.SetEmulatedVisionDeficiencyRequestType.None});
   });
+
+  it('removes settings and OverlayModel listeners when disposed via Symbol.dispose', () => {
+    const universe = new TestUniverse();
+    const parentTarget = universe.createTarget();
+    const target = universe.createTarget({parentTarget});
+    const emulationModel = target.model(SDK.EmulationModel.EmulationModel);
+    assert.isNotNull(emulationModel);
+    const overlayModel = emulationModel.overlayModel();
+    assert.isNotNull(overlayModel);
+    assert.isTrue(overlayModel.hasEventListeners(SDK.OverlayModel.Events.INSPECT_MODE_WILL_BE_TOGGLED));
+
+    const spySetDataSaverOverride = sinon.stub(target.emulationAgent(), 'invoke_setDataSaverOverride');
+    emulationModel[Symbol.dispose]();
+    spySetDataSaverOverride.resetHistory();
+
+    assert.isFalse(overlayModel.hasEventListeners(SDK.OverlayModel.Events.INSPECT_MODE_WILL_BE_TOGGLED));
+    const dataSaverSetting = universe.settings.resolve(SDK.SDKSettings.dataSaverSettingDescriptor);
+    dataSaverSetting.set(SDK.EmulationModel.DataSaverOverride.ENABLED);
+    sinon.assert.notCalled(spySetDataSaverOverride);
+  });
 });

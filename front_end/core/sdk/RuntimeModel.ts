@@ -27,7 +27,6 @@ export class RuntimeModel extends SDKModel<EventTypes> {
   readonly agent: ProtocolProxyApi.RuntimeApi;
   readonly #executionContextById = new Map<number, ExecutionContext>();
   #executionContextComparator: (arg0: ExecutionContext, arg1: ExecutionContext) => number = ExecutionContext.comparator;
-  readonly #customFormattersSetting: Common.Settings.Setting<boolean>;
   constructor(target: Target) {
     super(target);
 
@@ -35,17 +34,13 @@ export class RuntimeModel extends SDKModel<EventTypes> {
     this.target().registerRuntimeDispatcher(new RuntimeDispatcher(this));
     void this.agent.invoke_enable();
 
-    this.#customFormattersSetting =
+    const customFormattersSetting =
         this.target().targetManager().context.get(Common.Settings.Settings).resolve(customFormattersSettingDescriptor);
-    if (this.#customFormattersSetting.get()) {
+    if (customFormattersSetting.get()) {
       void this.agent.invoke_setCustomObjectFormatterEnabled({enabled: true});
     }
 
-    this.#customFormattersSetting.addChangeListener(this.#customFormattersStateChanged, this);
-  }
-
-  override dispose(): void {
-    this.#customFormattersSetting.removeChangeListener(this.#customFormattersStateChanged, this);
+    this.registerDisposable(customFormattersSetting.addChangeListener(this.#customFormattersStateChanged, this));
   }
 
   static isSideEffectFailure(response: Protocol.Runtime.EvaluateResponse|EvaluationResult): boolean {

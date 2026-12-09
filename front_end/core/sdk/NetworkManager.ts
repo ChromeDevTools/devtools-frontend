@@ -206,7 +206,7 @@ export class NetworkManager extends SDKModel<EventTypes> {
 
   constructor(target: Target) {
     super(target);
-    this.dispatcher = new NetworkDispatcher(this);
+    this.dispatcher = this.registerDisposable(new NetworkDispatcher(this));
     this.fetchDispatcher = new FetchDispatcher(target.fetchAgent(), this);
     this.#networkAgent = target.networkAgent();
     target.registerNetworkDispatcher(this.dispatcher);
@@ -228,7 +228,7 @@ export class NetworkManager extends SDKModel<EventTypes> {
     if (Root.Runtime.hostConfig.devToolsEnableDurableMessages?.enabled) {
       const preserveLogSetting = settings.resolve(preserveNetworkLogSettingDescriptor);
       this.#updateDurableMessages(preserveLogSetting.get());
-      preserveLogSetting.addChangeListener(this.preserveLogChanged, this);
+      this.registerDisposable(preserveLogSetting.addChangeListener(this.preserveLogChanged, this));
     }
 
     void this.#networkAgent.invoke_setAttachDebugStack({enabled: true});
@@ -237,9 +237,10 @@ export class NetworkManager extends SDKModel<EventTypes> {
     if (this.#bypassServiceWorkerSetting.get()) {
       this.bypassServiceWorkerChanged();
     }
-    this.#bypassServiceWorkerSetting.addChangeListener(this.bypassServiceWorkerChanged, this);
+    this.registerDisposable(this.#bypassServiceWorkerSetting.addChangeListener(this.bypassServiceWorkerChanged, this));
 
-    settings.resolve(cacheDisabledSettingDescriptor).addChangeListener(this.cacheDisabledSettingChanged, this);
+    this.registerDisposable(
+        settings.resolve(cacheDisabledSettingDescriptor).addChangeListener(this.cacheDisabledSettingChanged, this));
   }
 
   static forRequest(request: NetworkRequest): NetworkManager|null {
@@ -614,13 +615,6 @@ export class NetworkManager extends SDKModel<EventTypes> {
     }
   }
 
-  override dispose(): void {
-    const settings = this.target().targetManager().settings;
-    settings.resolve(cacheDisabledSettingDescriptor).removeChangeListener(this.cacheDisabledSettingChanged, this);
-    settings.resolve(preserveNetworkLogSettingDescriptor).removeChangeListener(this.preserveLogChanged, this);
-    this.#bypassServiceWorkerSetting.removeChangeListener(this.bypassServiceWorkerChanged, this);
-  }
-
   private bypassServiceWorkerChanged(): void {
     void this.#networkAgent.invoke_setBypassServiceWorker({bypass: this.#bypassServiceWorkerSetting.get()});
   }
@@ -820,9 +814,10 @@ function multicastMembership(event: Pick<Protocol.Network.DirectUDPSocketJoinedM
   return event.sourceAddress ? `${event.IPAddress}@${event.sourceAddress}` : event.IPAddress;
 }
 
-export class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher {
+export class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher, Disposable {
   readonly #manager: NetworkManager;
   readonly #multitargetNetworkManager: MultitargetNetworkManager;
+  readonly #disposables = new DisposableStack();
   readonly #requestsById = new Map<string, NetworkRequest>();
   readonly #requestsByURL = new Map<Platform.DevToolsPath.UrlString, NetworkRequest>();
   readonly #requestsByLoaderId = new Map<Protocol.Network.LoaderId, NetworkRequest>();
@@ -841,8 +836,12 @@ export class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher {
     this.#manager = manager;
     this.#multitargetNetworkManager = this.#manager.target().targetManager().getNetworkManager();
 
-    this.#multitargetNetworkManager.addEventListener(MultitargetNetworkManager.Events.REQUEST_INTERCEPTED,
-                                                     this.#markAsIntercepted.bind(this));
+    this.#disposables.use(this.#multitargetNetworkManager.addEventListener(
+        MultitargetNetworkManager.Events.REQUEST_INTERCEPTED, this.#markAsIntercepted, this));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   #markAsIntercepted(event: Common.EventTarget.EventTargetEvent<string>): void {
@@ -2110,10 +2109,13 @@ export namespace RequestCondition {
   }
 }
 
-export class RequestConditions extends Common.ObjectWrapper.ObjectWrapper<RequestConditions.EventTypes> {
+export class RequestConditions extends Common.ObjectWrapper.ObjectWrapper<RequestConditions.EventTypes> implements
+    Disposable {
   readonly #setting: Common.Settings.Setting<RequestConditionsSetting[]>;
   readonly #conditionsEnabledSetting: Common.Settings.Setting<boolean>;
   readonly #conditions: RequestCondition[] = [];
+  readonly #conditionListeners = new Map<RequestCondition, Common.EventTarget.EventDescriptor>();
+  readonly #disposables = new DisposableStack();
   readonly #requestConditionsById = new Map<string, {
     conditions: Conditions,
     urlPattern?: string,
@@ -2132,10 +2134,20 @@ export class RequestConditions extends Common.ObjectWrapper.ObjectWrapper<Reques
       }
     }
     for (const condition of this.#conditions) {
-      condition.addEventListener(RequestCondition.Events.REQUEST_CONDITION_CHANGED, this.#conditionsChanged, this);
+      this.#conditionListeners.set(
+          condition,
+          condition.addEventListener(RequestCondition.Events.REQUEST_CONDITION_CHANGED, this.#conditionsChanged, this));
     }
-    this.#conditionsEnabledSetting.addChangeListener(
-        () => this.dispatchEventToListeners(RequestConditions.Events.REQUEST_CONDITIONS_CHANGED));
+    this.#disposables.use(this.#conditionsEnabledSetting.addChangeListener(
+        () => this.dispatchEventToListeners(RequestConditions.Events.REQUEST_CONDITIONS_CHANGED)));
+  }
+
+  [Symbol.dispose](): void {
+    for (const listener of this.#conditionListeners.values()) {
+      listener[Symbol.dispose]();
+    }
+    this.#conditionListeners.clear();
+    this.#disposables.dispose();
   }
 
   get count(): number {
@@ -2164,7 +2176,9 @@ export class RequestConditions extends Common.ObjectWrapper.ObjectWrapper<Reques
   add(...conditions: RequestCondition[]): void {
     this.#conditions.push(...conditions);
     for (const condition of conditions) {
-      condition.addEventListener(RequestCondition.Events.REQUEST_CONDITION_CHANGED, this.#conditionsChanged, this);
+      this.#conditionListeners.set(
+          condition,
+          condition.addEventListener(RequestCondition.Events.REQUEST_CONDITION_CHANGED, this.#conditionsChanged, this));
     }
     this.#conditionsChanged();
   }
@@ -2194,17 +2208,19 @@ export class RequestConditions extends Common.ObjectWrapper.ObjectWrapper<Reques
     if (index < 0) {
       return;
     }
-    condition.removeEventListener(RequestCondition.Events.REQUEST_CONDITION_CHANGED, this.#conditionsChanged, this);
+    this.#conditionListeners.get(condition)?.[Symbol.dispose]();
+    this.#conditionListeners.delete(condition);
     this.#conditions.splice(index, 1);
     this.#conditionsChanged();
   }
 
   clear(): void {
+    for (const listener of this.#conditionListeners.values()) {
+      listener[Symbol.dispose]();
+    }
+    this.#conditionListeners.clear();
     this.#conditions.splice(0);
     this.#conditionsChanged();
-    for (const condition of this.#conditions) {
-      condition.removeEventListener(RequestCondition.Events.REQUEST_CONDITION_CHANGED, this.#conditionsChanged, this);
-    }
   }
 
   #conditionsChanged(): void {
@@ -2321,8 +2337,9 @@ export class AppliedNetworkConditions {
 }
 
 export class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrapper<MultitargetNetworkManager.EventTypes>
-    implements SDKModelObserver<NetworkManager> {
+    implements SDKModelObserver<NetworkManager>, Disposable {
   readonly #targetManager: TargetManager;
+  readonly #disposables = new DisposableStack();
   #userAgentOverride = '';
   #userAgentMetadataOverride: Protocol.Emulation.UserAgentMetadata|null = null;
   readonly #networkAgents = new Set<ProtocolProxyApi.NetworkApi>();
@@ -2342,18 +2359,26 @@ export class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrappe
     super();
     this.#targetManager = targetManager;
     const settings = targetManager.settings;
-    this.#requestConditions = new RequestConditions(settings);
+    this.#requestConditions = this.#disposables.use(new RequestConditions(settings));
 
     // TODO(allada) Remove these and merge it with request interception.
     const blockedPatternChanged: () => void = () => {
       this.updateBlockedPatterns();
       this.dispatchEventToListeners(MultitargetNetworkManager.Events.BLOCKED_PATTERNS_CHANGED);
     };
-    this.#requestConditions.addEventListener(
-        RequestConditions.Events.REQUEST_CONDITIONS_CHANGED, blockedPatternChanged);
+    this.#disposables.use(this.#requestConditions.addEventListener(RequestConditions.Events.REQUEST_CONDITIONS_CHANGED,
+                                                                   blockedPatternChanged));
     this.updateBlockedPatterns();
 
-    this.#targetManager.observeModels(NetworkManager, this);
+    this.#disposables.use(this.#targetManager.observeModels(NetworkManager, this));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
+    this.#networkAgents.clear();
+    this.#fetchAgents.clear();
+    this.inflightMainResourceRequests.clear();
+    this.#urlsForRequestInterceptor.clear();
   }
 
   static instance(opts: {
@@ -2595,11 +2620,14 @@ export class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrappe
   }
 
   private async updateInterceptionPatterns(): Promise<void> {
+    this.#updatingInterceptionPatternsPromise = null;
+    if (this.#disposables.disposed) {
+      return;
+    }
     const settings = this.#targetManager.settings;
     if (!settings.resolve(cacheDisabledSettingDescriptor).get()) {
       settings.resolve(cacheDisabledSettingDescriptor).set(true);
     }
-    this.#updatingInterceptionPatternsPromise = null;
     const promises = ([] as Array<Promise<unknown>>);
     for (const agent of this.#fetchAgents) {
       promises.push(agent.invoke_enable({patterns: this.#urlsForRequestInterceptor.valuesArray()}));

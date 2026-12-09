@@ -98,28 +98,28 @@ interface SelectableLevel {
 }
 
 class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> {
-  private readonly items: UI.ListModel.ListModel<SelectableLevel>;
-  private readonly view: PlayerMessagesView;
-  private readonly itemMap: Map<number, SelectableLevel>;
-  private hiddenLevels: string[];
-  private bitFieldValue: MessageLevelBitfield;
+  readonly #items: UI.ListModel.ListModel<SelectableLevel>;
+  readonly #view: PlayerMessagesView;
+  readonly #itemMap: Map<number, SelectableLevel>;
+  #hiddenLevels: string[];
+  #bitFieldValue: MessageLevelBitfield;
   readonly #defaultTitle: Common.UIString.LocalizedString;
-  private readonly customTitle: Common.UIString.LocalizedString;
-  private readonly allTitle: Common.UIString.LocalizedString;
+  readonly #customTitle: Common.UIString.LocalizedString;
+  readonly #allTitle: Common.UIString.LocalizedString;
   elementsForItems: WeakMap<SelectableLevel, ShadowRoot>;
 
   constructor(items: UI.ListModel.ListModel<SelectableLevel>, view: PlayerMessagesView) {
-    this.items = items;
-    this.view = view;
-    this.itemMap = new Map();
+    this.#items = items;
+    this.#view = view;
+    this.#itemMap = new Map();
 
-    this.hiddenLevels = [];
+    this.#hiddenLevels = [];
 
-    this.bitFieldValue = MessageLevelBitfield.DEFAULT;
+    this.#bitFieldValue = MessageLevelBitfield.DEFAULT;
 
     this.#defaultTitle = i18nString(UIStrings.default);
-    this.customTitle = i18nString(UIStrings.custom);
-    this.allTitle = i18nString(UIStrings.all);
+    this.#customTitle = i18nString(UIStrings.custom);
+    this.#allTitle = i18nString(UIStrings.all);
 
     this.elementsForItems = new WeakMap();
   }
@@ -129,7 +129,7 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
   }
 
   setDefault(dropdown: UI.SoftDropDown.SoftDropDown<SelectableLevel>): void {
-    dropdown.selectItem(this.items.at(0));
+    dropdown.selectItem(this.#items.at(0));
   }
 
   populate(): void {
@@ -139,17 +139,17 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
       stringValue: '',
       value: MessageLevelBitfield.DEFAULT,
     };
-    this.items.insert(this.items.length, defaultLevel);
-    this.itemMap.set(defaultLevel.value, defaultLevel);
+    this.#items.insert(this.#items.length, defaultLevel);
+    this.#itemMap.set(defaultLevel.value, defaultLevel);
 
     const allLevel = {
-      title: this.allTitle,
+      title: this.#allTitle,
       overwrite: true,
       stringValue: '',
       value: MessageLevelBitfield.ALL,
     };
-    this.items.insert(this.items.length, allLevel);
-    this.itemMap.set(allLevel.value, allLevel);
+    this.#items.insert(this.#items.length, allLevel);
+    this.#itemMap.set(allLevel.value, allLevel);
 
     const errorLevel = {
       title: i18nString(UIStrings.error),
@@ -157,8 +157,8 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
       stringValue: 'error',
       value: MessageLevelBitfield.ERROR,
     };
-    this.items.insert(this.items.length, errorLevel);
-    this.itemMap.set(errorLevel.value, errorLevel);
+    this.#items.insert(this.#items.length, errorLevel);
+    this.#itemMap.set(errorLevel.value, errorLevel);
 
     const warningLevel = {
       title: i18nString(UIStrings.warning),
@@ -166,8 +166,8 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
       stringValue: 'warning',
       value: MessageLevelBitfield.WARNING,
     };
-    this.items.insert(this.items.length, warningLevel);
-    this.itemMap.set(warningLevel.value, warningLevel);
+    this.#items.insert(this.#items.length, warningLevel);
+    this.#itemMap.set(warningLevel.value, warningLevel);
 
     const infoLevel = {
       title: i18nString(UIStrings.info),
@@ -175,8 +175,8 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
       stringValue: 'info',
       value: MessageLevelBitfield.INFO,
     };
-    this.items.insert(this.items.length, infoLevel);
-    this.itemMap.set(infoLevel.value, infoLevel);
+    this.#items.insert(this.#items.length, infoLevel);
+    this.#itemMap.set(infoLevel.value, infoLevel);
 
     const debugLevel = {
       title: i18nString(UIStrings.debug),
@@ -184,12 +184,12 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
       stringValue: 'debug',
       value: MessageLevelBitfield.DEBUG,
     };
-    this.items.insert(this.items.length, debugLevel);
-    this.itemMap.set(debugLevel.value, debugLevel);
+    this.#items.insert(this.#items.length, debugLevel);
+    this.#itemMap.set(debugLevel.value, debugLevel);
   }
 
   #renderItem(item: SelectableLevel, target: ShadowRoot|HTMLElement): void {
-    const checked = Boolean(item.value & this.bitFieldValue);
+    const checked = Boolean(item.value & this.#bitFieldValue);
     // clang-format off
     render(html`
       <div class="media-messages-level-dropdown-element">
@@ -202,12 +202,12 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
     // clang-format on
   }
 
-  private updateCheckMarks(): void {
-    this.hiddenLevels = [];
-    for (const [key, item] of this.itemMap) {
+  #updateCheckMarks(): void {
+    this.#hiddenLevels = [];
+    for (const [key, item] of this.#itemMap) {
       if (!item.overwrite) {
-        if (!(key & this.bitFieldValue)) {
-          this.hiddenLevels.push(item.stringValue);
+        if (!(key & this.#bitFieldValue)) {
+          this.#hiddenLevels.push(item.stringValue);
         }
         const target = this.elementsForItems.get(item);
         if (target) {
@@ -221,35 +221,35 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
     // This would make a lot more sense to have in |itemSelected|, but this
     // method gets called first.
     if (item.overwrite) {
-      this.bitFieldValue = item.value;
+      this.#bitFieldValue = item.value;
     } else {
-      this.bitFieldValue ^= item.value;
+      this.#bitFieldValue ^= item.value;
     }
 
-    if (this.bitFieldValue === MessageLevelBitfield.DEFAULT) {
+    if (this.#bitFieldValue === MessageLevelBitfield.DEFAULT) {
       return this.#defaultTitle;
     }
 
-    if (this.bitFieldValue === MessageLevelBitfield.ALL) {
-      return this.allTitle;
+    if (this.#bitFieldValue === MessageLevelBitfield.ALL) {
+      return this.#allTitle;
     }
 
-    const potentialMatch = this.itemMap.get(this.bitFieldValue);
+    const potentialMatch = this.#itemMap.get(this.#bitFieldValue);
     if (potentialMatch) {
       return potentialMatch.title;
     }
 
-    return this.customTitle;
+    return this.#customTitle;
   }
 
   createElementForItem(item: SelectableLevel): Element {
     const element = document.createElement('div');
     const shadowRoot = UI.UIUtils.createShadowRootWithCoreStyles(element, {cssFile: playerMessagesViewStyles});
     this.elementsForItems.set(item, shadowRoot);
-    this.itemMap.set(item.value, item);
+    this.#itemMap.set(item.value, item);
     this.#renderItem(item, shadowRoot);
-    this.updateCheckMarks();
-    this.view.regenerateMessageDisplayCss(this.hiddenLevels);
+    this.#updateCheckMarks();
+    this.#view.regenerateMessageDisplayCss(this.#hiddenLevels);
     return element;
   }
 
@@ -258,8 +258,8 @@ class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> 
   }
 
   itemSelected(_item: SelectableLevel|null): void {
-    this.updateCheckMarks();
-    this.view.regenerateMessageDisplayCss(this.hiddenLevels);
+    this.#updateCheckMarks();
+    this.#view.regenerateMessageDisplayCss(this.#hiddenLevels);
   }
 
   highlightedItemChanged(
@@ -283,9 +283,9 @@ interface ErrorItem {
 type MessageOrErrorItem = MessageItem|ErrorItem;
 
 export class PlayerMessagesView extends UI.Widget.VBox {
-  private readonly headerPanel: HTMLElement;
-  private readonly bodyPanel: HTMLElement;
-  private messageLevelSelector?: MessageLevelSelector;
+  readonly #headerPanel: HTMLElement;
+  readonly #bodyPanel: HTMLElement;
+  #messageLevelSelector?: MessageLevelSelector;
   #items: MessageOrErrorItem[] = [];
   #hiddenLevels: string[] = [];
   #filterString = '';
@@ -296,36 +296,36 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     super({jslog: `${VisualLogging.pane('messages')}`});
     this.registerRequiredCSS(playerMessagesViewStyles);
 
-    this.headerPanel = this.contentElement.createChild('div', 'media-messages-header');
-    this.bodyPanel = this.contentElement.createChild('div', 'media-messages-body');
+    this.#headerPanel = this.contentElement.createChild('div', 'media-messages-header');
+    this.#bodyPanel = this.contentElement.createChild('div', 'media-messages-body');
 
-    this.#dropDownItem = this.createDropdown();
-    this.#filterInput = this.createFilterInput();
+    this.#dropDownItem = this.#createDropdown();
+    this.#filterInput = this.#createFilterInput();
     this.performUpdate();
   }
 
-  private createDropdown(): UI.Toolbar.ToolbarItem {
+  #createDropdown(): UI.Toolbar.ToolbarItem {
     const items = new UI.ListModel.ListModel<SelectableLevel>();
-    this.messageLevelSelector = new MessageLevelSelector(items, this);
-    const dropDown = new UI.SoftDropDown.SoftDropDown<SelectableLevel>(items, this.messageLevelSelector, 'log-level');
+    this.#messageLevelSelector = new MessageLevelSelector(items, this);
+    const dropDown = new UI.SoftDropDown.SoftDropDown<SelectableLevel>(items, this.#messageLevelSelector, 'log-level');
     dropDown.setRowHeight(18);
 
-    this.messageLevelSelector.populate();
-    this.messageLevelSelector.setDefault(dropDown);
+    this.#messageLevelSelector.populate();
+    this.#messageLevelSelector.setDefault(dropDown);
 
     const dropDownItem = new UI.Toolbar.ToolbarItem(dropDown.element);
     dropDownItem.element.classList.add('toolbar-has-dropdown');
     dropDownItem.setEnabled(true);
-    dropDownItem.setTitle(this.messageLevelSelector.defaultTitle());
-    UI.ARIAUtils.setLabel(
-        dropDownItem.element, `${i18nString(UIStrings.logLevel)} ${this.messageLevelSelector.defaultTitle()}`);
+    dropDownItem.setTitle(this.#messageLevelSelector.defaultTitle());
+    UI.ARIAUtils.setLabel(dropDownItem.element,
+                          `${i18nString(UIStrings.logLevel)} ${this.#messageLevelSelector.defaultTitle()}`);
     return dropDownItem;
   }
 
-  private createFilterInput(): UI.Toolbar.ToolbarInput {
+  #createFilterInput(): UI.Toolbar.ToolbarInput {
     const filterInput = new UI.Toolbar.ToolbarFilter(i18nString(UIStrings.filterByLogMessages), 1, 1);
     filterInput.addEventListener(UI.Toolbar.ToolbarInput.Event.TEXT_CHANGED, (data: {data: string}) => {
-      this.filterByString(data as {
+      this.#filterByString(data as {
         data: string,
       });
     }, this);
@@ -346,7 +346,7 @@ export class PlayerMessagesView extends UI.Widget.VBox {
         <div class="toolbar-divider"></div>
         ${this.#filterInput?.element}
       </devtools-toolbar>
-    `, this.headerPanel, {host: this});
+    `, this.#headerPanel, {host: this});
     // clang-format on
   }
 
@@ -371,11 +371,11 @@ export class PlayerMessagesView extends UI.Widget.VBox {
         };
         return html`
           <div class=${classMap(classes)}>
-            ${item.type === 'message' ? item.message.message : this.renderError(item.error)}
+            ${item.type === 'message' ? item.message.message : this.#renderError(item.error)}
           </div>
         `;
       })}
-    `, this.bodyPanel, {host: this});
+    `, this.#bodyPanel, {host: this});
     // clang-format on
   }
 
@@ -410,7 +410,7 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     this.performUpdate();
   }
 
-  private filterByString(userStringData: {data: string}): void {
+  #filterByString(userStringData: {data: string}): void {
     this.#filterString = userStringData.data;
     this.performUpdate();
   }
@@ -420,7 +420,7 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     this.performUpdate();
   }
 
-  private renderError(error: Protocol.Media.PlayerError): LitTemplate {
+  #renderError(error: Protocol.Media.PlayerError): LitTemplate {
     // clang-format off
     return html`
       <div class="status-error-box">
@@ -473,7 +473,7 @@ export class PlayerMessagesView extends UI.Widget.VBox {
                     >${i18nString(UIStrings.errorCauseLabel)}</span
                   >
                   <div>
-                    ${error.cause.map(cause => this.renderError(cause))}
+                    ${error.cause.map(cause => this.#renderError(cause))}
                   </div>
                 `
               : nothing

@@ -9,6 +9,7 @@ import {describe, it} from '../conductor/mocha-interface.js';
 import {
   CONSOLE_ALL_MESSAGES_SELECTOR,
   getConsoleMessages,
+  getCurrentConsoleMessages,
   navigateToConsoleTab,
   showVerboseMessages,
   waitForConsoleMessagesToBeNonEmpty,
@@ -372,5 +373,59 @@ describe('The Console Tab', () => {
       `#document (${inspectedPage.getResourcesPath()}/empty.html)<MixedCase>\u200b Test \u200b</MixedCase>\u200b`,
       '<Book>\u200b</Book>\u200b',
     ]);
+  });
+
+  it('formats object shorthand methods, getters, setters, and generators', async ({devToolsPage, inspectedPage}) => {
+    await navigateToConsoleTab(devToolsPage);
+    await inspectedPage.evaluate(`
+      (() => {
+        var object = {
+          foo(a,b) {
+            console.log(42);
+          },
+          boo: function(c,d) {
+            console.log(42);
+          },
+          get baz() {},
+          set baz(x) {},
+          * gen() {}
+        };
+        console.log(object);
+      })();
+    `);
+
+    await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 1);
+    const collapsedMessages = await getCurrentConsoleMessages(devToolsPage);
+    assert.deepEqual(collapsedMessages, ['{foo: ƒ, boo: ƒ, gen: ƒ}']);
+
+    const section = await devToolsPage.click('.console-view-object-properties-section');
+    try {
+      const protoRow = await devToolsPage.waitFor('li[data-object-property-name-for-test="[[Prototype]]"]', section);
+      await protoRow.dispose();
+
+      const rowTexts = await devToolsPage.waitForFunction(async () => {
+        const rows = await devToolsPage.$$('li[data-object-property-name-for-test]', section);
+        try {
+          if (rows.length === 0) {
+            return undefined;
+          }
+          const texts = await Promise.all(rows.map(row => row.evaluate(el => el.deepTextContent()?.trim() ?? '')));
+          return texts.every(text => text.includes(': ')) ? texts : undefined;
+        } finally {
+          await Promise.all(rows.map(row => row.dispose()));
+        }
+      });
+      assert.deepEqual(rowTexts, [
+        'baz: (...)',
+        'boo: ƒ (c,d)',
+        'foo: ƒ foo(a,b)',
+        'gen: ƒ* gen()',
+        'get baz: ƒ baz()',
+        'set baz: ƒ baz(x)',
+        '[[Prototype]]: Object',
+      ]);
+    } finally {
+      await section.dispose();
+    }
   });
 });

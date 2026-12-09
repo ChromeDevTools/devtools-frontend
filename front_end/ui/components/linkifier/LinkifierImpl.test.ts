@@ -12,7 +12,6 @@ import {
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as Linkifier from './linkifier.js';
 
@@ -26,7 +25,6 @@ describe('Linkifier', () => {
       url: urlString`https://example.com`,
     };
     renderElementIntoDOM(component);
-    await RenderCoordinator.done();
     assert.isNotNull(component.shadowRoot);
     const link = component.shadowRoot.querySelector('a');
     assert.instanceOf(link, HTMLAnchorElement);
@@ -48,7 +46,6 @@ describe('Linkifier', () => {
       lineNumber: 1,
     };
     renderElementIntoDOM(component);
-    await RenderCoordinator.done();
     assert.isNotNull(component.shadowRoot);
     const link = component.shadowRoot.querySelector('a');
     assert.instanceOf(link, HTMLAnchorElement);
@@ -69,7 +66,6 @@ describe('Linkifier', () => {
       e.preventDefault();
     });
     renderElementIntoDOM(component);
-    await RenderCoordinator.done();
     assert.isNotNull(component.shadowRoot);
     const link = component.shadowRoot.querySelector('a');
     assert.instanceOf(link, HTMLAnchorElement);

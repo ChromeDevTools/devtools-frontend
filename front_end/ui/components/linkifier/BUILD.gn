@@ -21,7 +21,6 @@ devtools_ui_module("linkifier") {
     "../../../core/platform:bundle",
     "../../../models/bindings:bundle",
     "../../lit:bundle",
-    "../render_coordinator:bundle",
   ]
   deps = [ ":css_files" ]
 }
@@ -43,6 +42,5 @@ devtools_ui_module("unittests") {
     ":bundle",
     "../../../core/platform:bundle",
     "../../../testing",
-    "../render_coordinator:bundle",
   ]
 }

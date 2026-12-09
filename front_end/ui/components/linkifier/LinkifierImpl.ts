@@ -5,7 +5,6 @@
 
 import * as Platform from '../../../core/platform/platform.js';
 import * as Lit from '../../lit/lit.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import linkifierImplStyles from './linkifierImpl.css.js';
 import * as LinkifierUtils from './LinkifierUtils.js';
@@ -53,7 +52,7 @@ export class Linkifier extends HTMLElement {
       throw new Error('Cannot construct a Linkifier without providing a valid string URL.');
     }
 
-    void this.#render();
+    this.#render();
   }
 
   override cloneNode(deep?: boolean): Node {
@@ -78,20 +77,18 @@ export class Linkifier extends HTMLElement {
     this.dispatchEvent(linkifierClickEvent);
   }
 
-  async #render(): Promise<void> {
+  #render(): void {
     const linkText = this.#linkText ?? LinkifierUtils.linkText(this.#url, this.#lineNumber);
     // Disabled until https://crbug.com/1079231 is fixed.
-    await RenderCoordinator.write(() => {
-      // clang-format off
-      // eslint-disable-next-line @devtools/no-a-tags-in-lit
-      Lit.render(html`
-        <style>${linkifierImplStyles}</style>
-        <a class="link" href=${this.#url} @click=${this.#onLinkActivation} title=${Lit.Directives.ifDefined(this.#title) as string}>
-          <slot>${linkText}</slot>
-        </a>`,
-        this.#shadow, { host: this});
-      // clang-format on
-    });
+    // clang-format off
+    // eslint-disable-next-line @devtools/no-a-tags-in-lit
+    Lit.render(html`
+      <style>${linkifierImplStyles}</style>
+      <a class="link" href=${this.#url} @click=${this.#onLinkActivation} title=${Lit.Directives.ifDefined(this.#title) as string}>
+        <slot>${linkText}</slot>
+      </a>`,
+      this.#shadow, { host: this});
+    // clang-format on
   }
 }
 

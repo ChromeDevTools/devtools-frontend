@@ -1527,6 +1527,114 @@ describe('ConsoleView', () => {
     assert.isNull(timestampElement);
   });
 
+  it('updates search match ranges and active highlight when toggling timestamps', async () => {
+    const target = createTarget();
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    consoleView.markAsRoot();
+    renderElementIntoDOM(consoleView);
+
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+
+    const timestampsSetting =
+        Common.Settings.Settings.instance().resolve(Settings.ConsoleSettings.consoleTimestampsEnabledSettingDescriptor);
+    timestampsSetting.set(true);
+    try {
+      const timestamp = 1400000000789;
+      const message = new SDK.ConsoleModel.ConsoleMessage(
+          target.model(SDK.RuntimeModel.RuntimeModel),
+          Protocol.Log.LogEntrySource.Javascript,
+          Protocol.Log.LogEntryLevel.Info,
+          'Message 789',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            timestamp,
+          },
+      );
+
+      consoleModel.addMessage(message);
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const itemElement = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage;
+      assert.exists(itemElement);
+
+      consoleView.performSearch(new UI.SearchableView.SearchConfig('789', false, false, false), true);
+      assert.strictEqual(itemElement.searchCount(), 2);
+      assert.isTrue(itemElement.searchHighlightNode(0).classList.contains('current-search-result'));
+
+      consoleView.jumpToNextSearchResult();
+      assert.isFalse(itemElement.searchHighlightNode(0).classList.contains('current-search-result'));
+      assert.isTrue(itemElement.searchHighlightNode(1).classList.contains('current-search-result'));
+
+      // Disabling timestamps shrinks regexMatchRanges from 2 to 1 while currentMatchRangeIndex is 1.
+      timestampsSetting.set(false);
+      assert.strictEqual(itemElement.searchCount(), 1);
+      assert.isTrue(itemElement.searchHighlightNode(0).classList.contains('current-search-result'));
+
+      timestampsSetting.set(true);
+      assert.strictEqual(itemElement.searchCount(), 2);
+      assert.isTrue(itemElement.searchHighlightNode(0).classList.contains('current-search-result'));
+      consoleView.jumpToNextSearchResult();
+      assert.isFalse(itemElement.searchHighlightNode(0).classList.contains('current-search-result'));
+      assert.isTrue(itemElement.searchHighlightNode(1).classList.contains('current-search-result'));
+    } finally {
+      timestampsSetting.set(false);
+    }
+  });
+
+  it('preserves active search highlight when toggling a stack trace', async () => {
+    const target = createTarget();
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    consoleView.markAsRoot();
+    renderElementIntoDOM(consoleView);
+
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+
+    const stackTrace = {
+      callFrames: [
+        {
+          functionName: 'foo',
+          scriptId: '1' as Protocol.Runtime.ScriptId,
+          url: 'http://example.com/a.js',
+          lineNumber: 0,
+          columnNumber: 0,
+        },
+      ],
+    };
+    const message = new SDK.ConsoleModel.ConsoleMessage(
+        target.model(SDK.RuntimeModel.RuntimeModel),
+        Protocol.Log.LogEntrySource.Javascript,
+        Protocol.Log.LogEntryLevel.Error,
+        'First 789 and second 789',
+        {
+          type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+          stackTrace,
+        },
+    );
+
+    consoleModel.addMessage(message);
+    await consoleView.getScheduledRefreshPromiseForTest();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const itemElement = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage;
+    assert.exists(itemElement);
+
+    consoleView.performSearch(new UI.SearchableView.SearchConfig('789', false, false, false), true);
+    assert.strictEqual(itemElement.searchCount(), 2);
+    consoleView.jumpToNextSearchResult();
+    assert.isFalse(itemElement.searchHighlightNode(0).classList.contains('current-search-result'));
+    assert.isTrue(itemElement.searchHighlightNode(1).classList.contains('current-search-result'));
+
+    const stackTraceToggle =
+        itemElement.contentElement().querySelector<HTMLElement>('.console-message-stack-trace-wrapper > div');
+    assert.exists(stackTraceToggle);
+    stackTraceToggle.click();
+    assert.isFalse(itemElement.searchHighlightNode(0).classList.contains('current-search-result'));
+    assert.isTrue(itemElement.searchHighlightNode(1).classList.contains('current-search-result'));
+  });
+
   it('verifies viewport stick-to-bottom behavior when Console is opened', async () => {
     const tabTarget = createTarget({type: SDK.Target.Type.TAB});
     const target = createTarget({parentTarget: tabTarget});

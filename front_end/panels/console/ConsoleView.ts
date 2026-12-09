@@ -1247,9 +1247,9 @@ export class ConsoleView extends UI.Widget.VBox implements
   }
 
   private consoleTimestampsSettingChanged(): void {
-    this.updateMessageList();
     this.consoleMessages.forEach(viewMessage => viewMessage.updateTimestamp());
     this.groupableMessageTitle.forEach(viewMessage => viewMessage.updateTimestamp());
+    this.updateMessageList();
   }
 
   private executionContextChanged(): void {
@@ -2183,7 +2183,7 @@ export class ConsoleView extends UI.Widget.VBox implements
     }
 
     let matchRange;
-    if (this.currentMatchRangeIndex >= 0) {
+    if (this.currentMatchRangeIndex >= 0 && this.currentMatchRangeIndex < this.regexMatchRanges.length) {
       matchRange = this.regexMatchRanges[this.currentMatchRangeIndex];
       const message = this.visibleViewMessages[matchRange.messageIndex];
       message.searchHighlightNode(matchRange.matchIndex)

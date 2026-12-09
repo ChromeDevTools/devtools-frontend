@@ -1524,6 +1524,8 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     if (!this.#usesContentBox || !contentElement) {
       return;
     }
+    const currentHighlightIndex = this.searchHighlightNodes.findIndex(
+        node => node.classList.contains(Highlighting.highlightedCurrentSearchResultClassName));
     // Search highlights change the DOM, so undo them before rendering and apply them again after.
     if (this.searchHighlightNodeChanges.length) {
       Highlighting.revertDomChanges(this.searchHighlightNodeChanges);
@@ -1542,6 +1544,10 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     this.anchorElement = contentElement.querySelector<HTMLElement>('.console-message-anchor');
     if (this.searchRegexInternal) {
       this.setSearchRegex(this.searchRegexInternal);
+      if (currentHighlightIndex >= 0 && currentHighlightIndex < this.searchHighlightNodes.length) {
+        this.searchHighlightNodes[currentHighlightIndex].classList.add(
+            Highlighting.highlightedCurrentSearchResultClassName);
+      }
     }
   }
 

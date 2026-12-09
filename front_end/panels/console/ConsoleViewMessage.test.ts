@@ -2771,6 +2771,257 @@ describe('ConsoleViewMessage', () => {
         assert.strictEqual(span.style.getPropertyValue('display'), 'inline-block');
       }
     });
+
+    interface StyledChildSnapshot {
+      tagName: string;
+      text: string;
+      style: string;
+    }
+
+    const collectStyledChildren = (element: HTMLElement): StyledChildSnapshot[] => {
+      const textEl = element.querySelector('.console-message-text');
+      assert.exists(textEl);
+      return [...textEl.querySelectorAll('*')].map(child => ({
+                                                     tagName: child.tagName.toLowerCase(),
+                                                     text: child.deepTextContent(),
+                                                     style: (child as HTMLElement).style.cssText || 'NO STYLES DEFINED',
+                                                   }));
+    };
+
+    const createStyledStackMessageElement = async(
+        level: Protocol.Log.LogEntryLevel,
+        type: Protocol.Runtime.ConsoleAPICalledEventType,
+        formatString: string,
+        style: string,
+        callFrames: string[],
+        ): Promise<HTMLElement> => {
+      void env.universe.debuggerWorkspaceBinding;
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          level,
+          formatString,
+          {
+            type,
+            stackTrace: createStackTrace(callFrames),
+            parameters: [
+              SDK.RemoteObject.RemoteObject.fromLocalObject(formatString),
+              SDK.RemoteObject.RemoteObject.fromLocalObject(style),
+            ],
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const element = message.toMessageElement();
+      renderElementIntoDOM(element);
+      await message.formatErrorStackPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      return element;
+    };
+
+    const collectCollapsedStackRows = (element: HTMLElement): string[] => {
+      const widgetEl =
+          element.querySelector<UI.Widget.WidgetElement<Components.JSPresentationUtils.StackTracePreviewContent>>(
+              '.hidden-stack-trace devtools-widget[data-console-selectable]');
+      const stackWidget = widgetEl?.getWidget();
+      assert.exists(stackWidget);
+      assert.isTrue(stackWidget.hasContent());
+      return stackWidget.contentElement.deepInnerText()
+          .split('\n')
+          .map(row => row.replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+    };
+
+    const EXPECTED_ANSI_STYLES = [
+      'contain: paint; display: inline-block; max-width: 100%; color: var(--console-color-black);',
+      'contain: paint; display: inline-block; max-width: 100%; color: var(--console-color-red);',
+      'contain: paint; display: inline-block; max-width: 100%; color: var(--console-color-darkgray);',
+      'contain: paint; display: inline-block; max-width: 100%; color: var(--console-color-lightred);',
+      'contain: paint; display: inline-block; max-width: 100%; ' +
+          'color: var(--console-color-lightred); background-color: var(--console-color-black);',
+      'contain: paint; display: inline-block; max-width: 100%; ' +
+          'color: var(--console-color-lightred); background-color: var(--console-color-red);',
+      'contain: paint; display: inline-block; max-width: 100%; ' +
+          'color: var(--console-color-lightred); background-color: var(--console-color-darkgray);',
+      'contain: paint; display: inline-block; max-width: 100%; ' +
+          'color: var(--console-color-lightred); background-color: var(--console-color-lightred);',
+    ] as const;
+
+    it('renders single %c style token', async () => {
+      const element = await createMessageElement(
+          '%cBlue!.',
+          [SDK.RemoteObject.RemoteObject.fromLocalObject('color: blue;')],
+      );
+      assert.isTrue(element.classList.contains('console-info-level'));
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), 'Blue!.');
+      assert.deepEqual(collectStyledChildren(element), [
+        {
+          tagName: 'span',
+          text: 'Blue!.',
+          style: 'contain: paint; display: inline-block; max-width: 100%; color: blue;',
+        },
+      ]);
+    });
+
+    it('renders sequential %c style tokens', async () => {
+      const element = await createMessageElement(
+          '%cBlue! %cRed!',
+          [
+            SDK.RemoteObject.RemoteObject.fromLocalObject('color: blue;'),
+            SDK.RemoteObject.RemoteObject.fromLocalObject('color: red;'),
+          ],
+      );
+      assert.isTrue(element.classList.contains('console-info-level'));
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), 'Blue! Red!');
+      assert.deepEqual(collectStyledChildren(element), [
+        {
+          tagName: 'span',
+          text: 'Blue! ',
+          style: 'contain: paint; display: inline-block; max-width: 100%; color: blue;',
+        },
+        {tagName: 'span', text: 'Red!', style: 'contain: paint; display: inline-block; max-width: 100%; color: red;'},
+      ]);
+    });
+
+    it('splits %c styled text on newline before subsequent %c token', async () => {
+      const element = await createMessageElement(
+          '%cBlue!\n%cRed!',
+          [
+            SDK.RemoteObject.RemoteObject.fromLocalObject('color: blue;'),
+            SDK.RemoteObject.RemoteObject.fromLocalObject('color: red;'),
+          ],
+      );
+      assert.isTrue(element.classList.contains('console-info-level'));
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), 'Blue!Red!');
+      assert.deepEqual(collectStyledChildren(element), [
+        {tagName: 'span', text: 'Blue!', style: 'contain: paint; display: inline-block; max-width: 100%; color: blue;'},
+        {tagName: 'br', text: '', style: 'NO STYLES DEFINED'},
+        {tagName: 'span', text: '', style: 'contain: paint; display: inline-block; max-width: 100%; color: blue;'},
+        {tagName: 'span', text: 'Red!', style: 'contain: paint; display: inline-block; max-width: 100%; color: red;'},
+      ]);
+    });
+
+    it('linkifies URLs inside %c styled log messages', async () => {
+      const element = await createMessageElement(
+          '%cwww.google.com',
+          [SDK.RemoteObject.RemoteObject.fromLocalObject('color: blue')],
+      );
+      assert.isTrue(element.classList.contains('console-info-level'));
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), 'www.google.com');
+      assert.deepEqual(collectStyledChildren(element), [
+        {
+          tagName: 'span',
+          text: 'www.google.com',
+          style: 'contain: paint; display: inline-block; max-width: 100%; color: blue;',
+        },
+        {tagName: 'button', text: 'www.google.com', style: 'NO STYLES DEFINED'},
+      ]);
+      const link = element.querySelector<HTMLElement>('.console-message-text .devtools-link');
+      assert.exists(link);
+      assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.url, 'http://www.google.com');
+    });
+
+    it('renders %c styled linkified warning with collapsed stack preview', async () => {
+      const element = await createStyledStackMessageElement(
+          Protocol.Log.LogEntryLevel.Warning,
+          Protocol.Runtime.ConsoleAPICalledEventType.Warning,
+          '%cwww.google.com',
+          'color: blue; background: blue',
+          [
+            'SCRIPT_ID::onload::http://example.com/console-format-style.js::19::8',
+            'SCRIPT_ID::::http://example.com/console-format-style.js::23::4',
+          ],
+      );
+      assert.isTrue(element.classList.contains('console-warning-level'));
+      assert.strictEqual(element.querySelector('devtools-icon.message-level-icon')?.getAttribute('name'),
+                         'warning-filled');
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), 'www.google.com');
+      assert.deepEqual(collectStyledChildren(element), [
+        {
+          tagName: 'span',
+          text: 'www.google.com',
+          style: 'contain: paint; display: inline-block; max-width: 100%; color: blue; background: blue;',
+        },
+        {tagName: 'button', text: 'www.google.com', style: 'NO STYLES DEFINED'},
+      ]);
+      const link = element.querySelector<HTMLElement>('.console-message-text .devtools-link');
+      assert.exists(link);
+      assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.url, 'http://www.google.com');
+      const stackRows = collectCollapsedStackRows(element);
+      assert.lengthOf(stackRows, 2);
+      assert.strictEqual(stackRows[0], 'onload @ example.com/console-format-style.js:20');
+      assert.strictEqual(stackRows[1], '(anonymous) @ example.com/console-format-style.js:24');
+    });
+
+    it('renders %c styled linkified error with collapsed stack preview', async () => {
+      const element = await createStyledStackMessageElement(
+          Protocol.Log.LogEntryLevel.Error,
+          Protocol.Runtime.ConsoleAPICalledEventType.Error,
+          '%cwww.google.com',
+          'color: blue; background: blue',
+          [
+            'SCRIPT_ID::onload::http://example.com/console-format-style.js::20::8',
+            'SCRIPT_ID::::http://example.com/console-format-style.js::23::4',
+          ],
+      );
+      assert.isTrue(element.classList.contains('console-error-level'));
+      assert.strictEqual(element.querySelector('devtools-icon.message-level-icon')?.getAttribute('name'),
+                         'cross-circle-filled');
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), 'www.google.com');
+      assert.deepEqual(collectStyledChildren(element), [
+        {
+          tagName: 'span',
+          text: 'www.google.com',
+          style: 'contain: paint; display: inline-block; max-width: 100%; color: blue; background: blue;',
+        },
+        {tagName: 'button', text: 'www.google.com', style: 'NO STYLES DEFINED'},
+      ]);
+      const link = element.querySelector<HTMLElement>('.console-message-text .devtools-link');
+      assert.exists(link);
+      assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.url, 'http://www.google.com');
+      const stackRows = collectCollapsedStackRows(element);
+      assert.lengthOf(stackRows, 2);
+      assert.strictEqual(stackRows[0], 'onload @ example.com/console-format-style.js:21');
+      assert.strictEqual(stackRows[1], '(anonymous) @ example.com/console-format-style.js:24');
+    });
+
+    it('renders ANSI SGR color transitions in message DOM', async () => {
+      const element = await createMessageElement(
+          '\x1b[30m1\x1b[31m2\x1b[90m3\x1b[91m4\x1b[40m5\x1b[41m6\x1b[100m7\x1b[101m8',
+          [],
+      );
+      assert.isTrue(element.classList.contains('console-info-level'));
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), '12345678');
+      assert.deepEqual(collectStyledChildren(element), [
+        {tagName: 'span', text: '1', style: EXPECTED_ANSI_STYLES[0]},
+        {tagName: 'span', text: '2', style: EXPECTED_ANSI_STYLES[1]},
+        {tagName: 'span', text: '3', style: EXPECTED_ANSI_STYLES[2]},
+        {tagName: 'span', text: '4', style: EXPECTED_ANSI_STYLES[3]},
+        {tagName: 'span', text: '5', style: EXPECTED_ANSI_STYLES[4]},
+        {tagName: 'span', text: '6', style: EXPECTED_ANSI_STYLES[5]},
+        {tagName: 'span', text: '7', style: EXPECTED_ANSI_STYLES[6]},
+        {tagName: 'span', text: '8', style: EXPECTED_ANSI_STYLES[7]},
+      ]);
+    });
+
+    it('renders ANSI SGR colors combined with format specifiers', async () => {
+      const element = await createMessageElement(
+          '\x1b[30m%d\x1b[31m%f\x1b[90m%s\x1b[91m%d\x1b[40m%f\x1b[41m%s\x1b[100m%d\x1b[101m%f',
+          [1, 1.1, 'a', 2, 2.2, 'b', 3, 3.3].map(value => SDK.RemoteObject.RemoteObject.fromLocalObject(value)),
+      );
+      assert.isTrue(element.classList.contains('console-info-level'));
+      assert.strictEqual(element.querySelector('.console-message-text')?.deepTextContent(), '11.1a22.2b33.3');
+      assert.deepEqual(collectStyledChildren(element), [
+        {tagName: 'span', text: '1', style: EXPECTED_ANSI_STYLES[0]},
+        {tagName: 'span', text: '1.1', style: EXPECTED_ANSI_STYLES[1]},
+        {tagName: 'span', text: 'a', style: EXPECTED_ANSI_STYLES[2]},
+        {tagName: 'span', text: '2', style: EXPECTED_ANSI_STYLES[3]},
+        {tagName: 'span', text: '2.2', style: EXPECTED_ANSI_STYLES[4]},
+        {tagName: 'span', text: 'b', style: EXPECTED_ANSI_STYLES[5]},
+        {tagName: 'span', text: '3', style: EXPECTED_ANSI_STYLES[6]},
+        {tagName: 'span', text: '3.3', style: EXPECTED_ANSI_STYLES[7]},
+      ]);
+    });
   });
 
   describe('ConsoleAccessorParam', () => {

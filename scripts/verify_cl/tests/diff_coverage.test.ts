@@ -1,0 +1,559 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+import {assert} from 'chai';
+import {afterEach, describe, it} from 'mocha';
+import {rejects} from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import {promisify} from 'node:util';
+
+import {
+  analyzeDiffCoverage,
+  extractAddedSourceLinesFromPatch,
+  isInstrumentableProductionFile,
+} from '../checks/diff_coverage.ts';
+
+const execFileAsync = promisify(execFile);
+
+describe('diff_coverage', () => {
+  const tempDirs: string[] = [];
+
+  async function createTempDir(): Promise<string> {
+    const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'verify-cl-diff-coverage-'));
+    const realDir = await fs.promises.realpath(dir);
+    tempDirs.push(realDir);
+    return realDir;
+  }
+
+  async function writeFile(rootDir: string, relPath: string, content: string): Promise<string> {
+    const absPath = path.join(rootDir, relPath);
+    await fs.promises.mkdir(path.dirname(absPath), {recursive: true});
+    await fs.promises.writeFile(absPath, content, 'utf-8');
+    return absPath;
+  }
+
+  async function runGit(cwd: string, args: string[]): Promise<void> {
+    await execFileAsync('git', args, {cwd, encoding: 'utf-8'});
+  }
+
+  async function initGitRepo(): Promise<string> {
+    const rootDir = await createTempDir();
+    await runGit(rootDir, ['init']);
+    await runGit(rootDir, ['config', 'user.name', 'Test User']);
+    await runGit(rootDir, ['config', 'user.email', 'test@example.com']);
+    return rootDir;
+  }
+
+  afterEach(async () => {
+    await Promise.all(tempDirs.splice(0).map(dir => fs.promises.rm(dir, {recursive: true, force: true})));
+  });
+
+  describe('isInstrumentableProductionFile', () => {
+    it('accepts production front_end, i18n, and inspector_overlay files', () => {
+      assert.isTrue(isInstrumentableProductionFile('front_end/panels/elements/ElementsPanel.ts'));
+      assert.isTrue(isInstrumentableProductionFile('front_end/core/common/Color.js'));
+      assert.isTrue(isInstrumentableProductionFile('front_end/entrypoints/main/MainImpl.mjs'));
+      assert.isTrue(isInstrumentableProductionFile('front_end/third_party/i18n/i18n-impl.ts'));
+      assert.isTrue(isInstrumentableProductionFile('inspector_overlay/tool_highlight.ts'));
+      assert.isTrue(isInstrumentableProductionFile('front_end\\panels\\elements\\ElementsPanel.ts'));
+    });
+
+    it('rejects third_party, test, testing, generated, fixtures, .css.js, and .d.ts files', () => {
+      assert.isFalse(isInstrumentableProductionFile('front_end/third_party/lit/lit.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/ElementsPanel.test.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/models/trace/Trace.test.api.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/Legacy.test.js'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/testing/EnvironmentHelpers.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/recorder/testing/RecorderHelpers.ts'));
+      assert.isFalse(isInstrumentableProductionFile('inspector_overlay/testing/Helper.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/generated/protocol.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/fixtures/Sample.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/elementsPanel.css.js'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/ElementsPanel.d.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/elementsPanel.css'));
+      assert.isFalse(isInstrumentableProductionFile('scripts/verify_cl/checks/diff_coverage.ts'));
+    });
+  });
+
+  describe('extractAddedSourceLinesFromPatch', () => {
+    it('extracts added lines across multi-hunk and -U3 diffs with no-newline markers', () => {
+      const diff = [
+        'diff --git a/front_end/panels/demo/Demo.ts b/front_end/panels/demo/Demo.ts',
+        '--- a/front_end/panels/demo/Demo.ts',
+        '+++ b/front_end/panels/demo/Demo.ts',
+        '@@ -1,4 +1,5 @@',
+        ' line1',
+        '-old2',
+        '+new2a',
+        '+new2b',
+        ' line3',
+        ' line4',
+        '@@ -10,2 +11,3 @@',
+        ' line10',
+        '-old11',
+        '\\ No newline at end of file',
+        '+new11',
+        '+new12',
+        '\\ No newline at end of file',
+        'diff --git a/././front_end/core/foo.ts b/././front_end/core/foo.ts',
+        '--- a/././front_end/core/foo.ts',
+        '+++ b/././front_end/core/foo.ts',
+        '@@ -1,0 +1,1 @@',
+        '+export const x = 1;',
+        '',
+      ].join('\n');
+
+      const result = extractAddedSourceLinesFromPatch(diff);
+      assert.deepEqual(Array.from(result.keys()), ['front_end/panels/demo/Demo.ts', 'front_end/core/foo.ts']);
+      assert.deepEqual(Array.from(result.get('front_end/panels/demo/Demo.ts') ?? []), [2, 3, 12, 13]);
+      assert.deepEqual(Array.from(result.get('front_end/core/foo.ts') ?? []), [1]);
+    });
+
+    it('skips deleted, binary, and deletion-only files and follows renames', () => {
+      const diff = [
+        'diff --git a/front_end/deleted.ts b/front_end/deleted.ts',
+        'deleted file mode 100644',
+        '--- a/front_end/deleted.ts',
+        '+++ /dev/null',
+        '@@ -1,2 +0,0 @@',
+        '-const a = 1;',
+        '-const b = 2;',
+        'diff --git a/front_end/icon.png b/front_end/icon.png',
+        'Binary files a/front_end/icon.png and b/front_end/icon.png differ',
+        'diff --git a/front_end/shrink.ts b/front_end/shrink.ts',
+        '--- a/front_end/shrink.ts',
+        '+++ b/front_end/shrink.ts',
+        '@@ -2,1 +2,0 @@',
+        '-const removed = true;',
+        'diff --git a/front_end/old.ts b/front_end/renamed.ts',
+        'rename from front_end/old.ts',
+        'rename to front_end/renamed.ts',
+        '--- a/front_end/old.ts',
+        '+++ b/front_end/renamed.ts',
+        '@@ -3,0 +4,2 @@',
+        '+const added1 = 1;',
+        '+const added2 = 2;',
+        '',
+      ].join('\n');
+
+      const result = extractAddedSourceLinesFromPatch(diff);
+      assert.deepEqual(Array.from(result.keys()), ['front_end/renamed.ts']);
+      assert.deepEqual(Array.from(result.get('front_end/renamed.ts') ?? []), [4, 5]);
+    });
+  });
+
+  describe('analyzeDiffCoverage', () => {
+    it('computes strict min-hit diff lines and whole-file coverage while ignoring non-executable and null lines',
+       async () => {
+         const rootDir = await createTempDir();
+         const filePath = path.join(rootDir, 'front_end/panels/demo/Demo.ts');
+         const coverageFile = await writeFile(
+             rootDir,
+             'coverage-final.json',
+             JSON.stringify({
+               [filePath]: {
+                 statementMap: {
+                   0: {start: {line: 2, column: 0}, end: {line: 2, column: 10}},
+                   1: {start: {line: 3, column: 0}, end: {line: 3, column: 10}},
+                   2: {start: {line: 3, column: 12}, end: {line: 3, column: 20}},
+                   3: {start: {line: null, column: 0}, end: {line: null, column: 0}},
+                   4: {start: {line: 5, column: 0}, end: {line: 5, column: 10}},
+                   5: {start: {line: 10, column: 0}, end: {line: 10, column: 10}},
+                 },
+                 s: {
+                   0: 3,
+                   1: 2,
+                   2: 0,
+                   3: 0,
+                   4: 0,
+                   5: 5,
+                 },
+               },
+             }),
+         );
+         const diffFile = await writeFile(
+             rootDir,
+             'patch.diff',
+             [
+               'diff --git a/front_end/panels/demo/Demo.ts b/front_end/panels/demo/Demo.ts',
+               '--- a/front_end/panels/demo/Demo.ts',
+               '+++ b/front_end/panels/demo/Demo.ts',
+               '@@ -0,0 +1,5 @@',
+               '+// Comment line.',
+               '+const a = 1;',
+               '+const b = cond ? foo() : bar();',
+               '+type Unused = string;',
+               '+const c = 3;',
+               '',
+             ].join('\n'),
+         );
+
+         const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+         assert.deepEqual(report, {
+           coverageFile,
+           summary: {
+             touchedFiles: 1,
+             notImportedFiles: 0,
+             diffLines: {covered: 1, total: 3, pct: 33.3},
+           },
+           files: [
+             {
+               file: 'front_end/panels/demo/Demo.ts',
+               status: 'imported',
+               addedSourceLines: 5,
+               diffLines: {covered: 1, total: 3, pct: 33.3},
+               uncoveredLines: [3, 5],
+               fileLines: {covered: 2, total: 4, pct: 50},
+             },
+           ],
+         });
+       });
+
+    it('does not mask an uncovered inner statement with an outer compound block span', async () => {
+      const rootDir = await createTempDir();
+      const filePath = path.join(rootDir, 'front_end/panels/demo/Branch.ts');
+      const coverageFile = await writeFile(
+          rootDir,
+          'coverage-final.json',
+          JSON.stringify({
+            [filePath]: {
+              statementMap: {
+                0: {start: {line: 4, column: 0}, end: {line: 8, column: 1}},
+                1: {start: {line: 5, column: 2}, end: {line: 5, column: 15}},
+              },
+              s: {
+                0: 5,
+                1: 0,
+              },
+            },
+          }),
+      );
+      const diffFile = await writeFile(
+          rootDir,
+          'patch.diff',
+          [
+            'diff --git a/front_end/panels/demo/Branch.ts b/front_end/panels/demo/Branch.ts',
+            '--- a/front_end/panels/demo/Branch.ts',
+            '+++ b/front_end/panels/demo/Branch.ts',
+            '@@ -5,0 +5,1 @@',
+            '+  return fallback();',
+            '',
+          ].join('\n'),
+      );
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+      assert.lengthOf(report.files, 1);
+      assert.deepEqual(report.files[0].diffLines, {covered: 0, total: 1, pct: 0});
+      assert.deepEqual(report.files[0].uncoveredLines, [5]);
+    });
+
+    it('marks an unimported production file as not_imported', async () => {
+      const rootDir = await createTempDir();
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
+      const diffFile = await writeFile(
+          rootDir,
+          'patch.diff',
+          [
+            'diff --git a/front_end/panels/demo/Unimported.ts b/front_end/panels/demo/Unimported.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Unimported.ts',
+            '@@ -0,0 +1,2 @@',
+            '+export function unused(): number {',
+            '+  return 1;',
+            'diff --git a/front_end/panels/demo/Unimported.test.ts b/front_end/panels/demo/Unimported.test.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Unimported.test.ts',
+            '@@ -0,0 +1,1 @@',
+            '+export {};',
+            '',
+          ].join('\n'),
+      );
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+      assert.deepEqual(report, {
+        coverageFile,
+        summary: {
+          touchedFiles: 1,
+          notImportedFiles: 1,
+          diffLines: {covered: 0, total: 0, pct: null},
+        },
+        files: [
+          {
+            file: 'front_end/panels/demo/Unimported.ts',
+            status: 'not_imported',
+            addedSourceLines: 2,
+            diffLines: {covered: 0, total: 0, pct: null},
+            uncoveredLines: [],
+            fileLines: null,
+          },
+        ],
+      });
+    });
+
+    it('rejects a missing coverage JSON file', async () => {
+      const rootDir = await createTempDir();
+      const diffFile = await writeFile(rootDir, 'patch.diff', '');
+      const missingCoverageFile = path.join(rootDir, 'missing.json');
+
+      await rejects(
+          () => analyzeDiffCoverage({rootDir, coverageFile: missingCoverageFile, diffFile}),
+          /Coverage file not found:.*--coverage/,
+      );
+    });
+
+    it('rejects non-object coverage JSON', async () => {
+      const rootDir = await createTempDir();
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', '[]');
+      const diffFile = await writeFile(rootDir, 'patch.diff', '');
+
+      await rejects(
+          () => analyzeDiffCoverage({rootDir, coverageFile, diffFile}),
+          /Expected coverage JSON object/,
+      );
+    });
+
+    it('discovers git diff lines against origin/main', async () => {
+      const rootDir = await initGitRepo();
+
+      const trackedFile = await writeFile(
+          rootDir,
+          'front_end/panels/demo/GitTracked.ts',
+          'export const base = 1;\n',
+      );
+      await runGit(rootDir, ['add', 'front_end/panels/demo/GitTracked.ts']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'base']);
+      await runGit(rootDir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+
+      await writeFile(
+          rootDir,
+          'front_end/panels/demo/GitTracked.ts',
+          'export const base = 1;\nexport const added = 2;\nexport const missed = 3;\n',
+      );
+      await runGit(rootDir, ['add', 'front_end/panels/demo/GitTracked.ts']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'feature']);
+
+      const coverageFile = await writeFile(
+          rootDir,
+          'coverage-final.json',
+          JSON.stringify({
+            [trackedFile]: {
+              statementMap: {
+                0: {start: {line: 1, column: 0}, end: {line: 1, column: 22}},
+                1: {start: {line: 2, column: 0}, end: {line: 2, column: 23}},
+                2: {start: {line: 3, column: 0}, end: {line: 3, column: 24}},
+              },
+              s: {
+                0: 1,
+                1: 1,
+                2: 0,
+              },
+            },
+          }),
+      );
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile});
+      assert.deepEqual(report.summary, {
+        touchedFiles: 1,
+        notImportedFiles: 0,
+        diffLines: {covered: 1, total: 2, pct: 50},
+      });
+      assert.deepEqual(report.files, [
+        {
+          file: 'front_end/panels/demo/GitTracked.ts',
+          status: 'imported',
+          addedSourceLines: 2,
+          diffLines: {covered: 1, total: 2, pct: 50},
+          uncoveredLines: [3],
+          fileLines: {covered: 2, total: 3, pct: 66.7},
+        },
+      ]);
+    });
+
+    it('prefers @{upstream} over origin/main when computing git diff', async () => {
+      const rootDir = await initGitRepo();
+      await writeFile(rootDir, 'front_end/panels/demo/Base.ts', 'export const base = 1;\n');
+      await runGit(rootDir, ['add', 'front_end/panels/demo/Base.ts']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'base']);
+      await runGit(rootDir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+
+      await runGit(rootDir, ['checkout', '-b', 'parent']);
+      await writeFile(rootDir, 'front_end/panels/demo/ParentOnly.ts', 'export const parent = 1;\n');
+      await runGit(rootDir, ['add', 'front_end/panels/demo/ParentOnly.ts']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'parent']);
+
+      await runGit(rootDir, ['checkout', '-b', 'child', '--track', 'parent']);
+      await writeFile(rootDir, 'front_end/panels/demo/ChildOnly.ts', 'export const child = 1;\n');
+      await runGit(rootDir, ['add', 'front_end/panels/demo/ChildOnly.ts']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'child']);
+
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
+      const report = await analyzeDiffCoverage({rootDir, coverageFile});
+      assert.deepEqual(report.files.map(entry => entry.file), ['front_end/panels/demo/ChildOnly.ts']);
+    });
+
+    it('includes unstaged and untracked production files in git mode', async () => {
+      const rootDir = await initGitRepo();
+      const trackedPath = await writeFile(rootDir, 'front_end/panels/demo/Tracked.ts', 'export const a = 1;\n');
+      await runGit(rootDir, ['add', 'front_end/panels/demo/Tracked.ts']);
+      await runGit(rootDir, ['commit', '--no-gpg-sign', '-m', 'base']);
+      await runGit(rootDir, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+
+      await writeFile(rootDir, 'front_end/panels/demo/Tracked.ts', 'export const a = 1;\nexport const b = 2;\n');
+      const untrackedPath =
+          await writeFile(rootDir, 'front_end/panels/demo/Untracked.ts', 'export const c = 3;\nexport const d = 4;\n');
+      await writeFile(rootDir, 'front_end/panels/demo/Untracked.test.ts', 'export {};\n');
+
+      const coverageFile = await writeFile(
+          rootDir,
+          'coverage-final.json',
+          JSON.stringify({
+            [trackedPath]: {
+              statementMap: {
+                0: {start: {line: 1, column: 0}, end: {line: 1, column: 19}},
+                1: {start: {line: 2, column: 0}, end: {line: 2, column: 19}},
+              },
+              s: {0: 1, 1: 0},
+            },
+            [untrackedPath]: {
+              statementMap: {
+                0: {start: {line: 1, column: 0}, end: {line: 1, column: 19}},
+                1: {start: {line: 2, column: 0}, end: {line: 2, column: 19}},
+              },
+              s: {0: 1, 1: 0},
+            },
+          }),
+      );
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile});
+      assert.deepEqual(report.summary, {
+        touchedFiles: 2,
+        notImportedFiles: 0,
+        diffLines: {covered: 1, total: 3, pct: 33.3},
+      });
+      assert.deepEqual(report.files.map(entry => ({
+                                          file: entry.file,
+                                          addedSourceLines: entry.addedSourceLines,
+                                          uncoveredLines: entry.uncoveredLines,
+                                        })),
+                       [
+                         {file: 'front_end/panels/demo/Tracked.ts', addedSourceLines: 1, uncoveredLines: [2]},
+                         {file: 'front_end/panels/demo/Untracked.ts', addedSourceLines: 2, uncoveredLines: [2]},
+                       ]);
+    });
+
+    it('sorts files, aggregates mixed imported and not_imported counts, and skips entries outside rootDir',
+       async () => {
+         const rootDir = await createTempDir();
+         const outsideDir = await createTempDir();
+         const alphaPath = path.join(rootDir, 'front_end/panels/demo/Alpha.ts');
+         const zetaPath = path.join(rootDir, 'front_end/panels/demo/Zeta.ts');
+         const outsidePath = path.join(outsideDir, 'front_end/panels/demo/Middle.ts');
+         const coverageFile = await writeFile(
+             rootDir,
+             'coverage-final.json',
+             JSON.stringify({
+               [alphaPath]: {
+                 statementMap: {0: {start: {line: 1, column: 0}, end: {line: 1, column: 10}}},
+                 s: {0: 1},
+               },
+               [zetaPath]: {
+                 statementMap: {
+                   0: {start: {line: 1, column: 0}, end: {line: 1, column: 10}},
+                   1: {start: {line: 2, column: 0}, end: {line: 2, column: 10}},
+                 },
+                 s: {0: 1, 1: 0},
+               },
+               [outsidePath]: {
+                 statementMap: {0: {start: {line: 1, column: 0}, end: {line: 1, column: 10}}},
+                 s: {0: 1},
+               },
+             }),
+         );
+         const diffFile = await writeFile(
+             rootDir,
+             'patch.diff',
+             [
+               'diff --git a/front_end/panels/demo/Zeta.ts b/front_end/panels/demo/Zeta.ts',
+               '--- /dev/null',
+               '+++ b/front_end/panels/demo/Zeta.ts',
+               '@@ -0,0 +1,2 @@',
+               '+const z1 = 1;',
+               '+const z2 = 2;',
+               'diff --git a/front_end/panels/demo/Middle.ts b/front_end/panels/demo/Middle.ts',
+               '--- /dev/null',
+               '+++ b/front_end/panels/demo/Middle.ts',
+               '@@ -0,0 +1,1 @@',
+               '+const m = 1;',
+               'diff --git a/front_end/panels/demo/Alpha.ts b/front_end/panels/demo/Alpha.ts',
+               '--- /dev/null',
+               '+++ b/front_end/panels/demo/Alpha.ts',
+               '@@ -0,0 +1,1 @@',
+               '+const a = 1;',
+               '',
+             ].join('\n'),
+         );
+
+         const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+         assert.deepEqual(report.summary, {
+           touchedFiles: 3,
+           notImportedFiles: 1,
+           diffLines: {covered: 2, total: 3, pct: 66.7},
+         });
+         assert.deepEqual(report.files.map(entry => ({file: entry.file, status: entry.status})), [
+           {file: 'front_end/panels/demo/Alpha.ts', status: 'imported'},
+           {file: 'front_end/panels/demo/Middle.ts', status: 'not_imported'},
+           {file: 'front_end/panels/demo/Zeta.ts', status: 'imported'},
+         ]);
+       });
+
+    it('resolves a symlinked rootDir against real paths in coverage-final.json', async () => {
+      const parentDir = await createTempDir();
+      const realRoot = path.join(parentDir, 'real-root');
+      const symlinkRoot = path.join(parentDir, 'link-root');
+      await fs.promises.mkdir(realRoot, {recursive: true});
+      await fs.promises.symlink(realRoot, symlinkRoot, 'junction');
+
+      const realFile = path.join(realRoot, 'front_end/panels/demo/Demo.ts');
+      const coverageFile = await writeFile(
+          realRoot,
+          'coverage-final.json',
+          JSON.stringify({
+            [realFile]: {
+              statementMap: {0: {start: {line: 1, column: 0}, end: {line: 1, column: 10}}},
+              s: {0: 1},
+            },
+          }),
+      );
+      const diffFile = await writeFile(
+          realRoot,
+          'patch.diff',
+          [
+            'diff --git a/front_end/panels/demo/Demo.ts b/front_end/panels/demo/Demo.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Demo.ts',
+            '@@ -0,0 +1,1 @@',
+            '+const a = 1;',
+            '',
+          ].join('\n'),
+      );
+
+      const report = await analyzeDiffCoverage({rootDir: symlinkRoot, coverageFile, diffFile});
+      assert.strictEqual(report.files[0].status, 'imported');
+      assert.deepEqual(report.files[0].diffLines, {covered: 1, total: 1, pct: 100});
+    });
+
+    it('throws a --diff-file error in a non-git directory', async () => {
+      const rootDir = await createTempDir();
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
+
+      await rejects(
+          () => analyzeDiffCoverage({rootDir, coverageFile}),
+          /Pass --diff-file instead/,
+      );
+    });
+  });
+});

@@ -17,17 +17,19 @@ ts_type_check("verify_cl") {
 
   sources = [
     "checks/build_gn_boundary.ts",
+    "checks/diff_coverage.ts",
     "checks/orphan_test_manifest.ts",
     "checks/run_tests.ts",
     "cli.ts",
     "gn_reader.ts",
     "tests/build_gn_boundary.test.ts",
+    "tests/diff_coverage.test.ts",
     "tests/gn_reader.test.ts",
     "tests/orphan_test_manifest.test.ts",
     "tests/run_tests.test.ts",
   ]
 
-  inputs = typescript_yargs_types_inputs + [
+  inputs = typescript_diff_types_inputs + typescript_yargs_types_inputs + [
              "../gn_deps_verifier/gn_ast/gn_ast.ts",
              "../gn_deps_verifier/gn_ast/gn_ast_factory.ts",
              "../gn_deps_verifier/gn_ast/gn_ast_types.ts",

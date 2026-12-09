@@ -22,11 +22,13 @@ import * as PerfUI from './perf_ui.js';
 class FakeChartViewportDelegate implements PerfUI.ChartViewport.ChartViewportDelegate {
   windowChanged(_startTime: number, _endTime: number, _animate: boolean): void {
   }
-  updateRangeSelection(): void {
+  updateRangeSelection(_startTime: number, _endTime: number): void {
   }
   setSize(): void {
   }
   update(): void {
+  }
+  viewportDragStarted(): void {
   }
 }
 
@@ -167,8 +169,8 @@ describe('ChartViewport presenter', () => {
   }
 
   function stubSize(viewport: PerfUI.ChartViewport.ChartViewport, width: number, height: number): void {
-    sinon.stub(viewport.contentElement, 'offsetWidth').get(() => width);
-    sinon.stub(viewport.contentElement, 'offsetHeight').get(() => height);
+    sinon.stub(viewport.element, 'offsetWidth').get(() => width);
+    sinon.stub(viewport.element, 'offsetHeight').get(() => height);
     viewport.updateContentElementSize();
   }
 
@@ -309,6 +311,53 @@ describe('ChartViewport presenter', () => {
     view.input.onWheel({deltaX: 0, deltaY: 53, shiftKey: true, ctrlOrCmd: false});
     sinon.assert.calledOnceWithExactly(windowChanged, 25, 525, true);
   });
+
+  it('pans and scrolls vertically during a pan drag gesture', () => {
+    const output = createScrollOutput();
+    const {delegate, view, viewport} = createViewport(undefined, output);
+    const windowChanged = sinon.spy(delegate, 'windowChanged');
+    const viewportDragStarted = sinon.spy(delegate, 'viewportDragStarted');
+    stubSize(viewport, 1000, 400);
+    viewport.setBoundaries(0, 1000);
+    viewport.setWindowTimes(100, 600, false);
+    output.setScrollTop(40);
+
+    view.input.onPanStart();
+    assert.isTrue(viewport.isDragging());
+    sinon.assert.calledOnce(viewportDragStarted);
+
+    view.input.onPan(20, 15);
+    sinon.assert.calledOnceWithExactly(windowChanged, 110, 610, false);
+    sinon.assert.calledWith(output.setScrollTop, 55);
+
+    view.input.onPanEnd();
+    assert.isFalse(viewport.isDragging());
+  });
+
+  it('updates range selection during a range selection drag gesture', () => {
+    const {delegate, view, viewport} = createViewport();
+    const updateRangeSelection = sinon.spy(delegate, 'updateRangeSelection');
+    stubSize(viewport, 1000, 400);
+    viewport.setBoundaries(0, 1000);
+    viewport.setWindowTimes(0, 1000, false);
+
+    assert.isTrue(view.input.onRangeSelectionStart());
+    assert.isTrue(viewport.isDragging());
+
+    view.input.onRangeSelectionChange(100, 350);
+    sinon.assert.calledOnceWithExactly(updateRangeSelection, 100, 350);
+
+    view.input.onRangeSelectionEnd();
+    assert.isFalse(viewport.isDragging());
+  });
+
+  it('declines range selection when disabled', () => {
+    const {view, viewport} = createViewport();
+    viewport.disableRangeSelection();
+
+    assert.isFalse(view.input.onRangeSelectionStart());
+    assert.isFalse(viewport.isDragging());
+  });
 });
 
 describe('ChartViewport view', () => {
@@ -329,6 +378,12 @@ describe('ChartViewport view', () => {
       onKeyDown: sinon.stub().returns(false),
       onKeyUp: sinon.stub(),
       onScroll: sinon.stub(),
+      onPanStart: sinon.stub(),
+      onPan: sinon.stub(),
+      onPanEnd: sinon.stub(),
+      onRangeSelectionStart: sinon.stub().returns(false),
+      onRangeSelectionChange: sinon.stub(),
+      onRangeSelectionEnd: sinon.stub(),
       ...overrides,
     };
   }
@@ -348,7 +403,9 @@ describe('ChartViewport view', () => {
     const output: PerfUI.ChartViewport.ViewOutput = {};
     const {viewportElement, scrollElement, cursorElement} = renderView(createInput({contentHeight: 300}), output);
     assert.deepEqual([...viewportElement.classList], ['fill']);
-    assert.strictEqual(output.viewportElement, viewportElement);
+    assert.instanceOf(viewportElement.firstElementChild, HTMLSlotElement);
+    assert.strictEqual(viewportElement.style.getPropertyValue('--chart-viewport-scrollbar-gutter'),
+                       'var(--sys-size-8)');
     assert.deepEqual([...scrollElement.classList], ['chart-viewport-v-scroll']);
     assert.isFalse(scrollElement.hidden);
     assert.strictEqual(scrollElement.querySelector('div')?.style.height, '300px');
@@ -358,7 +415,7 @@ describe('ChartViewport view', () => {
   });
 
   it('renders the scrollbar state and the visible cursor', () => {
-    const {scrollElement, cursorElement} = renderView(createInput({
+    const {viewportElement, scrollElement, cursorElement} = renderView(createInput({
       alwaysShowVerticalScroll: true,
       verticalScrollVisible: false,
       cursorVisible: true,
@@ -366,6 +423,7 @@ describe('ChartViewport view', () => {
     }));
     assert.deepEqual([...scrollElement.classList], ['chart-viewport-v-scroll', 'always-show-scrollbar']);
     assert.isTrue(scrollElement.hidden);
+    assert.strictEqual(viewportElement.style.getPropertyValue('--chart-viewport-scrollbar-gutter'), '0px');
     assert.deepEqual([...cursorElement.classList], ['chart-cursor-element']);
     assert.isFalse(cursorElement.hidden);
     assert.strictEqual(cursorElement.style.left, '12px');
@@ -430,6 +488,47 @@ describe('ChartViewport view', () => {
     assert.isFalse(ignored.defaultPrevented);
   });
 
+  it('tracks pan drag gestures on pointerdown and forwards deltas to the presenter', () => {
+    const onPanStart = sinon.stub();
+    const onPan = sinon.stub();
+    const onPanEnd = sinon.stub();
+    const {viewportElement} = renderView(createInput({onPanStart, onPan, onPanEnd}));
+
+    viewportElement.dispatchEvent(
+        new PointerEvent('pointerdown', {button: 0, buttons: 1, clientX: 100, clientY: 80, bubbles: true}));
+    try {
+      sinon.assert.calledOnce(onPanStart);
+      document.dispatchEvent(new PointerEvent('pointermove', {buttons: 1, clientX: 70, clientY: 60, bubbles: true}));
+      sinon.assert.calledOnceWithExactly(onPan, 30, 20);
+      document.dispatchEvent(new PointerEvent('pointermove', {buttons: 1, clientX: 60, clientY: 50, bubbles: true}));
+      sinon.assert.calledWithExactly(onPan.secondCall, 10, 30);
+    } finally {
+      document.dispatchEvent(new PointerEvent('pointerup', {bubbles: true}));
+    }
+    sinon.assert.calledOnce(onPanEnd);
+  });
+
+  it('tracks Shift+drag range selection gestures and forwards offsets to the presenter', () => {
+    const onRangeSelectionStart = sinon.stub().returns(true);
+    const onRangeSelectionChange = sinon.stub();
+    const onRangeSelectionEnd = sinon.stub();
+    const {viewportElement} =
+        renderView(createInput({onRangeSelectionStart, onRangeSelectionChange, onRangeSelectionEnd}));
+
+    const startEvent = new PointerEvent(
+        'pointerdown', {button: 0, buttons: 1, shiftKey: true, clientX: 120, clientY: 40, bubbles: true});
+    Object.defineProperty(startEvent, 'offsetX', {value: 20});
+    viewportElement.dispatchEvent(startEvent);
+    try {
+      sinon.assert.calledOnce(onRangeSelectionStart);
+      document.dispatchEvent(new PointerEvent('pointermove', {buttons: 1, clientX: 170, clientY: 40, bubbles: true}));
+      sinon.assert.calledOnceWithExactly(onRangeSelectionChange, 20, 70);
+    } finally {
+      document.dispatchEvent(new PointerEvent('pointerup', {bubbles: true}));
+    }
+    sinon.assert.calledOnce(onRangeSelectionEnd);
+  });
+
   it('passes the Shift state on keyup to the presenter', () => {
     const input = createInput();
     const {viewportElement} = renderView(input);
@@ -439,18 +538,23 @@ describe('ChartViewport view', () => {
   });
 });
 
+function getViewportElement(viewport: PerfUI.ChartViewport.ChartViewport): HTMLElement {
+  const viewportElement = viewport.contentElement.querySelector<HTMLElement>('.fill');
+  assert.exists(viewportElement);
+  return viewportElement;
+}
+
 describe('ChartViewport with the default view', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
-  it('exposes the rendered canvas host as the viewport element right after construction', () => {
+  it('slots the children of its element into the viewport right after construction', () => {
     const viewport =
         new PerfUI.ChartViewport.ChartViewport(new FakeChartViewportDelegate(), {enableCursorElement: true});
+    const canvas = viewport.element.createChild('canvas');
 
-    const {viewportElement} = viewport;
-
-    assert.strictEqual(viewportElement.parentElement, viewport.contentElement);
-    assert.isTrue(viewportElement.classList.contains('fill'));
+    const viewportElement = getViewportElement(viewport);
     assert.isTrue(viewportElement.nextElementSibling?.classList.contains('chart-viewport-v-scroll'));
+    assert.strictEqual(canvas.assignedSlot?.parentElement, viewportElement);
   });
 
   it('shows the cursor while Shift is held over the chart', async () => {
@@ -461,7 +565,7 @@ describe('ChartViewport with the default view', () => {
     assert.instanceOf(cursorElement, HTMLElement);
     assert.isTrue(cursorElement.hidden);
 
-    viewport.viewportElement.dispatchEvent(new MouseEvent('mousemove', {shiftKey: true}));
+    getViewportElement(viewport).dispatchEvent(new MouseEvent('mousemove', {shiftKey: true}));
     await viewport.updateComplete;
 
     assert.isFalse(cursorElement.hidden);
@@ -488,7 +592,7 @@ describe('ChartViewport with the default view', () => {
     const cursorElement = viewport.contentElement.querySelector<HTMLElement>('.chart-cursor-element');
     assert.instanceOf(cursorElement, HTMLElement);
 
-    viewport.viewportElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Shift', shiftKey: true}));
+    getViewportElement(viewport).dispatchEvent(new KeyboardEvent('keydown', {key: 'Shift', shiftKey: true}));
     await viewport.updateComplete;
 
     assert.isTrue(cursorElement.hidden);
@@ -503,11 +607,25 @@ describe('ChartViewport with the default view', () => {
 
     const moveEvent = new MouseEvent('mousemove', {shiftKey: false});
     Object.defineProperty(moveEvent, 'offsetX', {value: 145});
-    viewport.viewportElement.dispatchEvent(moveEvent);
-    viewport.viewportElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Shift', shiftKey: true}));
+    getViewportElement(viewport).dispatchEvent(moveEvent);
+    getViewportElement(viewport).dispatchEvent(new KeyboardEvent('keydown', {key: 'Shift', shiftKey: true}));
     await viewport.updateComplete;
 
     assert.isFalse(cursorElement.hidden);
     assert.strictEqual(cursorElement.style.left, '145px');
+  });
+
+  it('does not propagate pointerdown events from the vertical scrollbar to the host element', () => {
+    const viewport =
+        new PerfUI.ChartViewport.ChartViewport(new FakeChartViewportDelegate(), {enableCursorElement: false});
+    renderWidgetInVbox(viewport, {width: 600, height: 400, flexAuto: true});
+    const scrollbar = viewport.contentElement.querySelector<HTMLElement>('.chart-viewport-v-scroll');
+    assert.instanceOf(scrollbar, HTMLElement);
+
+    const onHostPointerDown = sinon.spy();
+    viewport.element.addEventListener('pointerdown', onHostPointerDown);
+
+    scrollbar.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, composed: true}));
+    sinon.assert.notCalled(onHostPointerDown);
   });
 });

@@ -274,7 +274,7 @@ export async function renderFlameChartWithFakeProvider(
  * need a parent that is flex + has a height & width in order to render
  * correctly for screenshot tests.
  */
-export function renderWidgetInVbox(widget: UI.Widget.Widget, opts: {
+export function renderWidgetInVbox(widget: UI.Widget.AnyWidget, opts: {
   width?: number,
   height?: number,
   flexAuto?: boolean,

@@ -144,8 +144,8 @@ describe('TimelineFlameChartView', function() {
       // which scales the chart unpredictably on screenshots.
       sinon.stub(PerfUI.ChartViewport.ChartViewport.prototype, 'updateContentElementSize')
           .callsFake(function(this: PerfUI.ChartViewport.ChartViewport) {
-            this.offsetWidth = this.contentElement.offsetWidth;
-            this.offsetHeight = this.contentElement.offsetHeight;
+            this.offsetWidth = this.element.offsetWidth;
+            this.offsetHeight = this.element.offsetHeight;
             this.delegate.setSize(this.offsetWidth, this.offsetHeight);
           });
     });

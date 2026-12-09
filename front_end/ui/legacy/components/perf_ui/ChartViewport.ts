@@ -19,6 +19,11 @@ export interface ChartViewportDelegate {
   updateRangeSelection(startTime: number, endTime: number): void;
   setSize(width: number, height: number): void;
   update(): void;
+  /**
+   * Called when the user starts panning the chart, so that the delegate can
+   * clear any hover cursor it set on the slotted content.
+   */
+  viewportDragStarted?(): void;
 }
 
 export interface Config {
@@ -79,17 +84,26 @@ export interface ViewInput {
   onKeyDown: (key: KeyInput) => boolean;
   onKeyUp: (shiftKey: boolean) => void;
   onScroll: (scrollTop: number) => void;
+  onPanStart: () => void;
+  onPan: (deltaX: number, totalDeltaY: number) => void;
+  onPanEnd: () => void;
+  /**
+   * Returns `false` to decline range selection (for example when it is
+   * disabled).
+   */
+  onRangeSelectionStart: () => boolean;
+  onRangeSelectionChange: (startX: number, endX: number) => void;
+  onRangeSelectionEnd: () => void;
 }
 
 export interface ViewOutput {
-  viewportElement?: HTMLElement;
   getScrollTop?: () => number;
   setScrollTop?: (scrollTop: number) => void;
   verticalScrollLeft?: () => number;
   scrollPositionElements?: () => Element[];
 }
 
-export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement|ShadowRoot) => void;
 
 export const DEFAULT_VIEW: View = (input, output, target) => {
   const onMouseMove = (event: MouseEvent): void => {
@@ -123,6 +137,54 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       input.onScroll(event.currentTarget.scrollTop);
     }
   };
+  const onPointerDown = (event: PointerEvent): void => {
+    const viewport = event.currentTarget;
+    if (!(viewport instanceof HTMLElement)) {
+      return;
+    }
+    if (event.shiftKey) {
+      let selectionOffsetShiftX = 0;
+      let selectionStartX = 0;
+      UI.UIUtils.elementDragStart(
+          viewport,
+          (startEvent: MouseEvent) => {
+            if (!input.onRangeSelectionStart()) {
+              return false;
+            }
+            selectionOffsetShiftX = startEvent.offsetX - startEvent.pageX;
+            selectionStartX = startEvent.offsetX;
+            return true;
+          },
+          (dragEvent: MouseEvent) => {
+            input.onRangeSelectionChange(selectionStartX, dragEvent.pageX + selectionOffsetShiftX);
+          },
+          () => input.onRangeSelectionEnd(),
+          'text',
+          event,
+      );
+      return;
+    }
+    let dragStartPointX = 0;
+    let dragStartPointY = 0;
+    UI.UIUtils.elementDragStart(
+        viewport,
+        (startEvent: MouseEvent) => {
+          dragStartPointX = startEvent.pageX;
+          dragStartPointY = startEvent.pageY;
+          input.onPanStart();
+          return true;
+        },
+        (dragEvent: MouseEvent) => {
+          const deltaX = dragStartPointX - dragEvent.pageX;
+          dragStartPointX = dragEvent.pageX;
+          const totalDeltaY = dragStartPointY - dragEvent.pageY;
+          input.onPan(deltaX, totalDeltaY);
+        },
+        () => input.onPanEnd(),
+        '-webkit-grabbing',
+        event,
+    );
+  };
   // clang-format off
   render(html`
     <style>${chartViewPortStyles}</style>
@@ -133,9 +195,13 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       @wheel=${onWheel}
       @keydown=${onKeyDown}
       @keyup=${onKeyUp}
-      ${ref(element => {
-        output.viewportElement = element instanceof HTMLElement ? element : undefined;
-      })}></div>
+      @pointerdown=${onPointerDown}
+      style=${styleMap({
+        // Lets slotted content (e.g. the FlameChart edit button) keep clear of the scrollbar.
+        '--chart-viewport-scrollbar-gutter': input.verticalScrollVisible ? 'var(--sys-size-8)' : '0px',
+      })}>
+      <slot></slot>
+    </div>
     <div
       class=${classMap({
         'chart-viewport-v-scroll': true,
@@ -143,6 +209,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       })}
       ?hidden=${!input.verticalScrollVisible}
       @scroll=${onScroll}
+      @pointerdown=${(event: PointerEvent) => event.stopPropagation()}
       ${ref(element => {
         const scrollElement = element instanceof HTMLElement ? element : undefined;
         output.getScrollTop = scrollElement && (() => scrollElement.scrollTop);
@@ -162,7 +229,12 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format on
 };
 
-export class ChartViewport extends UI.Widget.VBox {
+/**
+ * A scrollable, zoomable time-based viewport. Content such as the FlameChart
+ * canvas is added as children of `element`, which are slotted into the
+ * viewport.
+ */
+export class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
   readonly delegate: ChartViewportDelegate;
   #alwaysShowVerticalScroll: boolean;
   #verticalScrollVisible = true;
@@ -175,16 +247,12 @@ export class ChartViewport extends UI.Widget.VBox {
   private scrollTop!: number;
   private rangeSelectionStart: number|null;
   private rangeSelectionEnd: number|null;
-  private dragStartPointX!: number;
-  private dragStartPointY!: number;
   private dragStartScrollTop!: number;
   private visibleLeftTime!: number;
   private visibleRightTime!: number;
   offsetWidth!: number;
   private targetLeftTime!: number;
   private targetRightTime!: number;
-  private selectionOffsetShiftX!: number;
-  private selectionStartX!: number|null;
   private lastMouseOffsetX?: number;
   private minimumBoundary!: number;
   private totalTime!: number;
@@ -216,7 +284,7 @@ export class ChartViewport extends UI.Widget.VBox {
       view: View = DEFAULT_VIEW,
   ) {
     const isElement = elementOrDelegate instanceof HTMLElement || elementOrDelegate === undefined;
-    super(isElement ? elementOrDelegate : undefined);
+    super(isElement ? elementOrDelegate : undefined, {useShadowDom: 'pure'});
     const delegate = (isElement ? delegateOrConfig : elementOrDelegate) as ChartViewportDelegate;
     const config = (isElement ? configOrView : delegateOrConfig) as Config;
     this.#config = config;
@@ -226,34 +294,12 @@ export class ChartViewport extends UI.Widget.VBox {
     this.#alwaysShowVerticalScroll = false;
     this.rangeSelectionEnabled = true;
 
-    // Render synchronously: the FlameChart adds its canvas to `viewportElement`
-    // right after construction, and `reset()` below measures the scrollbar.
+    // Render synchronously: `reset()` below measures the scrollbar.
     this.#renderNow();
-
-    const viewportElement = this.#output.viewportElement;
-    if (viewportElement) {
-      UI.UIUtils.installDragHandle(viewportElement, this.startDragging.bind(this), this.dragging.bind(this),
-                                   this.endDragging.bind(this), '-webkit-grabbing', null);
-      UI.UIUtils.installDragHandle(viewportElement, this.startRangeSelection.bind(this),
-                                   this.rangeSelectionDragging.bind(this), this.endRangeSelection.bind(this), 'text',
-                                   null);
-    }
 
     this.reset();
     this.rangeSelectionStart = null;
     this.rangeSelectionEnd = null;
-  }
-
-  /**
-   * The canvas host of the chart. Callers add their own content (such as the
-   * FlameChart canvas) to it.
-   */
-  get viewportElement(): HTMLElement {
-    const viewportElement = this.#output.viewportElement;
-    if (!viewportElement) {
-      throw new Error('The ChartViewport view did not provide a viewport element');
-    }
-    return viewportElement;
   }
 
   override performUpdate(): void {
@@ -269,6 +315,12 @@ export class ChartViewport extends UI.Widget.VBox {
       onKeyDown: this.#onChartKeyDown.bind(this),
       onKeyUp: this.#onChartKeyUp.bind(this),
       onScroll: this.#onScroll.bind(this),
+      onPanStart: this.#onPanStart.bind(this),
+      onPan: this.#onPan.bind(this),
+      onPanEnd: this.#onPanEnd.bind(this),
+      onRangeSelectionStart: this.#onRangeSelectionStart.bind(this),
+      onRangeSelectionChange: this.#onRangeSelectionChange.bind(this),
+      onRangeSelectionEnd: this.#onRangeSelectionEnd.bind(this),
     };
     this.#view(input, this.#output, this.contentElement);
   }
@@ -339,8 +391,6 @@ export class ChartViewport extends UI.Widget.VBox {
     this.rangeSelectionStart = null;
     this.rangeSelectionEnd = null;
     this.#isDragging = false;
-    this.dragStartPointX = 0;
-    this.dragStartPointY = 0;
     this.dragStartScrollTop = 0;
     this.visibleLeftTime = 0;
     this.visibleRightTime = 0;
@@ -356,10 +406,10 @@ export class ChartViewport extends UI.Widget.VBox {
   updateContentElementSize(): void {
     let offsetWidth: number = this.#output.verticalScrollLeft?.() ?? 0;
     if (!offsetWidth) {
-      offsetWidth = this.contentElement.offsetWidth;
+      offsetWidth = this.element.offsetWidth;
     }
     this.offsetWidth = offsetWidth;
-    this.offsetHeight = this.contentElement.offsetHeight;
+    this.offsetHeight = this.element.offsetHeight;
     this.delegate.setSize(this.offsetWidth, this.offsetHeight);
   }
 
@@ -459,44 +509,31 @@ export class ChartViewport extends UI.Widget.VBox {
     }
   }
 
-  private startDragging(event: MouseEvent): boolean {
-    if (event.shiftKey) {
-      return false;
-    }
+  #onPanStart(): void {
     this.#isDragging = true;
-    this.dragStartPointX = event.pageX;
-    this.dragStartPointY = event.pageY;
     this.dragStartScrollTop = this.#getScrollTop();
-    // The FlameChart sets the cursor of the shared canvas host on hover.
-    this.viewportElement.style.cursor = '';
-    return true;
+    this.delegate.viewportDragStarted?.();
   }
 
-  private dragging(event: MouseEvent): void {
-    const pixelShift = this.dragStartPointX - event.pageX;
-    this.dragStartPointX = event.pageX;
-    this.handleHorizontalPanGesture(pixelShift);
-    const pixelScroll = this.dragStartPointY - event.pageY;
-    this.#setScrollTop(this.dragStartScrollTop + pixelScroll);
+  #onPan(deltaX: number, totalDeltaY: number): void {
+    this.handleHorizontalPanGesture(deltaX);
+    this.#setScrollTop(this.dragStartScrollTop + totalDeltaY);
   }
 
-  private endDragging(): void {
+  #onPanEnd(): void {
     this.#isDragging = false;
   }
 
-  private startRangeSelection(event: MouseEvent): boolean {
-    if (!event.shiftKey || !this.rangeSelectionEnabled) {
+  #onRangeSelectionStart(): boolean {
+    if (!this.rangeSelectionEnabled) {
       return false;
     }
     this.#isDragging = true;
-    this.selectionOffsetShiftX = event.offsetX - event.pageX;
-    this.selectionStartX = event.offsetX;
     return true;
   }
 
-  private endRangeSelection(): void {
+  #onRangeSelectionEnd(): void {
     this.#isDragging = false;
-    this.selectionStartX = null;
   }
 
   hideRangeSelection(): void {
@@ -528,11 +565,9 @@ export class ChartViewport extends UI.Widget.VBox {
     this.hideRangeSelection();
   }
 
-  private rangeSelectionDragging(event: MouseEvent): void {
-    const x = Platform.NumberUtilities.clamp(event.pageX + this.selectionOffsetShiftX, 0, this.offsetWidth);
-    const start = this.pixelToTime(this.selectionStartX || 0);
-    const end = this.pixelToTime(x);
-    this.setRangeSelection(start, end);
+  #onRangeSelectionChange(startX: number, endX: number): void {
+    const clampedEndX = Platform.NumberUtilities.clamp(endX, 0, this.offsetWidth);
+    this.setRangeSelection(this.pixelToTime(startX), this.pixelToTime(clampedEndX));
   }
 
   #onScroll(scrollTop: number): void {

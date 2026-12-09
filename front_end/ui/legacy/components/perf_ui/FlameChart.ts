@@ -392,7 +392,8 @@ export class FlameChart extends FlameChartBase implements NetworkTimeCalculator.
 
     this.#dataProvider = dataProvider;
 
-    this.viewportElement = this.chartViewport.viewportElement;
+    // Children of the ChartViewport's element are slotted into its viewport.
+    this.viewportElement = this.chartViewport.element;
     this.canvas = this.viewportElement.createChild('canvas', 'fill');
     if (optionalConfig.canvasVELogContext) {
       const context = VisualLogging.canvas(optionalConfig.canvasVELogContext).track({
@@ -751,6 +752,11 @@ export class FlameChart extends FlameChartBase implements NetworkTimeCalculator.
       this.canvas.style.height = `${styleHeight}px`;
       this.#lastCanvasDimensions.styleHeight = styleHeight;
     }
+  }
+
+  viewportDragStarted(): void {
+    // Clear the hover cursor so that the viewport's panning cursor shows.
+    this.viewportElement.style.cursor = '';
   }
 
   windowChanged(startTime: number, endTime: number, animate: boolean): void {

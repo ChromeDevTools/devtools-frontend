@@ -13,10 +13,7 @@ generate_css("css_files") {
 
 devtools_ui_module("panel_introduction_steps") {
   sources = [ "PanelIntroductionSteps.ts" ]
-  ts_deps = [
-    "../../lit:bundle",
-    "../helpers:bundle",
-  ]
+  ts_deps = [ "../../lit:bundle" ]
   deps = [ ":css_files" ]
 }
 

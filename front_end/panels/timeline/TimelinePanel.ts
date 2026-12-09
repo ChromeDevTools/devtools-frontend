@@ -1,7 +1,6 @@
 // Copyright 2021 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
 
 /*
  * Copyright (C) 2012 Google Inc. All rights reserved.
@@ -850,6 +849,54 @@ export const DEFAULT_SPLIT_PANE_VIEW: SplitPaneView = (input, _output, target) =
   render(renderSplitPane(input), target);
 };
 
+export interface ViewInput extends MainToolbarViewInput, RightToolbarViewInput, SettingsPaneViewInput,
+                                   SplitPaneViewInput {
+  canOpenContextMenu: boolean;
+  isFlameChartEntryAt: (offsetX: number, offsetY: number) => boolean;
+  onPopulateContextMenu: (contextMenu: UI.ContextMenu.ContextMenu) => void;
+  onTogglePopover: (detail: {event: Trace.Types.Events.Event, show: boolean}) => void;
+}
+
+export interface ViewOutput extends SettingsPaneViewOutput {}
+
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+
+export const DEFAULT_VIEW: View = (input, output, target) => {
+  // clang-format off
+  render(html`
+    <style>${timelinePanelStyles}</style>
+    <div class="timeline-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
+      ${renderMainToolbar(input)}
+      ${renderRightToolbar(input)}
+    </div>
+    ${renderSettingsPane(input, output)}
+    ${renderSplitPane(input)}`, target, {
+    container: {
+      listeners: {
+        contextmenu: (event: Event) => {
+          if (!input.canOpenContextMenu) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          if (event instanceof MouseEvent && input.isFlameChartEntryAt(event.offsetX, event.offsetY)) {
+            return;
+          }
+          const contextMenu = new UI.ContextMenu.ContextMenu(event);
+          input.onPopulateContextMenu(contextMenu);
+          void contextMenu.show();
+        },
+        'toggle-popover': (event: Event) => {
+          if (event instanceof CustomEvent) {
+            input.onTogglePopover(event.detail);
+          }
+        },
+      },
+    },
+  });
+  // clang-format on
+};
+
 export class TimelinePanel extends TimelinePanelBase implements Client, TimelineModeViewDelegate {
   private readonly dropTarget: UI.DropTarget.DropTarget;
   private state: State;
@@ -864,13 +911,12 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   readonly #thirdPartyTracksSetting: Common.Settings.Setting<boolean>;
   private showScreenshotsSetting: Common.Settings.Setting<boolean>;
   private showMemorySetting: Common.Settings.Setting<boolean>;
-  readonly #mainToolbarContainer = document.createElement('div');
-  #showSidebarToggleButton = false;
-  readonly #rightToolbarContainer = document.createElement('div');
+  readonly #view: View;
+  readonly #viewOutput: ViewOutput = {};
   readonly #isolateSelector?: IsolateSelector;
+  #showSidebarToggleButton = false;
   #thirdPartyCheckboxDisabled = false;
   #annotationsExist = false;
-  readonly #splitPaneContainer = document.createElement('div');
   #minimapData: OverviewData|null = null;
   #activeParsedTrace: Trace.TraceModel.ParsedTrace|null = null;
   #annotationsData: {
@@ -897,8 +943,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   private showSettingsPaneSetting!: Common.Settings.Setting<boolean>;
   #showSettingsPane = false;
   #uiControlsEnabled = true;
-  readonly #settingsPaneContainer = document.createElement('div');
-  readonly #settingsPaneOutput: SettingsPaneViewOutput = {};
   private controller!: TimelineController|null;
   private cpuProfiler!: SDK.CPUProfilerModel.CPUProfilerModel|null;
   private loader?: TimelineLoader;
@@ -944,10 +988,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   readonly #targetManager: SDK.TargetManager.TargetManager;
   readonly #isolateManager: SDK.IsolateManager.IsolateManager;
   readonly #commentManager: CommentManager.CommentManager.CommentManager;
-  readonly #rightToolbarView: RightToolbarView;
-  readonly #mainToolbarView: MainToolbarView;
-  readonly #splitPaneView: SplitPaneView;
-  readonly #settingsPaneView: SettingsPaneView;
 
   readonly #onOverviewMouseMoveBound = (timeInMicroSeconds: Trace.Types.Timing.Micro): void => {
     this.#tryGetFlameChart()?.addTimestampMarkerOverlay(timeInMicroSeconds);
@@ -1024,24 +1064,15 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       isolateManager: SDK.IsolateManager.IsolateManager,
       commentManager: CommentManager.CommentManager.CommentManager,
       traceModel?: Trace.TraceModel.Model,
-      rightToolbarView: RightToolbarView = DEFAULT_RIGHT_TOOLBAR_VIEW,
-      mainToolbarView: MainToolbarView = DEFAULT_MAIN_TOOLBAR_VIEW,
-      splitPaneView: SplitPaneView = DEFAULT_SPLIT_PANE_VIEW,
-      settingsPaneView: SettingsPaneView = DEFAULT_SETTINGS_PANE_VIEW,
+      view: View = DEFAULT_VIEW,
   ) {
     super('timeline');
-    this.#rightToolbarView = rightToolbarView;
-    this.#mainToolbarView = mainToolbarView;
-    this.#splitPaneView = splitPaneView;
-    this.#settingsPaneView = settingsPaneView;
+    this.#view = view;
     this.#resourceLoader = resourceLoader;
     this.#targetManager = targetManager;
     this.#isolateManager = isolateManager;
     this.#commentManager = commentManager;
-    this.registerRequiredCSS(timelinePanelStyles);
     this.#traceEngineModel = traceModel || this.#instantiateNewModel();
-
-    this.element.addEventListener('contextmenu', this.contextMenu.bind(this), false);
     this.dropTarget = new UI.DropTarget.DropTarget(
         this.element, [UI.DropTarget.Type.File, UI.DropTarget.Type.URI],
         i18nString(UIStrings.dropTimelineFileOrUrlHere), this.handleDrop.bind(this));
@@ -1087,24 +1118,10 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
         .resolve(LiveMetrics.timelineEnableSoftNavigationsSettingDescriptor)
         .addChangeListener(this.#onModelConfigurationChanged, this);
 
-    const timelineToolbarContainer = this.element.createChild('div', 'timeline-toolbar-container');
-    timelineToolbarContainer.setAttribute('jslog', `${VisualLogging.toolbar()}`);
-    timelineToolbarContainer.role = 'toolbar';
-    this.#mainToolbarContainer.style.display = 'contents';
-    timelineToolbarContainer.appendChild(this.#mainToolbarContainer);
-    this.#rightToolbarContainer.style.display = 'contents';
-    timelineToolbarContainer.appendChild(this.#rightToolbarContainer);
     if (!this.#isNode && this.canRecord()) {
       this.createSettingsPane();
       this.updateShowSettingsToolbarButton();
     }
-    this.#settingsPaneContainer.style.display = 'contents';
-    this.element.appendChild(this.#settingsPaneContainer);
-    this.#splitPaneContainer.style.display = 'contents';
-    this.element.appendChild(this.#splitPaneContainer);
-    this.element.addEventListener('toggle-popover',
-                                  event => this.#tryGetFlameChart()?.togglePopover((event as CustomEvent).detail));
-
     this.updateTimelineControls();
     this.performUpdate();
     this.onMemoryModeChanged();
@@ -1168,8 +1185,62 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   override performUpdate(): void {
-    this.#splitPaneView(
+    const isNavClassic = this.#navigationSetting.get() === 'classic';
+    const canOpenContextMenu =
+        !(this.state === State.START_PENDING || this.state === State.RECORDING || this.state === State.STOP_PENDING);
+    const shortcutsDialogOpen = this.#shortcutsDialogOpen;
+    this.#shortcutsDialogOpen = false;
+    this.#view(
         {
+          isNode: this.#isNode,
+          canRecord: this.canRecord(),
+          isIdle: this.state === State.IDLE,
+          isLoading: this.state === State.LOADING,
+          isViewingTrace: this.#hasActiveTrace(),
+          showSidebarToggleButton: this.#showSidebarToggleButton,
+          sidebarShown: this.#sidebarShown,
+          onToggleSidebar: this.#toggleSidebar,
+          historyButton: this.#historyManager.buttonState(),
+          onHistoryClick: () => this.#historyManager.activateButton(),
+          isolateSelector: this.#isolateSelectorViewInput(),
+          uiControlsEnabled: this.#uiControlsEnabled,
+          showScreenshotsSetting: this.showScreenshotsSetting,
+          showScreenshotsTitle: SettingUIRegistration.SettingUIRegistration.resolve(this.showScreenshotsSetting).title,
+          showMemorySetting: this.showMemorySetting,
+          showMemoryTitle: SettingUIRegistration.SettingUIRegistration.resolve(this.showMemorySetting).title,
+          dimThirdPartiesSetting: this.#dimThirdPartiesSetting,
+          dimThirdPartiesTitle: this.#dimThirdPartiesSetting ?
+              SettingUIRegistration.SettingUIRegistration.resolve(this.#dimThirdPartiesSetting).title :
+              undefined,
+          thirdPartyCheckboxDisabled: this.#thirdPartyCheckboxDisabled,
+          thirdPartyCheckboxIndeterminate:
+              Boolean(this.#dimThirdPartiesSetting?.get() && this.#thirdPartyCheckboxDisabled),
+          annotationsExist: this.#annotationsExist,
+          settingsToggle: this.#settingsToggleViewInput(),
+          navigationSettingInitialized: this.#navigationSettingInitialized,
+          isNavClassic,
+          shortcutsDialogTitle: i18nString(UIStrings.shortcutsDialogTitle),
+          shortcuts: this.#getShortcutsInfo(isNavClassic),
+          shortcutsDialogOpen,
+          showSettingsPane: this.#showSettingsPane,
+          showScreenshots: this.showScreenshotsSetting.get(),
+          captureSelectorStatsSetting: this.captureSelectorStatsSetting,
+          captureSelectorStatsTitle:
+              SettingUIRegistration.SettingUIRegistration.resolve(this.captureSelectorStatsSetting.descriptor()).title,
+          captureLayersAndPicturesSetting: this.captureLayersAndPicturesSetting,
+          captureLayersAndPicturesTitle:
+              SettingUIRegistration.SettingUIRegistration.resolve(this.captureLayersAndPicturesSetting.descriptor())
+                  .title,
+          disableCaptureJSProfileSetting: this.disableCaptureJSProfileSetting,
+          disableCaptureJSProfileTitle:
+              SettingUIRegistration.SettingUIRegistration.resolve(this.disableCaptureJSProfileSetting.descriptor())
+                  .title,
+          screenshotCaptureModeTitle:
+              SettingUIRegistration.SettingUIRegistration.resolve(this.screenshotCaptureModeSetting.descriptor()).title,
+          selectedScreenshotCaptureMode: this.screenshotCaptureModeSetting.get(),
+          thirdPartyTracksSetting: this.#thirdPartyTracksSetting,
+          thirdPartyTracksTitle:
+              SettingUIRegistration.SettingUIRegistration.resolve(this.#thirdPartyTracksSetting.descriptor()).title,
           flameChartDelegate: this,
           commentManager: this.#commentManager,
           showMemoryGraph: this.showMemorySetting.get(),
@@ -1197,36 +1268,12 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
             this.#sidebarShown = showMode !== UI.SplitWidget.ShowMode.ONLY_MAIN;
             this.requestUpdate();
           },
-        },
-        undefined,
-        this.#splitPaneContainer,
-    );
-    this.#mainToolbarView(
-        {
-          isNode: this.#isNode,
-          canRecord: this.canRecord(),
-          isIdle: this.state === State.IDLE,
-          isLoading: this.state === State.LOADING,
-          isViewingTrace: this.#hasActiveTrace(),
-          showSidebarToggleButton: this.#showSidebarToggleButton,
-          sidebarShown: this.#sidebarShown,
-          onToggleSidebar: this.#toggleSidebar,
-          historyButton: this.#historyManager.buttonState(),
-          onHistoryClick: () => this.#historyManager.activateButton(),
-          isolateSelector: this.#isolateSelectorViewInput(),
-          uiControlsEnabled: this.#uiControlsEnabled,
-          showScreenshotsSetting: this.showScreenshotsSetting,
-          showScreenshotsTitle: SettingUIRegistration.SettingUIRegistration.resolve(this.showScreenshotsSetting).title,
-          showMemorySetting: this.showMemorySetting,
-          showMemoryTitle: SettingUIRegistration.SettingUIRegistration.resolve(this.showMemorySetting).title,
-          dimThirdPartiesSetting: this.#dimThirdPartiesSetting,
-          dimThirdPartiesTitle: this.#dimThirdPartiesSetting ?
-              SettingUIRegistration.SettingUIRegistration.resolve(this.#dimThirdPartiesSetting).title :
-              undefined,
-          thirdPartyCheckboxDisabled: this.#thirdPartyCheckboxDisabled,
-          thirdPartyCheckboxIndeterminate:
-              Boolean(this.#dimThirdPartiesSetting?.get() && this.#thirdPartyCheckboxDisabled),
-          annotationsExist: this.#annotationsExist,
+          canOpenContextMenu,
+          isFlameChartEntryAt: (x, y) => this.#tryGetFlameChart()?.hasMainEntryAt(x, y) ?? false,
+          onPopulateContextMenu: contextMenu => {
+            contextMenu.appendItemsAtLocation('timelineMenu');
+          },
+          onTogglePopover: detail => this.#tryGetFlameChart()?.togglePopover(detail),
           onClearClick: () => this.onClearButton(),
           onLoadClick: () => {
             Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceImported);
@@ -1237,65 +1284,18 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
             this.#changeView({mode: 'LANDING_PAGE'});
             this.#historyManager.navigateToLandingPage();
           },
-        },
-        undefined,
-        this.#mainToolbarContainer,
-    );
-
-    const isNavClassic = this.#navigationSetting.get() === 'classic';
-    const shortcutsDialogOpen = this.#shortcutsDialogOpen;
-    this.#shortcutsDialogOpen = false;
-    this.#rightToolbarView(
-        {
-          isNode: this.#isNode,
-          canRecord: this.canRecord(),
-          isLoading: this.state === State.LOADING,
-          settingsToggle: this.#settingsToggleViewInput(),
-          navigationSettingInitialized: this.#navigationSettingInitialized,
-          isNavClassic,
-          shortcutsDialogTitle: i18nString(UIStrings.shortcutsDialogTitle),
-          shortcuts: this.#getShortcutsInfo(isNavClassic),
-          shortcutsDialogOpen,
           onNavRadioChange: mode => {
             this.#shortcutsDialogOpen = false;
             this.#navigationSetting.set(mode);
             this.#updateNavigationSettingSelection();
           },
-        },
-        undefined,
-        this.#rightToolbarContainer,
-    );
-    this.#settingsPaneView(
-        {
-          isNode: this.#isNode,
-          canRecord: this.canRecord(),
-          uiControlsEnabled: this.#uiControlsEnabled,
-          showSettingsPane: this.#showSettingsPane,
-          showScreenshots: this.showScreenshotsSetting.get(),
-          captureSelectorStatsSetting: this.captureSelectorStatsSetting,
-          captureSelectorStatsTitle:
-              SettingUIRegistration.SettingUIRegistration.resolve(this.captureSelectorStatsSetting.descriptor()).title,
-          captureLayersAndPicturesSetting: this.captureLayersAndPicturesSetting,
-          captureLayersAndPicturesTitle:
-              SettingUIRegistration.SettingUIRegistration.resolve(this.captureLayersAndPicturesSetting.descriptor())
-                  .title,
-          disableCaptureJSProfileSetting: this.disableCaptureJSProfileSetting,
-          disableCaptureJSProfileTitle:
-              SettingUIRegistration.SettingUIRegistration.resolve(this.disableCaptureJSProfileSetting.descriptor())
-                  .title,
-          screenshotCaptureModeTitle:
-              SettingUIRegistration.SettingUIRegistration.resolve(this.screenshotCaptureModeSetting.descriptor()).title,
-          selectedScreenshotCaptureMode: this.screenshotCaptureModeSetting.get(),
-          thirdPartyTracksSetting: this.#thirdPartyTracksSetting,
-          thirdPartyTracksTitle:
-              SettingUIRegistration.SettingUIRegistration.resolve(this.#thirdPartyTracksSetting.descriptor()).title,
           onScreenshotPresetChange: value => this.screenshotCaptureModeSetting.set(value),
           onLoadFromFile: file => {
             void this.loadFromFile(file);
           },
         },
-        this.#settingsPaneOutput,
-        this.#settingsPaneContainer,
+        this.#viewOutput,
+        this.contentElement,
     );
     this.#syncSearchableViewVisibility();
   }
@@ -1367,10 +1367,11 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     isolateManager: SDK.IsolateManager.IsolateManager,
     commentManager: CommentManager.CommentManager.CommentManager,
     traceModel?: Trace.TraceModel.Model,
+    view?: View,
   }|undefined = undefined): TimelinePanel {
     if (opts) {
       timelinePanelInstance = new TimelinePanel(opts.resourceLoader, opts.targetManager, opts.isolateManager,
-                                                opts.commentManager, opts.traceModel);
+                                                opts.commentManager, opts.traceModel, opts.view);
     }
 
     if (!timelinePanelInstance) {
@@ -1896,24 +1897,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.setState(State.LOADING);
   }
 
-  private contextMenu(event: Event): void {
-    // If we are recording (or transitioning to/from recording, don't let the user use the context menu)
-    if (this.state === State.START_PENDING || this.state === State.RECORDING || this.state === State.STOP_PENDING) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-
-    // Do not show this Context menu on FlameChart entries because we have a different context menu for FlameChart entries
-    const mouseEvent = (event as MouseEvent);
-    if (this.#tryGetFlameChart()?.hasMainEntryAt(mouseEvent.offsetX, mouseEvent.offsetY)) {
-      return;
-    }
-    const contextMenu = new UI.ContextMenu.ContextMenu(event);
-    contextMenu.appendItemsAtLocation('timelineMenu');
-    void contextMenu.show();
-  }
-
   async saveToFile(config: {
     includeResourceContent: boolean,
     includeSourceMaps: boolean,
@@ -2167,7 +2150,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   async showHistoryDropdown(): Promise<void> {
-    const anchor = this.element.querySelector('.history-dropdown-button');
+    const anchor = this.contentElement.querySelector('.history-dropdown-button');
     if (!anchor) {
       return;
     }
@@ -2192,7 +2175,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.showSettingsPaneSetting.set(true);
     this.updateSettingsPaneVisibility();
     await this.updateComplete;
-    this.#settingsPaneOutput.focusAndHighlightCPUThrottling?.();
+    this.#viewOutput.focusAndHighlightCPUThrottling?.();
   }
 
   revealParsedTrace(revealable: ParsedTraceRevealable): void {
@@ -2236,7 +2219,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   selectFileToLoad(): void {
-    this.#settingsPaneOutput.openFileSelector?.();
+    this.#viewOutput.openFileSelector?.();
   }
 
   async loadFromFile(file: File): Promise<void> {

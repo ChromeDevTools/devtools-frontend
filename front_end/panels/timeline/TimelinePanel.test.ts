@@ -1353,6 +1353,98 @@ describe('TimelinePanel', function() {
       assert.isNotNull(host.contentElement.querySelector('.timeline-landing-page'));
       host.detach();
     });
+
+    it('renders panel layout and child widgets in DEFAULT_VIEW', () => {
+      const host = new UI.Widget.Widget();
+      renderElementIntoDOM(host, {allowMultipleChildren: true});
+      const output: Timeline.TimelinePanel.ViewOutput = {};
+      const boolSetting = Common.Settings.Settings.instance().createSetting('timeline-show-screenshots', true);
+      const noop = (): void => {};
+      Timeline.TimelinePanel.DEFAULT_VIEW({
+        isNode: false,
+        canRecord: true,
+        isIdle: true,
+        isLoading: false,
+        isViewingTrace: false,
+        showSidebarToggleButton: false,
+        sidebarShown: false,
+        onToggleSidebar: noop,
+        historyButton: {title: 'Live metrics', ariaLabel: 'History', tooltip: 'History', enabled: false},
+        onHistoryClick: noop,
+        isolateSelector: null,
+        uiControlsEnabled: true,
+        showScreenshotsSetting: boolSetting,
+        showScreenshotsTitle: 'Screenshots',
+        showMemorySetting: boolSetting,
+        showMemoryTitle: 'Memory',
+        dimThirdPartiesSetting: boolSetting,
+        thirdPartyCheckboxDisabled: false,
+        thirdPartyCheckboxIndeterminate: false,
+        annotationsExist: false,
+        settingsToggle: {toggled: false, checked: false, title: 'Capture settings', onToggle: () => {}},
+        navigationSettingInitialized: true,
+        isNavClassic: false,
+        shortcutsDialogTitle: 'Shortcuts' as Platform.UIString.LocalizedString,
+        shortcuts: [],
+        shortcutsDialogOpen: false,
+        showSettingsPane: true,
+        showScreenshots: true,
+        captureSelectorStatsSetting: boolSetting,
+        captureSelectorStatsTitle: 'Enable CSS selector stats (slow)',
+        captureLayersAndPicturesSetting: boolSetting,
+        captureLayersAndPicturesTitle: 'Enable advanced paint instrumentation (slow)',
+        disableCaptureJSProfileSetting: boolSetting,
+        disableCaptureJSProfileTitle: 'Disable JavaScript samples',
+        screenshotCaptureModeTitle: 'Screenshot resolution',
+        selectedScreenshotCaptureMode: 'auto',
+        thirdPartyTracksSetting: boolSetting,
+        thirdPartyTracksTitle: 'Show custom tracks',
+        flameChartDelegate: timeline,
+        commentManager: new CommentManager.CommentManager.CommentManager(),
+        showMemoryGraph: true,
+        minimapData: null,
+        parsedTrace: null,
+        annotationsData: {annotations: [], annotationEntryToColorMap: new Map()},
+        showLandingPage: true,
+        statusDialog: null,
+        onOverviewMouseMove: noop,
+        onOverviewMouseLeave: noop,
+        onMainEntryHovered: noop,
+        onEntryLabelAnnotationClicked: noop,
+        onTimeRangeBoundsHovered: noop,
+        onInsightDeactivated: noop,
+        onInsightActivated: noop,
+        onInsightProvideOverlays: noop,
+        onEventReferenceClick: noop,
+        onRemoveAnnotation: noop,
+        onRevealAnnotation: noop,
+        onHoverAnnotation: noop,
+        onAnnotationHoverOut: noop,
+        onInsightSetHovered: noop,
+        onInsightSetZoom: noop,
+        onSidebarShowModeChanged: noop,
+        canOpenContextMenu: true,
+        isFlameChartEntryAt: () => false,
+        onPopulateContextMenu: noop,
+        onTogglePopover: noop,
+        onClearClick: noop,
+        onLoadClick: noop,
+        onSaveToFile: async () => {},
+        onHomeClick: noop,
+        onNavRadioChange: noop,
+        onScreenshotPresetChange: noop,
+        onLoadFromFile: noop,
+      },
+                                          output, host.contentElement);
+      assert.isNotNull(host.contentElement.querySelector('.timeline-toolbar-container'));
+      const settingsPane = host.contentElement.querySelector<HTMLElement>('.timeline-settings-pane');
+      assert.isNotNull(settingsPane);
+      assert.isFalse(settingsPane.hidden);
+      const splitView = host.contentElement.querySelector<UI.SplitWidget.SplitWidgetElement>('devtools-split-view');
+      assert.instanceOf(splitView?.getWidget(), UI.SplitWidget.SplitWidget);
+      assert.isFunction(output.openFileSelector);
+      host.detach();
+    });
   });
 
   it('reads export trace settings in handleSaveToFileAction', async () => {

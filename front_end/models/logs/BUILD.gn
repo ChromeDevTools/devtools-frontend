@@ -67,3 +67,15 @@ devtools_foundation_module("foundation_unittests") {
     "../../testing",
   ]
 }
+
+devtools_api_test_module("api_tests") {
+  sources = [ "NetworkLog.test.api.ts" ]
+
+  ts_deps = [
+    ":bundle",
+    "../../../test/api",
+    "../../core/common:bundle",
+    "../../core/sdk:bundle",
+    "../../generated",
+  ]
+}

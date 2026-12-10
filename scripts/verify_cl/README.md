@@ -117,7 +117,7 @@ Coverage lookup (component level):
 - A shared stylesheet (imported from another directory, or re-exported by the module barrel such as `ui/legacy/legacy.ts`) is also covered by the tests of the components that use it, by tests that reference it, and by tests that pass the testing-helper option that injects it (for example `includeCommonStyles: true`).
 - The change is covered when any of these tests contains `assertScreenshot(`.
 
-`PRESUBMIT.py` runs this check on upload (`CheckVisualCoverage`) and shows warnings as a `PresubmitNotifyResult`. It never blocks upload or commit.
+`PRESUBMIT.py` runs this check on upload and in CQ (`CheckVisualCoverage`) and shows each warning as a `PresubmitNotifyResult`. It never blocks upload or commit.
 
 ## run-tests
 

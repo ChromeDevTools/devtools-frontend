@@ -13,9 +13,12 @@ for more details about the presubmit API built into gcl.
 `git cl presubmit -v -v` to debug presubmit checks.
 """
 
+import difflib
 import json
+import os
 import re
 import sys
+import tempfile
 import time
 
 from pathlib import Path
@@ -341,6 +344,109 @@ def CheckBuildGN(input_api, output_api):
                                 script_path,
                                 script_arguments=script_arguments,
                                 message='BUILD.gn dependency check')
+
+
+_VISUAL_COVERAGE_DIRS = (('front_end', 'panels'), ('front_end', 'ui'))
+
+
+def _IsVisualCoverageCandidate(relative_path):
+    parts = relative_path.replace('\\', '/').split('/')
+    # Mirrors visualFileKind() in scripts/verify_cl/checks/visual_coverage/coverage.ts.
+    if (tuple(parts[:2]) not in _VISUAL_COVERAGE_DIRS or 'fixtures' in parts
+            or 'testing' in parts):
+        return False
+    name = parts[-1]
+    if name.endswith('.css'):
+        return True
+    return name.endswith('.ts') and not name.endswith(
+        ('.test.ts', '.test.api.ts', '.d.ts', '-meta.ts'))
+
+
+def _RunVisualCoverageCheck(input_api, devtools_root, diff_text):
+    """Runs `verify_cl/cli.ts --only=visual-coverage` and returns its JSON report."""
+    original_sys_path = sys.path
+    try:
+        sys.path = sys.path + [
+            input_api.os_path.join(devtools_root, 'scripts')
+        ]
+        import devtools_paths
+    finally:
+        sys.path = original_sys_path
+
+    script_path = input_api.os_path.join(devtools_root, 'scripts', 'verify_cl',
+                                         'cli.ts')
+    with tempfile.TemporaryDirectory() as temp_dir:
+        diff_path = os.path.join(temp_dir, 'visual_coverage.diff')
+        with open(diff_path, 'w', encoding='utf-8') as diff_file:
+            diff_file.write(diff_text)
+        process = input_api.subprocess.Popen([
+            devtools_paths.node_path(), script_path, '--root', devtools_root,
+            '--json', '--only=visual-coverage',
+            f'--visual-coverage-diff={diff_path}'
+        ],
+                                             stdout=input_api.subprocess.PIPE,
+                                             stderr=input_api.subprocess.PIPE)
+        out, err = process.communicate()
+    # The check only reports warnings, so any non-zero exit means the runner
+    # itself failed, for example because node_modules is missing.
+    if process.returncode != 0:
+        raise RuntimeError(
+            err.decode('utf-8', errors='replace').strip()
+            or f'exit code {process.returncode}')
+    return json.loads(out.decode('utf-8'))
+
+
+def CheckVisualCoverage(input_api, output_api):
+    """Notes visual CSS/Lit changes in front_end/panels and front_end/ui that
+    lack an assertScreenshot( test. Never blocks upload or commit.
+
+    It also runs on commit, because CQ always runs presubmit with --commit
+    (dry runs included).
+    """
+    devtools_root = input_api.PresubmitLocalPath()
+    diffs = []
+    for affected_file in input_api.AffectedFiles():
+        if affected_file.Action() == 'D':
+            continue
+        relative_path = input_api.os_path.relpath(
+            affected_file.AbsoluteLocalPath(),
+            devtools_root).replace('\\', '/')
+        if not _IsVisualCoverageCandidate(relative_path):
+            continue
+        diffs.extend(
+            difflib.unified_diff(
+                [line + '\n' for line in affected_file.OldContents()],
+                [line + '\n' for line in affected_file.NewContents()],
+                '/dev/null'
+                if affected_file.Action() == 'A' else f'a/{relative_path}',
+                f'b/{relative_path}',
+                n=0))
+    if not diffs:
+        return []
+
+    try:
+        report = _RunVisualCoverageCheck(input_api, devtools_root,
+                                         ''.join(diffs))
+    except (RuntimeError, ValueError, OSError) as error:
+        return [
+            output_api.PresubmitNotifyResult(
+                f'Visual coverage check could not run: {error}')
+        ]
+    warnings = [
+        warning for warning in report.get('warnings', [])
+        if warning.get('code') == 'visual-change-without-screenshot'
+    ]
+    if not warnings:
+        return []
+    # Deliberately omit `locations` until crrev.com/c/9029320 lands after the
+    # infra freeze: run_presubmit.py crashes with INFRA_FAILURE if presubmit
+    # fails on the same CL that uploads a located finding.
+    return [
+        output_api.PresubmitNotifyResult(
+            f"{warning['file']}: {warning['message']}",
+            long_text='See scripts/verify_cl/README.md#visual-coverage.')
+        for warning in warnings
+    ]
 
 
 def CheckDevToolsLint(input_api, output_api):

@@ -73,10 +73,11 @@ class MockOutputApi:
 
     class PresubmitResult:
 
-        def __init__(self, message, items=None, long_text=''):
+        def __init__(self, message, items=None, long_text='', locations=None):
             self.message = message
             self.items = items or []
             self.long_text = long_text
+            self.locations = locations or []
 
         def __repr__(self):
             return f'{self.__class__.__name__}({self.message!r})'
@@ -85,6 +86,9 @@ class MockOutputApi:
         pass
 
     class PresubmitPromptWarning(PresubmitResult):
+        pass
+
+    class PresubmitNotifyResult(PresubmitResult):
         pass
 
 
@@ -301,6 +305,143 @@ class BuildGNPresubmitTest(unittest.TestCase):
             ['--dry-run', affected_path, '--skip-orphan-check'],
             footers={'Skip-Orphan-Test-Manifest-Check': ['temporary bypass']},
         )
+
+
+class VisualCoveragePresubmitTest(unittest.TestCase):
+
+    def _InputApi(self, affected_files, is_committing=False):
+        input_api = MockInputApi(affected_files=affected_files,
+                                 is_committing=is_committing)
+        return input_api
+
+    def testRunsOnCommit(self):
+        # CQ always runs presubmit with --commit, dry runs included.
+        input_api = self._InputApi([
+            MockAffectedFile(os.path.join('/repo', 'front_end', 'panels', 'a',
+                                          'a.css'),
+                             old_contents=['.a {}'],
+                             new_contents=['.b {}']),
+        ],
+                                   is_committing=True)
+        with mock.patch.object(PRESUBMIT,
+                               '_RunVisualCoverageCheck',
+                               return_value={'warnings': []}) as run_mock:
+            results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
+        self.assertEqual(results, [])
+        run_mock.assert_called_once()
+
+    def testSkipsOutOfScopeTestAndDeletedFiles(self):
+        # Every file has a real diff, so only the path and action filters
+        # can skip them.
+        def changed(*parts, action='M'):
+            return MockAffectedFile(os.path.join('/repo', 'front_end', *parts),
+                                    action=action,
+                                    old_contents=['.a {}'],
+                                    new_contents=['.b {}'])
+
+        input_api = self._InputApi([
+            changed('models', 'a', 'a.css'),
+            changed('panels', 'a', 'A.test.ts'),
+            changed('panels', 'a', 'A.test.api.ts'),
+            changed('panels', 'a', 'a-meta.ts'),
+            changed('panels', 'a', 'fixtures', 'f.css'),
+            changed('ui', 'testing', 't.css'),
+            changed('ui', 'a', 'a.css', action='D'),
+        ])
+        with mock.patch.object(PRESUBMIT,
+                               '_RunVisualCoverageCheck') as run_mock:
+            results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
+        self.assertEqual(results, [])
+        run_mock.assert_not_called()
+
+    def testPassesUnifiedDiffOfAffectedFiles(self):
+        input_api = self._InputApi([
+            MockAffectedFile(os.path.join('/repo', 'front_end', 'panels', 'a',
+                                          'a.css'),
+                             old_contents=['.a {', '  gap: 2px;', '}'],
+                             new_contents=['.a {', '  gap: 4px;', '}']),
+            MockAffectedFile(os.path.join('/repo', 'front_end', 'ui', 'b',
+                                          'B.ts'),
+                             action='A',
+                             new_contents=['render(html`<div></div>`);']),
+        ])
+        with mock.patch.object(PRESUBMIT,
+                               '_RunVisualCoverageCheck',
+                               return_value={'warnings': []}) as run_mock:
+            results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
+        self.assertEqual(results, [])
+        root, diff_text = run_mock.call_args.args[1:]
+        self.assertEqual(root, '/repo')
+        self.assertIn('--- a/front_end/panels/a/a.css\n', diff_text)
+        self.assertIn('+++ b/front_end/panels/a/a.css\n', diff_text)
+        self.assertIn('-  gap: 2px;\n+  gap: 4px;\n', diff_text)
+        self.assertIn('--- /dev/null\n+++ b/front_end/ui/b/B.ts\n', diff_text)
+
+    def testReturnsNotifyResultForWarnings(self):
+        input_api = self._InputApi([
+            MockAffectedFile(os.path.join('/repo', 'front_end', 'panels', 'a',
+                                          'a.css'),
+                             old_contents=['.a {}'],
+                             new_contents=['.b {}']),
+        ])
+        report = {
+            'ok':
+            True,
+            'findings': [],
+            'warnings': [{
+                'code':
+                'visual-change-without-screenshot',
+                'file':
+                'front_end/panels/a/a.css',
+                'message':
+                'Visual CSS change, but no assertScreenshot( found.',
+                'reference':
+                'scripts/verify_cl/README.md#visual-coverage',
+            }, {
+                'code': 'build-gn-boundary-dep',
+                'file': 'front_end/panels/a/BUILD.gn',
+                'message': 'unrelated',
+                'reference': '',
+            }],
+        }
+        with mock.patch.object(PRESUBMIT,
+                               '_RunVisualCoverageCheck',
+                               return_value=report):
+            results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
+        self.assertEqual(len(results), 1)
+        self.assertIsInstance(results[0], MockOutputApi.PresubmitNotifyResult)
+        self.assertEqual(
+            results[0].message, 'front_end/panels/a/a.css: '
+            'Visual CSS change, but no assertScreenshot( found.')
+        # Locations are omitted until crrev.com/c/9029320 fixes run_presubmit.py.
+        self.assertEqual(results[0].locations, [])
+
+    def testReportsRunnerFailuresWithoutBlocking(self):
+        input_api = self._InputApi([
+            MockAffectedFile(os.path.join('/repo', 'front_end', 'panels', 'a',
+                                          'a.css'),
+                             old_contents=['.a {}'],
+                             new_contents=['.b {}']),
+        ])
+        with mock.patch.object(PRESUBMIT,
+                               '_RunVisualCoverageCheck',
+                               side_effect=RuntimeError('node crashed')):
+            results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
+        self.assertEqual(len(results), 1)
+        self.assertIsInstance(results[0], MockOutputApi.PresubmitNotifyResult)
+        self.assertIn('node crashed', results[0].message)
+
+    def testRunnerSurfacesNodeStartupErrors(self):
+        input_api = self._InputApi([])
+        process = mock.Mock(returncode=1)
+        process.communicate.return_value = (
+            b'', b'Error [ERR_MODULE_NOT_FOUND]: yargs')
+        input_api.subprocess = mock.Mock(PIPE=-1)
+        input_api.subprocess.Popen.return_value = process
+        fake_paths = mock.Mock(node_path=lambda: 'node')
+        with mock.patch.dict(sys.modules, {'devtools_paths': fake_paths}):
+            with self.assertRaisesRegex(RuntimeError, 'ERR_MODULE_NOT_FOUND'):
+                PRESUBMIT._RunVisualCoverageCheck(input_api, '/repo', '')
 
 
 class NodeModulesPresubmitTest(unittest.TestCase):

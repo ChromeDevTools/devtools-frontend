@@ -629,5 +629,160 @@ class ForAgentsLicensePresubmitTest(unittest.TestCase):
         self.assertEqual(self._run_filter(files), [])
 
 
+class ForAgentsFormatPresubmitTest(unittest.TestCase):
+
+    def setUp(self):
+        self.root = '/repo'
+        self.for_agents_dir = os.path.join(self.root, 'for_agents')
+        self.for_agents_node_modules = os.path.join(self.for_agents_dir,
+                                                    'node_modules')
+        patcher = mock.patch.object(PRESUBMIT,
+                                    '_IsChromiumCheckout',
+                                    return_value=False)
+        self.is_chromium_mock = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _file(self, *parts, action='M'):
+        return MockAffectedFile(os.path.join(self.root, *parts), action=action)
+
+    def testSkipsWhenNoForAgentsFilesChanged(self):
+        input_api = MockInputApi(
+            root=self.root,
+            affected_files=[self._file('front_end', 'panels', 'a', 'A.ts')],
+        )
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript') as check_mock:
+            errors = PRESUBMIT.CheckForAgentsFormat(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_not_called()
+
+    def testSkipsWhenOnlyDeletedNonConfigFilesChanged(self):
+        input_api = MockInputApi(
+            root=self.root,
+            affected_files=[
+                self._file('for_agents', 'src', 'Old.ts', action='D'),
+                self._file('for_agents', 'docs', 'old.md', action='D'),
+            ],
+        )
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript') as check_mock:
+            errors = PRESUBMIT.CheckForAgentsFormat(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_not_called()
+
+    def testRunsPrettierOnAffectedFiles(self):
+        ts_file = os.path.join(self.for_agents_dir, 'src', 'index.ts')
+        md_file = os.path.join(self.for_agents_dir, 'docs', 'cli.md')
+        input_api = MockInputApi(
+            root=self.root,
+            affected_files=[
+                MockAffectedFile(ts_file, action='M'),
+                MockAffectedFile(md_file, action='M'),
+            ],
+        )
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckForAgentsFormat(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_called_once()
+        self.assertEqual(
+            check_mock.call_args.args[2],
+            os.path.join(self.for_agents_node_modules, 'prettier', 'bin',
+                         'prettier.cjs'),
+        )
+        self.assertEqual(
+            check_mock.call_args.kwargs['script_arguments'],
+            [
+                '--check',
+                '--log-level',
+                'warn',
+                '--ignore-unknown',
+                ts_file,
+                md_file,
+            ],
+        )
+        self.assertEqual(check_mock.call_args.kwargs['cwd'],
+                         self.for_agents_dir)
+
+    def testRunsFullPrettierOnPrettierConfigChange(self):
+        prettier_cfg = os.path.join(self.for_agents_dir, 'prettier.config.js')
+        input_api = MockInputApi(
+            root=self.root,
+            affected_files=[MockAffectedFile(prettier_cfg, action='M')],
+        )
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckForAgentsFormat(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_called_once()
+        self.assertEqual(
+            check_mock.call_args.kwargs['script_arguments'],
+            ['--check', '--log-level', 'warn', '--ignore-unknown', '.'],
+        )
+
+    def testFallsBackToFullCheckOver50Files(self):
+        affected = [
+            self._file('for_agents', 'src', f'file_{i}.ts') for i in range(51)
+        ]
+        input_api = MockInputApi(root=self.root, affected_files=affected)
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckForAgentsFormat(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_called_once()
+        self.assertEqual(
+            check_mock.call_args.kwargs['script_arguments'],
+            ['--check', '--log-level', 'warn', '--ignore-unknown', '.'],
+        )
+
+    def testReturnsPrettierErrorOnFailure(self):
+        input_api = MockInputApi(
+            root=self.root,
+            affected_files=[self._file('for_agents', 'src', 'index.ts')],
+        )
+        output_api = MockOutputApi()
+        prettier_err = output_api.PresubmitError('prettier failed')
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[prettier_err]):
+            errors = PRESUBMIT.CheckForAgentsFormat(input_api, output_api)
+
+        self.assertEqual(errors, [prettier_err])
+
+    def testSkipsWhenPrettierMissingInChromiumCheckout(self):
+        self.is_chromium_mock.return_value = True
+        input_api = MockInputApi(
+            root=self.root,
+            affected_files=[self._file('for_agents', 'src', 'index.ts')],
+        )
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript') as check_mock:
+            errors = PRESUBMIT.CheckForAgentsFormat(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        check_mock.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()

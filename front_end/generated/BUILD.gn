@@ -88,7 +88,7 @@ ts_library("supported_css_properties") {
 }
 
 # The protocol definitions: the PDL files are concatenated into one JSON, from
-# which the two generators below derive the TypeScript sources.
+# which the generator below derives the TypeScript sources.
 _devtools_protocol_dir =
     devtools_chromium_deps_root + "third_party/blink/public/devtools_protocol/"
 _browser_protocol = _devtools_protocol_dir + "browser_protocol.pdl"
@@ -136,19 +136,6 @@ action("concatenate_protocols") {
          ]
 }
 
-generated_ts("generate_inspector_backend_commands") {
-  script = "../../scripts/build/code_generator_frontend.py"
-  inputs = [ _protocol_json ]
-  outputs = [ "$target_gen_dir/InspectorBackendCommands.ts" ]
-  args = [
-    "--input",
-    rebase_path(_protocol_json, root_build_dir),
-    "--output",
-    rebase_path(outputs[0], root_build_dir),
-  ]
-  deps = [ ":concatenate_protocols" ]
-}
-
 generated_ts("generate_protocol_typescript") {
   script = "../../scripts/build/generate_protocol_typescript.py"
   inputs = [
@@ -179,6 +166,7 @@ generated_ts("generate_protocol_typescript") {
     }
   }
   outputs = [
+    "$target_gen_dir/InspectorBackendCommands.ts",
     "$target_gen_dir/protocol.ts",
     "$target_gen_dir/protocol-mapping.d.ts",
     "$target_gen_dir/protocol-proxy-api.d.ts",
@@ -204,8 +192,5 @@ ts_library("generated") {
     "$target_gen_dir/protocol-proxy-api.d.ts",
     "$target_gen_dir/protocol.ts",
   ]
-  deps = [
-    ":generate_inspector_backend_commands",
-    ":generate_protocol_typescript",
-  ]
+  deps = [ ":generate_protocol_typescript" ]
 }

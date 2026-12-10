@@ -107,7 +107,7 @@ devtools_module("timeline") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "timeline.ts"
 
   ts_deps = [

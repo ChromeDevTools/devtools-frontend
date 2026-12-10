@@ -5,6 +5,8 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import {execFile} from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {promisify} from 'node:util';
 
@@ -78,18 +80,25 @@ describe('esbuild.js argument validation', () => {
     });
   }
 
+  it('rejects a --tsconfig file that does not exist', async () => {
+    const stderr = await expectEsbuildFailure(['--tsconfig=does-not-exist-tsconfig.json']);
+    assert.include(stderr, 'tsconfig file does not exist: does-not-exist-tsconfig.json');
+  });
+
+  it('rejects a --tsconfig file without compilerOptions.target', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'esbuild-test-'));
+    try {
+      const tsconfig = path.join(dir, 'tsconfig.json');
+      await fs.writeFile(tsconfig, JSON.stringify({compilerOptions: {strict: true}}));
+      const stderr = await expectEsbuildFailure([`--tsconfig=${tsconfig}`]);
+      assert.include(stderr, 'Expected compilerOptions.target in');
+    } finally {
+      await fs.rm(dir, {recursive: true, force: true});
+    }
+  });
+
   it('accepts --metafile', async () => {
     const stderr = await expectEsbuildFailure(['--metafile=out.meta.json'], {bundleAll: false});
-    assert.include(stderr, 'Missing required --entrypoints-file argument');
-  });
-
-  it('rejects empty --target', async () => {
-    const stderr = await expectEsbuildFailure(['--target=']);
-    assert.include(stderr, '--target must not be empty');
-  });
-
-  it('accepts --target', async () => {
-    const stderr = await expectEsbuildFailure(['--target=es2023'], {bundleAll: false});
     assert.include(stderr, 'Missing required --entrypoints-file argument');
   });
 });

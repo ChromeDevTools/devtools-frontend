@@ -115,16 +115,6 @@ template("bundle") {
       ]
     }
 
-    # Pass a target environment to esbuild (e.g. "es2023" or "node20") so newer
-    # syntax is lowered.
-    if (defined(invoker.es_target)) {
-      assert(invoker.es_target != "", "es_target must not be empty")
-      args += [
-        "--target",
-        invoker.es_target,
-      ]
-    }
-
     # Imports to leave out of the bundle. Each entry is one of:
     # - A bare package specifier (e.g. "yargs"), which is emitted as written.
     # - A path to a single file that starts with "./" or "../" and is relative
@@ -159,6 +149,19 @@ template("bundle") {
       assert(!defined(invoker.format) || invoker.format == "esm",
              "node_require_shim requires format = \"esm\"")
       args += [ "--node-require-shim" ]
+    }
+
+    # The tsconfig.json that a ts_library target generates. esbuild takes the
+    # TypeScript options from it. esbuild ignores its `target` for the output
+    # syntax level, so esbuild.js reads that value and sets it explicitly as
+    # the esbuild `target`. The bundle is thus transpiled as tsc does. Add the
+    # target that generates the file to `deps`.
+    if (defined(invoker.tsconfig)) {
+      inputs += [ invoker.tsconfig ]
+      args += [
+        "--tsconfig",
+        rebase_path(invoker.tsconfig, root_build_dir),
+      ]
     }
 
     if (defined(invoker.global_name)) {

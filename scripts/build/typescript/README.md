@@ -141,6 +141,16 @@ devtools_entrypoint("bundle") {
 }
 ```
 
+Use the variant that matches the modules of the entrypoint. In bundled builds,
+`esbuild` reads the generated `<target>-tsconfig.json` of the entrypoint. It
+thus uses the same TypeScript options and output syntax level as `tsc`.
+
+| Template | Modules | Output syntax |
+| --- | --- | --- |
+| `devtools_foundation_entrypoint` | `devtools_foundation_module` | ES2023 |
+| `devtools_ui_entrypoint` | `devtools_ui_module` | ESNext |
+| `devtools_entrypoint` | Other (`es_target` sets the level) | ES2023 by default |
+
 #### Parameters
 
 - **`entrypoint`** (`string`, required):

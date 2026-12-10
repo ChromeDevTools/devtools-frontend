@@ -73,11 +73,15 @@ template("devtools_entrypoint") {
       }
     }
 
-    # 2. Bundle from the source TS file to out/<config>/gen.
+    # 2. Bundle from the source TS file to out/<config>/gen. esbuild reads the
+    #    tsconfig.json of the type check above, so that it uses the same
+    #    TypeScript options and `es_target` as tsc. The file is written at GN
+    #    gen time, so the bundle does not wait for tsc.
     bundle(_bundle_target) {
       entrypoint = invoker.entrypoint
       output_file_location = "$target_gen_dir/$_file_name.js"
-      deps = _bundle_deps
+      tsconfig = "$target_gen_dir/$_entrypoint_name-tsconfig.json"
+      deps = _bundle_deps + [ ":${_ts_target}_tsconfig" ]
       forward_variables_from(invoker, [ "testonly" ])
       visibility = [ ":*" ]
     }
@@ -129,6 +133,31 @@ template("devtools_entrypoint") {
   }
 }
 
-set_defaults("devtools_entrypoint") {
-  inputs = []
+# The entrypoint of a module that can run in any runtime we support (see
+# devtools_foundation_module). The bundle only contains ES2023 syntax.
+template("devtools_foundation_entrypoint") {
+  devtools_entrypoint(target_name) {
+    forward_variables_from(invoker, "*")
+    es_target = "es2023"
+  }
+}
+
+# The entrypoint of a module that only runs in the browser that ships DevTools
+# (see devtools_ui_module). The bundle keeps the newest syntax as written.
+template("devtools_ui_entrypoint") {
+  devtools_entrypoint(target_name) {
+    forward_variables_from(invoker, "*")
+    es_target = "esnext"
+  }
+}
+
+foreach(entrypoint,
+        [
+          "devtools_entrypoint",
+          "devtools_foundation_entrypoint",
+          "devtools_ui_entrypoint",
+        ]) {
+  set_defaults(entrypoint) {
+    inputs = []
+  }
 }

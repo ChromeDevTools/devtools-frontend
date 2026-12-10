@@ -30,6 +30,13 @@ async function fileExists(filePath: string): Promise<boolean> {
   }
 }
 
+// The GN templates that define the entrypoint of a module (see scripts/build/ninja/devtools_entrypoint.gni).
+const ENTRYPOINT_TEMPLATES: ReadonlySet<string> = new Set([
+  'devtools_entrypoint',
+  'devtools_foundation_entrypoint',
+  'devtools_ui_entrypoint',
+]);
+
 // Map internal targets of third_party bundles (often GN groups without entrypoints) back to their public bundle target.
 const SPECIAL_TARGET_MAP: Readonly<Record<string, string>> = Object.freeze({
   '//front_end/third_party/codemirror.next:codemirror.next-compilation':
@@ -150,7 +157,7 @@ export class TypeScriptAnalyzer {
         return false;
       }
     }
-    if (targetInfo?.testonly || targetInfo?.templateName === 'devtools_entrypoint') {
+    if (targetInfo?.testonly || ENTRYPOINT_TEMPLATES.has(targetInfo?.templateName ?? '')) {
       return true;
     }
 

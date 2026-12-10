@@ -20,6 +20,16 @@ import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
 
 /**
+ * The GN templates that define the entrypoint of a module (see
+ * scripts/build/ninja/devtools_entrypoint.gni).
+ */
+const ENTRYPOINT_TEMPLATES = new Set([
+  'devtools_entrypoint',
+  'devtools_foundation_entrypoint',
+  'devtools_ui_entrypoint',
+]);
+
+/**
  * Parses the inputs listed when they are all on one line, for example:
  * sources = ["foo.js"]
  * This function gets given '["foo.js"]' and should return an array of all the
@@ -246,7 +256,7 @@ export function compareDeps({buildGN, sourceCode}) {
   // we structure our BUILD.gn files, the devtools_entrypoint never lists all
   // the dependencies, but instead depends on the `devtools_module`, which does
   // list all the dependencies.
-  if (buildGNModule.template === 'devtools_entrypoint') {
+  if (ENTRYPOINT_TEMPLATES.has(buildGNModule.template)) {
     // We are going to use the dependencies from the relevant devtools_module
     // find the `deps = [':foo']` line, and return 'foo'
     const moduleDep = buildGNModule.deps[0].slice(1);

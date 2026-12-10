@@ -147,7 +147,7 @@ devtools_foundation_module("my_module") {
   ts_deps = [ "../../core/common:bundle" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "my_module.ts"
   ts_deps = [ ":my_module" ]
   visibility = [ ":*" ]

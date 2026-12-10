@@ -88,9 +88,6 @@ const {values} = parseArgs({
       type: 'string',
       default: 'browser',
     },
-    target: {
-      type: 'string',
-    },
     external: {
       type: 'string',
       multiple: true,
@@ -99,6 +96,9 @@ const {values} = parseArgs({
     'node-require-shim': {
       type: 'boolean',
       default: false,
+    },
+    tsconfig: {
+      type: 'string',
     },
   },
   strict: true,
@@ -117,9 +117,9 @@ const {
   depfile,
   metafile,
   'entrypoints-file': entrypointsFile,
-  target,
   external,
   'node-require-shim': nodeRequireShim,
+  tsconfig,
 } = values;
 
 const platform = /** @type {import('esbuild').Platform} */ (values.platform);
@@ -170,10 +170,6 @@ if (platform !== 'browser' && platform !== 'node') {
   throw new Error(`--platform must be 'browser' or 'node', got: '${platform}'`);
 }
 
-if (target === '') {
-  throw new Error('--target must not be empty');
-}
-
 // Without --bundle-all, the DevTools resolver keeps every bare specifier
 // external, so --external would silently do nothing and Node bundles would
 // silently leave all npm packages unbundled.
@@ -197,6 +193,31 @@ if (!bundleAll) {
   if (!fs.existsSync(entrypointsFile)) {
     throw new Error(`Entrypoints file does not exist: ${entrypointsFile}`);
   }
+}
+
+// --tsconfig is the tsconfig that GN generates for the tsc type check of the
+// entrypoint. It sets two esbuild options:
+// - `tsconfig`: esbuild takes the TypeScript options from this file (e.g.
+//   `experimentalDecorators`) and does not search for a tsconfig.json above
+//   each source file.
+// - `target`: the syntax level that esbuild lowers the output to. esbuild
+//   ignores `compilerOptions.target` for this, so the value must be set
+//   explicitly as the `target` build option. It is copied from the file to
+//   keep one source of truth with tsc.
+// Without --tsconfig, esbuild uses the nearest tsconfig.json above each source
+// file and does not lower any syntax (`esnext`).
+/** @type {string|undefined} */
+let target;
+if (tsconfig) {
+  if (!fs.existsSync(tsconfig)) {
+    throw new Error(`tsconfig file does not exist: ${tsconfig}`);
+  }
+  const compilerOptions = JSON.parse(fs.readFileSync(tsconfig, 'utf-8')).compilerOptions;
+  // The esbuild `target` cannot be set without this value (see above).
+  if (typeof compilerOptions?.target !== 'string') {
+    throw new Error(`Expected compilerOptions.target in ${tsconfig}`);
+  }
+  target = compilerOptions.target.toLowerCase();
 }
 
 const outdir = path.dirname(outfile);
@@ -273,13 +294,14 @@ try {
     format,
     globalName,
     platform,
-    target,
     // Bare package specifiers listed with --external stay as written in the
     // output. esbuild also applies this to subpaths (e.g. `pkg/sub.js`).
     // Relative externals are handled by the plugin.
     external: packageExternals,
     banner: nodeRequireShim ? nodeRequireShimBanner : undefined,
     plugins: [plugin],
+    tsconfig,
+    target,
     sourcemap,
     minify,
     metafile: Boolean(depfile || metafile),

@@ -23,7 +23,7 @@ This guide outlines the standard procedure for creating a new model or migrating
 Every model requires a `BUILD.gn` file in its directory with three specific targets:
 
 1.  **`devtools_module("<model_name>")`**: Lists implementation source files (`sources`) and TypeScript dependencies (`ts_deps`). Non-TypeScript dependencies (e.g. CSS, assets) go into `deps`.
-2.  **`devtools_entrypoint("bundle")`**: Defines the barrel file.
+2.  **`devtools_foundation_entrypoint("bundle")`**: Defines the barrel file. The bundle only contains ES2023 syntax.
 3.  **`ts_library("unittests")`**: Lists test files and test-only dependencies.
 
 ## 3. Global Registration (Crucial)

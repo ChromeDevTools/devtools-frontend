@@ -70,6 +70,7 @@ export async function selectRequestByName(devToolsPage: DevToolsPage, name: stri
     const requests = await getAllRequestNames(devToolsPage);
     return requests.some(request => request.trim() === name);
   });
+  await devToolsPage.waitForNone('.network-status-pane');
 
   const selector = REQUEST_LIST_SELECTOR + ' .name-column';
 

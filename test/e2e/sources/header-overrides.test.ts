@@ -39,11 +39,13 @@ async function createHeaderOverride(devToolsPage: DevToolsPage) {
   await devToolsPage.typeText('aaa\n');
   await devToolsPage.typeText('bbb');
   const title = await devToolsPage.waitFor(FILE_TREE_HEADERS_FILE_SELECTOR);
-  let labelText = await title?.evaluate(el => el.textContent);
-  assert.strictEqual(labelText, '*.headers');
+  await devToolsPage.waitForFunction(async () => {
+    const labelText = await title.evaluate(el => el.textContent);
+    return labelText === '*.headers';
+  });
   await devToolsPage.page.keyboard.press('Tab');
   await devToolsPage.waitForFunction(async () => {
-    labelText = await title?.evaluate(el => el.textContent);
+    const labelText = await title.evaluate(el => el.textContent);
     return labelText === '.headers';
   });
 }

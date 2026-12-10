@@ -4,7 +4,7 @@
 
 import type {PromptFact} from '../agents/AiAgent.js';
 
-export type SkillName = 'styling'|'network'|'performance'|'storage'|'sources'|'lighthouse';
+export type SkillName = 'styling'|'network'|'performance'|'storage'|'sources'|'lighthouse'|'webmcp';
 
 export interface Skill {
   name: SkillName;

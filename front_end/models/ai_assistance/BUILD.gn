@@ -84,6 +84,7 @@ devtools_foundation_module("ai_assistance") {
     "tools/ListPageOrigins.ts",
     "tools/ListSources.ts",
     "tools/ListStorageKeys.ts",
+    "tools/ListWebMcpTools.ts",
     "tools/RecordPerformanceTrace.ts",
     "tools/ResolveDevtoolsNodePath.ts",
     "tools/RunLighthouse.ts",
@@ -122,6 +123,7 @@ devtools_foundation_module("ai_assistance") {
     "../source_map_scopes:bundle",
     "../trace:bundle",
     "../trace_source_maps_resolver:bundle",
+    "../web_mcp:bundle",
     "../workspace:bundle",
   ]
 }
@@ -224,6 +226,7 @@ devtools_foundation_module("foundation_unittests") {
     "tools/ListPageOrigins.test.ts",
     "tools/ListSources.test.ts",
     "tools/ListStorageKeys.test.ts",
+    "tools/ListWebMcpTools.test.ts",
     "tools/RecordPerformanceTrace.test.ts",
     "tools/ResolveDevtoolsNodePath.test.ts",
     "tools/RunLighthouse.test.ts",
@@ -269,6 +272,7 @@ devtools_foundation_module("foundation_unittests") {
     "../network_time_calculator:bundle",
     "../source_map_scopes:bundle",
     "../trace:bundle",
+    "../web_mcp:bundle",
     "../workspace:bundle",
   ]
 }

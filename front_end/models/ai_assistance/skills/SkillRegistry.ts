@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import * as Root from '../../../core/root/root.js';
 import {PerformanceTraceFormatter} from '../data_formatters/PerformanceTraceFormatter.js';
 
 import {skill as lighthouseSkill} from './lighthouse.skill.js';
@@ -11,6 +12,7 @@ import type {Skill, SkillName} from './Skill.js';
 import {skill as sourcesSkill} from './sources.skill.js';
 import {skill as storageSkill} from './storage.skill.js';
 import {skill as stylingSkill} from './styling.skill.js';
+import {skill as webmcpSkill} from './webmcp.skill.js';
 
 export const SKILLS: Record<SkillName, Skill> = {
   styling: stylingSkill,
@@ -28,6 +30,10 @@ export const SKILLS: Record<SkillName, Skill> = {
   storage: storageSkill,
   sources: sourcesSkill,
   lighthouse: lighthouseSkill,
+  webmcp: {
+    ...webmcpSkill,
+    isEnabled: () => Boolean(Root.Runtime.hostConfig.devToolsAiAssistanceWebMcp?.enabled),
+  },
 };
 
 /**

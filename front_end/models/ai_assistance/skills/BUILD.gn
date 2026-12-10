@@ -17,6 +17,7 @@ _skill_sources = [
   "sources.md",
   "storage.md",
   "styling.md",
+  "webmcp.md",
 ]
 
 action_foreach("_generate_skills") {

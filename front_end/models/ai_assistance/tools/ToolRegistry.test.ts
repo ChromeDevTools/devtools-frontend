@@ -126,6 +126,7 @@ describe('ToolRegistry', () => {
         AiAssistance.Tool.ToolName.LIST_PAGE_ORIGINS,
         AiAssistance.Tool.ToolName.LIST_SOURCES,
         AiAssistance.Tool.ToolName.LIST_STORAGE_KEYS,
+        AiAssistance.Tool.ToolName.LIST_WEBMCP_TOOLS,
         AiAssistance.Tool.ToolName.RECORD_PERFORMANCE_TRACE,
         AiAssistance.Tool.ToolName.RESOLVE_DEVTOOLS_NODE_PATH,
         AiAssistance.Tool.ToolName.RUN_LIGHTHOUSE,

@@ -60,6 +60,7 @@ import * as ListNetworkRequests from './tools/ListNetworkRequests.js';
 import * as ListPageOrigins from './tools/ListPageOrigins.js';
 import * as ListSources from './tools/ListSources.js';
 import * as ListStorageKeys from './tools/ListStorageKeys.js';
+import * as ListWebMcpTools from './tools/ListWebMcpTools.js';
 import * as RecordPerformanceTrace from './tools/RecordPerformanceTrace.js';
 import * as ResolveDevtoolsNodePath from './tools/ResolveDevtoolsNodePath.js';
 import * as RunLighthouse from './tools/RunLighthouse.js';
@@ -121,6 +122,7 @@ export {
   ListPageOrigins,
   ListSources,
   ListStorageKeys,
+  ListWebMcpTools,
   NetworkAgent,
   NetworkRequestFormatter,
   PerformanceAgent,

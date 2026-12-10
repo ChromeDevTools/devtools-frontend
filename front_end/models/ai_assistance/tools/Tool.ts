@@ -311,6 +311,7 @@ export const enum ToolName {
   GET_INSIGHT_DETAILS = 'getInsightDetails',
   GET_STORAGE_BREAKDOWN = 'getStorageBreakdown',
   SET_ELEMENT_STYLES = 'setElementStyles',
+  LIST_WEBMCP_TOOLS = 'listWebMcpTools',
 }
 
 /**

@@ -91,7 +91,7 @@ describe('AiAgent2', () => {
   });
   it('registers all expected skills', () => {
     assert.deepEqual(Object.keys(SKILLS).sort(),
-                     ['styling', 'network', 'performance', 'storage', 'sources', 'lighthouse'].sort());
+                     ['styling', 'network', 'performance', 'storage', 'sources', 'lighthouse', 'webmcp'].sort());
   });
 
   it('accepts changeManager in options and passes it to tools', async () => {
@@ -265,8 +265,8 @@ describe('AiAgent2', () => {
 
     // @ts-expect-error
     const result = await agent.learnSkill(['non-existent-skill']);
-    assert.strictEqual(result,
-                       `Failed to load skill non-existent-skill. Valid skills are: ${Object.keys(SKILLS).join(', ')}.`);
+    const expectedValidSkills = AiAssistance.SkillRegistry.getAvailableSkills().map(skill => skill.name).join(', ');
+    assert.strictEqual(result, `Failed to load skill non-existent-skill. Valid skills are: ${expectedValidSkills}.`);
   });
 
   it('can run a conversation flow', async () => {
@@ -2739,6 +2739,74 @@ describe('AiAgent2', () => {
 
       assert.include(result, 'Failed to load skill network.');
       assert.isFalse(agent.activeSkills.has('network'));
+    });
+  });
+
+  describe('webmcp skill gating', () => {
+    it('omits webmcp from the learnSkills manifest by default', async () => {
+      const aidaClient = mockAidaClient([[{explanation: 'Done'}]]);
+      const agent = new AiAssistance.AiAgent2.AiAgent2({aidaClient, originLock: defaultOriginLock});
+
+      await Array.fromAsync(agent.run('question', {selected: null}));
+
+      const learnSkillsDeclaration = getFunctionDeclarations(aidaClient, 0).find(d => d.name === 'learnSkills');
+      assert.exists(learnSkillsDeclaration);
+      assert.notInclude(learnSkillsDeclaration.description, '- webmcp:');
+    });
+
+    it('rejects loading webmcp by default', async () => {
+      const agent = new AiAssistance.AiAgent2.AiAgent2({aidaClient: mockAidaClient(), originLock: defaultOriginLock});
+
+      const learnResult = await agent.learnSkill(['webmcp']);
+
+      assert.strictEqual(
+          learnResult,
+          'Failed to load skill webmcp. Valid skills are: styling, network, performance, storage, sources, lighthouse.');
+      assert.isFalse(agent.activeSkills.has('webmcp'));
+    });
+
+    it('exposes and loads webmcp when devToolsAiAssistanceWebMcp is enabled', async () => {
+      updateHostConfig({devToolsAiAssistanceWebMcp: {enabled: true}});
+      const aidaClient = mockAidaClient([
+        [{
+          explanation: '',
+          functionCalls: [{name: 'learnSkills', args: {skills: ['webmcp']}}],
+        }],
+        [{
+          explanation: 'WebMCP skill learned.',
+        }],
+      ]);
+      const agent = new AiAssistance.AiAgent2.AiAgent2({aidaClient, originLock: defaultOriginLock});
+
+      await Array.fromAsync(agent.run('question', {selected: null}));
+
+      const learnSkillsDeclaration = getFunctionDeclarations(aidaClient, 0).find(d => d.name === 'learnSkills');
+      assert.exists(learnSkillsDeclaration);
+      assert.include(learnSkillsDeclaration.description, `- webmcp: ${SKILLS.webmcp.description}`);
+      assert.isTrue(agent.activeSkills.has('webmcp'));
+
+      const postLearnDeclarations = getFunctionDeclarations(aidaClient, 1).map(d => d.name);
+      assert.include(postLearnDeclarations, 'listWebMcpTools');
+    });
+
+    it('formats learnSkills display title for webmcp', async () => {
+      updateHostConfig({devToolsAiAssistanceWebMcp: {enabled: true}});
+      const aidaClient = mockAidaClient([
+        [{
+          explanation: '',
+          functionCalls: [{name: 'learnSkills', args: {skills: ['webmcp']}}],
+        }],
+        [{
+          explanation: 'Done.',
+        }],
+      ]);
+      const agent = new AiAssistance.AiAgent2.AiAgent2({aidaClient, originLock: defaultOriginLock});
+
+      const responses = await Array.fromAsync(agent.run('question', {selected: null}));
+
+      const titleResponse = responses.find(r => r.type === AiAssistance.AiAgent.ResponseType.TITLE);
+      assert.isDefined(titleResponse);
+      assert.propertyVal(titleResponse, 'title', 'Learning skill: WebMCP');
     });
   });
 

@@ -3419,9 +3419,10 @@ declare namespace ProtocolProxyApi {
 
     /**
      * Returns the words that the frame's document added to its spell check custom
-     * dictionary with `document.spellCheckCustomDictionary.addWords()`, sorted.
-     * Page script cannot read the dictionary back; this lets developers inspect
-     * it.
+     * dictionary with `document.spellCheckCustomDictionary.addWords()`, sorted,
+     * in the form the browser stores them, which can differ from the strings the
+     * page supplied (e.g. normalized). Page script cannot read the dictionary
+     * back; this lets developers inspect it.
      */
     invoke_getSpellCheckCustomDictionary(params: Protocol.Page.GetSpellCheckCustomDictionaryRequest): Promise<Protocol.Page.GetSpellCheckCustomDictionaryResponse>;
 
@@ -3665,6 +3666,15 @@ declare namespace ProtocolProxyApi {
      * Instead, a protocol event `Page.fileChooserOpened` is emitted.
      */
     invoke_setInterceptFileChooserDialog(params: Protocol.Page.SetInterceptFileChooserDialogRequest): Promise<Protocol.ProtocolResponseWithError>;
+
+    /**
+     * Accepts or cancels a file chooser dialog that was intercepted via
+     * `Page.setInterceptFileChooserDialog` with `mode: "handle"`. When
+     * `action` is `accept` for a directory picker, the follow-up directory
+     * confirmation prompt is also accepted. Restricted-directory dialogs and
+     * permission requests made later by the page are not affected.
+     */
+    invoke_handleFileChooser(params: Protocol.Page.HandleFileChooserRequest): Promise<Protocol.ProtocolResponseWithError>;
 
     /**
      * Enable/disable prerendering manually.

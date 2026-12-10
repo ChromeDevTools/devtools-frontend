@@ -66,18 +66,24 @@ export function isCacheable(request) {
 /**
  * Returns max-age if defined, otherwise expires header if defined, and null if not.
  */
-export function computeCacheLifetimeInSeconds(headers, cacheControl) {
+export function computeCacheLifetimeInSeconds(headers, cacheControl, responseTime) {
     if (cacheControl?.['max-age'] !== undefined) {
         return cacheControl['max-age'];
     }
-    const expiresHeaders = headers.find(h => h.name === 'expires')?.value ?? null;
+    const expiresHeaders = headers.find(h => h.name.toLowerCase() === 'expires')?.value ?? null;
     if (expiresHeaders) {
         const expires = new Date(expiresHeaders).getTime();
-        // Treat expires values as having already expired.
+        // Treat invalid expires values as having already expired.
         if (!expires) {
             return 0;
         }
-        return Math.ceil((expires - Date.now()) / 1000);
+        let baseTime = responseTime;
+        if (baseTime === undefined) {
+            const dateHeader = headers.find(h => h.name.toLowerCase() === 'date')?.value;
+            const parsedDate = dateHeader ? new Date(dateHeader).getTime() : NaN;
+            baseTime = Number.isFinite(parsedDate) ? parsedDate : Date.now();
+        }
+        return Math.ceil((expires - baseTime) / 1000);
     }
     return null;
 }
@@ -164,7 +170,7 @@ export function generateInsight(data, context) {
         if (cachingDisabled(headers, parsedDirectives)) {
             continue;
         }
-        let ttl = computeCacheLifetimeInSeconds(req.args.data.responseHeaders, parsedDirectives);
+        let ttl = computeCacheLifetimeInSeconds(req.args.data.responseHeaders, parsedDirectives, req.args.data.responseTime);
         // Ignore if a non-positive number.
         if (ttl !== null && (!Number.isFinite(ttl) || ttl <= 0)) {
             continue;

@@ -1573,6 +1573,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -2809,6 +2813,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -3183,11 +3188,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";
@@ -16573,7 +16594,7 @@ var requestPayloadTree_css_default = `/*
 }
 
 .tree-outline > ol {
-  padding-bottom: 5px;
+  padding-bottom: var(--sys-size-3);
   border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
 }
 
@@ -16588,12 +16609,12 @@ var requestPayloadTree_css_default = `/*
 }
 
 .tree-outline li {
-  padding-left: 5px;
+  padding-left: var(--sys-size-3);
   line-height: var(--sys-size-9);
 }
 
 .tree-outline li:not(.parent) {
-  margin-left: 10px;
+  margin-left: var(--sys-size-5);
   display: block;
 
   &:has(.payload-name) {
@@ -16621,13 +16642,13 @@ var requestPayloadTree_css_default = `/*
 
 .tree-outline li.expanded .payload-toggle {
   display: inline;
-  margin-left: 30px;
+  margin-left: var(--sys-size-12);
   font-weight: normal;
 }
 
 .tree-outline li.expanded .payload-toggle:focus-visible {
   border: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-  border-radius: 5px;
+  border-radius: var(--sys-shape-corner-extra-small);
 }
 
 .tree-outline li .header-toggle:hover {
@@ -16639,8 +16660,8 @@ var requestPayloadTree_css_default = `/*
   font: var(--sys-typescale-body5-medium);
   white-space: pre-wrap;
   align-self: start;
-  min-width: 150px;
-  line-height: 18px;
+  min-width: var(--sys-size-23);
+  line-height: var(--sys-typescale-body3-5-line-height);
 }
 
 .tree-outline .payload-value {
@@ -16648,7 +16669,7 @@ var requestPayloadTree_css_default = `/*
   white-space: pre-wrap;
   word-break: break-all;
   font: var(--sys-typescale-body4-regular);
-  line-height: 18px;
+  line-height: var(--sys-typescale-body3-5-line-height);
 }
 
 .tree-outline .empty-request-payload {
@@ -16835,9 +16856,6 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       </li>
     `;
   };
-  const queryStringExpandedSetting = Common15.Settings.Settings.instance().createSetting("request-info-query-string-category-expanded", true);
-  const formDataExpandedSetting = Common15.Settings.Settings.instance().createSetting("request-info-form-data-category-expanded", true);
-  const requestPayloadExpandedSetting = Common15.Settings.Settings.instance().createSetting("request-info-request-payload-category-expanded", true);
   const onContextMenu = (viewSource, setViewSource, decoding) => (event) => {
     const contextMenu = new UI18.ContextMenu.ContextMenu(event);
     const section4 = contextMenu.newSection();
@@ -16879,8 +16897,8 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       toggleDecode: () => input.setDecodeQueryParameters(!input.decodeQueryParameters)
     }
   )}
-          @expand=${(e) => queryStringExpandedSetting.set(e.detail.expanded)}
-          ?open=${queryStringExpandedSetting.get()}
+          @expand=${(e) => input.setQueryStringExpanded(e.detail.expanded)}
+          ?open=${input.queryStringExpanded}
         >
         <div class="selection fill"></div>${i18nString17(UIStrings18.queryStringParameters)}<span
           class=payload-count>${`\xA0(${input.queryParameters?.length ?? 0})`}</span>${createViewSourceToggle(input.viewQueryParamSource, input.setViewQueryParamSource)}
@@ -16912,8 +16930,8 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       toggleDecode: () => input.setDecodeFormParameters(!input.decodeFormParameters)
     }
   )}
-          @expand=${(e) => formDataExpandedSetting.set(e.detail.expanded)}
-          ?open=${formDataExpandedSetting.get()}
+          @expand=${(e) => input.setFormDataExpanded(e.detail.expanded)}
+          ?open=${input.formDataExpanded}
         >
         <div class="selection fill"></div>${i18nString17(UIStrings18.formData)}<span
           class=payload-count>${`\xA0(${input.formParameters?.length ?? 0})`}</span>${createViewSourceToggle(input.viewFormParamSource, input.setViewFormParamSource)}
@@ -16941,8 +16959,8 @@ var DEFAULT_VIEW14 = (input, output, target) => {
     input.viewJSONPayloadSource,
     input.setViewJSONPayloadSource
   )}
-          @expand=${(e) => requestPayloadExpandedSetting.set(e.detail.expanded)}
-          ?open=${requestPayloadExpandedSetting.get()}
+          @expand=${(e) => input.setRequestPayloadExpanded(e.detail.expanded)}
+          ?open=${input.requestPayloadExpanded}
         >
         <div class="selection fill"></div>${i18nString17(UIStrings18.requestPayload)}${createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}
         <ul role=group>
@@ -16987,10 +17005,16 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
   #viewJSONPayloadSource = false;
   #viewFormParamSource = false;
   #viewQueryParamSource = false;
+  #queryStringExpandedSetting;
+  #formDataExpandedSetting;
+  #requestPayloadExpandedSetting;
   #refreshFormDataPromiseForTest = Promise.resolve();
   constructor(target, view = DEFAULT_VIEW14) {
     super(target);
     this.#view = view;
+    this.#queryStringExpandedSetting = Common15.Settings.Settings.instance().createSetting("request-info-query-string-category-expanded", true);
+    this.#formDataExpandedSetting = Common15.Settings.Settings.instance().createSetting("request-info-form-data-category-expanded", true);
+    this.#requestPayloadExpandedSetting = Common15.Settings.Settings.instance().createSetting("request-info-request-payload-category-expanded", true);
   }
   set request(request) {
     if (this.#request) {
@@ -17056,6 +17080,21 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
       viewJSONPayloadSource: this.#viewJSONPayloadSource,
       setViewJSONPayloadSource: (value) => {
         this.#viewJSONPayloadSource = value;
+        this.requestUpdate();
+      },
+      queryStringExpanded: this.#queryStringExpandedSetting.get(),
+      setQueryStringExpanded: (value) => {
+        this.#queryStringExpandedSetting.set(value);
+        this.requestUpdate();
+      },
+      formDataExpanded: this.#formDataExpandedSetting.get(),
+      setFormDataExpanded: (value) => {
+        this.#formDataExpandedSetting.set(value);
+        this.requestUpdate();
+      },
+      requestPayloadExpanded: this.#requestPayloadExpandedSetting.get(),
+      setRequestPayloadExpanded: (value) => {
+        this.#requestPayloadExpandedSetting.set(value);
         this.requestUpdate();
       },
       copyValue: (value) => {
@@ -18521,9 +18560,9 @@ var UIStrings23 = {
    */
   directSocketChunk: "Direct socket chunk",
   /**
-   * @description Example for placeholder text. Note: "(direct)?socket)" is an example code and should not be translated.
+   * @description Example for placeholder text. Note: "(direct)?socket" is an example code and should not be translated.
    */
-  filterUsingRegex: "Filter using regex (example: `(direct)?socket)`"
+  filterUsingRegex: "Filter using regex (example: `(direct)?socket`)"
 };
 var str_23 = i18n45.i18n.registerUIStrings("panels/network/ResourceDirectSocketChunkView.ts", UIStrings23);
 var i18nString22 = i18n45.i18n.getLocalizedString.bind(void 0, str_23);

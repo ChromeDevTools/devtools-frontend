@@ -120,6 +120,7 @@
     "../../../../../for_agents/src/utils/text.ts",
     "../../../../../for_agents/src/utils/timeout.ts",
     "../../../../../for_agents/src/utils/url.ts",
+    "../../../../../for_agents/src/utils/zod.ts",
     "../../../../../for_agents/src/version.ts",
     "../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../front_end/global_typings/global_defs.d.ts",

@@ -5,7 +5,7 @@ import * as Network from '../panels/network/network.js';
 import * as RenderCoordinator from '../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../ui/legacy/legacy.js';
 import { renderElementIntoDOM } from './DOMHelpers.js';
-import { registerActions, } from './EnvironmentHelpers.js';
+import { registerActions, } from './GlobalUniverseHelpers.js';
 export async function createNetworkPanelForMockConnection() {
     registerActions([
         {

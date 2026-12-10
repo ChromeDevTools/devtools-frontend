@@ -38,9 +38,9 @@ const UIStrings = {
      */
     directSocketChunk: 'Direct socket chunk',
     /**
-     * @description Example for placeholder text. Note: "(direct)?socket)" is an example code and should not be translated.
+     * @description Example for placeholder text. Note: "(direct)?socket" is an example code and should not be translated.
      */
-    filterUsingRegex: 'Filter using regex (example: `(direct)?socket)`',
+    filterUsingRegex: 'Filter using regex (example: `(direct)?socket`)',
 };
 const str_ = i18n.i18n.registerUIStrings('panels/network/ResourceDirectSocketChunkView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);

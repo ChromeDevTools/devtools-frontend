@@ -21,8 +21,7 @@ export interface EventTypes {
     [Events.PLAYER_CREATED]: Protocol.Media.Player;
 }
 export declare class MediaModel extends SDK.SDKModel.SDKModel<EventTypes> implements ProtocolProxyApi.MediaDispatcher {
-    private enabled;
-    private readonly agent;
+    #private;
     constructor(target: SDK.Target.Target);
     resumeModel(): Promise<void>;
     ensureEnabled(): void;

@@ -3,39 +3,12 @@
 // found in the LICENSE file.
 import * as Common from '../core/common/common.js';
 import * as Platform from '../core/platform/platform.js';
-import * as SDK from '../core/sdk/sdk.js';
 import * as TextUtils from '../core/text_utils/text_utils.js';
-import * as Bindings from '../models/bindings/bindings.js';
-import * as Breakpoints from '../models/breakpoints/breakpoints.js';
 import * as Persistence from '../models/persistence/persistence.js';
 import * as Workspace from '../models/workspace/workspace.js';
 const { urlString } = Platform.DevToolsPath;
-export function setUpEnvironment() {
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const debuggerWorkspaceBinding = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        workspace,
-        ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance({ forceNew: true }),
-    });
-    Breakpoints.BreakpointManager.BreakpointManager.removeInstance();
-    Persistence.Persistence.PersistenceImpl.removeInstance();
-    const networkPersistenceManager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance({ forceNew: true, workspace });
-    return { networkPersistenceManager, workspace, debuggerWorkspaceBinding };
-}
-export function tearDownEnvironment() {
-    Persistence.NetworkPersistenceManager.NetworkPersistenceManager.removeInstance();
-    Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager.removeInstance();
-    Persistence.Persistence.PersistenceImpl.removeInstance();
-    Breakpoints.BreakpointManager.BreakpointManager.removeInstance();
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
-    Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
-}
 export async function createWorkspaceProject(baseUrl, files) {
-    const { networkPersistenceManager } = setUpEnvironment();
+    const networkPersistenceManager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
     const fileSystem = {
         fileSystemPath: () => baseUrl,
         fileSystemBaseURL: urlString `${baseUrl}/`,

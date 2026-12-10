@@ -104,6 +104,7 @@ export declare class SourceMap {
     compiledURL(): Platform.DevToolsPath.UrlString;
     url(): Platform.DevToolsPath.UrlString;
     debugId(): DebugId | null;
+    sourceRoot(): string | undefined;
     sourceURLForSourceIndex(index: number): Platform.DevToolsPath.UrlString | undefined;
     sourceURLs(): Platform.DevToolsPath.UrlString[];
     embeddedContentByURL(sourceURL: Platform.DevToolsPath.UrlString): string | null;

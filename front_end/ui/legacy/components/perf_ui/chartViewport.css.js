@@ -24,6 +24,16 @@ export default `/*
 }
 /* force non overlay scrollbars for Mac */
 
+.chart-cursor-element {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 100;
+  width: var(--sys-size-2);
+  background-color: var(--ref-palette-pink50);
+  pointer-events: none;
+}
+
 :host-context(.platform-mac) .chart-viewport-v-scroll {
   right: var(--sys-size-2);
   top: var(--sys-size-2);

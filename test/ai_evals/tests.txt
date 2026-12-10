@@ -22,6 +22,10 @@ elements/extraction-page-animations.test.js
 elements/extraction-parent-computed-styles.test.js
 elements/extraction-site-color-palette.test.js
 elements/extraction-text-size-spacing.test.js
+elements/layout-anchor-dropdown-fallback.test.js
+elements/layout-anchor-generic-popover.test.js
+elements/layout-anchor-tooltip-cutoff.test.js
+elements/layout-anchor-tooltip-top-right.test.js
 elements/layout-horizontal-scrollbar.test.js
 elements/layout-positioning-center-element.test.js
 elements/layout-positioning-reorder-section.test.js

@@ -12,16 +12,16 @@ export default `/*
 /* https://github.com/bgrins/spectrum */
 
 :host {
-  width: 232px;
-  height: 319px;
+  width: var(--sys-size-28);
+  height: var(--sys-size-31);
   user-select: none;
   overflow: hidden;
 }
 
 .spectrum-color {
   position: relative;
-  width: 232px;
-  height: 127px;
+  width: 100%;
+  height: var(--sys-size-21);
   border-radius: var(--sys-size-2) var(--sys-size-2) 0 0;
   overflow: hidden;
   flex: none;
@@ -51,9 +51,9 @@ export default `/*
   position: absolute;
   top: calc(-1 * var(--sys-size-1));
   cursor: ew-resize;
-  width: 13px;
-  height: 13px;
-  border-radius: 13px;
+  width: var(--sys-size-7);
+  height: var(--sys-size-7);
+  border-radius: var(--sys-shape-corner-full);
   background-color: var(--sys-color-neutral-container);
   box-shadow: var(--drop-shadow);
 }
@@ -63,8 +63,11 @@ export default `/*
 }
 
 .spectrum-tools {
+  /* Below swatch and sliders: swatch top + swatch height + vertical gap */
+  --spectrum-text-top: calc(var(--sys-size-8) + var(--sys-size-13) + var(--sys-size-6));
+
   position: relative;
-  height: 110px;
+  height: var(--sys-size-20);
   width: 100%;
   flex: none;
 }
@@ -83,9 +86,10 @@ export default `/*
 }
 
 .spectrum-alpha {
-  top: 35px;
+  /* Align below hue slider: hue top + hue height + gap */
+  top: calc(var(--sys-size-8) + var(--sys-size-6) + var(--sys-size-5));
   background-image: var(--image-file-checker);
-  background-size: 12px 11px;
+  background-size: var(--sys-size-6) var(--sys-size-6);
 }
 
 .spectrum-alpha-background {
@@ -96,9 +100,10 @@ export default `/*
 .spectrum-hue,
 .spectrum-alpha {
   position: absolute;
-  left: 86px;
-  width: 130px;
-  height: 11px;
+  /* Position to the right of .swatch: swatch left + swatch width + gap */
+  left: calc(var(--sys-size-15) + var(--sys-size-13) + var(--sys-size-6));
+  right: var(--sys-size-8);
+  height: var(--sys-size-6);
   border-radius: var(--sys-size-2);
   touch-action: none;
 }
@@ -106,9 +111,6 @@ export default `/*
 .spectrum-hue:focus-visible .spectrum-slider,
 .spectrum-alpha:focus-visible .spectrum-slider {
   border: var(--sys-size-1) solid var(--sys-color-state-focus-ring);
-  width: var(--sys-size-7);
-  height: var(--sys-size-7);
-  border-radius: var(--sys-size-7);
 }
 
 .spectrum-sat {
@@ -125,7 +127,7 @@ export default `/*
   position: relative;
   background-color: var(--sys-color-cdt-base-container);
   width: 100%;
-  height: 83px;
+  height: var(--sys-size-19);
   top: 0;
   font-size: var(--sys-typescale-body3-size);
   color: var(--sys-color-on-surface);
@@ -136,28 +138,24 @@ export default `/*
 }
 
 .spectrum-contrast-details.collapsed {
-  height: 36px;
+  height: var(--sys-size-13);
   flex: none;
 }
 
 .spectrum-contrast-details devtools-toolbar.expand {
   position: absolute;
   right: var(--sys-size-4);
-  top: var(--sys-size-4);
+  top: var(--sys-size-2);
   margin: 0;
 }
 
-.spectrum-contrast-details.visible {
-  display: initial;
-}
-
 .spectrum-contrast-details div.container {
-  margin: 10px;
+  margin: var(--sys-size-4) var(--sys-size-6);
 }
 
 .spectrum-contrast-details .expanded-details {
   display: flex;
-  margin: var(--sys-size-6) var(--sys-size-6) 0 var(--sys-size-3);
+  margin: var(--sys-size-5) var(--sys-size-6) 0 var(--sys-size-3);
 }
 
 .spectrum-contrast-details.collapsed .expanded-details {
@@ -171,24 +169,24 @@ export default `/*
 }
 
 .contrast-choose-bg-color {
-  margin: 8px 0 0 5px;
+  margin: var(--sys-size-5) 0 0 var(--sys-size-4);
   font-style: italic;
 }
 
 .spectrum-contrast-details .contrast-choose-bg-color,
 .spectrum-contrast-details .contrast-thresholds {
-  width: 150px;
+  width: var(--sys-size-22);
 }
 
 .contrast-threshold:first-child {
-  margin-bottom: 5px;
+  margin-bottom: var(--sys-size-3);
 }
 
 .contrast-fix-button {
   cursor: pointer;
   font-size: var(--sys-typescale-body3-size);
   padding: 0;
-  margin: 0 0 0 10px;
+  margin: 0 0 0 var(--sys-size-5);
   background: 0;
   width: var(--sys-size-6);
   height: var(--sys-size-6);
@@ -199,13 +197,13 @@ export default `/*
 
 .contrast-fix-button::after {
   content: ' ';
-  width: 13px;
-  height: 13px;
+  width: var(--sys-size-6);
+  height: var(--sys-size-6);
   background-image: var(--image-file-refresh);
   background-size: contain;
   position: absolute;
-  left: 5.5px;
-  top: 3.5px;
+  left: var(--sys-size-4);
+  top: var(--sys-size-3);
   background-color: var(--sys-color-cdt-base-container);
   border-radius: var(--sys-shape-corner-full);
 }
@@ -235,30 +233,31 @@ export default `/*
   height: var(--sys-size-11);
   position: relative;
   left: var(--sys-size-5);
-  top: 17px;
+  top: var(--sys-size-9);
   cursor: pointer;
 }
 
 .spectrum-contrast-details .spectrum-eye-dropper {
-  top: var(--sys-size-2);
-  right: 34px;
+  top: var(--sys-size-3);
+  /* Position to the left of .swatch.contrast: swatch width + gap */
+  right: calc(var(--sys-size-13) + var(--sys-size-3));
   position: absolute;
   left: auto;
 }
 
 .contrast-details-value {
   color: var(--sys-color-on-surface);
-  margin: 1px 5px;
+  margin: var(--sys-size-1) var(--sys-size-3);
   user-select: text;
 }
 
 .contrast-pass-fail devtools-icon {
-  margin-left: 5px;
+  margin-left: var(--sys-size-3);
 }
 
 .contrast-details-value devtools-icon {
   display: none;
-  margin-left: 5px;
+  margin-left: var(--sys-size-3);
   color: var(--sys-color-on-surface);
 }
 
@@ -287,7 +286,7 @@ devtools-icon.check-double {
 .contrast-details-value .checkmark,
 .contrast-details-value .check-double {
   cursor: pointer;
-  vertical-align: -5px;
+  vertical-align: calc(-1 * var(--sys-size-3));
 }
 
 .spectrum-contrast-details.contrast-fail .contrast-details-value .clear,
@@ -301,7 +300,7 @@ devtools-icon.check-double {
   height: var(--sys-size-13);
   margin: 0;
   position: absolute;
-  top: 15px;
+  top: var(--sys-size-8);
   left: var(--sys-size-15);
   background-image: var(--image-file-checker);
   border-radius: var(--sys-shape-corner-medium);
@@ -344,8 +343,10 @@ devtools-icon.copy-color-icon {
 
 .spectrum-text {
   position: absolute;
-  top: 60px;
+  top: var(--spectrum-text-top);
   left: var(--sys-size-8);
+  /* 4 channel inputs + 3 inter-input gaps */
+  width: calc(4 * var(--sys-size-14) + 3 * var(--sys-size-4));
 }
 
 .spectrum-text-value {
@@ -361,17 +362,22 @@ devtools-icon.copy-color-icon {
   white-space: nowrap;
 }
 
+.spectrum-text-value:last-of-type {
+  margin-right: 0;
+}
+
 .spectrum-text-label {
-  letter-spacing: 39.5px;
+  /* Channel input width + inter-input gap minus character width */
+  letter-spacing: calc(var(--sys-size-14) + var(--sys-size-4) - 1ch);
   margin-top: var(--sys-size-5);
   display: block;
   color: var(--sys-color-state-disabled);
   margin-left: var(--sys-size-8);
-  width: 174px;
+  white-space: nowrap;
 }
 
 .spectrum-text-hex > .spectrum-text-value {
-  width: 178px;
+  width: 100%;
 }
 
 .spectrum-text-hex > .spectrum-text-label {
@@ -391,9 +397,10 @@ devtools-icon.copy-color-icon {
 }
 
 .spectrum-display-switcher {
-  top: 72px;
+  /* Vertically centered beside .spectrum-text: text top + vertical offset */
+  top: calc(var(--spectrum-text-top) + var(--sys-size-6));
   position: absolute;
-  right: 10px;
+  right: var(--sys-size-6);
 }
 
 .spectrum-switcher:hover {
@@ -416,7 +423,7 @@ devtools-icon.copy-color-icon {
 .spectrum-palette {
   display: flex;
   flex-wrap: wrap;
-  width: 198px;
+  width: var(--sys-size-26);
 }
 
 .spectrum-palette-color {
@@ -436,12 +443,12 @@ devtools-icon.copy-color-icon {
   position: absolute;
   opacity: 0%;
   margin: 0;
-  top: -5px;
-  left: 3px;
+  top: calc(-1 * var(--sys-size-3));
+  left: var(--sys-size-2);
   border: 0;
   border-radius: var(--sys-size-1);
-  width: 11px;
-  height: 11px;
+  width: var(--sys-size-6);
+  height: var(--sys-size-6);
 }
 
 .spectrum-palette-color:hover:not(.spectrum-shades-shown)
@@ -456,19 +463,19 @@ devtools-icon.copy-color-icon {
 .spectrum-palette-color:focus:not(.spectrum-shades-shown)
   > .spectrum-palette-color-shadow:first-child {
   opacity: 60%;
-  top: -3px;
+  top: calc(-1 * var(--sys-size-2));
   left: var(--sys-size-1);
 }
 
 .palette-color-shades {
   position: absolute;
   background-color: var(--sys-color-cdt-base-container);
-  height: 228px;
+  height: var(--sys-size-27);
   width: var(--sys-size-12);
   box-shadow: var(--drop-shadow);
   z-index: 14;
   border-radius: var(--sys-size-2);
-  transform-origin: 0 228px;
+  transform-origin: 0 100%;
   margin-top: var(--sys-size-8);
   margin-left: calc(-1 * var(--sys-size-5));
 }
@@ -509,14 +516,14 @@ devtools-icon.copy-color-icon {
 }
 
 .add-color-toolbar {
-  margin-left: -3px;
+  margin-left: calc(-1 * var(--sys-size-2));
   margin-top: calc(-1 * var(--sys-size-1));
 }
 
 .spectrum-palette-switcher {
-  right: 10px;
+  right: var(--sys-size-6);
   top: 0;
-  margin-top: 9px;
+  margin-top: var(--sys-size-5);
   position: absolute;
 }
 
@@ -546,7 +553,7 @@ devtools-icon.copy-color-icon {
 }
 
 .palette-panel > div {
-  flex: 0 0 38px;
+  flex: 0 0 var(--sys-size-14);
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   padding: var(--sys-size-6);
   line-height: var(--sys-size-7);
@@ -557,7 +564,6 @@ devtools-icon.copy-color-icon {
   font-size: var(--sys-typescale-body2-size);
   line-height: var(--sys-size-8);
   color: var(--sys-color-on-surface);
-  flex-basis: var(--sys-size-14);
 }
 
 div.palette-preview {
@@ -566,7 +572,7 @@ div.palette-preview {
 }
 
 .palette-preview-title {
-  flex: 0 0 84px;
+  flex: 1;
 }
 
 .palette-preview:focus-visible,
@@ -600,7 +606,7 @@ div.palette-preview {
   fill: none;
   stroke: #fff; /* stylelint-disable-line plugin/use_theme_colors */
   opacity: 70%;
-  stroke-width: 1.5px;
+  stroke-width: var(--sys-size-2);
 }
 
 .delete-color-toolbar {
@@ -610,7 +616,7 @@ div.palette-preview {
   background-color: var(--sys-color-cdt-base-container);
   visibility: hidden;
   z-index: 3;
-  width: 36px;
+  width: var(--sys-size-14);
   display: flex;
   align-items: center;
   padding-left: var(--sys-size-3);
@@ -639,14 +645,14 @@ div.palette-preview {
 }
 
 .swatch.contrast {
-  width: 30px;
-  height: 30px;
+  width: var(--sys-size-13);
+  height: var(--sys-size-13);
   position: absolute;
   top: 0;
   right: 0;
   left: auto;
   background-image: var(--image-file-checker);
-  border-radius: 15px;
+  border-radius: var(--sys-shape-corner-full);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -671,7 +677,7 @@ div.palette-preview {
   border-top: var(--sys-size-1) solid var(--sys-color-divider);
   position: relative;
   width: 100%;
-  padding: 10px;
+  padding: var(--sys-size-5);
   justify-content: center;
   display: flex;
   flex-wrap: wrap;

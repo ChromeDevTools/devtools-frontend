@@ -18,28 +18,19 @@ export declare class CancelledError extends Error {
  */
 export declare class ProtocolService implements ProtocolClient.CDPConnection.CDPConnectionObserver {
     #private;
-    private mainSessionId?;
-    private rootTargetId?;
-    private rootTarget?;
-    private lighthouseWorkerPromise?;
-    private lighthouseMessageUpdateCallback?;
-    private removeDialogHandler?;
-    private configForTesting?;
-    private connection?;
     attach(inspectedURL: Platform.DevToolsPath.UrlString): Promise<void>;
+    /**
+     * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+     * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+     * to pass a custom Lighthouse config to the worker. Must not be deleted.
+     */
+    setConfigForTesting(config: object): void;
     getLocales(): readonly string[];
     startTimespan(currentLighthouseRun: LighthouseRun): Promise<void>;
     collectLighthouseResults(currentLighthouseRun: LighthouseRun): Promise<LighthouseModel.ReporterTypes.RunnerResult>;
     detach(): Promise<void>;
     registerStatusCallback(callback: (arg0: string) => void): void;
     onEvent<T extends ProtocolClient.CDPConnection.Event>(event: ProtocolClient.CDPConnection.CDPEvent<T>): void;
-    private dispatchProtocolMessage;
     onDisconnect(): void;
-    private initWorker;
     ensureWorkerExists(): Promise<Worker>;
-    private onWorkerMessage;
-    private sendProtocolMessage;
-    private send;
-    /** sendWithResponse currently only handles the original startLighthouse request and LHR-filled response. */
-    private sendWithResponse;
 }

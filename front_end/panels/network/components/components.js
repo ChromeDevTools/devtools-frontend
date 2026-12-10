@@ -654,7 +654,6 @@ import * as Platform from "../../../core/platform/platform.js";
 import * as SDK2 from "../../../core/sdk/sdk.js";
 import * as ClientVariations from "../../../third_party/chromium/client-variations/client-variations.js";
 import * as Buttons from "../../../ui/components/buttons/buttons.js";
-import * as ComponentHelpers from "../../../ui/components/helpers/helpers.js";
 import * as UI3 from "../../../ui/legacy/legacy.js";
 import * as Lit2 from "../../../ui/lit/lit.js";
 import * as VisualLogging3 from "../../../ui/visual_logging/visual_logging.js";
@@ -946,12 +945,9 @@ var HeaderSectionRow = class extends HTMLElement {
     this.#header = data.header;
     this.#isHeaderValueEdited = this.#header.originalValue !== void 0 && this.#header.value !== this.#header.originalValue;
     this.#isValidHeaderName = isValidHeaderName(this.#header.name);
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   #render() {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error("HeaderSectionRow render was not scheduled");
-    }
     if (!this.#header) {
       return;
     }
@@ -1127,7 +1123,7 @@ var HeaderSectionRow = class extends HTMLElement {
     if (!compareHeaders(headerValue, this.#header.value?.trim())) {
       this.#header.value = headerValue;
       this.dispatchEvent(new HeaderEditedEvent(this.#header.name, headerValue));
-      void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+      this.#render();
     }
     const selection = window.getSelection();
     selection?.removeAllRanges();
@@ -1144,7 +1140,7 @@ var HeaderSectionRow = class extends HTMLElement {
     } else if (!compareHeaders(headerName, this.#header.name.trim())) {
       this.#header.name = headerName;
       this.dispatchEvent(new HeaderEditedEvent(headerName, this.#header.value || ""));
-      void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+      this.#render();
     }
     const selection = window.getSelection();
     selection?.removeAllRanges();
@@ -1189,7 +1185,7 @@ var HeaderSectionRow = class extends HTMLElement {
     const isValidName = isValidHeaderName(editable.value);
     if (this.#isValidHeaderName !== isValidName) {
       this.#isValidHeaderName = isValidName;
-      void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+      this.#render();
     }
   }
   #onHeaderValueEdit(event) {
@@ -1200,7 +1196,7 @@ var HeaderSectionRow = class extends HTMLElement {
       if (this.#header) {
         this.#header.highlight = false;
       }
-      void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+      this.#render();
     }
   }
   #onHeaderNamePaste(event) {
@@ -1986,6 +1982,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -3222,6 +3222,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -3596,11 +3597,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";

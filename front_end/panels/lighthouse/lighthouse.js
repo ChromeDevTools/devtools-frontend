@@ -767,6 +767,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -2003,6 +2007,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -2377,11 +2382,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";
@@ -3316,13 +3337,13 @@ var LighthouseRun = class {
   categoryIDs;
   flags;
   isAIControlled;
-  emulationStateBefore;
-  protocolService;
+  #emulationStateBefore;
+  #protocolService;
   #isRunning;
   #cancelPromise = null;
   constructor(controller, protocolService, inspectedURL, auditedStartOrigin, categoryIDs, flags, isAIControlled) {
     this.controller = controller;
-    this.protocolService = protocolService;
+    this.#protocolService = protocolService;
     this.inspectedURL = inspectedURL;
     this.auditedStartOrigin = auditedStartOrigin;
     this.categoryIDs = categoryIDs;
@@ -3336,9 +3357,9 @@ var LighthouseRun = class {
   async start() {
     this.#isRunning = true;
     try {
-      await this.setupEmulationAndProtocolConnection();
+      await this.#setupEmulationAndProtocolConnection();
       if (this.flags.mode === "timespan") {
-        await this.protocolService.startTimespan(
+        await this.#protocolService.startTimespan(
           { inspectedURL: this.inspectedURL, categoryIDs: this.categoryIDs, flags: this.flags }
         );
       }
@@ -3349,7 +3370,7 @@ var LighthouseRun = class {
   }
   async collect() {
     try {
-      const lighthouseResponse = await this.protocolService.collectLighthouseResults(
+      const lighthouseResponse = await this.#protocolService.collectLighthouseResults(
         { inspectedURL: this.inspectedURL, categoryIDs: this.categoryIDs, flags: this.flags }
       );
       if (!lighthouseResponse) {
@@ -3376,7 +3397,7 @@ var LighthouseRun = class {
   async cancel() {
     if (!this.#cancelPromise) {
       this.#isRunning = false;
-      this.#cancelPromise = this.restoreEmulationAndProtocolConnection();
+      this.#cancelPromise = this.#restoreEmulationAndProtocolConnection();
     }
     return await this.#cancelPromise;
   }
@@ -3384,10 +3405,10 @@ var LighthouseRun = class {
    * We set the device emulation on the DevTools-side for two reasons:
    * 1. To workaround some odd device metrics emulation bugs like occuluding viewports
    */
-  async setupEmulationAndProtocolConnection() {
+  async #setupEmulationAndProtocolConnection() {
     const emulationModel = EmulationModel.DeviceModeModel.DeviceModeModel.instance();
     const cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
-    this.emulationStateBefore = {
+    this.#emulationStateBefore = {
       emulation: {
         type: emulationModel.type(),
         enabled: emulationModel.enabledSetting().get(),
@@ -3413,14 +3434,14 @@ var LighthouseRun = class {
       }
     }
     cpuThrottlingManager.setCPUThrottlingRate(1);
-    await this.protocolService.attach(this.inspectedURL);
+    await this.#protocolService.attach(this.inspectedURL);
   }
-  async restoreEmulationAndProtocolConnection() {
-    await this.protocolService.detach();
-    if (this.emulationStateBefore) {
+  async #restoreEmulationAndProtocolConnection() {
+    await this.#protocolService.detach();
+    if (this.#emulationStateBefore) {
       const emulationModel = EmulationModel.DeviceModeModel.DeviceModeModel.instance();
       emulationModel.emulate(EmulationModel.DeviceModeModel.Type.None, null, null);
-      const { type, enabled, toolbarControlsEnabled, scale, device, mode: mode2 } = this.emulationStateBefore.emulation;
+      const { type, enabled, toolbarControlsEnabled, scale, device, mode: mode2 } = this.#emulationStateBefore.emulation;
       emulationModel.enabledSetting().set(enabled);
       emulationModel.toolbarControlsEnabledSetting().set(toolbarControlsEnabled);
       if (type === EmulationModel.DeviceModeModel.Type.Responsive) {
@@ -3428,12 +3449,12 @@ var LighthouseRun = class {
       }
       emulationModel.emulate(type, device, mode2, scale);
       SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(
-        this.emulationStateBefore.network.conditions
+        this.#emulationStateBefore.network.conditions
       );
       SDK.CPUThrottlingManager.CPUThrottlingManager.instance().setCPUThrottlingRate(
-        this.emulationStateBefore.cpuThrottlingRate
+        this.#emulationStateBefore.cpuThrottlingRate
       );
-      delete this.emulationStateBefore;
+      this.#emulationStateBefore = void 0;
     }
     Emulation2.InspectedPagePlaceholder.InspectedPagePlaceholder.instance().update(true);
     const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
@@ -3452,15 +3473,15 @@ var LighthouseRun = class {
   }
 };
 var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
-  protocolService;
-  manager;
-  serviceWorkerListeners;
-  inspectedURL;
-  currentLighthouseRun;
-  lastAction = null;
+  #protocolService;
+  #manager;
+  #serviceWorkerListeners;
+  #inspectedURL;
+  #currentLighthouseRun;
+  #lastAction = null;
   constructor(protocolService) {
     super();
-    this.protocolService = protocolService;
+    this.#protocolService = protocolService;
     protocolService.registerStatusCallback(
       (message) => this.dispatchEventToListeners("AuditProgressChanged" /* AuditProgressChanged */, { message })
     );
@@ -3483,14 +3504,14 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
     if (serviceWorkerManager.target() !== SDK.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
-    this.manager = serviceWorkerManager;
-    this.serviceWorkerListeners = [
-      this.manager.addEventListener(
+    this.#manager = serviceWorkerManager;
+    this.#serviceWorkerListeners = [
+      this.#manager.addEventListener(
         SDK.ServiceWorkerManager.Events.REGISTRATION_UPDATED,
         this.recomputePageAuditability,
         this
       ),
-      this.manager.addEventListener(
+      this.#manager.addEventListener(
         SDK.ServiceWorkerManager.Events.REGISTRATION_DELETED,
         this.recomputePageAuditability,
         this
@@ -3499,26 +3520,26 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
     this.recomputePageAuditability();
   }
   modelRemoved(serviceWorkerManager) {
-    if (this.manager !== serviceWorkerManager) {
+    if (this.#manager !== serviceWorkerManager) {
       return;
     }
-    if (this.serviceWorkerListeners) {
-      Common.EventTarget.removeEventListeners(this.serviceWorkerListeners);
+    if (this.#serviceWorkerListeners) {
+      Common.EventTarget.removeEventListeners(this.#serviceWorkerListeners);
     }
-    this.manager = null;
+    this.#manager = null;
     this.recomputePageAuditability();
   }
-  hasActiveServiceWorker() {
-    if (!this.manager) {
+  #hasActiveServiceWorker() {
+    if (!this.#manager) {
       return false;
     }
-    const mainTarget = this.manager.target();
+    const mainTarget = this.#manager.target();
     if (!mainTarget) {
       return false;
     }
     const inspectedURL = Common.ParsedURL.ParsedURL.fromString(mainTarget.inspectedURL());
     const inspectedOrigin = inspectedURL?.securityOrigin();
-    for (const registration of this.manager.registrations().values()) {
+    for (const registration of this.#manager.registrations().values()) {
       if (registration.securityOrigin !== inspectedOrigin) {
         continue;
       }
@@ -3530,14 +3551,14 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
     }
     return false;
   }
-  hasAtLeastOneCategory() {
+  #hasAtLeastOneCategory() {
     return getPresets().some((preset) => preset.setting.get());
   }
-  unauditablePageMessage() {
-    if (!this.manager || this.getFlags().mode !== "navigation") {
+  #unauditablePageMessage() {
+    if (!this.#manager || this.getFlags().mode !== "navigation") {
       return null;
     }
-    const mainTarget = this.manager.target();
+    const mainTarget = this.#manager.target();
     const inspectedURL = mainTarget?.inspectedURL();
     if (!inspectedURL?.startsWith("http")) {
       return i18nString(UIStrings.canOnlyAuditHttphttpsPages);
@@ -3552,18 +3573,18 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
     }
     return null;
   }
-  javaScriptDisabled() {
+  #javaScriptDisabled() {
     return Common.Settings.Settings.instance().resolve(SDK.SDKSettings.javaScriptDisabledSettingDescriptor).get();
   }
-  async hasImportantResourcesNotCleared() {
+  async #hasImportantResourcesNotCleared() {
     const clearStorageSetting = getRuntimeSettings().find((runtimeSetting) => runtimeSetting.setting.name === "lighthouse.clear-storage");
     if (clearStorageSetting && !clearStorageSetting.setting.get()) {
       return "";
     }
-    if (!this.manager) {
+    if (!this.#manager) {
       return "";
     }
-    const mainTarget = this.manager.target();
+    const mainTarget = this.#manager.target();
     const origin = mainTarget.inspectedURL();
     if (!origin?.startsWith("http")) {
       return "";
@@ -3581,7 +3602,7 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
     }
     return "";
   }
-  async evaluateInspectedURL() {
+  async #evaluateInspectedURL() {
     const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
     if (!mainTarget) {
       throw new Error("Unable to find main target required for Lighthouse");
@@ -3589,15 +3610,23 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
     const inspectedURL = mainTarget.inspectedURL();
     return await evaluateBrowserAuthoritativeURL() ?? inspectedURL;
   }
+  /**
+   * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+   * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+   * to pass a custom Lighthouse config to the worker. Must not be deleted.
+   */
+  setConfigForTesting(config) {
+    this.#protocolService.setConfigForTesting(config);
+  }
   getCurrentRun() {
-    if (!this.currentLighthouseRun?.isRunning()) {
+    if (!this.#currentLighthouseRun?.isRunning()) {
       return;
     }
     return {
-      inspectedURL: this.currentLighthouseRun.inspectedURL,
-      categoryIDs: this.currentLighthouseRun.categoryIDs,
-      flags: this.currentLighthouseRun.flags,
-      isAIControlled: this.currentLighthouseRun.isAIControlled
+      inspectedURL: this.#currentLighthouseRun.inspectedURL,
+      categoryIDs: this.#currentLighthouseRun.categoryIDs,
+      flags: this.#currentLighthouseRun.flags,
+      isAIControlled: this.#currentLighthouseRun.isAIControlled
     };
   }
   getFlags() {
@@ -3625,16 +3654,16 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
     return categoryIDs;
   }
   async getInspectedURL(options) {
-    if (options?.force || !this.inspectedURL) {
-      this.inspectedURL = await this.evaluateInspectedURL();
+    if (options?.force || !this.#inspectedURL) {
+      this.#inspectedURL = await this.#evaluateInspectedURL();
     }
-    return this.inspectedURL;
+    return this.#inspectedURL;
   }
   recomputePageAuditability() {
-    const hasActiveServiceWorker = this.hasActiveServiceWorker();
-    const hasAtLeastOneCategory = this.hasAtLeastOneCategory();
-    const unauditablePageMessage = this.unauditablePageMessage();
-    const javaScriptDisabled = this.javaScriptDisabled();
+    const hasActiveServiceWorker = this.#hasActiveServiceWorker();
+    const hasAtLeastOneCategory = this.#hasAtLeastOneCategory();
+    const unauditablePageMessage = this.#unauditablePageMessage();
+    const javaScriptDisabled = this.#javaScriptDisabled();
     let helpText = "";
     if (hasActiveServiceWorker) {
       helpText = i18nString(UIStrings.multipleTabsAreBeingControlledBy);
@@ -3646,14 +3675,14 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
       helpText = i18nString(UIStrings.javaScriptDisabled);
     }
     this.dispatchEventToListeners("PageAuditabilityChanged" /* PageAuditabilityChanged */, { helpText });
-    void this.hasImportantResourcesNotCleared().then((warning) => {
+    void this.#hasImportantResourcesNotCleared().then((warning) => {
       if (this.getFlags().mode !== "navigation") {
         warning = "";
       }
       this.dispatchEventToListeners("PageWarningsChanged" /* PageWarningsChanged */, { warning });
     });
   }
-  recordMetrics(flags, categoryIds) {
+  #recordMetrics(flags, categoryIds) {
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.LighthouseStarted);
     for (const preset of getPresets()) {
       if (!categoryIds.includes(preset.configID)) {
@@ -3688,32 +3717,32 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
       const auditedStartURL = await evaluateBrowserAuthoritativeURL();
       const auditedStartOrigin = await evaluateBrowserAuthoritativeOrigin(auditedStartURL);
       const inspectedURL = auditedStartURL ?? mainTarget.inspectedURL();
-      this.inspectedURL = inspectedURL;
+      this.#inspectedURL = inspectedURL;
       const flags = this.getFlags();
       if (overrides?.mode) {
         flags.mode = overrides.mode;
       }
       const categoryIDs = overrides?.categoryIds ?? this.getCategoryIDs({ isAIControlled: overrides?.isAIControlled, mode: flags.mode });
-      this.recordMetrics(flags, categoryIDs);
-      this.currentLighthouseRun = new LighthouseRun(
+      this.#recordMetrics(flags, categoryIDs);
+      this.#currentLighthouseRun = new LighthouseRun(
         this,
-        this.protocolService,
+        this.#protocolService,
         inspectedURL,
         auditedStartOrigin,
         categoryIDs,
         flags,
         Boolean(overrides?.isAIControlled)
       );
-      await this.currentLighthouseRun.start();
+      await this.#currentLighthouseRun.start();
     });
   }
   async collectLighthouseResults() {
-    if (!this.currentLighthouseRun) {
+    if (!this.#currentLighthouseRun) {
       throw new Error("Lighthouse is not started");
     }
-    const lighthouseResponse = await this.currentLighthouseRun.collect();
+    const lighthouseResponse = await this.#currentLighthouseRun.collect();
     Host.userMetrics.actionTaken(Host.UserMetrics.Action.LighthouseFinished);
-    this.currentLighthouseRun = void 0;
+    this.#currentLighthouseRun = void 0;
     return lighthouseResponse;
   }
   async cancelLighthouse() {
@@ -3725,14 +3754,14 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
    * its own caller sees the error; later actions still run.
    */
   #enqueueAction(action) {
-    const previousAction = this.lastAction;
+    const previousAction = this.#lastAction;
     const nextAction = (async () => {
       if (previousAction) {
         await Promise.allSettled([previousAction]);
       }
       await action();
     })();
-    this.lastAction = nextAction;
+    this.#lastAction = nextAction;
     return nextAction;
   }
   /**
@@ -3740,8 +3769,8 @@ var LighthouseController = class extends Common.ObjectWrapper.ObjectWrapper {
    * that a failed cleanup does not block later runs.
    */
   async #cancelCurrentRun() {
-    const run = this.currentLighthouseRun;
-    this.currentLighthouseRun = void 0;
+    const run = this.#currentLighthouseRun;
+    this.#currentLighthouseRun = void 0;
     await run?.cancel();
   }
 };
@@ -3918,7 +3947,9 @@ import * as Common6 from "../../core/common/common.js";
 import * as i18n12 from "../../core/i18n/i18n.js";
 import * as SDK4 from "../../core/sdk/sdk.js";
 import * as LighthouseModel2 from "../../models/lighthouse/lighthouse.js";
-import * as UI8 from "../../ui/legacy/legacy.js";
+import * as Buttons4 from "../../ui/components/buttons/buttons.js";
+import * as UI7 from "../../ui/legacy/legacy.js";
+import { html as html7, render as render6 } from "../../ui/lit/lit.js";
 import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/lighthouse/lighthousePanel.css.js
@@ -4039,14 +4070,14 @@ var CancelledError = class extends Error {
   }
 };
 var ProtocolService = class {
-  mainSessionId;
-  rootTargetId;
-  rootTarget;
-  lighthouseWorkerPromise;
-  lighthouseMessageUpdateCallback;
-  removeDialogHandler;
-  configForTesting;
-  connection;
+  #mainSessionId;
+  #rootTargetId;
+  #rootTarget;
+  #lighthouseWorkerPromise;
+  #lighthouseMessageUpdateCallback;
+  #removeDialogHandler;
+  #configForTesting;
+  #connection;
   /**
    * Session ids that belong to this Lighthouse run. The proxy only relays
    * worker commands and connection events that target one of these sessions
@@ -4093,8 +4124,8 @@ var ProtocolService = class {
     const { sessionId } = await rootTarget.targetAgent().invoke_attachToTarget({ targetId: rootTargetId, flatten: true });
     this.#knownSessionIds.clear();
     this.#knownSessionIds.add(sessionId);
-    this.connection = connection;
-    this.connection.observe(this);
+    this.#connection = connection;
+    this.#connection.observe(this);
     const dialogHandler = (event) => {
       const parsedEventOrigin = Common2.ParsedURL.ParsedURL.extractOrigin(event.data.url);
       if (!parsedInitialOrigin || parsedEventOrigin !== parsedInitialOrigin) {
@@ -4104,46 +4135,54 @@ var ProtocolService = class {
       void mainTarget.pageAgent().invoke_handleJavaScriptDialog({ accept: true });
     };
     resourceTreeModel.addEventListener(SDK2.ResourceTreeModel.Events.JavaScriptDialogOpening, dialogHandler);
-    this.removeDialogHandler = () => resourceTreeModel.removeEventListener(SDK2.ResourceTreeModel.Events.JavaScriptDialogOpening, dialogHandler);
-    this.rootTargetId = rootTargetId;
-    this.rootTarget = rootTarget;
-    this.mainSessionId = sessionId;
+    this.#removeDialogHandler = () => resourceTreeModel.removeEventListener(SDK2.ResourceTreeModel.Events.JavaScriptDialogOpening, dialogHandler);
+    this.#rootTargetId = rootTargetId;
+    this.#rootTarget = rootTarget;
+    this.#mainSessionId = sessionId;
+  }
+  /**
+   * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+   * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+   * to pass a custom Lighthouse config to the worker. Must not be deleted.
+   */
+  setConfigForTesting(config) {
+    this.#configForTesting = config;
   }
   getLocales() {
     return [i18n3.DevToolsLocale.DevToolsLocale.instance().locale];
   }
   async startTimespan(currentLighthouseRun) {
     const { inspectedURL, categoryIDs, flags } = currentLighthouseRun;
-    if (!this.mainSessionId || !this.rootTargetId) {
+    if (!this.#mainSessionId || !this.#rootTargetId) {
       throw new Error("Unable to get target info required for Lighthouse");
     }
-    await this.sendWithResponse("startTimespan", {
+    await this.#sendWithResponse("startTimespan", {
       url: inspectedURL,
       categoryIDs,
       flags,
-      config: this.configForTesting,
+      config: this.#configForTesting,
       locales: this.getLocales(),
-      mainSessionId: this.mainSessionId,
-      rootTargetId: this.rootTargetId
+      mainSessionId: this.#mainSessionId,
+      rootTargetId: this.#rootTargetId
     });
   }
   async collectLighthouseResults(currentLighthouseRun) {
     const { inspectedURL, categoryIDs, flags } = currentLighthouseRun;
-    if (!this.mainSessionId || !this.rootTargetId) {
+    if (!this.#mainSessionId || !this.#rootTargetId) {
       throw new Error("Unable to get target info required for Lighthouse");
     }
     let mode = flags.mode;
     if (mode === "timespan") {
       mode = "endTimespan";
     }
-    return await this.sendWithResponse(mode, {
+    return await this.#sendWithResponse(mode, {
       url: inspectedURL,
       categoryIDs,
       flags,
-      config: this.configForTesting,
+      config: this.#configForTesting,
       locales: this.getLocales(),
-      mainSessionId: this.mainSessionId,
-      rootTargetId: this.rootTargetId
+      mainSessionId: this.#mainSessionId,
+      rootTargetId: this.#rootTargetId
     });
   }
   async detach() {
@@ -4151,30 +4190,30 @@ var ProtocolService = class {
       reject(new CancelledError());
     }
     this.#pendingRequests.clear();
-    const oldLighthouseWorker = this.lighthouseWorkerPromise;
-    const oldRootTarget = this.rootTarget;
-    this.lighthouseWorkerPromise = void 0;
-    this.rootTarget = void 0;
-    this.connection?.unobserve(this);
-    this.connection = void 0;
+    const oldLighthouseWorker = this.#lighthouseWorkerPromise;
+    const oldRootTarget = this.#rootTarget;
+    this.#lighthouseWorkerPromise = void 0;
+    this.#rootTarget = void 0;
+    this.#connection?.unobserve(this);
+    this.#connection = void 0;
     this.#knownSessionIds.clear();
     if (oldLighthouseWorker) {
       (await oldLighthouseWorker).terminate();
     }
-    if (oldRootTarget && this.mainSessionId) {
-      await oldRootTarget.targetAgent().invoke_detachFromTarget({ sessionId: this.mainSessionId });
+    if (oldRootTarget && this.#mainSessionId) {
+      await oldRootTarget.targetAgent().invoke_detachFromTarget({ sessionId: this.#mainSessionId });
     }
     await SDK2.TargetManager.TargetManager.instance().resumeAllTargets();
     await LiveMetrics.LiveMetrics.instance().enable();
-    this.removeDialogHandler?.();
+    this.#removeDialogHandler?.();
   }
   registerStatusCallback(callback) {
-    this.lighthouseMessageUpdateCallback = callback;
+    this.#lighthouseMessageUpdateCallback = callback;
   }
   onEvent(event) {
-    this.dispatchProtocolMessage(event);
+    this.#dispatchProtocolMessage(event);
   }
-  dispatchProtocolMessage(message) {
+  #dispatchProtocolMessage(message) {
     if (!message.sessionId || !this.#knownSessionIds.has(message.sessionId)) {
       return;
     }
@@ -4191,12 +4230,12 @@ var ProtocolService = class {
         }
       }
     }
-    void this.send("dispatchProtocolMessage", { message });
+    void this.#send("dispatchProtocolMessage", { message });
   }
   onDisconnect() {
   }
-  initWorker() {
-    this.lighthouseWorkerPromise = new Promise((resolve) => {
+  #initWorker() {
+    this.#lighthouseWorkerPromise = new Promise((resolve) => {
       const workerUrl = new URL("../../entrypoints/lighthouse_worker/lighthouse_worker.js", import.meta.url);
       const remoteBaseSearchParam = new URL(self.location.href).searchParams.get("remoteBase");
       if (remoteBaseSearchParam) {
@@ -4208,36 +4247,36 @@ var ProtocolService = class {
           resolve(worker);
           return;
         }
-        this.onWorkerMessage(event);
+        this.#onWorkerMessage(event);
       });
     });
-    return this.lighthouseWorkerPromise;
+    return this.#lighthouseWorkerPromise;
   }
   async ensureWorkerExists() {
     let worker;
-    if (!this.lighthouseWorkerPromise) {
-      worker = await this.initWorker();
+    if (!this.#lighthouseWorkerPromise) {
+      worker = await this.#initWorker();
     } else {
-      worker = await this.lighthouseWorkerPromise;
+      worker = await this.#lighthouseWorkerPromise;
     }
     return worker;
   }
-  onWorkerMessage(event) {
+  #onWorkerMessage(event) {
     const lighthouseMessage = event.data;
     if (lighthouseMessage.action === "statusUpdate") {
-      if (this.lighthouseMessageUpdateCallback && lighthouseMessage.args && "message" in lighthouseMessage.args) {
-        this.lighthouseMessageUpdateCallback(lighthouseMessage.args.message);
+      if (this.#lighthouseMessageUpdateCallback && lighthouseMessage.args && "message" in lighthouseMessage.args) {
+        this.#lighthouseMessageUpdateCallback(lighthouseMessage.args.message);
       }
     } else if (lighthouseMessage.action === "sendProtocolMessage") {
       if (lighthouseMessage.args && "message" in lighthouseMessage.args) {
-        this.sendProtocolMessage(lighthouseMessage.args.message);
+        this.#sendProtocolMessage(lighthouseMessage.args.message);
       }
     }
   }
-  sendProtocolMessage(message) {
+  #sendProtocolMessage(message) {
     const { id, method, params, sessionId } = JSON.parse(message);
     if (!sessionId || !this.#knownSessionIds.has(sessionId)) {
-      void this.send("dispatchProtocolMessage", {
+      void this.#send("dispatchProtocolMessage", {
         message: {
           id,
           sessionId,
@@ -4249,21 +4288,21 @@ var ProtocolService = class {
       });
       return;
     }
-    void this.connection?.send(method, params, sessionId).then((response) => {
+    void this.#connection?.send(method, params, sessionId).then((response) => {
       if ("result" in response && method === "Target.attachToTarget" && response.result?.sessionId) {
         this.#knownSessionIds.add(response.result.sessionId);
       }
       const message2 = "result" in response ? { id, sessionId, result: response.result } : { id, sessionId, error: response.error };
-      this.dispatchProtocolMessage(message2);
+      this.#dispatchProtocolMessage(message2);
     });
   }
-  async send(action, args = {}) {
+  async #send(action, args = {}) {
     const worker = await this.ensureWorkerExists();
     const messageId = lastId++;
     worker.postMessage({ id: messageId, action, args: { ...args, id: messageId } });
   }
   /** sendWithResponse currently only handles the original startLighthouse request and LHR-filled response. */
-  async sendWithResponse(action, args = {}) {
+  async #sendWithResponse(action, args = {}) {
     const messageId = lastId++;
     const { promise, resolve, reject } = Promise.withResolvers();
     this.#pendingRequests.set(messageId, reject);
@@ -4695,14 +4734,12 @@ var LighthouseReportRenderer = class _LighthouseReportRenderer extends UI2.Widge
 var LighthouseReportSelector_exports = {};
 __export(LighthouseReportSelector_exports, {
   Item: () => Item,
-  REPORT_SELECTOR_TOOLBAR_VIEW: () => REPORT_SELECTOR_TOOLBAR_VIEW,
   ReportSelector: () => ReportSelector,
   renderReportSelector: () => renderReportSelector
 });
 import * as Common4 from "../../core/common/common.js";
 import * as i18n4 from "../../core/i18n/i18n.js";
-import * as UI3 from "../../ui/legacy/legacy.js";
-import { Directives, html as html2, render as render2 } from "../../ui/lit/lit.js";
+import { Directives, html as html2 } from "../../ui/lit/lit.js";
 import * as VisualLogging2 from "../../ui/visual_logging/visual_logging.js";
 var { repeat } = Directives;
 var UIStrings2 = {
@@ -4739,66 +4776,57 @@ function renderReportSelector(input) {
       </option>
     </select>`;
 }
-var REPORT_SELECTOR_TOOLBAR_VIEW = (input, _output, target) => {
-  render2(renderReportSelector(input), target, { container: { classes: ["toolbar-item"] } });
-};
 var ReportSelector = class {
   #renderNewLighthouseView;
-  #view;
-  #toolbarItem = new UI3.Toolbar.ToolbarItem(document.createElement("div"));
   #items = [];
   #selectedItem = null;
-  constructor(renderNewLighthouseView, view = REPORT_SELECTOR_TOOLBAR_VIEW) {
+  constructor(renderNewLighthouseView) {
     this.#renderNewLighthouseView = renderNewLighthouseView;
-    this.#view = view;
-    this.#render();
-  }
-  #render() {
-    this.#view(
-      {
-        items: this.#items.map((item4) => ({ id: item4.id, label: item4.label })),
-        selectedId: this.#selectedItem ? this.#selectedItem.id : null,
-        onSelect: (id) => {
-          const item4 = this.#items.find((candidate) => candidate.id === id) ?? null;
-          this.#selectedItem = item4;
-          if (item4) {
-            item4.select();
-          } else {
-            this.#renderNewLighthouseView();
-          }
-          this.#render();
-        }
-      },
-      void 0,
-      this.#toolbarItem.element
-    );
   }
   hasItems() {
     return this.#items.length > 0;
   }
-  comboBox() {
-    return this.#toolbarItem;
+  /**
+   * Returns the reports, newest first.
+   */
+  items() {
+    return this.#items;
+  }
+  /**
+   * Returns the selected report, or `null` if "(new report)" is selected.
+   */
+  selectedItem() {
+    return this.#selectedItem;
+  }
+  /**
+   * Selects the report with the given id, or "(new report)" if `id` is `null`,
+   * and shows it.
+   */
+  select(id) {
+    const item4 = this.#items.find((item5) => item5.id === id) ?? null;
+    this.#selectedItem = item4;
+    if (item4) {
+      item4.select();
+    } else {
+      this.#renderNewLighthouseView();
+    }
   }
   prepend(item4) {
     this.#items = [item4, ...this.#items];
     this.#selectedItem = item4;
-    this.#render();
     item4.select();
   }
   clearAll() {
     this.#items = [];
     this.#selectedItem = null;
-    this.#render();
   }
   selectNewReport() {
     this.#selectedItem = null;
-    this.#render();
   }
   selectReport(report) {
-    const item4 = this.#items.find((candidate) => candidate.report === report);
+    const item4 = this.#items.find((item5) => item5.report === report);
     if (item4) {
       this.#selectedItem = item4;
-      this.#render();
       item4.select();
     }
   }
@@ -4838,15 +4866,15 @@ __export(LighthouseStartView_exports, {
   getRuntimeSetting: () => getRuntimeSetting,
   getToolbarCheckboxInput: () => getToolbarCheckboxInput,
   getToolbarDropdownInput: () => getToolbarDropdownInput,
-  renderSettingsToolbarInto: () => renderSettingsToolbarInto
+  renderSettingsToolbar: () => renderSettingsToolbar
 });
 import "../../ui/kit/kit.js";
 import "../../ui/legacy/legacy.js";
 import * as i18n6 from "../../core/i18n/i18n.js";
 import * as Platform3 from "../../core/platform/platform.js";
 import * as Buttons from "../../ui/components/buttons/buttons.js";
-import * as UI5 from "../../ui/legacy/legacy.js";
-import { Directives as Directives3, html as html4, nothing as nothing2, render as render4 } from "../../ui/lit/lit.js";
+import * as UI4 from "../../ui/legacy/legacy.js";
+import { Directives as Directives3, html as html4, nothing as nothing2, render as render3 } from "../../ui/lit/lit.js";
 import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/lighthouse/lighthouseStartView.css.js
@@ -5019,12 +5047,12 @@ __export(RadioSetting_exports, {
   RadioSetting: () => RadioSetting
 });
 import * as Platform2 from "../../core/platform/platform.js";
-import * as UI4 from "../../ui/legacy/legacy.js";
-import { Directives as Directives2, html as html3, render as render3 } from "../../ui/lit/lit.js";
+import * as UI3 from "../../ui/legacy/legacy.js";
+import { Directives as Directives2, html as html3, render as render2 } from "../../ui/lit/lit.js";
 import * as VisualLogging3 from "../../ui/visual_logging/visual_logging.js";
 var { ifDefined } = Directives2;
 var DEFAULT_VIEW2 = (input, _output, target) => {
-  render3(
+  render2(
     html3`
       ${input.options.map((option) => {
       const tooltip = option.tooltip?.() || input.description || void 0;
@@ -5063,7 +5091,7 @@ var DEFAULT_VIEW2 = (input, _output, target) => {
     }
   );
 };
-var RadioSetting = class extends UI4.Widget.Widget {
+var RadioSetting = class extends UI3.Widget.Widget {
   #view;
   #options = [];
   #setting;
@@ -5133,8 +5161,8 @@ var RadioSetting = class extends UI4.Widget.Widget {
 
 // ../../front_end/panels/lighthouse/LighthouseStartView.ts
 var { classMap, ifDefined: ifDefined2 } = Directives3;
-var { bindToSetting } = UI5.UIUtils;
-var { widget: widget2 } = UI5.Widget;
+var { bindToSetting } = UI4.UIUtils;
+var { widget: widget2 } = UI4.Widget;
 var UIStrings3 = {
   /**
    * @description Text displayed as the title of a panel that can be used to audit a web page with Lighthouse.
@@ -5209,7 +5237,7 @@ function renderCategories(categories) {
 }
 var DEFAULT_VIEW3 = (input, _output, target) => {
   const narrow = input.layout === "narrow" /* NARROW */;
-  render4(
+  render3(
     html4`
       <style>${lighthouseStartView_css_default}</style>
       <form class="lighthouse-start-view">
@@ -5296,47 +5324,63 @@ function getCategory(preset, mode) {
     supported: preset.supportedModes.includes(mode)
   };
 }
-var StartView = class extends UI5.Widget.Widget {
-  #controller;
-  #panel;
+var StartView = class extends UI4.Widget.Widget {
   #view;
-  #settingsToolbar = document.createElement("devtools-toolbar");
-  #onDropdownSettingChanged = () => this.#renderSettingsToolbar();
   #layout = "default" /* DEFAULT */;
+  #mode = "navigation";
   #startButtonEnabled = true;
   #unauditableExplanation = null;
   #warningText = null;
-  constructor(elementOrController, controllerOrPanel, panelOrView, viewOrElement) {
-    const isElementFirst = elementOrController === void 0 || elementOrController instanceof HTMLElement;
-    const element = isElementFirst ? elementOrController : viewOrElement;
-    const controller = isElementFirst ? controllerOrPanel : elementOrController;
-    const panel = isElementFirst ? panelOrView : controllerOrPanel;
-    const view = (isElementFirst ? viewOrElement : panelOrView) ?? DEFAULT_VIEW3;
+  /**
+   * Called when the user clicks the start button.
+   */
+  onStart = () => {
+  };
+  constructor(element, view = DEFAULT_VIEW3) {
     super(element, { useShadowDom: "pure" });
-    this.#controller = controller;
-    this.#panel = panel;
     this.#view = view;
-    this.#renderSettingsToolbar();
+  }
+  /**
+   * The Lighthouse mode (`navigation`, `timespan` or `snapshot`). It selects
+   * the start button label and the categories that are supported.
+   */
+  set mode(mode) {
+    if (this.#mode === mode) {
+      return;
+    }
+    this.#mode = mode;
+    this.requestUpdate();
+  }
+  set startButtonEnabled(isEnabled) {
+    if (this.#startButtonEnabled === isEnabled) {
+      return;
+    }
+    this.#startButtonEnabled = isEnabled;
+    this.requestUpdate();
+  }
+  set unauditableExplanation(text) {
+    if (this.#unauditableExplanation === text) {
+      return;
+    }
+    this.#unauditableExplanation = text;
+    this.requestUpdate();
+  }
+  set warningText(text) {
+    if (this.#warningText === text) {
+      return;
+    }
+    this.#warningText = text;
+    this.requestUpdate();
   }
   performUpdate() {
-    const { mode } = this.#controller.getFlags();
+    const mode = this.#mode;
     let startButtonLabel;
-    let onStart;
     if (mode === "timespan") {
       startButtonLabel = i18nString3(UIStrings3.startTimespan);
-      onStart = () => {
-        void this.#panel.handleTimespanStart();
-      };
     } else if (mode === "snapshot") {
       startButtonLabel = i18nString3(UIStrings3.analyzeSnapshot);
-      onStart = () => {
-        void this.#panel.handleCompleteRun();
-      };
     } else {
       startButtonLabel = i18nString3(UIStrings3.analyzeNavigation);
-      onStart = () => {
-        void this.#panel.handleCompleteRun();
-      };
     }
     const input = {
       layout: this.#layout,
@@ -5347,12 +5391,9 @@ var StartView = class extends UI5.Widget.Widget {
       startButtonEnabled: this.#startButtonEnabled,
       unauditableExplanation: this.#unauditableExplanation,
       warningText: this.#warningText,
-      onStart
+      onStart: () => this.onStart()
     };
     this.#view(input, void 0, this.contentElement);
-  }
-  refresh() {
-    this.requestUpdate();
   }
   onResize() {
     const width = this.element.offsetWidth;
@@ -5363,54 +5404,9 @@ var StartView = class extends UI5.Widget.Widget {
     this.#layout = layout;
     this.requestUpdate();
   }
-  setStartButtonEnabled(isEnabled) {
-    if (this.#startButtonEnabled === isEnabled) {
-      return;
-    }
-    this.#startButtonEnabled = isEnabled;
-    this.requestUpdate();
-  }
-  setUnauditableExplanation(text) {
-    if (this.#unauditableExplanation === text) {
-      return;
-    }
-    this.#unauditableExplanation = text;
-    this.requestUpdate();
-  }
-  setWarningText(text) {
-    if (this.#warningText === text) {
-      return;
-    }
-    this.#warningText = text;
-    this.requestUpdate();
-  }
   wasShown() {
     super.wasShown();
-    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-      getRuntimeSetting(settingName).setting.addChangeListener(this.#onDropdownSettingChanged);
-    }
-    this.#renderSettingsToolbar();
     this.requestUpdate();
-    this.#controller.recomputePageAuditability();
-  }
-  willHide() {
-    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-      getRuntimeSetting(settingName).setting.removeChangeListener(this.#onDropdownSettingChanged);
-    }
-    super.willHide();
-  }
-  #renderSettingsToolbar() {
-    renderSettingsToolbarInto(
-      {
-        checkboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
-        dropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput)
-      },
-      void 0,
-      this.#settingsToolbar
-    );
-  }
-  settingsToolbar() {
-    return this.#settingsToolbar;
   }
 };
 function renderToolbarCheckbox(input) {
@@ -5437,12 +5433,12 @@ function renderToolbarDropdown(input) {
     </select>
     ${input.learnMore ? renderLearnMoreLink(input.learnMore, "margin-left: 5px; display: inline-flex; height: revert") : nothing2}`;
 }
-function renderSettingsToolbarInto(input, _output, target) {
-  render4(
-    html4`${input.checkboxes.map(renderToolbarCheckbox)}${input.dropdowns.map(renderToolbarDropdown)}`,
-    target,
-    { container: { classes: ["lighthouse-settings-toolbar"] } }
-  );
+function renderSettingsToolbar(checkboxes, dropdowns) {
+  return html4`
+    <devtools-toolbar class="lighthouse-settings-toolbar">
+      ${checkboxes.map(renderToolbarCheckbox)}
+      ${dropdowns.map(renderToolbarDropdown)}
+    </devtools-toolbar>`;
 }
 var TOOLBAR_CHECKBOX_SETTINGS = ["lighthouse.clear-storage", "lighthouse.enable-sampling"];
 var TOOLBAR_DROPDOWN_SETTINGS = ["lighthouse.throttling"];
@@ -5488,7 +5484,7 @@ import * as Common5 from "../../core/common/common.js";
 import * as i18n8 from "../../core/i18n/i18n.js";
 import * as Buttons2 from "../../ui/components/buttons/buttons.js";
 import * as Geometry from "../../ui/geometry/geometry.js";
-import * as UI6 from "../../ui/legacy/legacy.js";
+import * as UI5 from "../../ui/legacy/legacy.js";
 import * as Lit from "../../ui/lit/lit.js";
 
 // gen/front_end/panels/lighthouse/lighthouseDialog.css.js
@@ -5815,93 +5811,93 @@ Stack Trace: ${err.stack}
   `, target);
 };
 var StatusView = class {
-  panel;
-  inspectedURL;
-  textChangedAt;
-  fastFactsQueued;
-  currentPhase;
-  scheduledFastFactTimeout;
-  dialogRoot = null;
+  #panel;
+  #inspectedURL;
+  #textChangedAt;
+  #fastFactsQueued;
+  #currentPhase;
+  #scheduledFastFactTimeout;
+  #dialogRoot = null;
   dialog;
-  statusHeader;
-  statusText;
-  progressBarClass;
-  progressBarValue;
-  cancelButtonVisible;
-  isAIControlled;
-  bugReport;
+  #statusHeader;
+  #statusText;
+  #progressBarClass;
+  #progressBarValue;
+  #cancelButtonVisible;
+  #isAIControlled;
+  #bugReport;
   constructor(panel) {
-    this.panel = panel;
-    this.inspectedURL = "";
-    this.textChangedAt = 0;
-    this.fastFactsQueued = FastFacts.map((lazyString) => lazyString());
-    this.currentPhase = null;
-    this.scheduledFastFactTimeout = null;
-    this.dialog = new UI6.Dialog.Dialog();
+    this.#panel = panel;
+    this.#inspectedURL = "";
+    this.#textChangedAt = 0;
+    this.#fastFactsQueued = FastFacts.map((lazyString) => lazyString());
+    this.#currentPhase = null;
+    this.#scheduledFastFactTimeout = null;
+    this.dialog = new UI5.Dialog.Dialog();
     this.dialog.setDimmed(true);
     this.dialog.setCloseOnEscape(false);
     this.dialog.setOutsideClickCallback((event) => event.consume(true));
-    this.statusHeader = "";
-    this.statusText = "";
-    this.progressBarClass = "";
-    this.progressBarValue = 0;
-    this.cancelButtonVisible = true;
-    this.isAIControlled = false;
-    this.bugReport = null;
-    this.render();
+    this.#statusHeader = "";
+    this.#statusText = "";
+    this.#progressBarClass = "";
+    this.#progressBarValue = 0;
+    this.#cancelButtonVisible = true;
+    this.#isAIControlled = false;
+    this.#bugReport = null;
+    this.#render();
   }
-  render() {
-    if (!this.dialogRoot) {
-      this.dialogRoot = UI6.UIUtils.createShadowRootWithCoreStyles(this.dialog.contentElement, { cssFile: lighthouseDialog_css_default });
-      this.dialog.setSizeBehavior(UI6.GlassPane.SizeBehavior.SET_EXACT_WIDTH_MAX_HEIGHT);
+  #render() {
+    if (!this.#dialogRoot) {
+      this.#dialogRoot = UI5.UIUtils.createShadowRootWithCoreStyles(this.dialog.contentElement, { cssFile: lighthouseDialog_css_default });
+      this.dialog.setSizeBehavior(UI5.GlassPane.SizeBehavior.SET_EXACT_WIDTH_MAX_HEIGHT);
       this.dialog.setMaxContentSize(new Geometry.Size(500, 400));
     }
     DEFAULT_VIEW4(
       {
-        statusHeader: this.statusHeader,
-        statusText: this.statusText,
-        progressBarClass: this.progressBarClass,
-        progressBarValue: this.progressBarValue,
+        statusHeader: this.#statusHeader,
+        statusText: this.#statusText,
+        progressBarClass: this.#progressBarClass,
+        progressBarValue: this.#progressBarValue,
         progressBarTotal: StatusPhases.length - 1,
-        cancelButtonVisible: this.cancelButtonVisible,
-        onCancel: this.cancel.bind(this),
-        bugReport: this.bugReport || void 0
+        cancelButtonVisible: this.#cancelButtonVisible,
+        onCancel: this.#cancel.bind(this),
+        bugReport: this.#bugReport || void 0
       },
       void 0,
-      this.dialogRoot
+      this.#dialogRoot
     );
   }
-  reset() {
-    this.resetProgressBarClasses();
-    clearTimeout(this.scheduledFastFactTimeout);
-    this.textChangedAt = 0;
-    this.fastFactsQueued = FastFacts.map((lazyString) => lazyString());
-    this.currentPhase = null;
-    this.scheduledFastFactTimeout = null;
-    this.bugReport = null;
-    this.statusText = "";
-    this.progressBarValue = 0;
-    this.cancelButtonVisible = true;
+  #reset() {
+    this.#resetProgressBarClasses();
+    clearTimeout(this.#scheduledFastFactTimeout);
+    this.#textChangedAt = 0;
+    this.#fastFactsQueued = FastFacts.map((lazyString) => lazyString());
+    this.#currentPhase = null;
+    this.#scheduledFastFactTimeout = null;
+    this.#bugReport = null;
+    this.#statusText = "";
+    this.#progressBarValue = 0;
+    this.#cancelButtonVisible = true;
   }
   show(dialogRenderElement) {
-    this.reset();
+    this.#reset();
     this.updateStatus(i18nString4(UIStrings4.loading));
-    const statusHeader = this.getStatusHeader();
-    this.renderStatusHeader(statusHeader);
+    const statusHeader = this.#getStatusHeader();
+    this.#renderStatusHeader(statusHeader);
     this.dialog.show(dialogRenderElement);
-    this.render();
+    this.#render();
   }
-  getStatusHeader() {
-    const parsedURL = Common5.ParsedURL.ParsedURL.fromString(this.inspectedURL);
+  #getStatusHeader() {
+    const parsedURL = Common5.ParsedURL.ParsedURL.fromString(this.#inspectedURL);
     const pageHost = parsedURL?.host;
-    if (this.isAIControlled) {
+    if (this.#isAIControlled) {
       return pageHost ? i18nString4(UIStrings4.aiAuditingS, { PH1: pageHost }) : i18nString4(UIStrings4.aiAuditingYourWebPage);
     }
     return pageHost ? i18nString4(UIStrings4.auditingS, { PH1: pageHost }) : i18nString4(UIStrings4.auditingYourWebPage);
   }
-  renderStatusHeader(statusHeader) {
-    this.statusHeader = `${statusHeader}\u2026`;
-    this.render();
+  #renderStatusHeader(statusHeader) {
+    this.#statusHeader = `${statusHeader}\u2026`;
+    this.#render();
   }
   hide() {
     if (this.dialog.isShowing()) {
@@ -5909,39 +5905,39 @@ var StatusView = class {
     }
   }
   setAIControlled(isAIControlled) {
-    this.isAIControlled = isAIControlled;
+    this.#isAIControlled = isAIControlled;
   }
   setInspectedURL(url = "") {
-    this.inspectedURL = url;
+    this.#inspectedURL = url;
   }
   updateStatus(message) {
     if (!message) {
       return;
     }
     if (message.startsWith("Cancel")) {
-      this.commitTextChange(i18nString4(UIStrings4.cancelling));
-      clearTimeout(this.scheduledFastFactTimeout);
+      this.#commitTextChange(i18nString4(UIStrings4.cancelling));
+      clearTimeout(this.#scheduledFastFactTimeout);
       return;
     }
-    const nextPhase = this.getPhaseForMessage(message);
-    if (!nextPhase && !this.currentPhase) {
-      this.commitTextChange(i18nString4(UIStrings4.lighthouseIsWarmingUp));
-      clearTimeout(this.scheduledFastFactTimeout);
+    const nextPhase = this.#getPhaseForMessage(message);
+    if (!nextPhase && !this.#currentPhase) {
+      this.#commitTextChange(i18nString4(UIStrings4.lighthouseIsWarmingUp));
+      clearTimeout(this.#scheduledFastFactTimeout);
     } else if (nextPhase) {
-      this.currentPhase = nextPhase;
-      const text = this.getMessageForPhase(nextPhase);
-      this.commitTextChange(text);
-      this.scheduleFastFactCheck();
-      this.resetProgressBarClasses();
-      this.progressBarClass = nextPhase.progressBarClass;
-      this.progressBarValue = StatusPhases.indexOf(nextPhase);
-      this.render();
+      this.#currentPhase = nextPhase;
+      const text = this.#getMessageForPhase(nextPhase);
+      this.#commitTextChange(text);
+      this.#scheduleFastFactCheck();
+      this.#resetProgressBarClasses();
+      this.#progressBarClass = nextPhase.progressBarClass;
+      this.#progressBarValue = StatusPhases.indexOf(nextPhase);
+      this.#render();
     }
   }
-  cancel() {
-    void this.panel.handleRunCancel();
+  #cancel() {
+    void this.#panel.handleRunCancel();
   }
-  getMessageForPhase(phase) {
+  #getMessageForPhase(phase) {
     if (phase.message()) {
       return phase.message();
     }
@@ -5954,64 +5950,64 @@ var StatusView = class {
     });
     return match ? match.message() : i18nString4(UIStrings4.lighthouseIsLoadingYourPage);
   }
-  getPhaseForMessage(message) {
+  #getPhaseForMessage(message) {
     return StatusPhases.find((phase) => phase.statusMessageRegex.test(message)) || null;
   }
-  resetProgressBarClasses() {
-    this.progressBarClass = "";
-    this.render();
+  #resetProgressBarClasses() {
+    this.#progressBarClass = "";
+    this.#render();
   }
-  scheduleFastFactCheck() {
-    if (!this.currentPhase || this.scheduledFastFactTimeout) {
+  #scheduleFastFactCheck() {
+    if (!this.#currentPhase || this.#scheduledFastFactTimeout) {
       return;
     }
-    this.scheduledFastFactTimeout = window.setTimeout(() => {
-      this.updateFastFactIfNecessary();
-      this.scheduledFastFactTimeout = null;
-      this.scheduleFastFactCheck();
+    this.#scheduledFastFactTimeout = window.setTimeout(() => {
+      this.#updateFastFactIfNecessary();
+      this.#scheduledFastFactTimeout = null;
+      this.#scheduleFastFactCheck();
     }, 100);
   }
-  updateFastFactIfNecessary() {
+  #updateFastFactIfNecessary() {
     const now = performance.now();
-    if (now - this.textChangedAt < fastFactRotationInterval) {
+    if (now - this.#textChangedAt < fastFactRotationInterval) {
       return;
     }
-    if (!this.fastFactsQueued.length) {
+    if (!this.#fastFactsQueued.length) {
       return;
     }
-    const fastFactIndex = Math.floor(Math.random() * this.fastFactsQueued.length);
-    this.commitTextChange(
-      i18nString4(UIStrings4.fastFactMessageWithPlaceholder, { PH1: this.fastFactsQueued[fastFactIndex] })
+    const fastFactIndex = Math.floor(Math.random() * this.#fastFactsQueued.length);
+    this.#commitTextChange(
+      i18nString4(UIStrings4.fastFactMessageWithPlaceholder, { PH1: this.#fastFactsQueued[fastFactIndex] })
     );
-    this.fastFactsQueued.splice(fastFactIndex, 1);
+    this.#fastFactsQueued.splice(fastFactIndex, 1);
   }
-  commitTextChange(text) {
-    this.textChangedAt = performance.now();
-    this.statusText = text;
-    this.render();
+  #commitTextChange(text) {
+    this.#textChangedAt = performance.now();
+    this.#statusText = text;
+    this.#render();
   }
   renderBugReport(err) {
     console.error(err);
-    if (this.scheduledFastFactTimeout) {
-      window.clearTimeout(this.scheduledFastFactTimeout);
+    if (this.#scheduledFastFactTimeout) {
+      window.clearTimeout(this.#scheduledFastFactTimeout);
     }
-    this.resetProgressBarClasses();
-    this.progressBarClass = "errored";
-    this.statusText = "";
-    this.bugReport = {
+    this.#resetProgressBarClasses();
+    this.#progressBarClass = "errored";
+    this.#statusText = "";
+    this.#bugReport = {
       error: err,
-      auditURL: this.inspectedURL,
+      auditURL: this.#inspectedURL,
       knownBugPattern: KnownBugPatterns.some((pattern) => pattern.test(err.message))
     };
-    this.render();
+    this.#render();
   }
   renderText(statusHeader, text) {
-    this.statusHeader = `${statusHeader}\u2026`;
-    this.commitTextChange(text);
+    this.#statusHeader = `${statusHeader}\u2026`;
+    this.#commitTextChange(text);
   }
   toggleCancelButton(show) {
-    this.cancelButtonVisible = show;
-    this.render();
+    this.#cancelButtonVisible = show;
+    this.#render();
   }
 };
 var fastFactRotationInterval = 6e3;
@@ -6090,8 +6086,8 @@ __export(LighthouseTimespanView_exports, {
 import * as i18n10 from "../../core/i18n/i18n.js";
 import * as Buttons3 from "../../ui/components/buttons/buttons.js";
 import * as Geometry2 from "../../ui/geometry/geometry.js";
-import * as UI7 from "../../ui/legacy/legacy.js";
-import { Directives as Directives5, html as html6, render as render6 } from "../../ui/lit/lit.js";
+import * as UI6 from "../../ui/legacy/legacy.js";
+import { Directives as Directives5, html as html6, render as render5 } from "../../ui/lit/lit.js";
 var UIStrings5 = {
   /**
    * @description Header indicating that a Lighthouse timespan is starting. "Timespan" is a Lighthouse mode that analyzes user interactions over a period of time.
@@ -6117,7 +6113,7 @@ var UIStrings5 = {
 var str_5 = i18n10.i18n.registerUIStrings("panels/lighthouse/LighthouseTimespanView.ts", UIStrings5);
 var i18nString5 = i18n10.i18n.getLocalizedString.bind(void 0, str_5);
 var renderTimespanView = (input, output, target) => {
-  render6(
+  render5(
     html6`
       <div class="lighthouse-view vbox">
         <span
@@ -6140,17 +6136,17 @@ var renderTimespanView = (input, output, target) => {
     target
   );
 };
-var TimespanView = class extends UI7.Dialog.Dialog {
-  panel;
-  statusHeader;
-  contentContainer;
-  endButton;
+var TimespanView = class extends UI6.Dialog.Dialog {
+  #panel;
+  #statusHeader;
+  #contentContainer;
+  #endButton;
   constructor(panel) {
     super();
-    this.panel = panel;
-    this.statusHeader = null;
-    this.contentContainer = null;
-    this.endButton = null;
+    this.#panel = panel;
+    this.#statusHeader = null;
+    this.#contentContainer = null;
+    this.#endButton = null;
     this.setDimmed(true);
     this.setCloseOnEscape(false);
     this.setOutsideClickCallback((event) => event.consume(true));
@@ -6161,28 +6157,28 @@ var TimespanView = class extends UI7.Dialog.Dialog {
     super.show(dialogRenderElement);
   }
   reset() {
-    if (this.statusHeader && this.contentContainer && this.endButton) {
-      this.statusHeader.textContent = i18nString5(UIStrings5.timespanStarting);
-      this.contentContainer.textContent = "";
-      this.endButton.disabled = true;
+    if (this.#statusHeader && this.#contentContainer && this.#endButton) {
+      this.#statusHeader.textContent = i18nString5(UIStrings5.timespanStarting);
+      this.#contentContainer.textContent = "";
+      this.#endButton.disabled = true;
     }
   }
   ready() {
-    if (this.statusHeader && this.contentContainer && this.endButton) {
-      this.statusHeader.textContent = i18nString5(UIStrings5.timespanStarted);
-      this.contentContainer.textContent = i18nString5(UIStrings5.interactWithPage);
-      this.endButton.disabled = false;
-      this.endButton.focus();
+    if (this.#statusHeader && this.#contentContainer && this.#endButton) {
+      this.#statusHeader.textContent = i18nString5(UIStrings5.timespanStarted);
+      this.#contentContainer.textContent = i18nString5(UIStrings5.interactWithPage);
+      this.#endButton.disabled = false;
+      this.#endButton.focus();
     }
   }
   render() {
-    const dialogRoot = UI7.UIUtils.createShadowRootWithCoreStyles(this.contentElement, { cssFile: lighthouseDialog_css_default });
-    this.endButton = UI7.UIUtils.createTextButton(
+    const dialogRoot = UI6.UIUtils.createShadowRootWithCoreStyles(this.contentElement, { cssFile: lighthouseDialog_css_default });
+    this.#endButton = UI6.UIUtils.createTextButton(
       i18nString5(UIStrings5.endTimespan),
-      this.endTimespan.bind(this),
+      this.#endTimespan.bind(this),
       { variant: Buttons3.Button.Variant.PRIMARY, jslogContext: "lighthouse.end-time-span", className: "end-timespan" }
     );
-    const cancelButton = UI7.UIUtils.createTextButton(i18nString5(UIStrings5.cancel), this.cancel.bind(this), {
+    const cancelButton = UI6.UIUtils.createTextButton(i18nString5(UIStrings5.cancel), this.#cancel.bind(this), {
       className: "cancel",
       jslogContext: "lighthouse.cancel"
     });
@@ -6193,22 +6189,22 @@ var TimespanView = class extends UI7.Dialog.Dialog {
     renderTimespanView(
       {
         cancelButton,
-        endButton: this.endButton
+        endButton: this.#endButton
       },
       output,
       dialogRoot
     );
-    this.statusHeader = output.statusHeader ?? null;
-    this.contentContainer = output.contentContainer ?? null;
-    this.setSizeBehavior(UI7.GlassPane.SizeBehavior.SET_EXACT_WIDTH_MAX_HEIGHT);
+    this.#statusHeader = output.statusHeader ?? null;
+    this.#contentContainer = output.contentContainer ?? null;
+    this.setSizeBehavior(UI6.GlassPane.SizeBehavior.SET_EXACT_WIDTH_MAX_HEIGHT);
     this.setMaxContentSize(new Geometry2.Size(500, 400));
     this.reset();
   }
-  async endTimespan() {
-    await this.panel.handleTimespanEnd();
+  async #endTimespan() {
+    await this.#panel.handleTimespanEnd();
   }
-  async cancel() {
-    await this.panel.handleRunCancel();
+  async #cancel() {
+    await this.#panel.handleRunCancel();
   }
 };
 
@@ -6252,7 +6248,36 @@ var ActiveLighthouseReport = class {
   }
   report;
 };
-var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
+function renderToolbarAndSettings(input, _output, target) {
+  render6(html7`
+    <div class="lighthouse-toolbar-container" role="toolbar" jslog=${VisualLogging5.toolbar()}>
+      <devtools-toolbar role="presentation">
+        <devtools-button .title=${i18nString6(UIStrings6.performAnAudit)}
+            .accessibleLabel=${i18nString6(UIStrings6.performAnAudit)} .iconName=${"plus"}
+            .variant=${Buttons4.Button.Variant.TOOLBAR} .disabled=${input.showStartView}
+            .jslogContext=${"add"} @click=${input.onNewReport}></devtools-button>
+        <div class="toolbar-divider"></div>
+        ${renderReportSelector(input.reports)}
+        <devtools-button .title=${i18nString6(UIStrings6.clearAll)}
+            .accessibleLabel=${i18nString6(UIStrings6.clearAll)} .iconName=${"clear"}
+            .variant=${Buttons4.Button.Variant.TOOLBAR} .disabled=${input.reports.items.length === 0}
+            .jslogContext=${"clear-all"} @click=${input.onClearAll}></devtools-button>
+      </devtools-toolbar>
+      <devtools-toolbar role="presentation" ?hidden=${!input.showStartView}>
+        <div class="toolbar-divider"></div>
+        <devtools-button .title=${i18nString6(UIStrings6.lighthouseSettings)}
+            .accessibleLabel=${i18nString6(UIStrings6.lighthouseSettings)} .iconName=${"gear"}
+            .toggledIconName=${"gear-filled"} .toggleType=${Buttons4.Button.ToggleType.PRIMARY}
+            .toggleOnClick=${false} .toggled=${input.showSettingsPane} .variant=${Buttons4.Button.Variant.ICON_TOGGLE}
+            jslog=${VisualLogging5.toggle("lighthouse-show-settings-toolbar").track({ click: true })}
+            @click=${() => input.onShowSettingsPaneChanged(!input.showSettingsPane)}></devtools-button>
+      </devtools-toolbar>
+    </div>
+    <div class="hbox lighthouse-settings-pane" ?hidden=${!input.showStartView || !input.showSettingsPane}>
+      ${renderSettingsToolbar(input.settingsCheckboxes, input.settingsDropdowns)}
+    </div>`, target);
+}
+var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
   controller;
   startView;
   statusView;
@@ -6261,27 +6286,35 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
   unauditableExplanation;
   cachedRenderedReports;
   auditResultsElement;
-  clearButton;
-  newButton;
   reportSelector;
-  settingsPane;
-  rightToolbar;
-  showSettingsPaneSetting;
+  #headerContainer;
+  #showSettingsPaneSetting;
+  #onHeaderSettingChanged = () => {
+    this.requestUpdate();
+  };
+  #showingStartView = true;
   #targetManager;
   constructor(controller) {
     super("lighthouse");
     this.registerRequiredCSS(lighthousePanel_css_default);
     this.controller = controller;
     this.#targetManager = SDK4.TargetManager.TargetManager.instance();
-    this.startView = new StartView(this.controller, this);
+    this.startView = new StartView();
+    this.startView.onStart = () => {
+      if (this.controller.getFlags().mode === "timespan") {
+        void this.handleTimespanStart();
+      } else {
+        void this.handleCompleteRun();
+      }
+    };
     this.timespanView = new TimespanView(this);
     this.statusView = new StatusView(this);
     this.warningText = null;
     this.unauditableExplanation = null;
     this.cachedRenderedReports = /* @__PURE__ */ new Map();
-    new UI8.DropTarget.DropTarget(
+    new UI7.DropTarget.DropTarget(
       this.contentElement,
-      [UI8.DropTarget.Type.File],
+      [UI7.DropTarget.Type.File],
       i18nString6(UIStrings6.dropLighthouseJsonHere),
       this.handleDrop.bind(this)
     );
@@ -6294,12 +6327,36 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
       this.#onPrimaryPageChanged,
       this
     );
-    this.renderToolbar();
+    this.reportSelector = new ReportSelector(() => this.renderStartView());
+    this.#showSettingsPaneSetting = Common6.Settings.Settings.instance().createSetting(
+      "lighthouse-show-settings-toolbar",
+      false,
+      Common6.Settings.SettingStorageType.SYNCED
+    );
+    this.#headerContainer = this.contentElement.createChild("div");
+    this.#headerContainer.style.display = "contents";
     this.auditResultsElement = this.contentElement.createChild("div", "lighthouse-results-container");
     this.auditResultsElement.addEventListener("keydown", this.onKeyDown.bind(this));
     this.renderStartView();
-    this.controller.recomputePageAuditability();
-    UI8.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+    UI7.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+  }
+  wasShown() {
+    super.wasShown();
+    this.#showSettingsPaneSetting.addChangeListener(this.#onHeaderSettingChanged);
+    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
+      getRuntimeSetting(settingName).setting.addChangeListener(this.#onHeaderSettingChanged);
+    }
+    this.requestUpdate();
+    if (this.#showingStartView) {
+      this.controller.recomputePageAuditability();
+    }
+  }
+  willHide() {
+    this.#showSettingsPaneSetting.removeChangeListener(this.#onHeaderSettingChanged);
+    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
+      getRuntimeSetting(settingName).setting.removeChangeListener(this.#onHeaderSettingChanged);
+    }
+    super.willHide();
   }
   static instance(opts) {
     if (!lighthousePanelInstace || opts?.forceNew) {
@@ -6311,6 +6368,14 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
       lighthousePanelInstace = new _LighthousePanel(controller);
     }
     return lighthousePanelInstace;
+  }
+  /**
+   * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+   * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+   * to pass a custom Lighthouse config to the worker. Must not be deleted.
+   */
+  setConfigForTesting(config) {
+    this.controller.setConfigForTesting(config);
   }
   #dispose() {
     this.#targetManager.removeModelListener(
@@ -6328,7 +6393,7 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
     if (this.controller.getCurrentRun()) {
       return;
     }
-    const activeReport = UI8.Context.Context.instance().flavor(ActiveLighthouseReport);
+    const activeReport = UI7.Context.Context.instance().flavor(ActiveLighthouseReport);
     if (!activeReport || activeReport.report.isImported) {
       return;
     }
@@ -6336,7 +6401,7 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
     const urlOrigin = frame.url ? SDK4.SecurityOrigin.SecurityOrigin.create(frame.url) : null;
     const newOrigin = urlOrigin?.isFile() ? urlOrigin : frame.securityOrigin();
     if (!verifiedOrigin || verifiedOrigin.isOpaque() || newOrigin.isOpaque() || !verifiedOrigin.isSameOriginWith(newOrigin)) {
-      UI8.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+      UI7.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
     }
   }
   static getEvents() {
@@ -6370,7 +6435,7 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
       return { status: "completed", report: lhr };
     } catch (err) {
       this.handleError(err);
-      UI8.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+      UI7.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
       return err instanceof CancelledError ? { status: "cancelled" } : { status: "failed" };
     }
   }
@@ -6393,72 +6458,46 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
       return;
     }
     this.warningText = evt.data.warning;
-    this.startView.setWarningText(evt.data.warning);
+    this.startView.warningText = evt.data.warning;
   }
   refreshStartAuditUI(evt) {
     if (this.controller.getCurrentRun()) {
       return;
     }
-    this.startView.refresh();
+    this.startView.mode = this.controller.getFlags().mode;
     this.unauditableExplanation = evt.data.helpText;
-    this.startView.setUnauditableExplanation(evt.data.helpText);
-    this.startView.setStartButtonEnabled(!evt.data.helpText);
+    this.startView.unauditableExplanation = evt.data.helpText;
+    this.startView.startButtonEnabled = !evt.data.helpText;
   }
   refreshStatusUI(evt) {
     this.statusView.updateStatus(evt.data.message);
   }
-  refreshToolbarUI() {
-    this.clearButton.setEnabled(this.reportSelector.hasItems());
-  }
   clearAll() {
     this.reportSelector.clearAll();
     this.renderStartView();
-    this.refreshToolbarUI();
   }
-  renderToolbar() {
-    const lighthouseToolbarContainer = this.element.createChild("div", "lighthouse-toolbar-container");
-    lighthouseToolbarContainer.setAttribute("jslog", `${VisualLogging5.toolbar()}`);
-    lighthouseToolbarContainer.role = "toolbar";
-    const toolbar2 = lighthouseToolbarContainer.createChild("devtools-toolbar");
-    toolbar2.role = "presentation";
-    this.newButton = new UI8.Toolbar.ToolbarButton(i18nString6(UIStrings6.performAnAudit), "plus");
-    toolbar2.appendToolbarItem(this.newButton);
-    this.newButton.addEventListener(UI8.Toolbar.ToolbarButton.Events.CLICK, this.renderStartView.bind(this));
-    toolbar2.appendSeparator();
-    this.reportSelector = new ReportSelector(() => this.renderStartView());
-    toolbar2.appendToolbarItem(this.reportSelector.comboBox());
-    this.clearButton = new UI8.Toolbar.ToolbarButton(i18nString6(UIStrings6.clearAll), "clear");
-    toolbar2.appendToolbarItem(this.clearButton);
-    this.clearButton.addEventListener(UI8.Toolbar.ToolbarButton.Events.CLICK, this.clearAll.bind(this));
-    this.settingsPane = new UI8.Widget.HBox();
-    this.settingsPane.show(this.contentElement);
-    this.settingsPane.element.classList.add("lighthouse-settings-pane");
-    this.settingsPane.element.appendChild(this.startView.settingsToolbar());
-    this.showSettingsPaneSetting = Common6.Settings.Settings.instance().createSetting(
-      "lighthouse-show-settings-toolbar",
-      false,
-      Common6.Settings.SettingStorageType.SYNCED
+  performUpdate() {
+    const selectedItem = this.reportSelector.selectedItem();
+    renderToolbarAndSettings(
+      {
+        showStartView: this.#showingStartView,
+        reports: {
+          items: this.reportSelector.items().map((item4) => ({ id: item4.id, label: item4.label })),
+          selectedId: selectedItem ? selectedItem.id : null,
+          onSelect: (id) => {
+            this.reportSelector.select(id);
+          }
+        },
+        showSettingsPane: this.#showSettingsPaneSetting.get(),
+        settingsCheckboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
+        settingsDropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput),
+        onNewReport: () => this.renderStartView(),
+        onClearAll: () => this.clearAll(),
+        onShowSettingsPaneChanged: (show) => this.#showSettingsPaneSetting.set(show)
+      },
+      void 0,
+      this.#headerContainer
     );
-    this.rightToolbar = lighthouseToolbarContainer.createChild("devtools-toolbar");
-    this.rightToolbar.role = "presentation";
-    this.rightToolbar.appendSeparator();
-    this.rightToolbar.appendToolbarItem(new UI8.Toolbar.ToolbarSettingToggle(
-      this.showSettingsPaneSetting,
-      "gear",
-      i18nString6(UIStrings6.lighthouseSettings),
-      "gear-filled"
-    ));
-    this.showSettingsPaneSetting.addChangeListener(this.updateSettingsPaneVisibility.bind(this));
-    this.updateSettingsPaneVisibility();
-    this.refreshToolbarUI();
-  }
-  updateSettingsPaneVisibility() {
-    this.settingsPane.element.classList.toggle("hidden", !this.showSettingsPaneSetting.get());
-  }
-  toggleSettingsDisplay(show) {
-    this.rightToolbar.classList.toggle("hidden", !show);
-    this.settingsPane.element.classList.toggle("hidden", !show);
-    this.updateSettingsPaneVisibility();
   }
   renderStartView() {
     for (const reportWidget of this.cachedRenderedReports.values()) {
@@ -6467,18 +6506,19 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
     this.auditResultsElement.removeChildren();
     this.statusView.hide();
     this.reportSelector.selectNewReport();
-    UI8.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
+    UI7.Context.Context.instance().setFlavor(ActiveLighthouseReport, null);
     this.contentElement.classList.toggle("in-progress", false);
+    this.#showingStartView = true;
+    this.startView.mode = this.controller.getFlags().mode;
     this.startView.show(this.contentElement);
-    this.toggleSettingsDisplay(true);
-    this.startView.setUnauditableExplanation(this.unauditableExplanation);
-    this.startView.setStartButtonEnabled(!this.unauditableExplanation);
+    this.controller.recomputePageAuditability();
+    this.requestUpdate();
+    this.startView.unauditableExplanation = this.unauditableExplanation;
+    this.startView.startButtonEnabled = !this.unauditableExplanation;
     if (!this.unauditableExplanation) {
       void this.startView.updateComplete.then(() => this.startView.focus());
     }
-    this.startView.setWarningText(this.warningText);
-    this.newButton.setEnabled(false);
-    this.refreshToolbarUI();
+    this.startView.warningText = this.warningText;
     this.setDefaultFocusedElement(this.startView.element);
   }
   renderStatusView() {
@@ -6498,7 +6538,7 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
     this.statusView.toggleCancelButton(true);
   }
   renderReport(lighthouseResult, artifacts) {
-    this.toggleSettingsDisplay(false);
+    this.#showingStartView = false;
     this.contentElement.classList.toggle("in-progress", false);
     this.startView.hideWidget();
     this.statusView.hide();
@@ -6506,9 +6546,8 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
       reportWidget2.detach();
     }
     this.auditResultsElement.removeChildren();
-    this.newButton.setEnabled(true);
-    this.refreshToolbarUI();
-    UI8.Context.Context.instance().setFlavor(ActiveLighthouseReport, new ActiveLighthouseReport(lighthouseResult));
+    this.requestUpdate();
+    UI7.Context.Context.instance().setFlavor(ActiveLighthouseReport, new ActiveLighthouseReport(lighthouseResult));
     let reportWidget = this.cachedRenderedReports.get(lighthouseResult);
     if (!reportWidget) {
       reportWidget = new LighthouseReportRenderer();
@@ -6578,7 +6617,7 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
       return { status: "cancelled" };
     }
     const panel = _LighthousePanel.instance();
-    await UI8.ViewManager.ViewManager.instance().showView("lighthouse");
+    await UI7.ViewManager.ViewManager.instance().showView("lighthouse");
     if (options?.signal?.aborted) {
       return { status: "cancelled" };
     }
@@ -6595,7 +6634,7 @@ var LighthousePanel = class _LighthousePanel extends UI8.Panel.Panel {
 };
 var ReportRevealer = class {
   async reveal(report) {
-    await UI8.ViewManager.ViewManager.instance().showView("lighthouse");
+    await UI7.ViewManager.ViewManager.instance().showView("lighthouse");
     LighthousePanel.instance().selectReport(report.report);
   }
 };

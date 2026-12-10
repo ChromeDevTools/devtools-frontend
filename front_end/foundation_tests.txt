@@ -307,6 +307,7 @@ models/trace/extras/StackTraceForEvent.test.js
 models/trace/extras/ThirdParties.test.js
 models/trace/extras/TraceFilter.test.js
 models/trace/extras/TraceTree.test.js
+models/trace/extras/Treemap.test.js
 models/trace/handlers/AnimationFramesHandler.test.js
 models/trace/handlers/AnimationHandler.test.js
 models/trace/handlers/AsyncJSCallsHandler.test.js

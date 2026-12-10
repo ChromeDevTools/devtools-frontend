@@ -307,6 +307,7 @@ models/trace/extras/StackTraceForEvent.test.js
 models/trace/extras/ThirdParties.test.js
 models/trace/extras/TraceFilter.test.js
 models/trace/extras/TraceTree.test.js
+models/trace/extras/Treemap.test.js
 models/trace/handlers/AnimationFramesHandler.test.js
 models/trace/handlers/AnimationHandler.test.js
 models/trace/handlers/AsyncJSCallsHandler.test.js
@@ -404,6 +405,7 @@ panels/accessibility/AccessibilityAnnouncementRecordingListView.test.js
 panels/accessibility/AccessibilityAnnouncementRecordingView.test.js
 panels/accessibility/AccessibilityNodeView.test.js
 panels/accessibility/AccessibilitySidebarView.test.js
+panels/accessibility/AccessibilitySubPane.test.js
 panels/ai_assistance/AiAssistancePanel.test.js
 panels/ai_assistance/ExportConversation.test.js
 panels/ai_assistance/ExternalHandler.test.js
@@ -503,7 +505,6 @@ panels/console/ConsoleViewMessage.test.js
 panels/console/ConsoleViewport.test.js
 panels/console/PromptBuilder.test.js
 panels/console/SymbolizedErrorWidget.test.js
-panels/console_counters/console_counters.test.js
 panels/coverage/CoverageDecorationManager.test.js
 panels/coverage/CoverageListView.test.js
 panels/coverage/CoverageModel.test.js
@@ -511,7 +512,6 @@ panels/coverage/CoverageView.test.js
 panels/css_overview/CSSOverviewPanel.test.js
 panels/css_overview/CSSOverviewProcessingView.test.js
 panels/developer_resources/DeveloperResourcesView.test.js
-panels/developer_resources/developer_resources.test.js
 panels/elements/AccessibilityTreeView.test.js
 panels/elements/AdoptedStyleSheetTreeElement.test.js
 panels/elements/CSSRuleValidator.test.js
@@ -801,12 +801,10 @@ panels/timeline/utils/EntryNodes.test.js
 panels/timeline/utils/Helpers.test.js
 panels/timeline/utils/IgnoreList.test.js
 panels/timeline/utils/ImageCache.test.js
-panels/timeline/utils/Treemap.test.js
 panels/utils/utils.test.js
 panels/web_audio/WebAudioModel.test.js
 panels/web_audio/WebAudioView.test.js
 panels/web_audio/WebAudioViewA11y.test.js
-panels/web_audio/web_audio.test.js
 panels/webauthn/WebauthnPane.test.js
 panels/whats_new/ReleaseNote.test.js
 panels/whats_new/ReleaseNoteView.test.js
@@ -856,7 +854,6 @@ ui/components/menus/Menu.test.js
 ui/components/node_text/NodeText.test.js
 ui/components/panel_feedback/FeedbackButton.test.js
 ui/components/panel_feedback/PanelFeedback.test.js
-ui/components/panel_feedback/PreviewToggle.test.js
 ui/components/render_coordinator/render_coordinator.test.js
 ui/components/report_view/ReportView.test.js
 ui/components/request_link_icon/RequestLinkIcon.test.js

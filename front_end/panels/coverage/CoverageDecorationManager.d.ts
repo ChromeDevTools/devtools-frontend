@@ -5,9 +5,6 @@ import type { CoverageInfo, CoverageModel } from './CoverageModel.js';
 export declare const decoratorType = "coverage";
 export declare class CoverageDecorationManager {
     #private;
-    private coverageModel;
-    private readonly textByProvider;
-    private readonly uiSourceCodeByContentProvider;
     constructor(coverageModel: CoverageModel, workspace: Workspace.Workspace.WorkspaceImpl, debuggerBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, cssBinding: Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding);
     reset(): void;
     dispose(): void;
@@ -22,11 +19,6 @@ export declare class CoverageDecorationManager {
      *                     the original content.
      */
     usageByLine(uiSourceCode: Workspace.UISourceCode.UISourceCode, lineMappings: TextUtils.TextRange.TextRange[]): Promise<Array<boolean | undefined>>;
-    private updateTexts;
-    private updateTextForProvider;
-    private rawLocationsForSourceLocation;
-    private static compareLocations;
-    private onUISourceCodeAdded;
 }
 export interface RawLocation {
     id: string;

@@ -5,7 +5,7 @@ export interface SrgbOverlayProps {
 }
 export declare class SrgbOverlay extends HTMLElement {
     #private;
-    render({ hue, width, height }: SrgbOverlayProps): Promise<void>;
+    render({ hue, width, height }: SrgbOverlayProps): void;
 }
 declare global {
     interface HTMLElementTagNameMap {

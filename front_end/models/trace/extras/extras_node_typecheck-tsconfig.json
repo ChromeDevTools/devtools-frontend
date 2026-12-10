@@ -54,7 +54,8 @@
     "../../../../../../../front_end/models/trace/extras/StackTraceForEvent.ts",
     "../../../../../../../front_end/models/trace/extras/ThirdParties.ts",
     "../../../../../../../front_end/models/trace/extras/TraceFilter.ts",
-    "../../../../../../../front_end/models/trace/extras/TraceTree.ts"
+    "../../../../../../../front_end/models/trace/extras/TraceTree.ts",
+    "../../../../../../../front_end/models/trace/extras/Treemap.ts"
   ],
   "references": [
     {

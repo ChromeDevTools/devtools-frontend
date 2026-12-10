@@ -115,44 +115,44 @@ function isTChar(charCode) {
     }
 }
 class Input {
-    data;
-    pos;
+    #data;
+    #pos;
     constructor(input) {
-        this.data = input;
-        this.pos = 0;
+        this.#data = input;
+        this.#pos = 0;
         // 4.2 step 2 is to discard any leading SP characters.
         this.skipSP();
     }
     peek() {
-        return this.data[this.pos];
+        return this.#data[this.#pos];
     }
     peekCharCode() {
-        return (this.pos < this.data.length ? this.data.charCodeAt(this.pos) : undefined);
+        return (this.#pos < this.#data.length ? this.#data.charCodeAt(this.#pos) : undefined);
     }
     eat() {
-        ++this.pos;
+        ++this.#pos;
     }
     // Matches SP*.
     // SP = %x20, from RFC 5234
     skipSP() {
-        while (this.data[this.pos] === ' ') {
-            ++this.pos;
+        while (this.#data[this.#pos] === ' ') {
+            ++this.#pos;
         }
     }
     // Matches OWS
     // OWS = *( SP / HTAB ) , from RFC 7230
     skipOWS() {
-        while (this.data[this.pos] === ' ' || this.data[this.pos] === '\t') {
-            ++this.pos;
+        while (this.#data[this.#pos] === ' ' || this.#data[this.#pos] === '\t') {
+            ++this.#pos;
         }
     }
     atEnd() {
-        return (this.pos === this.data.length);
+        return (this.#pos === this.#data.length);
     }
     // 4.2 steps 6,7 --- checks for trailing characters.
     allParsed() {
         this.skipSP();
-        return (this.pos === this.data.length);
+        return (this.#pos === this.#data.length);
     }
 }
 function makeError() {

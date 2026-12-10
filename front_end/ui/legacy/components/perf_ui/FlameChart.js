@@ -281,7 +281,8 @@ export class FlameChart extends FlameChartBase {
         });
         this.chartViewport.show(this.contentElement);
         this.#dataProvider = dataProvider;
-        this.viewportElement = this.chartViewport.viewportElement;
+        // Children of the ChartViewport's element are slotted into its viewport.
+        this.viewportElement = this.chartViewport.element;
         this.canvas = this.viewportElement.createChild('canvas', 'fill');
         if (optionalConfig.canvasVELogContext) {
             const context = VisualLogging.canvas(optionalConfig.canvasVELogContext).track({
@@ -584,6 +585,10 @@ export class FlameChart extends FlameChartBase {
             this.canvas.style.height = `${styleHeight}px`;
             this.#lastCanvasDimensions.styleHeight = styleHeight;
         }
+    }
+    viewportDragStarted() {
+        // Clear the hover cursor so that the viewport's panning cursor shows.
+        this.viewportElement.style.cursor = '';
     }
     windowChanged(startTime, endTime, animate) {
         this.flameChartDelegate.windowChanged(startTime, endTime, animate);

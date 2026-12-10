@@ -1,7 +1,6 @@
 // Copyright 2017 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-import * as Common from '../common/common.js';
 import { CSSModel } from './CSSModel.js';
 import { OverlayModel } from './OverlayModel.js';
 import { SDKModel } from './SDKModel.js';
@@ -28,7 +27,6 @@ export class EmulationModel extends SDKModel {
     #screenOrientationLocked;
     #lockedOrientation;
     #dataSaverSetting;
-    #settingListeners = [];
     constructor(target) {
         super(target);
         this.#multitargetNetworkManager = target.targetManager().getNetworkManager();
@@ -39,23 +37,23 @@ export class EmulationModel extends SDKModel {
         this.#cssModel = target.model(CSSModel);
         this.#overlayModel = target.model(OverlayModel);
         if (this.#overlayModel) {
-            this.#overlayModel.addEventListener("InspectModeWillBeToggled" /* Events.INSPECT_MODE_WILL_BE_TOGGLED */, () => {
+            this.registerDisposable(this.#overlayModel.addEventListener("InspectModeWillBeToggled" /* Events.INSPECT_MODE_WILL_BE_TOGGLED */, () => {
                 void this.#updateTouch();
-            }, this);
+            }, this));
         }
         const settings = this.target().targetManager().settings;
         const disableJavascriptSetting = settings.resolve(javaScriptDisabledSettingDescriptor);
-        this.#settingListeners.push(disableJavascriptSetting.addChangeListener(async () => await this.#emulationAgent.invoke_setScriptExecutionDisabled({ value: disableJavascriptSetting.get() })));
+        this.registerDisposable(disableJavascriptSetting.addChangeListener(async () => await this.#emulationAgent.invoke_setScriptExecutionDisabled({ value: disableJavascriptSetting.get() })));
         if (disableJavascriptSetting.get()) {
             void this.#emulationAgent.invoke_setScriptExecutionDisabled({ value: true });
         }
         const touchSetting = settings.resolve(touchSettingDescriptor);
-        this.#settingListeners.push(touchSetting.addChangeListener(() => {
+        this.registerDisposable(touchSetting.addChangeListener(() => {
             const settingValue = touchSetting.get();
             void this.overrideEmulateTouch(settingValue === 'force');
         }));
         const idleDetectionSetting = settings.resolve(idleDetectionSettingDescriptor);
-        this.#settingListeners.push(idleDetectionSetting.addChangeListener(async () => {
+        this.registerDisposable(idleDetectionSetting.addChangeListener(async () => {
             const settingValue = idleDetectionSetting.get();
             if (settingValue === 'none') {
                 await this.clearIdleOverride();
@@ -65,7 +63,7 @@ export class EmulationModel extends SDKModel {
             await this.setIdleOverride(emulationParams);
         }));
         const cpuPressureDetectionSetting = settings.resolve(cpuPressureSettingDescriptor);
-        this.#settingListeners.push(cpuPressureDetectionSetting.addChangeListener(async () => {
+        this.registerDisposable(cpuPressureDetectionSetting.addChangeListener(async () => {
             const settingValue = cpuPressureDetectionSetting.get();
             if (settingValue === 'none') {
                 await this.setPressureSourceOverrideEnabled(false);
@@ -100,41 +98,41 @@ export class EmulationModel extends SDKModel {
             ['prefers-reduced-motion', mediaFeaturePrefersReducedMotionSetting.get()],
             ['prefers-reduced-transparency', mediaFeaturePrefersReducedTransparencySetting.get()],
         ]);
-        this.#settingListeners.push(mediaTypeSetting.addChangeListener(() => {
+        this.registerDisposable(mediaTypeSetting.addChangeListener(() => {
             this.#mediaConfiguration.set('type', mediaTypeSetting.get());
             void this.#updateCssMedia();
         }));
-        this.#settingListeners.push(mediaFeatureColorGamutSetting.addChangeListener(() => {
+        this.registerDisposable(mediaFeatureColorGamutSetting.addChangeListener(() => {
             this.#mediaConfiguration.set('color-gamut', mediaFeatureColorGamutSetting.get());
             void this.#updateCssMedia();
         }));
-        this.#settingListeners.push(mediaFeaturePrefersColorSchemeSetting.addChangeListener(() => {
+        this.registerDisposable(mediaFeaturePrefersColorSchemeSetting.addChangeListener(() => {
             this.#mediaConfiguration.set('prefers-color-scheme', mediaFeaturePrefersColorSchemeSetting.get());
             void this.#updateCssMedia();
         }));
-        this.#settingListeners.push(mediaFeatureForcedColorsSetting.addChangeListener(() => {
+        this.registerDisposable(mediaFeatureForcedColorsSetting.addChangeListener(() => {
             this.#mediaConfiguration.set('forced-colors', mediaFeatureForcedColorsSetting.get());
             void this.#updateCssMedia();
         }));
-        this.#settingListeners.push(mediaFeaturePrefersContrastSetting.addChangeListener(() => {
+        this.registerDisposable(mediaFeaturePrefersContrastSetting.addChangeListener(() => {
             this.#mediaConfiguration.set('prefers-contrast', mediaFeaturePrefersContrastSetting.get());
             void this.#updateCssMedia();
         }));
-        this.#settingListeners.push(mediaFeaturePrefersReducedDataSetting.addChangeListener(() => {
+        this.registerDisposable(mediaFeaturePrefersReducedDataSetting.addChangeListener(() => {
             this.#mediaConfiguration.set('prefers-reduced-data', mediaFeaturePrefersReducedDataSetting.get());
             void this.#updateCssMedia();
         }));
-        this.#settingListeners.push(mediaFeaturePrefersReducedMotionSetting.addChangeListener(() => {
+        this.registerDisposable(mediaFeaturePrefersReducedMotionSetting.addChangeListener(() => {
             this.#mediaConfiguration.set('prefers-reduced-motion', mediaFeaturePrefersReducedMotionSetting.get());
             void this.#updateCssMedia();
         }));
-        this.#settingListeners.push(mediaFeaturePrefersReducedTransparencySetting.addChangeListener(() => {
+        this.registerDisposable(mediaFeaturePrefersReducedTransparencySetting.addChangeListener(() => {
             this.#mediaConfiguration.set('prefers-reduced-transparency', mediaFeaturePrefersReducedTransparencySetting.get());
             void this.#updateCssMedia();
         }));
         void this.#updateCssMedia();
         const autoDarkModeSetting = settings.resolve(emulateAutoDarkModeSettingDescriptor);
-        this.#settingListeners.push(autoDarkModeSetting.addChangeListener(() => {
+        this.registerDisposable(autoDarkModeSetting.addChangeListener(() => {
             const enabled = autoDarkModeSetting.get();
             mediaFeaturePrefersColorSchemeSetting.set(enabled ? 'dark' : '');
             void this.#emulateAutoDarkMode(enabled);
@@ -144,20 +142,20 @@ export class EmulationModel extends SDKModel {
             void this.#emulateAutoDarkMode(true);
         }
         const visionDeficiencySetting = settings.resolve(emulatedVisionDeficiencySettingDescriptor);
-        this.#settingListeners.push(visionDeficiencySetting.addChangeListener(() => this.#emulateVisionDeficiency(visionDeficiencySetting.get())));
+        this.registerDisposable(visionDeficiencySetting.addChangeListener(() => this.#emulateVisionDeficiency(visionDeficiencySetting.get())));
         if (visionDeficiencySetting.get() &&
             visionDeficiencySetting.get() !== "none" /* Protocol.Emulation.SetEmulatedVisionDeficiencyRequestType.None */) {
             void this.#emulateVisionDeficiency(visionDeficiencySetting.get());
         }
         const osTextScaleSetting = settings.resolve(emulatedOSTextScaleSettingDescriptor);
-        this.#settingListeners.push(osTextScaleSetting.addChangeListener(() => {
+        this.registerDisposable(osTextScaleSetting.addChangeListener(() => {
             void this.#emulateOSTextScale(parseFloat(osTextScaleSetting.get()) || undefined);
         }));
         if (osTextScaleSetting.get()) {
             void this.#emulateOSTextScale(parseFloat(osTextScaleSetting.get()) || undefined);
         }
         const localFontsDisabledSetting = settings.resolve(localFontsDisabledSettingDescriptor);
-        this.#settingListeners.push(localFontsDisabledSetting.addChangeListener(() => this.#setLocalFontsDisabled(localFontsDisabledSetting.get())));
+        this.registerDisposable(localFontsDisabledSetting.addChangeListener(() => this.#setLocalFontsDisabled(localFontsDisabledSetting.get())));
         if (localFontsDisabledSetting.get()) {
             this.#setLocalFontsDisabled(localFontsDisabledSetting.get());
         }
@@ -177,14 +175,14 @@ export class EmulationModel extends SDKModel {
             }
             this.#setDisabledImageTypes(types);
         };
-        this.#settingListeners.push(avifFormatDisabledSetting.addChangeListener(updateDisabledImageFormats));
-        this.#settingListeners.push(jpegXlFormatDisabledSetting.addChangeListener(updateDisabledImageFormats));
-        this.#settingListeners.push(webpFormatDisabledSetting.addChangeListener(updateDisabledImageFormats));
+        this.registerDisposable(avifFormatDisabledSetting.addChangeListener(updateDisabledImageFormats));
+        this.registerDisposable(jpegXlFormatDisabledSetting.addChangeListener(updateDisabledImageFormats));
+        this.registerDisposable(webpFormatDisabledSetting.addChangeListener(updateDisabledImageFormats));
         if (avifFormatDisabledSetting.get() || jpegXlFormatDisabledSetting.get() || webpFormatDisabledSetting.get()) {
             updateDisabledImageFormats();
         }
         this.#dataSaverSetting = settings.resolve(dataSaverSettingDescriptor);
-        this.#settingListeners.push(this.#dataSaverSetting.addChangeListener(() => {
+        this.registerDisposable(this.#dataSaverSetting.addChangeListener(() => {
             void this.setDataSaverOverride(this.#dataSaverSetting.get());
         }));
         if (this.#dataSaverSetting.get() !== "unset" /* DataSaverOverride.UNSET */) {
@@ -200,10 +198,6 @@ export class EmulationModel extends SDKModel {
             configuration: "mobile" /* Protocol.Emulation.SetEmitTouchEventsForMouseRequestConfiguration.Mobile */,
         };
         target.registerEmulationDispatcher(this);
-    }
-    dispose() {
-        super.dispose();
-        Common.EventTarget.removeEventListeners(this.#settingListeners);
     }
     setTouchEmulationAllowed(touchEmulationAllowed) {
         this.#touchEmulationAllowed = touchEmulationAllowed;

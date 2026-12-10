@@ -64,7 +64,7 @@ export class ExtensionView extends UI.Widget.Widget {
         this.#view({
             src: this.#src,
             className: this.#className,
-            onLoad: this.onLoad.bind(this),
+            onLoad: this.#onLoad.bind(this),
         }, output, this.element);
         this.#getContentWindow = output.getContentWindow;
     }
@@ -85,7 +85,7 @@ export class ExtensionView extends UI.Widget.Widget {
             this.#server.notifyViewHidden(this.#id);
         }
     }
-    onLoad() {
+    #onLoad() {
         const contentWindow = this.#getContentWindow?.();
         if (!contentWindow) {
             return;

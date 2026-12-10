@@ -14,7 +14,7 @@ export default `/*
 }
 
 .tree-outline > ol {
-  padding-bottom: 5px;
+  padding-bottom: var(--sys-size-3);
   border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
 }
 
@@ -29,12 +29,12 @@ export default `/*
 }
 
 .tree-outline li {
-  padding-left: 5px;
+  padding-left: var(--sys-size-3);
   line-height: var(--sys-size-9);
 }
 
 .tree-outline li:not(.parent) {
-  margin-left: 10px;
+  margin-left: var(--sys-size-5);
   display: block;
 
   &:has(.payload-name) {
@@ -62,13 +62,13 @@ export default `/*
 
 .tree-outline li.expanded .payload-toggle {
   display: inline;
-  margin-left: 30px;
+  margin-left: var(--sys-size-12);
   font-weight: normal;
 }
 
 .tree-outline li.expanded .payload-toggle:focus-visible {
   border: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-  border-radius: 5px;
+  border-radius: var(--sys-shape-corner-extra-small);
 }
 
 .tree-outline li .header-toggle:hover {
@@ -80,8 +80,8 @@ export default `/*
   font: var(--sys-typescale-body5-medium);
   white-space: pre-wrap;
   align-self: start;
-  min-width: 150px;
-  line-height: 18px;
+  min-width: var(--sys-size-23);
+  line-height: var(--sys-typescale-body3-5-line-height);
 }
 
 .tree-outline .payload-value {
@@ -89,7 +89,7 @@ export default `/*
   white-space: pre-wrap;
   word-break: break-all;
   font: var(--sys-typescale-body4-regular);
-  line-height: 18px;
+  line-height: var(--sys-typescale-body3-5-line-height);
 }
 
 .tree-outline .empty-request-payload {

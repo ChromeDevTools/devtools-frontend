@@ -1242,6 +1242,184 @@ function getBottomUpTree(mainThreadEvents, tracebounds, groupingFunction) {
     forceGroupIdCallback: true
   });
 }
+
+// ../../front_end/models/trace/extras/Treemap.ts
+var Treemap_exports = {};
+__export(Treemap_exports, {
+  createTreemapData: () => createTreemapData,
+  makeScriptNode: () => makeScriptNode
+});
+import * as Handlers3 from "../handlers/handlers.js";
+function makeScriptNode(src, sourceRoot, sourcesData) {
+  function newNode(name) {
+    return {
+      name,
+      resourceBytes: 0
+    };
+  }
+  const sourceRootNode = newNode(sourceRoot);
+  function addAllNodesInSourcePath(source, data) {
+    let node = sourceRootNode;
+    sourceRootNode.resourceBytes += data.resourceBytes;
+    if (data.unusedBytes) {
+      sourceRootNode.unusedBytes = (sourceRootNode.unusedBytes || 0) + data.unusedBytes;
+    }
+    const sourcePathSegments = source.replace(sourceRoot, "").split(/\/+/);
+    sourcePathSegments.forEach((sourcePathSegment, i) => {
+      if (sourcePathSegment.length === 0) {
+        return;
+      }
+      const isLeaf = i === sourcePathSegments.length - 1;
+      let child = node.children?.find((child2) => child2.name === sourcePathSegment);
+      if (!child) {
+        child = newNode(sourcePathSegment);
+        node.children = node.children || [];
+        node.children.push(child);
+      }
+      node = child;
+      node.resourceBytes += data.resourceBytes;
+      if (data.unusedBytes) {
+        node.unusedBytes = (node.unusedBytes || 0) + data.unusedBytes;
+      }
+      if (isLeaf && data.duplicatedNormalizedModuleName !== void 0) {
+        node.duplicatedNormalizedModuleName = data.duplicatedNormalizedModuleName;
+      }
+    });
+  }
+  for (const [source, data] of Object.entries(sourcesData)) {
+    addAllNodesInSourcePath(source, data);
+  }
+  function collapseAll(node) {
+    while (node.children?.length === 1) {
+      const child = node.children[0];
+      node.name += "/" + child.name;
+      if (child.duplicatedNormalizedModuleName) {
+        node.duplicatedNormalizedModuleName = child.duplicatedNormalizedModuleName;
+      }
+      node.children = child.children;
+    }
+    if (node.children) {
+      for (const child of node.children) {
+        collapseAll(child);
+      }
+    }
+  }
+  collapseAll(sourceRootNode);
+  if (!sourceRootNode.name) {
+    return {
+      ...sourceRootNode,
+      name: src,
+      children: sourceRootNode.children
+    };
+  }
+  const scriptNode = { ...sourceRootNode };
+  scriptNode.name = src;
+  scriptNode.children = [sourceRootNode];
+  return scriptNode;
+}
+function getNetworkRequestSizes(request) {
+  const resourceSize = request.args.data.decodedBodyLength;
+  const transferSize = request.args.data.encodedDataLength;
+  const headersTransferSize = request.args.data.responseHeadersTransferSize ?? 0;
+  return { resourceSize, transferSize, headersTransferSize };
+}
+function createTreemapData(scripts, duplication, options) {
+  const nodes = [];
+  const htmlNodesByFrameId = /* @__PURE__ */ new Map();
+  const seenRequests = /* @__PURE__ */ new Set();
+  for (const script of scripts.scripts) {
+    if (!script.url) {
+      continue;
+    }
+    if (!script.inline && script.request) {
+      if (seenRequests.has(script.request)) {
+        continue;
+      }
+      seenRequests.add(script.request);
+    }
+    const name = script.url;
+    const sizes = Handlers3.ModelHandlers.Scripts.getScriptGeneratedSizes(script);
+    const unusedData = options?.unusedDataByScript?.get(script);
+    let node;
+    if (script.sourceMap && sizes && !("errorMessage" in sizes)) {
+      const sourcesData = {};
+      for (const [source, resourceBytes] of Object.entries(sizes.files)) {
+        const sourceData = {
+          resourceBytes
+        };
+        if (unusedData?.sourcesUnusedBytes?.[source] !== void 0) {
+          sourceData.unusedBytes = unusedData.sourcesUnusedBytes[source];
+        }
+        const key = normalizeSource(source);
+        if (duplication.has(key)) {
+          sourceData.duplicatedNormalizedModuleName = key;
+        }
+        sourcesData[source] = sourceData;
+      }
+      if (sizes.unmappedBytes) {
+        const sourceData = {
+          resourceBytes: sizes.unmappedBytes
+        };
+        if (unusedData?.sourcesUnusedBytes?.["(unmapped)"] !== void 0) {
+          sourceData.unusedBytes = unusedData.sourcesUnusedBytes["(unmapped)"];
+        }
+        sourcesData["(unmapped)"] = sourceData;
+      }
+      node = makeScriptNode(script.url, script.sourceMap.sourceRoot?.() ?? "", sourcesData);
+    } else {
+      node = {
+        name,
+        resourceBytes: unusedData?.totalBytes ?? script.content?.length ?? 0
+      };
+      if (unusedData?.unusedBytes !== void 0) {
+        node.unusedBytes = unusedData.unusedBytes;
+      }
+    }
+    if (script.inline) {
+      let htmlNode = htmlNodesByFrameId.get(script.frame);
+      if (!htmlNode) {
+        htmlNode = {
+          name,
+          resourceBytes: 0,
+          children: []
+        };
+        htmlNodesByFrameId.set(script.frame, htmlNode);
+        nodes.push(htmlNode);
+      }
+      htmlNode.resourceBytes += node.resourceBytes;
+      if (node.unusedBytes) {
+        htmlNode.unusedBytes = (htmlNode.unusedBytes || 0) + node.unusedBytes;
+      }
+      node.name = script.content ? "(inline) " + script.content.trimStart().substring(0, 15) + "\u2026" : "(inline)";
+      htmlNode.children?.push(node);
+    } else {
+      nodes.push(node);
+      if (script.request) {
+        const { transferSize, headersTransferSize } = getNetworkRequestSizes(script.request);
+        const bodyTransferSize = Math.max(0, transferSize - headersTransferSize);
+        node.encodedBytes = bodyTransferSize;
+      } else {
+        node.encodedBytes = node.resourceBytes;
+      }
+    }
+  }
+  for (const [frameId, node] of htmlNodesByFrameId) {
+    const documentRequest = options?.networkRequests?.find((r) => r.args.data.resourceType === "Document" && r.args.data.frame === frameId) ?? scripts.scripts.find((s) => s.request?.args.data.resourceType === "Document" && s.request?.args.data.frame === frameId)?.request;
+    if (documentRequest) {
+      const { resourceSize, transferSize, headersTransferSize } = getNetworkRequestSizes(documentRequest);
+      if (resourceSize > 0) {
+        const inlineScriptsPct = node.resourceBytes / resourceSize;
+        const bodyTransferSize = Math.max(0, transferSize - headersTransferSize);
+        node.encodedBytes = Math.floor(bodyTransferSize * inlineScriptsPct);
+      } else {
+        node.encodedBytes = node.resourceBytes;
+      }
+    } else {
+      node.encodedBytes = node.resourceBytes;
+    }
+  }
+  return nodes;
+}
 export {
   FilmStrip_exports as FilmStrip,
   Initiators_exports as Initiators,
@@ -1250,6 +1428,7 @@ export {
   StackTraceForEvent_exports as StackTraceForEvent,
   ThirdParties_exports as ThirdParties,
   TraceFilter_exports as TraceFilter,
-  TraceTree_exports as TraceTree
+  TraceTree_exports as TraceTree,
+  Treemap_exports as Treemap
 };
 //# sourceMappingURL=extras.js.map

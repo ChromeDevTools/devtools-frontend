@@ -36,7 +36,7 @@
       "path": "../../front_end/entrypoints/heap_snapshot_worker/worker_entrypoint-tsconfig.ref.json"
     },
     {
-      "path": "../../mcp/mcp-tsconfig.ref.json"
+      "path": "third_party/devtools/devtools-tsconfig.ref.json"
     }
   ]
 }

@@ -5,21 +5,15 @@ import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import type { LighthouseRun as LighthouseRunType, ProtocolService } from './LighthouseProtocolService.js';
 export declare class LighthouseController extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDK.TargetManager.SDKModelObserver<SDK.ServiceWorkerManager.ServiceWorkerManager> {
     #private;
-    private readonly protocolService;
-    private manager?;
-    private serviceWorkerListeners?;
-    private inspectedURL?;
-    private currentLighthouseRun?;
-    private lastAction;
     constructor(protocolService: ProtocolService);
     modelAdded(serviceWorkerManager: SDK.ServiceWorkerManager.ServiceWorkerManager): void;
     modelRemoved(serviceWorkerManager: SDK.ServiceWorkerManager.ServiceWorkerManager): void;
-    private hasActiveServiceWorker;
-    private hasAtLeastOneCategory;
-    private unauditablePageMessage;
-    private javaScriptDisabled;
-    private hasImportantResourcesNotCleared;
-    private evaluateInspectedURL;
+    /**
+     * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+     * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+     * to pass a custom Lighthouse config to the worker. Must not be deleted.
+     */
+    setConfigForTesting(config: object): void;
     getCurrentRun(): LighthouseRunType | undefined;
     getFlags(): {
         formFactor: (string | undefined);
@@ -33,7 +27,6 @@ export declare class LighthouseController extends Common.ObjectWrapper.ObjectWra
         force: boolean;
     }): Promise<Platform.DevToolsPath.UrlString>;
     recomputePageAuditability(): void;
-    private recordMetrics;
     /**
      * Starts a LH run. By default it will use the categories based on what the
      * user has selected in the UI, but these can be overridden by passing in the

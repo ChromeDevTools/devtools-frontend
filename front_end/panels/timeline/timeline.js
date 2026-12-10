@@ -4145,6 +4145,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -5381,6 +5385,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -5755,11 +5760,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";
@@ -15440,7 +15461,7 @@ var timelineTreeView_css_default = `/*
     mask-position: center;
     mask-repeat: no-repeat;
     width: var(--sys-size-9);
-    height: 18px;
+    height: calc(var(--sys-size-9) - 2 * var(--sys-size-1)); /* Row height minus top and bottom cell padding */
     margin: 0 calc(-1 * var(--sys-size-2)) 0 0;
     top: 0;
   }
@@ -15453,7 +15474,7 @@ var timelineTreeView_css_default = `/*
 
 :is(.timeline-tree-view, :host) .data-grid span.percent-column {
   color: var(--sys-color-token-subtle);
-  width: 45px;
+  width: var(--sys-size-16);
   display: inline-block;
 }
 
@@ -15479,17 +15500,16 @@ var timelineTreeView_css_default = `/*
   width: var(--sys-size-6);
   height: var(--sys-size-6);
   border: var(--sys-size-1) solid var(--divider-line);
-  margin: 3px 0;
 }
 
 :is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon-container {
-  margin-right: 3px;
+  margin-right: var(--sys-size-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: var(--sys-size-8);
+  height: var(--sys-size-8);
   overflow: hidden;
 }
 
@@ -15497,7 +15517,7 @@ var timelineTreeView_css_default = `/*
   flex: auto;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-left: 5px;
+  margin-left: var(--sys-size-4);
 }
 
 :is(.timeline-tree-view, :host) .data-grid .background-bar-container {
@@ -15507,7 +15527,8 @@ var timelineTreeView_css_default = `/*
 }
 
 :is(.timeline-tree-view, :host) .data-grid .background-bar {
-  height: 18px;
+  top: 0;
+  bottom: var(--sys-size-2);
   background-color: var(--sys-color-surface-yellow);
   border-bottom: var(--sys-size-1) solid var(--sys-color-yellow-outline);
   position: absolute;
@@ -15517,12 +15538,6 @@ var timelineTreeView_css_default = `/*
 :is(.timeline-tree-view, :host) .data-grid .selected .background-bar {
   background-color: var(--app-color-selected-progress-bar);
   border-bottom: var(--sys-size-1) solid var(--app-border-selected-progress-bar);
-}
-
-:is(.timeline-tree-view, :host) .data-grid thead {
-  height: 21px;
-  /* so the header is always above any body rows that the user has scrolled past */
-  z-index: 2;
 }
 
 @media (forced-colors: active) {

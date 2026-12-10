@@ -46,6 +46,7 @@
     "../../../../../../test/e2e/sources/popover.test.ts",
     "../../../../../../test/e2e/sources/recurring-pause-actions.test.ts",
     "../../../../../../test/e2e/sources/restart-frame.test.ts",
+    "../../../../../../test/e2e/sources/scope-chain-sidebar-pane.test.ts",
     "../../../../../../test/e2e/sources/script-in-multiple-workers.test.ts",
     "../../../../../../test/e2e/sources/scroll-into-view.test.ts",
     "../../../../../../test/e2e/sources/snippets.test.ts",

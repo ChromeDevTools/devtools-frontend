@@ -15,15 +15,15 @@ export class Bounds {
     #max;
     #low;
     #high;
-    maxRange;
-    minRange;
+    #maxRange;
+    #minRange;
     constructor(initialLow, initialHigh, maxRange, minRange) {
         this.#min = initialLow;
         this.#max = initialHigh;
         this.#low = this.#min;
         this.#high = this.#max;
-        this.maxRange = maxRange;
-        this.minRange = minRange;
+        this.#maxRange = maxRange;
+        this.#minRange = minRange;
     }
     get low() {
         return this.#low;
@@ -40,13 +40,13 @@ export class Bounds {
     get range() {
         return this.#high - this.#low;
     }
-    reassertBounds() {
+    #reassertBounds() {
         let needsAdjustment = true;
         while (needsAdjustment) {
             needsAdjustment = false;
-            if (this.range < this.minRange) {
+            if (this.range < this.#minRange) {
                 needsAdjustment = true;
-                const delta = (this.minRange - this.range) / 2;
+                const delta = (this.#minRange - this.range) / 2;
                 this.#high += delta;
                 this.#low -= delta;
             }
@@ -70,14 +70,14 @@ export class Bounds {
         const highEnd = growSize - lowEnd;
         this.#low -= lowEnd;
         this.#high += highEnd;
-        this.reassertBounds();
+        this.#reassertBounds();
     }
     /**
      * zoom in |amount| ticks at position [0, 1] along the current range of the timeline.
      */
     zoomIn(amount, position) {
         const range = this.#high - this.#low;
-        if (this.range <= this.minRange) {
+        if (this.range <= this.#minRange) {
             return;
         }
         const shrinkSize = range - range / Math.pow(1.1, amount);
@@ -85,7 +85,7 @@ export class Bounds {
         const highEnd = shrinkSize - lowEnd;
         this.#low += lowEnd;
         this.#high -= highEnd;
-        this.reassertBounds();
+        this.#reassertBounds();
     }
     /**
      * Add Xms to the max value, and scroll the timeline forward if the end is in sight.
@@ -93,12 +93,12 @@ export class Bounds {
     addMax(amount) {
         const range = this.#high - this.#low;
         const isAtHighEnd = this.#high === this.#max;
-        const isZoomedOut = this.#low === this.#min || range >= this.maxRange;
+        const isZoomedOut = this.#low === this.#min || range >= this.#maxRange;
         this.#max += amount;
         if (isAtHighEnd && isZoomedOut) {
             this.#high = this.#max;
         }
-        this.reassertBounds();
+        this.#reassertBounds();
     }
     /**
      * Attempt to push the maximum time up to |time| ms.

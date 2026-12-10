@@ -66,13 +66,13 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     target, { container: { attributes: { jslog: `${VisualLogging.pane('events')}` } } });
 };
 export class PlayerEventsView extends UI.Widget.VBox {
-    firstEventTime;
+    #firstEventTime;
     #view;
     #parsedEvents = [];
     constructor(view = DEFAULT_VIEW) {
         super();
         this.#view = view;
-        this.firstEventTime = 0;
+        this.#firstEventTime = 0;
         this.requestUpdate();
     }
     wasShown() {
@@ -86,10 +86,10 @@ export class PlayerEventsView extends UI.Widget.VBox {
         this.#view(viewInput, undefined, this.contentElement);
     }
     onEvent(event) {
-        if (this.firstEventTime === 0 && typeof event.timestamp === 'number') {
-            this.firstEventTime = event.timestamp;
+        if (this.#firstEventTime === 0 && typeof event.timestamp === 'number') {
+            this.#firstEventTime = event.timestamp;
         }
-        event = this.subtractFirstEventTime(event);
+        event = this.#subtractFirstEventTime(event);
         const stringified = event.value;
         try {
             const json = JSON.parse(stringified);
@@ -107,9 +107,9 @@ export class PlayerEventsView extends UI.Widget.VBox {
             // are handled.
         }
     }
-    subtractFirstEventTime(event) {
+    #subtractFirstEventTime(event) {
         if (typeof event.timestamp === 'number') {
-            event.displayTimestamp = (event.timestamp - this.firstEventTime).toFixed(3);
+            event.displayTimestamp = (event.timestamp - this.#firstEventTime).toFixed(3);
         }
         return event;
     }

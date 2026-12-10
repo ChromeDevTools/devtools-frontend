@@ -28,7 +28,6 @@ export declare class ExtensionView extends UI.Widget.Widget {
     performUpdate(): Promise<void> | void;
     wasShown(): void;
     willHide(): void;
-    private onLoad;
 }
 export declare class ExtensionNotifierView extends UI.Widget.VBox {
     #private;

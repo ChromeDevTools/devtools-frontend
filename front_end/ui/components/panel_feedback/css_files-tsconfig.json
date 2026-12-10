@@ -4,7 +4,6 @@
     "outDir": "."
   },
   "files": [
-    "panelFeedback.css.js",
-    "previewToggle.css.js"
+    "panelFeedback.css.js"
   ]
 }

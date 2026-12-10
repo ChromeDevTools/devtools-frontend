@@ -18,11 +18,13 @@ changes/changes.test.js
 console/alert-toString-exception.test.js
 console/command-line-api.test.js
 console/console-accessors.test.js
+console/console-async-callstack-network-initiator.test.js
 console/console-autocomplete.test.js
 console/console-bind-fake.test.js
 console/console-clear.test.js
 console/console-context-menu.test.js
 console/console-context-selector.test.js
+console/console-custom-formatters.test.js
 console/console-errors.test.js
 console/console-eval-blocked-by-CSP.test.js
 console/console-eval-fake.test.js
@@ -36,8 +38,11 @@ console/console-last-result.test.js
 console/console-live-expressions.test.js
 console/console-log.test.js
 console/console-message-format.test.js
+console/console-proxy.test.js
+console/console-repeat-count.test.js
 console/console-repl-mode.test.js
 console/console-stack-trace.test.js
+console/console-table.test.js
 console/console-time.test.js
 console/console-truncate-long-messages.test.js
 console/console-trusted-types.test.js
@@ -145,6 +150,7 @@ network/network-columns-sorted.test.js
 network/network-conditions.test.js
 network/network-datagrid.test.js
 network/network-filter.test.js
+network/network-recording-screenshots.test.js
 network/network-request-view.test.js
 network/network-search.test.js
 network/network-throttle-persist.test.js
@@ -215,6 +221,7 @@ sources/pause-button.test.js
 sources/popover.test.js
 sources/recurring-pause-actions.test.js
 sources/restart-frame.test.js
+sources/scope-chain-sidebar-pane.test.js
 sources/script-in-multiple-workers.test.js
 sources/scroll-into-view.test.js
 sources/snippets.test.js

@@ -28,6 +28,14 @@ export interface Call {
 export declare class Tool {
     #private;
     constructor(tool: Protocol.WebMCP.Tool, target: SDK.Target.Target);
+    get toolId(): Protocol.WebMCP.ToolId;
+    get frameId(): Protocol.Page.FrameId;
+    /**
+     * Returns the security origin snapshotted from CDP `Page.Frame.securityOrigin`
+     * at construction time, or a unique opaque origin when the frame is missing or
+     * detached.
+     */
+    securityOrigin(): SDK.SecurityOrigin.SecurityOrigin;
     get stackTrace(): Promise<StackTrace.StackTrace.StackTrace> | undefined;
     get name(): string;
     get description(): string;
@@ -50,6 +58,7 @@ export declare class WebMCPModel extends SDK.SDKModel.SDKModel<EventTypes> imple
     readonly agent: ProtocolProxyApi.WebMCPApi;
     constructor(target: SDK.Target.Target);
     get tools(): IteratorObject<Tool>;
+    toolForId(toolId: Protocol.WebMCP.ToolId): Tool | undefined;
     get toolCalls(): Call[];
     toolCallForId(invocationId: string): Call | undefined;
     clearCalls(): void;

@@ -72,40 +72,40 @@ const DEFAULT_VIEW = (input, _output, target) => {
 };
 export class PlayerListView extends UI.Widget.VBox {
     #view;
-    playerStatuses;
-    playerEntriesWithHostnameFrameTitle;
-    mainContainer;
-    currentlySelectedPlayerID;
+    #playerStatuses;
+    #playerEntriesWithHostnameFrameTitle;
+    #mainContainer;
+    #currentlySelectedPlayerID;
     #processedEventCounts = new Map();
     #onSelectPlayer;
     #onHidePlayer;
     #onHideOtherPlayers;
     #onSavePlayerInfo;
-    #boundSelectPlayer = this.selectPlayer.bind(this);
-    #boundRightClickPlayer = this.rightClickPlayer.bind(this);
+    #boundSelectPlayer = this.#selectPlayer.bind(this);
+    #boundRightClickPlayer = this.#rightClickPlayer.bind(this);
     constructor(mainContainerOrElement, view = DEFAULT_VIEW) {
         const element = mainContainerOrElement instanceof HTMLElement ? mainContainerOrElement : undefined;
         super(element, { useShadowDom: true });
         this.#view = view;
         this.setMinimumSize(100, 25);
-        this.playerStatuses = new Map();
-        this.playerEntriesWithHostnameFrameTitle = new Set();
+        this.#playerStatuses = new Map();
+        this.#playerEntriesWithHostnameFrameTitle = new Set();
         // Container where new panels can be added based on clicks.
         if (mainContainerOrElement && !(mainContainerOrElement instanceof HTMLElement)) {
-            this.mainContainer = mainContainerOrElement;
+            this.#mainContainer = mainContainerOrElement;
         }
-        this.currentlySelectedPlayerID = null;
+        this.#currentlySelectedPlayerID = null;
         this.requestUpdate();
     }
     set players(players) {
-        for (const playerID of Array.from(this.playerStatuses.keys())) {
+        for (const playerID of Array.from(this.#playerStatuses.keys())) {
             if (!players.has(playerID)) {
                 this.deletePlayer(playerID);
                 this.#processedEventCounts.delete(playerID);
             }
         }
         for (const [playerID, data] of players) {
-            if (!this.playerStatuses.has(playerID)) {
+            if (!this.#playerStatuses.has(playerID)) {
                 this.addMediaElementItem(playerID);
             }
             for (const [name, value] of data.properties) {
@@ -120,10 +120,10 @@ export class PlayerListView extends UI.Widget.VBox {
         }
     }
     set selectedPlayerID(playerID) {
-        if (this.currentlySelectedPlayerID === playerID) {
+        if (this.#currentlySelectedPlayerID === playerID) {
             return;
         }
-        this.currentlySelectedPlayerID = playerID;
+        this.#currentlySelectedPlayerID = playerID;
         this.requestUpdate();
     }
     set onSelectPlayer(callback) {
@@ -140,82 +140,82 @@ export class PlayerListView extends UI.Widget.VBox {
     }
     performUpdate() {
         const input = {
-            players: Array.from(this.playerStatuses.values()),
-            selectedPlayerID: this.currentlySelectedPlayerID,
+            players: Array.from(this.#playerStatuses.values()),
+            selectedPlayerID: this.#currentlySelectedPlayerID,
             onPlayerClick: this.#boundSelectPlayer,
             onPlayerContextMenu: this.#boundRightClickPlayer,
         };
         this.#view(input, undefined, this.contentElement);
     }
     selectPlayerById(playerID) {
-        if (this.playerStatuses.has(playerID)) {
-            this.selectPlayer(playerID);
+        if (this.#playerStatuses.has(playerID)) {
+            this.#selectPlayer(playerID);
         }
     }
-    selectPlayer(playerID) {
-        this.mainContainer?.renderMainPanel(playerID);
+    #selectPlayer(playerID) {
+        this.#mainContainer?.renderMainPanel(playerID);
         this.#onSelectPlayer?.(playerID);
-        this.currentlySelectedPlayerID = playerID;
+        this.#currentlySelectedPlayerID = playerID;
         this.requestUpdate();
     }
-    rightClickPlayer(playerID, event) {
+    #rightClickPlayer(playerID, event) {
         const contextMenu = new UI.ContextMenu.ContextMenu(event);
         contextMenu.headerSection().appendItem(i18nString(UIStrings.hidePlayer), () => {
-            this.mainContainer?.markPlayerForDeletion(playerID);
+            this.#mainContainer?.markPlayerForDeletion(playerID);
             this.#onHidePlayer?.(playerID);
         }, { jslogContext: 'hide-player' });
         contextMenu.headerSection().appendItem(i18nString(UIStrings.hideAllOthers), () => {
-            this.mainContainer?.markOtherPlayersForDeletion(playerID);
+            this.#mainContainer?.markOtherPlayersForDeletion(playerID);
             this.#onHideOtherPlayers?.(playerID);
         }, { jslogContext: 'hide-all-others' });
         contextMenu.headerSection().appendItem(i18nString(UIStrings.savePlayerInfo), () => {
-            this.mainContainer?.exportPlayerData(playerID);
+            this.#mainContainer?.exportPlayerData(playerID);
             this.#onSavePlayerInfo?.(playerID);
         }, { jslogContext: 'save-player-info' });
         void contextMenu.show();
     }
-    setMediaElementFrameTitle(playerID, frameTitle, isHostname) {
+    #setMediaElementFrameTitle(playerID, frameTitle, isHostname) {
         // Only remove the title from the set if we aren't setting a hostname title.
         // Otherwise, if it has a non-hostname title, and the requested new title is
         // a hostname, just drop it.
-        if (this.playerEntriesWithHostnameFrameTitle.has(playerID)) {
+        if (this.#playerEntriesWithHostnameFrameTitle.has(playerID)) {
             if (!isHostname) {
-                this.playerEntriesWithHostnameFrameTitle.delete(playerID);
+                this.#playerEntriesWithHostnameFrameTitle.delete(playerID);
             }
         }
         else if (isHostname) {
             return;
         }
-        if (!this.playerStatuses.has(playerID)) {
+        if (!this.#playerStatuses.has(playerID)) {
             return;
         }
-        const playerStatus = this.playerStatuses.get(playerID);
+        const playerStatus = this.#playerStatuses.get(playerID);
         if (playerStatus) {
             playerStatus.frameTitle = frameTitle;
             this.requestUpdate();
         }
     }
-    setMediaElementPlayerTitle(playerID, playerTitle) {
-        if (!this.playerStatuses.has(playerID)) {
+    #setMediaElementPlayerTitle(playerID, playerTitle) {
+        if (!this.#playerStatuses.has(playerID)) {
             return;
         }
-        const playerStatus = this.playerStatuses.get(playerID);
+        const playerStatus = this.#playerStatuses.get(playerID);
         if (playerStatus) {
             playerStatus.playerTitle = playerTitle;
             this.requestUpdate();
         }
     }
-    setMediaElementPlayerIcon(playerID, iconName) {
-        if (!this.playerStatuses.has(playerID)) {
+    #setMediaElementPlayerIcon(playerID, iconName) {
+        if (!this.#playerStatuses.has(playerID)) {
             return;
         }
-        const playerStatus = this.playerStatuses.get(playerID);
+        const playerStatus = this.#playerStatuses.get(playerID);
         if (playerStatus) {
             playerStatus.iconName = iconName;
             this.requestUpdate();
         }
     }
-    formatAndEvaluate(playerID, func, candidate, min, max) {
+    #formatAndEvaluate(playerID, func, candidate, min, max) {
         if (candidate.length <= min) {
             return;
         }
@@ -225,7 +225,7 @@ export class PlayerListView extends UI.Widget.VBox {
         func.bind(this)(playerID, candidate);
     }
     addMediaElementItem(playerID) {
-        this.playerStatuses.set(playerID, {
+        this.#playerStatuses.set(playerID, {
             playerTitle: 'PlayerTitle',
             frameTitle: 'FrameTitle',
             playerID,
@@ -234,14 +234,14 @@ export class PlayerListView extends UI.Widget.VBox {
             titleEdited: false,
             iconName: 'pause',
         });
-        this.playerEntriesWithHostnameFrameTitle.add(playerID);
+        this.#playerEntriesWithHostnameFrameTitle.add(playerID);
         this.requestUpdate();
     }
     deletePlayer(playerID) {
-        if (!this.playerStatuses.has(playerID)) {
+        if (!this.#playerStatuses.has(playerID)) {
             return;
         }
-        this.playerStatuses.delete(playerID);
+        this.#playerStatuses.delete(playerID);
         this.requestUpdate();
     }
     onEvent(playerID, event) {
@@ -263,19 +263,19 @@ export class PlayerListView extends UI.Widget.VBox {
             }
             const url = parsed.url;
             const videoName = url.substring(url.lastIndexOf('/') + 1);
-            this.formatAndEvaluate(playerID, this.setMediaElementPlayerTitle, videoName, 1, 20);
+            this.#formatAndEvaluate(playerID, this.#setMediaElementPlayerTitle, videoName, 1, 20);
             return;
         }
         if (eventType === 'kPlay') {
-            this.setMediaElementPlayerIcon(playerID, 'play');
+            this.#setMediaElementPlayerIcon(playerID, 'play');
             return;
         }
         if (eventType === 'kPause' || eventType === 'kEnded') {
-            this.setMediaElementPlayerIcon(playerID, 'pause');
+            this.#setMediaElementPlayerIcon(playerID, 'pause');
             return;
         }
         if (eventType === 'kWebMediaPlayerDestroyed') {
-            this.setMediaElementPlayerIcon(playerID, 'cross');
+            this.#setMediaElementPlayerIcon(playerID, 'cross');
             return;
         }
     }
@@ -288,7 +288,7 @@ export class PlayerListView extends UI.Widget.VBox {
         if (property.name === "kFrameUrl" /* PlayerPropertyKeys.FRAME_URL */) {
             try {
                 const frameTitle = new URL(property.value).hostname;
-                this.formatAndEvaluate(playerID, this.setMediaElementFrameTitle, frameTitle, 1, 20);
+                this.#formatAndEvaluate(playerID, this.#setMediaElementFrameTitle, frameTitle, 1, 20);
             }
             catch {
                 // Ignore invalid URLs.
@@ -302,7 +302,7 @@ export class PlayerListView extends UI.Widget.VBox {
         // preferable to just drop it. Titles longer than 20 will have the first
         // 17 characters kept and an ellipsis appended.
         if (property.name === "kFrameTitle" /* PlayerPropertyKeys.FRAME_TITLE */ && property.value) {
-            this.formatAndEvaluate(playerID, this.setMediaElementFrameTitle, property.value, 1, 20);
+            this.#formatAndEvaluate(playerID, this.#setMediaElementFrameTitle, property.value, 1, 20);
             return;
         }
     }

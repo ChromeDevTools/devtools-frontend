@@ -10,10 +10,6 @@ export declare const enum PlayerDetailViewTabs {
 }
 export declare class PlayerDetailView extends UI.TabbedPane.TabbedPane implements TriggerHandler {
     #private;
-    private readonly eventView;
-    private readonly propertyView;
-    private readonly messageView;
-    private readonly timelineView;
     constructor(element?: HTMLElement);
     set playerData(data: PlayerData);
     onProperty(property: Protocol.Media.PlayerProperty): void;

@@ -3,8 +3,7 @@
 // found in the LICENSE file.
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
-import * as UI from '../../ui/legacy/legacy.js';
-import { Directives, html, render } from '../../ui/lit/lit.js';
+import { Directives, html } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 const { repeat } = Directives;
 const UIStrings = {
@@ -50,63 +49,62 @@ export function renderReportSelector(input) {
     </select>`;
     // clang-format on
 }
-export const REPORT_SELECTOR_TOOLBAR_VIEW = (input, _output, target) => {
-    render(renderReportSelector(input), target, { container: { classes: ['toolbar-item'] } });
-};
+/**
+ * Keeps the list of Lighthouse reports and the selected report. The Lighthouse
+ * panel renders it with `renderReportSelector()`.
+ */
 export class ReportSelector {
     #renderNewLighthouseView;
-    #view;
-    #toolbarItem = new UI.Toolbar.ToolbarItem(document.createElement('div'));
     #items = [];
     #selectedItem = null;
-    constructor(renderNewLighthouseView, view = REPORT_SELECTOR_TOOLBAR_VIEW) {
+    constructor(renderNewLighthouseView) {
         this.#renderNewLighthouseView = renderNewLighthouseView;
-        this.#view = view;
-        this.#render();
-    }
-    #render() {
-        this.#view({
-            items: this.#items.map(item => ({ id: item.id, label: item.label })),
-            selectedId: this.#selectedItem ? this.#selectedItem.id : null,
-            onSelect: id => {
-                const item = this.#items.find(candidate => candidate.id === id) ?? null;
-                this.#selectedItem = item;
-                if (item) {
-                    item.select();
-                }
-                else {
-                    this.#renderNewLighthouseView();
-                }
-                this.#render();
-            },
-        }, undefined, this.#toolbarItem.element);
     }
     hasItems() {
         return this.#items.length > 0;
     }
-    comboBox() {
-        return this.#toolbarItem;
+    /**
+     * Returns the reports, newest first.
+     */
+    items() {
+        return this.#items;
+    }
+    /**
+     * Returns the selected report, or `null` if "(new report)" is selected.
+     */
+    selectedItem() {
+        return this.#selectedItem;
+    }
+    /**
+     * Selects the report with the given id, or "(new report)" if `id` is `null`,
+     * and shows it.
+     */
+    select(id) {
+        const item = this.#items.find(item => item.id === id) ?? null;
+        this.#selectedItem = item;
+        if (item) {
+            item.select();
+        }
+        else {
+            this.#renderNewLighthouseView();
+        }
     }
     prepend(item) {
         this.#items = [item, ...this.#items];
         this.#selectedItem = item;
-        this.#render();
         item.select();
     }
     clearAll() {
         this.#items = [];
         this.#selectedItem = null;
-        this.#render();
     }
     selectNewReport() {
         this.#selectedItem = null;
-        this.#render();
     }
     selectReport(report) {
-        const item = this.#items.find(candidate => candidate.report === report);
+        const item = this.#items.find(item => item.report === report);
         if (item) {
             this.#selectedItem = item;
-            this.#render();
             item.select();
         }
     }

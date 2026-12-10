@@ -1193,7 +1193,7 @@ var ExtensionView = class extends UI4.Widget.Widget {
       {
         src: this.#src,
         className: this.#className,
-        onLoad: this.onLoad.bind(this)
+        onLoad: this.#onLoad.bind(this)
       },
       output,
       this.element
@@ -1217,7 +1217,7 @@ var ExtensionView = class extends UI4.Widget.Widget {
       this.#server.notifyViewHidden(this.#id);
     }
   }
-  onLoad() {
+  #onLoad() {
     const contentWindow = this.#getContentWindow?.();
     if (!contentWindow) {
       return;
@@ -5686,7 +5686,6 @@ __export(StateChangesStatusBarPills_exports, {
   StateChangesStatusBarPills: () => StateChangesStatusBarPills
 });
 import * as i18n21 from "../../core/i18n/i18n.js";
-import * as Platform5 from "../../core/platform/platform.js";
 import * as DevToolsState from "../../models/devtools_state/devtools_state.js";
 import * as EmulationModel from "../../models/emulation/emulation.js";
 import * as Buttons5 from "../../ui/components/buttons/buttons.js";
@@ -6002,62 +6001,40 @@ var DEFAULT_VIEW10 = (input, output, target) => {
     `}
   `, target, { container: { attributes: { jslog: `${VisualLogging5.section("state-changes")}` } } });
 };
-function pillTitle(state) {
-  switch (state.kind) {
-    case DevToolsState.State.StateKind.CPU_THROTTLING:
-      return i18nString9(UIStrings9.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(state.value)) });
-    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
-      return i18nString9(UIStrings9.networkThrottling, { PH1: String(state.value) });
-    case DevToolsState.State.StateKind.USER_AGENT: {
-      const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(state.value));
+var PILL_CONFIGS = {
+  [DevToolsState.State.StateKind.CPU_THROTTLING]: {
+    title: (value) => i18nString9(UIStrings9.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(value)) }),
+    resetTitle: () => i18nString9(UIStrings9.stopCpuThrottling)
+  },
+  [DevToolsState.State.StateKind.NETWORK_THROTTLING]: {
+    title: (value) => i18nString9(UIStrings9.networkThrottling, { PH1: String(value) }),
+    resetTitle: () => i18nString9(UIStrings9.resetNetworkThrottling)
+  },
+  [DevToolsState.State.StateKind.USER_AGENT]: {
+    title: (value) => {
+      const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(value));
       return i18nString9(UIStrings9.userAgent, { PH1: preset?.title ?? i18nString9(UIStrings9.customUserAgent) });
-    }
-    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
-      return i18nString9(UIStrings9.localOverrides, { PH1: state.value.length });
-    case DevToolsState.State.StateKind.CACHE_DISABLED:
-      return i18nString9(UIStrings9.cacheDisabled);
-    case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
-      return i18nString9(UIStrings9.javaScriptDisabled);
-    default:
-      Platform5.assertNever(state.kind, "Unknown state");
-  }
-}
-function pillResetTitle(state) {
-  switch (state.kind) {
-    case DevToolsState.State.StateKind.CPU_THROTTLING:
-      return i18nString9(UIStrings9.stopCpuThrottling);
-    case DevToolsState.State.StateKind.NETWORK_THROTTLING:
-      return i18nString9(UIStrings9.resetNetworkThrottling);
-    case DevToolsState.State.StateKind.USER_AGENT:
-      return i18nString9(UIStrings9.resetUserAgent);
-    case DevToolsState.State.StateKind.LOCAL_OVERRIDES:
-      return i18nString9(UIStrings9.disableLocalOverrides);
-    case DevToolsState.State.StateKind.CACHE_DISABLED:
-      return i18nString9(UIStrings9.enableCache);
-    case DevToolsState.State.StateKind.JAVASCRIPT_DISABLED:
-      return i18nString9(UIStrings9.enableJavaScript);
-    default:
-      Platform5.assertNever(state.kind, "Unknown state");
-  }
-}
-function toPill(state, stateManager) {
-  let menuItems = [];
-  if (state.kind === DevToolsState.State.StateKind.LOCAL_OVERRIDES) {
-    menuItems = state.value.map((file) => ({
+    },
+    resetTitle: () => i18nString9(UIStrings9.resetUserAgent)
+  },
+  [DevToolsState.State.StateKind.LOCAL_OVERRIDES]: {
+    title: (value) => i18nString9(UIStrings9.localOverrides, { PH1: value.length }),
+    resetTitle: () => i18nString9(UIStrings9.disableLocalOverrides),
+    menuItems: (value, stateManager) => value.map((file) => ({
       title: file,
       jslogContext: "devtools-override",
-      onSelect: () => void stateManager.reveal(state.kind, file)
-    }));
+      onSelect: () => void stateManager.reveal(DevToolsState.State.StateKind.LOCAL_OVERRIDES, file)
+    }))
+  },
+  [DevToolsState.State.StateKind.CACHE_DISABLED]: {
+    title: () => i18nString9(UIStrings9.cacheDisabled),
+    resetTitle: () => i18nString9(UIStrings9.enableCache)
+  },
+  [DevToolsState.State.StateKind.JAVASCRIPT_DISABLED]: {
+    title: () => i18nString9(UIStrings9.javaScriptDisabled),
+    resetTitle: () => i18nString9(UIStrings9.enableJavaScript)
   }
-  return {
-    id: state.kind,
-    title: pillTitle(state),
-    resetTitle: pillResetTitle(state),
-    onReveal: () => void stateManager.reveal(state.kind),
-    onReset: () => stateManager.reset(state.kind),
-    menuItems
-  };
-}
+};
 function countFittingPills(pillWidths, maxWidth, gap) {
   let usedWidth = 0;
   for (let i = 0; i < pillWidths.length; i++) {
@@ -6122,7 +6099,7 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
     super.willHide();
   }
   performUpdate() {
-    const pills = this.#stateManager.nonDefaultStates().map((state) => toPill(state, this.#stateManager));
+    const pills = this.#toPills();
     const onResetAll = () => {
       for (const pill of pills) {
         pill.onReset();
@@ -6173,6 +6150,20 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
     const displayedCount = Math.min(this.#visiblePillCount, pillWidths.length);
     this.#visiblePillCount = nextCount < pillWidths.length ? nextCount : Infinity;
     return nextCount !== displayedCount;
+  }
+  #toPills() {
+    return this.#stateManager.nonDefaultStates().map(({ kind, value }) => this.#toPill(kind, value));
+  }
+  #toPill(kind, value) {
+    const config = PILL_CONFIGS[kind];
+    return {
+      id: kind,
+      title: config.title(value),
+      resetTitle: config.resetTitle(),
+      onReveal: () => void this.#stateManager.reveal(kind),
+      onReset: () => this.#stateManager.reset(kind),
+      menuItems: config.menuItems?.(value, this.#stateManager) ?? []
+    };
   }
 };
 export {

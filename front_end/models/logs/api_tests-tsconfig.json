@@ -28,18 +28,18 @@
     "noImplicitReturns": true,
     "outDir": ".",
     "preserveConstEnums": true,
-    "rootDir": "../../../../mcp",
+    "rootDir": "../../../../../../front_end/models/logs",
     "rootDirs": [
-      "../../../../",
-      "../"
+      "../../../../../../",
+      "../../../"
     ],
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
     "target": "ES2023",
     "typeRoots": [
-      "../../../../node_modules/@types",
-      "../../../../node_modules"
+      "../../../../../../node_modules/@types",
+      "../../../../../../node_modules"
     ],
     "types": [
 
@@ -47,15 +47,27 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
-    "../../../../mcp/mcp.test.ts",
-    "../../../../front_end/legacy/legacy-defs.d.ts",
-    "../../../../front_end/global_typings/global_defs.d.ts",
-    "../../../../node_modules/@types/filesystem/index.d.ts",
-    "../../../../node_modules/@types/filewriter/index.d.ts"
+    "../../../../../../front_end/models/logs/NetworkLog.test.api.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
   ],
   "references": [
     {
-      "path": "mcp-tsconfig.ref.json"
+      "path": "bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../../test/api/api-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/common/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/sdk/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../generated/generated-tsconfig.ref.json"
     }
   ]
 }

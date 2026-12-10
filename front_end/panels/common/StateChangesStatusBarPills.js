@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 import * as i18n from '../../core/i18n/i18n.js';
-import * as Platform from '../../core/platform/platform.js';
 import * as DevToolsState from '../../models/devtools_state/devtools_state.js';
 import * as EmulationModel from '../../models/emulation/emulation.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -244,62 +243,41 @@ export const DEFAULT_VIEW = (input, output, target) => {
   `, target, { container: { attributes: { jslog: `${VisualLogging.section('state-changes')}` } } });
     // clang-format on
 };
-function pillTitle(state) {
-    switch (state.kind) {
-        case "cpu-throttling" /* DevToolsState.State.StateKind.CPU_THROTTLING */:
-            return i18nString(UIStrings.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(state.value)) });
-        case "network-throttling" /* DevToolsState.State.StateKind.NETWORK_THROTTLING */:
-            return i18nString(UIStrings.networkThrottling, { PH1: String(state.value) });
-        case "user-agent" /* DevToolsState.State.StateKind.USER_AGENT */: {
-            const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(state.value));
+/** Maps each `StateKind` to the functions creating its status bar pill. */
+const PILL_CONFIGS = {
+    ["cpu-throttling" /* DevToolsState.State.StateKind.CPU_THROTTLING */]: {
+        title: value => i18nString(UIStrings.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(value)) }),
+        resetTitle: () => i18nString(UIStrings.stopCpuThrottling),
+    },
+    ["network-throttling" /* DevToolsState.State.StateKind.NETWORK_THROTTLING */]: {
+        title: value => i18nString(UIStrings.networkThrottling, { PH1: String(value) }),
+        resetTitle: () => i18nString(UIStrings.resetNetworkThrottling),
+    },
+    ["user-agent" /* DevToolsState.State.StateKind.USER_AGENT */]: {
+        title: value => {
+            const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(value));
             return i18nString(UIStrings.userAgent, { PH1: preset?.title ?? i18nString(UIStrings.customUserAgent) });
-        }
-        case "local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */:
-            return i18nString(UIStrings.localOverrides, { PH1: state.value.length });
-        case "cache-disabled" /* DevToolsState.State.StateKind.CACHE_DISABLED */:
-            return i18nString(UIStrings.cacheDisabled);
-        case "java-script-disabled" /* DevToolsState.State.StateKind.JAVASCRIPT_DISABLED */:
-            return i18nString(UIStrings.javaScriptDisabled);
-        default:
-            Platform.assertNever(state.kind, 'Unknown state');
-    }
-}
-function pillResetTitle(state) {
-    switch (state.kind) {
-        case "cpu-throttling" /* DevToolsState.State.StateKind.CPU_THROTTLING */:
-            return i18nString(UIStrings.stopCpuThrottling);
-        case "network-throttling" /* DevToolsState.State.StateKind.NETWORK_THROTTLING */:
-            return i18nString(UIStrings.resetNetworkThrottling);
-        case "user-agent" /* DevToolsState.State.StateKind.USER_AGENT */:
-            return i18nString(UIStrings.resetUserAgent);
-        case "local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */:
-            return i18nString(UIStrings.disableLocalOverrides);
-        case "cache-disabled" /* DevToolsState.State.StateKind.CACHE_DISABLED */:
-            return i18nString(UIStrings.enableCache);
-        case "java-script-disabled" /* DevToolsState.State.StateKind.JAVASCRIPT_DISABLED */:
-            return i18nString(UIStrings.enableJavaScript);
-        default:
-            Platform.assertNever(state.kind, 'Unknown state');
-    }
-}
-function toPill(state, stateManager) {
-    let menuItems = [];
-    if (state.kind === "local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */) {
-        menuItems = state.value.map(file => ({
+        },
+        resetTitle: () => i18nString(UIStrings.resetUserAgent),
+    },
+    ["local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */]: {
+        title: value => i18nString(UIStrings.localOverrides, { PH1: value.length }),
+        resetTitle: () => i18nString(UIStrings.disableLocalOverrides),
+        menuItems: (value, stateManager) => value.map(file => ({
             title: file,
             jslogContext: 'devtools-override',
-            onSelect: () => void stateManager.reveal(state.kind, file),
-        }));
-    }
-    return {
-        id: state.kind,
-        title: pillTitle(state),
-        resetTitle: pillResetTitle(state),
-        onReveal: () => void stateManager.reveal(state.kind),
-        onReset: () => stateManager.reset(state.kind),
-        menuItems,
-    };
-}
+            onSelect: () => void stateManager.reveal("local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */, file),
+        })),
+    },
+    ["cache-disabled" /* DevToolsState.State.StateKind.CACHE_DISABLED */]: {
+        title: () => i18nString(UIStrings.cacheDisabled),
+        resetTitle: () => i18nString(UIStrings.enableCache),
+    },
+    ["java-script-disabled" /* DevToolsState.State.StateKind.JAVASCRIPT_DISABLED */]: {
+        title: () => i18nString(UIStrings.javaScriptDisabled),
+        resetTitle: () => i18nString(UIStrings.enableJavaScript),
+    },
+};
 function countFittingPills(pillWidths, maxWidth, gap) {
     let usedWidth = 0;
     for (let i = 0; i < pillWidths.length; i++) {
@@ -365,7 +343,7 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
         super.willHide();
     }
     performUpdate() {
-        const pills = this.#stateManager.nonDefaultStates().map(state => toPill(state, this.#stateManager));
+        const pills = this.#toPills();
         const onResetAll = () => {
             for (const pill of pills) {
                 pill.onReset();
@@ -412,6 +390,20 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
         const displayedCount = Math.min(this.#visiblePillCount, pillWidths.length);
         this.#visiblePillCount = nextCount < pillWidths.length ? nextCount : Infinity;
         return nextCount !== displayedCount;
+    }
+    #toPills() {
+        return this.#stateManager.nonDefaultStates().map(({ kind, value }) => this.#toPill(kind, value));
+    }
+    #toPill(kind, value) {
+        const config = PILL_CONFIGS[kind];
+        return {
+            id: kind,
+            title: config.title(value),
+            resetTitle: config.resetTitle(),
+            onReveal: () => void this.#stateManager.reveal(kind),
+            onReset: () => this.#stateManager.reset(kind),
+            menuItems: config.menuItems?.(value, this.#stateManager) ?? [],
+        };
     }
 }
 //# sourceMappingURL=StateChangesStatusBarPills.js.map

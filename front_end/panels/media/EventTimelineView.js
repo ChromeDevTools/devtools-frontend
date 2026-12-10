@@ -19,37 +19,37 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/media/EventTimelineView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class PlayerEventsTimeline extends TickingFlameChart {
-    normalizedTimestamp;
-    playbackStatusLastEvent;
-    audioBufferingStateEvent;
-    videoBufferingStateEvent;
+    #normalizedTimestamp;
+    #playbackStatusLastEvent;
+    #audioBufferingStateEvent;
+    #videoBufferingStateEvent;
     constructor() {
         super({ jslog: `${VisualLogging.pane('timeline')}` });
-        this.normalizedTimestamp = NO_NORMALIZED_TIMESTAMP;
+        this.#normalizedTimestamp = NO_NORMALIZED_TIMESTAMP;
         this.addGroup(i18nString(UIStrings.playbackStatus), 2);
         this.addGroup(i18nString(UIStrings.bufferingStatus), 2); // video on top, audio on bottom
-        this.playbackStatusLastEvent = null;
-        this.audioBufferingStateEvent = null;
-        this.videoBufferingStateEvent = null;
+        this.#playbackStatusLastEvent = null;
+        this.#audioBufferingStateEvent = null;
+        this.#videoBufferingStateEvent = null;
     }
-    ensureNoPreviousPlaybackEvent(normalizedTime) {
-        if (this.playbackStatusLastEvent !== null) {
-            this.playbackStatusLastEvent.endTime = normalizedTime;
-            this.playbackStatusLastEvent = null;
+    #ensureNoPreviousPlaybackEvent(normalizedTime) {
+        if (this.#playbackStatusLastEvent !== null) {
+            this.#playbackStatusLastEvent.endTime = normalizedTime;
+            this.#playbackStatusLastEvent = null;
         }
     }
     /**
      * Playback events are {kPlay, kPause, kSuspended, kEnded, and kWebMediaPlayerDestroyed}
      * once destroyed, a player cannot receive more events of any kind.
      */
-    onPlaybackEvent(event, normalizedTime) {
+    #onPlaybackEvent(event, normalizedTime) {
         switch (event.event) {
             case 'kPlay':
                 this.canTick = true;
-                this.ensureNoPreviousPlaybackEvent(normalizedTime);
+                this.#ensureNoPreviousPlaybackEvent(normalizedTime);
                 // Disabled until Closure is gone.
                 // clang-format off
-                this.playbackStatusLastEvent = this.startEvent({
+                this.#playbackStatusLastEvent = this.startEvent({
                     level: 0,
                     startTime: normalizedTime,
                     name: 'Play',
@@ -59,10 +59,10 @@ export class PlayerEventsTimeline extends TickingFlameChart {
             case 'kPause':
                 // Don't change ticking state - the player is still active even during
                 // video pause. It may receive buffering events, seeks, etc.
-                this.ensureNoPreviousPlaybackEvent(normalizedTime);
+                this.#ensureNoPreviousPlaybackEvent(normalizedTime);
                 // Disabled until Closure is gone.
                 // clang-format off
-                this.playbackStatusLastEvent = this.startEvent({
+                this.#playbackStatusLastEvent = this.startEvent({
                     level: 0,
                     startTime: normalizedTime,
                     name: 'Pause',
@@ -72,7 +72,7 @@ export class PlayerEventsTimeline extends TickingFlameChart {
                 break;
             case 'kWebMediaPlayerDestroyed':
                 this.canTick = false;
-                this.ensureNoPreviousPlaybackEvent(normalizedTime);
+                this.#ensureNoPreviousPlaybackEvent(normalizedTime);
                 this.addMarker({
                     level: 1,
                     startTime: normalizedTime,
@@ -85,10 +85,10 @@ export class PlayerEventsTimeline extends TickingFlameChart {
                 // Other event's can't happen during suspension or while the player is
                 // destroyed, so stop the ticking.
                 this.canTick = false;
-                this.ensureNoPreviousPlaybackEvent(normalizedTime);
+                this.#ensureNoPreviousPlaybackEvent(normalizedTime);
                 // Disabled until Closure is gone.
                 // clang-format off
-                this.playbackStatusLastEvent = this.startEvent({
+                this.#playbackStatusLastEvent = this.startEvent({
                     level: 1,
                     startTime: normalizedTime,
                     name: 'Suspended',
@@ -98,10 +98,10 @@ export class PlayerEventsTimeline extends TickingFlameChart {
                 break;
             case 'kEnded':
                 // Player ending can still have seeks & other events.
-                this.ensureNoPreviousPlaybackEvent(normalizedTime);
+                this.#ensureNoPreviousPlaybackEvent(normalizedTime);
                 // Disabled until Closure is gone.
                 // clang-format off
-                this.playbackStatusLastEvent = this.startEvent({
+                this.#playbackStatusLastEvent = this.startEvent({
                     level: 1,
                     startTime: normalizedTime,
                     name: 'Ended',
@@ -113,10 +113,10 @@ export class PlayerEventsTimeline extends TickingFlameChart {
                 throw new Error(`_onPlaybackEvent cant handle ${event.event}`);
         }
     }
-    bufferedEnough(state) {
+    #bufferedEnough(state) {
         return state['state'] === 'BUFFERING_HAVE_ENOUGH';
     }
-    onBufferingStatus(event, normalizedTime) {
+    #onBufferingStatus(event, normalizedTime) {
         // No declarations inside the case labels.
         let audioState = null;
         let videoState = null;
@@ -131,12 +131,12 @@ export class PlayerEventsTimeline extends TickingFlameChart {
                 // @ts-expect-error
                 videoState = event.value['video_buffering_state'];
                 if (audioState) {
-                    if (this.audioBufferingStateEvent !== null) {
-                        this.audioBufferingStateEvent.endTime = normalizedTime;
-                        this.audioBufferingStateEvent = null;
+                    if (this.#audioBufferingStateEvent !== null) {
+                        this.#audioBufferingStateEvent.endTime = normalizedTime;
+                        this.#audioBufferingStateEvent = null;
                     }
-                    if (!this.bufferedEnough(audioState)) {
-                        this.audioBufferingStateEvent = this.startEvent({
+                    if (!this.#bufferedEnough(audioState)) {
+                        this.#audioBufferingStateEvent = this.startEvent({
                             level: 3,
                             startTime: normalizedTime,
                             name: 'Audio Buffering',
@@ -145,12 +145,12 @@ export class PlayerEventsTimeline extends TickingFlameChart {
                     }
                 }
                 if (videoState) {
-                    if (this.videoBufferingStateEvent !== null) {
-                        this.videoBufferingStateEvent.endTime = normalizedTime;
-                        this.videoBufferingStateEvent = null;
+                    if (this.#videoBufferingStateEvent !== null) {
+                        this.#videoBufferingStateEvent.endTime = normalizedTime;
+                        this.#videoBufferingStateEvent = null;
                     }
-                    if (!this.bufferedEnough(videoState)) {
-                        this.videoBufferingStateEvent = this.startEvent({
+                    if (!this.#bufferedEnough(videoState)) {
+                        this.#videoBufferingStateEvent = this.startEvent({
                             level: 2,
                             startTime: normalizedTime,
                             name: 'Video Buffering',
@@ -164,19 +164,19 @@ export class PlayerEventsTimeline extends TickingFlameChart {
         }
     }
     onEvent(event) {
-        if (this.normalizedTimestamp === NO_NORMALIZED_TIMESTAMP) {
-            this.normalizedTimestamp = Number(event.timestamp);
+        if (this.#normalizedTimestamp === NO_NORMALIZED_TIMESTAMP) {
+            this.#normalizedTimestamp = Number(event.timestamp);
         }
-        const inMilliseconds = (Number(event.timestamp) - this.normalizedTimestamp) * 1000;
+        const inMilliseconds = (Number(event.timestamp) - this.#normalizedTimestamp) * 1000;
         switch (event.event) {
             case 'kPlay':
             case 'kPause':
             case 'kWebMediaPlayerDestroyed':
             case 'kSuspended':
             case 'kEnded':
-                return this.onPlaybackEvent(event, inMilliseconds);
+                return this.#onPlaybackEvent(event, inMilliseconds);
             case 'kBufferingStateChanged':
-                return this.onBufferingStatus(event, inMilliseconds);
+                return this.#onBufferingStatus(event, inMilliseconds);
             default:
         }
     }

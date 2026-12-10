@@ -51,7 +51,6 @@ export declare class NetworkManager extends SDKModel<EventTypes> {
     requestForLoaderId(loaderId: Protocol.Network.LoaderId): NetworkRequest | null;
     private cacheDisabledSettingChanged;
     private preserveLogChanged;
-    dispose(): void;
     private bypassServiceWorkerChanged;
     getSecurityIsolationStatus(frameId: Protocol.Page.FrameId | null): Promise<Protocol.Network.SecurityIsolationStatus | null>;
     enableReportingApi(enable?: boolean): Promise<Protocol.ProtocolResponseWithError>;
@@ -120,9 +119,10 @@ export declare class FetchDispatcher implements ProtocolProxyApi.FetchDispatcher
     constructor(agent: ProtocolProxyApi.FetchApi, manager: NetworkManager);
     requestPaused({ requestId, request, resourceType, responseStatusCode, responseHeaders, networkId }: Protocol.Fetch.RequestPausedEvent): void;
 }
-export declare class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher {
+export declare class NetworkDispatcher implements ProtocolProxyApi.NetworkDispatcher, Disposable {
     #private;
     constructor(manager: NetworkManager);
+    [Symbol.dispose](): void;
     private headersMapToHeadersArray;
     private updateNetworkRequestWithRequest;
     private updateNetworkRequestWithResponse;
@@ -234,9 +234,10 @@ export declare namespace RequestCondition {
         [Events.REQUEST_CONDITION_CHANGED]: void;
     }
 }
-export declare class RequestConditions extends Common.ObjectWrapper.ObjectWrapper<RequestConditions.EventTypes> {
+export declare class RequestConditions extends Common.ObjectWrapper.ObjectWrapper<RequestConditions.EventTypes> implements Disposable {
     #private;
     constructor(settings: Common.Settings.Settings);
+    [Symbol.dispose](): void;
     get count(): number;
     get conditionsEnabled(): boolean;
     set conditionsEnabled(enabled: boolean);
@@ -266,10 +267,11 @@ export declare class AppliedNetworkConditions {
     readonly urlPattern?: string | undefined;
     constructor(conditions: Conditions, appliedNetworkConditionsId: string, urlPattern?: string | undefined);
 }
-export declare class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrapper<MultitargetNetworkManager.EventTypes> implements SDKModelObserver<NetworkManager> {
+export declare class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrapper<MultitargetNetworkManager.EventTypes> implements SDKModelObserver<NetworkManager>, Disposable {
     #private;
     readonly inflightMainResourceRequests: Map<string, NetworkRequest>;
     constructor(targetManager: TargetManager);
+    [Symbol.dispose](): void;
     static instance(opts?: {
         forceNew: boolean | null;
         targetManager?: TargetManager;

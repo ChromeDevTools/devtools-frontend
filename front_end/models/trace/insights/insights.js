@@ -552,6 +552,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -1788,6 +1792,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -2162,11 +2167,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";
@@ -3354,17 +3375,23 @@ function isCacheable(request) {
     Helpers2.Network.CACHEABLE_STATUS_CODES.has(request.args.data.statusCode) && Helpers2.Network.STATIC_RESOURCE_TYPES.has(request.args.data.resourceType || Network.ResourceType.Other)
   );
 }
-function computeCacheLifetimeInSeconds(headers, cacheControl) {
+function computeCacheLifetimeInSeconds(headers, cacheControl, responseTime) {
   if (cacheControl?.["max-age"] !== void 0) {
     return cacheControl["max-age"];
   }
-  const expiresHeaders = headers.find((h) => h.name === "expires")?.value ?? null;
+  const expiresHeaders = headers.find((h) => h.name.toLowerCase() === "expires")?.value ?? null;
   if (expiresHeaders) {
     const expires = new Date(expiresHeaders).getTime();
     if (!expires) {
       return 0;
     }
-    return Math.ceil((expires - Date.now()) / 1e3);
+    let baseTime = responseTime;
+    if (baseTime === void 0) {
+      const dateHeader = headers.find((h) => h.name.toLowerCase() === "date")?.value;
+      const parsedDate = dateHeader ? new Date(dateHeader).getTime() : NaN;
+      baseTime = Number.isFinite(parsedDate) ? parsedDate : Date.now();
+    }
+    return Math.ceil((expires - baseTime) / 1e3);
   }
   return null;
 }
@@ -3426,7 +3453,7 @@ function generateInsight(data, context) {
     if (cachingDisabled(headers, parsedDirectives)) {
       continue;
     }
-    let ttl = computeCacheLifetimeInSeconds(req.args.data.responseHeaders, parsedDirectives);
+    let ttl = computeCacheLifetimeInSeconds(req.args.data.responseHeaders, parsedDirectives, req.args.data.responseTime);
     if (ttl !== null && (!Number.isFinite(ttl) || ttl <= 0)) {
       continue;
     }

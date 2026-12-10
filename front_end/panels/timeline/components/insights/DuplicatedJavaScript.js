@@ -31,7 +31,7 @@ export class DuplicatedJavaScript extends BaseInsightComponent {
             return;
         }
         if (!this.#treemapData) {
-            this.#treemapData = Utils.Treemap.createTreemapData({ scripts: this.model.scripts }, this.model.duplication);
+            this.#treemapData = Trace.Extras.Treemap.createTreemapData({ scripts: this.model.scripts }, this.model.duplication);
         }
         const windowNameSuffix = this.insightSetKey ?? 'devtools';
         Utils.Treemap.openTreemap(this.#treemapData, this.model.mainDocumentUrl, windowNameSuffix);

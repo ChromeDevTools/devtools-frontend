@@ -1,6 +1,5 @@
 import type * as Mocha from 'mocha';
 import * as Trace from '../models/trace/trace.js';
-import * as Workspace from '../models/workspace/workspace.js';
 import * as Timeline from '../panels/timeline/timeline.js';
 import * as PerfUI from '../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../ui/legacy/legacy.js';
@@ -102,11 +101,8 @@ export declare function renderFlameChartWithFakeProvider(provider: FakeFlameChar
  * need a parent that is flex + has a height & width in order to render
  * correctly for screenshot tests.
  */
-export declare function renderWidgetInVbox(widget: UI.Widget.Widget, opts?: {
+export declare function renderWidgetInVbox(widget: UI.Widget.AnyWidget, opts?: {
     width?: number;
     height?: number;
     flexAuto?: boolean;
 }): void;
-export declare function setupIgnoreListManagerEnvironment(): {
-    ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager;
-};

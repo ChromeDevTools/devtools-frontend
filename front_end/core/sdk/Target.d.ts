@@ -4,7 +4,7 @@ import * as ProtocolClient from '../protocol_client/protocol_client.js';
 import { SDKModel, type SDKModelConstructor } from './SDKModel.js';
 import { SecurityOrigin } from './SecurityOrigin.js';
 import type { TargetManager } from './TargetManager.js';
-export declare class Target extends ProtocolClient.InspectorBackend.TargetBase {
+export declare class Target extends ProtocolClient.InspectorBackend.TargetBase implements Disposable {
     #private;
     constructor(targetManager: TargetManager, id: Protocol.Target.TargetID | 'main', name: string, type: Type, parentTarget: Target | null, sessionId: string, suspended: boolean, connection: ProtocolClient.CDPConnection.CDPConnection | null, targetInfo?: Protocol.Target.TargetInfo);
     /** Creates the models in the order in which they are provided */
@@ -19,7 +19,8 @@ export declare class Target extends ProtocolClient.InspectorBackend.TargetBase {
     decorateLabel(label: string): string;
     parentTarget(): Target | null;
     outermostTarget(): Target | null;
-    dispose(reason: string): void;
+    [Symbol.dispose](): void;
+    dispose(_reason: string): void;
     model<T extends SDKModel>(modelClass: new (arg1: Target) => T): T | null;
     models(): Map<new (arg1: Target) => SDKModel, SDKModel>;
     inspectedURL(): Platform.DevToolsPath.UrlString;

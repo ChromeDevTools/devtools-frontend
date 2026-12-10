@@ -4,7 +4,7 @@ import { RuntimeModel } from './RuntimeModel.js';
 import { type SDKModelObserver, TargetManager } from './TargetManager.js';
 export declare class IsolateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDKModelObserver<RuntimeModel> {
     #private;
-    constructor(targetManager?: TargetManager);
+    constructor(targetManager: TargetManager);
     static instance(opts?: {
         forceNew: boolean;
         targetManager?: TargetManager;

@@ -32,6 +32,7 @@ import * as ProjectSettings from "../models/project_settings/project_settings.js
 import * as SourceMapScopes from "../models/source_map_scopes/source_map_scopes.js";
 import * as Workspace from "../models/workspace/workspace.js";
 import * as WorkspaceDiff from "../models/workspace_diff/workspace_diff.js";
+var universeContexts = /* @__PURE__ */ new WeakMap();
 var Universe = class {
   // TODO(crbug.com/493763857): Once a singleton is no longer a singleton (i.e. it has no 'instance')
   //                            static method, we can move it out of the `DevToolsContext` and store it
@@ -45,6 +46,7 @@ var Universe = class {
   constructor(options) {
     const context = new Root.DevToolsContext.WritableDevToolsContext();
     this.context = context;
+    universeContexts.set(this, context);
     const console = new Common.Console.Console();
     context.set(Common.Console.Console, console);
     const hostConfigTracker = new Host.AidaClient.HostConfigTracker();
@@ -220,8 +222,7 @@ var Universe = class {
     this.autofillManager = new AutofillManager.AutofillManager.AutofillManager(targetManager, frameManager);
     context.set(AutofillManager.AutofillManager.AutofillManager, this.autofillManager);
   }
-  // TODO(crbug.com/542394587): Should be `Symbol.dispose`
-  dispose() {
+  [Symbol.dispose]() {
     this.cd4aBridge?.dispose();
     this.context.get(DevToolsState.StateManager.StateManager).dispose();
     this.context.get(Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager).dispose();
@@ -229,7 +230,10 @@ var Universe = class {
       this.context.get(Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager).dispose();
     }
     this.context.get(Workspace.FileManager.FileManager).dispose();
-    this.context.get(SDK.TargetManager.TargetManager).dispose();
+    universeContexts.get(this)?.[Symbol.dispose]();
+  }
+  dispose() {
+    this[Symbol.dispose]();
   }
   get automaticFileSystemManager() {
     return this.context.get(Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager);

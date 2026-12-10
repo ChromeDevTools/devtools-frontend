@@ -7,7 +7,7 @@ import { MultitargetNetworkManager } from './NetworkManager.js';
 import { PageResourceLoader } from './PageResourceLoader.js';
 import { SDKModel, type SDKModelConstructor } from './SDKModel.js';
 import { Target, Type as TargetType } from './Target.js';
-export declare class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export declare class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
     #private;
     /**
      * @deprecated
@@ -32,6 +32,7 @@ export declare class TargetManager extends Common.ObjectWrapper.ObjectWrapper<Ev
         forceNew: boolean;
     }): TargetManager;
     static removeInstance(): void;
+    [Symbol.dispose](): void;
     dispose(): void;
     onInspectedURLChange(target: Target): void;
     onNameChange(target: Target): void;
@@ -44,16 +45,16 @@ export declare class TargetManager extends Common.ObjectWrapper.ObjectWrapper<Ev
     inspectedURL(): string;
     observeModels<T extends SDKModel>(modelClass: SDKModelConstructor<T>, observer: SDKModelObserver<T>, opts?: {
         scoped: boolean;
-    }): void;
+    }): Disposable;
     unobserveModels<T extends SDKModel>(modelClass: SDKModelConstructor<T>, observer: SDKModelObserver<T>): void;
     modelAdded(modelClass: SDKModelConstructor, model: SDKModel, inScope: boolean): void;
     addModelListener<Events, T extends keyof Events>(modelClass: SDKModelConstructor<SDKModel<Events>>, eventType: T, listener: Common.EventTarget.EventListener<Events, T>, thisObject?: Object, opts?: {
         scoped: boolean;
-    }): void;
+    }): Disposable;
     removeModelListener<Events, T extends keyof Events>(modelClass: SDKModelConstructor<SDKModel<Events>>, eventType: T, listener: Common.EventTarget.EventListener<Events, T>, thisObject?: Object): void;
     observeTargets(targetObserver: Observer, opts?: {
         scoped: boolean;
-    }): void;
+    }): Disposable;
     unobserveTargets(targetObserver: Observer): void;
     createTarget(id: Protocol.Target.TargetID | 'main', name: string, type: TargetType, parentTarget: Target | null, sessionId?: string, waitForDebuggerInPage?: boolean, connection?: ProtocolClient.CDPConnection.CDPConnection, targetInfo?: Protocol.Target.TargetInfo): Target;
     removeTarget(target: Target): void;
@@ -66,7 +67,7 @@ export declare class TargetManager extends Common.ObjectWrapper.ObjectWrapper<Ev
     clearAllTargetsForTest(): void;
     isInScope(arg: SDKModel | Target | Common.EventTarget.EventTargetEvent<any, any> | null): boolean;
     setScopeTarget(scopeTarget: Target | null): void;
-    addScopeChangeListener(listener: () => void): void;
+    addScopeChangeListener(listener: () => void): Disposable;
     scopeTarget(): Target | null;
 }
 export declare const enum Events {

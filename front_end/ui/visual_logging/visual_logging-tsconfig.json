@@ -72,9 +72,6 @@
     },
     {
       "path": "../../core/root/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../components/render_coordinator/bundle-tsconfig.ref.json"
     }
   ]
 }

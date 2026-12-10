@@ -347,7 +347,7 @@ export class TestUniverse {
         return createTarget({ ...options, targetManager: this.targetManager });
     }
     // eslint-disable-next-line @devtools/enforce-test-universe-return-types
-    dispose() {
+    [Symbol.dispose]() {
         if (this.#context.has(Host.AidaClient.HostConfigTracker)) {
             this.hostConfigTracker.dispose();
         }
@@ -366,9 +366,12 @@ export class TestUniverse {
         if (this.#context.has(Workspace.FileManager.FileManager)) {
             this.fileManager.dispose();
         }
-        if (this.#context.has(SDK.TargetManager.TargetManager)) {
-            this.targetManager.dispose();
-        }
+        this.#globalContext?.[Symbol.dispose]();
+        this.#context[Symbol.dispose]();
+    }
+    // eslint-disable-next-line @devtools/enforce-test-universe-return-types
+    dispose() {
+        this[Symbol.dispose]();
     }
     get aiHistoryStorage() {
         return this.get(AiAssistance.AiHistoryStorage.AiHistoryStorage);

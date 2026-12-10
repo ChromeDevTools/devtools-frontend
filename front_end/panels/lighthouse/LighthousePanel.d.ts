@@ -18,18 +18,21 @@ export declare class LighthousePanel extends UI.Panel.Panel {
     private unauditableExplanation;
     private readonly cachedRenderedReports;
     private readonly auditResultsElement;
-    private clearButton;
-    private newButton;
-    private reportSelector;
-    private settingsPane;
-    private rightToolbar;
-    private showSettingsPaneSetting;
+    private readonly reportSelector;
     private constructor();
+    wasShown(): void;
+    willHide(): void;
     static instance(opts?: {
         forceNew: boolean;
         protocolService: ProtocolService;
         controller: LighthouseController;
     }): LighthousePanel;
+    /**
+     * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+     * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+     * to pass a custom Lighthouse config to the worker. Must not be deleted.
+     */
+    setConfigForTesting(config: object): void;
     static getEvents(): typeof Events;
     handleTimespanStart(): Promise<void>;
     handleTimespanEnd(): Promise<void>;
@@ -39,11 +42,8 @@ export declare class LighthousePanel extends UI.Panel.Panel {
     private refreshWarningsUI;
     private refreshStartAuditUI;
     private refreshStatusUI;
-    private refreshToolbarUI;
     private clearAll;
-    private renderToolbar;
-    private updateSettingsPaneVisibility;
-    private toggleSettingsDisplay;
+    performUpdate(): void;
     private renderStartView;
     private renderStatusView;
     private beforePrint;

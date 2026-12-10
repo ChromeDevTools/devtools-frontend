@@ -14,8 +14,7 @@ export class IsolateManager extends Common.ObjectWrapper.ObjectWrapper {
     #observers = new Set();
     #pollId = 0;
     #targetManager;
-    // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
-    constructor(targetManager = TargetManager.instance()) {
+    constructor(targetManager) {
         super();
         this.#targetManager = targetManager;
         this.#targetManager.observeModels(RuntimeModel, this);
@@ -23,7 +22,9 @@ export class IsolateManager extends Common.ObjectWrapper.ObjectWrapper {
     static instance(opts = { forceNew: false }) {
         const { forceNew, targetManager } = opts;
         if (!Root.DevToolsContext.globalInstance().has(IsolateManager) || forceNew) {
-            Root.DevToolsContext.globalInstance().set(IsolateManager, new IsolateManager(targetManager));
+            Root.DevToolsContext.globalInstance().set(IsolateManager, 
+            // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
+            new IsolateManager(targetManager ?? TargetManager.instance()));
         }
         return Root.DevToolsContext.globalInstance().get(IsolateManager);
     }

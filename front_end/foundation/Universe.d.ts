@@ -27,7 +27,7 @@ export interface CreationOptions {
     supportsEmulation: boolean;
     initAutomaticFilesystem?: boolean;
 }
-export declare class Universe {
+export declare class Universe implements Disposable {
     readonly context: Root.DevToolsContext.DevToolsContext;
     readonly autofillManager: AutofillManager.AutofillManager.AutofillManager;
     readonly cd4aBridge: CommentManager.CD4ABridge.CD4ABridge | null;
@@ -35,6 +35,7 @@ export declare class Universe {
     readonly initAutomaticFilesystem: boolean;
     readonly fileSystemWorkspaceBinding: Persistence.FileSystemWorkspaceBinding.FileSystemWorkspaceBinding;
     constructor(options: CreationOptions);
+    [Symbol.dispose](): void;
     dispose(): void;
     get automaticFileSystemManager(): Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager;
     get automaticFileSystemWorkspaceBinding(): Persistence.AutomaticFileSystemWorkspaceBinding.AutomaticFileSystemWorkspaceBinding;

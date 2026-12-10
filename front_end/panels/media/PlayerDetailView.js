@@ -51,23 +51,23 @@ export var PlayerDetailViewTabs;
     PlayerDetailViewTabs["TIMELINE"] = "timeline";
 })(PlayerDetailViewTabs || (PlayerDetailViewTabs = {}));
 export class PlayerDetailView extends UI.TabbedPane.TabbedPane {
-    eventView;
-    propertyView;
-    messageView;
-    timelineView;
+    #eventView;
+    #propertyView;
+    #messageView;
+    #timelineView;
     #processedEventsCount = 0;
     #processedMessagesCount = 0;
     #processedErrorsCount = 0;
     constructor(element) {
         super(element);
-        this.eventView = new PlayerEventsView();
-        this.propertyView = new PlayerPropertiesView();
-        this.messageView = new PlayerMessagesView();
-        this.timelineView = new PlayerEventsTimeline();
-        this.appendTab("properties" /* PlayerDetailViewTabs.PROPERTIES */, i18nString(UIStrings.properties), this.propertyView, i18nString(UIStrings.playerProperties));
-        this.appendTab("events" /* PlayerDetailViewTabs.EVENTS */, i18nString(UIStrings.events), this.eventView, i18nString(UIStrings.playerEvents));
-        this.appendTab("messages" /* PlayerDetailViewTabs.MESSAGES */, i18nString(UIStrings.messages), this.messageView, i18nString(UIStrings.playerMessages));
-        this.appendTab("timeline" /* PlayerDetailViewTabs.TIMELINE */, i18nString(UIStrings.timeline), this.timelineView, i18nString(UIStrings.playerTimeline));
+        this.#eventView = new PlayerEventsView();
+        this.#propertyView = new PlayerPropertiesView();
+        this.#messageView = new PlayerMessagesView();
+        this.#timelineView = new PlayerEventsTimeline();
+        this.appendTab("properties" /* PlayerDetailViewTabs.PROPERTIES */, i18nString(UIStrings.properties), this.#propertyView, i18nString(UIStrings.playerProperties));
+        this.appendTab("events" /* PlayerDetailViewTabs.EVENTS */, i18nString(UIStrings.events), this.#eventView, i18nString(UIStrings.playerEvents));
+        this.appendTab("messages" /* PlayerDetailViewTabs.MESSAGES */, i18nString(UIStrings.messages), this.#messageView, i18nString(UIStrings.playerMessages));
+        this.appendTab("timeline" /* PlayerDetailViewTabs.TIMELINE */, i18nString(UIStrings.timeline), this.#timelineView, i18nString(UIStrings.playerTimeline));
     }
     set playerData(data) {
         for (const [name, value] of data.properties) {
@@ -84,17 +84,17 @@ export class PlayerDetailView extends UI.TabbedPane.TabbedPane {
         }
     }
     onProperty(property) {
-        this.propertyView.onProperty(property);
+        this.#propertyView.onProperty(property);
     }
     onError(error) {
-        this.messageView.addError(error);
+        this.#messageView.addError(error);
     }
     onMessage(message) {
-        this.messageView.addMessage(message);
+        this.#messageView.addMessage(message);
     }
     onEvent(event) {
-        this.eventView.onEvent(event);
-        this.timelineView.onEvent(event);
+        this.#eventView.onEvent(event);
+        this.#timelineView.onEvent(event);
     }
 }
 //# sourceMappingURL=PlayerDetailView.js.map

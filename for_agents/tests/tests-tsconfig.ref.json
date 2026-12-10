@@ -137,6 +137,9 @@
   ],
   "references": [
     {
+      "path": "../../front_end/testing/test_id_generation-tsconfig.ref.json"
+    },
+    {
       "path": "../../test/conductor/core-tsconfig.ref.json"
     },
     {

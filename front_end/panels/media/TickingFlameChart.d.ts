@@ -31,11 +31,6 @@ export declare function renderEventPopover(input: EventPopoverInput): TemplateRe
  */
 export declare class Event {
     #private;
-    private timelineData;
-    private setLive;
-    private readonly setComplete;
-    private readonly updateMaxTime;
-    private selfIndex;
     title: string;
     constructor(timelineData: PerfUI.FlameChart.FlameChartTimelineData, eventHandlers: EventHandlers, eventProperties?: EventProperties | undefined);
     /**
@@ -70,14 +65,6 @@ export type TickingFlameChartView = (input: TickingFlameChartViewInput, output: 
 export declare const DEFAULT_VIEW: TickingFlameChartView;
 export declare class TickingFlameChart extends UI.Widget.VBox {
     #private;
-    private intervalTimer;
-    private lastTimestamp;
-    private ticking;
-    private isShown;
-    private readonly bounds;
-    private readonly dataProvider;
-    private readonly delegate;
-    private stoppedPermanently?;
     constructor(elementOrOptions?: HTMLElement | UI.Widget.WidgetOptions, view?: TickingFlameChartView);
     performUpdate(): void;
     /**
@@ -92,13 +79,8 @@ export declare class TickingFlameChart extends UI.Widget.VBox {
      * Add a group with |name| that can contain |depth| different tracks.
      */
     addGroup(name: Common.UIString.LocalizedString, depth: number): void;
-    private updateMaxTime;
-    private onScroll;
     willHide(): void;
     wasShown(): void;
     set canTick(allowed: boolean);
-    private start;
-    private stop;
-    private updateRender;
 }
 export {};

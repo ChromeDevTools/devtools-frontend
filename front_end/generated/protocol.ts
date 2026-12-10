@@ -1698,6 +1698,10 @@ export namespace Audits {
     ManifestMissingNameOrShortName = 'ManifestMissingNameOrShortName',
     ManifestMissingId = 'ManifestMissingId',
     NoManifest = 'NoManifest',
+    ManifestNetworkError = 'ManifestNetworkError',
+    ManifestParsingError = 'ManifestParsingError',
+    ManifestInvalidContentType = 'ManifestInvalidContentType',
+    ManifestRedirectNotAllowed = 'ManifestRedirectNotAllowed',
   }
 
   /**
@@ -14866,6 +14870,7 @@ export namespace Page {
     ComputePressure = 'compute-pressure',
     ControlledFrame = 'controlled-frame',
     CrossOriginIsolated = 'cross-origin-isolated',
+    CrossOriginStorage = 'cross-origin-storage',
     DeferredFetch = 'deferred-fetch',
     DeferredFetchMinimal = 'deferred-fetch-minimal',
     DeviceAttributes = 'device-attributes',
@@ -16743,14 +16748,74 @@ export namespace Page {
     group?: string;
   }
 
+  export const enum SetInterceptFileChooserDialogRequestMode {
+    Handle = 'handle',
+    Cancel = 'cancel',
+  }
+
   export interface SetInterceptFileChooserDialogRequest {
     enabled: boolean;
     /**
-     * If true, cancels the dialog by emitting relevant events (if any)
-     * in addition to not showing it if the interception is enabled
-     * (default: false).
+     * Deprecated: use `mode: "cancel"` instead. If true, cancels the dialog
+     * by emitting relevant events (if any) in addition to not showing it if
+     * the interception is enabled (default: false). Cannot be specified
+     * together with `mode`.
+     * @deprecated
      */
     cancel?: boolean;
+    /**
+     * Intercepts file chooser requests in the browser process instead of the
+     * renderer, allowing both `<input type="file">` and File System Access
+     * pickers (`showOpenFilePicker`, `showSaveFilePicker`,
+     * `showDirectoryPicker`) to be intercepted. `Page.fileChooserOpened` omits
+     * `backendNodeId` when `mode` is specified.
+     * - `handle`: emits `Page.fileChooserOpened` with `requestId` and waits
+     *   for `Page.handleFileChooser` to accept or cancel the dialog.
+     * - `cancel`: emits `Page.fileChooserOpened` without `requestId` and
+     *   cancels the dialog immediately.
+     * When omitted, falls back to legacy renderer-side interception. When
+     * multiple sessions on the same target specify `mode`,
+     * `Page.fileChooserOpened` is broadcast to all of them; if any session
+     * uses `mode: "cancel"`, `Page.fileChooserOpened` is emitted without
+     * `requestId` and the dialog is canceled immediately; otherwise the first
+     * `Page.handleFileChooser` response wins and the chooser is canceled once
+     * all participating sessions disable interception, call `Page.disable`, or
+     * disconnect. Mixing `mode` with legacy interception across different
+     * sessions on the same target is rejected with an error. If another
+     * intercepted chooser opens while one is pending, the earlier pending
+     * chooser is canceled (concurrent `<input type="file">` requests are
+     * instead rejected before interception). `mode: "handle"` requires local
+     * file access permissions. Ignored when `enabled` is false.
+     */
+    mode?: SetInterceptFileChooserDialogRequestMode;
+  }
+
+  export const enum HandleFileChooserRequestAction {
+    Accept = 'accept',
+    Cancel = 'cancel',
+  }
+
+  export interface HandleFileChooserRequest {
+    /**
+     * Identifier from `Page.fileChooserOpened` for the file chooser request
+     * to handle.
+     */
+    requestId: string;
+    /**
+     * Action to take: 'accept' to select `paths` (canceling the dialog if the
+     * paths cannot be selected for the requested dialog type) or 'cancel' to
+     * dismiss the dialog.
+     */
+    action: HandleFileChooserRequestAction;
+    /**
+     * Non-empty array of absolute file or directory paths to select when
+     * action is 'accept'. The paths must not contain '.' or '..' components
+     * or null characters. On Windows, their components must not end with a
+     * dot or a space, a colon is only allowed in the drive letter, and the
+     * Win32 file and device namespace prefixes are not allowed. Required for
+     * `accept` and ignored for `cancel`.
+     */
+    paths?: string[];
   }
 
   export interface SetPrerenderingAllowedRequest {
@@ -16789,6 +16854,12 @@ export namespace Page {
     SelectMultiple = 'selectMultiple',
   }
 
+  export const enum FileChooserOpenedEventType {
+    OpenFile = 'openFile',
+    SaveFile = 'saveFile',
+    Directory = 'directory',
+  }
+
   /**
    * Emitted only when `page.interceptFileChooser` is enabled.
    */
@@ -16805,6 +16876,18 @@ export namespace Page {
      * Input node id. Only present for file choosers opened via an `<input type="file">` element.
      */
     backendNodeId?: DOM.BackendNodeId;
+    /**
+     * File chooser dialog type. Only present when intercepted in the browser
+     * via `Page.setInterceptFileChooserDialog` with `mode`.
+     */
+    type?: FileChooserOpenedEventType;
+    /**
+     * Identifier for this file chooser request, to be passed back to
+     * `Page.handleFileChooser`. Only present when intercepted in the browser
+     * via `Page.setInterceptFileChooserDialog` with `mode: "handle"` (and no
+     * session on the target uses `mode: "cancel"`).
+     */
+    requestId?: string;
   }
 
   /**

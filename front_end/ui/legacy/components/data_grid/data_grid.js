@@ -66,7 +66,8 @@ var dataGrid_css_default = `/*
 .data-grid thead {
   position: sticky;
   top: 0;
-  height: 21px;
+  /* 20px (--sys-size-9) row height + 1px (--sys-size-1) th bottom border */
+  height: calc(var(--sys-size-9) + var(--sys-size-1));
   z-index: 2;
 }
 
@@ -135,8 +136,9 @@ var dataGrid_css_default = `/*
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  line-height: 18px;
-  height: 18px;
+  line-height: var(--sys-typescale-body3-5-line-height);
+  /* 20px (--sys-size-9) row height minus 2x 1px (--sys-size-1) vertical cell padding */
+  height: calc(var(--sys-size-9) - 2 * var(--sys-size-1));
   border-left: var(--sys-size-1) solid var(--sys-color-divider);
   padding: var(--sys-size-1) var(--sys-size-3);
 }
@@ -250,7 +252,7 @@ var dataGrid_css_default = `/*
 }
 
 .data-grid button {
-  line-height: 18px;
+  line-height: var(--sys-typescale-body3-5-line-height);
   color: inherit;
 }
 
@@ -263,7 +265,7 @@ var dataGrid_css_default = `/*
   margin-right: var(--sys-size-2);
   content: "";
   position: relative;
-  top: 3px;
+  top: var(--sys-size-2);
   background-color: var(--icon-default);
   transition: transform 200ms;
 }
@@ -362,8 +364,8 @@ var dataGrid_css_default = `/*
   devtools-button {
     margin-right: var(--sys-size-6);
     position: relative;
-    margin-top: 3px;
-    margin-bottom: 3px;
+    /* 2px (--sys-size-2) focus outline + 2px (--sys-size-2) outline-offset minus 1px (--sys-size-1) cell padding */
+    margin-block: calc(2 * var(--sys-size-2) - var(--sys-size-1));
   }
 }
 
@@ -375,7 +377,7 @@ var dataGrid_css_default = `/*
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 5px;
+  width: var(--sys-size-3);
   z-index: 500;
 }
 
@@ -2579,6 +2581,7 @@ var DataGridWidget = class extends UI.Widget.VBox {
     this.setDefaultFocusedElement(this.#defaultFocused ? dataGrid.element : null);
     if (this.isShowing()) {
       dataGrid.wasShown();
+      dataGrid.onResize();
     }
   }
   get defaultFocused() {

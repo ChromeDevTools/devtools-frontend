@@ -50,18 +50,34 @@ function parseSchema(rawSchema) {
 }
 export class Tool {
     #protocolTool;
+    #securityOrigin;
     #stackTrace;
     #target;
     #outputSchema;
     constructor(tool, target) {
         this.#target = new WeakRef(target);
         this.#protocolTool = tool;
+        this.#securityOrigin = this.frame?.securityOrigin() ?? SDK.SecurityOrigin.SecurityOrigin.createUniqueOpaque();
         // Parse once so that the getter returns a stable object reference.
         this.#outputSchema = parseSchema(tool.outputSchema);
         if (tool.stackTrace) {
             const debuggerWorkspaceBinding = target.targetManager().context.get(Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding);
             this.#stackTrace = debuggerWorkspaceBinding.createStackTraceFromProtocolRuntime(tool.stackTrace, target);
         }
+    }
+    get toolId() {
+        return this.#protocolTool.toolId;
+    }
+    get frameId() {
+        return this.#protocolTool.frameId;
+    }
+    /**
+     * Returns the security origin snapshotted from CDP `Page.Frame.securityOrigin`
+     * at construction time, or a unique opaque origin when the frame is missing or
+     * detached.
+     */
+    securityOrigin() {
+        return this.#securityOrigin;
     }
     get stackTrace() {
         return this.#stackTrace;
@@ -104,7 +120,7 @@ export class Tool {
     async invoke(input) {
         const target = this.#target.deref();
         const response = await target?.webMCPAgent().invoke_invokeTool({
-            toolName: this.name,
+            toolId: this.toolId,
             frameId: this.#protocolTool.frameId,
             input,
         });
@@ -130,7 +146,10 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel {
         void this.enable();
     }
     get tools() {
-        return this.#tools.values().flatMap(toolMap => toolMap.values());
+        return this.#tools.values();
+    }
+    toolForId(toolId) {
+        return this.#tools.get(toolId);
     }
     get toolCalls() {
         return [...this.#calls.values()];
@@ -150,21 +169,26 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel {
     }
     #executionContextDestroyed(event) {
         const executionContext = event.data;
-        if (executionContext.isDefault && executionContext.frameId) {
-            const frameTools = this.#tools.get(executionContext.frameId);
-            if (frameTools) {
-                const toolsToRemove = [...frameTools.values()];
-                this.#tools.delete(executionContext.frameId);
-                this.dispatchEventToListeners("ToolsRemoved" /* Events.TOOLS_REMOVED */, toolsToRemove);
+        if (!executionContext.isDefault || !executionContext.frameId) {
+            return;
+        }
+        const toolsToRemove = [];
+        for (const [toolId, tool] of this.#tools) {
+            if (tool.frameId === executionContext.frameId) {
+                this.#tools.delete(toolId);
+                toolsToRemove.push(tool);
             }
+        }
+        if (toolsToRemove.length > 0) {
+            this.dispatchEventToListeners("ToolsRemoved" /* Events.TOOLS_REMOVED */, toolsToRemove);
         }
     }
     toolsRemoved(params) {
         const deletedTools = [];
         for (const protocolTool of params.tools) {
-            const tool = this.#tools.get(protocolTool.frameId)?.get(protocolTool.name);
+            const tool = this.#tools.get(protocolTool.toolId);
             if (tool) {
-                this.#tools.get(protocolTool.frameId)?.delete(protocolTool.name);
+                this.#tools.delete(protocolTool.toolId);
                 deletedTools.push(tool);
             }
         }
@@ -174,17 +198,13 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel {
         const addedTools = [];
         for (const protocolTool of params.tools) {
             const tool = new Tool(protocolTool, this.target());
-            const frameTools = this.#tools.get(protocolTool.frameId) ?? new Map();
-            if (!this.#tools.has(protocolTool.frameId)) {
-                this.#tools.set(protocolTool.frameId, frameTools);
-            }
-            frameTools.set(tool.name, tool);
+            this.#tools.set(tool.toolId, tool);
             addedTools.push(tool);
         }
         this.dispatchEventToListeners("ToolsAdded" /* Events.TOOLS_ADDED */, addedTools);
     }
     toolInvoked(params) {
-        const tool = params.toolName ? this.#tools.get(params.frameId)?.get(params.toolName) : undefined;
+        const tool = params.toolId ? this.#tools.get(params.toolId) : undefined;
         if (!tool) {
             return;
         }

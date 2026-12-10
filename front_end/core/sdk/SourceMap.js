@@ -79,6 +79,7 @@ export class SourceMap {
     #script;
     #scopesInfo = null;
     #debugId;
+    #sourceRoot;
     #scopesFallbackPromise;
     #console;
     #provenance;
@@ -93,6 +94,7 @@ export class SourceMap {
         this.#sourceMappingURL = sourceMappingURL;
         this.#baseURL = (Common.ParsedURL.schemeIs(sourceMappingURL, 'data:')) ? compiledURL : sourceMappingURL;
         this.#debugId = 'debugId' in payload ? payload.debugId : undefined;
+        this.#sourceRoot = 'sourceRoot' in payload ? payload.sourceRoot : undefined;
         this.#console = console;
         this.#provenance = provenance;
         if ('sections' in this.#json) {
@@ -142,6 +144,9 @@ export class SourceMap {
     }
     debugId() {
         return this.#debugId ?? null;
+    }
+    sourceRoot() {
+        return this.#sourceRoot;
     }
     sourceURLForSourceIndex(index) {
         return this.#sourceInfos[index]?.sourceURL;

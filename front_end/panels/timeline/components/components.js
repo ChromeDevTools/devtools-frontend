@@ -1014,6 +1014,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -2250,6 +2254,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -2624,11 +2629,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";
@@ -4566,7 +4587,6 @@ import "../../../ui/legacy/components/data_grid/data_grid.js";
 import * as i18n11 from "../../../core/i18n/i18n.js";
 import * as SDK from "../../../core/sdk/sdk.js";
 import * as CrUXManager3 from "../../../models/crux-manager/crux-manager.js";
-import * as RenderCoordinator from "../../../ui/components/render_coordinator/render_coordinator.js";
 import * as UI4 from "../../../ui/legacy/legacy.js";
 import * as Lit3 from "../../../ui/lit/lit.js";
 
@@ -4628,29 +4648,27 @@ var str_6 = i18n11.i18n.registerUIStrings("panels/timeline/components/OriginMap.
 var i18nString6 = i18n11.i18n.getLocalizedString.bind(void 0, str_6);
 var DEV_ORIGIN_CONTROL = "developmentOrigin";
 var PROD_ORIGIN_CONTROL = "productionOrigin";
-function renderOriginWarning(input, url) {
-  return RenderCoordinator.write(async () => {
-    if (!input.isCrUXEnabled) {
-      return Lit3.nothing;
+async function renderOriginWarning(input, url) {
+  if (!input.isCrUXEnabled) {
+    return Lit3.nothing;
+  }
+  const result = await input.getFieldDataForPage(url);
+  const hasFieldData = Object.entries(result).some(([key, value2]) => {
+    if (key === "warnings") {
+      return false;
     }
-    const result = await input.getFieldDataForPage(url);
-    const hasFieldData = Object.entries(result).some(([key, value2]) => {
-      if (key === "warnings") {
-        return false;
-      }
-      return Boolean(value2);
-    });
-    if (hasFieldData) {
-      return Lit3.nothing;
-    }
-    return html5`
-      <devtools-icon
-        class="origin-warning-icon"
-        name="warning-filled"
-        title=${i18nString6(UIStrings6.pageHasNoData)}
-      ></devtools-icon>
-    `;
+    return Boolean(value2);
   });
+  if (hasFieldData) {
+    return Lit3.nothing;
+  }
+  return html5`
+    <devtools-icon
+      class="origin-warning-icon"
+      name="warning-filled"
+      title=${i18nString6(UIStrings6.pageHasNoData)}
+    ></devtools-icon>
+  `;
 }
 function renderItem(input, originMapping, index) {
   const warningIcon = Lit3.Directives.until(renderOriginWarning(input, originMapping.productionOrigin));

@@ -10,7 +10,6 @@ __export(SrgbOverlay_exports, {
   SrgbOverlay: () => SrgbOverlay
 });
 import * as Common from "../../../core/common/common.js";
-import * as RenderCoordinator from "../render_coordinator/render_coordinator.js";
 import { html, render } from "../../lit/lit.js";
 
 // gen/front_end/ui/components/srgb_overlay/srgbOverlay.css.js
@@ -98,27 +97,25 @@ var SrgbOverlay = class extends HTMLElement {
     return closestPoint;
   }
   render({ hue, width, height }) {
-    return RenderCoordinator.write("Srgb Overlay render", () => {
-      const points = this.#getLinePoints({ hue, width, height });
-      if (!points || points.length === 0) {
-        return;
-      }
-      const closestPoint = this.#closestPointAtHeight(points, height - SRGB_TEXT_UPPER_POINT_FROM_BOTTOM);
-      if (!closestPoint) {
-        return;
-      }
-      render(
-        html`
-          <style>${srgbOverlay_css_default}</style>
-          <span class="label" style="right: ${width - closestPoint.x}px">sRGB</span>
-          <svg>
-            <polyline points=${points.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(" ")} class="gamut-line" />
-          </svg>
-        `,
-        this.#shadow,
-        { host: this }
-      );
-    });
+    const points = this.#getLinePoints({ hue, width, height });
+    if (!points || points.length === 0) {
+      return;
+    }
+    const closestPoint = this.#closestPointAtHeight(points, height - SRGB_TEXT_UPPER_POINT_FROM_BOTTOM);
+    if (!closestPoint) {
+      return;
+    }
+    render(
+      html`
+        <style>${srgbOverlay_css_default}</style>
+        <span class="label" style="right: ${width - closestPoint.x}px">sRGB</span>
+        <svg>
+          <polyline points=${points.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(" ")} class="gamut-line" />
+        </svg>
+      `,
+      this.#shadow,
+      { host: this }
+    );
   }
 };
 customElements.define("devtools-spectrum-srgb-overlay", SrgbOverlay);

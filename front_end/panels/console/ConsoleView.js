@@ -1056,9 +1056,9 @@ export class ConsoleView extends UI.Widget.VBox {
         this.addConsoleMessage(consoleMessage);
     }
     consoleTimestampsSettingChanged() {
-        this.updateMessageList();
         this.consoleMessages.forEach(viewMessage => viewMessage.updateTimestamp());
         this.groupableMessageTitle.forEach(viewMessage => viewMessage.updateTimestamp());
+        this.updateMessageList();
     }
     executionContextChanged() {
         this.#footerOutput.clearPromptAutocomplete?.();
@@ -1859,7 +1859,7 @@ export class ConsoleView extends UI.Widget.VBox {
             return;
         }
         let matchRange;
-        if (this.currentMatchRangeIndex >= 0) {
+        if (this.currentMatchRangeIndex >= 0 && this.currentMatchRangeIndex < this.regexMatchRanges.length) {
             matchRange = this.regexMatchRanges[this.currentMatchRangeIndex];
             const message = this.visibleViewMessages[matchRange.messageIndex];
             message.searchHighlightNode(matchRange.matchIndex)

@@ -1,5 +1,6 @@
 import '../../ui/components/issue_counter/issue_counter.js';
 import '../../ui/components/request_link_icon/request_link_icon.js';
+import '../../ui/kit/kit.js';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -107,17 +108,16 @@ interface MessageContent {
     /** Set on the toggle element for web tests; null if there is no stack trace. */
     expandStackTraceForTest: (() => void) | null;
 }
-export type MessageContentVariant = TableContent | MessageContent;
-interface MessageContentBoxInput {
-    repeatCount: number;
-    timestamp?: TimestampInput;
-    messageIcon?: {
-        name: string;
-        accessibleName: string;
-    };
-    content: MessageContentVariant;
+interface CommandContent {
+    kind: 'command';
+    commandText: string;
+    /** The highlighted command, once the highlighter is done. */
+    commandTokens: Array<{
+        text: string;
+        style: string;
+    }> | null;
 }
-export declare const CONTENT_BOX_VIEW: (input: MessageContentBoxInput, _output: undefined, target: HTMLElement) => void;
+export type MessageContentVariant = CommandContent | TableContent | MessageContent;
 interface TableCellViewInput {
     columnId: string;
     content: LitTemplate;
@@ -146,17 +146,14 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     private hasStackTrace;
     protected anchorElement: HTMLElement | null;
     protected contentElementInternal: HTMLElement | null;
-    private nestingLevelMarkers;
     private searchHighlightNodes;
     private searchHighlightNodeChanges;
     private isVisibleInternal;
     private cachedHeight;
     private messagePrefix;
     private inSimilarGroup;
-    private similarGroupMarker;
     private lastInSimilarGroup;
     private groupKeyInternal;
-    protected repeatCountElement: UI.UIUtils.DevToolsSmallBubble | null;
     private requestResolver;
     private issueResolver;
     constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
@@ -176,11 +173,12 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     protected buildMessageAnchor(): LitTemplate | null;
     protected isCommandResultMessage(): boolean;
     protected getContentTabIndex(): number | undefined;
+    protected getExpandGroupIconName(): string | undefined;
     /** Builds the parts of the content that don't change when it re-renders. Called once. */
     protected prepareContent(): void;
     protected buildMessageContentVariant(stackTraceAriaLabel: string): MessageContentVariant;
     protected timestampInput(): TimestampInput | undefined;
-    protected rerenderContent(): void;
+    protected afterMessageRender(): void;
     private format;
     protected formatParameter(output: SDK.RemoteObject.RemoteObject, forceObjectFormat?: boolean, includePreview?: boolean): LitTemplate;
     private formatParameterAsValue;
@@ -202,6 +200,7 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     matchesFilterRegex(regexObject: RegExp): boolean;
     matchesFilterText(filter: string): boolean;
     updateTimestamp(): void;
+    protected requestRowRender(): void;
     nestingLevel(): number;
     setConsoleGroup(group: ConsoleGroupViewMessage): void;
     clearConsoleGroup(): void;
@@ -213,7 +212,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     isLastInSimilarGroup(): boolean;
     resetCloseGroupDecorationCount(): void;
     incrementCloseGroupDecorationCount(): void;
-    private updateCloseGroupDecorations;
     private get selectableChildren();
     protected focusedChildIndex(): number;
     private onKeyDown;
@@ -261,7 +259,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
 }
 export declare class ConsoleGroupViewMessage extends ConsoleViewMessage {
     private collapsedInternal;
-    private expandGroupIcon;
     private readonly onToggle;
     private groupEndMessageInternal;
     constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onToggle: () => void, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
@@ -270,19 +267,17 @@ export declare class ConsoleGroupViewMessage extends ConsoleViewMessage {
     collapsed(): boolean;
     protected getContentTabIndex(): number | undefined;
     maybeHandleOnKeyDown(event: KeyboardEvent): boolean;
+    protected getExpandGroupIconName(): string;
     toMessageElement(): HTMLElement;
-    showRepeatCountElement(): void;
     messagesHidden(): boolean;
     setGroupEnd(viewMessage: ConsoleViewMessage): void;
     groupEnd(): ConsoleViewMessage | null;
 }
 export declare class ConsoleCommand extends ConsoleViewMessage {
     #private;
-    private formattedCommand;
-    constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
-    contentElement(): HTMLElement;
-    updateTimestamp(): void;
-    private updateSearch;
+    protected prepareContent(): void;
+    protected buildMessageContentVariant(): MessageContentVariant;
+    protected afterMessageRender(): void;
 }
 export declare class ConsoleCommandResult extends ConsoleViewMessage {
     protected isCommandResultMessage(): boolean;
@@ -293,7 +288,6 @@ export declare class ConsoleTableMessageView extends ConsoleViewMessage {
     constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
     wasShown(): void;
     onResize(): void;
-    updateMessageElement(): void;
     protected prepareContent(): void;
     protected buildMessageContentVariant(): MessageContentVariant;
     private buildTableMessage;

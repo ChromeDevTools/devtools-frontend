@@ -294,11 +294,13 @@ __export(SettingsStateProvider_exports, {
 });
 import * as Common4 from "../../core/common/common.js";
 import * as SDK4 from "../../core/sdk/sdk.js";
-var TRACKED_SETTINGS = [
-  { kind: "cache-disabled" /* CACHE_DISABLED */, descriptor: SDK4.SDKSettings.cacheDisabledSettingDescriptor },
-  { kind: "java-script-disabled" /* JAVASCRIPT_DISABLED */, descriptor: SDK4.SDKSettings.javaScriptDisabledSettingDescriptor }
-];
-var TRACKED_SETTINGS_BY_NAME = new Map(TRACKED_SETTINGS.map((entry) => [entry.descriptor.name, entry]));
+var TRACKED_SETTINGS = /* @__PURE__ */ new Map([
+  ["cache-disabled" /* CACHE_DISABLED */, SDK4.SDKSettings.cacheDisabledSettingDescriptor],
+  ["java-script-disabled" /* JAVASCRIPT_DISABLED */, SDK4.SDKSettings.javaScriptDisabledSettingDescriptor]
+]);
+var SETTING_NAME_TO_KIND = new Map(
+  [...TRACKED_SETTINGS].map(([kind, descriptor]) => [descriptor.name, kind])
+);
 var SettingsStateProvider = class extends Common4.ObjectWrapper.ObjectWrapper {
   #settings;
   #eventListeners;
@@ -307,40 +309,42 @@ var SettingsStateProvider = class extends Common4.ObjectWrapper.ObjectWrapper {
     this.#settings = settings;
     this.#eventListeners = [
       this.#settings.addChangeListener((event) => {
-        const entry = TRACKED_SETTINGS_BY_NAME.get(event.data.name);
-        if (!entry) {
+        const kind = SETTING_NAME_TO_KIND.get(event.data.name);
+        if (!kind) {
           return;
         }
-        this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, this.#toState(entry));
+        const descriptor = TRACKED_SETTINGS.get(kind);
+        if (!descriptor) {
+          return;
+        }
+        this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, this.#toState(kind, descriptor));
       })
     ];
   }
   allStates() {
-    return TRACKED_SETTINGS.map((entry) => this.#toState(entry));
+    return [...TRACKED_SETTINGS].map(([kind, descriptor]) => this.#toState(kind, descriptor));
   }
   async reveal(kind) {
-    for (const entry of TRACKED_SETTINGS) {
-      if (entry.kind === kind) {
-        await Common4.Revealer.reveal(this.#settings.resolve(entry.descriptor));
-      }
+    const descriptor = TRACKED_SETTINGS.get(kind);
+    if (descriptor) {
+      await Common4.Revealer.reveal(this.#settings.resolve(descriptor));
     }
   }
   reset(kind) {
-    for (const entry of TRACKED_SETTINGS) {
-      if (entry.kind === kind) {
-        const setting = this.#settings.resolve(entry.descriptor);
-        if (setting.get() !== setting.defaultValue) {
-          setting.set(setting.defaultValue);
-        }
-        return;
-      }
+    const descriptor = TRACKED_SETTINGS.get(kind);
+    if (!descriptor) {
+      return;
+    }
+    const setting = this.#settings.resolve(descriptor);
+    if (setting.get() !== setting.defaultValue) {
+      setting.set(setting.defaultValue);
     }
   }
-  #toState(entry) {
-    const setting = this.#settings.resolve(entry.descriptor);
+  #toState(kind, descriptor) {
+    const setting = this.#settings.resolve(descriptor);
     const value = setting.get();
     return {
-      kind: entry.kind,
+      kind,
       value,
       isDefault: value === setting.defaultValue
     };

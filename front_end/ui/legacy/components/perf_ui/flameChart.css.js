@@ -55,16 +55,6 @@ export default `/*
   background-color: var(--sys-color-state-ripple-primary);
 }
 
-.chart-cursor-element {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 100;
-  width: var(--sys-size-2);
-  background-color: var(--ref-palette-pink50);
-  pointer-events: none;
-}
-
 .flame-chart-entry-info:not(:empty) {
   z-index: 2000;
   position: absolute;
@@ -93,12 +83,8 @@ export default `/*
 .flame-chart-edit-confirm {
   position: fixed;
   bottom: var(--sys-size-6);
-  right: var(--sys-size-6);
-}
-
-:has(+ .chart-viewport-v-scroll:not([hidden])) > .flame-chart-edit-confirm {
-  /* 12px margin (--sys-size-6) + 16px scrollbar gutter (--sys-size-8) = 28px (--sys-size-12). */
-  right: var(--sys-size-12);
+  /* 12px margin, plus the 16px scrollbar gutter that the ChartViewport sets while its scrollbar is visible. */
+  right: calc(var(--sys-size-6) + var(--chart-viewport-scrollbar-gutter, 0px));
 }
 
 /*# sourceURL=${import.meta.resolve('./flameChart.css')} */`;

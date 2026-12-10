@@ -11,23 +11,23 @@ export var Events;
     Events["PLAYER_CREATED"] = "PlayerCreated";
 })(Events || (Events = {}));
 export class MediaModel extends SDK.SDKModel.SDKModel {
-    enabled;
-    agent;
+    #enabled;
+    #agent;
     constructor(target) {
         super(target);
-        this.enabled = false;
-        this.agent = target.mediaAgent();
+        this.#enabled = false;
+        this.#agent = target.mediaAgent();
         target.registerMediaDispatcher(this);
     }
     async resumeModel() {
-        if (!this.enabled) {
+        if (!this.#enabled) {
             return await Promise.resolve();
         }
-        await this.agent.invoke_enable();
+        await this.#agent.invoke_enable();
     }
     ensureEnabled() {
-        void this.agent.invoke_enable();
-        this.enabled = true;
+        void this.#agent.invoke_enable();
+        this.#enabled = true;
     }
     playerPropertiesChanged(event) {
         this.dispatchEventToListeners("PlayerPropertiesChanged" /* Events.PLAYER_PROPERTIES_CHANGED */, event);

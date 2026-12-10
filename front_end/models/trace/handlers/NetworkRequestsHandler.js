@@ -402,6 +402,14 @@ export async function finalize() {
         // Finally get some of the general data from the trace events.
         const { frame, url, renderBlocking: sendRequestIsRenderBlocking } = finalSendRequest.args.data;
         const { encodedDataLength, decodedBodyLength } = request.resourceFinish ? request.resourceFinish.args.data : { encodedDataLength: 0, decodedBodyLength: 0 };
+        const receiveResponseEncodedDataLength = request.receiveResponse?.args.data.encodedDataLength ?? 0;
+        // For small responses where headers and body arrive together, ResourceReceiveResponse's
+        // encodedDataLength can already include the full response body (matching ResourceFinish's
+        // encodedDataLength). Only treat it as header transfer size when it is strictly less than
+        // the total encodedDataLength (or when there is no decoded body).
+        const responseHeadersTransferSize = receiveResponseEncodedDataLength < encodedDataLength || decodedBodyLength === 0 ?
+            receiveResponseEncodedDataLength :
+            0;
         const parsedUrl = new URL(url);
         const isHttps = parsedUrl.protocol === 'https:';
         const requestingFrameUrl = Helpers.Trace.activeURLForFrameAtTime(frame, finalSendRequest.ts, rendererProcessesByFrame) || '';
@@ -444,6 +452,7 @@ export async function finalize() {
                     // All fields below are from TraceEventsForNetworkRequest.
                     decodedBodyLength,
                     encodedDataLength,
+                    responseHeadersTransferSize,
                     frame,
                     fromServiceWorker: request.receiveResponse?.args.data.fromServiceWorker,
                     isLinkPreload: finalSendRequest.args.data.isLinkPreload || false,
@@ -459,6 +468,7 @@ export async function finalize() {
                     resourceType: finalSendRequest.args.data.resourceType ?? "Other" /* Protocol.Network.ResourceType.Other */,
                     statusCode: request.receiveResponse?.args.data.statusCode ?? 0,
                     responseHeaders: request.receiveResponse?.args.data.headers ?? null,
+                    responseTime: request.receiveResponse?.args.data.responseTime,
                     fetchPriorityHint: finalSendRequest.args.data.fetchPriorityHint ?? 'auto',
                     initiator: finalSendRequest.args.data.initiator,
                     stackTrace: finalSendRequest.args.data.stackTrace?.map(frame => ({

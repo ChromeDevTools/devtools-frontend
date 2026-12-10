@@ -5,15 +5,12 @@ export declare function formatMillisecondsToSeconds(ms: number, decimalPlaces: n
  */
 export declare class Bounds {
     #private;
-    private readonly maxRange;
-    private readonly minRange;
     constructor(initialLow: number, initialHigh: number, maxRange: number, minRange: number);
     get low(): number;
     get high(): number;
     get min(): number;
     get max(): number;
     get range(): number;
-    private reassertBounds;
     /**
      * zoom out |amount| ticks at position [0, 1] along the current range of the timeline.
      */

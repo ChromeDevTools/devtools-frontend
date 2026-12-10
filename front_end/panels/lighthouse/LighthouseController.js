@@ -243,13 +243,13 @@ class LighthouseRun {
     categoryIDs;
     flags;
     isAIControlled;
-    emulationStateBefore;
-    protocolService;
+    #emulationStateBefore;
+    #protocolService;
     #isRunning;
     #cancelPromise = null;
     constructor(controller, protocolService, inspectedURL, auditedStartOrigin, categoryIDs, flags, isAIControlled) {
         this.controller = controller;
-        this.protocolService = protocolService;
+        this.#protocolService = protocolService;
         this.inspectedURL = inspectedURL;
         this.auditedStartOrigin = auditedStartOrigin;
         this.categoryIDs = categoryIDs;
@@ -263,9 +263,9 @@ class LighthouseRun {
     async start() {
         this.#isRunning = true;
         try {
-            await this.setupEmulationAndProtocolConnection();
+            await this.#setupEmulationAndProtocolConnection();
             if (this.flags.mode === 'timespan') {
-                await this.protocolService.startTimespan({ inspectedURL: this.inspectedURL, categoryIDs: this.categoryIDs, flags: this.flags });
+                await this.#protocolService.startTimespan({ inspectedURL: this.inspectedURL, categoryIDs: this.categoryIDs, flags: this.flags });
             }
         }
         catch (err) {
@@ -275,7 +275,7 @@ class LighthouseRun {
     }
     async collect() {
         try {
-            const lighthouseResponse = await this.protocolService.collectLighthouseResults({ inspectedURL: this.inspectedURL, categoryIDs: this.categoryIDs, flags: this.flags });
+            const lighthouseResponse = await this.#protocolService.collectLighthouseResults({ inspectedURL: this.inspectedURL, categoryIDs: this.categoryIDs, flags: this.flags });
             if (!lighthouseResponse) {
                 throw new Error('No Lighthouse response');
             }
@@ -300,7 +300,7 @@ class LighthouseRun {
     async cancel() {
         if (!this.#cancelPromise) {
             this.#isRunning = false;
-            this.#cancelPromise = this.restoreEmulationAndProtocolConnection();
+            this.#cancelPromise = this.#restoreEmulationAndProtocolConnection();
         }
         return await this.#cancelPromise;
     }
@@ -308,10 +308,10 @@ class LighthouseRun {
      * We set the device emulation on the DevTools-side for two reasons:
      * 1. To workaround some odd device metrics emulation bugs like occuluding viewports
      */
-    async setupEmulationAndProtocolConnection() {
+    async #setupEmulationAndProtocolConnection() {
         const emulationModel = EmulationModel.DeviceModeModel.DeviceModeModel.instance();
         const cpuThrottlingManager = SDK.CPUThrottlingManager.CPUThrottlingManager.instance();
-        this.emulationStateBefore = {
+        this.#emulationStateBefore = {
             emulation: {
                 type: emulationModel.type(),
                 enabled: emulationModel.enabledSetting().get(),
@@ -342,17 +342,17 @@ class LighthouseRun {
         }
         // Reset DevTools CPU throttling so Lighthouse's simulated mode collects an unthrottled baseline instead of double-throttling.
         cpuThrottlingManager.setCPUThrottlingRate(1);
-        await this.protocolService.attach(this.inspectedURL);
+        await this.#protocolService.attach(this.inspectedURL);
     }
-    async restoreEmulationAndProtocolConnection() {
-        await this.protocolService.detach();
-        if (this.emulationStateBefore) {
+    async #restoreEmulationAndProtocolConnection() {
+        await this.#protocolService.detach();
+        if (this.#emulationStateBefore) {
             const emulationModel = EmulationModel.DeviceModeModel.DeviceModeModel.instance();
             // Detaching a session after overriding device metrics will prevent other sessions from overriding device metrics in the future.
             // A workaround is to call "Emulation.clearDeviceMetricOverride" which is the result of the next line.
             // https://bugs.chromium.org/p/chromium/issues/detail?id=1337089
             emulationModel.emulate(EmulationModel.DeviceModeModel.Type.None, null, null);
-            const { type, enabled, toolbarControlsEnabled, scale, device, mode } = this.emulationStateBefore.emulation;
+            const { type, enabled, toolbarControlsEnabled, scale, device, mode } = this.#emulationStateBefore.emulation;
             emulationModel.enabledSetting().set(enabled);
             emulationModel.toolbarControlsEnabledSetting().set(toolbarControlsEnabled);
             // `emulate` will ignore the `scale` parameter for responsive emulation.
@@ -361,9 +361,9 @@ class LighthouseRun {
                 emulationModel.scaleSetting().set(scale);
             }
             emulationModel.emulate(type, device, mode, scale);
-            SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(this.emulationStateBefore.network.conditions);
-            SDK.CPUThrottlingManager.CPUThrottlingManager.instance().setCPUThrottlingRate(this.emulationStateBefore.cpuThrottlingRate);
-            delete this.emulationStateBefore;
+            SDK.NetworkManager.MultitargetNetworkManager.instance().setNetworkConditions(this.#emulationStateBefore.network.conditions);
+            SDK.CPUThrottlingManager.CPUThrottlingManager.instance().setCPUThrottlingRate(this.#emulationStateBefore.cpuThrottlingRate);
+            this.#emulationStateBefore = undefined;
         }
         Emulation.InspectedPagePlaceholder.InspectedPagePlaceholder.instance().update(true);
         const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
@@ -384,15 +384,15 @@ class LighthouseRun {
     }
 }
 export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
-    protocolService;
-    manager;
-    serviceWorkerListeners;
-    inspectedURL;
-    currentLighthouseRun;
-    lastAction = null;
+    #protocolService;
+    #manager;
+    #serviceWorkerListeners;
+    #inspectedURL;
+    #currentLighthouseRun;
+    #lastAction = null;
     constructor(protocolService) {
         super();
-        this.protocolService = protocolService;
+        this.#protocolService = protocolService;
         protocolService.registerStatusCallback(message => this.dispatchEventToListeners(Events.AuditProgressChanged, { message }));
         for (const preset of getPresets()) {
             preset.setting.addChangeListener(this.recomputePageAuditability.bind(this));
@@ -409,34 +409,34 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
         if (serviceWorkerManager.target() !== SDK.TargetManager.TargetManager.instance().primaryPageTarget()) {
             return;
         }
-        this.manager = serviceWorkerManager;
-        this.serviceWorkerListeners = [
-            this.manager.addEventListener("RegistrationUpdated" /* SDK.ServiceWorkerManager.Events.REGISTRATION_UPDATED */, this.recomputePageAuditability, this),
-            this.manager.addEventListener("RegistrationDeleted" /* SDK.ServiceWorkerManager.Events.REGISTRATION_DELETED */, this.recomputePageAuditability, this),
+        this.#manager = serviceWorkerManager;
+        this.#serviceWorkerListeners = [
+            this.#manager.addEventListener("RegistrationUpdated" /* SDK.ServiceWorkerManager.Events.REGISTRATION_UPDATED */, this.recomputePageAuditability, this),
+            this.#manager.addEventListener("RegistrationDeleted" /* SDK.ServiceWorkerManager.Events.REGISTRATION_DELETED */, this.recomputePageAuditability, this),
         ];
         this.recomputePageAuditability();
     }
     modelRemoved(serviceWorkerManager) {
-        if (this.manager !== serviceWorkerManager) {
+        if (this.#manager !== serviceWorkerManager) {
             return;
         }
-        if (this.serviceWorkerListeners) {
-            Common.EventTarget.removeEventListeners(this.serviceWorkerListeners);
+        if (this.#serviceWorkerListeners) {
+            Common.EventTarget.removeEventListeners(this.#serviceWorkerListeners);
         }
-        this.manager = null;
+        this.#manager = null;
         this.recomputePageAuditability();
     }
-    hasActiveServiceWorker() {
-        if (!this.manager) {
+    #hasActiveServiceWorker() {
+        if (!this.#manager) {
             return false;
         }
-        const mainTarget = this.manager.target();
+        const mainTarget = this.#manager.target();
         if (!mainTarget) {
             return false;
         }
         const inspectedURL = Common.ParsedURL.ParsedURL.fromString(mainTarget.inspectedURL());
         const inspectedOrigin = inspectedURL?.securityOrigin();
-        for (const registration of this.manager.registrations().values()) {
+        for (const registration of this.#manager.registrations().values()) {
             if (registration.securityOrigin !== inspectedOrigin) {
                 continue;
             }
@@ -448,14 +448,14 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
         }
         return false;
     }
-    hasAtLeastOneCategory() {
+    #hasAtLeastOneCategory() {
         return getPresets().some(preset => preset.setting.get());
     }
-    unauditablePageMessage() {
-        if (!this.manager || this.getFlags().mode !== 'navigation') {
+    #unauditablePageMessage() {
+        if (!this.#manager || this.getFlags().mode !== 'navigation') {
             return null;
         }
-        const mainTarget = this.manager.target();
+        const mainTarget = this.#manager.target();
         const inspectedURL = mainTarget?.inspectedURL();
         /*
          * The full history of Lighthouse panel + extensions et al:
@@ -490,18 +490,18 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
         }
         return null;
     }
-    javaScriptDisabled() {
+    #javaScriptDisabled() {
         return Common.Settings.Settings.instance().resolve(SDK.SDKSettings.javaScriptDisabledSettingDescriptor).get();
     }
-    async hasImportantResourcesNotCleared() {
+    async #hasImportantResourcesNotCleared() {
         const clearStorageSetting = getRuntimeSettings().find(runtimeSetting => runtimeSetting.setting.name === 'lighthouse.clear-storage');
         if (clearStorageSetting && !clearStorageSetting.setting.get()) {
             return '';
         }
-        if (!this.manager) {
+        if (!this.#manager) {
             return '';
         }
-        const mainTarget = this.manager.target();
+        const mainTarget = this.#manager.target();
         const origin = mainTarget.inspectedURL();
         if (!origin?.startsWith('http')) {
             return '';
@@ -522,7 +522,7 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
         }
         return '';
     }
-    async evaluateInspectedURL() {
+    async #evaluateInspectedURL() {
         const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
         if (!mainTarget) {
             throw new Error('Unable to find main target required for Lighthouse');
@@ -532,15 +532,23 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
         // We'll use the navigationHistory to acquire the current URL including hash
         return await evaluateBrowserAuthoritativeURL() ?? inspectedURL;
     }
+    /**
+     * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see
+     * https://github.com/GoogleChrome/lighthouse/blob/main/.github/workflows/devtools.yml)
+     * to pass a custom Lighthouse config to the worker. Must not be deleted.
+     */
+    setConfigForTesting(config) {
+        this.#protocolService.setConfigForTesting(config);
+    }
     getCurrentRun() {
-        if (!this.currentLighthouseRun?.isRunning()) {
+        if (!this.#currentLighthouseRun?.isRunning()) {
             return;
         }
         return {
-            inspectedURL: this.currentLighthouseRun.inspectedURL,
-            categoryIDs: this.currentLighthouseRun.categoryIDs,
-            flags: this.currentLighthouseRun.flags,
-            isAIControlled: this.currentLighthouseRun.isAIControlled,
+            inspectedURL: this.#currentLighthouseRun.inspectedURL,
+            categoryIDs: this.#currentLighthouseRun.categoryIDs,
+            flags: this.#currentLighthouseRun.flags,
+            isAIControlled: this.#currentLighthouseRun.isAIControlled,
         };
     }
     getFlags() {
@@ -569,16 +577,16 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
         return categoryIDs;
     }
     async getInspectedURL(options) {
-        if (options?.force || !this.inspectedURL) {
-            this.inspectedURL = await this.evaluateInspectedURL();
+        if (options?.force || !this.#inspectedURL) {
+            this.#inspectedURL = await this.#evaluateInspectedURL();
         }
-        return this.inspectedURL;
+        return this.#inspectedURL;
     }
     recomputePageAuditability() {
-        const hasActiveServiceWorker = this.hasActiveServiceWorker();
-        const hasAtLeastOneCategory = this.hasAtLeastOneCategory();
-        const unauditablePageMessage = this.unauditablePageMessage();
-        const javaScriptDisabled = this.javaScriptDisabled();
+        const hasActiveServiceWorker = this.#hasActiveServiceWorker();
+        const hasAtLeastOneCategory = this.#hasAtLeastOneCategory();
+        const unauditablePageMessage = this.#unauditablePageMessage();
+        const javaScriptDisabled = this.#javaScriptDisabled();
         let helpText = '';
         if (hasActiveServiceWorker) {
             helpText = i18nString(UIStrings.multipleTabsAreBeingControlledBy);
@@ -593,14 +601,14 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
             helpText = i18nString(UIStrings.javaScriptDisabled);
         }
         this.dispatchEventToListeners(Events.PageAuditabilityChanged, { helpText });
-        void this.hasImportantResourcesNotCleared().then(warning => {
+        void this.#hasImportantResourcesNotCleared().then(warning => {
             if (this.getFlags().mode !== 'navigation') {
                 warning = '';
             }
             this.dispatchEventToListeners(Events.PageWarningsChanged, { warning });
         });
     }
-    recordMetrics(flags, categoryIds) {
+    #recordMetrics(flags, categoryIds) {
         Host.userMetrics.actionTaken(Host.UserMetrics.Action.LighthouseStarted);
         for (const preset of getPresets()) {
             if (!categoryIds.includes(preset.configID)) {
@@ -635,24 +643,24 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
             const auditedStartURL = await evaluateBrowserAuthoritativeURL();
             const auditedStartOrigin = await evaluateBrowserAuthoritativeOrigin(auditedStartURL);
             const inspectedURL = auditedStartURL ?? mainTarget.inspectedURL();
-            this.inspectedURL = inspectedURL;
+            this.#inspectedURL = inspectedURL;
             const flags = this.getFlags();
             if (overrides?.mode) {
                 flags.mode = overrides.mode;
             }
             const categoryIDs = overrides?.categoryIds ?? this.getCategoryIDs({ isAIControlled: overrides?.isAIControlled, mode: flags.mode });
-            this.recordMetrics(flags, categoryIDs);
-            this.currentLighthouseRun = new LighthouseRun(this, this.protocolService, inspectedURL, auditedStartOrigin, categoryIDs, flags, Boolean(overrides?.isAIControlled));
-            await this.currentLighthouseRun.start();
+            this.#recordMetrics(flags, categoryIDs);
+            this.#currentLighthouseRun = new LighthouseRun(this, this.#protocolService, inspectedURL, auditedStartOrigin, categoryIDs, flags, Boolean(overrides?.isAIControlled));
+            await this.#currentLighthouseRun.start();
         });
     }
     async collectLighthouseResults() {
-        if (!this.currentLighthouseRun) {
+        if (!this.#currentLighthouseRun) {
             throw new Error('Lighthouse is not started');
         }
-        const lighthouseResponse = await this.currentLighthouseRun.collect();
+        const lighthouseResponse = await this.#currentLighthouseRun.collect();
         Host.userMetrics.actionTaken(Host.UserMetrics.Action.LighthouseFinished);
-        this.currentLighthouseRun = undefined;
+        this.#currentLighthouseRun = undefined;
         return lighthouseResponse;
     }
     async cancelLighthouse() {
@@ -664,14 +672,14 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
      * its own caller sees the error; later actions still run.
      */
     #enqueueAction(action) {
-        const previousAction = this.lastAction;
+        const previousAction = this.#lastAction;
         const nextAction = (async () => {
             if (previousAction) {
                 await Promise.allSettled([previousAction]);
             }
             await action();
         })();
-        this.lastAction = nextAction;
+        this.#lastAction = nextAction;
         return nextAction;
     }
     /**
@@ -679,8 +687,8 @@ export class LighthouseController extends Common.ObjectWrapper.ObjectWrapper {
      * that a failed cleanup does not block later runs.
      */
     async #cancelCurrentRun() {
-        const run = this.currentLighthouseRun;
-        this.currentLighthouseRun = undefined;
+        const run = this.#currentLighthouseRun;
+        this.#currentLighthouseRun = undefined;
         await run?.cancel();
     }
 }

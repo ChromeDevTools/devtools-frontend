@@ -21,10 +21,6 @@ export interface ViewInput {
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare class PlayerListView extends UI.Widget.VBox implements TriggerDispatcher {
     #private;
-    private readonly playerStatuses;
-    private readonly playerEntriesWithHostnameFrameTitle;
-    private readonly mainContainer?;
-    private currentlySelectedPlayerID;
     constructor(mainContainerOrElement?: MainView | HTMLElement, view?: View);
     set players(players: Map<string, PlayerData>);
     set selectedPlayerID(playerID: string | null);
@@ -34,12 +30,6 @@ export declare class PlayerListView extends UI.Widget.VBox implements TriggerDis
     set onSavePlayerInfo(callback: ((playerID: string) => void) | undefined);
     performUpdate(): void;
     selectPlayerById(playerID: string): void;
-    private selectPlayer;
-    private rightClickPlayer;
-    private setMediaElementFrameTitle;
-    private setMediaElementPlayerTitle;
-    private setMediaElementPlayerIcon;
-    private formatAndEvaluate;
     addMediaElementItem(playerID: string): void;
     deletePlayer(playerID: string): void;
     onEvent(playerID: string, event: PlayerEvent): void;

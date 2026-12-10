@@ -3,11 +3,11 @@
 // found in the LICENSE file.
 import * as Common from '../../../core/common/common.js';
 import * as SDK from '../../../core/sdk/sdk.js';
-const TRACKED_SETTINGS = [
-    { kind: "cache-disabled" /* StateKind.CACHE_DISABLED */, descriptor: SDK.SDKSettings.cacheDisabledSettingDescriptor },
-    { kind: "java-script-disabled" /* StateKind.JAVASCRIPT_DISABLED */, descriptor: SDK.SDKSettings.javaScriptDisabledSettingDescriptor },
-];
-const TRACKED_SETTINGS_BY_NAME = new Map(TRACKED_SETTINGS.map(entry => [entry.descriptor.name, entry]));
+const TRACKED_SETTINGS = new Map([
+    ["cache-disabled" /* StateKind.CACHE_DISABLED */, SDK.SDKSettings.cacheDisabledSettingDescriptor],
+    ["java-script-disabled" /* StateKind.JAVASCRIPT_DISABLED */, SDK.SDKSettings.javaScriptDisabledSettingDescriptor],
+]);
+const SETTING_NAME_TO_KIND = new Map([...TRACKED_SETTINGS].map(([kind, descriptor]) => [descriptor.name, kind]));
 /**
  * Owns access to `Common.Settings` for `StateManager`: lists tracked settings, reveals them, resets them, and reports
  * changes.
@@ -20,40 +20,42 @@ export class SettingsStateProvider extends Common.ObjectWrapper.ObjectWrapper {
         this.#settings = settings;
         this.#eventListeners = [
             this.#settings.addChangeListener(event => {
-                const entry = TRACKED_SETTINGS_BY_NAME.get(event.data.name);
-                if (!entry) {
+                const kind = SETTING_NAME_TO_KIND.get(event.data.name);
+                if (!kind) {
                     return;
                 }
-                this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, this.#toState(entry));
+                const descriptor = TRACKED_SETTINGS.get(kind);
+                if (!descriptor) {
+                    return;
+                }
+                this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, this.#toState(kind, descriptor));
             }),
         ];
     }
     allStates() {
-        return TRACKED_SETTINGS.map(entry => this.#toState(entry));
+        return [...TRACKED_SETTINGS].map(([kind, descriptor]) => this.#toState(kind, descriptor));
     }
     async reveal(kind) {
-        for (const entry of TRACKED_SETTINGS) {
-            if (entry.kind === kind) {
-                await Common.Revealer.reveal(this.#settings.resolve(entry.descriptor));
-            }
+        const descriptor = TRACKED_SETTINGS.get(kind);
+        if (descriptor) {
+            await Common.Revealer.reveal(this.#settings.resolve(descriptor));
         }
     }
     reset(kind) {
-        for (const entry of TRACKED_SETTINGS) {
-            if (entry.kind === kind) {
-                const setting = this.#settings.resolve(entry.descriptor);
-                if (setting.get() !== setting.defaultValue) {
-                    setting.set(setting.defaultValue);
-                }
-                return;
-            }
+        const descriptor = TRACKED_SETTINGS.get(kind);
+        if (!descriptor) {
+            return;
+        }
+        const setting = this.#settings.resolve(descriptor);
+        if (setting.get() !== setting.defaultValue) {
+            setting.set(setting.defaultValue);
         }
     }
-    #toState(entry) {
-        const setting = this.#settings.resolve(entry.descriptor);
+    #toState(kind, descriptor) {
+        const setting = this.#settings.resolve(descriptor);
         const value = setting.get();
         return {
-            kind: entry.kind,
+            kind,
             value,
             isDefault: value === setting.defaultValue,
         };

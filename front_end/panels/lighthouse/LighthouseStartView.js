@@ -180,49 +180,69 @@ function getCategory(preset, mode) {
         supported: preset.supportedModes.includes(mode),
     };
 }
+/**
+ * The Lighthouse start view. The Lighthouse panel creates it declaratively
+ * and passes the current mode, the start button state, the unauditable
+ * explanation, the warning text and the `onStart` callback as widget params.
+ */
 export class StartView extends UI.Widget.Widget {
-    #controller;
-    #panel;
     #view;
-    #settingsToolbar = document.createElement('devtools-toolbar');
-    #onDropdownSettingChanged = () => this.#renderSettingsToolbar();
     #layout = "default" /* Layout.DEFAULT */;
+    #mode = 'navigation';
     #startButtonEnabled = true;
     #unauditableExplanation = null;
     #warningText = null;
-    constructor(elementOrController, controllerOrPanel, panelOrView, viewOrElement) {
-        const isElementFirst = elementOrController === undefined || elementOrController instanceof HTMLElement;
-        const element = isElementFirst ? elementOrController : viewOrElement;
-        const controller = (isElementFirst ? controllerOrPanel : elementOrController);
-        const panel = (isElementFirst ? panelOrView : controllerOrPanel);
-        const view = (isElementFirst ? viewOrElement : panelOrView) ?? DEFAULT_VIEW;
+    /**
+     * Called when the user clicks the start button.
+     */
+    onStart = () => { };
+    constructor(element, view = DEFAULT_VIEW) {
         super(element, { useShadowDom: 'pure' });
-        this.#controller = controller;
-        this.#panel = panel;
         this.#view = view;
-        this.#renderSettingsToolbar();
+    }
+    /**
+     * The Lighthouse mode (`navigation`, `timespan` or `snapshot`). It selects
+     * the start button label and the categories that are supported.
+     */
+    set mode(mode) {
+        if (this.#mode === mode) {
+            return;
+        }
+        this.#mode = mode;
+        this.requestUpdate();
+    }
+    set startButtonEnabled(isEnabled) {
+        if (this.#startButtonEnabled === isEnabled) {
+            return;
+        }
+        this.#startButtonEnabled = isEnabled;
+        this.requestUpdate();
+    }
+    set unauditableExplanation(text) {
+        if (this.#unauditableExplanation === text) {
+            return;
+        }
+        this.#unauditableExplanation = text;
+        this.requestUpdate();
+    }
+    set warningText(text) {
+        if (this.#warningText === text) {
+            return;
+        }
+        this.#warningText = text;
+        this.requestUpdate();
     }
     performUpdate() {
-        const { mode } = this.#controller.getFlags();
+        const mode = this.#mode;
         let startButtonLabel;
-        let onStart;
         if (mode === 'timespan') {
             startButtonLabel = i18nString(UIStrings.startTimespan);
-            onStart = () => {
-                void this.#panel.handleTimespanStart();
-            };
         }
         else if (mode === 'snapshot') {
             startButtonLabel = i18nString(UIStrings.analyzeSnapshot);
-            onStart = () => {
-                void this.#panel.handleCompleteRun();
-            };
         }
         else {
             startButtonLabel = i18nString(UIStrings.analyzeNavigation);
-            onStart = () => {
-                void this.#panel.handleCompleteRun();
-            };
         }
         const input = {
             layout: this.#layout,
@@ -233,12 +253,9 @@ export class StartView extends UI.Widget.Widget {
             startButtonEnabled: this.#startButtonEnabled,
             unauditableExplanation: this.#unauditableExplanation,
             warningText: this.#warningText,
-            onStart,
+            onStart: () => this.onStart(),
         };
         this.#view(input, undefined, this.contentElement);
-    }
-    refresh() {
-        this.requestUpdate();
     }
     onResize() {
         const width = this.element.offsetWidth;
@@ -249,50 +266,9 @@ export class StartView extends UI.Widget.Widget {
         this.#layout = layout;
         this.requestUpdate();
     }
-    setStartButtonEnabled(isEnabled) {
-        if (this.#startButtonEnabled === isEnabled) {
-            return;
-        }
-        this.#startButtonEnabled = isEnabled;
-        this.requestUpdate();
-    }
-    setUnauditableExplanation(text) {
-        if (this.#unauditableExplanation === text) {
-            return;
-        }
-        this.#unauditableExplanation = text;
-        this.requestUpdate();
-    }
-    setWarningText(text) {
-        if (this.#warningText === text) {
-            return;
-        }
-        this.#warningText = text;
-        this.requestUpdate();
-    }
     wasShown() {
         super.wasShown();
-        for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-            getRuntimeSetting(settingName).setting.addChangeListener(this.#onDropdownSettingChanged);
-        }
-        this.#renderSettingsToolbar();
         this.requestUpdate();
-        this.#controller.recomputePageAuditability();
-    }
-    willHide() {
-        for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-            getRuntimeSetting(settingName).setting.removeChangeListener(this.#onDropdownSettingChanged);
-        }
-        super.willHide();
-    }
-    #renderSettingsToolbar() {
-        renderSettingsToolbarInto({
-            checkboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
-            dropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput),
-        }, undefined, this.#settingsToolbar);
-    }
-    settingsToolbar() {
-        return this.#settingsToolbar;
     }
 }
 function renderToolbarCheckbox(input) {
@@ -324,8 +300,14 @@ function renderToolbarDropdown(input) {
         renderLearnMoreLink(input.learnMore, 'margin-left: 5px; display: inline-flex; height: revert') : nothing}`;
     // clang-format on
 }
-export function renderSettingsToolbarInto(input, _output, target) {
-    render(html `${input.checkboxes.map(renderToolbarCheckbox)}${input.dropdowns.map(renderToolbarDropdown)}`, target, { container: { classes: ['lighthouse-settings-toolbar'] } });
+export function renderSettingsToolbar(checkboxes, dropdowns) {
+    // clang-format off
+    return html `
+    <devtools-toolbar class="lighthouse-settings-toolbar">
+      ${checkboxes.map(renderToolbarCheckbox)}
+      ${dropdowns.map(renderToolbarDropdown)}
+    </devtools-toolbar>`;
+    // clang-format on
 }
 export const TOOLBAR_CHECKBOX_SETTINGS = ['lighthouse.clear-storage', 'lighthouse.enable-sampling'];
 export const TOOLBAR_DROPDOWN_SETTINGS = ['lighthouse.throttling'];

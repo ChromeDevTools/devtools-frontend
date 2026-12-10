@@ -18,6 +18,7 @@ export class Target extends ProtocolClient.InspectorBackend.TargetBase {
     #parentTarget;
     #id;
     #modelByConstructor = new Map();
+    #disposables = new DisposableStack();
     #isSuspended;
     #suspendGeneration = 0;
     /**
@@ -148,12 +149,13 @@ export class Target extends ProtocolClient.InspectorBackend.TargetBase {
         } while (currentTarget);
         return lastTarget;
     }
-    dispose(reason) {
-        super.dispose(reason);
+    [Symbol.dispose]() {
+        super.dispose('Target disposed');
         this.#targetManager.removeTarget(this);
-        for (const model of this.#modelByConstructor.values()) {
-            model.dispose();
-        }
+        this.#disposables.dispose();
+    }
+    dispose(_reason) {
+        this[Symbol.dispose]();
     }
     model(modelClass) {
         if (!this.#modelByConstructor.get(modelClass)) {
@@ -164,8 +166,17 @@ export class Target extends ProtocolClient.InspectorBackend.TargetBase {
             if ((this.#capabilitiesMask & info.capabilities) === info.capabilities) {
                 const model = new modelClass(this);
                 this.#modelByConstructor.set(modelClass, model);
-                if (!this.#creatingModels) {
-                    this.#targetManager.modelAdded(modelClass, model, this.#targetManager.isInScope(this));
+                // TODO(crbug.com/542394587): Fix callers that lazily access models on
+                // disposed targets, then remove this branch so registering a model on a
+                // disposed target fails instead of instantiating and immediately disposing it.
+                if (this.#disposables.disposed) {
+                    model[Symbol.dispose]();
+                }
+                else {
+                    this.#disposables.use(model);
+                    if (!this.#creatingModels) {
+                        this.#targetManager.modelAdded(modelClass, model, this.#targetManager.isInScope(this));
+                    }
                 }
             }
         }

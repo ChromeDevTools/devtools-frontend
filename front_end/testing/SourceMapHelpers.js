@@ -3,20 +3,8 @@
 // found in the LICENSE file.
 import sinon from 'sinon';
 import * as SDK from '../core/sdk/sdk.js';
-import * as Bindings from '../models/bindings/bindings.js';
-import * as Workspace from '../models/workspace/workspace.js';
 import { MockCDPConnection } from './MockCDPConnection.js';
 import { dispatchEvent } from './MockConnection.js';
-export function setupPageResourceLoaderForSourceMap(sourceMapContent) {
-    const loadSourceMap = async (_url) => {
-        return {
-            success: true,
-            content: sourceMapContent,
-            errorDescription: { message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true },
-        };
-    };
-    SDK.PageResourceLoader.PageResourceLoader.instance({ forceNew: true, loadOverride: loadSourceMap, maxConcurrentLoads: 1 });
-}
 export async function loadBasicSourceMapExample(target) {
     const SCRIPT_ID = '25';
     const SCRIPT_URL = 'file://main.js';
@@ -30,30 +18,8 @@ export async function loadBasicSourceMapExample(target) {
         mappings: 'AAAA,SAASA,IACLC,EAAW,MACXC,QAAQC,IAAI,OAChB,CAEA,SAASF,EAAWG,GAChB,MAAMC,EAAUC,YAAYC,MAC5B,MAAQD,YAAYC,MAAQF,EAAWD,GAC3C,CAEAJ,IACAC,EAAW',
     };
     const SOURCE_MAP_URL = 'file://gen.js.map';
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-    const targetManager = SDK.TargetManager.TargetManager.instance();
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({ forceNew: true });
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        workspace,
-        ignoreListManager,
-    });
-    const pageResourceLoader = SDK.PageResourceLoader.PageResourceLoader.instance({
-        forceNew: true,
-        loadOverride: async (_) => ({
-            success: true,
-            content: JSON.stringify(SOURCE_MAP),
-            errorDescription: { message: '', statusCode: 0, netError: 0, netErrorName: '', urlValid: true },
-        }),
-        maxConcurrentLoads: 1,
-    });
-    sinon.stub(target.targetManager().context, 'get')
-        .callThrough()
-        .withArgs(SDK.PageResourceLoader.PageResourceLoader)
-        .returns(pageResourceLoader);
+    const pageResourceLoader = target.targetManager().context.get(SDK.PageResourceLoader.PageResourceLoader);
+    sinon.stub(pageResourceLoader, 'loadResource').resolves({ content: JSON.stringify(SOURCE_MAP) });
     const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
     let sourceMapAttachedCallback = () => { };
     const sourceMapAttachedPromise = new Promise(res => {

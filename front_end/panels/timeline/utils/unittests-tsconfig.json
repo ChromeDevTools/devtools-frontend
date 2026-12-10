@@ -51,7 +51,6 @@
     "../../../../../../../front_end/panels/timeline/utils/Helpers.test.ts",
     "../../../../../../../front_end/panels/timeline/utils/IgnoreList.test.ts",
     "../../../../../../../front_end/panels/timeline/utils/ImageCache.test.ts",
-    "../../../../../../../front_end/panels/timeline/utils/Treemap.test.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../../node_modules/@types/filesystem/index.d.ts",

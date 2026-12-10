@@ -183,6 +183,7 @@ export declare class FlameChart extends FlameChartBase implements NetworkTimeCal
      * while keeping CSS dimensions in sync when browser zoom changes.
      */
     private resetCanvas;
+    viewportDragStarted(): void;
     windowChanged(startTime: number, endTime: number, animate: boolean): void;
     updateRangeSelection(startTime: number, endTime: number): void;
     setSize(width: number, height: number): void;

@@ -11,6 +11,7 @@ entrypoints/heap_snapshot_worker/HeapSnapshot.test.api.js
 foundation/Universe.test.api.js
 models/bindings/CSSWorkspaceBinding.test.api.js
 models/bindings/ResourceMapping.test.api.js
+models/logs/NetworkLog.test.api.js
 models/persistence/NetworkPersistenceManager.test.api.js
 models/source_map_scopes/NamesResolver.test.api.js
 models/source_map_scopes/ScopeChainResolver.test.api.js

@@ -44,9 +44,6 @@
       "path": "../../../generated/generated-tsconfig.ref.json"
     },
     {
-      "path": "../../../models/bindings/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../../models/persistence/bundle-tsconfig.ref.json"
     },
     {
@@ -54,9 +51,6 @@
     },
     {
       "path": "../../../testing/testing-tsconfig.ref.json"
-    },
-    {
-      "path": "../../../ui/components/render_coordinator/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../../ui/legacy/bundle-tsconfig.ref.json"

@@ -85,29 +85,29 @@ export function renderEventPopover(input) {
  * Wrapper class for each event displayed on the timeline.
  */
 export class Event {
-    timelineData;
-    setLive;
-    setComplete;
-    updateMaxTime;
-    selfIndex;
+    #timelineData;
+    #setLive;
+    #setComplete;
+    #updateMaxTime;
+    #selfIndex;
     #live;
     title;
     #color;
     #fontColor;
     constructor(timelineData, eventHandlers, eventProperties = { color: undefined, duration: undefined, level: 0, name: '', startTime: 0 }) {
         // These allow the event to privately change it's own data in the timeline.
-        this.timelineData = timelineData;
-        this.setLive = eventHandlers.setLive;
-        this.setComplete = eventHandlers.setComplete;
-        this.updateMaxTime = eventHandlers.updateMaxTime;
+        this.#timelineData = timelineData;
+        this.#setLive = eventHandlers.setLive;
+        this.#setComplete = eventHandlers.setComplete;
+        this.#updateMaxTime = eventHandlers.updateMaxTime;
         // This is the index in the timelineData arrays we should be writing to.
-        this.selfIndex = this.timelineData.entryLevels.length;
+        this.#selfIndex = this.#timelineData.entryLevels.length;
         this.#live = false;
         // Can't use the dict||or||default syntax, since NaN is a valid expected duration.
         const duration = eventProperties['duration'] === undefined ? 0 : eventProperties['duration'];
-        this.timelineData.entryLevels.push(eventProperties['level'] || 0);
-        this.timelineData.entryStartTimes.push(eventProperties['startTime'] || 0);
-        this.timelineData.entryTotalTimes.push(duration); // May initially push -1
+        this.#timelineData.entryLevels.push(eventProperties['level'] || 0);
+        this.#timelineData.entryStartTimes.push(eventProperties['startTime'] || 0);
+        this.#timelineData.entryTotalTimes.push(duration); // May initially push -1
         // If -1 was pushed, we need to update it. The set end time method helps with this.
         if (duration === -1) {
             this.endTime = -1;
@@ -139,22 +139,22 @@ export class Event {
     set endTime(time) {
         // Setting end time to -1 signals that an event becomes live
         if (time === -1) {
-            this.timelineData.entryTotalTimes[this.selfIndex] = this.setLive(this.selfIndex);
+            this.#timelineData.entryTotalTimes[this.#selfIndex] = this.#setLive(this.#selfIndex);
             this.#live = true;
         }
         else {
             this.#live = false;
-            const duration = time - this.timelineData.entryStartTimes[this.selfIndex];
-            this.timelineData.entryTotalTimes[this.selfIndex] = duration;
-            this.setComplete(this.selfIndex);
-            this.updateMaxTime(time);
+            const duration = time - this.#timelineData.entryStartTimes[this.#selfIndex];
+            this.#timelineData.entryTotalTimes[this.#selfIndex] = duration;
+            this.#setComplete(this.#selfIndex);
+            this.#updateMaxTime(time);
         }
     }
     get id() {
-        return this.selfIndex;
+        return this.#selfIndex;
     }
     set level(level) {
-        this.timelineData.entryLevels[this.selfIndex] = level;
+        this.#timelineData.entryLevels[this.#selfIndex] = level;
     }
     set color(color) {
         this.#color = color;
@@ -168,10 +168,10 @@ export class Event {
     }
     get startTime() {
         // Round it
-        return this.timelineData.entryStartTimes[this.selfIndex];
+        return this.#timelineData.entryStartTimes[this.#selfIndex];
     }
     get duration() {
-        return this.timelineData.entryTotalTimes[this.selfIndex];
+        return this.#timelineData.entryTotalTimes[this.#selfIndex];
     }
     get live() {
         return this.#live;
@@ -217,41 +217,41 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class TickingFlameChart extends UI.Widget.VBox {
-    intervalTimer;
-    lastTimestamp;
+    #intervalTimer;
+    #lastTimestamp;
     #canTick;
-    ticking;
-    isShown;
-    bounds;
-    dataProvider;
-    delegate;
-    stoppedPermanently;
+    #ticking;
+    #isShown;
+    #bounds;
+    #dataProvider;
+    #delegate;
+    #stoppedPermanently;
     #view;
-    #boundOnScroll = this.onScroll.bind(this);
+    #boundOnScroll = this.#onScroll.bind(this);
     constructor(elementOrOptions, view = DEFAULT_VIEW) {
         // @ts-expect-error
         super(elementOrOptions);
         this.#view = view;
         // set to update once per second _while the tab is active_
-        this.intervalTimer = 0;
-        this.lastTimestamp = 0;
+        this.#intervalTimer = 0;
+        this.#lastTimestamp = 0;
         this.#canTick = true;
-        this.ticking = false;
-        this.isShown = false;
+        this.#ticking = false;
+        this.#isShown = false;
         // The max bounds for scroll-out.
-        this.bounds = new Bounds(0, 1000, 30000, 1000);
+        this.#bounds = new Bounds(0, 1000, 30000, 1000);
         // Create the data provider with the initial max bounds,
         // as well as a function to attempt bounds updating everywhere.
-        this.dataProvider = new TickingFlameChartDataProvider(this.bounds, this.updateMaxTime.bind(this));
+        this.#dataProvider = new TickingFlameChartDataProvider(this.#bounds, this.#updateMaxTime.bind(this));
         // Delegate doesn't do much for now.
-        this.delegate = new TickingFlameChartDelegate();
+        this.#delegate = new TickingFlameChartDelegate();
         this.performUpdate();
     }
     performUpdate() {
         this.#view({
-            dataProvider: this.dataProvider,
-            delegate: this.delegate,
-            windowTimes: { low: this.bounds.low, high: this.bounds.high },
+            dataProvider: this.#dataProvider,
+            delegate: this.#delegate,
+            windowTimes: { low: this.#bounds.low, high: this.#bounds.high },
             onScroll: this.#boundOnScroll,
         }, undefined, this.contentElement);
     }
@@ -273,87 +273,87 @@ export class TickingFlameChart extends UI.Widget.VBox {
         }
         const time = properties['startTime'] || 0;
         // Event has to be created before the updateMaxTime call.
-        const event = this.dataProvider.startEvent(properties);
-        this.updateMaxTime(time);
+        const event = this.#dataProvider.startEvent(properties);
+        this.#updateMaxTime(time);
         return event;
     }
     /**
      * Add a group with |name| that can contain |depth| different tracks.
      */
     addGroup(name, depth) {
-        this.dataProvider.addGroup(name, depth);
+        this.#dataProvider.addGroup(name, depth);
     }
-    updateMaxTime(time) {
-        if (this.bounds.pushMaxAtLeastTo(time)) {
-            this.updateRender();
+    #updateMaxTime(time) {
+        if (this.#bounds.pushMaxAtLeastTo(time)) {
+            this.#updateRender();
         }
     }
-    onScroll(scrollTickCount, scrollPositionRatio) {
+    #onScroll(scrollTickCount, scrollPositionRatio) {
         if (scrollTickCount > 0) {
-            this.bounds.zoomOut(scrollTickCount, scrollPositionRatio);
+            this.#bounds.zoomOut(scrollTickCount, scrollPositionRatio);
         }
         else {
-            this.bounds.zoomIn(-scrollTickCount, scrollPositionRatio);
+            this.#bounds.zoomIn(-scrollTickCount, scrollPositionRatio);
         }
-        this.updateRender();
+        this.#updateRender();
     }
     #onThemeChanged = () => {
-        this.dataProvider.updateGroupColors();
+        this.#dataProvider.updateGroupColors();
         this.requestUpdate();
     };
     willHide() {
         super.willHide();
-        this.isShown = false;
+        this.#isShown = false;
         ThemeSupport.ThemeSupport.instance().removeEventListener(ThemeSupport.ThemeChangeEvent.eventName, this.#onThemeChanged);
-        if (this.ticking) {
-            this.stop();
+        if (this.#ticking) {
+            this.#stop();
         }
     }
     wasShown() {
         super.wasShown();
-        this.isShown = true;
+        this.#isShown = true;
         ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName, this.#onThemeChanged);
         this.#onThemeChanged();
-        if (this.#canTick && !this.ticking) {
-            this.start();
+        if (this.#canTick && !this.#ticking) {
+            this.#start();
         }
     }
     set canTick(allowed) {
         this.#canTick = allowed;
-        if (this.ticking && !allowed) {
-            this.stop();
+        if (this.#ticking && !allowed) {
+            this.#stop();
         }
-        if (!this.ticking && this.isShown && allowed) {
-            this.start();
+        if (!this.#ticking && this.#isShown && allowed) {
+            this.#start();
         }
     }
-    start() {
-        if (this.lastTimestamp === 0) {
-            this.lastTimestamp = Date.now();
+    #start() {
+        if (this.#lastTimestamp === 0) {
+            this.#lastTimestamp = Date.now();
         }
-        if (this.intervalTimer !== 0 || this.stoppedPermanently) {
+        if (this.#intervalTimer !== 0 || this.#stoppedPermanently) {
             return;
         }
         // 16 ms is roughly 60 fps.
-        this.intervalTimer = window.setInterval(this.updateRender.bind(this), 16);
-        this.ticking = true;
+        this.#intervalTimer = window.setInterval(this.#updateRender.bind(this), 16);
+        this.#ticking = true;
     }
-    stop(permanently = false) {
-        window.clearInterval(this.intervalTimer);
-        this.intervalTimer = 0;
+    #stop(permanently = false) {
+        window.clearInterval(this.#intervalTimer);
+        this.#intervalTimer = 0;
         if (permanently) {
-            this.stoppedPermanently = true;
+            this.#stoppedPermanently = true;
         }
-        this.ticking = false;
+        this.#ticking = false;
     }
-    updateRender() {
-        if (this.ticking) {
+    #updateRender() {
+        if (this.#ticking) {
             const currentTimestamp = Date.now();
-            const duration = currentTimestamp - this.lastTimestamp;
-            this.lastTimestamp = currentTimestamp;
-            this.bounds.addMax(duration);
+            const duration = currentTimestamp - this.#lastTimestamp;
+            this.#lastTimestamp = currentTimestamp;
+            this.#bounds.addMax(duration);
         }
-        this.dataProvider.updateMaxTime(this.bounds);
+        this.#dataProvider.updateMaxTime(this.#bounds);
         this.performUpdate();
     }
 }
@@ -369,26 +369,26 @@ class TickingFlameChartDelegate {
     }
 }
 class TickingFlameChartDataProvider {
-    updateMaxTimeHandle;
-    bounds;
-    liveEvents;
-    eventMap;
+    #updateMaxTimeHandle;
+    #bounds;
+    #liveEvents;
+    #eventMap;
     #timelineData;
-    maxLevel;
+    #maxLevel;
     constructor(initialBounds, updateMaxTime) {
         // do _not_ call this method from within this class - only for passing to events.
-        this.updateMaxTimeHandle = updateMaxTime;
-        this.bounds = initialBounds;
+        this.#updateMaxTimeHandle = updateMaxTime;
+        this.#bounds = initialBounds;
         // All the events which should have their time updated when the chart ticks.
-        this.liveEvents = new Set();
+        this.#liveEvents = new Set();
         // All events.
         // Map<Event>
-        this.eventMap = new Map();
+        this.#eventMap = new Map();
         // Contains the numerical indices. This is passed as a reference to the events
         // so that they can update it when they change.
         this.#timelineData = PerfUI.FlameChart.FlameChartTimelineData.createEmpty();
         // The current sum of all group heights.
-        this.maxLevel = 0;
+        this.#maxLevel = 0;
     }
     hasTrackConfigurationMode() {
         return false;
@@ -400,7 +400,7 @@ class TickingFlameChartDataProvider {
         if (this.#timelineData.groups) {
             const newGroup = {
                 name,
-                startLevel: this.maxLevel,
+                startLevel: this.#maxLevel,
                 expanded: true,
                 selectable: false,
                 style: DefaultStyle(),
@@ -408,7 +408,7 @@ class TickingFlameChartDataProvider {
             };
             this.#timelineData.groups.push(newGroup);
         }
-        this.maxLevel += depth;
+        this.#maxLevel += depth;
     }
     updateGroupColors() {
         if (!this.#timelineData.groups) {
@@ -424,33 +424,33 @@ class TickingFlameChartDataProvider {
      */
     startEvent(properties) {
         properties['level'] = properties['level'] || 0;
-        if (properties['level'] > this.maxLevel) {
-            throw new Error(`level ${properties['level']} is above the maximum allowed of ${this.maxLevel}`);
+        if (properties['level'] > this.#maxLevel) {
+            throw new Error(`level ${properties['level']} is above the maximum allowed of ${this.#maxLevel}`);
         }
         const event = new Event(this.#timelineData, {
-            setLive: this.setLive.bind(this),
-            setComplete: this.setComplete.bind(this),
-            updateMaxTime: this.updateMaxTimeHandle,
+            setLive: this.#setLive.bind(this),
+            setComplete: this.#setComplete.bind(this),
+            updateMaxTime: this.#updateMaxTimeHandle,
         }, properties);
-        this.eventMap.set(event.id, event);
+        this.#eventMap.set(event.id, event);
         return event;
     }
-    setLive(index) {
-        this.liveEvents.add(index);
-        return this.bounds.max;
+    #setLive(index) {
+        this.#liveEvents.add(index);
+        return this.#bounds.max;
     }
-    setComplete(index) {
-        this.liveEvents.delete(index);
+    #setComplete(index) {
+        this.#liveEvents.delete(index);
     }
     updateMaxTime(bounds) {
-        this.bounds = bounds;
-        for (const eventID of this.liveEvents.entries()) {
+        this.#bounds = bounds;
+        for (const eventID of this.#liveEvents.entries()) {
             // force recalculation of all live events.
-            this.eventMap.get(eventID[0]).endTime = -1;
+            this.#eventMap.get(eventID[0]).endTime = -1;
         }
     }
     maxStackDepth() {
-        return this.maxLevel + 1;
+        return this.#maxLevel + 1;
     }
     timelineData() {
         return this.#timelineData;
@@ -459,19 +459,19 @@ class TickingFlameChartDataProvider {
      * time in milliseconds
      */
     minimumBoundary() {
-        return this.bounds.low;
+        return this.#bounds.low;
     }
     totalTime() {
-        return this.bounds.high;
+        return this.#bounds.high;
     }
     entryColor(index) {
-        return this.eventMap.get(index).color;
+        return this.#eventMap.get(index).color;
     }
     textColor(index) {
-        return this.eventMap.get(index).fontColor;
+        return this.#eventMap.get(index).fontColor;
     }
     entryTitle(index) {
-        return this.eventMap.get(index).title;
+        return this.#eventMap.get(index).title;
     }
     entryFont(_index) {
         return defaultFont;
@@ -483,20 +483,20 @@ class TickingFlameChartDataProvider {
         return false;
     }
     preparePopoverElement(index) {
-        const event = this.eventMap.get(index);
+        const event = this.#eventMap.get(index);
         return event ? renderEventPopover(event.popoverInput()) : null;
     }
     formatValue(value, _precision) {
         // value is always [0, X] so we need to add lower bound
-        value += Math.round(this.bounds.low);
+        value += Math.round(this.#bounds.low);
         // Magic numbers of pre-calculated logorithms.
         // we want to show additional decimals at the time when two adjacent labels
         // would otherwise show the same number. At 3840 pixels wide, that cutoff
         // happens to be about 30 seconds for one decimal and 2.8 for two decimals.
-        if (this.bounds.range < 2800) {
+        if (this.#bounds.range < 2800) {
             return formatMillisecondsToSeconds(value, 2);
         }
-        if (this.bounds.range < 30000) {
+        if (this.#bounds.range < 30000) {
             return formatMillisecondsToSeconds(value, 1);
         }
         return formatMillisecondsToSeconds(value, 0);

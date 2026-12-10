@@ -8,12 +8,20 @@ const registeredModels = new Map();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class SDKModel extends Common.ObjectWrapper.ObjectWrapper {
     #target;
+    #disposables = new DisposableStack();
+    #isDisposed = false;
     constructor(target) {
         super();
         this.#target = target;
     }
     target() {
         return this.#target;
+    }
+    registerDisposable(disposable) {
+        return this.#disposables.use(disposable);
+    }
+    registerDeferred(onDispose) {
+        this.#disposables.defer(onDispose);
     }
     /**
      * Override this method to perform tasks that are required to suspend the
@@ -29,9 +37,28 @@ export class SDKModel extends Common.ObjectWrapper.ObjectWrapper {
      * Override this method to perform tasks that are required to after resuming
      * the model and that require all models already in an unsuspended state.
      */
-    async postResumeModel() {
+    async postResumeModel() { }
+    // TODO(crbug.com/542394587): Once all SDKModel subclasses migrate from
+    // overriding `dispose()` to using `registerDisposable()` / `registerDeferred()` / `[Symbol.dispose]()`,
+    // remove `dispose()` (or have it simply delegate to `this[Symbol.dispose]()`).
+    // Until then, `[Symbol.dispose]()` must still invoke `this.dispose()` for
+    // unmigrated subclasses, while `dispose()` disposes `#disposables` directly
+    // so subclasses calling `super.dispose()` do not recurse back into `this.dispose()`.
+    [Symbol.dispose]() {
+        if (this.#isDisposed) {
+            return;
+        }
+        this.#isDisposed = true;
+        try {
+            this.dispose();
+        }
+        finally {
+            this.#disposables.dispose();
+        }
     }
     dispose() {
+        this.#isDisposed = true;
+        this.#disposables.dispose();
     }
     static register(modelClass, registrationInfo) {
         if (registrationInfo.early && !registrationInfo.autostart) {

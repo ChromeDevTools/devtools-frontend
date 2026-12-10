@@ -13,6 +13,7 @@ __export(DevToolsContext_exports, {
 });
 var WritableDevToolsContext = class {
   #instances = /* @__PURE__ */ new Map();
+  #disposed = false;
   get(ctor) {
     const instance = this.#instances.get(ctor);
     if (!instance) {
@@ -33,6 +34,18 @@ var WritableDevToolsContext = class {
   /** @deprecated Should only be used by existing `removeInstance` static methods. */
   delete(ctor) {
     this.#instances.delete(ctor);
+  }
+  [Symbol.dispose]() {
+    if (this.#disposed) {
+      return;
+    }
+    this.#disposed = true;
+    using stack = new DisposableStack();
+    for (const instance of this.#instances.values()) {
+      if (instance !== null && typeof instance === "object" && Symbol.dispose in instance && typeof instance[Symbol.dispose] === "function") {
+        stack.use(instance);
+      }
+    }
   }
 };
 var gInstance = null;

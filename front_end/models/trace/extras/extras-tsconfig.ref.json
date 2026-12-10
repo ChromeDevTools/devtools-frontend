@@ -21,6 +21,7 @@
     "../../../../../../../front_end/models/trace/extras/ThirdParties.ts",
     "../../../../../../../front_end/models/trace/extras/TraceFilter.ts",
     "../../../../../../../front_end/models/trace/extras/TraceTree.ts",
+    "../../../../../../../front_end/models/trace/extras/Treemap.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../../node_modules/@types/filesystem/index.d.ts",

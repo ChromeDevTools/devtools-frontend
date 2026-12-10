@@ -4,6 +4,11 @@ export interface ChartViewportDelegate {
     updateRangeSelection(startTime: number, endTime: number): void;
     setSize(width: number, height: number): void;
     update(): void;
+    /**
+     * Called when the user starts panning the chart, so that the delegate can
+     * clear any hover cursor it set on the slotted content.
+     */
+    viewportDragStarted?(): void;
 }
 export interface Config {
     /**
@@ -59,17 +64,38 @@ export interface ViewInput {
     onKeyDown: (key: KeyInput) => boolean;
     onKeyUp: (shiftKey: boolean) => void;
     onScroll: (scrollTop: number) => void;
+    onPanStart: () => void;
+    onPan: (deltaX: number, totalDeltaY: number) => void;
+    onPanEnd: () => void;
+    /**
+     * Returns `false` to decline range selection (for example when it is
+     * disabled).
+     */
+    onRangeSelectionStart: () => boolean;
+    onRangeSelectionChange: (startX: number, endX: number) => void;
+    onRangeSelectionEnd: () => void;
+    /**
+     * The scroll position of the vertical scrollbar.
+     */
+    scrollTop: number;
+    /**
+     * Reports the vertical scrollbar's scroll position and left offset after
+     * every render.
+     */
+    onScrollbarLayout: (layout: ScrollbarLayout) => void;
 }
-export interface ViewOutput {
-    viewportElement?: HTMLElement;
-    getScrollTop?: () => number;
-    setScrollTop?: (scrollTop: number) => void;
-    verticalScrollLeft?: () => number;
-    scrollPositionElements?: () => Element[];
+export interface ScrollbarLayout {
+    scrollTop: number;
+    left: number;
 }
-export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export type View = (input: ViewInput, output: undefined, target: HTMLElement | ShadowRoot) => void;
 export declare const DEFAULT_VIEW: View;
-export declare class ChartViewport extends UI.Widget.VBox {
+/**
+ * A scrollable, zoomable time-based viewport. Content such as the FlameChart
+ * canvas is added as children of `element`, which are slotted into the
+ * viewport.
+ */
+export declare class ChartViewport extends UI.Widget.VBox<ShadowRoot> {
     #private;
     readonly delegate: ChartViewportDelegate;
     private rangeSelectionEnabled;
@@ -78,32 +104,23 @@ export declare class ChartViewport extends UI.Widget.VBox {
     private scrollTop;
     private rangeSelectionStart;
     private rangeSelectionEnd;
-    private dragStartPointX;
-    private dragStartPointY;
     private dragStartScrollTop;
     private visibleLeftTime;
     private visibleRightTime;
     offsetWidth: number;
     private targetLeftTime;
     private targetRightTime;
-    private selectionOffsetShiftX;
-    private selectionStartX;
     private lastMouseOffsetX?;
     private minimumBoundary;
     private totalTime;
     private isUpdateScheduled?;
     constructor(element: HTMLElement | undefined, delegate: ChartViewportDelegate, config: Config, view?: View);
     constructor(delegate: ChartViewportDelegate, config: Config, view?: View);
-    /**
-     * The canvas host of the chart. Callers add their own content (such as the
-     * FlameChart canvas) to it.
-     */
-    get viewportElement(): HTMLElement;
     performUpdate(): void;
     alwaysShowVerticalScroll(): void;
     disableRangeSelection(): void;
     isDragging(): boolean;
-    elementsToRestoreScrollPositionsFor(): Element[];
+    wasShown(): void;
     verticalScrollBarVisible(): boolean;
     private updateScrollBar;
     onResize(): void;
@@ -118,11 +135,6 @@ export declare class ChartViewport extends UI.Widget.VBox {
     scrollOffset(): number;
     chartHeight(): number;
     setBoundaries(zeroTime: number, totalTime: number): void;
-    private startDragging;
-    private dragging;
-    private endDragging;
-    private startRangeSelection;
-    private endRangeSelection;
     hideRangeSelection(): void;
     /**
      * @param startTime the start time of the selection in MilliSeconds
@@ -131,7 +143,6 @@ export declare class ChartViewport extends UI.Widget.VBox {
      */
     setRangeSelection(startTime: number, endTime: number): void;
     onClick(event: MouseEvent): void;
-    private rangeSelectionDragging;
     pixelToTime(x: number): number;
     pixelToTimeOffset(x: number): number;
     timeToPosition(time: number): number;

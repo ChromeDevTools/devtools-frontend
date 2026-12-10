@@ -13,10 +13,8 @@ export type View = (input: PlayerEventsViewInput, output: void, target: HTMLElem
 export declare const DEFAULT_VIEW: View;
 export declare class PlayerEventsView extends UI.Widget.VBox {
     #private;
-    private firstEventTime;
     constructor(view?: View);
     wasShown(): void;
     performUpdate(): void;
     onEvent(event: PlayerEvent): void;
-    private subtractFirstEventTime;
 }

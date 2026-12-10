@@ -39,6 +39,16 @@ var chartViewport_css_default = `/*
 }
 /* force non overlay scrollbars for Mac */
 
+.chart-cursor-element {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 100;
+  width: var(--sys-size-2);
+  background-color: var(--ref-palette-pink50);
+  pointer-events: none;
+}
+
 :host-context(.platform-mac) .chart-viewport-v-scroll {
   right: var(--sys-size-2);
   top: var(--sys-size-2);
@@ -187,16 +197,6 @@ var flameChart_css_default = `/*
   background-color: var(--sys-color-state-ripple-primary);
 }
 
-.chart-cursor-element {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 100;
-  width: var(--sys-size-2);
-  background-color: var(--ref-palette-pink50);
-  pointer-events: none;
-}
-
 .flame-chart-entry-info:not(:empty) {
   z-index: 2000;
   position: absolute;
@@ -225,12 +225,8 @@ var flameChart_css_default = `/*
 .flame-chart-edit-confirm {
   position: fixed;
   bottom: var(--sys-size-6);
-  right: var(--sys-size-6);
-}
-
-:has(+ .chart-viewport-v-scroll:not([hidden])) > .flame-chart-edit-confirm {
-  /* 12px margin (--sys-size-6) + 16px scrollbar gutter (--sys-size-8) = 28px (--sys-size-12). */
-  right: var(--sys-size-12);
+  /* 12px margin, plus the 16px scrollbar gutter that the ChartViewport sets while its scrollbar is visible. */
+  right: calc(var(--sys-size-6) + var(--chart-viewport-scrollbar-gutter, 0px));
 }
 
 /*# sourceURL=${import.meta.resolve("./flameChart.css")} */`;
@@ -721,7 +717,7 @@ var FlameChart = class extends FlameChartBase {
     });
     this.chartViewport.show(this.contentElement);
     this.#dataProvider = dataProvider;
-    this.viewportElement = this.chartViewport.viewportElement;
+    this.viewportElement = this.chartViewport.element;
     this.canvas = this.viewportElement.createChild("canvas", "fill");
     if (optionalConfig.canvasVELogContext) {
       const context = VisualLogging.canvas(optionalConfig.canvasVELogContext).track({
@@ -1024,6 +1020,9 @@ var FlameChart = class extends FlameChartBase {
       this.canvas.style.height = `${styleHeight}px`;
       this.#lastCanvasDimensions.styleHeight = styleHeight;
     }
+  }
+  viewportDragStarted() {
+    this.viewportElement.style.cursor = "";
   }
   windowChanged(startTime, endTime, animate) {
     this.flameChartDelegate.windowChanged(startTime, endTime, animate);
@@ -4049,7 +4048,7 @@ function calculatePopoverOffset(options) {
 
 // ../../front_end/ui/legacy/components/perf_ui/ChartViewport.ts
 var { classMap, ref, styleMap } = Directives;
-var DEFAULT_VIEW = (input, output, target) => {
+var DEFAULT_VIEW = (input, _output, target) => {
   const onMouseMove = (event) => {
     input.onMouseMove({ offsetX: event.offsetX, shiftKey: event.shiftKey, metaKey: event.metaKey });
   };
@@ -4080,6 +4079,54 @@ var DEFAULT_VIEW = (input, output, target) => {
       input.onScroll(event.currentTarget.scrollTop);
     }
   };
+  const onPointerDown = (event) => {
+    const viewport = event.currentTarget;
+    if (!(viewport instanceof HTMLElement)) {
+      return;
+    }
+    if (event.shiftKey) {
+      let selectionOffsetShiftX = 0;
+      let selectionStartX = 0;
+      UI3.UIUtils.elementDragStart(
+        viewport,
+        (startEvent) => {
+          if (!input.onRangeSelectionStart()) {
+            return false;
+          }
+          selectionOffsetShiftX = startEvent.offsetX - startEvent.pageX;
+          selectionStartX = startEvent.offsetX;
+          return true;
+        },
+        (dragEvent) => {
+          input.onRangeSelectionChange(selectionStartX, dragEvent.pageX + selectionOffsetShiftX);
+        },
+        () => input.onRangeSelectionEnd(),
+        "text",
+        event
+      );
+      return;
+    }
+    let dragStartPointX = 0;
+    let dragStartPointY = 0;
+    UI3.UIUtils.elementDragStart(
+      viewport,
+      (startEvent) => {
+        dragStartPointX = startEvent.pageX;
+        dragStartPointY = startEvent.pageY;
+        input.onPanStart();
+        return true;
+      },
+      (dragEvent) => {
+        const deltaX = dragStartPointX - dragEvent.pageX;
+        dragStartPointX = dragEvent.pageX;
+        const totalDeltaY = dragStartPointY - dragEvent.pageY;
+        input.onPan(deltaX, totalDeltaY);
+      },
+      () => input.onPanEnd(),
+      "-webkit-grabbing",
+      event
+    );
+  };
   render2(html2`
     <style>${chartViewport_css_default}</style>
     <div
@@ -4089,9 +4136,13 @@ var DEFAULT_VIEW = (input, output, target) => {
       @wheel=${onWheel}
       @keydown=${onKeyDown}
       @keyup=${onKeyUp}
-      ${ref((element) => {
-    output.viewportElement = element instanceof HTMLElement ? element : void 0;
-  })}></div>
+      @pointerdown=${onPointerDown}
+      style=${styleMap({
+    // Lets slotted content (e.g. the FlameChart edit button) keep clear of the scrollbar.
+    "--chart-viewport-scrollbar-gutter": input.verticalScrollVisible ? "var(--sys-size-8)" : "0px"
+  })}>
+      <slot></slot>
+    </div>
     <div
       class=${classMap({
     "chart-viewport-v-scroll": true,
@@ -4099,16 +4150,19 @@ var DEFAULT_VIEW = (input, output, target) => {
   })}
       ?hidden=${!input.verticalScrollVisible}
       @scroll=${onScroll}
-      ${ref((element) => {
-    const scrollElement = element instanceof HTMLElement ? element : void 0;
-    output.getScrollTop = scrollElement && (() => scrollElement.scrollTop);
-    output.setScrollTop = scrollElement && ((scrollTop) => {
-      scrollElement.scrollTop = scrollTop;
-    });
-    output.verticalScrollLeft = scrollElement && (() => scrollElement.offsetLeft);
-    output.scrollPositionElements = scrollElement && (() => [scrollElement]);
-  })}>
-      <div style=${styleMap({ height: `${input.contentHeight}px` })}></div>
+      @pointerdown=${(event) => event.stopPropagation()}>
+      <div
+        style=${styleMap({ height: `${input.contentHeight}px` })}
+        ${ref((content) => {
+    const scrollElement = content?.parentElement;
+    if (!scrollElement?.isConnected || !input.verticalScrollVisible) {
+      return;
+    }
+    if (scrollElement.scrollTop !== input.scrollTop) {
+      scrollElement.scrollTop = input.scrollTop;
+    }
+    input.onScrollbarLayout({ scrollTop: scrollElement.scrollTop, left: scrollElement.offsetLeft });
+  })}></div>
     </div>
     <div
       class="chart-cursor-element"
@@ -4126,19 +4180,15 @@ var ChartViewport = class extends UI3.Widget.VBox {
   #isDragging;
   totalHeight = 0;
   offsetHeight;
-  scrollTop;
+  scrollTop = 0;
   rangeSelectionStart;
   rangeSelectionEnd;
-  dragStartPointX;
-  dragStartPointY;
   dragStartScrollTop;
   visibleLeftTime;
   visibleRightTime;
   offsetWidth;
   targetLeftTime;
   targetRightTime;
-  selectionOffsetShiftX;
-  selectionStartX;
   lastMouseOffsetX;
   minimumBoundary;
   totalTime;
@@ -4151,10 +4201,11 @@ var ChartViewport = class extends UI3.Widget.VBox {
   #animState = null;
   #config;
   #view;
-  #output = {};
+  #requestedScrollTop = 0;
+  #scrollbarLeft = 0;
   constructor(elementOrDelegate, delegateOrConfig, configOrView, view = DEFAULT_VIEW) {
     const isElement = elementOrDelegate instanceof HTMLElement || elementOrDelegate === void 0;
-    super(isElement ? elementOrDelegate : void 0);
+    super(isElement ? elementOrDelegate : void 0, { useShadowDom: "pure" });
     const delegate = isElement ? delegateOrConfig : elementOrDelegate;
     const config = isElement ? configOrView : delegateOrConfig;
     this.#config = config;
@@ -4163,39 +4214,9 @@ var ChartViewport = class extends UI3.Widget.VBox {
     this.#alwaysShowVerticalScroll = false;
     this.rangeSelectionEnabled = true;
     this.#renderNow();
-    const viewportElement = this.#output.viewportElement;
-    if (viewportElement) {
-      UI3.UIUtils.installDragHandle(
-        viewportElement,
-        this.startDragging.bind(this),
-        this.dragging.bind(this),
-        this.endDragging.bind(this),
-        "-webkit-grabbing",
-        null
-      );
-      UI3.UIUtils.installDragHandle(
-        viewportElement,
-        this.startRangeSelection.bind(this),
-        this.rangeSelectionDragging.bind(this),
-        this.endRangeSelection.bind(this),
-        "text",
-        null
-      );
-    }
     this.reset();
     this.rangeSelectionStart = null;
     this.rangeSelectionEnd = null;
-  }
-  /**
-   * The canvas host of the chart. Callers add their own content (such as the
-   * FlameChart canvas) to it.
-   */
-  get viewportElement() {
-    const viewportElement = this.#output.viewportElement;
-    if (!viewportElement) {
-      throw new Error("The ChartViewport view did not provide a viewport element");
-    }
-    return viewportElement;
   }
   performUpdate() {
     const input = {
@@ -4209,23 +4230,41 @@ var ChartViewport = class extends UI3.Widget.VBox {
       onWheel: this.#onMouseWheel.bind(this),
       onKeyDown: this.#onChartKeyDown.bind(this),
       onKeyUp: this.#onChartKeyUp.bind(this),
-      onScroll: this.#onScroll.bind(this)
+      onScroll: this.#onScroll.bind(this),
+      onPanStart: this.#onPanStart.bind(this),
+      onPan: this.#onPan.bind(this),
+      onPanEnd: this.#onPanEnd.bind(this),
+      onRangeSelectionStart: this.#onRangeSelectionStart.bind(this),
+      onRangeSelectionChange: this.#onRangeSelectionChange.bind(this),
+      onRangeSelectionEnd: this.#onRangeSelectionEnd.bind(this),
+      scrollTop: this.#requestedScrollTop,
+      onScrollbarLayout: this.#onScrollbarLayout.bind(this)
     };
-    this.#view(input, this.#output, this.contentElement);
+    this.#view(input, void 0, this.contentElement);
+  }
+  #onScrollbarLayout({ scrollTop, left }) {
+    this.scrollTop = scrollTop;
+    this.#requestedScrollTop = scrollTop;
+    this.#scrollbarLeft = left;
   }
   /**
    * Renders synchronously. This is used instead of `requestUpdate()` when the
-   * caller reads the layout right after the change: the scrollbar position in
-   * `updateContentElementSize()`, or the scroll range when it sets `scrollTop`.
+   * caller reads the layout right after the change, such as the scrollbar
+   * position in `updateContentElementSize()`.
    */
   #renderNow() {
     this.performUpdate();
   }
   #getScrollTop() {
-    return this.#output.getScrollTop?.() ?? 0;
+    return this.#requestedScrollTop;
   }
   #setScrollTop(scrollTop) {
-    this.#output.setScrollTop?.(scrollTop);
+    const nextScrollTop = Math.max(0, scrollTop);
+    if (nextScrollTop === this.#requestedScrollTop) {
+      return;
+    }
+    this.#requestedScrollTop = nextScrollTop;
+    this.requestUpdate();
   }
   alwaysShowVerticalScroll() {
     if (this.#alwaysShowVerticalScroll) {
@@ -4243,8 +4282,9 @@ var ChartViewport = class extends UI3.Widget.VBox {
   isDragging() {
     return this.#isDragging;
   }
-  elementsToRestoreScrollPositionsFor() {
-    return this.#output.scrollPositionElements?.() ?? [];
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
   }
   verticalScrollBarVisible() {
     return this.#verticalScrollVisible;
@@ -4255,10 +4295,14 @@ var ChartViewport = class extends UI3.Widget.VBox {
       return;
     }
     this.#verticalScrollVisible = showScroll;
+    if (!showScroll) {
+      this.#scrollbarLeft = 0;
+    }
     this.#renderNow();
     this.updateContentElementSize();
   }
   onResize() {
+    this.#renderNow();
     this.updateScrollBar();
     this.updateContentElementSize();
     this.scheduleUpdate();
@@ -4269,8 +4313,6 @@ var ChartViewport = class extends UI3.Widget.VBox {
     this.rangeSelectionStart = null;
     this.rangeSelectionEnd = null;
     this.#isDragging = false;
-    this.dragStartPointX = 0;
-    this.dragStartPointY = 0;
     this.dragStartScrollTop = 0;
     this.visibleLeftTime = 0;
     this.visibleRightTime = 0;
@@ -4280,15 +4322,17 @@ var ChartViewport = class extends UI3.Widget.VBox {
     this.targetLeftTime = 0;
     this.targetRightTime = 0;
     this.isUpdateScheduled = false;
+    this.#scrollbarLeft = 0;
     this.updateContentElementSize();
   }
   updateContentElementSize() {
-    let offsetWidth = this.#output.verticalScrollLeft?.() ?? 0;
+    const elementWidth = this.element.offsetWidth;
+    let offsetWidth = elementWidth ? this.#scrollbarLeft : 0;
     if (!offsetWidth) {
-      offsetWidth = this.contentElement.offsetWidth;
+      offsetWidth = elementWidth;
     }
     this.offsetWidth = offsetWidth;
-    this.offsetHeight = this.contentElement.offsetHeight;
+    this.offsetHeight = this.element.offsetHeight;
     this.delegate.setSize(this.offsetWidth, this.offsetHeight);
   }
   setContentHeight(totalHeight) {
@@ -4380,39 +4424,27 @@ var ChartViewport = class extends UI3.Widget.VBox {
       }
     }
   }
-  startDragging(event) {
-    if (event.shiftKey) {
-      return false;
-    }
+  #onPanStart() {
     this.#isDragging = true;
-    this.dragStartPointX = event.pageX;
-    this.dragStartPointY = event.pageY;
     this.dragStartScrollTop = this.#getScrollTop();
-    this.viewportElement.style.cursor = "";
-    return true;
+    this.delegate.viewportDragStarted?.();
   }
-  dragging(event) {
-    const pixelShift = this.dragStartPointX - event.pageX;
-    this.dragStartPointX = event.pageX;
-    this.handleHorizontalPanGesture(pixelShift);
-    const pixelScroll = this.dragStartPointY - event.pageY;
-    this.#setScrollTop(this.dragStartScrollTop + pixelScroll);
+  #onPan(deltaX, totalDeltaY) {
+    this.handleHorizontalPanGesture(deltaX);
+    this.#setScrollTop(this.dragStartScrollTop + totalDeltaY);
   }
-  endDragging() {
+  #onPanEnd() {
     this.#isDragging = false;
   }
-  startRangeSelection(event) {
-    if (!event.shiftKey || !this.rangeSelectionEnabled) {
+  #onRangeSelectionStart() {
+    if (!this.rangeSelectionEnabled) {
       return false;
     }
     this.#isDragging = true;
-    this.selectionOffsetShiftX = event.offsetX - event.pageX;
-    this.selectionStartX = event.offsetX;
     return true;
   }
-  endRangeSelection() {
+  #onRangeSelectionEnd() {
     this.#isDragging = false;
-    this.selectionStartX = null;
   }
   hideRangeSelection() {
     this.rangeSelectionStart = null;
@@ -4439,14 +4471,13 @@ var ChartViewport = class extends UI3.Widget.VBox {
     }
     this.hideRangeSelection();
   }
-  rangeSelectionDragging(event) {
-    const x = Platform3.NumberUtilities.clamp(event.pageX + this.selectionOffsetShiftX, 0, this.offsetWidth);
-    const start = this.pixelToTime(this.selectionStartX || 0);
-    const end = this.pixelToTime(x);
-    this.setRangeSelection(start, end);
+  #onRangeSelectionChange(startX, endX) {
+    const clampedEndX = Platform3.NumberUtilities.clamp(endX, 0, this.offsetWidth);
+    this.setRangeSelection(this.pixelToTime(startX), this.pixelToTime(clampedEndX));
   }
   #onScroll(scrollTop) {
     this.scrollTop = scrollTop;
+    this.#requestedScrollTop = scrollTop;
     this.scheduleUpdate();
   }
   #onMouseOut() {
@@ -4614,6 +4645,7 @@ var ChartViewport = class extends UI3.Widget.VBox {
   }
   willHide() {
     super.willHide();
+    this.#scrollbarLeft = 0;
     if (this.#animState !== null) {
       this.#cancelWindowTimesAnimation();
       this.setWindowTimes(this.targetLeftTime, this.targetRightTime, false);
@@ -5812,6 +5844,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -7048,6 +7084,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -7422,11 +7459,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";

@@ -15,6 +15,12 @@ export interface ViewInput {
     setViewFormParamSource(value: boolean): void;
     viewJSONPayloadSource: boolean;
     setViewJSONPayloadSource(value: boolean): void;
+    queryStringExpanded: boolean;
+    setQueryStringExpanded(value: boolean): void;
+    formDataExpanded: boolean;
+    setFormDataExpanded(value: boolean): void;
+    requestPayloadExpanded: boolean;
+    setRequestPayloadExpanded(value: boolean): void;
     copyValue(value: string): void;
     formData: string | undefined;
     formParameters: SDK.NetworkRequest.NameValue[] | undefined;

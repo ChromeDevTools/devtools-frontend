@@ -137,9 +137,6 @@
       "path": "../../../ui/components/input/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../../ui/components/render_coordinator/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../../ui/components/request_link_icon/bundle-tsconfig.ref.json"
     },
     {

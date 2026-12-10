@@ -4361,6 +4361,10 @@ var Audits;
     WebInstallIssueReason2["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
     WebInstallIssueReason2["ManifestMissingId"] = "ManifestMissingId";
     WebInstallIssueReason2["NoManifest"] = "NoManifest";
+    WebInstallIssueReason2["ManifestNetworkError"] = "ManifestNetworkError";
+    WebInstallIssueReason2["ManifestParsingError"] = "ManifestParsingError";
+    WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+    WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
@@ -5597,6 +5601,7 @@ var Page;
     PermissionsPolicyFeature2["ComputePressure"] = "compute-pressure";
     PermissionsPolicyFeature2["ControlledFrame"] = "controlled-frame";
     PermissionsPolicyFeature2["CrossOriginIsolated"] = "cross-origin-isolated";
+    PermissionsPolicyFeature2["CrossOriginStorage"] = "cross-origin-storage";
     PermissionsPolicyFeature2["DeferredFetch"] = "deferred-fetch";
     PermissionsPolicyFeature2["DeferredFetchMinimal"] = "deferred-fetch-minimal";
     PermissionsPolicyFeature2["DeviceAttributes"] = "device-attributes";
@@ -5971,11 +5976,27 @@ var Page;
     SetRPHRegistrationModeRequestMode2["AutoAccept"] = "autoAccept";
     SetRPHRegistrationModeRequestMode2["AutoReject"] = "autoReject";
   })(SetRPHRegistrationModeRequestMode = Page2.SetRPHRegistrationModeRequestMode || (Page2.SetRPHRegistrationModeRequestMode = {}));
+  let SetInterceptFileChooserDialogRequestMode;
+  ((SetInterceptFileChooserDialogRequestMode2) => {
+    SetInterceptFileChooserDialogRequestMode2["Handle"] = "handle";
+    SetInterceptFileChooserDialogRequestMode2["Cancel"] = "cancel";
+  })(SetInterceptFileChooserDialogRequestMode = Page2.SetInterceptFileChooserDialogRequestMode || (Page2.SetInterceptFileChooserDialogRequestMode = {}));
+  let HandleFileChooserRequestAction;
+  ((HandleFileChooserRequestAction2) => {
+    HandleFileChooserRequestAction2["Accept"] = "accept";
+    HandleFileChooserRequestAction2["Cancel"] = "cancel";
+  })(HandleFileChooserRequestAction = Page2.HandleFileChooserRequestAction || (Page2.HandleFileChooserRequestAction = {}));
   let FileChooserOpenedEventMode;
   ((FileChooserOpenedEventMode2) => {
     FileChooserOpenedEventMode2["SelectSingle"] = "selectSingle";
     FileChooserOpenedEventMode2["SelectMultiple"] = "selectMultiple";
   })(FileChooserOpenedEventMode = Page2.FileChooserOpenedEventMode || (Page2.FileChooserOpenedEventMode = {}));
+  let FileChooserOpenedEventType;
+  ((FileChooserOpenedEventType2) => {
+    FileChooserOpenedEventType2["OpenFile"] = "openFile";
+    FileChooserOpenedEventType2["SaveFile"] = "saveFile";
+    FileChooserOpenedEventType2["Directory"] = "directory";
+  })(FileChooserOpenedEventType = Page2.FileChooserOpenedEventType || (Page2.FileChooserOpenedEventType = {}));
   let FrameDetachedEventReason;
   ((FrameDetachedEventReason2) => {
     FrameDetachedEventReason2["Remove"] = "remove";
@@ -9907,12 +9928,10 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
   #selectedStorage = null;
   // Messages displayed in the `ChatView` component.
   #messages = [];
-  // Whether the UI should show loading or not.
-  #isLoading = false;
   // Stores the availability status of the `AidaClient` and the reason for unavailability, if any.
   #aidaAvailability;
   #timelinePanelInstance = null;
-  #runAbortController = new AbortController();
+  #runAbortController = null;
   #walkthrough = {
     isInlined: false,
     isExpanded: false,
@@ -9931,6 +9950,9 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     if (UI10.ActionRegistry.ActionRegistry.instance().hasAction("elements.toggle-element-search")) {
       this.#toggleSearchElementAction = UI10.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-element-search");
     }
+  }
+  get #isLoading() {
+    return this.#runAbortController !== null;
   }
   #getToolbarInput() {
     const showChatActions = this.#shouldShowChatActions();
@@ -10200,7 +10222,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
   }
   async #handlePerformanceRecordAndReload() {
     return await TimelinePanel2.TimelinePanel.TimelinePanel.executeRecordAndReload({
-      signal: this.#runAbortController.signal
+      signal: this.#runAbortController?.signal
     });
   }
   async #handleLighthouseRun(overrides) {
@@ -10210,7 +10232,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         ...overrides
       },
       {
-        signal: this.#runAbortController.signal
+        signal: this.#runAbortController?.signal
       }
     );
   }
@@ -10291,7 +10313,6 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     if (isNewConversation) {
       this.#cancel();
       this.#messages = [];
-      this.#isLoading = false;
       this.#resetWalkthrough();
       this.#conversation?.archiveConversation();
       if (!conversation) {
@@ -10980,8 +11001,13 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     UI10.ARIAUtils.LiveAnnouncer.alert(i18nString7(UIStrings7.newChatCreated));
   }
   #cancel() {
-    this.#runAbortController.abort();
-    this.#runAbortController = new AbortController();
+    const abortController = this.#runAbortController;
+    if (!abortController) {
+      return;
+    }
+    this.#runAbortController = null;
+    abortController.abort();
+    this.requestUpdate();
   }
   #getConversationContext(type) {
     switch (type) {
@@ -11027,6 +11053,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     if (!this.#toggleSearchElementAction) {
       return null;
     }
+    const signal = this.#runAbortController?.signal;
     const result = new Promise((resolve) => {
       const handleDOMNodeFlavorChange = (ev) => {
         if (!ev.data) {
@@ -11053,11 +11080,11 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
           UI10.ActionRegistration.Events.TOGGLED,
           handleInspectModeToggled
         );
-        this.#runAbortController.signal.removeEventListener("abort", handleAbort);
+        signal?.removeEventListener("abort", handleAbort);
       };
       UI10.Context.Context.instance().addFlavorChangeListener(SDK6.DOMModel.DOMNode, handleDOMNodeFlavorChange);
       this.#toggleSearchElementAction?.addEventListener(UI10.ActionRegistration.Events.TOGGLED, handleInspectModeToggled);
-      this.#runAbortController.signal.addEventListener("abort", handleAbort, { once: true });
+      signal?.addEventListener("abort", handleAbort, { once: true });
     });
     void this.#toggleSearchElementAction.execute();
     try {
@@ -11084,7 +11111,6 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         getContextTypeString(this.#conversation.selectedContext)
       );
     }
-    const signal = this.#runAbortController.signal;
     if (this.#conversation.isEmpty) {
       Badges.UserBadges.instance().recordAction(Badges.BadgeAction.STARTED_AI_CONVERSATION);
       void VisualLogging9.logFunctionCall(`start-conversation-${this.#conversation.type}`, "ui");
@@ -11097,6 +11123,8 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         type: multimodalInputType
       };
     }
+    const abortController = new AbortController();
+    this.#runAbortController = abortController;
     const handleOptOutDuringRun = () => {
       this.#resetConversationIfOptedOut();
     };
@@ -11109,7 +11137,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         this.#conversation.run(
           text,
           {
-            signal,
+            signal: abortController.signal,
             multimodalInput
           }
         )
@@ -11119,6 +11147,10 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         AiAssistanceModel8.AiSetting.Events.CHANGED,
         handleOptOutDuringRun
       );
+      if (this.#runAbortController === abortController) {
+        this.#runAbortController = null;
+        this.requestUpdate();
+      }
     }
   }
   /**
@@ -11155,7 +11187,6 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
       };
       let step = { state: { type: "in_progress" } };
       const stepsByCallId = /* @__PURE__ */ new Map();
-      this.#isLoading = true;
       let announcedAnswerLoading = false;
       let announcedAnswerReady = false;
       for await (const data of items) {
@@ -11391,7 +11422,6 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
           }
         }
       }
-      this.#isLoading = false;
       this.requestUpdate();
     } finally {
       release();

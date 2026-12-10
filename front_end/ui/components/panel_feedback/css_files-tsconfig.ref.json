@@ -8,7 +8,6 @@
     "skipLibCheck": true
   },
   "files": [
-    "panelFeedback.css.js",
-    "previewToggle.css.js"
+    "panelFeedback.css.js"
   ]
 }

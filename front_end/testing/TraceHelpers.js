@@ -1,10 +1,8 @@
 // Copyright 2022 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-import * as SDK from '../core/sdk/sdk.js';
 import * as Bindings from '../models/bindings/bindings.js';
 import * as Trace from '../models/trace/trace.js';
-import * as Workspace from '../models/workspace/workspace.js';
 import * as Timeline from '../panels/timeline/timeline.js';
 import * as PerfUI from '../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../ui/legacy/legacy.js';
@@ -26,17 +24,7 @@ export class MockFlameChartDelegate {
  * It will take care of all the setup and configuration for you.
  */
 export async function renderFlameChartIntoDOM(context, options) {
-    const targetManager = SDK.TargetManager.TargetManager.instance({ forceNew: true });
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance({ forceNew: true });
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({ forceNew: true });
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        workspace,
-        ignoreListManager,
-    });
+    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
     let parsedTrace = null;
     if (typeof options.fileNameOrParsedTrace === 'string') {
         parsedTrace = await TraceLoader.traceEngine(context, options.fileNameOrParsedTrace);
@@ -207,19 +195,5 @@ export function renderWidgetInVbox(widget, opts = {}) {
     widget.markAsRoot();
     widget.show(target);
     renderElementIntoDOM(target, { includeCommonStyles: true });
-}
-export function setupIgnoreListManagerEnvironment() {
-    const targetManager = SDK.TargetManager.TargetManager.instance({ forceNew: true });
-    const workspace = Workspace.Workspace.WorkspaceImpl.instance({ forceNew: true });
-    const resourceMapping = new Bindings.ResourceMapping.ResourceMapping(targetManager, workspace);
-    const ignoreListManager = Workspace.IgnoreListManager.IgnoreListManager.instance({ forceNew: true });
-    Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance({
-        forceNew: true,
-        resourceMapping,
-        targetManager,
-        workspace,
-        ignoreListManager,
-    });
-    return { ignoreListManager };
 }
 //# sourceMappingURL=TraceHelpers.js.map

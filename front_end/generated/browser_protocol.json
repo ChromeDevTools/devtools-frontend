@@ -2426,7 +2426,11 @@
                         "StartUrlInvalid",
                         "ManifestMissingNameOrShortName",
                         "ManifestMissingId",
-                        "NoManifest"
+                        "NoManifest",
+                        "ManifestNetworkError",
+                        "ManifestParsingError",
+                        "ManifestInvalidContentType",
+                        "ManifestRedirectNotAllowed"
                     ]
                 },
                 {
@@ -22177,6 +22181,7 @@
                         "compute-pressure",
                         "controlled-frame",
                         "cross-origin-isolated",
+                        "cross-origin-storage",
                         "deferred-fetch",
                         "deferred-fetch-minimal",
                         "device-attributes",
@@ -24109,7 +24114,7 @@
                 },
                 {
                     "name": "getSpellCheckCustomDictionary",
-                    "description": "Returns the words that the frame's document added to its spell check custom\ndictionary with `document.spellCheckCustomDictionary.addWords()`, sorted.\nPage script cannot read the dictionary back; this lets developers inspect\nit.",
+                    "description": "Returns the words that the frame's document added to its spell check custom\ndictionary with `document.spellCheckCustomDictionary.addWords()`, sorted,\nin the form the browser stores them, which can differ from the strings the\npage supplied (e.g. normalized). Page script cannot read the dictionary\nback; this lets developers inspect it.",
                     "experimental": true,
                     "parameters": [
                         {
@@ -25119,10 +25124,52 @@
                         },
                         {
                             "name": "cancel",
-                            "description": "If true, cancels the dialog by emitting relevant events (if any)\nin addition to not showing it if the interception is enabled\n(default: false).",
+                            "description": "Deprecated: use `mode: \"cancel\"` instead. If true, cancels the dialog\nby emitting relevant events (if any) in addition to not showing it if\nthe interception is enabled (default: false). Cannot be specified\ntogether with `mode`.",
                             "experimental": true,
+                            "deprecated": true,
                             "optional": true,
                             "type": "boolean"
+                        },
+                        {
+                            "name": "mode",
+                            "description": "Intercepts file chooser requests in the browser process instead of the\nrenderer, allowing both `<input type=\"file\">` and File System Access\npickers (`showOpenFilePicker`, `showSaveFilePicker`,\n`showDirectoryPicker`) to be intercepted. `Page.fileChooserOpened` omits\n`backendNodeId` when `mode` is specified.\n- `handle`: emits `Page.fileChooserOpened` with `requestId` and waits\n  for `Page.handleFileChooser` to accept or cancel the dialog.\n- `cancel`: emits `Page.fileChooserOpened` without `requestId` and\n  cancels the dialog immediately.\nWhen omitted, falls back to legacy renderer-side interception. When\nmultiple sessions on the same target specify `mode`,\n`Page.fileChooserOpened` is broadcast to all of them; if any session\nuses `mode: \"cancel\"`, `Page.fileChooserOpened` is emitted without\n`requestId` and the dialog is canceled immediately; otherwise the first\n`Page.handleFileChooser` response wins and the chooser is canceled once\nall participating sessions disable interception, call `Page.disable`, or\ndisconnect. Mixing `mode` with legacy interception across different\nsessions on the same target is rejected with an error. If another\nintercepted chooser opens while one is pending, the earlier pending\nchooser is canceled (concurrent `<input type=\"file\">` requests are\ninstead rejected before interception). `mode: \"handle\"` requires local\nfile access permissions. Ignored when `enabled` is false.",
+                            "experimental": true,
+                            "optional": true,
+                            "type": "string",
+                            "enum": [
+                                "handle",
+                                "cancel"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "handleFileChooser",
+                    "description": "Accepts or cancels a file chooser dialog that was intercepted via\n`Page.setInterceptFileChooserDialog` with `mode: \"handle\"`. When\n`action` is `accept` for a directory picker, the follow-up directory\nconfirmation prompt is also accepted. Restricted-directory dialogs and\npermission requests made later by the page are not affected.",
+                    "experimental": true,
+                    "parameters": [
+                        {
+                            "name": "requestId",
+                            "description": "Identifier from `Page.fileChooserOpened` for the file chooser request\nto handle.",
+                            "type": "string"
+                        },
+                        {
+                            "name": "action",
+                            "description": "Action to take: 'accept' to select `paths` (canceling the dialog if the\npaths cannot be selected for the requested dialog type) or 'cancel' to\ndismiss the dialog.",
+                            "type": "string",
+                            "enum": [
+                                "accept",
+                                "cancel"
+                            ]
+                        },
+                        {
+                            "name": "paths",
+                            "description": "Non-empty array of absolute file or directory paths to select when\naction is 'accept'. The paths must not contain '.' or '..' components\nor null characters. On Windows, their components must not end with a\ndot or a space, a colon is only allowed in the drive letter, and the\nWin32 file and device namespace prefixes are not allowed. Required for\n`accept` and ignored for `cancel`.",
+                            "optional": true,
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
                         }
                     ]
                 },
@@ -25206,6 +25253,25 @@
                             "experimental": true,
                             "optional": true,
                             "$ref": "DOM.BackendNodeId"
+                        },
+                        {
+                            "name": "type",
+                            "description": "File chooser dialog type. Only present when intercepted in the browser\nvia `Page.setInterceptFileChooserDialog` with `mode`.",
+                            "experimental": true,
+                            "optional": true,
+                            "type": "string",
+                            "enum": [
+                                "openFile",
+                                "saveFile",
+                                "directory"
+                            ]
+                        },
+                        {
+                            "name": "requestId",
+                            "description": "Identifier for this file chooser request, to be passed back to\n`Page.handleFileChooser`. Only present when intercepted in the browser\nvia `Page.setInterceptFileChooserDialog` with `mode: \"handle\"` (and no\nsession on the target uses `mode: \"cancel\"`).",
+                            "experimental": true,
+                            "optional": true,
+                            "type": "string"
                         }
                     ]
                 },

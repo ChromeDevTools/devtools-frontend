@@ -111,13 +111,13 @@ var DEFAULT_VIEW = (input, _output, target) => {
   );
 };
 var PlayerEventsView = class extends UI.Widget.VBox {
-  firstEventTime;
+  #firstEventTime;
   #view;
   #parsedEvents = [];
   constructor(view = DEFAULT_VIEW) {
     super();
     this.#view = view;
-    this.firstEventTime = 0;
+    this.#firstEventTime = 0;
     this.requestUpdate();
   }
   wasShown() {
@@ -131,10 +131,10 @@ var PlayerEventsView = class extends UI.Widget.VBox {
     this.#view(viewInput, void 0, this.contentElement);
   }
   onEvent(event) {
-    if (this.firstEventTime === 0 && typeof event.timestamp === "number") {
-      this.firstEventTime = event.timestamp;
+    if (this.#firstEventTime === 0 && typeof event.timestamp === "number") {
+      this.#firstEventTime = event.timestamp;
     }
-    event = this.subtractFirstEventTime(event);
+    event = this.#subtractFirstEventTime(event);
     const stringified = event.value;
     try {
       const json = JSON.parse(stringified);
@@ -149,9 +149,9 @@ var PlayerEventsView = class extends UI.Widget.VBox {
     } catch {
     }
   }
-  subtractFirstEventTime(event) {
+  #subtractFirstEventTime(event) {
     if (typeof event.timestamp === "number") {
-      event.displayTimestamp = (event.timestamp - this.firstEventTime).toFixed(3);
+      event.displayTimestamp = (event.timestamp - this.#firstEventTime).toFixed(3);
     }
     return event;
   }
@@ -186,23 +186,23 @@ var Events = /* @__PURE__ */ ((Events2) => {
   return Events2;
 })(Events || {});
 var MediaModel = class extends SDK.SDKModel.SDKModel {
-  enabled;
-  agent;
+  #enabled;
+  #agent;
   constructor(target) {
     super(target);
-    this.enabled = false;
-    this.agent = target.mediaAgent();
+    this.#enabled = false;
+    this.#agent = target.mediaAgent();
     target.registerMediaDispatcher(this);
   }
   async resumeModel() {
-    if (!this.enabled) {
+    if (!this.#enabled) {
       return await Promise.resolve();
     }
-    await this.agent.invoke_enable();
+    await this.#agent.invoke_enable();
   }
   ensureEnabled() {
-    void this.agent.invoke_enable();
-    this.enabled = true;
+    void this.#agent.invoke_enable();
+    this.#enabled = true;
   }
   playerPropertiesChanged(event) {
     this.dispatchEventToListeners("PlayerPropertiesChanged" /* PLAYER_PROPERTIES_CHANGED */, event);
@@ -269,15 +269,15 @@ var Bounds = class {
   #max;
   #low;
   #high;
-  maxRange;
-  minRange;
+  #maxRange;
+  #minRange;
   constructor(initialLow, initialHigh, maxRange, minRange) {
     this.#min = initialLow;
     this.#max = initialHigh;
     this.#low = this.#min;
     this.#high = this.#max;
-    this.maxRange = maxRange;
-    this.minRange = minRange;
+    this.#maxRange = maxRange;
+    this.#minRange = minRange;
   }
   get low() {
     return this.#low;
@@ -294,13 +294,13 @@ var Bounds = class {
   get range() {
     return this.#high - this.#low;
   }
-  reassertBounds() {
+  #reassertBounds() {
     let needsAdjustment = true;
     while (needsAdjustment) {
       needsAdjustment = false;
-      if (this.range < this.minRange) {
+      if (this.range < this.#minRange) {
         needsAdjustment = true;
-        const delta = (this.minRange - this.range) / 2;
+        const delta = (this.#minRange - this.range) / 2;
         this.#high += delta;
         this.#low -= delta;
       }
@@ -324,14 +324,14 @@ var Bounds = class {
     const highEnd = growSize - lowEnd;
     this.#low -= lowEnd;
     this.#high += highEnd;
-    this.reassertBounds();
+    this.#reassertBounds();
   }
   /**
    * zoom in |amount| ticks at position [0, 1] along the current range of the timeline.
    */
   zoomIn(amount, position) {
     const range = this.#high - this.#low;
-    if (this.range <= this.minRange) {
+    if (this.range <= this.#minRange) {
       return;
     }
     const shrinkSize = range - range / Math.pow(1.1, amount);
@@ -339,7 +339,7 @@ var Bounds = class {
     const highEnd = shrinkSize - lowEnd;
     this.#low += lowEnd;
     this.#high -= highEnd;
-    this.reassertBounds();
+    this.#reassertBounds();
   }
   /**
    * Add Xms to the max value, and scroll the timeline forward if the end is in sight.
@@ -347,12 +347,12 @@ var Bounds = class {
   addMax(amount) {
     const range = this.#high - this.#low;
     const isAtHighEnd = this.#high === this.#max;
-    const isZoomedOut = this.#low === this.#min || range >= this.maxRange;
+    const isZoomedOut = this.#low === this.#min || range >= this.#maxRange;
     this.#max += amount;
     if (isAtHighEnd && isZoomedOut) {
       this.#high = this.#max;
     }
-    this.reassertBounds();
+    this.#reassertBounds();
   }
   /**
    * Attempt to push the maximum time up to |time| ms.
@@ -430,26 +430,26 @@ function renderEventPopover(input) {
   `;
 }
 var Event = class {
-  timelineData;
-  setLive;
-  setComplete;
-  updateMaxTime;
-  selfIndex;
+  #timelineData;
+  #setLive;
+  #setComplete;
+  #updateMaxTime;
+  #selfIndex;
   #live;
   title;
   #color;
   #fontColor;
   constructor(timelineData, eventHandlers, eventProperties = { color: void 0, duration: void 0, level: 0, name: "", startTime: 0 }) {
-    this.timelineData = timelineData;
-    this.setLive = eventHandlers.setLive;
-    this.setComplete = eventHandlers.setComplete;
-    this.updateMaxTime = eventHandlers.updateMaxTime;
-    this.selfIndex = this.timelineData.entryLevels.length;
+    this.#timelineData = timelineData;
+    this.#setLive = eventHandlers.setLive;
+    this.#setComplete = eventHandlers.setComplete;
+    this.#updateMaxTime = eventHandlers.updateMaxTime;
+    this.#selfIndex = this.#timelineData.entryLevels.length;
     this.#live = false;
     const duration = eventProperties["duration"] === void 0 ? 0 : eventProperties["duration"];
-    this.timelineData.entryLevels.push(eventProperties["level"] || 0);
-    this.timelineData.entryStartTimes.push(eventProperties["startTime"] || 0);
-    this.timelineData.entryTotalTimes.push(duration);
+    this.#timelineData.entryLevels.push(eventProperties["level"] || 0);
+    this.#timelineData.entryStartTimes.push(eventProperties["startTime"] || 0);
+    this.#timelineData.entryTotalTimes.push(duration);
     if (duration === -1) {
       this.endTime = -1;
     }
@@ -477,21 +477,21 @@ var Event = class {
    */
   set endTime(time) {
     if (time === -1) {
-      this.timelineData.entryTotalTimes[this.selfIndex] = this.setLive(this.selfIndex);
+      this.#timelineData.entryTotalTimes[this.#selfIndex] = this.#setLive(this.#selfIndex);
       this.#live = true;
     } else {
       this.#live = false;
-      const duration = time - this.timelineData.entryStartTimes[this.selfIndex];
-      this.timelineData.entryTotalTimes[this.selfIndex] = duration;
-      this.setComplete(this.selfIndex);
-      this.updateMaxTime(time);
+      const duration = time - this.#timelineData.entryStartTimes[this.#selfIndex];
+      this.#timelineData.entryTotalTimes[this.#selfIndex] = duration;
+      this.#setComplete(this.#selfIndex);
+      this.#updateMaxTime(time);
     }
   }
   get id() {
-    return this.selfIndex;
+    return this.#selfIndex;
   }
   set level(level) {
-    this.timelineData.entryLevels[this.selfIndex] = level;
+    this.#timelineData.entryLevels[this.#selfIndex] = level;
   }
   set color(color) {
     this.#color = color;
@@ -504,10 +504,10 @@ var Event = class {
     return this.#fontColor;
   }
   get startTime() {
-    return this.timelineData.entryStartTimes[this.selfIndex];
+    return this.#timelineData.entryStartTimes[this.#selfIndex];
   }
   get duration() {
-    return this.timelineData.entryTotalTimes[this.selfIndex];
+    return this.#timelineData.entryTotalTimes[this.#selfIndex];
   }
   get live() {
     return this.#live;
@@ -555,36 +555,36 @@ var DEFAULT_VIEW2 = (input, _output, target) => {
   `, target);
 };
 var TickingFlameChart = class extends UI2.Widget.VBox {
-  intervalTimer;
-  lastTimestamp;
+  #intervalTimer;
+  #lastTimestamp;
   #canTick;
-  ticking;
-  isShown;
-  bounds;
-  dataProvider;
-  delegate;
-  stoppedPermanently;
+  #ticking;
+  #isShown;
+  #bounds;
+  #dataProvider;
+  #delegate;
+  #stoppedPermanently;
   #view;
-  #boundOnScroll = this.onScroll.bind(this);
+  #boundOnScroll = this.#onScroll.bind(this);
   constructor(elementOrOptions, view = DEFAULT_VIEW2) {
     super(elementOrOptions);
     this.#view = view;
-    this.intervalTimer = 0;
-    this.lastTimestamp = 0;
+    this.#intervalTimer = 0;
+    this.#lastTimestamp = 0;
     this.#canTick = true;
-    this.ticking = false;
-    this.isShown = false;
-    this.bounds = new Bounds(0, 1e3, 3e4, 1e3);
-    this.dataProvider = new TickingFlameChartDataProvider(this.bounds, this.updateMaxTime.bind(this));
-    this.delegate = new TickingFlameChartDelegate();
+    this.#ticking = false;
+    this.#isShown = false;
+    this.#bounds = new Bounds(0, 1e3, 3e4, 1e3);
+    this.#dataProvider = new TickingFlameChartDataProvider(this.#bounds, this.#updateMaxTime.bind(this));
+    this.#delegate = new TickingFlameChartDelegate();
     this.performUpdate();
   }
   performUpdate() {
     this.#view(
       {
-        dataProvider: this.dataProvider,
-        delegate: this.delegate,
-        windowTimes: { low: this.bounds.low, high: this.bounds.high },
+        dataProvider: this.#dataProvider,
+        delegate: this.#delegate,
+        windowTimes: { low: this.#bounds.low, high: this.#bounds.high },
         onScroll: this.#boundOnScroll
       },
       void 0,
@@ -606,91 +606,91 @@ var TickingFlameChart = class extends UI2.Widget.VBox {
       properties["duration"] = -1;
     }
     const time = properties["startTime"] || 0;
-    const event = this.dataProvider.startEvent(properties);
-    this.updateMaxTime(time);
+    const event = this.#dataProvider.startEvent(properties);
+    this.#updateMaxTime(time);
     return event;
   }
   /**
    * Add a group with |name| that can contain |depth| different tracks.
    */
   addGroup(name, depth) {
-    this.dataProvider.addGroup(name, depth);
+    this.#dataProvider.addGroup(name, depth);
   }
-  updateMaxTime(time) {
-    if (this.bounds.pushMaxAtLeastTo(time)) {
-      this.updateRender();
+  #updateMaxTime(time) {
+    if (this.#bounds.pushMaxAtLeastTo(time)) {
+      this.#updateRender();
     }
   }
-  onScroll(scrollTickCount, scrollPositionRatio) {
+  #onScroll(scrollTickCount, scrollPositionRatio) {
     if (scrollTickCount > 0) {
-      this.bounds.zoomOut(scrollTickCount, scrollPositionRatio);
+      this.#bounds.zoomOut(scrollTickCount, scrollPositionRatio);
     } else {
-      this.bounds.zoomIn(-scrollTickCount, scrollPositionRatio);
+      this.#bounds.zoomIn(-scrollTickCount, scrollPositionRatio);
     }
-    this.updateRender();
+    this.#updateRender();
   }
   #onThemeChanged = () => {
-    this.dataProvider.updateGroupColors();
+    this.#dataProvider.updateGroupColors();
     this.requestUpdate();
   };
   willHide() {
     super.willHide();
-    this.isShown = false;
+    this.#isShown = false;
     ThemeSupport.ThemeSupport.instance().removeEventListener(
       ThemeSupport.ThemeChangeEvent.eventName,
       this.#onThemeChanged
     );
-    if (this.ticking) {
-      this.stop();
+    if (this.#ticking) {
+      this.#stop();
     }
   }
   wasShown() {
     super.wasShown();
-    this.isShown = true;
+    this.#isShown = true;
     ThemeSupport.ThemeSupport.instance().addEventListener(
       ThemeSupport.ThemeChangeEvent.eventName,
       this.#onThemeChanged
     );
     this.#onThemeChanged();
-    if (this.#canTick && !this.ticking) {
-      this.start();
+    if (this.#canTick && !this.#ticking) {
+      this.#start();
     }
   }
   set canTick(allowed) {
     this.#canTick = allowed;
-    if (this.ticking && !allowed) {
-      this.stop();
+    if (this.#ticking && !allowed) {
+      this.#stop();
     }
-    if (!this.ticking && this.isShown && allowed) {
-      this.start();
+    if (!this.#ticking && this.#isShown && allowed) {
+      this.#start();
     }
   }
-  start() {
-    if (this.lastTimestamp === 0) {
-      this.lastTimestamp = Date.now();
+  #start() {
+    if (this.#lastTimestamp === 0) {
+      this.#lastTimestamp = Date.now();
     }
-    if (this.intervalTimer !== 0 || this.stoppedPermanently) {
+    if (this.#intervalTimer !== 0 || this.#stoppedPermanently) {
       return;
     }
-    this.intervalTimer = window.setInterval(this.updateRender.bind(this), 16);
-    this.ticking = true;
+    this.#intervalTimer = window.setInterval(this.#updateRender.bind(this), 16);
+    this.#ticking = true;
   }
-  stop(permanently = false) {
-    window.clearInterval(this.intervalTimer);
-    this.intervalTimer = 0;
+  #stop(permanently = false) {
+    window.clearInterval(this.#intervalTimer);
+    this.#intervalTimer = 0;
     if (permanently) {
-      this.stoppedPermanently = true;
+      this.#stoppedPermanently = true;
     }
-    this.ticking = false;
+    this.#ticking = false;
   }
-  updateRender() {
-    if (this.ticking) {
+  #updateRender() {
+    if (this.#ticking) {
       const currentTimestamp = Date.now();
-      const duration = currentTimestamp - this.lastTimestamp;
-      this.lastTimestamp = currentTimestamp;
-      this.bounds.addMax(duration);
+      const duration = currentTimestamp - this.#lastTimestamp;
+      this.#lastTimestamp = currentTimestamp;
+      this.#bounds.addMax(duration);
     }
-    this.dataProvider.updateMaxTime(this.bounds);
+    this.#dataProvider.updateMaxTime(this.#bounds);
     this.performUpdate();
   }
 };
@@ -703,19 +703,19 @@ var TickingFlameChartDelegate = class {
   }
 };
 var TickingFlameChartDataProvider = class {
-  updateMaxTimeHandle;
-  bounds;
-  liveEvents;
-  eventMap;
+  #updateMaxTimeHandle;
+  #bounds;
+  #liveEvents;
+  #eventMap;
   #timelineData;
-  maxLevel;
+  #maxLevel;
   constructor(initialBounds, updateMaxTime) {
-    this.updateMaxTimeHandle = updateMaxTime;
-    this.bounds = initialBounds;
-    this.liveEvents = /* @__PURE__ */ new Set();
-    this.eventMap = /* @__PURE__ */ new Map();
+    this.#updateMaxTimeHandle = updateMaxTime;
+    this.#bounds = initialBounds;
+    this.#liveEvents = /* @__PURE__ */ new Set();
+    this.#eventMap = /* @__PURE__ */ new Map();
     this.#timelineData = PerfUI.FlameChart.FlameChartTimelineData.createEmpty();
-    this.maxLevel = 0;
+    this.#maxLevel = 0;
   }
   hasTrackConfigurationMode() {
     return false;
@@ -727,7 +727,7 @@ var TickingFlameChartDataProvider = class {
     if (this.#timelineData.groups) {
       const newGroup = {
         name,
-        startLevel: this.maxLevel,
+        startLevel: this.#maxLevel,
         expanded: true,
         selectable: false,
         style: DefaultStyle(),
@@ -735,7 +735,7 @@ var TickingFlameChartDataProvider = class {
       };
       this.#timelineData.groups.push(newGroup);
     }
-    this.maxLevel += depth;
+    this.#maxLevel += depth;
   }
   updateGroupColors() {
     if (!this.#timelineData.groups) {
@@ -751,36 +751,36 @@ var TickingFlameChartDataProvider = class {
    */
   startEvent(properties) {
     properties["level"] = properties["level"] || 0;
-    if (properties["level"] > this.maxLevel) {
-      throw new Error(`level ${properties["level"]} is above the maximum allowed of ${this.maxLevel}`);
+    if (properties["level"] > this.#maxLevel) {
+      throw new Error(`level ${properties["level"]} is above the maximum allowed of ${this.#maxLevel}`);
     }
     const event = new Event(
       this.#timelineData,
       {
-        setLive: this.setLive.bind(this),
-        setComplete: this.setComplete.bind(this),
-        updateMaxTime: this.updateMaxTimeHandle
+        setLive: this.#setLive.bind(this),
+        setComplete: this.#setComplete.bind(this),
+        updateMaxTime: this.#updateMaxTimeHandle
       },
       properties
     );
-    this.eventMap.set(event.id, event);
+    this.#eventMap.set(event.id, event);
     return event;
   }
-  setLive(index) {
-    this.liveEvents.add(index);
-    return this.bounds.max;
+  #setLive(index) {
+    this.#liveEvents.add(index);
+    return this.#bounds.max;
   }
-  setComplete(index) {
-    this.liveEvents.delete(index);
+  #setComplete(index) {
+    this.#liveEvents.delete(index);
   }
   updateMaxTime(bounds) {
-    this.bounds = bounds;
-    for (const eventID of this.liveEvents.entries()) {
-      this.eventMap.get(eventID[0]).endTime = -1;
+    this.#bounds = bounds;
+    for (const eventID of this.#liveEvents.entries()) {
+      this.#eventMap.get(eventID[0]).endTime = -1;
     }
   }
   maxStackDepth() {
-    return this.maxLevel + 1;
+    return this.#maxLevel + 1;
   }
   timelineData() {
     return this.#timelineData;
@@ -789,19 +789,19 @@ var TickingFlameChartDataProvider = class {
    * time in milliseconds
    */
   minimumBoundary() {
-    return this.bounds.low;
+    return this.#bounds.low;
   }
   totalTime() {
-    return this.bounds.high;
+    return this.#bounds.high;
   }
   entryColor(index) {
-    return this.eventMap.get(index).color;
+    return this.#eventMap.get(index).color;
   }
   textColor(index) {
-    return this.eventMap.get(index).fontColor;
+    return this.#eventMap.get(index).fontColor;
   }
   entryTitle(index) {
-    return this.eventMap.get(index).title;
+    return this.#eventMap.get(index).title;
   }
   entryFont(_index) {
     return defaultFont;
@@ -813,15 +813,15 @@ var TickingFlameChartDataProvider = class {
     return false;
   }
   preparePopoverElement(index) {
-    const event = this.eventMap.get(index);
+    const event = this.#eventMap.get(index);
     return event ? renderEventPopover(event.popoverInput()) : null;
   }
   formatValue(value, _precision) {
-    value += Math.round(this.bounds.low);
-    if (this.bounds.range < 2800) {
+    value += Math.round(this.#bounds.low);
+    if (this.#bounds.range < 2800) {
       return formatMillisecondsToSeconds(value, 2);
     }
-    if (this.bounds.range < 3e4) {
+    if (this.#bounds.range < 3e4) {
       return formatMillisecondsToSeconds(value, 1);
     }
     return formatMillisecondsToSeconds(value, 0);
@@ -846,43 +846,43 @@ var UIStrings3 = {
 var str_3 = i18n5.i18n.registerUIStrings("panels/media/EventTimelineView.ts", UIStrings3);
 var i18nString3 = i18n5.i18n.getLocalizedString.bind(void 0, str_3);
 var PlayerEventsTimeline = class extends TickingFlameChart {
-  normalizedTimestamp;
-  playbackStatusLastEvent;
-  audioBufferingStateEvent;
-  videoBufferingStateEvent;
+  #normalizedTimestamp;
+  #playbackStatusLastEvent;
+  #audioBufferingStateEvent;
+  #videoBufferingStateEvent;
   constructor() {
     super({ jslog: `${VisualLogging2.pane("timeline")}` });
-    this.normalizedTimestamp = NO_NORMALIZED_TIMESTAMP;
+    this.#normalizedTimestamp = NO_NORMALIZED_TIMESTAMP;
     this.addGroup(i18nString3(UIStrings3.playbackStatus), 2);
     this.addGroup(i18nString3(UIStrings3.bufferingStatus), 2);
-    this.playbackStatusLastEvent = null;
-    this.audioBufferingStateEvent = null;
-    this.videoBufferingStateEvent = null;
+    this.#playbackStatusLastEvent = null;
+    this.#audioBufferingStateEvent = null;
+    this.#videoBufferingStateEvent = null;
   }
-  ensureNoPreviousPlaybackEvent(normalizedTime) {
-    if (this.playbackStatusLastEvent !== null) {
-      this.playbackStatusLastEvent.endTime = normalizedTime;
-      this.playbackStatusLastEvent = null;
+  #ensureNoPreviousPlaybackEvent(normalizedTime) {
+    if (this.#playbackStatusLastEvent !== null) {
+      this.#playbackStatusLastEvent.endTime = normalizedTime;
+      this.#playbackStatusLastEvent = null;
     }
   }
   /**
    * Playback events are {kPlay, kPause, kSuspended, kEnded, and kWebMediaPlayerDestroyed}
    * once destroyed, a player cannot receive more events of any kind.
    */
-  onPlaybackEvent(event, normalizedTime) {
+  #onPlaybackEvent(event, normalizedTime) {
     switch (event.event) {
       case "kPlay":
         this.canTick = true;
-        this.ensureNoPreviousPlaybackEvent(normalizedTime);
-        this.playbackStatusLastEvent = this.startEvent({
+        this.#ensureNoPreviousPlaybackEvent(normalizedTime);
+        this.#playbackStatusLastEvent = this.startEvent({
           level: 0,
           startTime: normalizedTime,
           name: "Play"
         });
         break;
       case "kPause":
-        this.ensureNoPreviousPlaybackEvent(normalizedTime);
-        this.playbackStatusLastEvent = this.startEvent({
+        this.#ensureNoPreviousPlaybackEvent(normalizedTime);
+        this.#playbackStatusLastEvent = this.startEvent({
           level: 0,
           startTime: normalizedTime,
           name: "Pause",
@@ -891,7 +891,7 @@ var PlayerEventsTimeline = class extends TickingFlameChart {
         break;
       case "kWebMediaPlayerDestroyed":
         this.canTick = false;
-        this.ensureNoPreviousPlaybackEvent(normalizedTime);
+        this.#ensureNoPreviousPlaybackEvent(normalizedTime);
         this.addMarker({
           level: 1,
           startTime: normalizedTime,
@@ -901,8 +901,8 @@ var PlayerEventsTimeline = class extends TickingFlameChart {
         break;
       case "kSuspended":
         this.canTick = false;
-        this.ensureNoPreviousPlaybackEvent(normalizedTime);
-        this.playbackStatusLastEvent = this.startEvent({
+        this.#ensureNoPreviousPlaybackEvent(normalizedTime);
+        this.#playbackStatusLastEvent = this.startEvent({
           level: 1,
           startTime: normalizedTime,
           name: "Suspended",
@@ -910,8 +910,8 @@ var PlayerEventsTimeline = class extends TickingFlameChart {
         });
         break;
       case "kEnded":
-        this.ensureNoPreviousPlaybackEvent(normalizedTime);
-        this.playbackStatusLastEvent = this.startEvent({
+        this.#ensureNoPreviousPlaybackEvent(normalizedTime);
+        this.#playbackStatusLastEvent = this.startEvent({
           level: 1,
           startTime: normalizedTime,
           name: "Ended",
@@ -922,10 +922,10 @@ var PlayerEventsTimeline = class extends TickingFlameChart {
         throw new Error(`_onPlaybackEvent cant handle ${event.event}`);
     }
   }
-  bufferedEnough(state) {
+  #bufferedEnough(state) {
     return state["state"] === "BUFFERING_HAVE_ENOUGH";
   }
-  onBufferingStatus(event, normalizedTime) {
+  #onBufferingStatus(event, normalizedTime) {
     let audioState = null;
     let videoState = null;
     switch (event.event) {
@@ -933,12 +933,12 @@ var PlayerEventsTimeline = class extends TickingFlameChart {
         audioState = event.value["audio_buffering_state"];
         videoState = event.value["video_buffering_state"];
         if (audioState) {
-          if (this.audioBufferingStateEvent !== null) {
-            this.audioBufferingStateEvent.endTime = normalizedTime;
-            this.audioBufferingStateEvent = null;
+          if (this.#audioBufferingStateEvent !== null) {
+            this.#audioBufferingStateEvent.endTime = normalizedTime;
+            this.#audioBufferingStateEvent = null;
           }
-          if (!this.bufferedEnough(audioState)) {
-            this.audioBufferingStateEvent = this.startEvent({
+          if (!this.#bufferedEnough(audioState)) {
+            this.#audioBufferingStateEvent = this.startEvent({
               level: 3,
               startTime: normalizedTime,
               name: "Audio Buffering",
@@ -947,12 +947,12 @@ var PlayerEventsTimeline = class extends TickingFlameChart {
           }
         }
         if (videoState) {
-          if (this.videoBufferingStateEvent !== null) {
-            this.videoBufferingStateEvent.endTime = normalizedTime;
-            this.videoBufferingStateEvent = null;
+          if (this.#videoBufferingStateEvent !== null) {
+            this.#videoBufferingStateEvent.endTime = normalizedTime;
+            this.#videoBufferingStateEvent = null;
           }
-          if (!this.bufferedEnough(videoState)) {
-            this.videoBufferingStateEvent = this.startEvent({
+          if (!this.#bufferedEnough(videoState)) {
+            this.#videoBufferingStateEvent = this.startEvent({
               level: 2,
               startTime: normalizedTime,
               name: "Video Buffering",
@@ -966,19 +966,19 @@ var PlayerEventsTimeline = class extends TickingFlameChart {
     }
   }
   onEvent(event) {
-    if (this.normalizedTimestamp === NO_NORMALIZED_TIMESTAMP) {
-      this.normalizedTimestamp = Number(event.timestamp);
+    if (this.#normalizedTimestamp === NO_NORMALIZED_TIMESTAMP) {
+      this.#normalizedTimestamp = Number(event.timestamp);
     }
-    const inMilliseconds = (Number(event.timestamp) - this.normalizedTimestamp) * 1e3;
+    const inMilliseconds = (Number(event.timestamp) - this.#normalizedTimestamp) * 1e3;
     switch (event.event) {
       case "kPlay":
       case "kPause":
       case "kWebMediaPlayerDestroyed":
       case "kSuspended":
       case "kEnded":
-        return this.onPlaybackEvent(event, inMilliseconds);
+        return this.#onPlaybackEvent(event, inMilliseconds);
       case "kBufferingStateChanged":
-        return this.onBufferingStatus(event, inMilliseconds);
+        return this.#onBufferingStatus(event, inMilliseconds);
       default:
     }
   }
@@ -1149,31 +1149,31 @@ var UIStrings4 = {
 var str_4 = i18n7.i18n.registerUIStrings("panels/media/PlayerMessagesView.ts", UIStrings4);
 var i18nString4 = i18n7.i18n.getLocalizedString.bind(void 0, str_4);
 var MessageLevelSelector = class {
-  items;
-  view;
-  itemMap;
-  hiddenLevels;
-  bitFieldValue;
+  #items;
+  #view;
+  #itemMap;
+  #hiddenLevels;
+  #bitFieldValue;
   #defaultTitle;
-  customTitle;
-  allTitle;
+  #customTitle;
+  #allTitle;
   elementsForItems;
   constructor(items, view) {
-    this.items = items;
-    this.view = view;
-    this.itemMap = /* @__PURE__ */ new Map();
-    this.hiddenLevels = [];
-    this.bitFieldValue = 7 /* DEFAULT */;
+    this.#items = items;
+    this.#view = view;
+    this.#itemMap = /* @__PURE__ */ new Map();
+    this.#hiddenLevels = [];
+    this.#bitFieldValue = 7 /* DEFAULT */;
     this.#defaultTitle = i18nString4(UIStrings4.default);
-    this.customTitle = i18nString4(UIStrings4.custom);
-    this.allTitle = i18nString4(UIStrings4.all);
+    this.#customTitle = i18nString4(UIStrings4.custom);
+    this.#allTitle = i18nString4(UIStrings4.all);
     this.elementsForItems = /* @__PURE__ */ new WeakMap();
   }
   defaultTitle() {
     return this.#defaultTitle;
   }
   setDefault(dropdown) {
-    dropdown.selectItem(this.items.at(0));
+    dropdown.selectItem(this.#items.at(0));
   }
   populate() {
     const defaultLevel = {
@@ -1182,51 +1182,51 @@ var MessageLevelSelector = class {
       stringValue: "",
       value: 7 /* DEFAULT */
     };
-    this.items.insert(this.items.length, defaultLevel);
-    this.itemMap.set(defaultLevel.value, defaultLevel);
+    this.#items.insert(this.#items.length, defaultLevel);
+    this.#itemMap.set(defaultLevel.value, defaultLevel);
     const allLevel = {
-      title: this.allTitle,
+      title: this.#allTitle,
       overwrite: true,
       stringValue: "",
       value: 15 /* ALL */
     };
-    this.items.insert(this.items.length, allLevel);
-    this.itemMap.set(allLevel.value, allLevel);
+    this.#items.insert(this.#items.length, allLevel);
+    this.#itemMap.set(allLevel.value, allLevel);
     const errorLevel = {
       title: i18nString4(UIStrings4.error),
       overwrite: false,
       stringValue: "error",
       value: 1 /* ERROR */
     };
-    this.items.insert(this.items.length, errorLevel);
-    this.itemMap.set(errorLevel.value, errorLevel);
+    this.#items.insert(this.#items.length, errorLevel);
+    this.#itemMap.set(errorLevel.value, errorLevel);
     const warningLevel = {
       title: i18nString4(UIStrings4.warning),
       overwrite: false,
       stringValue: "warning",
       value: 2 /* WARNING */
     };
-    this.items.insert(this.items.length, warningLevel);
-    this.itemMap.set(warningLevel.value, warningLevel);
+    this.#items.insert(this.#items.length, warningLevel);
+    this.#itemMap.set(warningLevel.value, warningLevel);
     const infoLevel = {
       title: i18nString4(UIStrings4.info),
       overwrite: false,
       stringValue: "info",
       value: 4 /* INFO */
     };
-    this.items.insert(this.items.length, infoLevel);
-    this.itemMap.set(infoLevel.value, infoLevel);
+    this.#items.insert(this.#items.length, infoLevel);
+    this.#itemMap.set(infoLevel.value, infoLevel);
     const debugLevel = {
       title: i18nString4(UIStrings4.debug),
       overwrite: false,
       stringValue: "debug",
       value: 8 /* DEBUG */
     };
-    this.items.insert(this.items.length, debugLevel);
-    this.itemMap.set(debugLevel.value, debugLevel);
+    this.#items.insert(this.#items.length, debugLevel);
+    this.#itemMap.set(debugLevel.value, debugLevel);
   }
   #renderItem(item2, target) {
-    const checked = Boolean(item2.value & this.bitFieldValue);
+    const checked = Boolean(item2.value & this.#bitFieldValue);
     render3(html3`
       <div class="media-messages-level-dropdown-element">
         <div class="media-messages-level-dropdown-checkbox">
@@ -1236,12 +1236,12 @@ var MessageLevelSelector = class {
       </div>
     `, target, { host: this });
   }
-  updateCheckMarks() {
-    this.hiddenLevels = [];
-    for (const [key, item2] of this.itemMap) {
+  #updateCheckMarks() {
+    this.#hiddenLevels = [];
+    for (const [key, item2] of this.#itemMap) {
       if (!item2.overwrite) {
-        if (!(key & this.bitFieldValue)) {
-          this.hiddenLevels.push(item2.stringValue);
+        if (!(key & this.#bitFieldValue)) {
+          this.#hiddenLevels.push(item2.stringValue);
         }
         const target = this.elementsForItems.get(item2);
         if (target) {
@@ -1252,46 +1252,46 @@ var MessageLevelSelector = class {
   }
   titleFor(item2) {
     if (item2.overwrite) {
-      this.bitFieldValue = item2.value;
+      this.#bitFieldValue = item2.value;
     } else {
-      this.bitFieldValue ^= item2.value;
+      this.#bitFieldValue ^= item2.value;
     }
-    if (this.bitFieldValue === 7 /* DEFAULT */) {
+    if (this.#bitFieldValue === 7 /* DEFAULT */) {
       return this.#defaultTitle;
     }
-    if (this.bitFieldValue === 15 /* ALL */) {
-      return this.allTitle;
+    if (this.#bitFieldValue === 15 /* ALL */) {
+      return this.#allTitle;
     }
-    const potentialMatch = this.itemMap.get(this.bitFieldValue);
+    const potentialMatch = this.#itemMap.get(this.#bitFieldValue);
     if (potentialMatch) {
       return potentialMatch.title;
     }
-    return this.customTitle;
+    return this.#customTitle;
   }
   createElementForItem(item2) {
     const element = document.createElement("div");
     const shadowRoot = UI3.UIUtils.createShadowRootWithCoreStyles(element, { cssFile: playerMessagesView_css_default });
     this.elementsForItems.set(item2, shadowRoot);
-    this.itemMap.set(item2.value, item2);
+    this.#itemMap.set(item2.value, item2);
     this.#renderItem(item2, shadowRoot);
-    this.updateCheckMarks();
-    this.view.regenerateMessageDisplayCss(this.hiddenLevels);
+    this.#updateCheckMarks();
+    this.#view.regenerateMessageDisplayCss(this.#hiddenLevels);
     return element;
   }
   isItemSelectable(_item) {
     return true;
   }
   itemSelected(_item) {
-    this.updateCheckMarks();
-    this.view.regenerateMessageDisplayCss(this.hiddenLevels);
+    this.#updateCheckMarks();
+    this.#view.regenerateMessageDisplayCss(this.#hiddenLevels);
   }
   highlightedItemChanged(_from, _to, _fromElement, _toElement) {
   }
 };
 var PlayerMessagesView = class extends UI3.Widget.VBox {
-  headerPanel;
-  bodyPanel;
-  messageLevelSelector;
+  #headerPanel;
+  #bodyPanel;
+  #messageLevelSelector;
   #items = [];
   #hiddenLevels = [];
   #filterString = "";
@@ -1300,33 +1300,33 @@ var PlayerMessagesView = class extends UI3.Widget.VBox {
   constructor() {
     super({ jslog: `${VisualLogging3.pane("messages")}` });
     this.registerRequiredCSS(playerMessagesView_css_default);
-    this.headerPanel = this.contentElement.createChild("div", "media-messages-header");
-    this.bodyPanel = this.contentElement.createChild("div", "media-messages-body");
-    this.#dropDownItem = this.createDropdown();
-    this.#filterInput = this.createFilterInput();
+    this.#headerPanel = this.contentElement.createChild("div", "media-messages-header");
+    this.#bodyPanel = this.contentElement.createChild("div", "media-messages-body");
+    this.#dropDownItem = this.#createDropdown();
+    this.#filterInput = this.#createFilterInput();
     this.performUpdate();
   }
-  createDropdown() {
+  #createDropdown() {
     const items = new UI3.ListModel.ListModel();
-    this.messageLevelSelector = new MessageLevelSelector(items, this);
-    const dropDown = new UI3.SoftDropDown.SoftDropDown(items, this.messageLevelSelector, "log-level");
+    this.#messageLevelSelector = new MessageLevelSelector(items, this);
+    const dropDown = new UI3.SoftDropDown.SoftDropDown(items, this.#messageLevelSelector, "log-level");
     dropDown.setRowHeight(18);
-    this.messageLevelSelector.populate();
-    this.messageLevelSelector.setDefault(dropDown);
+    this.#messageLevelSelector.populate();
+    this.#messageLevelSelector.setDefault(dropDown);
     const dropDownItem = new UI3.Toolbar.ToolbarItem(dropDown.element);
     dropDownItem.element.classList.add("toolbar-has-dropdown");
     dropDownItem.setEnabled(true);
-    dropDownItem.setTitle(this.messageLevelSelector.defaultTitle());
+    dropDownItem.setTitle(this.#messageLevelSelector.defaultTitle());
     UI3.ARIAUtils.setLabel(
       dropDownItem.element,
-      `${i18nString4(UIStrings4.logLevel)} ${this.messageLevelSelector.defaultTitle()}`
+      `${i18nString4(UIStrings4.logLevel)} ${this.#messageLevelSelector.defaultTitle()}`
     );
     return dropDownItem;
   }
-  createFilterInput() {
+  #createFilterInput() {
     const filterInput = new UI3.Toolbar.ToolbarFilter(i18nString4(UIStrings4.filterByLogMessages), 1, 1);
     filterInput.addEventListener(UI3.Toolbar.ToolbarInput.Event.TEXT_CHANGED, (data) => {
-      this.filterByString(data);
+      this.#filterByString(data);
     }, this);
     return filterInput;
   }
@@ -1342,7 +1342,7 @@ var PlayerMessagesView = class extends UI3.Widget.VBox {
         <div class="toolbar-divider"></div>
         ${this.#filterInput?.element}
       </devtools-toolbar>
-    `, this.headerPanel, { host: this });
+    `, this.#headerPanel, { host: this });
   }
   #renderMessages() {
     render3(html3`
@@ -1364,11 +1364,11 @@ var PlayerMessagesView = class extends UI3.Widget.VBox {
       };
       return html3`
           <div class=${classMap(classes)}>
-            ${item2.type === "message" ? item2.message.message : this.renderError(item2.error)}
+            ${item2.type === "message" ? item2.message.message : this.#renderError(item2.error)}
           </div>
         `;
     })}
-    `, this.bodyPanel, { host: this });
+    `, this.#bodyPanel, { host: this });
   }
   #isLevelHidden(level) {
     return this.#hiddenLevels.includes(level);
@@ -1398,7 +1398,7 @@ var PlayerMessagesView = class extends UI3.Widget.VBox {
     this.#hiddenLevels = hiddenLevels;
     this.performUpdate();
   }
-  filterByString(userStringData) {
+  #filterByString(userStringData) {
     this.#filterString = userStringData.data;
     this.performUpdate();
   }
@@ -1406,7 +1406,7 @@ var PlayerMessagesView = class extends UI3.Widget.VBox {
     this.#items.push({ type: "message", level: message.level, message });
     this.performUpdate();
   }
-  renderError(error) {
+  #renderError(error) {
     return html3`
       <div class="status-error-box">
         <div class="status-error-field-labeled">
@@ -1447,7 +1447,7 @@ var PlayerMessagesView = class extends UI3.Widget.VBox {
                     >${i18nString4(UIStrings4.errorCauseLabel)}</span
                   >
                   <div>
-                    ${error.cause.map((cause) => this.renderError(cause))}
+                    ${error.cause.map((cause) => this.#renderError(cause))}
                   </div>
                 ` : nothing}
         </div>
@@ -2060,41 +2060,41 @@ var PlayerDetailViewTabs = /* @__PURE__ */ ((PlayerDetailViewTabs2) => {
   return PlayerDetailViewTabs2;
 })(PlayerDetailViewTabs || {});
 var PlayerDetailView = class extends UI5.TabbedPane.TabbedPane {
-  eventView;
-  propertyView;
-  messageView;
-  timelineView;
+  #eventView;
+  #propertyView;
+  #messageView;
+  #timelineView;
   #processedEventsCount = 0;
   #processedMessagesCount = 0;
   #processedErrorsCount = 0;
   constructor(element) {
     super(element);
-    this.eventView = new PlayerEventsView();
-    this.propertyView = new PlayerPropertiesView();
-    this.messageView = new PlayerMessagesView();
-    this.timelineView = new PlayerEventsTimeline();
+    this.#eventView = new PlayerEventsView();
+    this.#propertyView = new PlayerPropertiesView();
+    this.#messageView = new PlayerMessagesView();
+    this.#timelineView = new PlayerEventsTimeline();
     this.appendTab(
       "properties" /* PROPERTIES */,
       i18nString6(UIStrings6.properties),
-      this.propertyView,
+      this.#propertyView,
       i18nString6(UIStrings6.playerProperties)
     );
     this.appendTab(
       "events" /* EVENTS */,
       i18nString6(UIStrings6.events),
-      this.eventView,
+      this.#eventView,
       i18nString6(UIStrings6.playerEvents)
     );
     this.appendTab(
       "messages" /* MESSAGES */,
       i18nString6(UIStrings6.messages),
-      this.messageView,
+      this.#messageView,
       i18nString6(UIStrings6.playerMessages)
     );
     this.appendTab(
       "timeline" /* TIMELINE */,
       i18nString6(UIStrings6.timeline),
-      this.timelineView,
+      this.#timelineView,
       i18nString6(UIStrings6.playerTimeline)
     );
   }
@@ -2113,17 +2113,17 @@ var PlayerDetailView = class extends UI5.TabbedPane.TabbedPane {
     }
   }
   onProperty(property) {
-    this.propertyView.onProperty(property);
+    this.#propertyView.onProperty(property);
   }
   onError(error) {
-    this.messageView.addError(error);
+    this.#messageView.addError(error);
   }
   onMessage(message) {
-    this.messageView.addMessage(message);
+    this.#messageView.addMessage(message);
   }
   onEvent(event) {
-    this.eventView.onEvent(event);
-    this.timelineView.onEvent(event);
+    this.#eventView.onEvent(event);
+    this.#timelineView.onEvent(event);
   }
 };
 
@@ -2284,39 +2284,39 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
 };
 var PlayerListView = class extends UI6.Widget.VBox {
   #view;
-  playerStatuses;
-  playerEntriesWithHostnameFrameTitle;
-  mainContainer;
-  currentlySelectedPlayerID;
+  #playerStatuses;
+  #playerEntriesWithHostnameFrameTitle;
+  #mainContainer;
+  #currentlySelectedPlayerID;
   #processedEventCounts = /* @__PURE__ */ new Map();
   #onSelectPlayer;
   #onHidePlayer;
   #onHideOtherPlayers;
   #onSavePlayerInfo;
-  #boundSelectPlayer = this.selectPlayer.bind(this);
-  #boundRightClickPlayer = this.rightClickPlayer.bind(this);
+  #boundSelectPlayer = this.#selectPlayer.bind(this);
+  #boundRightClickPlayer = this.#rightClickPlayer.bind(this);
   constructor(mainContainerOrElement, view = DEFAULT_VIEW4) {
     const element = mainContainerOrElement instanceof HTMLElement ? mainContainerOrElement : void 0;
     super(element, { useShadowDom: true });
     this.#view = view;
     this.setMinimumSize(100, 25);
-    this.playerStatuses = /* @__PURE__ */ new Map();
-    this.playerEntriesWithHostnameFrameTitle = /* @__PURE__ */ new Set();
+    this.#playerStatuses = /* @__PURE__ */ new Map();
+    this.#playerEntriesWithHostnameFrameTitle = /* @__PURE__ */ new Set();
     if (mainContainerOrElement && !(mainContainerOrElement instanceof HTMLElement)) {
-      this.mainContainer = mainContainerOrElement;
+      this.#mainContainer = mainContainerOrElement;
     }
-    this.currentlySelectedPlayerID = null;
+    this.#currentlySelectedPlayerID = null;
     this.requestUpdate();
   }
   set players(players) {
-    for (const playerID of Array.from(this.playerStatuses.keys())) {
+    for (const playerID of Array.from(this.#playerStatuses.keys())) {
       if (!players.has(playerID)) {
         this.deletePlayer(playerID);
         this.#processedEventCounts.delete(playerID);
       }
     }
     for (const [playerID, data] of players) {
-      if (!this.playerStatuses.has(playerID)) {
+      if (!this.#playerStatuses.has(playerID)) {
         this.addMediaElementItem(playerID);
       }
       for (const [name, value] of data.properties) {
@@ -2331,10 +2331,10 @@ var PlayerListView = class extends UI6.Widget.VBox {
     }
   }
   set selectedPlayerID(playerID) {
-    if (this.currentlySelectedPlayerID === playerID) {
+    if (this.#currentlySelectedPlayerID === playerID) {
       return;
     }
-    this.currentlySelectedPlayerID = playerID;
+    this.#currentlySelectedPlayerID = playerID;
     this.requestUpdate();
   }
   set onSelectPlayer(callback) {
@@ -2351,78 +2351,78 @@ var PlayerListView = class extends UI6.Widget.VBox {
   }
   performUpdate() {
     const input = {
-      players: Array.from(this.playerStatuses.values()),
-      selectedPlayerID: this.currentlySelectedPlayerID,
+      players: Array.from(this.#playerStatuses.values()),
+      selectedPlayerID: this.#currentlySelectedPlayerID,
       onPlayerClick: this.#boundSelectPlayer,
       onPlayerContextMenu: this.#boundRightClickPlayer
     };
     this.#view(input, void 0, this.contentElement);
   }
   selectPlayerById(playerID) {
-    if (this.playerStatuses.has(playerID)) {
-      this.selectPlayer(playerID);
+    if (this.#playerStatuses.has(playerID)) {
+      this.#selectPlayer(playerID);
     }
   }
-  selectPlayer(playerID) {
-    this.mainContainer?.renderMainPanel(playerID);
+  #selectPlayer(playerID) {
+    this.#mainContainer?.renderMainPanel(playerID);
     this.#onSelectPlayer?.(playerID);
-    this.currentlySelectedPlayerID = playerID;
+    this.#currentlySelectedPlayerID = playerID;
     this.requestUpdate();
   }
-  rightClickPlayer(playerID, event) {
+  #rightClickPlayer(playerID, event) {
     const contextMenu = new UI6.ContextMenu.ContextMenu(event);
     contextMenu.headerSection().appendItem(i18nString7(UIStrings7.hidePlayer), () => {
-      this.mainContainer?.markPlayerForDeletion(playerID);
+      this.#mainContainer?.markPlayerForDeletion(playerID);
       this.#onHidePlayer?.(playerID);
     }, { jslogContext: "hide-player" });
     contextMenu.headerSection().appendItem(i18nString7(UIStrings7.hideAllOthers), () => {
-      this.mainContainer?.markOtherPlayersForDeletion(playerID);
+      this.#mainContainer?.markOtherPlayersForDeletion(playerID);
       this.#onHideOtherPlayers?.(playerID);
     }, { jslogContext: "hide-all-others" });
     contextMenu.headerSection().appendItem(i18nString7(UIStrings7.savePlayerInfo), () => {
-      this.mainContainer?.exportPlayerData(playerID);
+      this.#mainContainer?.exportPlayerData(playerID);
       this.#onSavePlayerInfo?.(playerID);
     }, { jslogContext: "save-player-info" });
     void contextMenu.show();
   }
-  setMediaElementFrameTitle(playerID, frameTitle, isHostname) {
-    if (this.playerEntriesWithHostnameFrameTitle.has(playerID)) {
+  #setMediaElementFrameTitle(playerID, frameTitle, isHostname) {
+    if (this.#playerEntriesWithHostnameFrameTitle.has(playerID)) {
       if (!isHostname) {
-        this.playerEntriesWithHostnameFrameTitle.delete(playerID);
+        this.#playerEntriesWithHostnameFrameTitle.delete(playerID);
       }
     } else if (isHostname) {
       return;
     }
-    if (!this.playerStatuses.has(playerID)) {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    const playerStatus = this.playerStatuses.get(playerID);
+    const playerStatus = this.#playerStatuses.get(playerID);
     if (playerStatus) {
       playerStatus.frameTitle = frameTitle;
       this.requestUpdate();
     }
   }
-  setMediaElementPlayerTitle(playerID, playerTitle) {
-    if (!this.playerStatuses.has(playerID)) {
+  #setMediaElementPlayerTitle(playerID, playerTitle) {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    const playerStatus = this.playerStatuses.get(playerID);
+    const playerStatus = this.#playerStatuses.get(playerID);
     if (playerStatus) {
       playerStatus.playerTitle = playerTitle;
       this.requestUpdate();
     }
   }
-  setMediaElementPlayerIcon(playerID, iconName) {
-    if (!this.playerStatuses.has(playerID)) {
+  #setMediaElementPlayerIcon(playerID, iconName) {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    const playerStatus = this.playerStatuses.get(playerID);
+    const playerStatus = this.#playerStatuses.get(playerID);
     if (playerStatus) {
       playerStatus.iconName = iconName;
       this.requestUpdate();
     }
   }
-  formatAndEvaluate(playerID, func, candidate, min, max) {
+  #formatAndEvaluate(playerID, func, candidate, min, max) {
     if (candidate.length <= min) {
       return;
     }
@@ -2432,7 +2432,7 @@ var PlayerListView = class extends UI6.Widget.VBox {
     func.bind(this)(playerID, candidate);
   }
   addMediaElementItem(playerID) {
-    this.playerStatuses.set(playerID, {
+    this.#playerStatuses.set(playerID, {
       playerTitle: "PlayerTitle",
       frameTitle: "FrameTitle",
       playerID,
@@ -2441,14 +2441,14 @@ var PlayerListView = class extends UI6.Widget.VBox {
       titleEdited: false,
       iconName: "pause"
     });
-    this.playerEntriesWithHostnameFrameTitle.add(playerID);
+    this.#playerEntriesWithHostnameFrameTitle.add(playerID);
     this.requestUpdate();
   }
   deletePlayer(playerID) {
-    if (!this.playerStatuses.has(playerID)) {
+    if (!this.#playerStatuses.has(playerID)) {
       return;
     }
-    this.playerStatuses.delete(playerID);
+    this.#playerStatuses.delete(playerID);
     this.requestUpdate();
   }
   onEvent(playerID, event) {
@@ -2465,19 +2465,19 @@ var PlayerListView = class extends UI6.Widget.VBox {
       }
       const url = parsed.url;
       const videoName = url.substring(url.lastIndexOf("/") + 1);
-      this.formatAndEvaluate(playerID, this.setMediaElementPlayerTitle, videoName, 1, 20);
+      this.#formatAndEvaluate(playerID, this.#setMediaElementPlayerTitle, videoName, 1, 20);
       return;
     }
     if (eventType === "kPlay") {
-      this.setMediaElementPlayerIcon(playerID, "play");
+      this.#setMediaElementPlayerIcon(playerID, "play");
       return;
     }
     if (eventType === "kPause" || eventType === "kEnded") {
-      this.setMediaElementPlayerIcon(playerID, "pause");
+      this.#setMediaElementPlayerIcon(playerID, "pause");
       return;
     }
     if (eventType === "kWebMediaPlayerDestroyed") {
-      this.setMediaElementPlayerIcon(playerID, "cross");
+      this.#setMediaElementPlayerIcon(playerID, "cross");
       return;
     }
   }
@@ -2485,13 +2485,13 @@ var PlayerListView = class extends UI6.Widget.VBox {
     if (property.name === "kFrameUrl" /* FRAME_URL */) {
       try {
         const frameTitle = new URL(property.value).hostname;
-        this.formatAndEvaluate(playerID, this.setMediaElementFrameTitle, frameTitle, 1, 20);
+        this.#formatAndEvaluate(playerID, this.#setMediaElementFrameTitle, frameTitle, 1, 20);
       } catch {
       }
       return;
     }
     if (property.name === "kFrameTitle" /* FRAME_TITLE */ && property.value) {
-      this.formatAndEvaluate(playerID, this.setMediaElementFrameTitle, property.value, 1, 20);
+      this.#formatAndEvaluate(playerID, this.#setMediaElementFrameTitle, property.value, 1, 20);
       return;
     }
   }
@@ -2566,87 +2566,87 @@ var str_8 = i18n15.i18n.registerUIStrings("panels/media/MainView.ts", UIStrings8
 var i18nString8 = i18n15.i18n.getLocalizedString.bind(void 0, str_8);
 var MEDIA_PLAYER_EXPLANATION_URL = "https://developer.chrome.com/docs/devtools/media-panel#hide-show";
 var PlayerDataCollection = class {
-  properties;
-  messages;
-  events;
-  errors;
+  #properties;
+  #messages;
+  #events;
+  #errors;
   constructor() {
-    this.properties = /* @__PURE__ */ new Map();
-    this.messages = [];
-    this.events = [];
-    this.errors = [];
+    this.#properties = /* @__PURE__ */ new Map();
+    this.#messages = [];
+    this.#events = [];
+    this.#errors = [];
   }
   onProperty(property) {
-    this.properties.set(property.name, property.value);
+    this.#properties.set(property.name, property.value);
   }
   onError(error) {
-    this.errors.push(error);
+    this.#errors.push(error);
   }
   onMessage(message) {
-    this.messages.push(message);
+    this.#messages.push(message);
   }
   onEvent(event) {
-    this.events.push(event);
+    this.#events.push(event);
   }
   export() {
     return {
-      properties: Object.fromEntries(this.properties),
-      messages: this.messages,
-      events: this.events,
-      errors: this.errors
+      properties: Object.fromEntries(this.#properties),
+      messages: this.#messages,
+      events: this.#events,
+      errors: this.#errors
     };
   }
 };
 var PlayerDataDownloadManager = class {
-  playerDataCollection;
+  #playerDataCollection;
   constructor() {
-    this.playerDataCollection = /* @__PURE__ */ new Map();
+    this.#playerDataCollection = /* @__PURE__ */ new Map();
   }
   addPlayer(playerID) {
-    this.playerDataCollection.set(playerID, new PlayerDataCollection());
+    this.#playerDataCollection.set(playerID, new PlayerDataCollection());
   }
   onProperty(playerID, property) {
-    const playerProperty = this.playerDataCollection.get(playerID);
+    const playerProperty = this.#playerDataCollection.get(playerID);
     if (!playerProperty) {
       return;
     }
     playerProperty.onProperty(property);
   }
   onError(playerID, error) {
-    const playerProperty = this.playerDataCollection.get(playerID);
+    const playerProperty = this.#playerDataCollection.get(playerID);
     if (!playerProperty) {
       return;
     }
     playerProperty.onError(error);
   }
   onMessage(playerID, message) {
-    const playerProperty = this.playerDataCollection.get(playerID);
+    const playerProperty = this.#playerDataCollection.get(playerID);
     if (!playerProperty) {
       return;
     }
     playerProperty.onMessage(message);
   }
   onEvent(playerID, event) {
-    const playerProperty = this.playerDataCollection.get(playerID);
+    const playerProperty = this.#playerDataCollection.get(playerID);
     if (!playerProperty) {
       return;
     }
     playerProperty.onEvent(event);
   }
   exportPlayerData(playerID) {
-    const playerProperty = this.playerDataCollection.get(playerID);
+    const playerProperty = this.#playerDataCollection.get(playerID);
     if (!playerProperty) {
       throw new Error("Unable to find player");
     }
     return playerProperty.export();
   }
   deletePlayer(playerID) {
-    this.playerDataCollection.delete(playerID);
+    this.#playerDataCollection.delete(playerID);
   }
 };
 var MainView = class extends UI7.Panel.Panel {
-  deletedPlayers;
-  downloadStore;
+  #deletedPlayers;
+  #downloadStore;
   #playerData;
   #playerIdsToPlayers;
   #domNodeIdsToPlayerIds;
@@ -2668,8 +2668,8 @@ var MainView = class extends UI7.Panel.Panel {
     this.#initialPlayersLoadedPromise = new Promise((resolve) => {
       this.#initialPlayersLoadedPromiseResolve = resolve;
     });
-    this.deletedPlayers = /* @__PURE__ */ new Set();
-    this.downloadStore = downloadStore;
+    this.#deletedPlayers = /* @__PURE__ */ new Set();
+    this.#downloadStore = downloadStore;
     this.requestUpdate();
     SDK2.TargetManager.TargetManager.instance().observeModels(MediaModel, this, { scoped: true });
   }
@@ -2694,66 +2694,66 @@ var MainView = class extends UI7.Panel.Panel {
   wasShown() {
     super.wasShown();
     for (const model of SDK2.TargetManager.TargetManager.instance().models(MediaModel, { scoped: true })) {
-      this.addEventListeners(model);
+      this.#addEventListeners(model);
     }
   }
   willHide() {
     super.willHide();
     for (const model of SDK2.TargetManager.TargetManager.instance().models(MediaModel, { scoped: true })) {
-      this.removeEventListeners(model);
+      this.#removeEventListeners(model);
     }
   }
   modelAdded(model) {
     if (this.isShowing()) {
-      this.addEventListeners(model);
+      this.#addEventListeners(model);
     }
   }
   modelRemoved(model) {
-    this.removeEventListeners(model);
+    this.#removeEventListeners(model);
   }
-  addEventListeners(mediaModel) {
+  #addEventListeners(mediaModel) {
     mediaModel.ensureEnabled();
-    mediaModel.addEventListener("PlayerPropertiesChanged" /* PLAYER_PROPERTIES_CHANGED */, this.propertiesChanged, this);
-    mediaModel.addEventListener("PlayerEventsAdded" /* PLAYER_EVENTS_ADDED */, this.eventsAdded, this);
-    mediaModel.addEventListener("PlayerMessagesLogged" /* PLAYER_MESSAGES_LOGGED */, this.messagesLogged, this);
-    mediaModel.addEventListener("PlayerErrorsRaised" /* PLAYER_ERRORS_RAISED */, this.errorsRaised, this);
-    mediaModel.addEventListener("PlayerCreated" /* PLAYER_CREATED */, this.playerCreated, this);
+    mediaModel.addEventListener("PlayerPropertiesChanged" /* PLAYER_PROPERTIES_CHANGED */, this.#propertiesChanged, this);
+    mediaModel.addEventListener("PlayerEventsAdded" /* PLAYER_EVENTS_ADDED */, this.#eventsAdded, this);
+    mediaModel.addEventListener("PlayerMessagesLogged" /* PLAYER_MESSAGES_LOGGED */, this.#messagesLogged, this);
+    mediaModel.addEventListener("PlayerErrorsRaised" /* PLAYER_ERRORS_RAISED */, this.#errorsRaised, this);
+    mediaModel.addEventListener("PlayerCreated" /* PLAYER_CREATED */, this.#playerCreated, this);
   }
-  removeEventListeners(mediaModel) {
-    mediaModel.removeEventListener("PlayerPropertiesChanged" /* PLAYER_PROPERTIES_CHANGED */, this.propertiesChanged, this);
-    mediaModel.removeEventListener("PlayerEventsAdded" /* PLAYER_EVENTS_ADDED */, this.eventsAdded, this);
-    mediaModel.removeEventListener("PlayerMessagesLogged" /* PLAYER_MESSAGES_LOGGED */, this.messagesLogged, this);
-    mediaModel.removeEventListener("PlayerErrorsRaised" /* PLAYER_ERRORS_RAISED */, this.errorsRaised, this);
-    mediaModel.removeEventListener("PlayerCreated" /* PLAYER_CREATED */, this.playerCreated, this);
+  #removeEventListeners(mediaModel) {
+    mediaModel.removeEventListener("PlayerPropertiesChanged" /* PLAYER_PROPERTIES_CHANGED */, this.#propertiesChanged, this);
+    mediaModel.removeEventListener("PlayerEventsAdded" /* PLAYER_EVENTS_ADDED */, this.#eventsAdded, this);
+    mediaModel.removeEventListener("PlayerMessagesLogged" /* PLAYER_MESSAGES_LOGGED */, this.#messagesLogged, this);
+    mediaModel.removeEventListener("PlayerErrorsRaised" /* PLAYER_ERRORS_RAISED */, this.#errorsRaised, this);
+    mediaModel.removeEventListener("PlayerCreated" /* PLAYER_CREATED */, this.#playerCreated, this);
   }
-  propertiesChanged(event) {
+  #propertiesChanged(event) {
     for (const property of event.data.properties) {
       this.onProperty(event.data.playerId, property);
     }
   }
-  eventsAdded(event) {
+  #eventsAdded(event) {
     for (const ev of event.data.events) {
       this.onEvent(event.data.playerId, ev);
     }
   }
-  messagesLogged(event) {
+  #messagesLogged(event) {
     for (const message of event.data.messages) {
       this.onMessage(event.data.playerId, message);
     }
   }
-  errorsRaised(event) {
+  #errorsRaised(event) {
     for (const error of event.data.errors) {
       this.onError(event.data.playerId, error);
     }
   }
-  shouldPropagate(playerID) {
-    return !this.deletedPlayers.has(playerID) && this.#playerData.has(playerID);
+  #shouldPropagate(playerID) {
+    return !this.#deletedPlayers.has(playerID) && this.#playerData.has(playerID);
   }
   onProperty(playerID, property) {
-    if (!this.shouldPropagate(playerID)) {
+    if (!this.#shouldPropagate(playerID)) {
       return;
     }
-    this.downloadStore.onProperty(playerID, property);
+    this.#downloadStore.onProperty(playerID, property);
     const data = this.#playerData.get(playerID);
     if (data) {
       data.properties.set(property.name, property.value);
@@ -2762,10 +2762,10 @@ var MainView = class extends UI7.Panel.Panel {
     }
   }
   onError(playerID, error) {
-    if (!this.shouldPropagate(playerID)) {
+    if (!this.#shouldPropagate(playerID)) {
       return;
     }
-    this.downloadStore.onError(playerID, error);
+    this.#downloadStore.onError(playerID, error);
     const data = this.#playerData.get(playerID);
     if (data) {
       data.errors.push(error);
@@ -2774,10 +2774,10 @@ var MainView = class extends UI7.Panel.Panel {
     }
   }
   onMessage(playerID, message) {
-    if (!this.shouldPropagate(playerID)) {
+    if (!this.#shouldPropagate(playerID)) {
       return;
     }
-    this.downloadStore.onMessage(playerID, message);
+    this.#downloadStore.onMessage(playerID, message);
     const data = this.#playerData.get(playerID);
     if (data) {
       data.messages.push(message);
@@ -2786,10 +2786,10 @@ var MainView = class extends UI7.Panel.Panel {
     }
   }
   onEvent(playerID, event) {
-    if (!this.shouldPropagate(playerID)) {
+    if (!this.#shouldPropagate(playerID)) {
       return;
     }
-    this.downloadStore.onEvent(playerID, event);
+    this.#downloadStore.onEvent(playerID, event);
     const data = this.#playerData.get(playerID);
     if (data) {
       data.events.push(event);
@@ -2810,7 +2810,7 @@ var MainView = class extends UI7.Panel.Panel {
   waitForInitialPlayers() {
     return this.#initialPlayersLoadedPromise;
   }
-  playerCreated(event) {
+  #playerCreated(event) {
     const player = event.data;
     this.#playerIdsToPlayers.set(player.playerId, player);
     if (player.domNodeId) {
@@ -2822,19 +2822,19 @@ var MainView = class extends UI7.Panel.Panel {
       events: [],
       errors: []
     });
-    this.downloadStore.addPlayer(player.playerId);
+    this.#downloadStore.addPlayer(player.playerId);
     this.requestUpdate();
     this.#initialPlayersLoadedPromiseResolve();
   }
   markPlayerForDeletion(playerID) {
-    this.deletedPlayers.add(playerID);
+    this.#deletedPlayers.add(playerID);
     this.#playerData.delete(playerID);
     const player = this.#playerIdsToPlayers.get(playerID);
     if (player?.domNodeId) {
       this.#domNodeIdsToPlayerIds.delete(player.domNodeId);
     }
     this.#playerIdsToPlayers.delete(playerID);
-    this.downloadStore.deletePlayer(playerID);
+    this.#downloadStore.deletePlayer(playerID);
     if (this.#activePlayerId === playerID) {
       this.#activePlayerId = null;
     }
@@ -2848,7 +2848,7 @@ var MainView = class extends UI7.Panel.Panel {
     }
   }
   exportPlayerData(playerID) {
-    const dump = this.downloadStore.exportPlayerData(playerID);
+    const dump = this.#downloadStore.exportPlayerData(playerID);
     const uriContent = "data:application/octet-stream," + encodeURIComponent(JSON.stringify(dump, null, 2));
     const anchor = document.createElement("a");
     anchor.href = uriContent;

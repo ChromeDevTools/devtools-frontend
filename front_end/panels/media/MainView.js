@@ -75,87 +75,87 @@ const str_ = i18n.i18n.registerUIStrings('panels/media/MainView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const MEDIA_PLAYER_EXPLANATION_URL = 'https://developer.chrome.com/docs/devtools/media-panel#hide-show';
 class PlayerDataCollection {
-    properties;
-    messages;
-    events;
-    errors;
+    #properties;
+    #messages;
+    #events;
+    #errors;
     constructor() {
-        this.properties = new Map();
-        this.messages = [];
-        this.events = [];
-        this.errors = [];
+        this.#properties = new Map();
+        this.#messages = [];
+        this.#events = [];
+        this.#errors = [];
     }
     onProperty(property) {
-        this.properties.set(property.name, property.value);
+        this.#properties.set(property.name, property.value);
     }
     onError(error) {
-        this.errors.push(error);
+        this.#errors.push(error);
     }
     onMessage(message) {
-        this.messages.push(message);
+        this.#messages.push(message);
     }
     onEvent(event) {
-        this.events.push(event);
+        this.#events.push(event);
     }
     export() {
         return {
-            properties: Object.fromEntries(this.properties),
-            messages: this.messages,
-            events: this.events,
-            errors: this.errors,
+            properties: Object.fromEntries(this.#properties),
+            messages: this.#messages,
+            events: this.#events,
+            errors: this.#errors,
         };
     }
 }
 export class PlayerDataDownloadManager {
-    playerDataCollection;
+    #playerDataCollection;
     constructor() {
-        this.playerDataCollection = new Map();
+        this.#playerDataCollection = new Map();
     }
     addPlayer(playerID) {
-        this.playerDataCollection.set(playerID, new PlayerDataCollection());
+        this.#playerDataCollection.set(playerID, new PlayerDataCollection());
     }
     onProperty(playerID, property) {
-        const playerProperty = this.playerDataCollection.get(playerID);
+        const playerProperty = this.#playerDataCollection.get(playerID);
         if (!playerProperty) {
             return;
         }
         playerProperty.onProperty(property);
     }
     onError(playerID, error) {
-        const playerProperty = this.playerDataCollection.get(playerID);
+        const playerProperty = this.#playerDataCollection.get(playerID);
         if (!playerProperty) {
             return;
         }
         playerProperty.onError(error);
     }
     onMessage(playerID, message) {
-        const playerProperty = this.playerDataCollection.get(playerID);
+        const playerProperty = this.#playerDataCollection.get(playerID);
         if (!playerProperty) {
             return;
         }
         playerProperty.onMessage(message);
     }
     onEvent(playerID, event) {
-        const playerProperty = this.playerDataCollection.get(playerID);
+        const playerProperty = this.#playerDataCollection.get(playerID);
         if (!playerProperty) {
             return;
         }
         playerProperty.onEvent(event);
     }
     exportPlayerData(playerID) {
-        const playerProperty = this.playerDataCollection.get(playerID);
+        const playerProperty = this.#playerDataCollection.get(playerID);
         if (!playerProperty) {
             throw new Error('Unable to find player');
         }
         return playerProperty.export();
     }
     deletePlayer(playerID) {
-        this.playerDataCollection.delete(playerID);
+        this.#playerDataCollection.delete(playerID);
     }
 }
 export class MainView extends UI.Panel.Panel {
-    deletedPlayers;
-    downloadStore;
+    #deletedPlayers;
+    #downloadStore;
     #playerData;
     #playerIdsToPlayers;
     #domNodeIdsToPlayerIds;
@@ -176,8 +176,8 @@ export class MainView extends UI.Panel.Panel {
         this.#initialPlayersLoadedPromise = new Promise(resolve => {
             this.#initialPlayersLoadedPromiseResolve = resolve;
         });
-        this.deletedPlayers = new Set();
-        this.downloadStore = downloadStore;
+        this.#deletedPlayers = new Set();
+        this.#downloadStore = downloadStore;
         this.requestUpdate();
         SDK.TargetManager.TargetManager.instance().observeModels(MediaModel, this, { scoped: true });
     }
@@ -202,44 +202,44 @@ export class MainView extends UI.Panel.Panel {
     wasShown() {
         super.wasShown();
         for (const model of SDK.TargetManager.TargetManager.instance().models(MediaModel, { scoped: true })) {
-            this.addEventListeners(model);
+            this.#addEventListeners(model);
         }
     }
     willHide() {
         super.willHide();
         for (const model of SDK.TargetManager.TargetManager.instance().models(MediaModel, { scoped: true })) {
-            this.removeEventListeners(model);
+            this.#removeEventListeners(model);
         }
     }
     modelAdded(model) {
         if (this.isShowing()) {
-            this.addEventListeners(model);
+            this.#addEventListeners(model);
         }
     }
     modelRemoved(model) {
-        this.removeEventListeners(model);
+        this.#removeEventListeners(model);
     }
-    addEventListeners(mediaModel) {
+    #addEventListeners(mediaModel) {
         mediaModel.ensureEnabled();
-        mediaModel.addEventListener("PlayerPropertiesChanged" /* Events.PLAYER_PROPERTIES_CHANGED */, this.propertiesChanged, this);
-        mediaModel.addEventListener("PlayerEventsAdded" /* Events.PLAYER_EVENTS_ADDED */, this.eventsAdded, this);
-        mediaModel.addEventListener("PlayerMessagesLogged" /* Events.PLAYER_MESSAGES_LOGGED */, this.messagesLogged, this);
-        mediaModel.addEventListener("PlayerErrorsRaised" /* Events.PLAYER_ERRORS_RAISED */, this.errorsRaised, this);
-        mediaModel.addEventListener("PlayerCreated" /* Events.PLAYER_CREATED */, this.playerCreated, this);
+        mediaModel.addEventListener("PlayerPropertiesChanged" /* Events.PLAYER_PROPERTIES_CHANGED */, this.#propertiesChanged, this);
+        mediaModel.addEventListener("PlayerEventsAdded" /* Events.PLAYER_EVENTS_ADDED */, this.#eventsAdded, this);
+        mediaModel.addEventListener("PlayerMessagesLogged" /* Events.PLAYER_MESSAGES_LOGGED */, this.#messagesLogged, this);
+        mediaModel.addEventListener("PlayerErrorsRaised" /* Events.PLAYER_ERRORS_RAISED */, this.#errorsRaised, this);
+        mediaModel.addEventListener("PlayerCreated" /* Events.PLAYER_CREATED */, this.#playerCreated, this);
     }
-    removeEventListeners(mediaModel) {
-        mediaModel.removeEventListener("PlayerPropertiesChanged" /* Events.PLAYER_PROPERTIES_CHANGED */, this.propertiesChanged, this);
-        mediaModel.removeEventListener("PlayerEventsAdded" /* Events.PLAYER_EVENTS_ADDED */, this.eventsAdded, this);
-        mediaModel.removeEventListener("PlayerMessagesLogged" /* Events.PLAYER_MESSAGES_LOGGED */, this.messagesLogged, this);
-        mediaModel.removeEventListener("PlayerErrorsRaised" /* Events.PLAYER_ERRORS_RAISED */, this.errorsRaised, this);
-        mediaModel.removeEventListener("PlayerCreated" /* Events.PLAYER_CREATED */, this.playerCreated, this);
+    #removeEventListeners(mediaModel) {
+        mediaModel.removeEventListener("PlayerPropertiesChanged" /* Events.PLAYER_PROPERTIES_CHANGED */, this.#propertiesChanged, this);
+        mediaModel.removeEventListener("PlayerEventsAdded" /* Events.PLAYER_EVENTS_ADDED */, this.#eventsAdded, this);
+        mediaModel.removeEventListener("PlayerMessagesLogged" /* Events.PLAYER_MESSAGES_LOGGED */, this.#messagesLogged, this);
+        mediaModel.removeEventListener("PlayerErrorsRaised" /* Events.PLAYER_ERRORS_RAISED */, this.#errorsRaised, this);
+        mediaModel.removeEventListener("PlayerCreated" /* Events.PLAYER_CREATED */, this.#playerCreated, this);
     }
-    propertiesChanged(event) {
+    #propertiesChanged(event) {
         for (const property of event.data.properties) {
             this.onProperty(event.data.playerId, property);
         }
     }
-    eventsAdded(event) {
+    #eventsAdded(event) {
         for (const ev of event.data.events) {
             // TODO(crbug.com/1228674): The conversion from Protocol.Media.PlayerEvent to PlayerEvent happens implicitly
             // by augmenting the protocol type with some additional property in various places. This needs to be cleaned up
@@ -247,24 +247,24 @@ export class MainView extends UI.Panel.Panel {
             this.onEvent(event.data.playerId, ev);
         }
     }
-    messagesLogged(event) {
+    #messagesLogged(event) {
         for (const message of event.data.messages) {
             this.onMessage(event.data.playerId, message);
         }
     }
-    errorsRaised(event) {
+    #errorsRaised(event) {
         for (const error of event.data.errors) {
             this.onError(event.data.playerId, error);
         }
     }
-    shouldPropagate(playerID) {
-        return !this.deletedPlayers.has(playerID) && this.#playerData.has(playerID);
+    #shouldPropagate(playerID) {
+        return !this.#deletedPlayers.has(playerID) && this.#playerData.has(playerID);
     }
     onProperty(playerID, property) {
-        if (!this.shouldPropagate(playerID)) {
+        if (!this.#shouldPropagate(playerID)) {
             return;
         }
-        this.downloadStore.onProperty(playerID, property);
+        this.#downloadStore.onProperty(playerID, property);
         const data = this.#playerData.get(playerID);
         if (data) {
             data.properties.set(property.name, property.value);
@@ -273,10 +273,10 @@ export class MainView extends UI.Panel.Panel {
         }
     }
     onError(playerID, error) {
-        if (!this.shouldPropagate(playerID)) {
+        if (!this.#shouldPropagate(playerID)) {
             return;
         }
-        this.downloadStore.onError(playerID, error);
+        this.#downloadStore.onError(playerID, error);
         const data = this.#playerData.get(playerID);
         if (data) {
             data.errors.push(error);
@@ -285,10 +285,10 @@ export class MainView extends UI.Panel.Panel {
         }
     }
     onMessage(playerID, message) {
-        if (!this.shouldPropagate(playerID)) {
+        if (!this.#shouldPropagate(playerID)) {
             return;
         }
-        this.downloadStore.onMessage(playerID, message);
+        this.#downloadStore.onMessage(playerID, message);
         const data = this.#playerData.get(playerID);
         if (data) {
             data.messages.push(message);
@@ -297,10 +297,10 @@ export class MainView extends UI.Panel.Panel {
         }
     }
     onEvent(playerID, event) {
-        if (!this.shouldPropagate(playerID)) {
+        if (!this.#shouldPropagate(playerID)) {
             return;
         }
-        this.downloadStore.onEvent(playerID, event);
+        this.#downloadStore.onEvent(playerID, event);
         const data = this.#playerData.get(playerID);
         if (data) {
             data.events.push(event);
@@ -321,7 +321,7 @@ export class MainView extends UI.Panel.Panel {
     waitForInitialPlayers() {
         return this.#initialPlayersLoadedPromise;
     }
-    playerCreated(event) {
+    #playerCreated(event) {
         const player = event.data;
         this.#playerIdsToPlayers.set(player.playerId, player);
         if (player.domNodeId) {
@@ -333,20 +333,20 @@ export class MainView extends UI.Panel.Panel {
             events: [],
             errors: [],
         });
-        this.downloadStore.addPlayer(player.playerId);
+        this.#downloadStore.addPlayer(player.playerId);
         this.requestUpdate();
         this.#initialPlayersLoadedPromiseResolve();
     }
     markPlayerForDeletion(playerID) {
         // TODO(tmathmeyer): send this to chromium to save the storage space there too.
-        this.deletedPlayers.add(playerID);
+        this.#deletedPlayers.add(playerID);
         this.#playerData.delete(playerID);
         const player = this.#playerIdsToPlayers.get(playerID);
         if (player?.domNodeId) {
             this.#domNodeIdsToPlayerIds.delete(player.domNodeId);
         }
         this.#playerIdsToPlayers.delete(playerID);
-        this.downloadStore.deletePlayer(playerID);
+        this.#downloadStore.deletePlayer(playerID);
         if (this.#activePlayerId === playerID) {
             this.#activePlayerId = null;
         }
@@ -360,7 +360,7 @@ export class MainView extends UI.Panel.Panel {
         }
     }
     exportPlayerData(playerID) {
-        const dump = this.downloadStore.exportPlayerData(playerID);
+        const dump = this.#downloadStore.exportPlayerData(playerID);
         const uriContent = 'data:application/octet-stream,' + encodeURIComponent(JSON.stringify(dump, null, 2));
         /* eslint-disable-next-line @devtools/no-imperative-dom-api */
         const anchor = document.createElement('a');

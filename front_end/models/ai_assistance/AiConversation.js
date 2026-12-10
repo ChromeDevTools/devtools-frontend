@@ -373,6 +373,9 @@ export class AiConversation {
         }
     }
     async *run(initialQuery, options = {}) {
+        if (options.signal?.aborted) {
+            return;
+        }
         this.#navigationOccurredDuringRun = false;
         const originAtRunStart = this.#origin ?? getPrimaryPageSecurityOrigin(this.#targetManager);
         const listener = (event) => {

@@ -1,5 +1,4 @@
 import type * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
-import * as UI from '../../ui/legacy/legacy.js';
 import { type LitTemplate } from '../../ui/lit/lit.js';
 export interface ReportSelectorItemInput {
     id: number;
@@ -21,13 +20,27 @@ export interface ReportSelectorInput {
  * come first, followed by the "(new report)" item.
  */
 export declare function renderReportSelector(input: ReportSelectorInput): LitTemplate;
-export type View = (input: ReportSelectorInput, output: undefined, target: HTMLElement) => void;
-export declare const REPORT_SELECTOR_TOOLBAR_VIEW: View;
+/**
+ * Keeps the list of Lighthouse reports and the selected report. The Lighthouse
+ * panel renders it with `renderReportSelector()`.
+ */
 export declare class ReportSelector {
     #private;
-    constructor(renderNewLighthouseView: () => void, view?: View);
+    constructor(renderNewLighthouseView: () => void);
     hasItems(): boolean;
-    comboBox(): UI.Toolbar.ToolbarItem;
+    /**
+     * Returns the reports, newest first.
+     */
+    items(): readonly Item[];
+    /**
+     * Returns the selected report, or `null` if "(new report)" is selected.
+     */
+    selectedItem(): Item | null;
+    /**
+     * Selects the report with the given id, or "(new report)" if `id` is `null`,
+     * and shows it.
+     */
+    select(id: number | null): void;
     prepend(item: Item): void;
     clearAll(): void;
     selectNewReport(): void;

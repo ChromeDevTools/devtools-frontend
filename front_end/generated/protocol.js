@@ -576,6 +576,10 @@ export var Audits;
         WebInstallIssueReason["ManifestMissingNameOrShortName"] = "ManifestMissingNameOrShortName";
         WebInstallIssueReason["ManifestMissingId"] = "ManifestMissingId";
         WebInstallIssueReason["NoManifest"] = "NoManifest";
+        WebInstallIssueReason["ManifestNetworkError"] = "ManifestNetworkError";
+        WebInstallIssueReason["ManifestParsingError"] = "ManifestParsingError";
+        WebInstallIssueReason["ManifestInvalidContentType"] = "ManifestInvalidContentType";
+        WebInstallIssueReason["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
     })(WebInstallIssueReason = Audits.WebInstallIssueReason || (Audits.WebInstallIssueReason = {}));
     /**
      * Represents the reason a set of WebMCP script tools was rejected.
@@ -2081,6 +2085,7 @@ export var Page;
         PermissionsPolicyFeature["ComputePressure"] = "compute-pressure";
         PermissionsPolicyFeature["ControlledFrame"] = "controlled-frame";
         PermissionsPolicyFeature["CrossOriginIsolated"] = "cross-origin-isolated";
+        PermissionsPolicyFeature["CrossOriginStorage"] = "cross-origin-storage";
         PermissionsPolicyFeature["DeferredFetch"] = "deferred-fetch";
         PermissionsPolicyFeature["DeferredFetchMinimal"] = "deferred-fetch-minimal";
         PermissionsPolicyFeature["DeviceAttributes"] = "device-attributes";
@@ -2483,11 +2488,27 @@ export var Page;
         SetRPHRegistrationModeRequestMode["AutoAccept"] = "autoAccept";
         SetRPHRegistrationModeRequestMode["AutoReject"] = "autoReject";
     })(SetRPHRegistrationModeRequestMode = Page.SetRPHRegistrationModeRequestMode || (Page.SetRPHRegistrationModeRequestMode = {}));
+    let SetInterceptFileChooserDialogRequestMode;
+    (function (SetInterceptFileChooserDialogRequestMode) {
+        SetInterceptFileChooserDialogRequestMode["Handle"] = "handle";
+        SetInterceptFileChooserDialogRequestMode["Cancel"] = "cancel";
+    })(SetInterceptFileChooserDialogRequestMode = Page.SetInterceptFileChooserDialogRequestMode || (Page.SetInterceptFileChooserDialogRequestMode = {}));
+    let HandleFileChooserRequestAction;
+    (function (HandleFileChooserRequestAction) {
+        HandleFileChooserRequestAction["Accept"] = "accept";
+        HandleFileChooserRequestAction["Cancel"] = "cancel";
+    })(HandleFileChooserRequestAction = Page.HandleFileChooserRequestAction || (Page.HandleFileChooserRequestAction = {}));
     let FileChooserOpenedEventMode;
     (function (FileChooserOpenedEventMode) {
         FileChooserOpenedEventMode["SelectSingle"] = "selectSingle";
         FileChooserOpenedEventMode["SelectMultiple"] = "selectMultiple";
     })(FileChooserOpenedEventMode = Page.FileChooserOpenedEventMode || (Page.FileChooserOpenedEventMode = {}));
+    let FileChooserOpenedEventType;
+    (function (FileChooserOpenedEventType) {
+        FileChooserOpenedEventType["OpenFile"] = "openFile";
+        FileChooserOpenedEventType["SaveFile"] = "saveFile";
+        FileChooserOpenedEventType["Directory"] = "directory";
+    })(FileChooserOpenedEventType = Page.FileChooserOpenedEventType || (Page.FileChooserOpenedEventType = {}));
     let FrameDetachedEventReason;
     (function (FrameDetachedEventReason) {
         FrameDetachedEventReason["Remove"] = "remove";

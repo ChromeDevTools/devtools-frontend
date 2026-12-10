@@ -51,7 +51,7 @@ export declare function isCacheable(request: Types.Events.SyntheticNetworkReques
 export declare function computeCacheLifetimeInSeconds(headers: Array<{
     name: string;
     value: string;
-}>, cacheControl: Helpers.Network.CacheControl | null): number | null;
+}>, cacheControl: Helpers.Network.CacheControl | null, responseTime?: number): number | null;
 export declare function getCombinedHeaders(responseHeaders: Array<{
     name: string;
     value: string;

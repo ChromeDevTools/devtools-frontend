@@ -1537,20 +1537,22 @@ describe('AiAgent', () => {
             responses.filter(r => r.type === AiAssistance.AiAgent.ResponseType.ACTION).find(action => action.canceled);
         assert.exists(canceledAction);
         assert.strictEqual(canceledAction.callId, sideEffects[1].callId);
-        assert.deepEqual(aidaClient.doConversation.getCall(1).args[0].current_message.parts, [
-          {functionResponse: {name: 'fnA', response: {result: 'fnA done', widgets: undefined}}},
-          {
-            functionResponse: {
-              name: 'fnB',
-              response: {
-                result:
-                    'Error: The user denied this call, so it did not run. Other calls in the same response were handled separately; check their responses.',
-                widgets: undefined,
-              },
-            },
-          },
-          {functionResponse: {name: 'fnC', response: {result: 'fnC done', widgets: undefined}}},
-        ]);
+        const parts = aidaClient.doConversation.getCall(1).args[0].current_message.parts;
+        assert.lengthOf(parts, 3);
+        assert.deepEqual(parts[0],
+                         {functionResponse: {name: 'fnA', response: {result: 'fnA done', widgets: undefined}}});
+        assert.deepEqual(parts[2],
+                         {functionResponse: {name: 'fnC', response: {result: 'fnC done', widgets: undefined}}});
+        const deniedPart = parts[1];
+        if (!('functionResponse' in deniedPart)) {
+          assert.fail('Expected functionResponse part for denied call');
+        }
+        assert.strictEqual(deniedPart.functionResponse.name, 'fnB');
+        const deniedResponse = deniedPart.functionResponse.response;
+        assert.isString(deniedResponse.denied);
+        assert.isNotEmpty(deniedResponse.denied);
+        assert.notProperty(deniedResponse, 'error');
+        assert.notProperty(deniedResponse, 'result');
       });
 
       it('stops the remaining calls when the user aborts during an approval prompt', async () => {

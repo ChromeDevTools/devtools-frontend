@@ -94,7 +94,9 @@ const SUGGEST_FOLLOW_UPS_PREMATURE_RESULT =
  * - Standard tools: `AiAgent#runFunctionCalls()` executes each handler and
  *   records its result or error.
  * - Denied calls: When approval is rejected, `AiAgent#callFunction()` returns
- *   a response stating that the call did not run.
+ *   `{denied: string}` stating that the call did not run and instructing the
+ *   model not to retry, keeping user rejections distinct from `{error}` tool
+ *   failures in logs.
  * - Context changes: `AiAgent#contextChangeResponses()` gives the switching
  *   call its description and each remaining call a `"Not executed"` response.
  * - `suggestFollowUps` with final text: `AiAgent#handleFinalResponse()`
@@ -433,12 +435,13 @@ const NOT_EXECUTED_AFTER_CONTEXT_CHANGE =
     'Not executed: the conversation switched to a new context before this call ran.';
 
 /**
- * The response sent to the model for a call that the user denied. The other
- * calls in the same model response still run after a denial, so the message
- * points the model to their responses to see what did run.
+ * The response sent to the model for a call that the user denied. Returned
+ * under `{denied}` instead of `{error}` so logs distinguish user rejections
+ * from tool failures. Instructs the model not to retry the denied tool in the
+ * same turn, and points it to other calls' responses because they still run.
  */
 const USER_DENIED_CALL =
-    'Error: The user denied this call, so it did not run. Other calls in the same response were handled separately; check their responses.';
+    'The user denied this call, so it did not run. Do not retry this call or issue another call to the same tool in this turn—even with modified arguments or rephrased reasoning—unless the user explicitly asks you to in a later message. Instead, respond to the user directly (for example, explain what was skipped or provide manual steps). Other calls in the same response were handled separately; check their responses.';
 
 export interface ConversationSuggestion {
   title: string;
@@ -1482,7 +1485,7 @@ export abstract class AiAgent<T> {
         result: unknown,
         widgets?: AiWidget[],
         loadedSkills?: string[],
-      }|{error: string}|{
+      }|{error: string}|{denied: string}|{
         context: ConversationContext<unknown>,
         description: string,
         widgets?: AiWidget[],
@@ -1647,7 +1650,7 @@ export abstract class AiAgent<T> {
         };
         debugLog(`[AiAgent] Tool '${name}' denied by user.`);
         return {
-          result: USER_DENIED_CALL,
+          denied: USER_DENIED_CALL,
         };
       }
 

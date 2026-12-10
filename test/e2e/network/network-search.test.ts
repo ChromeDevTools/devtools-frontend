@@ -18,7 +18,10 @@ describe('The Network Tab search', function() {
   async function performSearch(devToolsPage: DevToolsPage, query: string, isRegex?: boolean, ignoreCase?: boolean) {
     const searchInput = await devToolsPage.waitFor('.search-toolbar-input');
     await searchInput.focus();
-    await searchInput.type(query);
+    // Insert the query atomically instead of typing character-by-character:
+    // SearchView.toggle() focuses and selects the input asynchronously after
+    // updateComplete, which can select a partially typed prefix mid-type().
+    await devToolsPage.pasteText(query);
 
     if (ignoreCase !== undefined) {
       const matchCaseButton = await devToolsPage.waitFor('.match-case-button');

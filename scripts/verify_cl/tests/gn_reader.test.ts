@@ -83,6 +83,9 @@ devtools_ui_module("unittests") {
 devtools_api_test_module("api_tests") {
   sources = [ "demo.test.api.ts" ]
 }
+devtools_property_test_module("property_unittests") {
+  sources = [ "demo.property.test.ts" ]
+}
 node_ts_library("default_test") {
   sources = [ "demo.test.ts" ]
 }
@@ -100,6 +103,7 @@ node_ts_library("explicit_prod") {
     });
 
     assert.isTrue((await gn.getTarget('//scripts/demo:api_tests'))?.testonly);
+    assert.isTrue((await gn.getTarget('//scripts/demo:property_unittests'))?.testonly);
     assert.isTrue((await gn.getTarget('//scripts/demo:default_test'))?.testonly);
     assert.isTrue((await gn.getTarget('//scripts/demo:script_runner'))?.testonly);
     assert.isTrue((await gn.getTarget('//scripts/demo:node_runner'))?.testonly);

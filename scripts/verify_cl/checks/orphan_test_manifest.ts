@@ -36,6 +36,7 @@ const TEST_EMITTING_TEMPLATES = new Set([
   'devtools_base_module',
   'devtools_foundation_module',
   'devtools_module',
+  'devtools_property_test_module',
   'devtools_ui_module',
   'node_ts_library',
   'ts_library',

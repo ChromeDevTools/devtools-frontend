@@ -152,6 +152,19 @@ typescript_test_types_inputs = [
   devtools_location_prepend + "node_modules/assertion-error/package.json",
 ]
 
+typescript_fast_check_types_inputs = [
+  devtools_location_prepend + "node_modules/fast-check/lib/fast-check.d.ts",
+  devtools_location_prepend + "node_modules/fast-check/package.json",
+  devtools_location_prepend +
+      "node_modules/pure-rand/lib/esm/RandomGenerator-DcXj09Ch.d.ts",
+  devtools_location_prepend + "node_modules/pure-rand/lib/esm/package.json",
+  devtools_location_prepend +
+      "node_modules/pure-rand/lib/esm/types/JumpableRandomGenerator.d.ts",
+  devtools_location_prepend +
+      "node_modules/pure-rand/lib/esm/types/RandomGenerator.d.ts",
+  devtools_location_prepend + "node_modules/pure-rand/package.json",
+]
+
 typescript_yargs_types_inputs = [
   devtools_location_prepend + "node_modules/@types/yargs/helpers.d.mts",
   devtools_location_prepend + "node_modules/@types/yargs/helpers.d.ts",

@@ -23,6 +23,7 @@ const GN_MAX_BUFFER_BYTES = 50 * 1024 * 1024;
 // Templates whose `.gni` definitions set `testonly = true` internally without requiring it at call sites.
 const TESTONLY_BY_DEFAULT_TEMPLATES = new Set([
   'devtools_api_test_module',
+  'devtools_property_test_module',
   'node_script_test',
   'node_ts_library',
   'script_test',

@@ -23,6 +23,7 @@ ts_type_check("verify_cl") {
     "checks/diff_coverage.ts",
     "checks/orphan_test_manifest.ts",
     "checks/run_tests.ts",
+    "checks/visual_coverage/diff.ts",
     "cli.ts",
     "gn_reader.ts",
     "mutation/mutator.ts",
@@ -32,6 +33,7 @@ ts_type_check("verify_cl") {
     "tests/mutator.test.ts",
     "tests/orphan_test_manifest.test.ts",
     "tests/run_tests.test.ts",
+    "tests/visual_coverage/diff.test.ts",
   ]
 
   inputs = typescript_diff_types_inputs + typescript_yargs_types_inputs + [

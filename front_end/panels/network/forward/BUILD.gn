@@ -21,7 +21,7 @@ devtools_ui_module("forward") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "forward.ts"
 
   ts_deps = [ ":forward" ]

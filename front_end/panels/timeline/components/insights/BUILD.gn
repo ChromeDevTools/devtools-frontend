@@ -77,7 +77,7 @@ devtools_ui_module("insights") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "insights.ts"
 
   ts_deps = [ ":insights" ]

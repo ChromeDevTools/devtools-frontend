@@ -31,7 +31,7 @@ devtools_ui_module("web_audio") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "web_audio.ts"
 
   ts_deps = [ ":web_audio" ]
@@ -44,7 +44,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "web_audio-meta.ts"
 
   ts_deps = [

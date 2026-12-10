@@ -45,7 +45,7 @@ devtools_ui_module("mobile_throttling") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "mobile_throttling.ts"
 
   ts_deps = [ ":mobile_throttling" ]
@@ -64,7 +64,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "mobile_throttling-meta.ts"
 
   ts_deps = [

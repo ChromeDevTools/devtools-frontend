@@ -27,7 +27,7 @@ devtools_ui_module("layers") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "layers.ts"
 
   ts_deps = [ ":layers" ]
@@ -40,7 +40,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "layers-meta.ts"
 
   ts_deps = [

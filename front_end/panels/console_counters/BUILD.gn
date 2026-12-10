@@ -24,7 +24,7 @@ devtools_ui_module("console_counters") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "console_counters.ts"
 
   ts_deps = [ ":console_counters" ]
@@ -42,7 +42,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "console_counters-meta.ts"
 
   ts_deps = [

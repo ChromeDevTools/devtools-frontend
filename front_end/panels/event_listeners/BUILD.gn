@@ -38,7 +38,7 @@ devtools_ui_module("event_listeners") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "event_listeners.ts"
 
   ts_deps = [ ":event_listeners" ]

@@ -122,7 +122,7 @@ devtools_ui_module("elements") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "elements.ts"
 
   ts_deps = [ ":elements" ]
@@ -147,7 +147,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "elements-meta.ts"
 
   ts_deps = [

@@ -58,7 +58,7 @@ devtools_ui_module("lighthouse") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "lighthouse.ts"
 
   deps = [ "../../third_party/lighthouse" ]
@@ -74,7 +74,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "lighthouse-meta.ts"
 
   ts_deps = [

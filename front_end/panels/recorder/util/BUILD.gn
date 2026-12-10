@@ -11,7 +11,7 @@ devtools_ui_module("util") {
   ts_deps = [ "../../../core/common:bundle" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "util.ts"
   ts_deps = [ ":util" ]
 

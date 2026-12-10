@@ -50,7 +50,7 @@ devtools_ui_module("media") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "media.ts"
 
   ts_deps = [ ":media" ]
@@ -64,7 +64,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "media-meta.ts"
 
   ts_deps = [

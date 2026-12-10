@@ -46,7 +46,7 @@ devtools_ui_module("protocol_monitor") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "protocol_monitor.ts"
 
   ts_deps = [ ":protocol_monitor" ]
@@ -60,7 +60,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "protocol_monitor-meta.ts"
 
   ts_deps = [

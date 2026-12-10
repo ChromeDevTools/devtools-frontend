@@ -40,7 +40,7 @@ devtools_ui_module("sensors") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "sensors.ts"
 
   ts_deps = [ ":sensors" ]
@@ -53,7 +53,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "sensors-meta.ts"
 
   ts_deps = [

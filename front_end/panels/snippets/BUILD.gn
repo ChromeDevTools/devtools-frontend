@@ -30,7 +30,7 @@ devtools_ui_module("snippets") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "snippets.ts"
 
   ts_deps = [ ":snippets" ]

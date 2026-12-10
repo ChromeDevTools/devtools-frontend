@@ -138,7 +138,7 @@ devtools_ui_module("application") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "application.ts"
 
   ts_deps = [
@@ -155,7 +155,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "application-meta.ts"
 
   ts_deps = [

@@ -41,7 +41,7 @@ devtools_ui_module("security") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "security.ts"
 
   ts_deps = [ ":security" ]
@@ -54,7 +54,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "security-meta.ts"
 
   ts_deps = [

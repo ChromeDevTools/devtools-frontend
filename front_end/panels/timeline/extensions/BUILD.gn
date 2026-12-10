@@ -15,7 +15,7 @@ devtools_ui_module("extensions") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "extensions.ts"
 
   ts_deps = [ ":extensions" ]

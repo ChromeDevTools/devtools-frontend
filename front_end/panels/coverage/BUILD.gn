@@ -43,7 +43,7 @@ devtools_ui_module("coverage") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "coverage.ts"
 
   ts_deps = [ ":coverage" ]
@@ -58,7 +58,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "coverage-meta.ts"
 
   ts_deps = [

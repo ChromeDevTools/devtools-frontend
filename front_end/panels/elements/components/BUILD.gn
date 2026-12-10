@@ -58,7 +58,7 @@ devtools_ui_module("components") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "components.ts"
 
   ts_deps = [ ":components" ]

@@ -38,7 +38,7 @@ devtools_ui_module("developer_resources") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "developer_resources.ts"
 
   ts_deps = [ ":developer_resources" ]
@@ -51,7 +51,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "developer_resources-meta.ts"
 
   ts_deps = [

@@ -24,7 +24,7 @@ devtools_ui_module("overlays") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "overlays.ts"
 
   ts_deps = [ ":overlays" ]

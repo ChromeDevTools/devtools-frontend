@@ -38,7 +38,7 @@ devtools_ui_module("whats_new") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "whats_new.ts"
 
   ts_deps = [ ":whats_new" ]
@@ -46,7 +46,7 @@ devtools_entrypoint("bundle") {
   visibility = [ ":*" ]
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "whats_new-meta.ts"
 
   ts_deps = [

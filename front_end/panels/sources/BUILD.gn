@@ -120,7 +120,7 @@ devtools_ui_module("sources") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "sources.ts"
 
   ts_deps = [ ":sources" ]
@@ -136,7 +136,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "sources-meta.ts"
 
   ts_deps = [

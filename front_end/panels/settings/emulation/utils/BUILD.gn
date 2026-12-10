@@ -19,7 +19,7 @@ devtools_ui_module("ui_utils") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "utils.ts"
 
   ts_deps = [ ":ui_utils" ]

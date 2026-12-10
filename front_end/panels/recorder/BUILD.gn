@@ -75,7 +75,7 @@ devtools_ui_module("recorder") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "recorder.ts"
 
   ts_deps = [ ":recorder" ]
@@ -90,7 +90,7 @@ devtools_entrypoint("bundle") {
   ]
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "recorder-meta.ts"
   ts_deps = [
     ":bundle",

@@ -32,7 +32,7 @@ devtools_ui_module("linear_memory_inspector") {
   visibility = [ "../../../component_docs/*" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "linear_memory_inspector.ts"
 
   ts_deps = [ ":linear_memory_inspector" ]
@@ -46,7 +46,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "linear_memory_inspector-meta.ts"
 
   ts_deps = [

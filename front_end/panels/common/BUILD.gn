@@ -81,7 +81,7 @@ devtools_ui_module("common") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "common.ts"
 
   ts_deps = [ ":common" ]
@@ -95,7 +95,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_panels_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "common-meta.ts"
 
   ts_deps = [

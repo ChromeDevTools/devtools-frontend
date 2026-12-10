@@ -199,12 +199,17 @@ export class ListSourcesTool implements
   }
 }
 
+const MAX_SOURCE_PATH_LENGTH = 300;
+const MAX_SOURCE_QUERY_LENGTH = 100;
+
 /**
- * Formats a source file name for the `listSources` and `searchInSources` outputs.
+ * Formats a source file name for display in the `listSources` and `searchInSources` outputs.
  *
  * `fullDisplayName()` already strips `https?://` for network files while keeping the host,
  * and decodes URI sequences (`%0D`, `%0A`) into raw `\r` and `\n`. Re-encode carriage returns
- * and newlines so filenames cannot break the line-delimited output.
+ * and newlines so filenames cannot break the line-delimited output. After stripping the locked
+ * same-origin host prefix, paths over 300 characters are middle-truncated with `…` and `?query`
+ * suffixes over 100 characters are tail-truncated with `…`.
  */
 export function formatSourceName(
     file: Workspace.UISourceCode.UISourceCode,
@@ -212,13 +217,18 @@ export function formatSourceName(
     ): string {
   const fullName = file.fullDisplayName().replace(/\r/g, '%0D').replace(/\n/g, '%0A');
   const siteId = establishedOrigin.siteId();
+  let displayName = fullName;
   if (/^https?:\/\//.test(siteId) && file.origin().toLowerCase() === siteId) {
     const hostPrefix = siteId.replace(/^https?:\/\//, '');
     if (fullName.slice(0, hostPrefix.length).toLowerCase() === hostPrefix && fullName[hostPrefix.length] === '/') {
-      return fullName.slice(hostPrefix.length);
+      displayName = fullName.slice(hostPrefix.length);
     }
   }
-  return fullName;
+  const queryIndex = displayName.indexOf('?');
+  const pathPart = queryIndex === -1 ? displayName : displayName.slice(0, queryIndex);
+  const queryPart = queryIndex === -1 ? '' : displayName.slice(queryIndex);
+  return Platform.StringUtilities.trimMiddle(pathPart, MAX_SOURCE_PATH_LENGTH) +
+      Platform.StringUtilities.trimEndWithMaxLength(queryPart, MAX_SOURCE_QUERY_LENGTH);
 }
 
 /**

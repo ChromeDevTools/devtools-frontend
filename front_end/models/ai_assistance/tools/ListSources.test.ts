@@ -965,4 +965,77 @@ describe('ListSourcesTool', () => {
       assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.getSourceById(1, originLock), uiSourceCodes[0]);
     });
   });
+
+  describe('formatSourceName', () => {
+    function createSource(url: Platform.DevToolsPath.UrlString): Workspace.UISourceCode.UISourceCode {
+      const {uiSourceCodes} = createContentProviderUISourceCodes({
+        items: [
+          {
+            url,
+            mimeType: 'application/javascript',
+            resourceType: Common.ResourceType.resourceTypes.Script,
+          },
+        ],
+        projectType: Workspace.Workspace.projectTypes.Network,
+        universe,
+      });
+      return uiSourceCodes[0];
+    }
+
+    it('leaves paths and queries at the length caps unchanged', () => {
+      const path = `/${'a'.repeat(299)}`;
+      const query = `?${'q'.repeat(99)}`;
+      const file = createSource(urlString`https://example.com${path}${query}`);
+      const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+
+      const formatted = AiAssistance.ListSources.formatSourceName(file, origin);
+      assert.strictEqual(formatted, `${path}${query}`);
+      assert.lengthOf(formatted, 400);
+      assert.notInclude(formatted, '…');
+    });
+
+    it('middle-truncates paths exceeding the path cap while preserving prefix and tail', () => {
+      const prefix = '/_/boq/static/js/';
+      const tail = '/m=Eaeprc';
+      const path = `${prefix}${'x'.repeat(350 - prefix.length - tail.length)}${tail}`;
+      const file = createSource(urlString`https://example.com${path}`);
+      const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+
+      const formatted = AiAssistance.ListSources.formatSourceName(file, origin);
+      assert.lengthOf(formatted, 300);
+      assert.isTrue(formatted.startsWith(prefix));
+      assert.include(formatted, '…');
+      assert.isTrue(formatted.endsWith(tail));
+    });
+
+    it('tail-truncates query suffixes exceeding the query cap', () => {
+      const path = '/cdn-cgi/zaraz/s.js';
+      const query = `?z=${'v'.repeat(147)}`;
+      const file = createSource(urlString`https://example.com${path}${query}`);
+      const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+
+      const formatted = AiAssistance.ListSources.formatSourceName(file, origin);
+      assert.strictEqual(formatted, `${path}${query.slice(0, 99)}…`);
+    });
+
+    it('truncates both path and query independently when both exceed their caps', () => {
+      const prefix = '/_/boq/static/js/';
+      const tail = '/m=foo';
+      const path = `${prefix}${'x'.repeat(350 - prefix.length - tail.length)}${tail}`;
+      const query = `?ver=${'1'.repeat(145)}`;
+      const file = createSource(urlString`https://example.com${path}${query}`);
+      const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+
+      const formatted = AiAssistance.ListSources.formatSourceName(file, origin);
+      const queryIndex = formatted.indexOf('?');
+      assert.strictEqual(queryIndex, 300);
+      assert.lengthOf(formatted, 400);
+      const formattedPath = formatted.slice(0, queryIndex);
+      const formattedQuery = formatted.slice(queryIndex);
+      assert.isTrue(formattedPath.startsWith(prefix));
+      assert.include(formattedPath, '…');
+      assert.isTrue(formattedPath.endsWith(tail));
+      assert.strictEqual(formattedQuery, `${query.slice(0, 99)}…`);
+    });
+  });
 });

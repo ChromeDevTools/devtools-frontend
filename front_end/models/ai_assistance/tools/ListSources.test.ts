@@ -432,6 +432,74 @@ describe('ListSourcesTool', () => {
     assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.get(uiSourceCodes[1]), 1);
   });
 
+  it('excludes Fetch and XHR files without allocating IDs', async () => {
+    const {uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/api/data.json`,
+          mimeType: 'application/json',
+          resourceType: Common.ResourceType.resourceTypes.Fetch,
+        },
+        {
+          url: urlString`https://example.com/api/status.txt`,
+          mimeType: 'text/plain',
+          resourceType: Common.ResourceType.resourceTypes.XHR,
+        },
+        {
+          url: urlString`https://example.com/app.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    assert.strictEqual(response.result, [
+      'id;name',
+      '1;/app.js',
+    ].join('\n'));
+    assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.lastSourceId, 1);
+    assert.isFalse(AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.has(uiSourceCodes[0]));
+    assert.isFalse(AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.has(uiSourceCodes[1]));
+    assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.uiSourceCodeId.get(uiSourceCodes[2]), 1);
+  });
+
+  it('does not count binary Fetch or XHR files in the omitted-binary footer', async () => {
+    createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/api/blob`,
+          mimeType: 'application/octet-stream',
+          resourceType: Common.ResourceType.resourceTypes.Fetch,
+        },
+        {
+          url: urlString`https://example.com/api/preview.png`,
+          mimeType: 'image/png',
+          resourceType: Common.ResourceType.resourceTypes.XHR,
+        },
+        {
+          url: urlString`https://example.com/app.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    assert.strictEqual(response.result, [
+      'id;name',
+      '1;/app.js',
+    ].join('\n'));
+  });
+
   function expectSingleWidget<K extends AiAssistance.AiAgent.AiWidget['name']>(
       widgets: AiAssistance.AiAgent.AiWidget[]|undefined,
       name: K,
@@ -865,6 +933,28 @@ describe('ListSourcesTool', () => {
         universe,
       });
       sinon.stub(uiSourceCodes[0], 'isIgnoreListed').returns(true);
+
+      assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.registerSource(uiSourceCodes[0]), 1);
+
+      const originLock: AiAssistance.Tool.OriginLockState = {
+        status: 'ESTABLISHED_ORIGIN',
+        origin: SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'),
+      };
+      assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.getSourceById(1, originLock), uiSourceCodes[0]);
+    });
+
+    it('assigns an ID to a readable Fetch source', () => {
+      const {uiSourceCodes} = createContentProviderUISourceCodes({
+        items: [
+          {
+            url: urlString`https://example.com/api/data.json`,
+            mimeType: 'application/json',
+            resourceType: Common.ResourceType.resourceTypes.Fetch,
+          },
+        ],
+        projectType: Workspace.Workspace.projectTypes.Network,
+        universe,
+      });
 
       assert.strictEqual(AiAssistance.ListSources.ListSourcesTool.registerSource(uiSourceCodes[0]), 1);
 

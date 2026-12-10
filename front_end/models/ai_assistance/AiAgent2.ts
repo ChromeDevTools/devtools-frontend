@@ -30,8 +30,8 @@ import {LighthouseContext} from './contexts/LighthouseContext.js';
 import {PerformanceTraceContext} from './contexts/PerformanceTraceContext.js';
 import {RequestContext} from './contexts/RequestContext.js';
 import {ExtensionScope} from './ExtensionScope.js';
-import type {SkillName} from './skills/Skill.js';
-import {SKILLS} from './skills/SkillRegistry.js';
+import type {Skill, SkillName} from './skills/Skill.js';
+import {getAvailableSkills} from './skills/SkillRegistry.js';
 import {
   type AllToolsCapabilities,
   isOriginAllowedByLock,
@@ -223,6 +223,10 @@ export class AiAgent2 extends AiAgent<unknown> {
   readonly #originLock: () => OriginLockState;
   readonly #lighthouseRecording?: (overrides?: LHModel.RunTypes.RunOverrides) => Promise<LHModel.RunTypes.RunResult>;
   readonly #performanceRecordAndReload?: () => Promise<Trace.TraceModel.ParsedTrace>;
+  // Skill enabling is evaluated once at initialization because we assume skills
+  // are gated by feature flags rather than toggled mid-session.
+  readonly #availableSkills: ReadonlyMap<SkillName, Skill> =
+      new Map(getAvailableSkills().map(skill => [skill.name, skill]));
 
   get options(): RequestOptions {
     return {};
@@ -305,7 +309,8 @@ export class AiAgent2 extends AiAgent<unknown> {
    * always available regardless of which domain skills are loaded.
    */
   #declareCoreFunctions(): void {
-    const skillsManifest = Object.entries(SKILLS).map(([name, skill]) => `- ${name}: ${skill.description}`).join('\n');
+    const skillsManifest =
+        [...this.#availableSkills.values()].map(skill => `- ${skill.name}: ${skill.description}`).join('\n');
     this.declareFunction<{skills: SkillName[]}>('learnSkills', {
       description: `Loads the specified skills to gain access to their specialized tools and instructions.
 If the user's request requires a skill that has not been loaded yet in this conversation, you MUST call \`learnSkills\` to load that skill first before using its tools, instead of attempting to solve the query using tools from other skills.
@@ -381,7 +386,8 @@ ${skillsManifest}`,
   #syncDeclaredFunctions(): void {
     this.clearDeclaredFunctions();
     this.#declareCoreFunctions();
-    const toolNames = new Set([...this.activeSkills].flatMap(name => SKILLS[name]?.allowedTools ?? []));
+    const toolNames =
+        new Set([...this.activeSkills].flatMap(name => this.#availableSkills.get(name)?.allowedTools ?? []));
     for (const toolName of toolNames) {
       const tool = ToolRegistry.get(toolName);
       if (tool) {
@@ -456,7 +462,7 @@ ${skillsManifest}`,
     // appending context facts so shared facts render at the top with the skill instructions.
     let autoLoadedBlock = '';
     const mappedSkill = this.#skillForContext(selected);
-    if (mappedSkill && SKILLS[mappedSkill] && !this.activeSkills.has(mappedSkill)) {
+    if (mappedSkill && this.#availableSkills.has(mappedSkill) && !this.activeSkills.has(mappedSkill)) {
       autoLoadedBlock = await this.learnSkill([mappedSkill]);
       this.#pendingAutoLearnedSkills.push(mappedSkill);
     }
@@ -514,7 +520,7 @@ ${skillsManifest}`,
         continue;
       }
 
-      const skillObj = SKILLS[name];
+      const skillObj = this.#availableSkills.get(name);
       if (skillObj) {
         this.activeSkills.add(name);
         skillsAdded = true;
@@ -523,7 +529,9 @@ ${skillsManifest}`,
         sections.push(`Skill ${name} loaded. Instructions:\n${instructions}`);
       } else {
         debugLog(`[AiAgent2] Failed to load skill '${name}'`);
-        sections.push(`Failed to load skill ${name}. Valid skills are: ${Object.keys(SKILLS).join(', ')}.`);
+        sections.push(
+            `Failed to load skill ${name}. Valid skills are: ${[...this.#availableSkills.keys()].join(', ')}.`,
+        );
       }
     }
     if (skillsAdded) {

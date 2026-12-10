@@ -17,4 +17,11 @@ export interface Skill {
    * Must contain stable constant `PromptFact` references so `AiAgent2` can deduplicate them.
    */
   facts?: readonly PromptFact[];
+  /**
+   * Optional predicate determining whether this skill is enabled at runtime.
+   * Evaluated once when `AiAgent2` initializes, assuming skills are gated by
+   * feature flags rather than toggled mid-session. Skills without this
+   * predicate are enabled by default.
+   */
+  isEnabled?: () => boolean;
 }

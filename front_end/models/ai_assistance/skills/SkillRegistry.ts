@@ -29,3 +29,10 @@ export const SKILLS: Record<SkillName, Skill> = {
   sources: sourcesSkill,
   lighthouse: lighthouseSkill,
 };
+
+/**
+ * Returns the skills currently enabled at runtime.
+ */
+export function getAvailableSkills(): Skill[] {
+  return Object.values(SKILLS).filter(skill => skill.isEnabled?.() ?? true);
+}

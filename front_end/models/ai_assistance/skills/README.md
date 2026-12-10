@@ -68,7 +68,7 @@ To have the skill built as JavaScript and available to the AI:
 
 1. Update `models/ai_assistance/skills/BUILD.gn` to add the new skill file as a source.
 2. Update `models/ai_assistance/skills/Skill.ts` to add the new skill name to the `SkillName` union type.
-3. Update `models/ai_assistance/skills/SkillRegistry.ts` to import the generated skill file and register it in the `SKILLS` object.
+3. Update `models/ai_assistance/skills/SkillRegistry.ts` to import the generated skill file and register it in the `SKILLS` object. To gate a skill on runtime state (such as a `Root.Runtime.hostConfig` flag), spread the skill with an optional `isEnabled: () => boolean` predicate. `isEnabled` is evaluated once when `AiAgent2` initializes, assuming skills are gated by feature flags rather than toggled mid-session.
 4. Add the generated skill file (`front_end/models/ai_assistance/skills/<NAME>.skill.js`) to the list of release sources in `config/gni/devtools_grd_files.gni`.
 
 If your skill does not need to call any tools, then you are done. The AI can now learn your skill and use it.

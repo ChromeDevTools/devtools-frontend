@@ -12,9 +12,9 @@ export class LayerTreeModel extends SDK.SDKModel.SDKModel<EventTypes> {
   readonly layerTreeAgent: ProtocolProxyApi.LayerTreeApi;
   readonly paintProfilerModel: SDK.PaintProfiler.PaintProfilerModel;
   #layerTree: SDK.LayerTreeBase.LayerTreeBase|null;
-  private readonly throttler: Common.Throttler.Throttler;
-  private enabled?: boolean;
-  private lastPaintRectByLayerId?: Map<string, Protocol.DOM.Rect>;
+  readonly #throttler: Common.Throttler.Throttler;
+  #enabled?: boolean;
+  #lastPaintRectByLayerId?: Map<string, Protocol.DOM.Rect>;
 
   constructor(target: SDK.Target.Target) {
     super(target);
@@ -24,31 +24,31 @@ export class LayerTreeModel extends SDK.SDKModel.SDKModel<EventTypes> {
         target.model(SDK.PaintProfiler.PaintProfilerModel) as SDK.PaintProfiler.PaintProfilerModel;
     const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
     if (resourceTreeModel) {
-      resourceTreeModel.addEventListener(
-          SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.onPrimaryPageChanged, this);
+      resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged,
+                                         this);
     }
     this.#layerTree = null;
-    this.throttler = new Common.Throttler.Throttler(20);
+    this.#throttler = new Common.Throttler.Throttler(20);
   }
 
   async disable(): Promise<void> {
-    if (!this.enabled) {
+    if (!this.#enabled) {
       return;
     }
-    this.enabled = false;
+    this.#enabled = false;
     await this.layerTreeAgent.invoke_disable();
   }
 
   enable(): void {
-    if (this.enabled) {
+    if (this.#enabled) {
       return;
     }
-    this.enabled = true;
-    void this.forceEnable();
+    this.#enabled = true;
+    void this.#forceEnable();
   }
 
-  private async forceEnable(): Promise<void> {
-    this.lastPaintRectByLayerId = new Map();
+  async #forceEnable(): Promise<void> {
+    this.#lastPaintRectByLayerId = new Map();
     if (!this.#layerTree) {
       this.#layerTree = new AgentLayerTree(this);
     }
@@ -60,56 +60,56 @@ export class LayerTreeModel extends SDK.SDKModel.SDKModel<EventTypes> {
   }
 
   async layerTreeChanged(layers: Protocol.LayerTree.Layer[]|null): Promise<void> {
-    if (!this.enabled) {
+    if (!this.#enabled) {
       return;
     }
-    void this.throttler.schedule(this.innerSetLayers.bind(this, layers));
+    void this.#throttler.schedule(this.#innerSetLayers.bind(this, layers));
   }
 
-  private async innerSetLayers(layers: Protocol.LayerTree.Layer[]|null): Promise<void> {
+  async #innerSetLayers(layers: Protocol.LayerTree.Layer[]|null): Promise<void> {
     const layerTree = this.#layerTree as AgentLayerTree;
 
     await layerTree.setLayers(layers);
 
-    if (!this.lastPaintRectByLayerId) {
-      this.lastPaintRectByLayerId = new Map();
+    if (!this.#lastPaintRectByLayerId) {
+      this.#lastPaintRectByLayerId = new Map();
     }
 
-    for (const layerId of this.lastPaintRectByLayerId.keys()) {
-      const lastPaintRect = this.lastPaintRectByLayerId.get(layerId);
+    for (const layerId of this.#lastPaintRectByLayerId.keys()) {
+      const lastPaintRect = this.#lastPaintRectByLayerId.get(layerId);
       const layer = layerTree.layerById(layerId);
       if (layer) {
         (layer as AgentLayer).setLastPaintRect(lastPaintRect);
       }
     }
 
-    this.lastPaintRectByLayerId = new Map();
+    this.#lastPaintRectByLayerId = new Map();
 
     this.dispatchEventToListeners(Events.LayerTreeChanged);
   }
 
   layerPainted(layerId: string, clipRect: Protocol.DOM.Rect): void {
-    if (!this.enabled) {
+    if (!this.#enabled) {
       return;
     }
     const layerTree = this.#layerTree as AgentLayerTree;
     const layer = layerTree.layerById(layerId) as AgentLayer;
     if (!layer) {
-      if (!this.lastPaintRectByLayerId) {
-        this.lastPaintRectByLayerId = new Map();
+      if (!this.#lastPaintRectByLayerId) {
+        this.#lastPaintRectByLayerId = new Map();
       }
 
-      this.lastPaintRectByLayerId.set(layerId, clipRect);
+      this.#lastPaintRectByLayerId.set(layerId, clipRect);
       return;
     }
     layer.didPaint(clipRect);
     this.dispatchEventToListeners(Events.LayerPainted, layer);
   }
 
-  private onPrimaryPageChanged(): void {
+  #onPrimaryPageChanged(): void {
     this.#layerTree = null;
-    if (this.enabled) {
-      void this.forceEnable();
+    if (this.#enabled) {
+      void this.#forceEnable();
     }
   }
 }
@@ -129,11 +129,11 @@ export interface EventTypes {
 }
 
 export class AgentLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
-  private layerTreeModel: LayerTreeModel;
+  #layerTreeModel: LayerTreeModel;
 
   constructor(layerTreeModel: LayerTreeModel) {
     super(layerTreeModel.target());
-    this.layerTreeModel = layerTreeModel;
+    this.#layerTreeModel = layerTreeModel;
   }
 
   async setLayers(payload: Protocol.LayerTree.Layer[]|null): Promise<void> {
@@ -169,7 +169,7 @@ export class AgentLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
       if (layer) {
         layer.reset(layers[i]);
       } else {
-        layer = new AgentLayer(this.layerTreeModel, layers[i]);
+        layer = new AgentLayer(this.#layerTreeModel, layers[i]);
       }
       this.layersById.set(layerId, layer);
       const backendNodeId = layers[i].backendNodeId;
@@ -201,28 +201,27 @@ export class AgentLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
 }
 
 export class AgentLayer implements SDK.LayerTreeBase.Layer {
-  // Used in Web tests
-  private scrollRectsInternal!: Protocol.LayerTree.ScrollRect[];
+  #scrollRectsInternal!: Protocol.LayerTree.ScrollRect[];
   #quad!: number[];
   #children!: AgentLayer[];
   #parent!: AgentLayer|null;
-  private layerPayload!: Protocol.LayerTree.Layer;
-  private layerTreeModel: LayerTreeModel;
+  #layerPayload!: Protocol.LayerTree.Layer;
+  #layerTreeModel: LayerTreeModel;
   #node?: SDK.DOMModel.DOMNode|null;
   #lastPaintRect?: Protocol.DOM.Rect;
   #paintCount?: number;
   #stickyPositionConstraint?: SDK.LayerTreeBase.StickyPositionConstraint|null;
   constructor(layerTreeModel: LayerTreeModel, layerPayload: Protocol.LayerTree.Layer) {
-    this.layerTreeModel = layerTreeModel;
+    this.#layerTreeModel = layerTreeModel;
     this.reset(layerPayload);
   }
 
   id(): Protocol.LayerTree.LayerId {
-    return this.layerPayload.layerId;
+    return this.#layerPayload.layerId;
   }
 
   parentId(): Protocol.LayerTree.LayerId|null {
-    return this.layerPayload.parentLayerId || null;
+    return this.#layerPayload.parentLayerId || null;
   }
 
   parent(): SDK.LayerTreeBase.Layer|null {
@@ -265,23 +264,23 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
   }
 
   offsetX(): number {
-    return this.layerPayload.offsetX;
+    return this.#layerPayload.offsetX;
   }
 
   offsetY(): number {
-    return this.layerPayload.offsetY;
+    return this.#layerPayload.offsetY;
   }
 
   width(): number {
-    return this.layerPayload.width;
+    return this.#layerPayload.width;
   }
 
   height(): number {
-    return this.layerPayload.height;
+    return this.#layerPayload.height;
   }
 
   transform(): number[]|null {
-    return this.layerPayload.transform || null;
+    return this.#layerPayload.transform || null;
   }
 
   quad(): number[] {
@@ -290,18 +289,18 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
 
   anchorPoint(): number[] {
     return [
-      this.layerPayload.anchorX || 0,
-      this.layerPayload.anchorY || 0,
-      this.layerPayload.anchorZ || 0,
+      this.#layerPayload.anchorX || 0,
+      this.#layerPayload.anchorY || 0,
+      this.#layerPayload.anchorZ || 0,
     ];
   }
 
   invisible(): boolean {
-    return this.layerPayload.invisible || false;
+    return this.#layerPayload.invisible || false;
   }
 
   paintCount(): number {
-    return this.#paintCount || this.layerPayload.paintCount;
+    return this.#paintCount || this.#layerPayload.paintCount;
   }
 
   lastPaintRect(): Protocol.DOM.Rect|null {
@@ -313,7 +312,7 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
   }
 
   scrollRects(): Protocol.LayerTree.ScrollRect[] {
-    return this.scrollRectsInternal;
+    return this.#scrollRectsInternal;
   }
 
   stickyPositionConstraint(): SDK.LayerTreeBase.StickyPositionConstraint|null {
@@ -321,17 +320,17 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
   }
 
   async requestCompositingReasons(): Promise<string[]> {
-    const reasons = await this.layerTreeModel.layerTreeAgent.invoke_compositingReasons({layerId: this.id()});
+    const reasons = await this.#layerTreeModel.layerTreeAgent.invoke_compositingReasons({layerId: this.id()});
     return reasons.compositingReasons || [];
   }
 
   async requestCompositingReasonIds(): Promise<string[]> {
-    const reasons = await this.layerTreeModel.layerTreeAgent.invoke_compositingReasons({layerId: this.id()});
+    const reasons = await this.#layerTreeModel.layerTreeAgent.invoke_compositingReasons({layerId: this.id()});
     return reasons.compositingReasonIds || [];
   }
 
   drawsContent(): boolean {
-    return this.layerPayload.drawsContent;
+    return this.#layerPayload.drawsContent;
   }
 
   gpuMemoryUsage(): number {
@@ -340,7 +339,7 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
   }
 
   snapshots(): Array<Promise<SDK.PaintProfiler.SnapshotWithRect|null>> {
-    const promise = this.layerTreeModel.paintProfilerModel.makeSnapshot(this.id()).then(snapshot => {
+    const promise = this.#layerTreeModel.paintProfilerModel.makeSnapshot(this.id()).then(snapshot => {
       if (!snapshot) {
         return null;
       }
@@ -359,30 +358,30 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
     this.#children = [];
     this.#parent = null;
     this.#paintCount = 0;
-    this.layerPayload = layerPayload;
-    this.scrollRectsInternal = this.layerPayload.scrollRects || [];
-    this.#stickyPositionConstraint = this.layerPayload.stickyPositionConstraint ?
-        new SDK.LayerTreeBase.StickyPositionConstraint(
-            this.layerTreeModel.layerTree(), this.layerPayload.stickyPositionConstraint) :
+    this.#layerPayload = layerPayload;
+    this.#scrollRectsInternal = this.#layerPayload.scrollRects || [];
+    this.#stickyPositionConstraint = this.#layerPayload.stickyPositionConstraint ?
+        new SDK.LayerTreeBase.StickyPositionConstraint(this.#layerTreeModel.layerTree(),
+                                                       this.#layerPayload.stickyPositionConstraint) :
         null;
   }
 
-  private matrixFromArray(a: number[]): DOMMatrix {
+  #matrixFromArray(a: number[]): DOMMatrix {
     function toFixed9(x: number): string {
       return x.toFixed(9);
     }
     return new WebKitCSSMatrix('matrix3d(' + a.map(toFixed9).join(',') + ')');
   }
 
-  private calculateTransformToViewport(parentTransform: DOMMatrix): DOMMatrix {
-    const offsetMatrix = new WebKitCSSMatrix().translate(this.layerPayload.offsetX, this.layerPayload.offsetY);
+  #calculateTransformToViewport(parentTransform: DOMMatrix): DOMMatrix {
+    const offsetMatrix = new WebKitCSSMatrix().translate(this.#layerPayload.offsetX, this.#layerPayload.offsetY);
     let matrix: DOMMatrix = offsetMatrix;
 
-    if (this.layerPayload.transform) {
-      const transformMatrix = this.matrixFromArray(this.layerPayload.transform);
-      const anchorVector = new Geometry.Vector(
-          this.layerPayload.width * this.anchorPoint()[0], this.layerPayload.height * this.anchorPoint()[1],
-          this.anchorPoint()[2]);
+    if (this.#layerPayload.transform) {
+      const transformMatrix = this.#matrixFromArray(this.#layerPayload.transform);
+      const anchorVector =
+          new Geometry.Vector(this.#layerPayload.width * this.anchorPoint()[0],
+                              this.#layerPayload.height * this.anchorPoint()[1], this.anchorPoint()[2]);
       const anchorPoint = Geometry.multiplyVectorByMatrixAndNormalize(anchorVector, matrix);
       const anchorMatrix = new WebKitCSSMatrix().translate(-anchorPoint.x, -anchorPoint.y, -anchorPoint.z);
       matrix = anchorMatrix.inverse().multiply(transformMatrix.multiply(anchorMatrix.multiply(matrix)));
@@ -392,14 +391,14 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
     return matrix;
   }
 
-  private createVertexArrayForRect(width: number, height: number): number[] {
+  #createVertexArrayForRect(width: number, height: number): number[] {
     return [0, 0, 0, width, 0, 0, width, height, 0, 0, height, 0];
   }
 
   calculateQuad(parentTransform: DOMMatrix): void {
-    const matrix = this.calculateTransformToViewport(parentTransform);
+    const matrix = this.#calculateTransformToViewport(parentTransform);
     this.#quad = [];
-    const vertices = this.createVertexArrayForRect(this.layerPayload.width, this.layerPayload.height);
+    const vertices = this.#createVertexArrayForRect(this.#layerPayload.width, this.#layerPayload.height);
     for (let i = 0; i < 4; ++i) {
       const point = Geometry.multiplyVectorByMatrixAndNormalize(
           new Geometry.Vector(vertices[i * 3], vertices[i * 3 + 1], vertices[i * 3 + 2]), matrix);
@@ -415,16 +414,16 @@ export class AgentLayer implements SDK.LayerTreeBase.Layer {
 }
 
 class LayerTreeDispatcher implements ProtocolProxyApi.LayerTreeDispatcher {
-  private readonly layerTreeModel: LayerTreeModel;
+  readonly #layerTreeModel: LayerTreeModel;
   constructor(layerTreeModel: LayerTreeModel) {
-    this.layerTreeModel = layerTreeModel;
+    this.#layerTreeModel = layerTreeModel;
   }
 
   layerTreeDidChange({layers}: Protocol.LayerTree.LayerTreeDidChangeEvent): void {
-    void this.layerTreeModel.layerTreeChanged(layers || null);
+    void this.#layerTreeModel.layerTreeChanged(layers || null);
   }
 
   layerPainted({layerId, clip}: Protocol.LayerTree.LayerPaintedEvent): void {
-    this.layerTreeModel.layerPainted(layerId, clip);
+    this.#layerTreeModel.layerPainted(layerId, clip);
   }
 }

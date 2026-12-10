@@ -15,8 +15,10 @@ import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {SnapshotTester} from '../../../testing/SnapshotTester.js';
 import {TestUniverse} from '../../../testing/TestUniverse.js';
 import {
+  createTraceExtensionDataFromEvents,
   createTraceExtensionDataFromPerformanceAPITestInput,
   getBaseTraceHandlerData,
+  makeTimingEventWithConsoleExtensionData,
   type PerformanceAPIExtensionTestData,
 } from '../../../testing/TraceHelpersCore.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
@@ -301,9 +303,18 @@ describe('PerformanceTraceFormatter', function() {
   });
 
   describe('custom tracks', () => {
-    async function createFormatterWithExtensionData(extensionData: PerformanceAPIExtensionTestData[]):
-        Promise<PerformanceTraceFormatter.PerformanceTraceFormatter> {
-      const extensionTraceData = await createTraceExtensionDataFromPerformanceAPITestInput(extensionData);
+    interface ConsoleExtensionEntryInput {
+      name: string;
+      ts: number;
+      dur: number;
+      track: string;
+      trackGroup?: string;
+      devtools?: Trace.Types.Extensions.JsonValue;
+    }
+
+    function createFormatterFromExtensionTraceData(
+        extensionTraceData: Trace.Handlers.ModelHandlers.ExtensionTraceData.ExtensionTraceData):
+        PerformanceTraceFormatter.PerformanceTraceFormatter {
       const parsedTrace = getBaseTraceHandlerData();
       parsedTrace.insights = new Map();
       (parsedTrace.data as {
@@ -318,7 +329,49 @@ describe('PerformanceTraceFormatter', function() {
       return formatter;
     }
 
-    it('formats trace summary with custom tracks', async () => {
+    async function createFormatterWithExtensionData(extensionData: PerformanceAPIExtensionTestData[]):
+        Promise<PerformanceTraceFormatter.PerformanceTraceFormatter> {
+      const extensionTraceData = await createTraceExtensionDataFromPerformanceAPITestInput(extensionData);
+      return createFormatterFromExtensionTraceData(extensionTraceData);
+    }
+
+    async function createFormatterWithConsoleExtensionData(entries: ConsoleExtensionEntryInput[]):
+        Promise<PerformanceTraceFormatter.PerformanceTraceFormatter> {
+      const events = entries
+                         .map(entry => {
+                           const event = makeTimingEventWithConsoleExtensionData({
+                             name: entry.name,
+                             ts: entry.ts,
+                             start: entry.ts,
+                             end: entry.ts + entry.dur,
+                             track: entry.track,
+                             trackGroup: entry.trackGroup,
+                           });
+                           if (entry.devtools !== undefined) {
+                             event.args.data.devtools = JSON.stringify(entry.devtools);
+                           }
+                           return event;
+                         })
+                         .sort((a, b) => a.ts - b.ts);
+      const extensionTraceData = await createTraceExtensionDataFromEvents(events);
+      return createFormatterFromExtensionTraceData(extensionTraceData);
+    }
+
+    function makeBounds(min: number, max: number): Trace.Types.Timing.TraceWindowMicro {
+      return Trace.Helpers.Timing.traceWindowFromMicroSeconds(
+          Trace.Types.Timing.Micro(min),
+          Trace.Types.Timing.Micro(max),
+      );
+    }
+
+    function assertTrackSummaryOutput(result: PerformanceTraceFormatter.ExtensionTrackSummaryResult): string {
+      if ('error' in result) {
+        assert.fail(`Expected output, got error: ${result.error}`);
+      }
+      return result.output;
+    }
+
+    it('formats trace summary with custom track entry counts', async () => {
       const extensionData: PerformanceAPIExtensionTestData[] = [
         {
           detail: {
@@ -340,25 +393,30 @@ describe('PerformanceTraceFormatter', function() {
               track: 'Track 1',
             },
           },
-          name: 'Grouped measurement',
+          name: 'Grouped measurement 1',
           ts: 200,
+          dur: 50,
+        },
+        {
+          detail: {
+            devtools: {
+              dataType: 'track-entry',
+              trackGroup: 'Group 1',
+              track: 'Track 1',
+            },
+          },
+          name: 'Grouped measurement 2',
+          ts: 300,
           dur: 50,
         },
       ];
       const formatter = await createFormatterWithExtensionData(extensionData);
       const output = formatter.formatTraceSummary();
       assert.include(output, '# Custom tracks');
-      assert.include(output, 'Track: An extension track');
-      assert.include(output, 'Group: Group 1');
-      assert.include(output, 'Track: Track 1');
+      assert.include(output, '## Track: An extension track (1 entry)');
+      assert.include(output, '## Group: Group 1');
+      assert.include(output, '- Track: Track 1 (2 entries)');
     });
-
-    function assertTrackSummaryOutput(result: PerformanceTraceFormatter.ExtensionTrackSummaryResult): string {
-      if ('error' in result) {
-        assert.fail(`Expected output, got error: ${result.error}`);
-      }
-      return result.output;
-    }
 
     it('formats custom track summary', async () => {
       const extensionData: PerformanceAPIExtensionTestData[] = [
@@ -388,18 +446,212 @@ describe('PerformanceTraceFormatter', function() {
         },
       ];
       const formatter = await createFormatterWithExtensionData(extensionData);
-      const bounds = Trace.Helpers.Timing.traceWindowFromMicroSeconds(
-          Trace.Types.Timing.Micro(0),
-          Trace.Types.Timing.Micro(500),
-      );
-      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(bounds));
-      assert.include(output, '# Track: An extension track');
+      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500)));
+      assert.include(output, '# Track: An extension track (1 entry)');
       assert.include(output, 'Name: An extension measurement');
+      assert.include(output, 'eventKey: (eventKey:');
+      assert.notInclude(output, 'Name: An extension measurement, ts:');
       assert.include(output, 'duration: 0.1\u00a0ms');
       assert.include(output, 'properties: {Description: "Something"}');
       assert.include(output, '# Track Group: Group 1');
-      assert.include(output, '## Track: Track 1');
+      assert.include(output, '## Track: Track 1 (1 entry)');
       assert.include(output, 'Name: Grouped measurement');
+    });
+
+    it('returns an error when no custom tracks were recorded', async () => {
+      const formatter = await createFormatterWithExtensionData([]);
+      const result = formatter.formatExtensionTrackSummary(makeBounds(0, 500));
+      assert.deepEqual(result, {error: 'No custom tracks were recorded in this trace.'});
+    });
+
+    it('includes console.timeStamp userDetail object properties', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {
+          name: 'RenderApp',
+          ts: 100,
+          dur: 250,
+          track: 'Runtime',
+          trackGroup: 'Wiz',
+          devtools: {Operation: 'render', Component: 'App'},
+        },
+      ]);
+      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500)));
+      assert.include(output, 'properties: {Operation: "render", Component: "App"}');
+    });
+
+    it('omits empty or null userDetail and wraps primitive userDetail under detail', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {
+          name: 'EmptyString',
+          ts: 100,
+          dur: 10,
+          track: 'Runtime',
+          devtools: '',
+        },
+        {
+          name: 'UndefinedDevtools',
+          ts: 120,
+          dur: 10,
+          track: 'Runtime',
+        },
+        {
+          name: 'NullDevtools',
+          ts: 140,
+          dur: 10,
+          track: 'Runtime',
+          devtools: null,
+        },
+        {
+          name: 'PrimitiveLabel',
+          ts: 160,
+          dur: 10,
+          track: 'Runtime',
+          devtools: 'label',
+        },
+      ]);
+      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500)));
+      const entryLines = output.split('\n').filter(line => line.startsWith('- Name: '));
+      assert.lengthOf(entryLines, 4);
+      assert.notInclude(entryLines[0], 'properties:');
+      assert.notInclude(entryLines[1], 'properties:');
+      assert.notInclude(entryLines[2], 'properties:');
+      assert.include(entryLines[3], 'properties: {detail: "label"}');
+    });
+
+    it('prefers devtools properties over userDetail on key collision', async () => {
+      const detailWithExtras = {
+        devtools: {
+          dataType: 'track-entry' as const,
+          track: 'Track 1',
+          properties: [['k', 'fromDevtools']] as Array<[string, Trace.Types.Extensions.JsonValue]>,
+        },
+        k: 'fromUser',
+        extra: 1,
+      };
+      const formatter = await createFormatterWithExtensionData([
+        {
+          detail: detailWithExtras,
+          name: 'Collision entry',
+          ts: 100,
+          dur: 50,
+        },
+      ]);
+      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500)));
+      assert.include(output, 'properties: {k: "fromDevtools", extra: 1}');
+    });
+
+    it('truncates oversized userDetail properties at 500 characters', async () => {
+      const longValue = 'x'.repeat(800);
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {
+          name: 'LargePayload',
+          ts: 100,
+          dur: 50,
+          track: 'Runtime',
+          devtools: {payload: longValue},
+        },
+      ]);
+      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500)));
+      const match = /properties: \{([^}]*)\}/.exec(output);
+      assert.isNotNull(match);
+      const body = match[1];
+      assert.isTrue(body.endsWith('…'));
+      assert.lengthOf(body, 500);
+      assert.notInclude(output, longValue);
+    });
+
+    it('filters custom tracks by trackGroup and trackName', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {name: 'Entry 1', ts: 100, dur: 50, trackGroup: 'Group 1', track: 'Track 1'},
+        {name: 'Entry 2', ts: 200, dur: 50, trackGroup: 'Group 1', track: 'Track 2'},
+        {name: 'Entry 3', ts: 300, dur: 50, trackGroup: 'Group 2', track: 'Track 1'},
+      ]);
+      const output = assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500), {
+        trackGroup: 'Group 1',
+        trackName: 'Track 1',
+      }));
+      assert.include(output, '# Track Group: Group 1');
+      assert.include(output, '## Track: Track 1 (1 entry)');
+      assert.include(output, 'Name: Entry 1');
+      assert.notInclude(output, 'Track 2');
+      assert.notInclude(output, 'Group 2');
+      assert.notInclude(output, 'Entry 3');
+    });
+
+    it('returns an error listing available tracks when filter matches nothing', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {name: 'Entry 1', ts: 100, dur: 50, trackGroup: 'Group 1', track: 'Track 1'},
+        {name: 'Entry 2', ts: 200, dur: 50, track: 'Standalone'},
+      ]);
+      const result = formatter.formatExtensionTrackSummary(makeBounds(0, 500), {
+        trackGroup: 'Group 1',
+        trackName: 'Missing',
+      });
+      if ('output' in result) {
+        assert.fail(`Expected error, got output: ${result.output}`);
+      }
+      assert.include(result.error, 'No custom track matched the filter. Available custom tracks:');
+      assert.include(result.error, 'trackGroup="Group 1", trackName="Track 1"');
+      assert.include(result.error, 'trackName="Standalone"');
+    });
+
+    it('returns empty bounds message when matched track has no entries in bounds', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {name: 'Entry 1', ts: 1000, dur: 50, track: 'Runtime'},
+      ]);
+      const result = formatter.formatExtensionTrackSummary(makeBounds(0, 500), {trackName: 'Runtime'});
+      assert.deepEqual(result, {output: 'No custom track activity found in the given bounds'});
+    });
+
+    it('aggregates top entries across full bounds while paginating entries', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {name: 'Alpha', ts: 10, dur: 100, track: 'Runtime'},
+        {name: 'Beta', ts: 20, dur: 500, track: 'Runtime'},
+        {name: 'Gamma', ts: 30, dur: 200, track: 'Runtime'},
+        {name: 'Alpha', ts: 40, dur: 100, track: 'Runtime'},
+        {name: 'Beta', ts: 50, dur: 300, track: 'Runtime'},
+        {name: 'Gamma', ts: 60, dur: 100, track: 'Runtime'},
+      ]);
+      const output =
+          assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 1000), {offset: 2, limit: 2}));
+      const [aggregatesSection, entriesSection] = output.split('Entries:\n');
+      assert.include(aggregatesSection, 'Top entries by inclusive duration:');
+      const betaIndex = aggregatesSection.indexOf('- Beta: count: 2, total: 0.8\u00a0ms, max: 0.5\u00a0ms');
+      const gammaIndex = aggregatesSection.indexOf('- Gamma: count: 2, total: 0.3\u00a0ms, max: 0.2\u00a0ms');
+      const alphaIndex = aggregatesSection.indexOf('- Alpha: count: 2, total: 0.2\u00a0ms, max: 0.1\u00a0ms');
+      assert.isAbove(betaIndex, -1);
+      assert.isAbove(gammaIndex, betaIndex);
+      assert.isAbove(alphaIndex, gammaIndex);
+
+      const entryLines = entriesSection.split('\n').filter(line => line.startsWith('- Name: '));
+      assert.lengthOf(entryLines, 2);
+      assert.include(entryLines[0], 'Name: Gamma');
+      assert.include(entryLines[0], 'ts: 30');
+      assert.include(entryLines[1], 'Name: Alpha');
+      assert.include(entryLines[1], 'ts: 40');
+      assert.include(entriesSection, 'Showing entries 3–4 of 6.');
+    });
+
+    it('reports out-of-range pagination offset while preserving aggregate summary', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {name: 'Alpha', ts: 10, dur: 100, track: 'Runtime'},
+        {name: 'Beta', ts: 20, dur: 200, track: 'Runtime'},
+      ]);
+      const output =
+          assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500), {offset: 5, limit: 2}));
+      assert.include(output, 'Top entries by inclusive duration:');
+      assert.include(output, '- Beta: count: 1');
+      assert.include(output, 'No entries in range 6–7 (2 total entries in bounds).');
+    });
+
+    it('omits eventKey and emits ts when includeEventKey is false', async () => {
+      const formatter = await createFormatterWithConsoleExtensionData([
+        {name: 'Alpha', ts: 100, dur: 50, track: 'Runtime'},
+      ]);
+      const output =
+          assertTrackSummaryOutput(formatter.formatExtensionTrackSummary(makeBounds(0, 500), {includeEventKey: false}));
+      assert.include(output, 'ts: 100');
+      assert.notInclude(output, 'eventKey:');
     });
   });
 

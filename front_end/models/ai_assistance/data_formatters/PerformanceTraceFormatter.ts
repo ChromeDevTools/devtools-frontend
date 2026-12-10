@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import type * as Platform from '../../../core/platform/platform.js';
+import * as Platform from '../../../core/platform/platform.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import * as CrUXManager from '../../crux-manager/crux-manager.js';
 import type * as SourceMapScopes from '../../source_map_scopes/source_map_scopes.js';
@@ -21,9 +21,74 @@ export interface NetworkRequestFormatOptions {
   customTitle?: string;
 }
 
+export interface ExtensionTrackSummaryOptions {
+  trackGroup?: string;
+  trackName?: string;
+  offset?: number;
+  limit?: number;
+  includeEventKey?: boolean;
+}
+
 export type ExtensionTrackSummaryResult = {
   output: string,
 }|{error: string};
+
+const DEFAULT_EXTENSION_TRACK_ENTRIES_LIMIT = 50;
+const TOP_EXTENSION_ENTRIES_LIMIT = 20;
+const MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH = 500;
+
+/**
+ * Merges `userDetail` and `devtools.properties` for an extension track entry
+ * (`devtools.properties` wins on key collisions) and formats them into a bounded
+ * `{key: value}` string, or `null` when empty.
+ */
+function formatExtensionEntryProperties(entry: Trace.Types.Extensions.SyntheticExtensionTrackEntry): string|null {
+  const props = new Map<string, Trace.Types.Extensions.JsonValue>();
+  const userDetail = entry.userDetail;
+  if (typeof userDetail === 'object' && userDetail !== null && !Array.isArray(userDetail)) {
+    for (const [key, value] of Object.entries(userDetail)) {
+      props.set(key, value);
+    }
+  } else if (userDetail !== null && userDetail !== undefined && userDetail !== '') {
+    props.set('detail', userDetail);
+  }
+  if (entry.devtoolsObj.properties) {
+    for (const [key, value] of entry.devtoolsObj.properties) {
+      props.set(key, value);
+    }
+  }
+  if (props.size === 0) {
+    return null;
+  }
+  const formatted = Array.from(props, ([key, value]) => `${key}: ${JSON.stringify(value)}`).join(', ');
+  const body = Platform.StringUtilities.trimEndWithMaxLength(formatted, MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH);
+  return `{${body}}`;
+}
+
+/**
+ * Aggregates inclusive durations by entry name and formats the top entries sorted
+ * by total duration descending, then count descending.
+ */
+function formatTopExtensionEntries(entries: readonly Trace.Types.Extensions.SyntheticExtensionTrackEntry[]): string[] {
+  const aggregatesByName = new Map<string, {name: string, count: number, total: number, max: number}>();
+  for (const entry of entries) {
+    const dur = entry.dur ?? 0;
+    const existing = aggregatesByName.get(entry.name);
+    if (existing) {
+      existing.count += 1;
+      existing.total += dur;
+      if (dur > existing.max) {
+        existing.max = dur;
+      }
+    } else {
+      aggregatesByName.set(entry.name, {name: entry.name, count: 1, total: dur, max: dur});
+    }
+  }
+  return Array.from(aggregatesByName.values())
+      .sort((a, b) => b.total - a.total || b.count - a.count)
+      .slice(0, TOP_EXTENSION_ENTRIES_LIMIT)
+      .map(agg => `- ${agg.name}: count: ${agg.count}, total: ${micros(agg.total)}, max: ${micros(agg.max)}`);
+}
 
 interface FormatFactByInsightSetOptions {
   insights: Trace.Insights.Types.TraceInsightSets|null;
@@ -265,11 +330,12 @@ export class PerformanceTraceFormatter {
       for (const trackData of extensionTrackData) {
         if (trackData.isTrackGroup) {
           parts.push(`\n## Group: ${trackData.name}\n`);
-          for (const trackName of Object.keys(trackData.entriesByTrack)) {
-            parts.push(`  - Track: ${trackName}`);
+          for (const [trackName, entries] of Object.entries(trackData.entriesByTrack)) {
+            parts.push(`  - Track: ${trackName} (${entries.length} ${entries.length === 1 ? 'entry' : 'entries'})`);
           }
         } else {
-          parts.push(`\n## Track: ${trackData.name}\n`);
+          const count = trackData.entriesByTrack[trackData.name]?.length ?? 0;
+          parts.push(`\n## Track: ${trackData.name} (${count} ${count === 1 ? 'entry' : 'entries'})\n`);
         }
       }
     }
@@ -571,47 +637,94 @@ export class PerformanceTraceFormatter {
     return results.join('\n\n');
   }
 
-  formatExtensionTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): ExtensionTrackSummaryResult {
+  formatExtensionTrackSummary(
+      bounds: Trace.Types.Timing.TraceWindowMicro,
+      options?: ExtensionTrackSummaryOptions,
+      ): ExtensionTrackSummaryResult {
     const extensionTrackData = this.#parsedTrace.data.ExtensionTraceData?.extensionTrackData;
     if (!extensionTrackData || extensionTrackData.length === 0) {
-      return {error: 'No custom track activity found'};
+      return {error: 'No custom tracks were recorded in this trace.'};
     }
 
+    const offset = Math.max(0, options?.offset ?? 0);
+    const limit = Math.max(1, options?.limit ?? DEFAULT_EXTENSION_TRACK_ENTRIES_LIMIT);
+    const hasFilter = options?.trackGroup !== undefined || options?.trackName !== undefined;
+    const availableTracks: string[] = [];
     const results: string[] = [];
+    let matchedAnyTrack = false;
 
     for (const trackData of extensionTrackData) {
+      const groupName = trackData.isTrackGroup ? trackData.name : undefined;
       const trackLines: string[] = [];
-      const header = trackData.isTrackGroup ? `# Track Group: ${trackData.name}` : `# Track: ${trackData.name}`;
-      trackLines.push(header);
+      if (trackData.isTrackGroup) {
+        trackLines.push(`# Track Group: ${trackData.name}`);
+      }
 
       let hasEntriesInBounds = false;
-      for (const trackName of Object.keys(trackData.entriesByTrack)) {
-        const entries = trackData.entriesByTrack[trackName];
+      for (const [trackName, entries] of Object.entries(trackData.entriesByTrack)) {
+        availableTracks.push(
+            groupName !== undefined ? `trackGroup="${groupName}", trackName="${trackName}"` :
+                                      `trackName="${trackName}"`,
+        );
+        if (options?.trackGroup !== undefined && groupName !== options.trackGroup) {
+          continue;
+        }
+        if (options?.trackName !== undefined && trackName !== options.trackName) {
+          continue;
+        }
+        matchedAnyTrack = true;
+
         const filteredEntries = entries.filter(entry => Trace.Helpers.Timing.eventIsInBounds(entry, bounds));
         if (filteredEntries.length === 0) {
           continue;
         }
         hasEntriesInBounds = true;
+
+        const countLabel = `${filteredEntries.length} ${filteredEntries.length === 1 ? 'entry' : 'entries'}`;
         if (trackData.isTrackGroup) {
-          trackLines.push(`## Track: ${trackName}`);
+          trackLines.push(`## Track: ${trackName} (${countLabel})`);
+        } else {
+          trackLines.push(`# Track: ${trackData.name} (${countLabel})`);
         }
-        for (const entry of filteredEntries) {
-          const entryKey = this.serializeEvent(entry);
+
+        trackLines.push('Top entries by inclusive duration:');
+        trackLines.push(...formatTopExtensionEntries(filteredEntries));
+
+        trackLines.push('Entries:');
+        const pageEntries = filteredEntries.slice(offset, offset + limit);
+        for (const entry of pageEntries) {
           const parts = [
             `Name: ${entry.name}`,
-            `eventKey: ${entryKey}`,
-            `duration: ${micros(entry.dur ?? Trace.Types.Timing.Micro(0))}`,
+            options?.includeEventKey !== false ? `eventKey: ${this.serializeEvent(entry)}` : `ts: ${entry.ts}`,
+            `duration: ${micros(entry.dur ?? 0)}`,
           ];
-          if (entry.devtoolsObj.properties) {
-            const props = entry.devtoolsObj.properties.map(prop => `${prop[0]}: ${JSON.stringify(prop[1])}`).join(', ');
-            parts.push(`properties: {${props}}`);
+          const formattedProps = formatExtensionEntryProperties(entry);
+          if (formattedProps !== null) {
+            parts.push(`properties: ${formattedProps}`);
           }
           trackLines.push(`- ${parts.join(', ')}`);
+        }
+
+        if (filteredEntries.length > limit || offset > 0) {
+          if (pageEntries.length > 0) {
+            trackLines.push(
+                `Showing entries ${offset + 1}–${offset + pageEntries.length} of ${filteredEntries.length}.`,
+            );
+          } else {
+            trackLines.push(
+                `No entries in range ${offset + 1}–${offset + limit} (${
+                    filteredEntries.length} total entries in bounds).`,
+            );
+          }
         }
       }
       if (hasEntriesInBounds) {
         results.push(trackLines.join('\n'));
       }
+    }
+
+    if (hasFilter && !matchedAnyTrack) {
+      return {error: `No custom track matched the filter. Available custom tracks: ${availableTracks.join('; ')}`};
     }
 
     if (results.length === 0) {

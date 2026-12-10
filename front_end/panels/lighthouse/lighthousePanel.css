@@ -56,6 +56,18 @@ select.lighthouse-report {
     outline: -webkit-focus-ring-color auto var(--sys-size-1);
   }
 
+  input[type='checkbox'] {
+    display: inline-flex;
+
+    &:focus-visible {
+      outline: none;
+
+      &::before {
+        box-sizing: content-box;
+      }
+    }
+  }
+
   .lh-tools__button {
     height: var(--sys-size-9);
     width: var(--sys-size-9);

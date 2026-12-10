@@ -21,7 +21,7 @@ const str_ = i18n.i18n.registerUIStrings('panels/application/BounceTrackingMitig
 export const i18nString: i18n.LocalizeString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
 export class BounceTrackingMitigationsTreeElement extends ApplicationPanelTreeElement {
-  private view?: ApplicationComponents.BounceTrackingMitigationsView.BounceTrackingMitigationsView;
+  #view?: ApplicationComponents.BounceTrackingMitigationsView.BounceTrackingMitigationsView;
 
   constructor(resourcesPanel: ResourcesPanel) {
     super(resourcesPanel, i18nString(UIStrings.bounceTrackingMitigations), false, 'bounce-tracking-mitigations');
@@ -35,10 +35,10 @@ export class BounceTrackingMitigationsTreeElement extends ApplicationPanelTreeEl
 
   override onselect(selectedByUser?: boolean): boolean {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ApplicationComponents.BounceTrackingMitigationsView.BounceTrackingMitigationsView();
+    if (!this.#view) {
+      this.#view = new ApplicationComponents.BounceTrackingMitigationsView.BounceTrackingMitigationsView();
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     UI.UIUserMetrics.UIUserMetrics.instance().panelShown('bounce-tracking-mitigations');
     return false;
   }

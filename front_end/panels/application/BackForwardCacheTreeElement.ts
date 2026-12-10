@@ -21,7 +21,7 @@ const str_ = i18n.i18n.registerUIStrings('panels/application/BackForwardCacheTre
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
 export class BackForwardCacheTreeElement extends ApplicationPanelTreeElement {
-  private view?: ApplicationComponents.BackForwardCacheView.BackForwardCacheView;
+  #view?: ApplicationComponents.BackForwardCacheView.BackForwardCacheView;
 
   constructor(resourcesPanel: ResourcesPanel) {
     super(resourcesPanel, i18nString(UIStrings.backForwardCache), false, 'bfcache');
@@ -35,10 +35,10 @@ export class BackForwardCacheTreeElement extends ApplicationPanelTreeElement {
 
   override onselect(selectedByUser?: boolean): boolean {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ApplicationComponents.BackForwardCacheView.BackForwardCacheView();
+    if (!this.#view) {
+      this.#view = new ApplicationComponents.BackForwardCacheView.BackForwardCacheView();
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     UI.UIUserMetrics.UIUserMetrics.instance().panelShown('back-forward-cache');
 
     return false;

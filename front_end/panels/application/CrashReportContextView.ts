@@ -111,7 +111,7 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
 };
 
 export class CrashReportContextView extends UI.Widget.VBox {
-  private selectedKey: string|null = null;
+  #selectedKey: string|null = null;
   readonly #view: View;
   #filters: TextUtils.TextUtils.ParsedFilter[] = [];
 
@@ -134,10 +134,10 @@ export class CrashReportContextView extends UI.Widget.VBox {
     this.#view(
         {
           frames: frameData,
-          selectedKey: this.selectedKey,
+          selectedKey: this.#selectedKey,
           filters: this.#filters,
           onRowSelected: (key: string) => {
-            this.selectedKey = key;
+            this.#selectedKey = key;
             this.requestUpdate();
           },
           onRefresh: () => {

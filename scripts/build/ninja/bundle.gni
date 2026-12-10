@@ -115,6 +115,16 @@ template("bundle") {
       ]
     }
 
+    # Pass a target environment to esbuild (e.g. "es2023" or "node20") so newer
+    # syntax is lowered.
+    if (defined(invoker.es_target)) {
+      assert(invoker.es_target != "", "es_target must not be empty")
+      args += [
+        "--target",
+        invoker.es_target,
+      ]
+    }
+
     # Imports to leave out of the bundle. Each entry is one of:
     # - A bare package specifier (e.g. "yargs"), which is emitted as written.
     # - A path to a single file that starts with "./" or "../" and is relative

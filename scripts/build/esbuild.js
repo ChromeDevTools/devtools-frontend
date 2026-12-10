@@ -88,6 +88,9 @@ const {values} = parseArgs({
       type: 'string',
       default: 'browser',
     },
+    target: {
+      type: 'string',
+    },
     external: {
       type: 'string',
       multiple: true,
@@ -114,6 +117,7 @@ const {
   depfile,
   metafile,
   'entrypoints-file': entrypointsFile,
+  target,
   external,
   'node-require-shim': nodeRequireShim,
 } = values;
@@ -164,6 +168,10 @@ const relativeExternals = external.filter(isRelativeExternal);
 // `node` (see createNodeModulesCheck), so anything else is rejected.
 if (platform !== 'browser' && platform !== 'node') {
   throw new Error(`--platform must be 'browser' or 'node', got: '${platform}'`);
+}
+
+if (target === '') {
+  throw new Error('--target must not be empty');
 }
 
 // Without --bundle-all, the DevTools resolver keeps every bare specifier
@@ -265,6 +273,7 @@ try {
     format,
     globalName,
     platform,
+    target,
     // Bare package specifiers listed with --external stay as written in the
     // output. esbuild also applies this to subpaths (e.g. `pkg/sub.js`).
     // Relative externals are handled by the plugin.

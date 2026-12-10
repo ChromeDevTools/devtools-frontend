@@ -82,4 +82,14 @@ describe('esbuild.js argument validation', () => {
     const stderr = await expectEsbuildFailure(['--metafile=out.meta.json'], {bundleAll: false});
     assert.include(stderr, 'Missing required --entrypoints-file argument');
   });
+
+  it('rejects empty --target', async () => {
+    const stderr = await expectEsbuildFailure(['--target=']);
+    assert.include(stderr, '--target must not be empty');
+  });
+
+  it('accepts --target', async () => {
+    const stderr = await expectEsbuildFailure(['--target=es2023'], {bundleAll: false});
+    assert.include(stderr, 'Missing required --entrypoints-file argument');
+  });
 });

@@ -247,6 +247,17 @@ describe('Treemap', () => {
       });
     });
 
+    it('preserves 0 unusedBytes in makeScriptNode', () => {
+      const node = Trace.Extras.Treemap.makeScriptNode(src, '', {
+        'lib/a.js': {resourceBytes: 100, unusedBytes: 0},
+        'lib/b.js': {resourceBytes: 50},
+      });
+      assert.strictEqual(node.unusedBytes, 0);
+      assert.strictEqual(node.children?.[0].unusedBytes, 0);
+      assert.strictEqual(node.children?.[0].children?.[0].unusedBytes, 0);
+      assert.isUndefined(node.children?.[0].children?.[1].unusedBytes);
+    });
+
     it('nodes have duplicates data', () => {
       const sourcesData = {
         'lib/folder/a.js': {resourceBytes: 100},
@@ -420,6 +431,25 @@ describe('Treemap', () => {
       assert.strictEqual(data[0].unusedBytes, 168);
       assert.strictEqual(data[1].unusedBytes, 200);
       assert.strictEqual(data[1].resourceBytes, 4000);
+    });
+
+    it('preserves 0 unusedBytes for inline scripts', () => {
+      const inlineScript = {
+        isolate: '1',
+        scriptId: '1' as Trace.Handlers.ModelHandlers.Scripts.Script['scriptId'],
+        frame: 'MAIN_FRAME',
+        ts: 0 as Trace.Types.Timing.Micro,
+        url: 'https://example.com/',
+        content: 'console.log(1);',
+        inline: true,
+      };
+      const unusedDataByScript = new Map([
+        [inlineScript, {unusedBytes: 0}],
+      ]);
+      const data = Trace.Extras.Treemap.createTreemapData({scripts: [inlineScript]}, new Map(), {unusedDataByScript});
+      assert.lengthOf(data, 1);
+      assert.strictEqual(data[0].unusedBytes, 0);
+      assert.strictEqual(data[0].children?.[0].unusedBytes, 0);
     });
   });
 });

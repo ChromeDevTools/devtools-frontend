@@ -1,8 +1,8 @@
 Name: legacy-javascript
 Short Name: legacy-javascript
 URL: https://github.com/GoogleChrome/lighthouse/tree/main/core/lib/legacy-javascript
-Version: 0.0.4
-Revision: 0fbb25065f4f450706610b872edb1ab279504cc8
+Version: 13.8.0
+Revision: d37ea751697064ebbd03848082ac6a902fb058ee
 Update Mechanism: Manual
 License: Apache-2.0
 License File: LICENSE
@@ -11,3 +11,5 @@ Shipped: yes
 
 Description:
 Identify legacy polyfills and code transforms.
+
+Built from Lighthouse via `core/scripts/roll-legacy-javascript-to-devtools.sh`.

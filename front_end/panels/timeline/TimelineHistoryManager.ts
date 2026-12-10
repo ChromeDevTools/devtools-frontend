@@ -445,7 +445,7 @@ function renderScreenshotThumbnail(
     height: number): LitTemplate {
   return html`
     <div class="screenshot-thumb" style=${styleMap({width: `${height * thumbnailAspectRatio}px`, height: `${height}px`})}>
-      ${screenshotEvent ? html`<img src=${Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)}>` : nothing}
+      ${screenshotEvent ? html`<img src=${Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)} alt="">` : nothing}
     </div>
   `;
 }

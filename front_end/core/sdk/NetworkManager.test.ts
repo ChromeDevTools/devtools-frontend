@@ -2984,6 +2984,32 @@ describe('MultitargetNetworkManager', () => {
     sinon.assert.calledTwice(changedEventStub);
     assert.deepEqual(requestConditions.conditions.toArray(), [condition2, condition3, condition1]);
   });
+
+  it('disables cache when interception patterns are added', async () => {
+    const cacheDisabledSetting = universe.settings.resolve(SDK.SDKSettings.cacheDisabledSettingDescriptor);
+    assert.isFalse(cacheDisabledSetting.get());
+
+    await universe.multitargetNetworkManager.setInterceptionHandlerForPatterns(
+        [{urlPattern: '*', requestStage: Protocol.Fetch.RequestStage.Response}],
+        () => Promise.resolve(),
+    );
+
+    assert.isTrue(cacheDisabledSetting.get());
+  });
+
+  it('does not disable cache when interception patterns are cleared', async () => {
+    const cacheDisabledSetting = universe.settings.resolve(SDK.SDKSettings.cacheDisabledSettingDescriptor);
+    const handler = () => Promise.resolve();
+    await universe.multitargetNetworkManager.setInterceptionHandlerForPatterns(
+        [{urlPattern: '*', requestStage: Protocol.Fetch.RequestStage.Response}],
+        handler,
+    );
+    cacheDisabledSetting.set(false);
+
+    await universe.multitargetNetworkManager.setInterceptionHandlerForPatterns([], handler);
+
+    assert.isFalse(cacheDisabledSetting.get());
+  });
 });
 
 describe('RequestURLPattern', () => {

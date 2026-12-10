@@ -142,6 +142,9 @@ statement coverage.
   `--coverage` reads the existing on-disk artifact before running tests and does not invoke Karma.
 - Coverage reporting is advisory: it never sets `ok` to `false` or exits `1`. Missing `coverage-final.json` or a
   failed git diff exits `2`.
+- Non-unit-tested files (`front_end/legacy_test_runner/`, `*.docs.ts`, `*-meta.ts`,
+  `front_end/ui/visual_logging/KnownContextValues.ts`, `front_end/core/host/UserMetricsEnums.ts`) and zero-statement
+  barrel or type-only files are omitted from coverage reports.
 
 Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
 

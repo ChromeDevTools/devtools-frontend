@@ -14,6 +14,7 @@ import {promisify} from 'node:util';
 import {
   analyzeDiffCoverage,
   extractAddedSourceLinesFromPatch,
+  hasNoExecutableStatements,
   isInstrumentableProductionFile,
 } from '../checks/diff_coverage.ts';
 
@@ -113,6 +114,51 @@ describe('diff_coverage', () => {
       assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/ElementsPanel.d.ts'));
       assert.isFalse(isInstrumentableProductionFile('front_end/panels/elements/elementsPanel.css'));
       assert.isFalse(isInstrumentableProductionFile('scripts/verify_cl/checks/diff_coverage.ts'));
+    });
+
+    it('rejects legacy_test_runner, docs, meta, and VE/UMA registry files', () => {
+      assert.isFalse(
+          isInstrumentableProductionFile('front_end/legacy_test_runner/console_test_runner/console_test_runner.js'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/ui/kit/expandable_section/ExpandableSection.docs.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/panels/network/network-meta.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/ui/visual_logging/KnownContextValues.ts'));
+      assert.isFalse(isInstrumentableProductionFile('front_end/core/host/UserMetricsEnums.ts'));
+    });
+  });
+
+  describe('hasNoExecutableStatements', () => {
+    it('returns true for barrel re-exports, type-only files, and ambient declarations', () => {
+      const barrelSource = [
+        '// Copyright 2026 The Chromium Authors',
+        'import \'./SDKModel.js\';',
+        'import * as A from \'./A.js\';',
+        'import styles from \'./styles.css.js\';',
+        'import type {X} from \'./X.js\';',
+        'export {',
+        '  A,',
+        '  styles,',
+        '};',
+        'export * from \'./B.js\';',
+        'export * as Ns from \'./Ns.js\';',
+        'export type {X} from \'./X.js\';',
+        '',
+      ].join('\n');
+      const typesOnlySource = [
+        'import type {PromptFact} from \'./AiAgent.js\';',
+        'export type SkillName = \'styling\'|\'network\';',
+        'export interface Skill { name: SkillName; facts?: readonly PromptFact[]; }',
+        'declare global { interface Window { devTools?: boolean; } }',
+        '',
+      ].join('\n');
+      assert.isTrue(hasNoExecutableStatements('kit.ts', barrelSource));
+      assert.isTrue(hasNoExecutableStatements('Skill.ts', typesOnlySource));
+    });
+
+    it('returns false for runtime declarations', () => {
+      assert.isFalse(hasNoExecutableStatements('a.ts', 'export const x = 1;\n'));
+      assert.isFalse(hasNoExecutableStatements('a.ts', 'export enum Kind { A = 1 }\n'));
+      assert.isFalse(hasNoExecutableStatements('a.ts', 'export default foo;\n'));
+      assert.isFalse(hasNoExecutableStatements('a.ts', 'import B = A.B;\n'));
     });
   });
 
@@ -331,6 +377,70 @@ describe('diff_coverage', () => {
           },
         ],
       });
+    });
+
+    it('omits unimported barrel and type-only files on disk while keeping unimported runtime files', async () => {
+      const rootDir = await createTempDir();
+      await writeFile(
+          rootDir,
+          'front_end/ui/kit/kit.ts',
+          [
+            '// Copyright 2026 The Chromium Authors',
+            'export * from \'./Button.js\';',
+            '',
+          ].join('\n'),
+      );
+      await writeFile(
+          rootDir,
+          'front_end/models/ai_assistance/skills/Skill.ts',
+          'export interface Skill { name: string; }\n',
+      );
+      await writeFile(
+          rootDir,
+          'front_end/panels/demo/Unimported.ts',
+          'export const unused = 1;\n',
+      );
+      const coverageFile = await writeFile(rootDir, 'coverage-final.json', JSON.stringify({}));
+      const diffFile = await writeFile(
+          rootDir,
+          'patch.diff',
+          [
+            'diff --git a/front_end/ui/kit/kit.ts b/front_end/ui/kit/kit.ts',
+            '--- /dev/null',
+            '+++ b/front_end/ui/kit/kit.ts',
+            '@@ -0,0 +1,2 @@',
+            '+// Copyright 2026 The Chromium Authors',
+            '+export * from \'./Button.js\';',
+            'diff --git a/front_end/models/ai_assistance/skills/Skill.ts b/front_end/models/ai_assistance/skills/Skill.ts',
+            '--- /dev/null',
+            '+++ b/front_end/models/ai_assistance/skills/Skill.ts',
+            '@@ -0,0 +1,1 @@',
+            '+export interface Skill { name: string; }',
+            'diff --git a/front_end/panels/demo/Unimported.ts b/front_end/panels/demo/Unimported.ts',
+            '--- /dev/null',
+            '+++ b/front_end/panels/demo/Unimported.ts',
+            '@@ -0,0 +1,1 @@',
+            '+export const unused = 1;',
+            '',
+          ].join('\n'),
+      );
+
+      const report = await analyzeDiffCoverage({rootDir, coverageFile, diffFile});
+      assert.deepEqual(report.summary, {
+        touchedFiles: 1,
+        notImportedFiles: 1,
+        diffLines: {covered: 0, total: 0, pct: null},
+      });
+      assert.deepEqual(report.files, [
+        {
+          file: 'front_end/panels/demo/Unimported.ts',
+          status: 'not_imported',
+          addedSourceLines: 1,
+          diffLines: {covered: 0, total: 0, pct: null},
+          uncoveredLines: [],
+          fileLines: null,
+        },
+      ]);
     });
 
     it('rejects a missing coverage JSON file', async () => {

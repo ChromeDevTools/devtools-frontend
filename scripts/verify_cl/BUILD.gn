@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("../build/ninja/vars.gni")
 import("../build/typescript/typescript.gni")
 
 # Node.js runs verify_cl and its tests straight from the source tree, so the
@@ -41,5 +42,8 @@ ts_type_check("verify_cl") {
              "../gn_deps_verifier/utils/error.ts",
              "../gn_deps_verifier/utils/gn_label.ts",
              "../package.json",
+             devtools_location_prepend +
+                 "node_modules/typescript/lib/typescript.d.ts",
+             devtools_location_prepend + "node_modules/typescript/package.json",
            ]
 }

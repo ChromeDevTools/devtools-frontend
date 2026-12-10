@@ -5,13 +5,58 @@
 import {parsePatch} from 'diff';
 import {execFile} from 'node:child_process';
 import * as fs from 'node:fs';
+import {createRequire} from 'node:module';
 import * as path from 'node:path';
 import {promisify} from 'node:util';
+import type ts from 'typescript';
 
 import {isNotFoundError} from '../../gn_deps_verifier/utils/error.ts';
 
 const execFileAsync = promisify(execFile);
 const GIT_DIFF_MAX_BUFFER_BYTES = 50 * 1024 * 1024;
+const EXCLUDED_PATH_PREFIXES = [
+  'front_end/generated/',
+  'front_end/legacy_test_runner/',
+];
+const EXCLUDED_PATH_SEGMENTS = [
+  '/testing/',
+  '/fixtures/',
+];
+const EXCLUDED_FILE_SUFFIXES = [
+  '.test.ts',
+  '.test.api.ts',
+  '.test.js',
+  '.css.js',
+  '.d.ts',
+  '.docs.ts',
+  '-meta.ts',
+];
+const EXCLUDED_BOOKKEEPING_FILES = new Set([
+  'front_end/ui/visual_logging/KnownContextValues.ts',
+  'front_end/core/host/UserMetricsEnums.ts',
+]);
+
+let typescript: typeof ts|undefined;
+
+function loadTypeScript(): typeof ts {
+  typescript ??= createRequire(import.meta.url)('typescript') as typeof ts;
+  return typescript;
+}
+
+/**
+ * Returns `true` for top-level statements that emit no executable code for Istanbul:
+ * imports (including bare ordering imports like `import './SDKModel.js';`), re-exports,
+ * interfaces, type aliases, empty statements, and ambient `declare` declarations.
+ */
+function isNonExecutableTopLevelStatement(tsModule: typeof ts, stmt: ts.Statement): boolean {
+  if (tsModule.isImportDeclaration(stmt) || tsModule.isExportDeclaration(stmt) ||
+      tsModule.isInterfaceDeclaration(stmt) || tsModule.isTypeAliasDeclaration(stmt) ||
+      tsModule.isEmptyStatement(stmt)) {
+    return true;
+  }
+  return tsModule.canHaveModifiers(stmt) &&
+      (tsModule.getModifiers(stmt)?.some(modifier => modifier.kind === tsModule.SyntaxKind.DeclareKeyword) ?? false);
+}
 
 export interface AnalyzeOptions {
   rootDir: string;
@@ -95,7 +140,8 @@ function isCoverageRelevantSourceFile(repoRelPath: string): boolean {
 /**
  * Narrows Karma's `coveragePreprocessors` patterns to production source files so
  * `not_imported` excludes non-JS assets, tests, `testing/`, `generated/`, `fixtures/`,
- * `.css.js`, and `.d.ts`.
+ * `front_end/legacy_test_runner/`, `.docs.ts`, `-meta.ts`, `.css.js`, `.d.ts`, and
+ * VE/UMA constant registries (`KnownContextValues.ts`, `UserMetricsEnums.ts`).
  */
 export function isInstrumentableProductionFile(repoRelPath: string): boolean {
   const normalized = repoRelPath.replaceAll('\\', '/');
@@ -105,17 +151,21 @@ export function isInstrumentableProductionFile(repoRelPath: string): boolean {
   if (normalized.startsWith('front_end/third_party/') && !normalized.startsWith('front_end/third_party/i18n/')) {
     return false;
   }
-  if (normalized.includes('/testing/') || normalized.startsWith('front_end/generated/') ||
-      normalized.includes('/fixtures/')) {
-    return false;
-  }
-  if (normalized.endsWith('.test.ts') || normalized.endsWith('.test.api.ts') || normalized.endsWith('.test.js')) {
-    return false;
-  }
-  if (normalized.endsWith('.css.js') || normalized.endsWith('.d.ts')) {
-    return false;
-  }
-  return true;
+  return !EXCLUDED_BOOKKEEPING_FILES.has(normalized) &&
+      !EXCLUDED_PATH_PREFIXES.some(prefix => normalized.startsWith(prefix)) &&
+      !EXCLUDED_PATH_SEGMENTS.some(segment => normalized.includes(segment)) &&
+      !EXCLUDED_FILE_SUFFIXES.some(suffix => normalized.endsWith(suffix));
+}
+
+/**
+ * Returns `true` when `sourceText` contains no executable top-level statements (only comments,
+ * imports, re-exports, interfaces, type aliases, or `declare` declarations), matching
+ * barrel and type-only files that Istanbul omits from `coverage-final.json`.
+ */
+export function hasNoExecutableStatements(fileName: string, sourceText: string): boolean {
+  const tsModule = loadTypeScript();
+  const sourceFile = tsModule.createSourceFile(fileName, sourceText, tsModule.ScriptTarget.Latest, false);
+  return sourceFile.statements.every(stmt => isNonExecutableTopLevelStatement(tsModule, stmt));
 }
 
 /**
@@ -232,7 +282,8 @@ async function readGitChanges(rootDir: string): Promise<{patchText: string, untr
 /**
  * Intersects added lines in the current diff against Karma's Istanbul `coverage-final.json`
  * and reports per-file diff coverage, uncovered lines, whole-file line coverage, and whether
- * the coverage file is older than any touched source or test file on disk.
+ * the coverage file is older than any touched source or test file on disk. Zero-statement
+ * barrel and type-only files absent from `coverage-final.json` are omitted.
  */
 export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<DiffCoverageReport> {
   const resolvedRoot = await fs.promises.realpath(path.resolve(options.rootDir));
@@ -300,14 +351,19 @@ export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<Diff
   }));
   const stale = staleChecks.some(Boolean);
 
-  let totalDiffCovered = 0;
-  let totalDiffLines = 0;
-  let notImportedFiles = 0;
-
-  const files: FileDiffCoverage[] = touchedEntries.map(([file, addedLines]) => {
+  const fileResults = await Promise.all(touchedEntries.map(async ([file, addedLines]) => {
     if (!coverageMap.has(file)) {
-      notImportedFiles++;
-      return {
+      try {
+        const source = await fs.promises.readFile(path.join(resolvedRoot, file), 'utf-8');
+        if (hasNoExecutableStatements(file, source)) {
+          return null;
+        }
+      } catch (error: unknown) {
+        if (!isNotFoundError(error)) {
+          throw error;
+        }
+      }
+      const entry: FileDiffCoverage = {
         file,
         status: 'not_imported',
         addedSourceLines: addedLines.size,
@@ -315,6 +371,7 @@ export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<Diff
         uncoveredLines: [],
         fileLines: null,
       };
+      return entry;
     }
 
     const lineHits = buildLineHits(coverageMap.get(file));
@@ -323,10 +380,7 @@ export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<Diff
     const diffCovered = executable.length - uncoveredLines.length;
     const fileCovered = Array.from(lineHits.values()).filter(hits => hits > 0).length;
 
-    totalDiffCovered += diffCovered;
-    totalDiffLines += executable.length;
-
-    return {
+    const entry: FileDiffCoverage = {
       file,
       status: 'imported',
       addedSourceLines: addedLines.size,
@@ -334,7 +388,21 @@ export async function analyzeDiffCoverage(options: AnalyzeOptions): Promise<Diff
       uncoveredLines,
       fileLines: makeCounts(fileCovered, lineHits.size),
     };
-  });
+    return entry;
+  }));
+
+  const files = fileResults.filter((entry): entry is FileDiffCoverage => entry !== null);
+  let totalDiffCovered = 0;
+  let totalDiffLines = 0;
+  let notImportedFiles = 0;
+  for (const entry of files) {
+    if (entry.status === 'not_imported') {
+      notImportedFiles++;
+    } else {
+      totalDiffCovered += entry.diffLines.covered;
+      totalDiffLines += entry.diffLines.total;
+    }
+  }
 
   return {
     coverageFile: options.coverageFile,

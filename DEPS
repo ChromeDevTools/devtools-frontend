@@ -12,7 +12,7 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': '873501aaeacaeb8a232ab18d70b8b8448c039107',
+  'build_revision': '4cacea9b91c6ebd9bbd339f666a2911d17a6a5c1',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'buildtools_revision': 'f7087e1c9e537dec7071c5de2abca552c9b86cf1',
@@ -63,7 +63,7 @@ vars = {
   'cpython3_version': 'version:3@3.11.9.chromium.39',
 
   # siso CIPD package version
-  'siso_version': 'git_revision:9d159666ea23926a09173bdeeae74fc66fbfa2e4',
+  'siso_version': 'git_revision:96f37400f55b6eaacaba203b60abd92796e729e4',
 
   # Fetches the AI Evals testing data.
   'checkout_devtools_ai_evals': False,

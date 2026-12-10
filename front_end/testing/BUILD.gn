@@ -171,6 +171,7 @@ ts_library("unittests") {
   testonly = true
 
   sources = [
+    "AxeHelpers.test.ts",
     "ConsoleHelpers.test.ts",
     "DOMHelpers.test.ts",
     "GlobalUniverseHelpers.test.ts",

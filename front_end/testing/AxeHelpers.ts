@@ -212,3 +212,64 @@ export async function getAxeViolations(
                                                                    })),
                                 }));
 }
+
+/**
+ * `DISABLED_RULES` entries that the opt-in `--audit-a11y` mode re-enables.
+ *
+ * Measured with `--audit-a11y` on ~2.1k audited tests in 10 panel/ui directories (b/592168006):
+ * - `aria-toggle-field-name`: no violations and negligible cost, so it is enabled.
+ * - `aria-input-field-name`: ~135 tests flag unnamed text prompts, suggest boxes and
+ *   CodeMirror editors. These are real issues, but too many to enable by default. Opt in per
+ *   test with `{auditA11y: {rules: {'aria-input-field-name': {enabled: true}}}}`.
+ * - `aria-required-children`: ~70 tests fail because the bundled axe-core 3.3.2 does not see
+ *   owned children rendered through slots or across shadow roots, so it stays disabled.
+ * - `color-contrast`, `scrollable-region-focusable`, `aria-hidden-focus` and
+ *   `aria-allowed-role` each flag dozens to hundreds of tests and stay disabled.
+ */
+export const A11Y_AUDIT_RULE_OVERRIDES: Readonly<Record<string, {enabled: boolean}>> = {
+  'aria-toggle-field-name': {enabled: true},
+};
+
+export interface A11yAuditOptions {
+  /** Extra axe rule overrides, applied after `DISABLED_RULES` and `A11Y_AUDIT_RULE_OVERRIDES`. */
+  rules?: Record<string, {enabled: boolean}>;
+}
+
+const MAX_HTML_LENGTH = 200;
+
+/** Formats axe violations as a readable, stable multi-line message. */
+export function formatAxeViolations(violations: readonly AxeViolation[]): string {
+  const nodeCount = violations.reduce((sum, violation) => sum + violation.failedNodes.length, 0);
+  const lines = [`axe found ${violations.length} accessibility violation(s) on ${nodeCount} node(s):`];
+  for (const violation of violations) {
+    lines.push(`  [${violation.impact ?? 'unknown'}] ${violation.ruleId}: ${violation.ruleDescription}`);
+    for (const node of violation.failedNodes) {
+      const html = node.html.length > MAX_HTML_LENGTH ? `${node.html.slice(0, MAX_HTML_LENGTH)}…` : node.html;
+      lines.push(`    ${node.target.join(' >>> ')}: ${html}`);
+      if (node.failureSummary) {
+        lines.push(...node.failureSummary.split('\n').map(line => `      ${line.trim()}`));
+      }
+    }
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Runs axe with the `--audit-a11y` rule set on each element and throws an `Error` listing every
+ * violation. Disconnected elements are skipped.
+ */
+export async function assertNoAxeViolations(elements: Element|ShadowRoot|ReadonlyArray<Element|ShadowRoot>,
+                                            options: A11yAuditOptions = {}): Promise<void> {
+  const violations: AxeViolation[] = [];
+  const list = elements instanceof Element || elements instanceof ShadowRoot ? [elements] : elements;
+  for (const element of list) {
+    const root = element instanceof ShadowRoot ? element.host : element;
+    if (!root.isConnected) {
+      continue;
+    }
+    violations.push(...await getAxeViolations(element, {...A11Y_AUDIT_RULE_OVERRIDES, ...options.rules}));
+  }
+  if (violations.length > 0) {
+    throw new Error(formatAxeViolations(violations));
+  }
+}

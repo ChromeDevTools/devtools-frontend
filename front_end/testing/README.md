@@ -14,6 +14,10 @@ When running a Karma unit test, the DOM that you create during a test is automat
 
 To ensure you render your component into the test DOM, use the `renderElementIntoDOM` helper, which takes any `HTMLElement` and renders it. By using this helper you ensure that it's cleaned up at the end of the test.
 
+### Accessibility audits with axe
+
+`AxeHelpers.ts` bundles axe-core. `getAxeViolations(element)` returns violations for one element. `assertNoAxeViolations(element)` throws with a readable list of violations. It uses `DISABLED_RULES` plus `A11Y_AUDIT_RULE_OVERRIDES`, which re-enables `aria-toggle-field-name`.
+
 ### Asserting presence of variables for TypeScript
 
 When trying to read a component's shadow DOM, TypeScript will ask that you check it's not null first:

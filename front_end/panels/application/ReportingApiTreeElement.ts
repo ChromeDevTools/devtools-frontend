@@ -26,7 +26,7 @@ const str_ = i18n.i18n.registerUIStrings('panels/application/ReportingApiTreeEle
 export const i18nString: i18n.LocalizeString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
 export class ReportingApiTreeElement extends ApplicationPanelTreeElement {
-  private view?: ReportingApiView;
+  #view?: ReportingApiView;
 
   constructor(storagePanel: ResourcesPanel) {
     super(storagePanel, i18nString(UIStrings.reportingApi), true, 'reporting-api');
@@ -41,17 +41,17 @@ export class ReportingApiTreeElement extends ApplicationPanelTreeElement {
 
   override onselect(selectedByUser?: boolean): boolean {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ReportingApiView();
+    if (!this.#view) {
+      this.#view = new ReportingApiView();
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     UI.UIUserMetrics.UIUserMetrics.instance().panelShown('reporting-api');
     return false;
   }
 }
 
 export class CrashReportContextTreeElement extends ApplicationPanelTreeElement {
-  private view?: CrashReportContextView;
+  #view?: CrashReportContextView;
 
   constructor(storagePanel: ResourcesPanel) {
     super(storagePanel, i18nString(UIStrings.crashReportContext), false, 'crash-report-context');
@@ -65,11 +65,11 @@ export class CrashReportContextTreeElement extends ApplicationPanelTreeElement {
 
   override onselect(selectedByUser?: boolean): boolean {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new CrashReportContextView();
+    if (!this.#view) {
+      this.#view = new CrashReportContextView();
     }
-    this.view.requestUpdate();
-    this.showView(this.view);
+    this.#view.requestUpdate();
+    this.showView(this.#view);
     UI.UIUserMetrics.UIUserMetrics.instance().panelShown('crash-report-context');
     return false;
   }

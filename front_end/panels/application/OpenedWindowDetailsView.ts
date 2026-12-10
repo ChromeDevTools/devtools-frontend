@@ -177,15 +177,15 @@ export const DEFAULT_OPENED_WINDOW_VIEW: OpenedWindowView = (input, _output, tar
 };
 
 export class OpenedWindowDetailsView extends UI.Widget.VBox {
-  private targetInfo: Protocol.Target.TargetInfo;
-  private isWindowClosed: boolean;
+  #targetInfo: Protocol.Target.TargetInfo;
+  #isWindowClosed: boolean;
   readonly #view: OpenedWindowView;
 
   constructor(targetInfo: Protocol.Target.TargetInfo, isWindowClosed: boolean,
               view: OpenedWindowView = DEFAULT_OPENED_WINDOW_VIEW) {
     super(undefined, {useShadowDom: true});
-    this.targetInfo = targetInfo;
-    this.isWindowClosed = isWindowClosed;
+    this.#targetInfo = targetInfo;
+    this.#isWindowClosed = isWindowClosed;
     this.#view = view;
   }
 
@@ -195,38 +195,38 @@ export class OpenedWindowDetailsView extends UI.Widget.VBox {
   }
 
   override async performUpdate(signal?: AbortSignal): Promise<void> {
-    const openerElement = await this.maybeDisplayOpenerFrame();
+    const openerElement = await this.#maybeDisplayOpenerFrame();
     if (signal?.aborted) {
       return;
     }
     this.#view({
       title: this.buildTitle(),
-      url: this.targetInfo.url,
+      url: this.#targetInfo.url,
       openerElement,
-      canAccessOpener: this.targetInfo.canAccessOpener,
+      canAccessOpener: this.#targetInfo.canAccessOpener,
     },
                undefined, this.contentElement);
   }
 
-  private async maybeDisplayOpenerFrame(): Promise<LitTemplate|null> {
-    return await maybeCreateLinkToElementsPanel(this.targetInfo.openerFrameId);
+  async #maybeDisplayOpenerFrame(): Promise<LitTemplate|null> {
+    return await maybeCreateLinkToElementsPanel(this.#targetInfo.openerFrameId);
   }
 
   buildTitle(): string {
-    let title = this.targetInfo.title || i18nString(UIStrings.windowWithoutTitle);
-    if (this.isWindowClosed) {
+    let title = this.#targetInfo.title || i18nString(UIStrings.windowWithoutTitle);
+    if (this.#isWindowClosed) {
       title += ` (${i18nString(UIStrings.closed)})`;
     }
     return title;
   }
 
   setIsWindowClosed(isWindowClosed: boolean): void {
-    this.isWindowClosed = isWindowClosed;
+    this.#isWindowClosed = isWindowClosed;
     this.requestUpdate();
   }
 
   setTargetInfo(targetInfo: Protocol.Target.TargetInfo): void {
-    this.targetInfo = targetInfo;
+    this.#targetInfo = targetInfo;
     this.requestUpdate();
   }
 }
@@ -284,12 +284,12 @@ export const DEFAULT_WORKER_VIEW: WorkerView = (input, _output, target) => {
 };
 
 export class WorkerDetailsView extends UI.Widget.VBox {
-  private readonly targetInfo: Protocol.Target.TargetInfo;
+  readonly #targetInfo: Protocol.Target.TargetInfo;
   readonly #view: WorkerView;
 
   constructor(targetInfo: Protocol.Target.TargetInfo, view: WorkerView = DEFAULT_WORKER_VIEW) {
     super(undefined, {useShadowDom: true});
-    this.targetInfo = targetInfo;
+    this.#targetInfo = targetInfo;
     this.#view = view;
   }
 
@@ -308,8 +308,8 @@ export class WorkerDetailsView extends UI.Widget.VBox {
     return i18nString(UIStrings.unknown);
   }
 
-  private async updateCoopCoepStatus(): Promise<Protocol.Network.CrossOriginEmbedderPolicyStatus|null|undefined> {
-    const target = SDK.TargetManager.TargetManager.instance().targetById(this.targetInfo.targetId);
+  async #updateCoopCoepStatus(): Promise<Protocol.Network.CrossOriginEmbedderPolicyStatus|null|undefined> {
+    const target = SDK.TargetManager.TargetManager.instance().targetById(this.#targetInfo.targetId);
     if (!target) {
       return null;
     }
@@ -322,14 +322,14 @@ export class WorkerDetailsView extends UI.Widget.VBox {
   }
 
   override async performUpdate(signal?: AbortSignal): Promise<void> {
-    const coepPolicy = await this.updateCoopCoepStatus();
+    const coepPolicy = await this.#updateCoopCoepStatus();
     if (signal?.aborted) {
       return;
     }
     this.#view({
-      title: this.targetInfo.title || this.targetInfo.url || i18nString(UIStrings.worker),
-      url: this.targetInfo.url,
-      workerType: this.workerTypeToString(this.targetInfo.type),
+      title: this.#targetInfo.title || this.#targetInfo.url || i18nString(UIStrings.worker),
+      url: this.#targetInfo.url,
+      workerType: this.workerTypeToString(this.#targetInfo.type),
       coepPolicy,
     },
                undefined, this.contentElement);

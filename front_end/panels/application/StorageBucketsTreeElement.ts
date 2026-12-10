@@ -34,7 +34,7 @@ const str_ = i18n.i18n.registerUIStrings('panels/application/StorageBucketsTreeE
 export const i18nString: i18n.LocalizeString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
 export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelTreeElement {
-  private bucketTreeElements = new Set<StorageBucketsTreeElement>();
+  #bucketTreeElements = new Set<StorageBucketsTreeElement>();
 
   constructor(storagePanel: ResourcesPanel) {
     super(storagePanel, i18nString(UIStrings.storageBuckets), i18nString(UIStrings.noStorageBuckets),
@@ -48,47 +48,47 @@ export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelT
   initialize(): void {
     SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel,
                                                                 SDK.StorageBucketsModel.Events.BUCKET_ADDED,
-                                                                this.bucketAdded, this);
+                                                                this.#bucketAdded, this);
     SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel,
                                                                 SDK.StorageBucketsModel.Events.BUCKET_REMOVED,
-                                                                this.bucketRemoved, this);
+                                                                this.#bucketRemoved, this);
     SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel,
                                                                 SDK.StorageBucketsModel.Events.BUCKET_CHANGED,
-                                                                this.bucketChanged, this);
+                                                                this.#bucketChanged, this);
 
     for (const bucketsModel of SDK.TargetManager.TargetManager.instance().models(
              SDK.StorageBucketsModel.StorageBucketsModel)) {
       const buckets = bucketsModel.getBuckets();
       for (const bucket of buckets) {
-        this.addBucketTreeElement(bucketsModel, bucket);
+        this.#addBucketTreeElement(bucketsModel, bucket);
       }
     }
   }
 
   removeBucketsForModel(model: SDK.StorageBucketsModel.StorageBucketsModel): void {
-    for (const bucketTreeElement of this.bucketTreeElements) {
+    for (const bucketTreeElement of this.#bucketTreeElements) {
       if (bucketTreeElement.model === model) {
-        this.removeBucketTreeElement(bucketTreeElement);
+        this.#removeBucketTreeElement(bucketTreeElement);
       }
     }
   }
 
-  private bucketAdded({data: {model, bucketInfo}}:
-                          Common.EventTarget.EventTargetEvent<SDK.StorageBucketsModel.BucketEvent>): void {
-    this.addBucketTreeElement(model, bucketInfo);
+  #bucketAdded({data: {model, bucketInfo}}: Common.EventTarget.EventTargetEvent<SDK.StorageBucketsModel.BucketEvent>):
+      void {
+    this.#addBucketTreeElement(model, bucketInfo);
   }
 
-  private bucketRemoved({data: {model, bucketInfo}}:
-                            Common.EventTarget.EventTargetEvent<SDK.StorageBucketsModel.BucketEvent>): void {
+  #bucketRemoved({data: {model, bucketInfo}}: Common.EventTarget.EventTargetEvent<SDK.StorageBucketsModel.BucketEvent>):
+      void {
     const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
     if (!idbDatabaseTreeElement) {
       return;
     }
-    this.removeBucketTreeElement(idbDatabaseTreeElement);
+    this.#removeBucketTreeElement(idbDatabaseTreeElement);
   }
 
-  private bucketChanged({data: {model, bucketInfo}}:
-                            Common.EventTarget.EventTargetEvent<SDK.StorageBucketsModel.BucketEvent>): void {
+  #bucketChanged({data: {model, bucketInfo}}: Common.EventTarget.EventTargetEvent<SDK.StorageBucketsModel.BucketEvent>):
+      void {
     const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
     if (!idbDatabaseTreeElement) {
       return;
@@ -96,21 +96,21 @@ export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelT
     idbDatabaseTreeElement.bucketInfo = bucketInfo;
   }
 
-  private addBucketTreeElement(model: SDK.StorageBucketsModel.StorageBucketsModel,
-                               bucketInfo: Protocol.Storage.StorageBucketInfo): void {
+  #addBucketTreeElement(model: SDK.StorageBucketsModel.StorageBucketsModel,
+                        bucketInfo: Protocol.Storage.StorageBucketInfo): void {
     if (bucketInfo.bucket.name === undefined) {
       return;
     }
     const singleBucketTreeElement = new StorageBucketsTreeElement(this.resourcesPanel, model, bucketInfo);
-    this.bucketTreeElements.add(singleBucketTreeElement);
+    this.#bucketTreeElements.add(singleBucketTreeElement);
     this.appendChild(singleBucketTreeElement);
     singleBucketTreeElement.initialize();
   }
 
-  private removeBucketTreeElement(bucketTreeElement: StorageBucketsTreeElement): void {
+  #removeBucketTreeElement(bucketTreeElement: StorageBucketsTreeElement): void {
     this.removeChild(bucketTreeElement);
-    this.bucketTreeElements.delete(bucketTreeElement);
-    this.setExpandable(this.bucketTreeElements.size > 0);
+    this.#bucketTreeElements.delete(bucketTreeElement);
+    this.setExpandable(this.#bucketTreeElements.size > 0);
   }
 
   override get itemURL(): Platform.DevToolsPath.UrlString {
@@ -120,7 +120,7 @@ export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelT
   getBucketTreeElement(model: SDK.StorageBucketsModel.StorageBucketsModel, {
     bucket: {storageKey, name},
   }: Protocol.Storage.StorageBucketInfo): StorageBucketsTreeElement|null {
-    for (const bucketTreeElement of this.bucketTreeElements) {
+    for (const bucketTreeElement of this.#bucketTreeElements) {
       if (bucketTreeElement.model === model && bucketTreeElement.bucketInfo.bucket.storageKey === storageKey &&
           bucketTreeElement.bucketInfo.bucket.name === name) {
         return bucketTreeElement;
@@ -131,17 +131,17 @@ export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelT
 }
 
 export class StorageBucketsTreeElement extends ExpandableApplicationPanelTreeElement {
-  private storageBucketInfo: Protocol.Storage.StorageBucketInfo;
-  private bucketModel: SDK.StorageBucketsModel.StorageBucketsModel;
-  private view?: StorageMetadataView.StorageMetadataView;
+  #storageBucketInfo: Protocol.Storage.StorageBucketInfo;
+  #bucketModel: SDK.StorageBucketsModel.StorageBucketsModel;
+  #view?: StorageMetadataView.StorageMetadataView;
 
   constructor(resourcesPanel: ResourcesPanel, model: SDK.StorageBucketsModel.StorageBucketsModel,
               bucketInfo: Protocol.Storage.StorageBucketInfo) {
     const {bucket} = bucketInfo;
     const {origin} = SDK.StorageKeyManager.parseStorageKey(bucketInfo.bucket.storageKey);
     super(resourcesPanel, `${bucket.name} - ${origin}`, '', '', 'storage-bucket');
-    this.bucketModel = model;
-    this.storageBucketInfo = bucketInfo;
+    this.#bucketModel = model;
+    this.#storageBucketInfo = bucketInfo;
     const icon = createIcon('database');
     this.setLeadingIcons([icon]);
   }
@@ -161,28 +161,28 @@ export class StorageBucketsTreeElement extends ExpandableApplicationPanelTreeEle
   }
 
   get model(): SDK.StorageBucketsModel.StorageBucketsModel {
-    return this.bucketModel;
+    return this.#bucketModel;
   }
 
   get bucketInfo(): Protocol.Storage.StorageBucketInfo {
-    return this.storageBucketInfo;
+    return this.#storageBucketInfo;
   }
 
   set bucketInfo(bucketInfo: Protocol.Storage.StorageBucketInfo) {
-    this.storageBucketInfo = bucketInfo;
-    if (this.view) {
-      this.view.storageBucket = this.storageBucketInfo;
+    this.#storageBucketInfo = bucketInfo;
+    if (this.#view) {
+      this.#view.storageBucket = this.#storageBucketInfo;
     }
   }
 
   override onselect(selectedByUser?: boolean): boolean {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new StorageMetadataView.StorageMetadataView();
-      this.view.enableStorageBucketControls(this.model);
-      this.view.storageBucket = this.storageBucketInfo;
+    if (!this.#view) {
+      this.#view = new StorageMetadataView.StorageMetadataView();
+      this.#view.enableStorageBucketControls(this.model);
+      this.#view.storageBucket = this.#storageBucketInfo;
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     return false;
   }
 }

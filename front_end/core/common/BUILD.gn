@@ -52,7 +52,7 @@ devtools_foundation_module("common") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "common.ts"
 
   ts_deps = [

@@ -35,7 +35,7 @@ devtools_foundation_module("foundation") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "foundation.ts"
 
   ts_deps = [ ":foundation" ]

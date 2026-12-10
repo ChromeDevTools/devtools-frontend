@@ -28,7 +28,7 @@ devtools_foundation_module("i18n") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "i18n.ts"
   ts_deps = [
     ":i18n",

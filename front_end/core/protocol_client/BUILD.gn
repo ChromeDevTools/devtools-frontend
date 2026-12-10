@@ -31,7 +31,7 @@ devtools_foundation_module("puppeteer_devtools_connection") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "protocol_client.ts"
 
   ts_deps = [ ":protocol_client" ]

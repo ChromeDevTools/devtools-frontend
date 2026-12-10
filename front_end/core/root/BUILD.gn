@@ -16,7 +16,7 @@ devtools_foundation_module("root") {
   ts_deps = [ "../../core/platform:bundle" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "root.ts"
 
   ts_deps = [ ":root" ]

@@ -20,7 +20,7 @@ devtools_foundation_module("source-map-scopes-codec") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "source-map-scopes-codec.ts"
 
   ts_deps = [ ":source-map-scopes-codec" ]

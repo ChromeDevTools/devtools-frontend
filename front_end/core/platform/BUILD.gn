@@ -36,7 +36,7 @@ devtools_foundation_module("platform") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "platform.ts"
 
   ts_deps = [ ":platform" ]

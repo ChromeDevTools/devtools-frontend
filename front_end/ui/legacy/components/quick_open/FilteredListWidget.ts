@@ -83,6 +83,7 @@ export class FilteredListWidget extends FilteredListWidgetBase implements UI.Lis
     const listener = (this.onKeyDown.bind(this) as (arg0: Event) => void);
     this.contentElement.addEventListener('keydown', listener);
     UI.ARIAUtils.markAsCombobox(this.contentElement);
+    UI.ARIAUtils.setExpanded(this.contentElement, false);
 
     const hbox = this.contentElement.createChild('div', 'hbox');
 
@@ -176,7 +177,6 @@ export class FilteredListWidget extends FilteredListWidgetBase implements UI.Lis
     this.dialog.contentElement.style.setProperty('border-radius', 'var(--sys-shape-corner-medium)');
     this.dialog.contentElement.style.setProperty('box-shadow', 'var(--sys-elevation-level3)');
     this.show(this.dialog.contentElement);
-    UI.ARIAUtils.setExpanded(this.contentElement, true);
     void this.dialog.once(UI.Dialog.Events.HIDDEN).then(() => {
       this.dispatchEventToListeners(Events.HIDDEN);
     });
@@ -223,6 +223,7 @@ export class FilteredListWidget extends FilteredListWidgetBase implements UI.Lis
 
   override wasShown(): void {
     super.wasShown();
+    UI.ARIAUtils.setExpanded(this.contentElement, true);
     this.attachProvider();
   }
 

@@ -106,7 +106,7 @@ export class PieChart extends HTMLElement {
           <div class="pie-chart-foreground">
             <div class="pie-chart-total ${this.totalSelected ? 'selected' : ''}" @click=${this.selectTotal}
                 jslog=${VisualLogging.pieChartTotal('select-total').track({click: true})}
-                tabIndex=${this.totalSelected && !this.showLegend ? '1' : '-1'}>
+                tabIndex=${this.totalSelected && !this.showLegend ? '0' : '-1'}>
               ${this.total ? this.formatter(this.total) : ''}
             </div>
           </div>

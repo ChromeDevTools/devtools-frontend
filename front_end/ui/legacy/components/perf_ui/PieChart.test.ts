@@ -209,7 +209,7 @@ describe('PieChart', () => {
       assert.lengthOf(legendRows, 0);
     });
 
-    it('sets tabIndex=1 on total', () => {
+    it('sets tabIndex=0 on total', () => {
       const chart = new PerfUI.PieChart.PieChart();
       renderElementIntoDOM(chart);
 
@@ -218,7 +218,7 @@ describe('PieChart', () => {
 
       // This is different in no-legend mode!
       const total = chart.shadowRoot.querySelector<HTMLDivElement>('.pie-chart-total');
-      assert.strictEqual(total!.tabIndex, 1);
+      assert.strictEqual(total!.tabIndex, 0);
     });
   });
 });

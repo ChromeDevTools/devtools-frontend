@@ -202,7 +202,6 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
   render(html`
     <devtools-data-grid
          name=${input.editable ? i18nString(UIStrings.editableCookies) : i18nString(UIStrings.cookies)}
-         id="cookies-table"
          style="flex: auto"
          striped
          ?inline=${input.renderInline}

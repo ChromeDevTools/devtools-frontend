@@ -177,7 +177,7 @@ export class LighthousePanel extends UI.Panel.Panel {
         'lighthouse-show-settings-toolbar', false, Common.Settings.SettingStorageType.SYNCED);
     this.#headerContainer = this.contentElement.createChild('div');
     this.#headerContainer.style.display = 'contents';
-    this.auditResultsElement = this.contentElement.createChild('div', 'lighthouse-results-container');
+    this.auditResultsElement = this.contentElement.createChild('div', 'lighthouse-results-container vbox');
     this.auditResultsElement.addEventListener('keydown', this.onKeyDown.bind(this));
     this.renderStartView();
 

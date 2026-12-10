@@ -60,7 +60,8 @@ const child = new ProtocolClient.InspectorBackend.TargetBase(parentTarget, sessi
 
 Keep `getAgent()`, `registerDispatcher()`, and `unregisterDispatcher()` private on `TargetBase`.
 Each call must bind `Domain` to one domain name, because a union makes the map types unsound. Add
-alphabetically sorted `<domain>Agent()` and `register<Domain>Dispatcher()` methods for new domains.
+alphabetically sorted `<domain>Agent()` and `register<Domain>Dispatcher()` methods for new domains,
+and add the domain to `includedDomains` in `scripts/protocol_typescript/protocol_dts_generator.ts`.
 Generated dispatcher methods are optional and `DispatcherManager` skips missing ones silently, so
 check handler spelling carefully.
 

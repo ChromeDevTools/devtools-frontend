@@ -20,7 +20,34 @@ import {parseArgs} from 'node:util';
 
 import type {Protocol, ProtocolSchema} from './protocol_schema.js';
 
-const removedDomains = new Set(['Console']);
+// Allowlist of CDP domains generated for DevTools. Only domains actively used
+// by DevTools are included so that unused or deprecated domains (e.g. Console)
+// are not emitted. Keep sorted.
+const includedDomains = new Set([
+  'Accessibility', 'Ads',
+  'Animation',     'Audits',
+  'Autofill',      'BackgroundService',
+  'Browser',       'CSS',
+  'CacheStorage',  'CrashReportContext',
+  'DOM',           'DOMDebugger',
+  'DOMSnapshot',   'DOMStorage',
+  'Debugger',      'DeviceOrientation',
+  'Emulation',     'EventBreakpoints',
+  'Extensions',    'Fetch',
+  'HeapProfiler',  'IO',
+  'IndexedDB',     'Input',
+  'Inspector',     'LayerTree',
+  'Log',           'Media',
+  'Memory',        'Network',
+  'Overlay',       'Page',
+  'Performance',   'Preload',
+  'Profiler',      'Runtime',
+  'Security',      'ServiceWorker',
+  'Storage',       'SystemInfo',
+  'Target',        'Tracing',
+  'WebAudio',      'WebAuthn',
+  'WebMCP',
+]);
 
 let numIndents = 0;
 let emitStr = '';
@@ -675,7 +702,7 @@ const main = () => {
   for (const file of protocolFiles) {
     const protocol = JSON.parse(fs.readFileSync(file, 'utf-8')) as ProtocolSchema;
     allDomains.push(...protocol.domains);
-    protocolDomains.push(...protocol.domains.filter(({domain}) => !removedDomains.has(domain)));
+    protocolDomains.push(...protocol.domains.filter(({domain}) => includedDomains.has(domain)));
   }
 
   fs.mkdirSync(outputDir, {recursive: true});

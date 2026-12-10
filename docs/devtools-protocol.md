@@ -92,13 +92,20 @@ src/out/Default/gen/third_party/blink/renderer/core/inspector/protocol/your_new_
 src/out/Default/gen/third_party/blink/renderer/core/inspector/protocol/your_new_domain.h
 ```
 
-#### 1.7- Add the agent to the devtools-frontend/front_end/core/protocol_client/InspectorBackend.ts
+#### 1.7- Add your domain to the DevTools protocol allowlist and `InspectorBackend.ts`
 
-Open the file `devtools-frontend/front_end/core/protocol_client/InspectorBackend.ts` and add a new method to expose your Agent.
+DevTools uses an explicit domain allowlist when generating TypeScript protocol
+definitions and `InspectorBackend` command registrations so that unused or
+deprecated domains are not emitted. Add your new domain name (in alphabetical
+order) to `includedDomains` in
+`scripts/protocol_typescript/protocol_dts_generator.ts`.
+
+Then open `devtools-frontend/front_end/core/protocol_client/InspectorBackend.ts`
+and add a new method to expose your Agent.
 
 ```ts
-youNewDomainAgent(): ProtocolProxyApi.YourNewAgentApi {
-    return this.getAgent('YourNewAgent');
+yourNewDomainAgent(): ProtocolProxyApi.YourNewDomainApi {
+    return this.#getAgent('YourNewDomain');
 }
 ```
 
@@ -129,8 +136,8 @@ The first parameter is the path from your Chrome DevTools repository to the
 chromium repository. The second parameter is the root of the
 Chrome DevTools repository. Building DevTools (`autoninja -C out/Default`) will
 then regenerate the TypeScript protocol definitions under
-`out/Default/gen/front_end/generated/` (including any newly included domain PDL
-files in `browser_protocol.pdl`).
+`out/Default/gen/front_end/generated/` for all domains listed in
+`includedDomains` in `scripts/protocol_typescript/protocol_dts_generator.ts`.
 
 ### 3- Create the Agent on the Chromium repository
 

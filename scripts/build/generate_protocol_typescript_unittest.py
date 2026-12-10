@@ -249,25 +249,35 @@ class GenerateProtocolTypescriptTest(unittest.TestCase):
             '{"name":"consoleMessageId","type":"number","optional":false,'
             '"description":"","typeRef":"Console.MessageId"}', backend)
 
-    def test_excludes_console_domain(self):
+    def test_skips_non_allowlisted_domains(self):
         protocol = {
             'version':
             PROTOCOL['version'],
             'domains':
-            PROTOCOL['domains'] + [{
-                'domain': 'Console',
-                'commands': [{
-                    'name': 'enable'
-                }],
-            }],
+            PROTOCOL['domains'] + [
+                {
+                    'domain': 'Console',
+                    'commands': [{
+                        'name': 'enable'
+                    }],
+                },
+                {
+                    'domain': 'Tethering',
+                    'commands': [{
+                        'name': 'bind'
+                    }],
+                },
+            ],
         }
         with open(self.protocol_json, 'w', encoding='utf-8') as f:
             json.dump(protocol, f)
 
         outputs = self.generate()
 
+        self.assertIn('export namespace DOM {', outputs['protocol.ts'])
         for filename, contents in outputs.items():
             self.assertNotIn('Console', contents, filename)
+            self.assertNotIn('Tethering', contents, filename)
 
     def test_header_does_not_depend_on_the_checkout(self):
         outputs = self.generate()

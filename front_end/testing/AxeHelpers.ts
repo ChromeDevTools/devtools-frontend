@@ -235,6 +235,23 @@ export interface A11yAuditOptions {
   rules?: Record<string, {enabled: boolean}>;
 }
 
+let requestedAudit: A11yAuditOptions|null = null;
+
+/**
+ * Asks the root `afterEach` hook to audit the test DOM of the current test before teardown,
+ * even without `--audit-a11y`. Called by `renderElementIntoDOM(el, {auditA11y: true})`.
+ */
+export function requestA11yAudit(options: A11yAuditOptions = {}): void {
+  requestedAudit = {rules: {...requestedAudit?.rules, ...options.rules}};
+}
+
+/** Returns and clears the audit requested for the current test, if any. */
+export function takeRequestedA11yAudit(): A11yAuditOptions|null {
+  const audit = requestedAudit;
+  requestedAudit = null;
+  return audit;
+}
+
 const MAX_HTML_LENGTH = 200;
 
 /** Formats axe violations as a readable, stable multi-line message. */

@@ -11,8 +11,10 @@ import {
   DISABLED_RULES,
   formatAxeViolations,
   getAxeViolations,
+  requestA11yAudit,
+  takeRequestedA11yAudit,
 } from './AxeHelpers.js';
-import {renderElementIntoDOM} from './DOMHelpers.js';
+import {assertTestDOMIsAccessible, renderElementIntoDOM} from './DOMHelpers.js';
 
 function fragment(html: string): HTMLElement {
   const root = document.createElement('div');
@@ -119,6 +121,42 @@ describe('AxeHelpers', () => {
       assert.include(message, 'devtools-foo >>> button');
       assert.include(message, '…');
       assert.isBelow(message.length, 400);
+    });
+  });
+
+  describe('opt-in audit requests', () => {
+    it('records and clears requests, merging rule overrides', () => {
+      assert.isNull(takeRequestedA11yAudit());
+      requestA11yAudit({rules: {'aria-required-children': {enabled: true}}});
+      requestA11yAudit({rules: {region: {enabled: false}}});
+      assert.deepEqual(takeRequestedA11yAudit(), {
+        rules: {'aria-required-children': {enabled: true}, region: {enabled: false}},
+      });
+      assert.isNull(takeRequestedA11yAudit());
+    });
+
+    it('is requested by renderElementIntoDOM({auditA11y})', () => {
+      renderElementIntoDOM(fragment('<button>OK</button>'), {auditA11y: true});
+      assert.deepEqual(takeRequestedA11yAudit(), {rules: {}});
+    });
+
+    it('passes the root afterEach audit for an accessible test DOM', () => {
+      renderElementIntoDOM(fragment('<button>OK</button><input type="checkbox" aria-label="Check">'),
+                           {auditA11y: true});
+    });
+
+    it('skips an empty test container', async () => {
+      await assertTestDOMIsAccessible();
+    });
+
+    it('audits open glass panes together with the test container', async () => {
+      renderElementIntoDOM(fragment('<button>OK</button>'));
+      const pane = fragment('<button></button>');
+      pane.setAttribute('data-devtools-glass-pane', '');
+      // eslint-disable-next-line @devtools/no-document-body-mutation
+      document.body.appendChild(pane);
+      const error = await assertThrowsAsync(() => assertTestDOMIsAccessible());
+      assert.include(error.message, 'button-name');
     });
   });
 });

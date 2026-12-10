@@ -16,6 +16,7 @@ import * as Buttons from '../ui/components/buttons/buttons.js';
 import type * as NodeText from '../ui/components/node_text/node_text.js';
 import * as UI from '../ui/legacy/legacy.js';
 
+import {type A11yAuditOptions, assertNoAxeViolations, requestA11yAudit} from './AxeHelpers.js';
 import {checkForPendingActivity} from './TrackAsyncOperations.js';
 
 export const TEST_CONTAINER_ID = '__devtools-test-container-id';
@@ -42,6 +43,11 @@ interface RenderOptions {
    * Sets the height of the test DOM container.
    */
   height?: string|number;
+  /**
+   * Audits the test DOM with axe before teardown, after the test passes, even when
+   * `./dt test --audit-a11y` is not set. Pass options to enable or disable extra axe rules.
+   */
+  auditA11y?: boolean|A11yAuditOptions;
 }
 
 /**
@@ -78,6 +84,9 @@ export function renderElementIntoDOM<E extends Node|UI.Widget.AnyWidget>(
     container.style.display = 'flex';
     container.style.flexDirection = 'column';
   }
+  if (renderOptions.auditA11y) {
+    requestA11yAudit(renderOptions.auditA11y === true ? {} : renderOptions.auditA11y);
+  }
   if (element instanceof Node) {
     container.appendChild(element);
   } else {
@@ -85,6 +94,22 @@ export function renderElementIntoDOM<E extends Node|UI.Widget.AnyWidget>(
     element.show(container);
   }
   return element;
+}
+
+/**
+ * Runs axe on the test container and on any open glass panes (dialogs, popovers) and throws if
+ * it finds violations. The root `afterEach` hook calls this before teardown for
+ * `./dt test --audit-a11y` and for `renderElementIntoDOM(el, {auditA11y: true})`.
+ */
+export async function assertTestDOMIsAccessible(options: A11yAuditOptions = {}): Promise<void> {
+  const roots: Element[] = [];
+  const container = document.getElementById(TEST_CONTAINER_ID);
+  // Tests that render nothing (or already cleaned up) have nothing to audit.
+  if (container && container.childElementCount > 0) {
+    roots.push(container);
+  }
+  roots.push(...document.body.querySelectorAll('[data-devtools-glass-pane]'));
+  await assertNoAxeViolations(roots, options);
 }
 
 export function removeChildren(node: Node): void {
@@ -466,7 +491,8 @@ export async function waitForImages(root: Element): Promise<void> {
  * Currently, it only asserts screenshots match goldens on Linux.
  * The function relies on the bindings exposed via the karma config.
  */
-export async function assertScreenshot(filename: string): Promise<void> {
+export async function assertScreenshot(filename: string,
+                                       options: {auditA11y?: boolean|A11yAuditOptions} = {}): Promise<void> {
   // To avoid a lot of empty space in the screenshot.
   const container = document.getElementById(TEST_CONTAINER_ID)!;
   if (!container.style.width) {
@@ -497,6 +523,9 @@ export async function assertScreenshot(filename: string): Promise<void> {
   const errorMessage = await window.assertScreenshot(`#${TEST_CONTAINER_ID}`, filename);
   if (errorMessage) {
     throw new Error(errorMessage);
+  }
+  if (options.auditA11y) {
+    await assertTestDOMIsAccessible(options.auditA11y === true ? {} : options.auditA11y);
   }
 }
 

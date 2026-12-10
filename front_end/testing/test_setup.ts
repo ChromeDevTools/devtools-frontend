@@ -19,6 +19,8 @@ import * as TraceSourceMapsResolver from '../models/trace_source_maps_resolver/t
 import * as UI from '../ui/legacy/legacy.js';
 import * as ThemeSupport from '../ui/legacy/theme_support/theme_support.js';
 
+import {takeRequestedA11yAudit} from './AxeHelpers.js';
+import {assertTestDOMIsAccessible} from './DOMHelpers.js';
 import {cleanTestDOM, setupTestDOM} from './DOMHooks.js';
 import {createFakeSetting, resetHostConfig} from './EnvironmentHelpers.js';
 import {hasPendingTestTeardowns, runTestTeardowns, setRootTeardownRunnerRegistered} from './TestTeardown.js';
@@ -42,6 +44,9 @@ interface TestWithExclusiveTests extends Mocha.Test {
   // Custom extension: attached in beforeEach to signal to Karma that exclusive tests (e.g. it.only) are being run.
   hasExclusiveTests?: boolean;
 }
+
+/** Hook timeout while auditing; axe can take several seconds on large widgets. */
+const A11Y_AUDIT_TIMEOUT_MS = 20_000;
 
 async function setupTestFont() {
   document.documentElement.classList.add('platform-screenshot-test');
@@ -120,6 +125,25 @@ afterEach(async function() {
       errors.push(err);
     }
   };
+
+  // Opt-in axe audit of the rendered test DOM (`renderElementIntoDOM(el, {auditA11y: true})`),
+  // only for passing tests and before teardown.
+  // axe-core schedules real timers, so settle and restore Sinon fake timers first.
+  const requestedAudit = takeRequestedA11yAudit();
+  if (this.currentTest?.state === 'passed' && requestedAudit) {
+    // Raise the shared hook timeout only while auditing, and never re-enable it in debug mode (0).
+    const previousTimeout = this.timeout();
+    if (previousTimeout > 0 && previousTimeout < A11Y_AUDIT_TIMEOUT_MS) {
+      this.timeout(A11Y_AUDIT_TIMEOUT_MS);
+    }
+    try {
+      await run(() => sinon.clock?.runToLast());
+      await run(() => sinon.clock?.restore());
+      await run(() => assertTestDOMIsAccessible(requestedAudit ?? {}));
+    } finally {
+      this.timeout(previousTimeout);
+    }
+  }
 
   // Invariant: everything that can still render (fake timers, DOM cleanup, pending async work)
   // must run while the per-test environment (locale, settings, target manager, actions) is still

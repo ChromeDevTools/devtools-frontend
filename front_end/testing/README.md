@@ -16,7 +16,13 @@ To ensure you render your component into the test DOM, use the `renderElementInt
 
 ### Accessibility audits with axe
 
-`AxeHelpers.ts` bundles axe-core. `getAxeViolations(element)` returns violations for one element. `assertNoAxeViolations(element)` throws with a readable list of violations. It uses `DISABLED_RULES` plus `A11Y_AUDIT_RULE_OVERRIDES`, which re-enables `aria-toggle-field-name`.
+`AxeHelpers.ts` bundles axe-core. `getAxeViolations(element)` returns violations for one element. `assertNoAxeViolations(element)` throws with a readable list of violations.
+
+You can also audit the rendered test DOM (the test container and any open glass panes) automatically. The audit runs after a test passes and before its DOM is cleaned up. A violation fails the test.
+
+- For one test, pass `auditA11y` to `renderElementIntoDOM(component, {auditA11y: true})`, or to `assertScreenshot('folder/image.png', {auditA11y: true})` to audit right after the screenshot.
+
+Audits use `DISABLED_RULES` plus `A11Y_AUDIT_RULE_OVERRIDES`, which re-enables `aria-toggle-field-name`. `aria-input-field-name` finds real but numerous issues, so it stays opt-in. `aria-required-children` stays disabled because the bundled axe-core 3.3.2 reports false positives for children rendered through slots or across shadow roots. To change rules for one test, pass `{auditA11y: {rules: {'rule-id': {enabled: true}}}}`.
 
 ### Asserting presence of variables for TypeScript
 

@@ -37,5 +37,11 @@ export function memoryRepo(files: Record<string, string>, options: {
     async isCustomPropertyDefined(name) {
       return options.definedProperties?.includes(name) ?? false;
     },
+    async findFilesContaining(needles) {
+      return Object.entries(files)
+          .filter(([, content]) => needles.some(needle => content.includes(needle)))
+          .map(([file]) => file)
+          .sort();
+    },
   };
 }

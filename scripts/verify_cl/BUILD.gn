@@ -28,6 +28,7 @@ ts_type_check("verify_cl") {
     "checks/visual_coverage/lit.ts",
     "checks/visual_coverage/postcss_safe_parser.d.ts",
     "checks/visual_coverage/ranges.ts",
+    "checks/visual_coverage/shared_stylesheets.ts",
     "checks/visual_coverage/ts_scanner.ts",
     "checks/visual_coverage/types.ts",
     "cli.ts",
@@ -44,6 +45,7 @@ ts_type_check("verify_cl") {
     "tests/visual_coverage/helpers.ts",
     "tests/visual_coverage/lit.test.ts",
     "tests/visual_coverage/ranges.test.ts",
+    "tests/visual_coverage/shared_stylesheets.test.ts",
     "tests/visual_coverage/ts_scanner.test.ts",
   ]
 

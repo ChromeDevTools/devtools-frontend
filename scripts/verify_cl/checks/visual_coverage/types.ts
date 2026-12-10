@@ -19,15 +19,22 @@ export interface VisualCoverageRepo {
    * the head tree. When omitted, a removed `var(--foo, fallback)` is assumed dead.
    */
   isCustomPropertyDefined?(name: string): Promise<boolean>;
+  /**
+   * Returns repository-relative paths of `.ts`/`.css` files under `front_end/` (including tests)
+   * that contain any of `needles`. Used to find users of shared stylesheets. When omitted,
+   * shared-stylesheet coverage is not resolved.
+   */
+  findFilesContaining?(needles: readonly string[]): Promise<string[]>;
 }
 
 export interface ScreenshotCoverage {
   covered: boolean;
   /**
    * `component` when `<Component>.test.ts` has a screenshot, `directory` when falling back to
-   * sibling tests.
+   * sibling tests, `shared` when a shared stylesheet is covered by tests of the components
+   * that use it.
    */
-  scope: 'component'|'directory'|'none';
+  scope: 'component'|'directory'|'shared'|'none';
   candidates: string[];
   screenshotTests: string[];
 }

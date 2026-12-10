@@ -5,7 +5,11 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {resolveScreenshotCoverage, visualFileKind} from '../../checks/visual_coverage/coverage.ts';
+import {
+  describeSearchedTests,
+  resolveScreenshotCoverage,
+  visualFileKind,
+} from '../../checks/visual_coverage/coverage.ts';
 
 import {memoryRepo} from './helpers.ts';
 
@@ -97,6 +101,23 @@ describe('visual-coverage', () => {
       const coverage =
           await resolveScreenshotCoverage('front_end/ui/x/x.css', memoryRepo({'front_end/ui/x/x.css': ''}));
       assert.deepEqual(coverage, {covered: false, scope: 'none', candidates: [], screenshotTests: []});
+    });
+  });
+
+  describe('describeSearchedTests', () => {
+    const tests = (count: number) => Array.from({length: count}, (_, i) => `front_end/panels/p${i}/P.test.ts`);
+
+    it('names shared stylesheet consumers and caps the list', () => {
+      const text = describeSearchedTests('front_end/ui/x/x.css',
+                                         {covered: false, scope: 'shared', candidates: tests(8), screenshotTests: []});
+      assert.strictEqual(text,
+                         `tests of components that use this shared stylesheet (${tests(5).join(', ')} and 3 more)`);
+    });
+
+    it('keeps the component wording for component and directory scopes', () => {
+      const text = describeSearchedTests(
+          'front_end/ui/x/x.css', {covered: false, scope: 'directory', candidates: tests(2), screenshotTests: []});
+      assert.strictEqual(text, `the component test or its sibling tests (${tests(2).join(', ')})`);
     });
   });
 });

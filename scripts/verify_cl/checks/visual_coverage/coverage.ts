@@ -4,6 +4,7 @@
 
 import * as path from 'node:path';
 
+import {resolveSharedStylesheetCoverage} from './shared_stylesheets.ts';
 import {CHECKED_DIRS, SCREENSHOT_CALL, type ScreenshotCoverage, stem, type VisualCoverageRepo} from './types.ts';
 
 function isUnderCheckedDir(relPath: string): boolean {
@@ -83,10 +84,27 @@ export async function resolveScreenshotCoverage(relPath: string,
   }
   // Fall back to sibling tests: shared sub-components are often captured by a parent view's screenshot.
   const siblingScreenshotTests = await withScreenshot(testFiles);
-  return {
+  const local: ScreenshotCoverage = {
     covered: siblingScreenshotTests.length > 0,
     scope: testFiles.length > 0 ? 'directory' : 'none',
     candidates: testFiles.map(name => `${dir}/${name}`),
     screenshotTests: siblingScreenshotTests,
   };
+  if (local.covered || !relPath.endsWith('.css')) {
+    return local;
+  }
+  return await resolveSharedStylesheetCoverage(relPath, repo) ?? local;
+}
+
+const MAX_LISTED_TESTS = 5;
+
+/** Describes which tests were searched for screenshots, listing at most a few of them. */
+export function describeSearchedTests(filePath: string, coverage: ScreenshotCoverage): string {
+  if (coverage.candidates.length === 0) {
+    return `any *.test.ts in ${path.posix.dirname(filePath)}`;
+  }
+  const more = coverage.candidates.length - MAX_LISTED_TESTS;
+  const list = coverage.candidates.slice(0, MAX_LISTED_TESTS).join(', ') + (more > 0 ? ` and ${more} more` : '');
+  return coverage.scope === 'shared' ? `tests of components that use this shared stylesheet (${list})` :
+                                       `the component test or its sibling tests (${list})`;
 }

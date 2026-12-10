@@ -63,6 +63,19 @@ describe('SettingsUI', () => {
     assert.include(label.textContent || '', 'Test Setting');
   });
 
+  it('selects the current non-first setting value on initial render', () => {
+    const setting = setup();
+    setting.set('b');
+
+    const container = document.createElement('div');
+    Lit.render(SettingsUI.SettingsUI.renderSettingSelect(setting), container);
+    renderElementIntoDOM(container);
+
+    const select = container.querySelector('select');
+    assert.isOk(select);
+    assert.strictEqual(select.value, 'b');
+  });
+
   it('disables the select element when disabled is true', () => {
     const setting = setup();
 
@@ -90,6 +103,23 @@ describe('SettingsUI', () => {
     select.dispatchEvent(new Event('change'));
 
     assert.strictEqual(setting.get(), 'b');
+  });
+
+  it('updates the select when the setting changes externally', () => {
+    const setting = setup();
+    const container = document.createElement('div');
+    Lit.render(SettingsUI.SettingsUI.renderSettingSelect(setting), container);
+    renderElementIntoDOM(container);
+    const select = container.querySelector('select');
+    assert.isOk(select);
+
+    select.value = 'b';
+    select.dispatchEvent(new Event('change'));
+    assert.strictEqual(setting.get(), 'b');
+
+    setting.set('a');
+
+    assert.strictEqual(select.value, 'a');
   });
 
   it('shows a reload warning if required', () => {

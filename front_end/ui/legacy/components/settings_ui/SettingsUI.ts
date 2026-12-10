@@ -65,9 +65,7 @@ export function renderSettingSelect(setting: Common.Settings.Setting<unknown>,
   const controlId = UI.ARIAUtils.nextId('labelledControl');
   const reloadWarningRef = createRef<HTMLParagraphElement>();
 
-  const onSelectChange = (e: Event): void => {
-    const select = e.target as HTMLSelectElement;
-    setting.set(descriptorOptions[select.selectedIndex].value);
+  const onSelectChange = (): void => {
     if (requiresReload) {
       UI.InspectorView.InspectorView.instance().displayReloadRequiredWarning(
           i18nString(UIStrings.settingsChangedReloadDevTools));
@@ -90,7 +88,7 @@ export function renderSettingSelect(setting: Common.Settings.Setting<unknown>,
           aria-label=${name}
           .disabled=${Boolean(disabled)}
           @change=${onSelectChange}
-          jslog=${VisualLogging.dropDown().track({change: true}).context(setting.name)}
+          ${UI.UIUtils.bindToSetting(setting as Common.Settings.Setting<string>)}
           ${controlRef ? ref(controlRef) : nothing}
         >
           ${descriptorOptions.map(option => {

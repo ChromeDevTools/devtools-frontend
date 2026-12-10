@@ -1433,6 +1433,75 @@ describe('bindToSetting (devtools-button)', () => {
   });
 });
 
+describe('bindToSetting (select)', () => {
+  setupLocaleHooks();
+
+  function setup(opts: UI.UIUtils.BindToSettingOpts = {}, initialValue = 'a') {
+    const {bindToSetting} = UI.UIUtils;
+    const setting = createFakeSetting<string>('fake-setting', initialValue);
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+    const selectRef = Lit.Directives.createRef<HTMLSelectElement>();
+    Lit.render(html`
+          <select ${Lit.Directives.ref(selectRef)} ${bindToSetting(setting, opts)}>
+            <option value="a">A</option>
+            <option value="b">B</option>
+          </select>
+        `,
+               container);
+
+    const select = selectRef.value;
+    assert.isOk(select);
+
+    return {select, setting, container};
+  }
+
+  it('shows the current value on initial render', () => {
+    const {select} = setup({}, 'b');
+
+    assert.strictEqual(select.value, 'b');
+  });
+
+  it('adds jslog for tracking changes', () => {
+    const {select} = setup();
+
+    assert.strictEqual(select.getAttribute('jslog'), 'DropDown; context: fake-setting; track: change');
+  });
+
+  it('does not add jslog if disabled via options', () => {
+    const {select} = setup({jslog: false});
+
+    assert.isNull(select.getAttribute('jslog'));
+  });
+
+  it('changes the setting when the select changes', () => {
+    const {select, setting} = setup();
+
+    select.value = 'b';
+    select.dispatchEvent(new Event('change'));
+
+    assert.strictEqual(setting.get(), 'b');
+  });
+
+  it('changes the select when the setting changes', () => {
+    const {select, setting} = setup();
+
+    setting.set('b');
+
+    assert.strictEqual(select.value, 'b');
+  });
+
+  it('removes the change listener when the select is removed from the DOM', () => {
+    const {setting, select, container} = setup();
+    Lit.render(nothing, container);
+
+    setting.set('b');
+
+    assert.isFalse(select.isConnected);
+    assert.strictEqual(select.value, 'a');
+  });
+});
+
 describe('CheckboxLabel', () => {
   it('can be unchecked after the user checked it', () => {
     const checkbox = document.createElement('devtools-checkbox');

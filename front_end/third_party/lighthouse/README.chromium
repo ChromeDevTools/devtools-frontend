@@ -15,5 +15,6 @@ This directory contains Chromium's version of Lighthouse. It includes:
 - report assets
 - report renderer
 - worker bundle for running Lighthouse core
+- MCP bundle and third-party notices for for_agents/
 
 Build documentation: https://github.com/GoogleChrome/lighthouse/blob/main/build/readme.md#building-for-devtools

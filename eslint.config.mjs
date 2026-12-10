@@ -1461,18 +1461,6 @@ export default defineConfig([
       'no-restricted-syntax': 'off',
     },
   },
-  {
-    name: 'Mocha test harness setup files',
-    files: [
-      'front_end/testing/test_setup.ts',
-      'test/scripts/mocha_hooks.ts',
-      'test/unit/mocha-hooks.ts',
-    ],
-    rules: {
-      // Global Mocha test harness restores Sinon stubs and timers after each test.
-      '@devtools/no-manual-sinon-restore': 'off',
-    },
-  },
   // for_agents/ (chrome-devtools-mcp) specialized configuration.
   {
     name: 'for_agents files',
@@ -1485,10 +1473,6 @@ export default defineConfig([
     rules: {
       // Prettier controls member delimiters in for_agents/ (uses semicolons).
       '@stylistic/member-delimiter-style': 'off',
-      'import/order': 'off',
-      '@devtools/no-underscored-properties': 'off',
-      '@devtools/inline-type-imports': 'off',
-      '@devtools/validate-timing-types': 'off',
       'no-restricted-imports': [
         'error',
         {
@@ -1585,28 +1569,14 @@ export default defineConfig([
   },
   {
     name: 'for_agents TypeScript test files',
-    files: ['for_agents/*.test.ts', 'for_agents/tests/**/*.ts'],
+    files: ['for_agents/tests/**/*.ts'],
     rules: {
       'mocha/no-exclusive-tests': 'error',
       'mocha/no-async-describe': 'error',
       'mocha/no-global-tests': 'error',
       'mocha/no-nested-tests': 'error',
       '@devtools/require-explicit-fake-timers': 'error',
-      '@typescript-eslint/no-non-null-assertion': 'off',
-      '@typescript-eslint/explicit-function-return-type': 'off',
-      '@typescript-eslint/only-throw-error': [
-        'error',
-        {
-          allow: [
-            {
-              // Chai AssertionError does not extend Error
-              from: 'package',
-              package: 'chai',
-              name: ['AssertionError'],
-            },
-          ],
-        },
-      ],
+      '@devtools/no-manual-sinon-restore': 'error',
     },
   },
   {
@@ -1629,7 +1599,19 @@ export default defineConfig([
       // promises, but we don't need to await them.
       '@typescript-eslint/no-floating-promises': 'off',
       '@devtools/enforce-using': 'error',
-      '@devtools/no-sinon-restore-in-hooks': 'error',
+    },
+  },
+  {
+    name: 'Mocha test harness setup files',
+    files: [
+      'front_end/testing/test_setup.ts',
+      'test/scripts/mocha_hooks.ts',
+      'test/unit/mocha-hooks.ts',
+      'for_agents/tests/setup.ts',
+    ],
+    rules: {
+      // Global Mocha test harness restores Sinon stubs and timers after each test.
+      '@devtools/no-manual-sinon-restore': 'off',
     },
   },
 ]);

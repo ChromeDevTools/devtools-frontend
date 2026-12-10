@@ -17,7 +17,7 @@ devtools_ui_module("panel_introduction_steps") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "panel_introduction_steps.ts"
 
   ts_deps = [ ":panel_introduction_steps" ]

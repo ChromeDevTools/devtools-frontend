@@ -23,7 +23,7 @@ devtools_ui_module("lit") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "lit.ts"
 
   ts_deps = [

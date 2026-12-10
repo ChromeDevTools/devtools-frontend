@@ -38,7 +38,7 @@ devtools_ui_module("color_picker") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "color_picker.ts"
 
   ts_deps = [ ":color_picker" ]

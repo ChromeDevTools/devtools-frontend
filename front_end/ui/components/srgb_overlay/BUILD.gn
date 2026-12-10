@@ -21,7 +21,7 @@ devtools_ui_module("srgb_overlay") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "srgb_overlay.ts"
 
   ts_deps = [ ":srgb_overlay" ]

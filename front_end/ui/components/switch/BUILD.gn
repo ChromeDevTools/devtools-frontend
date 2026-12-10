@@ -22,7 +22,7 @@ devtools_ui_module("switch_impl") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "switch.ts"
 
   ts_deps = [ ":switch_impl" ]

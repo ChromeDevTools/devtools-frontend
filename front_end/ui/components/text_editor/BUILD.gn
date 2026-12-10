@@ -69,7 +69,7 @@ devtools_ui_module("text_editor") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "text_editor.ts"
 
   ts_deps = [ ":text_editor" ]

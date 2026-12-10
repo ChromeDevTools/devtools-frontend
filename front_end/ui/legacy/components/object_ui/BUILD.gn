@@ -52,7 +52,7 @@ devtools_ui_module("object_ui") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "object_ui.ts"
 
   ts_deps = [ ":object_ui" ]

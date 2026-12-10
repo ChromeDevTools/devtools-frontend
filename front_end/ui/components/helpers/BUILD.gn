@@ -22,7 +22,7 @@ devtools_ui_module("helpers") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "helpers.ts"
 
   ts_deps = [ ":helpers" ]

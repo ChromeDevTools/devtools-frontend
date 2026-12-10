@@ -26,7 +26,7 @@ devtools_ui_module("linkifier") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "linkifier.ts"
 
   ts_deps = [ ":linkifier" ]

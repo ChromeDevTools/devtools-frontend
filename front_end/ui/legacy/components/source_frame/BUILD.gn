@@ -59,7 +59,7 @@ devtools_ui_module("source_frame") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "source_frame.ts"
 
   ts_deps = [ ":source_frame" ]
@@ -83,7 +83,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_ui_legacy_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "source_frame-meta.ts"
 
   ts_deps = [

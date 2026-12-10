@@ -19,7 +19,7 @@ devtools_ui_module("spinner") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "spinners.ts"
 
   ts_deps = [ ":spinner" ]

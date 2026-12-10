@@ -29,7 +29,7 @@ devtools_ui_module("settings") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "settings.ts"
 
   ts_deps = [ ":settings" ]

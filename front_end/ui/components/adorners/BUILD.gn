@@ -22,7 +22,7 @@ devtools_ui_module("adorners") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "adorners.ts"
 
   ts_deps = [ ":adorners" ]

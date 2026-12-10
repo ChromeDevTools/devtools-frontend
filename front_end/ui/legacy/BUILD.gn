@@ -131,7 +131,7 @@ devtools_ui_module("ui") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "legacy.ts"
 
   deps = [ ":css_files" ]

@@ -26,7 +26,7 @@ devtools_ui_module("visual_logging") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "visual_logging.ts"
 
   ts_deps = [ ":visual_logging" ]
@@ -44,7 +44,7 @@ devtools_entrypoint("bundle") {
   ]
 }
 
-devtools_entrypoint("testing") {
+devtools_ui_entrypoint("testing") {
   entrypoint = "visual_logging-testing.ts"
 
   ts_deps = [ ":visual_logging" ]

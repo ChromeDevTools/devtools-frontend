@@ -18,7 +18,7 @@ devtools_ui_module("theme_support") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "theme_support.ts"
 
   ts_deps = [ ":theme_support" ]

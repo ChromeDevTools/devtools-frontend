@@ -35,7 +35,7 @@ devtools_ui_module("button") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "buttons.ts"
 
   deps = [ ":css_files" ]

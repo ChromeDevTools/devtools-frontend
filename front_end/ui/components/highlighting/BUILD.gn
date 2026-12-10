@@ -17,7 +17,7 @@ devtools_ui_module("highlighting") {
   ts_deps = [ "../../../core/text_utils:bundle" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "highlighting.ts"
 
   ts_deps = [ ":highlighting" ]

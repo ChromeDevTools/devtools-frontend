@@ -21,7 +21,7 @@ devtools_ui_module("text_prompt") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "text_prompt.ts"
 
   ts_deps = [ ":text_prompt" ]

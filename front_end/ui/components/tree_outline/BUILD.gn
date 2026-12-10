@@ -29,7 +29,7 @@ devtools_ui_module("tree_outline") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "tree_outline.ts"
 
   ts_deps = [ ":tree_outline" ]

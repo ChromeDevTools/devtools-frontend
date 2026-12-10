@@ -39,7 +39,7 @@ devtools_ui_module("data_grid") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "data_grid.ts"
 
   ts_deps = [ ":data_grid" ]

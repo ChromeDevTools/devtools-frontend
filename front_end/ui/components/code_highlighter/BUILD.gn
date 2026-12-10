@@ -18,7 +18,7 @@ devtools_ui_module("code_highlighter") {
   ts_deps = [ "../../../third_party/codemirror.next:bundle" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "code_highlighter.ts"
 
   deps = [ ":css_files" ]

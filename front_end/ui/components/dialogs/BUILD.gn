@@ -40,7 +40,7 @@ devtools_ui_module("dialogs") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "dialogs.ts"
 
   ts_deps = [ ":dialogs" ]

@@ -39,7 +39,7 @@ devtools_ui_module("quick_open") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "quick_open.ts"
 
   ts_deps = [ ":quick_open" ]
@@ -57,7 +57,7 @@ devtools_entrypoint("bundle") {
   visibility += devtools_ui_legacy_visibility
 }
 
-devtools_entrypoint("meta") {
+devtools_ui_entrypoint("meta") {
   entrypoint = "quick_open-meta.ts"
 
   ts_deps = [

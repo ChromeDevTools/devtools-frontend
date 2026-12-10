@@ -23,7 +23,7 @@ devtools_ui_module("suggestion_input") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "suggestion_input.ts"
 
   ts_deps = [ ":suggestion_input" ]

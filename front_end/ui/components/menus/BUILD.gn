@@ -28,7 +28,7 @@ devtools_ui_module("menus") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "menus.ts"
 
   ts_deps = [ ":menus" ]

@@ -23,7 +23,7 @@ devtools_module("lists") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "lists.ts"
 
   ts_deps = [ ":lists" ]

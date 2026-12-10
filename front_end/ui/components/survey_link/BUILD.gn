@@ -25,7 +25,7 @@ devtools_ui_module("survey_link") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "survey_link.ts"
 
   ts_deps = [ ":survey_link" ]

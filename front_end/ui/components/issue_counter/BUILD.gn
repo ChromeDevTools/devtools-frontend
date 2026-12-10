@@ -36,7 +36,7 @@ devtools_ui_module("issue_counter") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "issue_counter.ts"
 
   ts_deps = [ ":issue_counter" ]

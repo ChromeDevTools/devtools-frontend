@@ -19,7 +19,7 @@ devtools_ui_module("node_text") {
   deps = [ ":css_files" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_ui_entrypoint("bundle") {
   entrypoint = "node_text.ts"
 
   ts_deps = [ ":node_text" ]

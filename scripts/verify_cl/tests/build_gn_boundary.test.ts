@@ -132,6 +132,7 @@ describe('checkBuildGnBoundary', () => {
              '../../generated',
              '../../generated:aria_properties',
              '../../generated:deprecation',
+             '../../generated:inspector_backend_metadata',
              '../../generated:supported_css_properties',
              '../../models/stack_trace:impl',
              '../../models/workspace:workspace',

@@ -103,7 +103,7 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
 
 Rules enforced:
 
-1. **Cross-directory non-entrypoint target**: Cross-directory compile dependencies must target `:bundle`, `:meta`, `//front_end/generated:{generated,aria_properties,deprecation,supported_css_properties}`, `//front_end/Images:{Images,optimize_images}`, `//extension-api:extension-api`, or `front_end/third_party/*`.
+1. **Cross-directory non-entrypoint target**: Cross-directory compile dependencies must target `:bundle`, `:meta`, `//front_end/generated:{generated,aria_properties,deprecation,inspector_backend_metadata,supported_css_properties}`, `//front_end/Images:{Images,optimize_images}`, `//extension-api:extension-api`, or `front_end/third_party/*`.
 2. **Cross-panel dependency**: Targets under `front_end/panels/<a>` must not depend on `front_end/panels/<b>` when `a !== b` and `b` is not `"common"` or `"utils"`.
 3. **Upward layer dependency**: Lower layers must not depend on higher layers (`core` < `models` < `ui` < `panels`).
 4. **`foundation/` dependency on non-`core` layer**: Targets under `front_end/foundation/` must not add dependencies on `front_end/models/`, `front_end/ui/`, or `front_end/panels/`.

@@ -33,6 +33,7 @@ const PUBLIC_STANDALONE_TARGETS = new Set([
   '//front_end/generated:aria_properties',
   '//front_end/generated:deprecation',
   '//front_end/generated:generated',
+  '//front_end/generated:inspector_backend_metadata',
   '//front_end/generated:supported_css_properties',
 ]);
 

@@ -167,6 +167,7 @@ generated_ts("generate_protocol_typescript") {
   }
   outputs = [
     "$target_gen_dir/InspectorBackendCommands.ts",
+    "$target_gen_dir/InspectorBackendMetadata.ts",
     "$target_gen_dir/protocol.ts",
     "$target_gen_dir/protocol-mapping.d.ts",
     "$target_gen_dir/protocol-proxy-api.d.ts",
@@ -192,5 +193,11 @@ ts_library("generated") {
     "$target_gen_dir/protocol-proxy-api.d.ts",
     "$target_gen_dir/protocol.ts",
   ]
+  deps = [ ":generate_protocol_typescript" ]
+}
+
+ts_library("inspector_backend_metadata") {
+  rootdir = target_gen_dir
+  sources = [ "$target_gen_dir/InspectorBackendMetadata.ts" ]
   deps = [ ":generate_protocol_typescript" ]
 }

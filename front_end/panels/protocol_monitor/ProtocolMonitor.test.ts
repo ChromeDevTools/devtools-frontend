@@ -323,80 +323,6 @@ describe('ProtocolMonitor', () => {
         parameters: {},
       });
     });
-
-    it('should correctly creates a map of CDP commands with their corresponding metadata', async () => {
-      const domains = [
-        {
-          domain: 'Test',
-          metadata: {
-            'Test.test': {
-              parameters: [{
-                name: 'test',
-                type: 'test',
-                optional: true,
-              }],
-              description: 'Description1',
-              replyArgs: ['Test1'],
-            },
-          },
-        },
-        {
-          domain: 'Test2',
-          metadata: {
-            'Test2.test2': {
-              parameters: [{
-                name: 'test2',
-                type: 'test2',
-                optional: true,
-              }],
-              description: 'Description2',
-              replyArgs: ['Test2'],
-            },
-            'Test2.test3': {
-              parameters: [{
-                name: 'test3',
-                type: 'test3',
-                optional: true,
-              }],
-              description: 'Description3',
-              replyArgs: ['Test3'],
-            },
-          },
-        },
-      ] as Iterable<ProtocolMonitor.ProtocolMonitor.ProtocolDomain>;
-
-      const expectedCommands = new Map();
-      expectedCommands.set('Test.test', {
-        parameters: [{
-          name: 'test',
-          type: 'test',
-          optional: true,
-        }],
-        description: 'Description1',
-        replyArgs: ['Test1'],
-      });
-      expectedCommands.set('Test2.test2', {
-        parameters: [{
-          name: 'test2',
-          type: 'test2',
-          optional: true,
-        }],
-        description: 'Description2',
-        replyArgs: ['Test2'],
-      });
-      expectedCommands.set('Test2.test3', {
-        parameters: [{
-          name: 'test3',
-          type: 'test3',
-          optional: true,
-        }],
-        description: 'Description3',
-        replyArgs: ['Test3'],
-      });
-
-      const metadataByCommand = ProtocolMonitor.ProtocolMonitor.buildProtocolMetadata(domains);
-      assert.deepEqual(metadataByCommand, expectedCommands);
-    });
   });
 
   describe('HistoryAutocompleteDataProvider', () => {
@@ -566,6 +492,48 @@ describe('ProtocolMonitor', () => {
 
       view(viewInput, viewOutput, target);
       await assertScreenshot('protocol_monitor/advanced.png');
+    });
+
+    it('passes generated command metadata and types to JSONEditor', () => {
+      let editorWidget: ProtocolMonitor.JSONEditor.JSONEditor|undefined;
+      const viewInput = {
+        messages: [],
+        selectedMessage: undefined,
+        sidebarVisible: false,
+        command: '',
+        commandSuggestions: [],
+        filterKeys: [],
+        filter: '',
+        parseFilter: (_: string) => [],
+        onSplitChange: (_: boolean) => {},
+        onRecord: (_: boolean) => {},
+        onClear: () => {},
+        onSave: () => {},
+        onSelect: (_: ProtocolMonitor.ProtocolMonitor.Message|undefined) => {},
+        onContextMenu: (_1: ProtocolMonitor.ProtocolMonitor.Message, _2: UI.ContextMenu.ContextMenu) => {},
+        onCommandChange: (_: string) => {},
+        onCommandSubmitted: (_: string) => {},
+        onFilterChanged: (_: string) => {},
+        onTargetChange: (_: string) => {},
+        onToggleSidebar: () => {},
+        onEditorSubmit: () => {},
+        columnsVisibilitySetting: createFakeSetting<Record<string, {visible: boolean}>>('protocol-monitor-columns', {}),
+        targets: [],
+        selectedTargetId: 'main',
+      };
+      const viewOutput = {
+        set editorWidget(value: ProtocolMonitor.JSONEditor.JSONEditor) {
+          editorWidget = value;
+        },
+      };
+
+      view(viewInput, viewOutput, target);
+
+      assert.isDefined(editorWidget);
+      const getDocument = editorWidget.metadataByCommand.get('DOM.getDocument');
+      assert.isDefined(getDocument);
+      assert.isAbove(getDocument.parameters.length, 0);
+      assert.isDefined(editorWidget.typesByName.get('DOM.Node'));
     });
   });
 });

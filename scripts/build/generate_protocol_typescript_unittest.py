@@ -83,6 +83,7 @@ class GenerateProtocolTypescriptTest(unittest.TestCase):
                 'protocol-mapping.d.ts',
                 'protocol-proxy-api.d.ts',
                 'InspectorBackendCommands.ts',
+                'InspectorBackendMetadata.ts',
         ):
             with open(os.path.join(self.output_dir, filename), 'rb') as f:
                 outputs[filename] = f.read().decode('utf-8')
@@ -100,18 +101,30 @@ class GenerateProtocolTypescriptTest(unittest.TestCase):
         self.assertIn(
             'export function registerCommands(inspectorBackend: '
             'InspectorBackendAPI): void {', backend)
-        self.assertIn(
-            'inspectorBackend.registerCommand("DOM.getDocument", '
-            '[{"name":"depth","type":"number","optional":true,'
-            '"description":"The maximum depth.","typeRef":null}], '
-            '["root"], "Returns the root DOM node.");', backend)
+        self.assertIn('inspectorBackend.registerCommand("DOM.getDocument");',
+                      backend)
         self.assertIn(
             'inspectorBackend.registerEvent("DOM.documentUpdated", [])',
             backend)
+        self.assertNotIn('registerType', backend)
+        self.assertNotIn('Returns the root DOM node.', backend)
+
+        metadata = outputs['InspectorBackendMetadata.ts']
         self.assertIn(
-            'inspectorBackend.registerType("DOM.Node", [{"name":"nodeId",'
+            'export function getProtocolMetadata(): ProtocolMetadata {',
+            metadata)
+        self.assertIn(
+            'commands.set("DOM.getDocument", {parameters: '
+            '[{"name":"depth","type":"number","optional":true,'
+            '"description":"The maximum depth.","typeRef":null}], '
+            'replyArgs: ["root"], description: "Returns the root DOM node."});',
+            metadata)
+        self.assertIn(
+            'types.set("DOM.Node", [{"name":"nodeId",'
             '"type":"number","optional":false,"description":"",'
-            '"typeRef":"DOM.NodeId"}]);', backend)
+            '"typeRef":"DOM.NodeId"}]);', metadata)
+        self.assertNotIn('registerEnum', metadata)
+        self.assertNotIn('registerEvent', metadata)
 
     def test_enums_arrays_cross_domain_refs_and_escaping(self):
         protocol = {
@@ -211,7 +224,9 @@ class GenerateProtocolTypescriptTest(unittest.TestCase):
         with open(self.protocol_json, 'w', encoding='utf-8') as f:
             json.dump(protocol, f)
 
-        backend = self.generate()['InspectorBackendCommands.ts']
+        outputs = self.generate()
+        backend = outputs['InspectorBackendCommands.ts']
+        metadata = outputs['InspectorBackendMetadata.ts']
 
         self.assertIn(
             'inspectorBackend.registerEnum("DOM.NodeKind", '
@@ -228,26 +243,29 @@ class GenerateProtocolTypescriptTest(unittest.TestCase):
         self.assertIn(
             'inspectorBackend.registerEvent("DOM.updated", ["reason"]);',
             backend)
+        self.assertIn('inspectorBackend.registerCommand("DOM.query");',
+                      backend)
         self.assertIn(
-            'inspectorBackend.registerCommand("DOM.query", '
+            'commands.set("DOM.query", {parameters: '
             '[{"name":"mode","type":"string","optional":false,'
             '"description":"Line 1 Line 2 with \\"quotes\\" \\\\",'
-            '"typeRef":"DOM.QueryRequestMode"}], ["ids"], '
-            '"Uses \\"quotes\\" and backslash \\\\ at end\\\\");', backend)
+            '"typeRef":"DOM.QueryRequestMode"}], replyArgs: ["ids"], '
+            'description: "Uses \\"quotes\\" and backslash \\\\ at end\\\\"});',
+            metadata)
         self.assertIn(
-            'inspectorBackend.registerType("DOM.NodeList", '
+            'types.set("DOM.NodeList", '
             '[{"name":"NodeList","type":"array","optional":false,'
-            '"description":"","typeRef":"Page.FrameId"}]);', backend)
+            '"description":"","typeRef":"Page.FrameId"}]);', metadata)
         self.assertIn(
-            'inspectorBackend.registerType("DOM.TagList", '
+            'types.set("DOM.TagList", '
             '[{"name":"TagList","type":"array","optional":false,'
-            '"description":"","typeRef":"string"}]);', backend)
+            '"description":"","typeRef":"string"}]);', metadata)
         self.assertIn(
             '{"name":"frameId","type":"string","optional":false,'
-            '"description":"","typeRef":"Page.FrameId"}', backend)
+            '"description":"","typeRef":"Page.FrameId"}', metadata)
         self.assertIn(
             '{"name":"consoleMessageId","type":"number","optional":false,'
-            '"description":"","typeRef":"Console.MessageId"}', backend)
+            '"description":"","typeRef":"Console.MessageId"}', metadata)
 
     def test_skips_non_allowlisted_domains(self):
         protocol = {
@@ -290,6 +308,14 @@ class GenerateProtocolTypescriptTest(unittest.TestCase):
                 '// found in the LICENSE file.\n'
                 '// File is generated by scripts/protocol_typescript/protocol_dts_generator.ts\n'
             ), backend[:300])
+        metadata = outputs['InspectorBackendMetadata.ts']
+        self.assertTrue(
+            metadata.startswith(
+                '// Copyright 2026 The Chromium Authors\n'
+                '// Use of this source code is governed by a BSD-style license that can be\n'
+                '// found in the LICENSE file.\n'
+                '// File is generated by scripts/protocol_typescript/protocol_dts_generator.ts\n'
+            ), metadata[:300])
         for filename, contents in outputs.items():
             self.assertNotIn('\r', contents, filename)
 
@@ -297,17 +323,23 @@ class GenerateProtocolTypescriptTest(unittest.TestCase):
         # scripts/build/run_with_restat.py restores the mtime of outputs whose
         # bytes did not change; the generator itself must always write.
         first = self.generate()
-        backend_path = os.path.join(self.output_dir,
-                                    'InspectorBackendCommands.ts')
-        mtime = os.stat(backend_path).st_mtime_ns
-        os.utime(backend_path,
-                 ns=(mtime - 1_000_000_000, mtime - 1_000_000_000))
+        paths = [
+            os.path.join(self.output_dir, 'InspectorBackendCommands.ts'),
+            os.path.join(self.output_dir, 'InspectorBackendMetadata.ts'),
+        ]
+        old_mtimes = {}
+        for output_path in paths:
+            mtime = os.stat(output_path).st_mtime_ns
+            old_mtimes[output_path] = mtime - 1_000_000_000
+            os.utime(output_path,
+                     ns=(old_mtimes[output_path], old_mtimes[output_path]))
 
         second = self.generate()
 
         self.assertEqual(first, second)
-        self.assertNotEqual(
-            os.stat(backend_path).st_mtime_ns, mtime - 1_000_000_000)
+        for output_path in paths:
+            self.assertNotEqual(
+                os.stat(output_path).st_mtime_ns, old_mtimes[output_path])
 
     def test_requires_output_dir_and_input(self):
         self.assertNotEqual(

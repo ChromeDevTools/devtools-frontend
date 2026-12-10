@@ -4,7 +4,7 @@
 
 This module is the low-level client for the Chrome DevTools Protocol (CDP). It sends typed
 commands, matches replies, routes events to targets by session ID, and registers generated
-protocol metadata.
+protocol commands, events, and enums.
 
 Concrete transports and domain models belong in [core/sdk](../sdk/README.md). Embedder bindings
 belong in [core/host](../host/README.md), and protocol UI belongs in `panels/protocol_monitor`.

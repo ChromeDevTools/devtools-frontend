@@ -62,13 +62,10 @@ export const qualifyName = (domain: string, name: UnqualifiedName): QualifiedNam
 type EventParameterNames = Map<QualifiedName, string[]>;
 type ReadonlyEventParameterNames = ReadonlyMap<QualifiedName, string[]>;
 
-type CommandParameter = InspectorBackendCommands.CommandParameter;
-
 export class InspectorBackend implements InspectorBackendCommands.InspectorBackendAPI {
   readonly agentPrototypes: Map<ProtocolDomainName, AgentPrototype> = new Map<ProtocolDomainName, AgentPrototype>();
   #eventParameterNamesForDomain: Map<ProtocolDomainName, EventParameterNames> =
       new Map<ProtocolDomainName, EventParameterNames>();
-  readonly typeMap: Map<QualifiedName, CommandParameter[]> = new Map<QualifiedName, CommandParameter[]>();
   readonly enumMap: Map<QualifiedName, Record<string, string>> = new Map<QualifiedName, Record<string, string>>();
 
   constructor() {
@@ -114,10 +111,9 @@ export class InspectorBackend implements InspectorBackendCommands.InspectorBacke
     return prototype;
   }
 
-  registerCommand(method: QualifiedName, parameters: CommandParameter[], replyArgs: string[], description: string):
-      void {
+  registerCommand(method: QualifiedName): void {
     const [domain, command] = splitQualifiedName(method);
-    this.#agentPrototype(domain as ProtocolDomainName).registerCommand(command, parameters, replyArgs, description);
+    this.#agentPrototype(domain as ProtocolDomainName).registerCommand(command);
   }
 
   registerEnum(type: QualifiedName, values: Record<string, string>): void {
@@ -131,10 +127,6 @@ export class InspectorBackend implements InspectorBackendCommands.InspectorBacke
     // @ts-expect-error globalThis global namespace pollution
     globalThis.Protocol[domain][name] = values;
     this.enumMap.set(type, values);
-  }
-
-  registerType(method: QualifiedName, parameters: CommandParameter[]): void {
-    this.typeMap.set(method, parameters);
   }
 
   registerEvent(eventName: QualifiedName, params: string[]): void {
@@ -678,18 +670,14 @@ const IGNORED_ERRORS = new Set<CDPErrorStatus>([
  */
 export class AgentPrototype {
   description = '';
-  metadata: Record<string, {parameters: CommandParameter[], description: string, replyArgs: string[]}>;
   readonly domain: string;
   target!: TargetBase;
   constructor(domain: string) {
     this.domain = domain;
-    this.metadata = {};
   }
 
-  registerCommand(
-      methodName: UnqualifiedName, parameters: CommandParameter[], replyArgs: string[], description: string): void {
+  registerCommand(methodName: UnqualifiedName): void {
     const domainAndMethod = qualifyName(this.domain, methodName);
-    this.metadata[domainAndMethod] = {parameters, description, replyArgs};
 
     function invoke(this: AgentPrototype, request: Object|undefined = {}): Promise<Protocol.ProtocolResponseWithError> {
       return invokeCommand(this.target, domainAndMethod, request);

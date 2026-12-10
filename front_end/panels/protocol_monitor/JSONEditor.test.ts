@@ -32,181 +32,244 @@ describe('JSONEditor', () => {
   };
 
   const populateMetadata = async (jsonEditor: ProtocolMonitor.JSONEditor.JSONEditor) => {
-    const mockDomain = [
-      {
-        domain: 'Test',
-        metadata: {
-          'Test.test': {
-            parameters: [{
-              name: 'test',
-              type: 'string',
-              optional: false,
-              typeRef: 'Test.testRef',
-            }],
-            description: 'Description1.',
-            replyArgs: ['Test1'],
-          },
-          'Test.test2': {
-            parameters: [{
-              optional: true,
-              type: 'array',
-              name: 'test2',
-              typeRef: 'string',
-            }],
-          },
-          'Test.test3': {
-            parameters: [{
-              optional: false,
-              type: 'object',
-              value: [
+    const {ParameterType} = ProtocolMonitor.JSONEditor;
+    const metadataByCommand =
+        new Map<string, {parameters: ProtocolMonitor.JSONEditor.Parameter[], description: string, replyArgs: string[]}>(
+            [
+              [
+                'Test.test',
                 {
-                  optional: true,
-                  type: 'string',
-                  name: 'param1',
-                },
-                {
-                  optional: true,
-                  type: 'string',
-                  name: 'param2',
+                  parameters: [{
+                    name: 'test',
+                    type: ParameterType.STRING,
+                    optional: false,
+                    description: '',
+                    typeRef: 'Test.testRef',
+                  }],
+                  description: 'Description1.',
+                  replyArgs: ['Test1'],
                 },
               ],
-              name: 'test3',
-              typeRef: 'string',
-            }],
-          },
-          'Test.test4': {
-            parameters: [{
-              name: 'test',
-              type: 'boolean',
-              optional: false,
-            }],
-            description: 'Description4.',
-            replyArgs: ['Test4'],
-          },
-          'Test.test5': {
-            parameters: [
-              {
-                name: 'test',
-                type: 'string',
-                optional: true,
-              },
-              {
-                name: 'test2',
-                type: 'string',
-                optional: true,
-              },
-            ],
-            description: 'Description5.',
-            replyArgs: ['Test5'],
-          },
-          'Test.test6': {
-            parameters: [{
-              name: 'test',
-              type: 'number',
-              optional: true,
-            }],
-            description: 'Description6.',
-            replyArgs: ['Test6'],
-          },
-          'Test.test7': {
-            parameters: [{
-              name: 'test',
-              type: 'boolean',
-              optional: true,
-            }],
-            description: 'Description7.',
-            replyArgs: ['Test7'],
-          },
-          'Test.test8': {
-            parameters: [{
-              name: 'test',
-              type: 'number',
-              optional: false,
-            }],
-            description: 'Description8.',
-            replyArgs: ['Test8'],
-          },
-          'Test.test9': {
-            parameters: [
-              {
-                name: 'traceConfig',
-                type: 'object',
-                optional: false,
-                description: '',
-                typeRef: 'Tracing.TraceConfig',
-              },
-            ],
-            description: 'Description9.',
-            replyArgs: ['Test9'],
-          },
-          'Test.test10': {
-            parameters: [
-              {
-                name: 'NoTypeRef',
-                type: 'object',
-                optional: true,
-                description: '',
-                typeRef: 'NoTypeRef',
-              },
-            ],
-            description: 'Description10.',
-            replyArgs: ['Test10'],
-          },
-          'Test.test11': {
-            parameters: [{
-              optional: false,
-              type: 'array',
-              name: 'test11',
-              typeRef: 'Test.arrayTypeRef',
-            }],
-          },
-          'Test.test12': {
-            parameters: [{
-              optional: true,
-              type: 'object',
-              value: [
+              [
+                'Test.test2',
                 {
-                  optional: false,
-                  type: 'string',
-                  name: 'param1',
-                },
-                {
-                  optional: false,
-                  type: 'number',
-                  name: 'param2',
+                  parameters: [{
+                    optional: true,
+                    type: ParameterType.ARRAY,
+                    name: 'test2',
+                    description: '',
+                    typeRef: 'string',
+                  }],
+                  description: '',
+                  replyArgs: [],
                 },
               ],
-              name: 'test12',
-              typeRef: 'Optional.Object',
-            }],
-          },
-          'Test.test13': {
-            parameters: [{
-              name: 'newTest',
-              type: 'string',
-              optional: false,
-              typeRef: 'Test.newTestRef',
-            }],
-            description: 'Description13.',
-            replyArgs: ['Test13'],
-          },
-          'Test.test14': {
-            parameters: [
-              {
-                name: 'NoTypeRef',
-                type: 'object',
-                optional: true,
-                description: '',
-              },
-            ],
-            description: 'Description14.',
-            replyArgs: ['Test14'],
-          },
-        },
-      },
-    ] as Iterable<ProtocolMonitor.ProtocolMonitor.ProtocolDomain>;
+              [
+                'Test.test3',
+                {
+                  parameters: [{
+                    optional: false,
+                    type: ParameterType.OBJECT,
+                    description: '',
+                    value: [
+                      {
+                        optional: true,
+                        type: ParameterType.STRING,
+                        name: 'param1',
+                        description: '',
+                      },
+                      {
+                        optional: true,
+                        type: ParameterType.STRING,
+                        name: 'param2',
+                        description: '',
+                      },
+                    ],
+                    name: 'test3',
+                    typeRef: 'string',
+                  }],
+                  description: '',
+                  replyArgs: [],
+                },
+              ],
+              [
+                'Test.test4',
+                {
+                  parameters: [{
+                    name: 'test',
+                    type: ParameterType.BOOLEAN,
+                    optional: false,
+                    description: '',
+                  }],
+                  description: 'Description4.',
+                  replyArgs: ['Test4'],
+                },
+              ],
+              [
+                'Test.test5',
+                {
+                  parameters: [
+                    {
+                      name: 'test',
+                      type: ParameterType.STRING,
+                      optional: true,
+                      description: '',
+                    },
+                    {
+                      name: 'test2',
+                      type: ParameterType.STRING,
+                      optional: true,
+                      description: '',
+                    },
+                  ],
+                  description: 'Description5.',
+                  replyArgs: ['Test5'],
+                },
+              ],
+              [
+                'Test.test6',
+                {
+                  parameters: [{
+                    name: 'test',
+                    type: ParameterType.NUMBER,
+                    optional: true,
+                    description: '',
+                  }],
+                  description: 'Description6.',
+                  replyArgs: ['Test6'],
+                },
+              ],
+              [
+                'Test.test7',
+                {
+                  parameters: [{
+                    name: 'test',
+                    type: ParameterType.BOOLEAN,
+                    optional: true,
+                    description: '',
+                  }],
+                  description: 'Description7.',
+                  replyArgs: ['Test7'],
+                },
+              ],
+              [
+                'Test.test8',
+                {
+                  parameters: [{
+                    name: 'test',
+                    type: ParameterType.NUMBER,
+                    optional: false,
+                    description: '',
+                  }],
+                  description: 'Description8.',
+                  replyArgs: ['Test8'],
+                },
+              ],
+              [
+                'Test.test9',
+                {
+                  parameters: [
+                    {
+                      name: 'traceConfig',
+                      type: ParameterType.OBJECT,
+                      optional: false,
+                      description: '',
+                      typeRef: 'Tracing.TraceConfig',
+                    },
+                  ],
+                  description: 'Description9.',
+                  replyArgs: ['Test9'],
+                },
+              ],
+              [
+                'Test.test10',
+                {
+                  parameters: [
+                    {
+                      name: 'NoTypeRef',
+                      type: ParameterType.OBJECT,
+                      optional: true,
+                      description: '',
+                      typeRef: 'NoTypeRef',
+                    },
+                  ],
+                  description: 'Description10.',
+                  replyArgs: ['Test10'],
+                },
+              ],
+              [
+                'Test.test11',
+                {
+                  parameters: [{
+                    optional: false,
+                    type: ParameterType.ARRAY,
+                    name: 'test11',
+                    description: '',
+                    typeRef: 'Test.arrayTypeRef',
+                  }],
+                  description: '',
+                  replyArgs: [],
+                },
+              ],
+              [
+                'Test.test12',
+                {
+                  parameters: [{
+                    optional: true,
+                    type: ParameterType.OBJECT,
+                    description: '',
+                    value: [
+                      {
+                        optional: false,
+                        type: ParameterType.STRING,
+                        name: 'param1',
+                        description: '',
+                      },
+                      {
+                        optional: false,
+                        type: ParameterType.NUMBER,
+                        name: 'param2',
+                        description: '',
+                      },
+                    ],
+                    name: 'test12',
+                    typeRef: 'Optional.Object',
+                  }],
+                  description: '',
+                  replyArgs: [],
+                },
+              ],
+              [
+                'Test.test13',
+                {
+                  parameters: [{
+                    name: 'newTest',
+                    type: ParameterType.STRING,
+                    optional: false,
+                    description: '',
+                    typeRef: 'Test.newTestRef',
+                  }],
+                  description: 'Description13.',
+                  replyArgs: ['Test13'],
+                },
+              ],
+              [
+                'Test.test14',
+                {
+                  parameters: [
+                    {
+                      name: 'NoTypeRef',
+                      type: ParameterType.OBJECT,
+                      optional: true,
+                      description: '',
+                    },
+                  ],
+                  description: 'Description14.',
+                  replyArgs: ['Test14'],
+                },
+              ],
+            ]);
 
-    const metadataByCommand = ProtocolMonitor.ProtocolMonitor.buildProtocolMetadata(mockDomain);
     jsonEditor.metadataByCommand = metadataByCommand;
     await jsonEditor.updateComplete;
   };

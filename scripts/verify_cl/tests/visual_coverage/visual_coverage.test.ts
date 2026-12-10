@@ -5,9 +5,9 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {analyzeVisualCoverage} from '../../checks/visual_coverage.ts';
+import {analyzeVisualCoverage, checkVisualCoverage, type GitRunner} from '../../checks/visual_coverage.ts';
 
-import {diffOf, memoryRepo, parseUnifiedDiff, synthesizeNewFileDiff} from './helpers.ts';
+import {diffOf, memoryRepo, parseUnifiedDiff, synthesizeNewFileDiff, useTempWorkspaces} from './helpers.ts';
 
 describe('visual-coverage', () => {
   describe('analyzeVisualCoverage', () => {
@@ -172,6 +172,97 @@ describe('visual-coverage', () => {
       ];
       const report = await analyzeVisualCoverage(diffs, memoryRepo({'front_end/panels/n/newView.css': ''}));
       assert.deepEqual(report.warnings.map(warning => warning.file), ['front_end/panels/n/newView.css']);
+    });
+  });
+  describe('checkVisualCoverage', () => {
+    const createWorkspace = useTempWorkspaces();
+
+    it('returns no warnings outside a git checkout', async () => {
+      const runGit: GitRunner = async () => null;
+      const report = await checkVisualCoverage('/nonexistent', {runGit});
+      assert.deepEqual(report, {warnings: [], files: []});
+    });
+
+    it('diffs against the merge-base and includes untracked component files', async () => {
+      const rootDir = await createWorkspace({
+        'front_end/panels/a/a.css': '.a {\n  gap: 4px;\n}\n',
+        'front_end/panels/a/A.test.ts': '',
+        'front_end/panels/b/New.ts': 'render(html`<div></div>`, target);\n',
+        'front_end/panels/b/New.test.ts': 'await assertScreenshot(\'b/new.png\');\n',
+      });
+      const calls: string[][] = [];
+      const runGit: GitRunner = async (_cwd, args) => {
+        calls.push([...args]);
+        if (args[0] === 'merge-base') {
+          return 'abc123\n';
+        }
+        if (args[0] === 'diff') {
+          return diffOf('front_end/panels/a/a.css', '.a {\n  gap: 2px;\n}\n', '.a {\n  gap: 4px;\n}\n');
+        }
+        if (args[0] === 'ls-files') {
+          // a.css is also listed, as after `git rm --cached`, but is analyzed once.
+          return 'front_end/panels/a/a.css\0front_end/panels/b/New.ts\0front_end/panels/b/New.test.ts\0';
+        }
+        return null;
+      };
+      const report = await checkVisualCoverage(rootDir, {runGit});
+      assert.deepEqual(report.warnings.map(warning => warning.file), ['front_end/panels/a/a.css']);
+      assert.deepEqual(report.files.map(file => [file.path, file.visual, file.coverage?.covered]), [
+        ['front_end/panels/a/a.css', true, false],
+        ['front_end/panels/b/New.ts', true, true],
+      ]);
+      const diffCall = calls.find(args => args[0] === 'diff');
+      assert.includeMembers(
+          diffCall ?? [], ['-U0', '--src-prefix=a/', '--dst-prefix=b/', 'abc123', 'front_end/panels', 'front_end/ui']);
+    });
+
+    it('falls back to origin/main when there is no upstream branch', async () => {
+      const rootDir = await createWorkspace({'front_end/panels/a/a.css': '.a {\n  gap: 4px;\n}\n'});
+      const calls: string[][] = [];
+      const runGit: GitRunner = async (_cwd, args) => {
+        calls.push([...args]);
+        if (args[0] === 'merge-base') {
+          return args.includes('origin/main') ? 'def456\n' : null;
+        }
+        if (args[0] === 'diff') {
+          return diffOf('front_end/panels/a/a.css', '.a {\n  gap: 2px;\n}\n', '.a {\n  gap: 4px;\n}\n');
+        }
+        return null;
+      };
+      const report = await checkVisualCoverage(rootDir, {runGit});
+      assert.deepEqual(report.warnings.map(warning => warning.file), ['front_end/panels/a/a.css']);
+      assert.deepEqual(calls.filter(args => args[0] === 'merge-base').map(args => args.at(-1)),
+                       ['@{upstream}', 'origin/main']);
+      assert.include(calls.find(args => args[0] === 'diff') ?? [], 'def456');
+    });
+
+    it('reads base contents of modified files from the merge-base', async () => {
+      const relPath = 'front_end/panels/c/View.ts';
+      const base = 'render(html`<div class="a"></div>`, target);\n';
+      const head = 'render(html`<div class="a" jslog=${x}></div>`, target);\n';
+      const rootDir = await createWorkspace({[relPath]: head});
+      const calls: string[][] = [];
+      const runGit: GitRunner = async (_cwd, args) => {
+        calls.push([...args]);
+        const replies:
+            Record<string, string> = {'merge-base': 'abc123\n', diff: diffOf(relPath, base, head), show: base};
+        return replies[args[0]] ?? '';
+      };
+      const report = await checkVisualCoverage(rootDir, {runGit});
+      assert.deepEqual(calls.find(args => args[0] === 'show'), ['show', `abc123:./${relPath}`]);
+      assert.deepEqual(report.files[0].reasons, ['jslog-or-data-attribute']);
+    });
+
+    it('checks whether a removed custom property is still assigned in the working tree', async () => {
+      const rootDir = await createWorkspace({
+        'front_end/ui/x/x.css': '.a {\n  color: red;\n}\n',
+        'front_end/ui/y/Parent.ts': 'el.style.setProperty(\'--x-color\', \'blue\');\n',
+      });
+      const diffText =
+          diffOf('front_end/ui/x/x.css', '.a {\n  color: var(--x-color, red);\n}\n', '.a {\n  color: red;\n}\n');
+      const report = await checkVisualCoverage(rootDir, {diffText});
+      assert.deepEqual(report.files[0].reasons, ['visual']);
+      assert.lengthOf(report.warnings, 1);
     });
   });
 });

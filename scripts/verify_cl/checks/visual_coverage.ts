@@ -2,10 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import {execFile} from 'node:child_process';
+import * as path from 'node:path';
+import {promisify} from 'node:util';
+
+import {normalizeRepoRelPath} from '../../gn_deps_verifier/utils/gn_label.ts';
+
 import type {VerifyFinding} from './run_tests.ts';
 import {describeSearchedTests, resolveScreenshotCoverage, visualFileKind} from './visual_coverage/coverage.ts';
 import {type BlockReason, classifyCssBlock} from './visual_coverage/css.ts';
-import type {FileDiff} from './visual_coverage/diff.ts';
+import {type FileDiff, parseUnifiedDiff, synthesizeNewFileDiff} from './visual_coverage/diff.ts';
 import {classifyLitBlock, isDirectiveWrapperOnly} from './visual_coverage/lit.ts';
 import {
   findCssInTsRanges,
@@ -14,13 +20,20 @@ import {
   type LineRange,
   normalizeCode,
 } from './visual_coverage/ranges.ts';
-import type {ScreenshotCoverage, VisualCoverageRepo} from './visual_coverage/types.ts';
+import {createFileSystemRepo, readFileOrNull} from './visual_coverage/repo.ts';
+import {CHECKED_DIRS, type ScreenshotCoverage, type VisualCoverageRepo} from './visual_coverage/types.ts';
+
+const execFileAsync = promisify(execFile);
+
+const GIT_MAX_BUFFER_BYTES = 32 * 1024 * 1024;
 
 const REFERENCE = 'scripts/verify_cl/README.md#visual-coverage';
 
 export type VisualCoverageCode = 'visual-change-without-screenshot';
 
 export type VisualCoverageFinding = VerifyFinding<VisualCoverageCode>;
+
+export type GitRunner = (cwd: string, args: readonly string[]) => Promise<string|null>;
 
 export interface VisualFileAnalysis {
   path: string;
@@ -139,4 +152,86 @@ export async function analyzeVisualCoverage(diffs: readonly FileDiff[],
     });
   }
   return {warnings, files};
+}
+
+async function defaultRunGit(cwd: string, args: readonly string[]): Promise<string|null> {
+  try {
+    const {stdout} = await execFileAsync('git', [...args], {cwd, encoding: 'utf-8', maxBuffer: GIT_MAX_BUFFER_BYTES});
+    return stdout;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveMergeBase(rootDir: string, runGit: GitRunner): Promise<string|null> {
+  const upstreamBase = await runGit(rootDir, ['merge-base', 'HEAD', '@{upstream}']);
+  if (upstreamBase?.trim()) {
+    return upstreamBase.trim();
+  }
+  const mainBase = await runGit(rootDir, ['merge-base', 'HEAD', 'origin/main']);
+  return mainBase?.trim() || null;
+}
+
+async function loadGitDiffs(rootDir: string, runGit: GitRunner): Promise<{diffs: FileDiff[], mergeBase: string}|null> {
+  const mergeBase = await resolveMergeBase(rootDir, runGit);
+  if (!mergeBase) {
+    return null;
+  }
+  const [diffOut, untrackedOut] = await Promise.all([
+    runGit(rootDir,
+           // Fixed prefixes, so that `diff.mnemonicPrefix` or `diff.noprefix` cannot change the paths.
+           [
+             'diff',
+             '--relative',
+             '-U0',
+             '--no-color',
+             '--no-ext-diff',
+             '--no-renames',
+             '--src-prefix=a/',
+             '--dst-prefix=b/',
+             mergeBase,
+             '--',
+             ...CHECKED_DIRS,
+           ]),
+    runGit(rootDir, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...CHECKED_DIRS]),
+  ]);
+  const diffs = parseUnifiedDiff(diffOut ?? '');
+  // A file removed from the index and recreated untracked is in both lists; keep its real diff.
+  const diffPaths = new Set(diffs.map(diff => diff.path));
+  for (const relPath of (untrackedOut ?? '').split('\0').filter(Boolean).map(normalizeRepoRelPath)) {
+    if (diffPaths.has(relPath) || !visualFileKind(relPath)) {
+      continue;
+    }
+    const content = await readFileOrNull(path.join(rootDir, relPath));
+    if (content !== null) {
+      diffs.push(synthesizeNewFileDiff(relPath, content));
+    }
+  }
+  return {diffs, mergeBase};
+}
+
+export interface CheckVisualCoverageOptions {
+  /** Unified diff to analyze instead of git merge-base discovery (used by `PRESUBMIT.py`). */
+  diffText?: string;
+  runGit?: GitRunner;
+}
+
+/**
+ * Runs the static visual coverage check. Uses `options.diffText` when given, otherwise diffs
+ * the working tree against the git merge-base; returns no warnings outside a git checkout.
+ */
+export async function checkVisualCoverage(rootDir: string,
+                                          options: CheckVisualCoverageOptions = {}): Promise<VisualCoverageReport> {
+  const resolvedRoot = path.resolve(rootDir);
+  if (options.diffText !== undefined) {
+    return await analyzeVisualCoverage(parseUnifiedDiff(options.diffText), createFileSystemRepo(resolvedRoot));
+  }
+  const runGit = options.runGit ?? defaultRunGit;
+  const loaded = await loadGitDiffs(resolvedRoot, runGit);
+  if (!loaded || loaded.diffs.length === 0) {
+    return {warnings: [], files: []};
+  }
+  const repo = createFileSystemRepo(
+      resolvedRoot, async relPath => await runGit(resolvedRoot, ['show', `${loaded.mergeBase}:./${relPath}`]));
+  return await analyzeVisualCoverage(loaded.diffs, repo);
 }

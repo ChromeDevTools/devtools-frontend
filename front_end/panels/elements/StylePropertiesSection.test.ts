@@ -1058,11 +1058,11 @@ describe('StylesPropertySection', () => {
         matchedStyles.nodeStyles()[0], 0, null, null, null);
     assert.strictEqual(section.propertiesTreeOutline.rootElement().childCount(), 50);
     const showAllButton = section.element.querySelector('.styles-show-all') as HTMLElement;
-    assert.isFalse(showAllButton.classList.contains('hidden'));
+    assert.isFalse(showAllButton.hidden);
     assert.include(showAllButton.textContent ?? '', '55');
     showAllButton.click();
     assert.strictEqual(section.propertiesTreeOutline.rootElement().childCount(), 105);
-    assert.isTrue(showAllButton.classList.contains('hidden'));
+    assert.isTrue(showAllButton.hidden);
   });
 
   it('supports editing selector text via setSelectorText and undoing via DOMModelUndoStack', async () => {

@@ -745,8 +745,8 @@ async function printStyleSection(section, omitLonghands, includeSelectorGroupMar
     TestRunner.addResult(queryElement.innerText);
   }
 
-  const selector =
-      section.titleElement.querySelector('.selector') || section.titleElement.querySelector('.keyframe-key');
+  const titleElement = section.element.querySelector('.styles-section-title');
+  const selector = titleElement.querySelector('.selector') || titleElement.querySelector('.keyframe-key');
   let selectorText = (includeSelectorGroupMarks ? buildMarkedSelectors(selector) : text(selector));
   const openBrace = section.element.querySelector('.sidebar-pane-open-brace');
   if (openBrace) {
@@ -761,7 +761,7 @@ async function printStyleSection(section, omitLonghands, includeSelectorGroupMar
 
   TestRunner.addResult(selectorText);
   ElementsTestRunner.dumpStyleTreeOutline(section.propertiesTreeOutline, (omitLonghands ? 1 : 2));
-  if (!section.showAllButton.classList.contains('hidden')) {
+  if (section.showAllButton && !section.showAllButton.hidden) {
     TestRunner.addResult(text(section.showAllButton));
   }
   TestRunner.addResult('');

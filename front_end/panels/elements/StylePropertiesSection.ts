@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 /* eslint-disable @devtools/no-imperative-dom-api */
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 /*
  * Copyright (C) 2007 Apple Inc.  All rights reserved.
@@ -177,12 +176,17 @@ export interface SelectorData {
 }
 
 // clang-format off
-export const renderSelectors = (selectors: SelectorData[]): LitTemplate => html`${
+export const renderSelectors =
+    (selectors: SelectorData[], onNavigateSelector?: (index: number) => boolean): LitTemplate => html`${
   selectors.map((selector, index) => html`${index > 0 ? ', ' : nothing}<span class=${classMap({
     'simple-selector': true,
     'selector-matches': selector.matches,
     'filter-match': selector.filterMatch,
-  })} aria-details=${ifDefined(selector.tooltipId)}>${selector.text}</span>`)}`;
+  })} aria-details=${ifDefined(selector.tooltipId)} @click=${onNavigateSelector ? (event: MouseEvent) => {
+    if (UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && onNavigateSelector(index)) {
+      event.consume(true);
+    }
+  } : nothing}>${selector.text}</span>`)}`;
 
 export const renderSpecificityTooltips = (selectors: SelectorData[]): LitTemplate => html`${
   repeat(selectors, (selector, index) => selector.tooltipId ?? index, selector => {
@@ -339,8 +343,8 @@ const renderSelectorContainerContent = (
     indent: string, nestingLevel: number, isImplicitNestedRule: boolean, collapsed: boolean, inactive: boolean,
     propertiesId: string, selectorClass: string, selectorKey: number, selectorText: string,
     selectors: SelectorData[]|null, hasHeaderText: boolean, onToggleCollapsed: () => void,
-    onSelectorMouseEnter: () => void, onSelectorMouseLeave: () => void, onSelectorClick: (event: MouseEvent) => void,
-    onSelectorRef: (element: Element|undefined) => void): LitTemplate => html`
+    onSelectorMouseEnter: () => void, onSelectorMouseLeave: () => void,
+    onSelectorClick: (navigateSelectorIndex?: number) => boolean): LitTemplate => html`
   <div class="selector-container">
     ${renderIndent(indent, nestingLevel)}
     ${isImplicitNestedRule ? nothing : renderCollapseIcon(collapsed, propertiesId, onToggleCollapsed)}
@@ -348,8 +352,11 @@ const renderSelectorContainerContent = (
       <span class=${selectorClass} aria-label=${i18nString(UIStrings.cssSelector)}
           jslog=${VisualLogging.cssRuleHeader('selector').track({click: true, change: true})}
           @mouseenter=${onSelectorMouseEnter} @mouseleave=${onSelectorMouseLeave}
-          @click=${onSelectorClick}
-          ${ref(onSelectorRef)}>${selectors ? renderSelectors(selectors) : selectorText}</span>
+          @click=${(event: MouseEvent) => {
+            if (onSelectorClick()) {
+              event.consume(true);
+            }
+          }}>${selectors ? renderSelectors(selectors, onSelectorClick) : selectorText}</span>
       <span>${selectors ? renderSpecificityTooltips(selectors) : nothing}</span>`)}
     ${isImplicitNestedRule ? nothing : renderStatusIcon(inactive)}
     ${isImplicitNestedRule ? nothing : html`
@@ -369,6 +376,106 @@ const renderNewRuleToolbarContent = (showNewRuleButton: boolean, onNewRule: () =
               onNewRule();
             }}></devtools-button>
       </devtools-toolbar>` : nothing;
+// clang-format on
+
+export interface ViewOutput {
+  createPropertiesTreeOutline?: () => UI.TreeOutline.TreeOutlineInShadow;
+}
+
+interface SectionBodyInput {
+  ariaLabel: string;
+  ruleOrigin: LitTemplate;
+  ancestorRulesKey: number;
+  queryContainers: QueryContainerItem[];
+  ancestorRules: AncestorRule[];
+  indent: string;
+  nestingLevel: number;
+  hasHeaderText: boolean;
+  hasRule: boolean;
+  isImplicitNestedRule: boolean;
+  selectorClass: string;
+  selectorKey: number;
+  selectorText: string;
+  selectors: SelectorData[]|null;
+  propertiesId: string;
+  editable: boolean;
+  inactive: boolean;
+  hovered: boolean;
+  collapsed: boolean;
+  noAffect: boolean;
+  showAllText: string|null;
+  showNewRuleButton: boolean;
+  onToggleCollapsed: () => void;
+  onSelectorMouseEnter: () => void;
+  onSelectorMouseLeave: () => void;
+  onSelectorClick: (navigateSelectorIndex?: number) => boolean;
+  onShowAll: () => void;
+  onNewRule: () => void;
+}
+
+// clang-format off
+const renderSectionBody = (input: SectionBodyInput, output: ViewOutput, target: HTMLElement): void => {
+  render(html`
+    <div class="styles-section-subtitle">${input.ruleOrigin}</div>
+    <div class="ancestor-rule-list">${renderAncestorListContent(
+        input.ancestorRulesKey, input.queryContainers, input.ancestorRules, input.indent, input.isImplicitNestedRule,
+        input.collapsed, input.inactive, input.propertiesId, input.onToggleCollapsed,
+        input.onSelectorMouseLeave)}</div>
+    <div class="style-rule" style=${styleMap({paddingLeft: `${input.nestingLevel}ch`})}>
+      <div class=${classMap({
+             'styles-section-title': true,
+             'styles-selector': input.hasRule,
+           })}
+           ?hidden=${input.isImplicitNestedRule}>${renderSelectorContainerContent(
+               input.indent, input.nestingLevel, input.isImplicitNestedRule, input.collapsed, input.inactive,
+               input.propertiesId, input.selectorClass, input.selectorKey, input.selectorText, input.selectors,
+               input.hasHeaderText, input.onToggleCollapsed, input.onSelectorMouseEnter, input.onSelectorMouseLeave,
+               input.onSelectorClick)}</div>
+      <div id=${input.propertiesId} class=${classMap({
+             'style-properties': true,
+             'matched-styles': true,
+             monospace: true,
+             'read-only': !input.editable,
+             'styles-section-inactive': input.inactive,
+             'styles-panel-hovered': input.hovered,
+             'no-affect': input.noAffect,
+           })}
+           ?hidden=${input.collapsed}
+           ${ref(element => {
+             output.createPropertiesTreeOutline = element instanceof HTMLElement
+                 ? () => new UI.TreeOutline.TreeOutlineInShadow(undefined, element)
+                 : undefined;
+           })}></div>
+      <devtools-button class="styles-show-all" ?hidden=${input.showAllText === null}
+          .variant=${Buttons.Button.Variant.OUTLINED} .jslogContext=${'elements.show-all-style-properties'}
+          @click=${(event: Event) => {
+            event.consume();
+            input.onShowAll();
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            if (!event.isComposing && Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+              event.stopImmediatePropagation();
+            }
+          }}>${input.showAllText ?? nothing}</devtools-button>
+      ${input.isImplicitNestedRule ? nothing : html`
+        <div class="sidebar-pane-closing-brace">${renderIndent(input.indent, input.nestingLevel)}<span>}</span></div>`}
+    </div>
+    <div class="ancestor-closing-braces">${renderClosingBracesContent(
+        input.ancestorRules, input.indent, input.isImplicitNestedRule)}</div>
+    ${renderNewRuleToolbarContent(input.showNewRuleButton, input.onNewRule)}`, target, {
+      container: {
+        classes: ['styles-section', 'matched-styles', 'monospace'],
+        attributes: {
+          jslog: `${VisualLogging.section('style-properties').track({
+            keydown: 'ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space',
+          })}`,
+          'aria-label': input.ariaLabel,
+          role: 'listitem',
+          tabindex: '-1',
+        },
+      },
+    });
+};
 // clang-format on
 
 export interface FunctionConditionViewInput {
@@ -410,31 +517,15 @@ export class StylePropertiesSection {
   private forceShowAll = false;
   private readonly originalPropertiesCount: number;
   element: HTMLDivElement;
-  readonly #styleRuleElement: HTMLElement;
-  readonly #titleElement: HTMLElement;
-  propertiesTreeOutline: UI.TreeOutline.TreeOutlineInShadow = new UI.TreeOutline.TreeOutlineInShadow();
-  private showAllButton: Buttons.Button.Button;
-  #selectorElement?: HTMLElement;
-  readonly #toolbarContainer: HTMLElement;
+  propertiesTreeOutline: UI.TreeOutline.TreeOutlineInShadow;
   private selectedSinceMouseDown: boolean;
   navigable: boolean|null|undefined;
-  #selectors: SelectorData[]|null = null;
-  #editingSelectorText: string|null = null;
-  #selectorKey = 0;
-  protected readonly selectorRefElement: HTMLElement;
   private hoverableSelectorsMode: boolean;
   #isHidden: boolean;
   #isCollapsed: boolean;
   protected customPopulateCallback: () => void;
 
   nestingLevel = 0;
-  #ancestorRuleListElement: HTMLElement;
-  #ancestorClosingBracesElement: HTMLElement;
-  #ancestorRules: AncestorRule[] = [];
-  #queryContainers: QueryContainerItem[] = [];
-  #ancestorRulesKey = 0;
-  #styleRuleNestingLevel = 0;
-  readonly #propertiesId = UI.ARIAUtils.nextId('style-properties');
 
   // Used to identify buttons that trigger a flexbox or grid editor.
   nextEditorTriggerButtonIdx = 1;
@@ -451,6 +542,20 @@ export class StylePropertiesSection {
   #manuallyCollapsed = false;
   #lastInheritedNode: SDK.DOMModel.DOMNode|null = null;
   #selectorEditor: UI.InplaceEditor.Controller|null = null;
+
+  readonly #viewOutput: ViewOutput = {};
+  #isConstructing = true;
+  readonly #propertiesId = UI.ARIAUtils.nextId('style-properties');
+  #ruleOrigin: LitTemplate = nothing;
+  #ancestorRules: AncestorRule[] = [];
+  #queryContainers: QueryContainerItem[] = [];
+  #ancestorRulesKey = 0;
+  #styleRuleNestingLevel = 0;
+  #selectors: SelectorData[]|null = null;
+  #editingSelectorText: string|null = null;
+  #selectorKey = 0;
+  #noAffect = false;
+  #showAllText: string|null = null;
 
   constructor(stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,
               style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, sectionIdx: number,
@@ -470,101 +575,122 @@ export class StylePropertiesSection {
     this.customPopulateCallback = () => this.populateStyle(this.styleInternal, this.propertiesTreeOutline);
 
     const rule = style.parentRule;
-    const headerText = this.headerText();
     this.element = document.createElement('div');
-    this.element.classList.add('styles-section');
-    this.element.classList.add('matched-styles');
-    this.element.classList.add('monospace');
-    this.element.setAttribute('jslog', `${VisualLogging.section('style-properties').track({
-                                keydown: 'ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space',
-                              })}`);
-    UI.ARIAUtils.setLabel(this.element, `${headerText}, css selector`);
-    this.element.tabIndex = -1;
-    UI.ARIAUtils.markAsListitem(this.element);
     this.element.addEventListener('keydown', this.onKeyDown.bind(this), false);
-    stylesContainer.sectionByElement.set(this.element, this);
-    this.#styleRuleElement = this.element.createChild('div', 'style-rule');
-
-    this.#ancestorRuleListElement = document.createElement('div');
-    this.#ancestorRuleListElement.classList.add('ancestor-rule-list');
-    this.element.prepend(this.#ancestorRuleListElement);
-    this.#ancestorClosingBracesElement = document.createElement('div');
-    this.#ancestorClosingBracesElement.classList.add('ancestor-closing-braces');
-    this.element.append(this.#ancestorClosingBracesElement);
-    this.updateAncestorRuleList();
-
-    this.#titleElement =
-        this.#styleRuleElement.createChild('div', 'styles-section-title ' + (rule ? 'styles-selector' : ''));
-
-    this.propertiesTreeOutline.setFocusable(false);
-    this.propertiesTreeOutline.registerRequiredCSS(stylePropertiesTreeOutlineStyles);
-    this.propertiesTreeOutline.element.id = this.#propertiesId;
-    this.propertiesTreeOutline.element.classList.add('style-properties', 'matched-styles', 'monospace');
-    this.#styleRuleElement.appendChild(this.propertiesTreeOutline.element);
-
-    this.showAllButton = UI.UIUtils.createTextButton('', this.showAllItems.bind(this), {
-      className: 'styles-show-all',
-      jslogContext: 'elements.show-all-style-properties',
-    });
-    this.#styleRuleElement.appendChild(this.showAllButton);
-
-    const indent = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get();
-    if (headerText.length > 0 || !(rule instanceof SDK.CSSRule.CSSStyleRule)) {
-      const closeBrace = this.#styleRuleElement.createChild('div', 'sidebar-pane-closing-brace');
-      closeBrace.createChild('span', 'styles-clipboard-only').textContent = indent.repeat(this.nestingLevel);
-      closeBrace.createChild('span').textContent = '}';
-    } else {
-      this.updateAncestorRuleList();
-    }
-    this.#toolbarContainer = this.element.createChild('div');
-    this.#toolbarContainer.style.display = 'contents';
     this.element.addEventListener('contextmenu', this.handleContextMenuEvent.bind(this), false);
     this.element.addEventListener('mousedown', this.handleEmptySpaceMouseDown.bind(this), false);
     this.element.addEventListener('click', this.handleEmptySpaceClick.bind(this), false);
     this.element.addEventListener('mousemove', this.onMouseMove.bind(this), false);
     this.element.addEventListener('mouseleave', this.onMouseLeave.bind(this), false);
+    stylesContainer.sectionByElement.set(this.element, this);
     this.selectedSinceMouseDown = false;
 
     if (rule) {
-      // Prevent editing the user agent and user rules.
       if (rule.isUserAgent() || rule.isInjected()) {
         this.editable = false;
-        // Check this is a real CSSRule, not a bogus object coming from BlankStylePropertiesSection.
       } else if (rule.header) {
         this.navigable = !rule.header.isAnonymousInlineStyleSheet();
       }
     }
-
-    this.selectorRefElement = document.createElement('div');
-    this.selectorRefElement.classList.add('styles-section-subtitle');
-    this.element.prepend(this.selectorRefElement);
-    this.updateRuleOrigin();
-
     if (this.navigable) {
       this.element.classList.add('navigable');
     }
 
     if (!this.editable) {
       this.element.classList.add('read-only');
-      this.propertiesTreeOutline.element.classList.add('read-only');
     }
     this.hoverableSelectorsMode = false;
     this.#isHidden = false;
     this.#isCollapsed = false;
-    this.#renderHeaderAndToolbar();
+    this.updateAncestorRuleList();
+
+    this.#performRender();
+    this.propertiesTreeOutline =
+        this.#viewOutput.createPropertiesTreeOutline?.() ?? new UI.TreeOutline.TreeOutlineInShadow();
+    this.propertiesTreeOutline.setFocusable(false);
+    this.propertiesTreeOutline.registerRequiredCSS(stylePropertiesTreeOutlineStyles);
+
+    this.updateRuleOrigin();
     this.markSelectorMatches();
     this.onpopulate();
     this.updateCollapsedState();
+    this.#isConstructing = false;
+    this.#render();
+  }
+
+  #render(): void {
+    if (!this.#isConstructing) {
+      this.#performRender();
+    }
+  }
+
+  #performRender(): void {
+    const rule = this.styleInternal.parentRule;
+    const headerText = this.headerText();
+    const ancestorRules =
+        this.#ancestorRules.map(ancestorRule => ancestorRule.type === 'parent-rule' ?
+                                    {...ancestorRule, selectors: this.#withFilterMatches(ancestorRule.selectors)} :
+                                    ancestorRule);
+    const selectors =
+        this.#editingSelectorText === null && this.#selectors ? this.#withFilterMatches(this.#selectors) : null;
+    renderSectionBody({
+      ariaLabel: `${headerText}, css selector`,
+      ruleOrigin: this.#ruleOrigin,
+      ancestorRulesKey: this.#ancestorRulesKey,
+      queryContainers: this.#queryContainers,
+      ancestorRules,
+      indent: Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get(),
+      nestingLevel: this.#styleRuleNestingLevel,
+      hasHeaderText: headerText.length > 0,
+      hasRule: Boolean(rule),
+      isImplicitNestedRule: headerText.length === 0 && rule instanceof SDK.CSSRule.CSSStyleRule,
+      selectorClass: this.selectorClassName(),
+      selectorKey: this.#selectorKey,
+      selectorText: this.#editingSelectorText ?? headerText,
+      selectors,
+      propertiesId: this.#propertiesId,
+      editable: this.editable,
+      inactive: this.#isInactive,
+      hovered: this.hoverableSelectorsMode,
+      collapsed: this.#isCollapsed,
+      noAffect: this.#noAffect,
+      showAllText: this.#showAllText,
+      showNewRuleButton: rule instanceof SDK.CSSRule.CSSStyleRule,
+      onToggleCollapsed: () => this.#toggleCollapsed(),
+      onSelectorMouseEnter: () => {
+        if (this.styleInternal.parentRule instanceof SDK.CSSRule.CSSStyleRule) {
+          this.onMouseEnterSelector(this.styleInternal.parentRule);
+        }
+      },
+      onSelectorMouseLeave: () => this.onMouseOutSelector(),
+      onSelectorClick: navigateSelectorIndex => this.handleSelectorClick(navigateSelectorIndex),
+      onShowAll: () => this.showAllItems(),
+      onNewRule: () => this.#handleNewRule(),
+    },
+                      this.#viewOutput, this.element);
   }
 
   protected get selectorElement(): HTMLElement {
-    return this.#selectorElement as HTMLElement;
+    return this.element.querySelector<HTMLElement>(`.styles-section-title .${this.selectorClassName()}`) as HTMLElement;
+  }
+
+  get showAllButton(): HTMLElement|undefined {
+    return this.element.querySelector<HTMLElement>('.styles-show-all') ?? undefined;
   }
 
   protected selectorClassName(): string {
     return 'selector';
   }
 
+  protected setRuleOrigin(ruleOrigin: LitTemplate): void {
+    this.#ruleOrigin = ruleOrigin;
+    this.#render();
+  }
+
+  protected setNoAffect(noAffect: boolean): void {
+    this.#noAffect = noAffect;
+    this.#render();
+  }
   setComputedStyles(computedStyles: Map<string, string>|null): void {
     this.computedStyles = computedStyles;
   }
@@ -602,13 +728,11 @@ export class StylePropertiesSection {
     const wasInactive = this.#isInactive;
     this.#isInactive = inactive;
     this.element.classList.toggle('styles-section-inactive', inactive);
-    this.propertiesTreeOutline.element.classList.toggle('styles-section-inactive', inactive);
     this.markSelectorMatches();
     if (wasInactive !== inactive) {
       this.updateCollapsedState();
     }
-    this.#renderAncestorRules();
-    this.#renderHeaderAndToolbar();
+    this.#render();
   }
 
   isInactive(): boolean {
@@ -857,10 +981,10 @@ export class StylePropertiesSection {
 
   private setSectionHovered(isHovered: boolean): void {
     this.element.classList.toggle('styles-panel-hovered', isHovered);
-    this.propertiesTreeOutline.element.classList.toggle('styles-panel-hovered', isHovered);
     if (this.hoverableSelectorsMode !== isHovered) {
       this.hoverableSelectorsMode = isHovered;
       this.markSelectorMatches();
+      this.#render();
     }
   }
 
@@ -1142,7 +1266,6 @@ export class StylePropertiesSection {
 
     this.updateAncestorRuleList();
     this.updateRuleOrigin();
-    this.#renderHeaderAndToolbar();
   }
 
   protected createAncestorRules(rule: SDK.CSSRule.CSSStyleRule): void {
@@ -1213,7 +1336,7 @@ export class StylePropertiesSection {
         this.createAtRuleAncestor(style.parentRule);
       }
       this.#styleRuleNestingLevel = this.nestingLevel;
-      this.#renderAncestorRules();
+      this.#render();
     }
   }
 
@@ -1293,7 +1416,7 @@ export class StylePropertiesSection {
             containerNode: container.containerNode,
             tooltipPrefix,
           };
-          this.#renderAncestorRules();
+          this.#render();
         }
       });
       void this.addContainerForContainerQuery(containerQuery);
@@ -1426,7 +1549,7 @@ export class StylePropertiesSection {
         });
       },
     });
-    this.#renderAncestorRules();
+    this.#render();
   }
 
   private updateAncestorRuleList(): void {
@@ -1436,26 +1559,7 @@ export class StylePropertiesSection {
     this.nestingLevel = 0;
     this.maybeCreateAncestorRules(this.styleInternal);
     this.#styleRuleNestingLevel = this.nestingLevel;
-    this.#renderAncestorRules();
-  }
-
-  #renderAncestorRules(): void {
-    if (!this.#ancestorRuleListElement || !this.#ancestorClosingBracesElement) {
-      return;
-    }
-    this.#styleRuleElement.style.paddingLeft = `${this.#styleRuleNestingLevel}ch`;
-    const indent = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get();
-    const isImplicitNestedRule =
-        this.headerText().length === 0 && this.styleInternal.parentRule instanceof SDK.CSSRule.CSSStyleRule;
-    const ancestorRules =
-        this.#ancestorRules.map(ancestorRule => ancestorRule.type === 'parent-rule' ?
-                                    {...ancestorRule, selectors: this.#withFilterMatches(ancestorRule.selectors)} :
-                                    ancestorRule);
-    render(renderAncestorListContent(this.#ancestorRulesKey, this.#queryContainers, ancestorRules, indent,
-                                     isImplicitNestedRule, this.#isCollapsed, this.#isInactive, this.#propertiesId,
-                                     () => this.#toggleCollapsed(), () => this.onMouseOutSelector()),
-           this.#ancestorRuleListElement);
-    render(renderClosingBracesContent(ancestorRules, indent, isImplicitNestedRule), this.#ancestorClosingBracesElement);
+    this.#render();
   }
 
   isPropertyInherited(propertyName: string): boolean {
@@ -1537,7 +1641,7 @@ export class StylePropertiesSection {
             child.traverseNextTreeElement(false /* skipUnrevealed */, null /* stayWithin */, true /* dontPopulate */);
       }
     }
-    this.#renderHeaderAndToolbar();
+    this.#render();
   }
 
   showAllItems(event?: Event): void {
@@ -1594,11 +1698,11 @@ export class StylePropertiesSection {
     }
 
     if (count < properties.length) {
-      this.showAllButton.classList.remove('hidden');
-      this.showAllButton.textContent = i18nString(UIStrings.showAllPropertiesSMore, {PH1: properties.length - count});
+      this.#showAllText = i18nString(UIStrings.showAllPropertiesSMore, {PH1: properties.length - count});
     } else {
-      this.showAllButton.classList.add('hidden');
+      this.#showAllText = null;
     }
+    this.#render();
   }
 
   isPropertyOverloaded(property: SDK.CSSProperty.CSSProperty): boolean {
@@ -1692,9 +1796,7 @@ export class StylePropertiesSection {
   #setCollapsed(collapsed: boolean): void {
     this.#isCollapsed = collapsed;
     this.element.classList.toggle('collapsed', collapsed);
-    this.propertiesTreeOutline.element.classList.toggle('hidden', collapsed);
-    this.#renderAncestorRules();
-    this.#renderHeaderAndToolbar();
+    this.#render();
   }
 
   #toggleCollapsed(): void {
@@ -1760,46 +1862,12 @@ export class StylePropertiesSection {
   }
 
   #renderSelectorElements(): void {
-    this.#renderHeaderAndToolbar();
-  }
-
-  #renderHeaderAndToolbar(): void {
-    if (!this.#titleElement || !this.#toolbarContainer) {
-      return;
-    }
-    const rule = this.styleInternal.parentRule;
-    const headerText = this.headerText();
-    const hasHeaderText = headerText.length > 0;
-    const isImplicitNestedRule = !hasHeaderText && rule instanceof SDK.CSSRule.CSSStyleRule;
-    const indent = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get();
-    const selectors =
-        this.#editingSelectorText === null && this.#selectors ? this.#withFilterMatches(this.#selectors) : null;
-    render(renderSelectorContainerContent(
-               indent, this.#styleRuleNestingLevel, isImplicitNestedRule, this.#isCollapsed, this.#isInactive,
-               this.#propertiesId, this.selectorClassName(), this.#selectorKey, this.#editingSelectorText ?? headerText,
-               selectors, hasHeaderText, () => this.#toggleCollapsed(),
-               () => {
-                 if (this.styleInternal.parentRule instanceof SDK.CSSRule.CSSStyleRule) {
-                   this.onMouseEnterSelector(this.styleInternal.parentRule);
-                 }
-               },
-               () => this.onMouseOutSelector(), event => this.handleSelectorClick(event),
-               element => {
-                 this.#selectorElement = element instanceof HTMLElement ? element : undefined;
-               }),
-           this.#titleElement, {
-             container: {
-               attributes: {hidden: isImplicitNestedRule},
-               classes: rule ? ['styles-selector'] : [],
-             },
-           });
-    render(renderNewRuleToolbarContent(rule instanceof SDK.CSSRule.CSSStyleRule, () => this.#handleNewRule()),
-           this.#toolbarContainer);
+    this.#render();
   }
 
   markSelectorHighlights(): void {
-    this.#renderSelectorElements();
-    this.#renderAncestorRules();
+    // The view highlights simple selectors matching the active filter.
+    this.#render();
   }
 
   addNewBlankProperty(index: number|
@@ -2010,29 +2078,19 @@ export class StylePropertiesSection {
   private editingMediaTextCommittedForTest(): void {
   }
 
-  private handleSelectorClick(event: MouseEvent): void {
-    const target = (event.target as Element | null);
-    if (!target) {
-      return;
-    }
-    if (UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && this.navigable &&
-        target.classList.contains('simple-selector')) {
-      const selectorIndex = [...this.selectorElement.querySelectorAll('.simple-selector')].indexOf(target);
-      if (selectorIndex >= 0) {
-        this.navigateToSelectorSource(selectorIndex, true);
-      }
-      event.consume(true);
-      return;
+  private handleSelectorClick(navigateSelectorIndex?: number): boolean {
+    if (navigateSelectorIndex !== undefined && this.navigable) {
+      this.navigateToSelectorSource(navigateSelectorIndex, true);
+      return true;
     }
     if (this.element.hasSelection()) {
-      return;
+      return false;
     }
     if (this.styleInternal.parentRule && !this.isHeaderEditable()) {
-      event.consume(true);
-      return;
+      return true;
     }
     this.startEditingAtFirstPosition();
-    event.consume(true);
+    return true;
   }
 
   private handleContextMenuEvent(event: Event): void {
@@ -2145,7 +2203,7 @@ export class StylePropertiesSection {
     // editor changes the content of the element, so it shows plain text until
     // editing ends.
     this.#editingSelectorText = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
-    this.#renderHeaderAndToolbar();
+    this.#render();
 
     const config = new UI.InplaceEditor.Config(
         this.editingSelectorCommitted.bind(this), this.editingSelectorCancelled.bind(this), undefined);
@@ -2240,7 +2298,7 @@ export class StylePropertiesSection {
 
     function updateSourceRanges(this: StylePropertiesSection, rule: SDK.CSSRule.CSSStyleRule): void {
       const doesAffectSelectedNode = this.matchedStyles.getMatchingSelectors(rule).length > 0;
-      this.propertiesTreeOutline.element.classList.toggle('no-affect', !doesAffectSelectedNode);
+      this.setNoAffect(!doesAffectSelectedNode);
       this.matchedStyles.resetActiveProperties();
       this.stylesContainer.refreshUpdate(this);
     }
@@ -2261,9 +2319,8 @@ export class StylePropertiesSection {
   }
 
   protected updateRuleOrigin(): void {
-    const origin =
-        this.createRuleOriginNode(this.matchedStyles, this.stylesContainer.linkifier, this.styleInternal.parentRule);
-    render(origin, this.selectorRefElement, {host: this});
+    this.setRuleOrigin(
+        this.createRuleOriginNode(this.matchedStyles, this.stylesContainer.linkifier, this.styleInternal.parentRule));
   }
 
   protected editingSelectorEnded(): void {
@@ -2272,7 +2329,7 @@ export class StylePropertiesSection {
     if (this.#editingSelectorText !== null) {
       this.#editingSelectorText = null;
       ++this.#selectorKey;
-      this.#renderHeaderAndToolbar();
+      this.#render();
     }
   }
 
@@ -2323,7 +2380,7 @@ export class BlankStylePropertiesSection extends StylePropertiesSection {
     this.styleSheetHeader = styleSheetHeader;
     const locationNode = StylePropertiesSection.linkifyRuleLocation(
         cssModel, this.stylesContainer.linkifier, styleSheetHeader, this.actualRuleLocation());
-    render(html`${locationNode}`, this.selectorRefElement, {host: this});
+    this.setRuleOrigin(html`${locationNode}`);
     this.maybeCreateAncestorRules(insertAfterStyle);
     this.element.classList.add('blank-section');
   }
@@ -2372,7 +2429,7 @@ export class BlankStylePropertiesSection extends StylePropertiesSection {
       );
 
       if (!doesSelectorAffectSelectedNode) {
-        this.propertiesTreeOutline.element.classList.add('no-affect');
+        this.setNoAffect(true);
       }
 
       this.updateRuleOrigin();
@@ -2584,7 +2641,7 @@ export class PositionTryRuleSection extends StylePropertiesSection {
       stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,
       style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, sectionIdx: number, active: boolean) {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null);
-    this.propertiesTreeOutline.element.classList.toggle('no-affect', !active);
+    this.setNoAffect(!active);
   }
 
   protected override selectorClassName(): string {

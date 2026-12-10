@@ -30,7 +30,7 @@ devtools_foundation_module("extras") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "extras.ts"
   ts_deps = [ ":extras" ]
   visibility = [

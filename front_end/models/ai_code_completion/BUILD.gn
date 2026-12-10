@@ -17,7 +17,7 @@ devtools_foundation_module("ai_code_completion") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "ai_code_completion.ts"
 
   ts_deps = [

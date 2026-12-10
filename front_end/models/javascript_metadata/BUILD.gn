@@ -19,7 +19,7 @@ devtools_foundation_module("javascript_metadata") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "javascript_metadata.ts"
 
   ts_deps = [ ":javascript_metadata" ]

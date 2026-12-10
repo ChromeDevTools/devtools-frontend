@@ -27,7 +27,7 @@ devtools_foundation_module("workspace") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "workspace.ts"
 
   ts_deps = [ ":workspace" ]

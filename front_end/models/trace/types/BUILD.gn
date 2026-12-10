@@ -26,7 +26,7 @@ devtools_foundation_module("types") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "types.ts"
   ts_deps = [ ":types" ]
   visibility = [

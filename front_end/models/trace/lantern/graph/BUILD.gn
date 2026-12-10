@@ -21,7 +21,7 @@ devtools_foundation_module("graph") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "graph.ts"
   ts_deps = [ ":graph" ]
   visibility = [

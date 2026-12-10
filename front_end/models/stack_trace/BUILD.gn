@@ -16,7 +16,7 @@ devtools_foundation_module("stack_trace") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "stack_trace.ts"
 
   ts_deps = [ ":stack_trace" ]
@@ -42,7 +42,7 @@ devtools_foundation_module("stack_trace_impl") {
   ]
 }
 
-devtools_entrypoint("impl") {
+devtools_foundation_entrypoint("impl") {
   entrypoint = "stack_trace_impl.ts"
 
   ts_deps = [ ":stack_trace_impl" ]

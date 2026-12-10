@@ -28,7 +28,7 @@ devtools_foundation_module("source_map_scopes") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "source_map_scopes.ts"
 
   ts_deps = [ ":source_map_scopes" ]

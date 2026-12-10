@@ -24,7 +24,7 @@ devtools_foundation_module("devtools_state") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "devtools_state.ts"
 
   ts_deps = [ ":devtools_state" ]

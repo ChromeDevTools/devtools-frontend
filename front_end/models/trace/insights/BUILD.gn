@@ -49,7 +49,7 @@ devtools_foundation_module("insights") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "insights.ts"
   ts_deps = [ ":insights" ]
   visibility = [

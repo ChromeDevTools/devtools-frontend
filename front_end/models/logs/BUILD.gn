@@ -24,7 +24,7 @@ devtools_foundation_module("logs") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "logs.ts"
 
   ts_deps = [ ":logs" ]

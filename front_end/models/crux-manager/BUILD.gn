@@ -18,7 +18,7 @@ devtools_foundation_module("crux-manager") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "crux-manager.ts"
 
   ts_deps = [ ":crux-manager" ]

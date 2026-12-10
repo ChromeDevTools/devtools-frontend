@@ -20,7 +20,7 @@ devtools_foundation_module("heap_snapshot") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "heap_snapshot.ts"
 
   ts_deps = [ ":heap_snapshot" ]

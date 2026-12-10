@@ -24,7 +24,7 @@ devtools_foundation_module("har") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "har.ts"
 
   ts_deps = [ ":har" ]

@@ -16,7 +16,7 @@ devtools_foundation_module("computed_style") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "computed_style.ts"
 
   ts_deps = [ ":computed_style" ]

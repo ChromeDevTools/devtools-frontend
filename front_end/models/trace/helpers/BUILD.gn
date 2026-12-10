@@ -27,7 +27,7 @@ devtools_foundation_module("helpers") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "helpers.ts"
   ts_deps = [ ":helpers" ]
   visibility = [

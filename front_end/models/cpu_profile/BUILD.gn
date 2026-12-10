@@ -18,7 +18,7 @@ devtools_foundation_module("cpu_profile") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "cpu_profile.ts"
 
   ts_deps = [ ":cpu_profile" ]

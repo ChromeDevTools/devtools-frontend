@@ -42,7 +42,7 @@ devtools_foundation_module("persistence") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "persistence.ts"
 
   ts_deps = [ ":persistence" ]

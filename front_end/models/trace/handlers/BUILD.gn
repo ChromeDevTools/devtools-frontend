@@ -56,7 +56,7 @@ devtools_foundation_module("handlers") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "handlers.ts"
   ts_deps = [ ":handlers" ]
   visibility = [

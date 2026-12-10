@@ -17,7 +17,7 @@ devtools_foundation_module("ai_code_generation") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "ai_code_generation.ts"
 
   ts_deps = [

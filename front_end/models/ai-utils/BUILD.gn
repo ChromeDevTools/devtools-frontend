@@ -37,7 +37,7 @@ ts_library("built_in_ai") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "ai-utils.ts"
 
   ts_deps = [

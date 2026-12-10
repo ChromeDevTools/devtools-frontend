@@ -31,7 +31,7 @@ devtools_foundation_module("trace") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "trace.ts"
 
   ts_deps = [

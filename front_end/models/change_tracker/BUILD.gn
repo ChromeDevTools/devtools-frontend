@@ -17,7 +17,7 @@ devtools_foundation_module("change_tracker") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "change_tracker.ts"
 
   ts_deps = [ ":change_tracker" ]

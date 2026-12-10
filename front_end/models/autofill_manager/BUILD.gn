@@ -18,7 +18,7 @@ devtools_foundation_module("autofill_manager") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "autofill_manager.ts"
 
   ts_deps = [ ":autofill_manager" ]

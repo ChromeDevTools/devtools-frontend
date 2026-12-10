@@ -42,7 +42,7 @@ ts_library("extension_api") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "extensions.ts"
 
   ts_deps = [

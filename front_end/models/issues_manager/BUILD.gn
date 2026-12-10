@@ -351,7 +351,7 @@ devtools_pre_built("descriptions") {
   public_deps = [ ":description_list" ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "issues_manager.ts"
 
   ts_deps = [ ":issues_manager" ]

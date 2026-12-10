@@ -23,7 +23,7 @@ devtools_foundation_module("elements") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "elements.ts"
 
   ts_deps = [ ":elements" ]

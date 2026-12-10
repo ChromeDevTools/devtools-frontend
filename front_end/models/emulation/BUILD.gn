@@ -25,7 +25,7 @@ devtools_foundation_module("emulation") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "emulation.ts"
 
   ts_deps = [ ":emulation" ]

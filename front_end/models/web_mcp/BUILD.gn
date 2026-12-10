@@ -23,7 +23,7 @@ devtools_foundation_module("web_mcp") {
   ]
 }
 
-devtools_entrypoint("bundle") {
+devtools_foundation_entrypoint("bundle") {
   entrypoint = "web_mcp.ts"
 
   ts_deps = [ ":web_mcp" ]

@@ -22,7 +22,9 @@ ts_type_check("verify_cl") {
     "checks/build_gn_boundary.ts",
     "checks/diff_coverage.ts",
     "checks/run_tests.ts",
+    "checks/visual_coverage/css.ts",
     "checks/visual_coverage/diff.ts",
+    "checks/visual_coverage/postcss_safe_parser.d.ts",
     "checks/visual_coverage/ranges.ts",
     "checks/visual_coverage/ts_scanner.ts",
     "cli.ts",
@@ -33,12 +35,16 @@ ts_type_check("verify_cl") {
     "tests/mutation_runner.test.ts",
     "tests/mutator.test.ts",
     "tests/run_tests.test.ts",
+    "tests/visual_coverage/css.test.ts",
     "tests/visual_coverage/diff.test.ts",
+    "tests/visual_coverage/helpers.ts",
     "tests/visual_coverage/ranges.test.ts",
     "tests/visual_coverage/ts_scanner.test.ts",
   ]
 
-  inputs = typescript_diff_types_inputs + typescript_yargs_types_inputs + [
+  inputs = typescript_diff_types_inputs + typescript_postcss_types_inputs +
+           typescript_yargs_types_inputs +
+           [
              "../devtools_paths.js",
              "../env-utils.mjs",
              "../gn_deps_verifier/checks/gn_rules.ts",

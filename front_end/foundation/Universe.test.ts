@@ -535,4 +535,26 @@ describe('Universe', () => {
 
     sinon.assert.calledOnce(onDispose);
   });
+
+  it('wires StateManager to rendering setting changes', () => {
+    const universe = new Foundation.Universe.Universe({
+      settingsCreationOptions: createSettingsCreationOptions(),
+      hostConfig: {} as Root.Runtime.HostConfig,
+      inspectorFrontendHost: Host.InspectorFrontendHost.InspectorFrontendHostInstance,
+      supportsEmulation: false,
+    });
+    const listener = sinon.spy();
+    universe.stateManager.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
+
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
+
+    sinon.assert.calledOnce(listener);
+    assert.deepEqual(universe.stateManager.nonDefaultStates(), [
+      {kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME, value: 'dark', isDefault: false},
+    ]);
+
+    universe.stateManager.reset(DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME);
+    assert.deepEqual(universe.stateManager.nonDefaultStates(), []);
+    universe.dispose();
+  });
 });

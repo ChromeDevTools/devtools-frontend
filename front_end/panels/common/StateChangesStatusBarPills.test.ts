@@ -98,6 +98,7 @@ describe('StateChangesStatusBarPills', () => {
     await enableLocalOverrides();
     cacheDisabledSetting.set(true);
     universe.settings.resolve(SDK.SDKSettings.javaScriptDisabledSettingDescriptor).set(true);
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
 
     const {view} = await createWidget();
 
@@ -108,7 +109,84 @@ describe('StateChangesStatusBarPills', () => {
       {id: 'local-overrides', title: 'Overrides (2)', resetTitle: 'Disable local overrides'},
       {id: 'cache-disabled', title: 'Cache disabled', resetTitle: 'Enable cache'},
       {id: 'java-script-disabled', title: 'JavaScript disabled', resetTitle: 'Enable JavaScript'},
+      {id: 'rendering', title: 'Rendering (1)', resetTitle: 'Reset rendering'},
     ]);
+  });
+
+  it('groups multiple active rendering settings into one Rendering pill', async () => {
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor).set('active');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor).set('more');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMotionSettingDescriptor)
+        .set('reduce');
+
+    const {view} = await createWidget();
+
+    assert.deepEqual(pillTitles(view.input), ['Rendering (4)']);
+  });
+
+  it('lists active rendering settings in the Rendering pill menu', async () => {
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor).set('active');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor).set('more');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMotionSettingDescriptor)
+        .set('reduce');
+
+    const {view} = await createWidget();
+
+    const renderingPill = view.input.pills[0];
+    assert.isOk(renderingPill);
+    assert.deepEqual(
+        renderingPill.menuItems.map(({title, jslogContext}) => ({title, jslogContext})),
+        [
+          {
+            title: 'Emulate CSS media feature prefers-color-scheme',
+            jslogContext: 'emulated-css-media-feature-prefers-color-scheme',
+          },
+          {
+            title: 'Emulate CSS media feature forced-colors',
+            jslogContext: 'emulated-css-media-feature-forced-colors',
+          },
+          {
+            title: 'Emulate CSS media feature prefers-contrast',
+            jslogContext: 'emulated-css-media-feature-prefers-contrast',
+          },
+          {
+            title: 'Emulate CSS media feature prefers-reduced-motion',
+            jslogContext: 'emulated-css-media-feature-prefers-reduced-motion',
+          },
+        ],
+    );
+  });
+
+  it('reveals the selected rendering setting from the Rendering pill menu', async () => {
+    const revealStub = sinon.stub(universe.stateManager, 'reveal').resolves();
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor).set('active');
+
+    const {view} = await createWidget();
+
+    const renderingPill = view.input.pills[0];
+    assert.isOk(renderingPill);
+    renderingPill.menuItems[1].onSelect();
+    sinon.assert.calledOnceWithExactly(revealStub, DevToolsState.State.StateKind.FORCED_COLORS);
+  });
+
+  it('resets all active rendering settings when resetting the Rendering pill', async () => {
+    const colorScheme =
+        universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor);
+    const forcedColors =
+        universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor);
+    colorScheme.set('dark');
+    forcedColors.set('active');
+
+    const {view} = await createWidget();
+
+    view.input.pills[0].onReset();
+
+    assert.isEmpty((await view.nextInput).pills);
+    assert.strictEqual(colorScheme.get(), '');
+    assert.strictEqual(forcedColors.get(), '');
   });
 
   it('populates override file menu items for the current domain that reveal individual files', async () => {

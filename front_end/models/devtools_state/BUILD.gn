@@ -43,6 +43,7 @@ devtools_foundation_module("foundation_unittests") {
   testonly = true
 
   sources = [
+    "State.test.ts",
     "StateManager.test.ts",
     "providers/CPUThrottlingStateProvider.test.ts",
     "providers/LocalOverridesStateProvider.test.ts",

@@ -58,6 +58,10 @@ describe('SettingsStateProvider', () => {
     assert.deepEqual(provider.allStates(), [
       {kind: DevToolsState.State.StateKind.CACHE_DISABLED, value: false, isDefault: true},
       {kind: DevToolsState.State.StateKind.JAVASCRIPT_DISABLED, value: false, isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.FORCED_COLORS, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_CONTRAST, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION, value: '', isDefault: true},
     ]);
 
     cacheDisabled.set(true);
@@ -65,6 +69,10 @@ describe('SettingsStateProvider', () => {
     assert.deepEqual(provider.allStates(), [
       {kind: DevToolsState.State.StateKind.CACHE_DISABLED, value: true, isDefault: false},
       {kind: DevToolsState.State.StateKind.JAVASCRIPT_DISABLED, value: false, isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.FORCED_COLORS, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_CONTRAST, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION, value: '', isDefault: true},
     ]);
   });
 
@@ -83,6 +91,10 @@ describe('SettingsStateProvider', () => {
     assert.deepEqual(provider.allStates(), [
       {kind: DevToolsState.State.StateKind.CACHE_DISABLED, value: true, isDefault: false},
       {kind: DevToolsState.State.StateKind.JAVASCRIPT_DISABLED, value: false, isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.FORCED_COLORS, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_CONTRAST, value: '', isDefault: true},
+      {kind: DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION, value: '', isDefault: true},
     ]);
   });
 
@@ -127,5 +139,51 @@ describe('SettingsStateProvider', () => {
 
     sinon.assert.calledOnceWithExactly(reveal, settings.resolve(SDK.SDKSettings.javaScriptDisabledSettingDescriptor),
                                        false);
+  });
+
+  it('reports rendering setting changes', () => {
+    const settings = createSettingsForTest();
+    const provider = new DevToolsState.SettingsStateProvider.SettingsStateProvider(settings);
+    const listener = sinon.spy();
+    provider.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
+
+    settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
+
+    sinon.assert.calledOnce(listener);
+    assert.deepEqual(listener.firstCall.args[0].data, {
+      kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME,
+      value: 'dark',
+      isDefault: false,
+    });
+  });
+
+  it('resets a rendering setting', () => {
+    const settings = createSettingsForTest();
+    const provider = new DevToolsState.SettingsStateProvider.SettingsStateProvider(settings);
+    const forcedColors = settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor);
+    forcedColors.set('active');
+
+    provider.reset(DevToolsState.State.StateKind.FORCED_COLORS);
+
+    assert.strictEqual(forcedColors.get(), '');
+  });
+
+  it('reveals a rendering setting', async () => {
+    const settings = createSettingsForTest();
+    const provider = new DevToolsState.SettingsStateProvider.SettingsStateProvider(settings);
+    const reveal = sinon.stub().resolves();
+    Common.Revealer.registerRevealer({
+      contextTypes() {
+        return [Common.Settings.Setting];
+      },
+      async loadRevealer() {
+        return {reveal};
+      },
+    });
+
+    await provider.reveal(DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION);
+
+    sinon.assert.calledOnceWithExactly(
+        reveal, settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMotionSettingDescriptor), false);
   });
 });

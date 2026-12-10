@@ -23,7 +23,6 @@ devtools_ui_module("components") {
     "../../../models/persistence:bundle",
     "../../../models/workspace:bundle",
     "../../../ui/components/buttons:bundle",
-    "../../../ui/components/helpers:bundle",
     "../../../ui/legacy:bundle",
     "../../../ui/lit:bundle",
     "../../../ui/visual_logging:bundle",
@@ -55,6 +54,5 @@ devtools_ui_module("unittests") {
     "../../../core/platform:bundle",
     "../../../models/workspace:bundle",
     "../../../testing",
-    "../../../ui/components/render_coordinator:bundle",
   ]
 }

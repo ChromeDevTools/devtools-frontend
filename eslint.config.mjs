@@ -1139,7 +1139,6 @@ export default defineConfig([
             'front_end/models/workspace/FileManager.ts',
             'front_end/panels/ai_assistance/AiAssistancePanel.ts',
             'front_end/panels/animation/AnimationTimeline.ts',
-            'front_end/panels/application/AppManifestView.ts',
             'front_end/panels/application/ApplicationPanelSidebar.ts',
             'front_end/panels/application/CookieItemsView.ts',
             'front_end/panels/application/IndexedDBModel.ts',

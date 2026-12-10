@@ -1132,39 +1132,39 @@ const AppManifestViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI
     );
 
 export class AppManifestView extends AppManifestViewBase implements SDK.TargetManager.Observer {
-  private registeredListeners: Common.EventTarget.EventDescriptor[];
-  private target?: SDK.Target.Target;
-  private resourceTreeModel?: SDK.ResourceTreeModel.ResourceTreeModel|null;
-  private serviceWorkerManager?: SDK.ServiceWorkerManager.ServiceWorkerManager|null;
-  private overlayModel?: SDK.OverlayModel.OverlayModel|null;
-  private manifestUrl: Platform.DevToolsPath.UrlString;
-  private manifestData: string|null;
-  private manifestErrors: Protocol.Page.AppManifestError[];
-  private installabilityErrors: Protocol.Page.InstallabilityError[];
-  private appIdResponse: Protocol.Page.GetAppIdResponse|null;
-  private wcoToolbarEnabled = false;
-  private maskedIcons = false;
-  private readonly view: View;
-  private readonly output: ViewOutput = {scrollToSection: new Map(), focusOnSection: new Map()};
+  #registeredListeners: Common.EventTarget.EventDescriptor[];
+  #target?: SDK.Target.Target;
+  #resourceTreeModel?: SDK.ResourceTreeModel.ResourceTreeModel|null;
+  #serviceWorkerManager?: SDK.ServiceWorkerManager.ServiceWorkerManager|null;
+  #overlayModel?: SDK.OverlayModel.OverlayModel|null;
+  #manifestUrl: Platform.DevToolsPath.UrlString;
+  #manifestData: string|null;
+  #manifestErrors: Protocol.Page.AppManifestError[];
+  #installabilityErrors: Protocol.Page.InstallabilityError[];
+  #appIdResponse: Protocol.Page.GetAppIdResponse|null;
+  #wcoToolbarEnabled = false;
+  #maskedIcons = false;
+  readonly #view: View;
+  readonly #output: ViewOutput = {scrollToSection: new Map(), focusOnSection: new Map()};
 
   constructor(view: View = DEFAULT_VIEW) {
     super({
       useShadowDom: true,
     });
-    this.view = view;
+    this.#view = view;
 
     SDK.TargetManager.TargetManager.instance().observeTargets(this);
-    this.registeredListeners = [];
+    this.#registeredListeners = [];
 
-    this.manifestUrl = Platform.DevToolsPath.EmptyUrlString;
-    this.manifestData = null;
-    this.manifestErrors = [];
-    this.installabilityErrors = [];
-    this.appIdResponse = null;
+    this.#manifestUrl = Platform.DevToolsPath.EmptyUrlString;
+    this.#manifestData = null;
+    this.#manifestErrors = [];
+    this.#installabilityErrors = [];
+    this.#appIdResponse = null;
   }
 
   scrollToSection(sectionTitle: string): void {
-    const handler = this.output.scrollToSection.get(sectionTitle);
+    const handler = this.#output.scrollToSection.get(sectionTitle);
     if (!handler) {
       return;
     }
@@ -1173,7 +1173,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
   }
 
   focusOnSection(sectionTitle: string): boolean {
-    const handler = this.output.focusOnSection.get(sectionTitle);
+    const handler = this.#output.focusOnSection.get(sectionTitle);
     if (!handler) {
       return false;
     }
@@ -1199,58 +1199,56 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     if (target !== SDK.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
-    this.target = target;
-    this.resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
-    this.serviceWorkerManager = target.model(SDK.ServiceWorkerManager.ServiceWorkerManager);
-    this.overlayModel = target.model(SDK.OverlayModel.OverlayModel);
-    if (!this.resourceTreeModel || !this.serviceWorkerManager || !this.overlayModel) {
+    this.#target = target;
+    this.#resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    this.#serviceWorkerManager = target.model(SDK.ServiceWorkerManager.ServiceWorkerManager);
+    this.#overlayModel = target.model(SDK.OverlayModel.OverlayModel);
+    if (!this.#resourceTreeModel || !this.#serviceWorkerManager || !this.#overlayModel) {
       return;
     }
 
-    void this.updateManifest(true);
+    void this.#updateManifest(true);
 
-    this.registeredListeners = [
-      this.resourceTreeModel.addEventListener(
-          SDK.ResourceTreeModel.Events.DOMContentLoaded,
-          () => {
-            void this.updateManifest(true);
-          }),
-      this.serviceWorkerManager.addEventListener(
-          SDK.ServiceWorkerManager.Events.REGISTRATION_UPDATED,
-          () => {
-            void this.updateManifest(false);
-          }),
+    this.#registeredListeners = [
+      this.#resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.DOMContentLoaded,
+                                               () => {
+                                                 void this.#updateManifest(true);
+                                               }),
+      this.#serviceWorkerManager.addEventListener(SDK.ServiceWorkerManager.Events.REGISTRATION_UPDATED,
+                                                  () => {
+                                                    void this.#updateManifest(false);
+                                                  }),
     ];
   }
 
   targetRemoved(target: SDK.Target.Target): void {
-    if (this.target !== target) {
+    if (this.#target !== target) {
       return;
     }
-    if (!this.resourceTreeModel || !this.serviceWorkerManager || !this.overlayModel) {
+    if (!this.#resourceTreeModel || !this.#serviceWorkerManager || !this.#overlayModel) {
       return;
     }
-    delete this.resourceTreeModel;
-    delete this.serviceWorkerManager;
-    delete this.overlayModel;
-    Common.EventTarget.removeEventListeners(this.registeredListeners);
+    this.#resourceTreeModel = undefined;
+    this.#serviceWorkerManager = undefined;
+    this.#overlayModel = undefined;
+    Common.EventTarget.removeEventListeners(this.#registeredListeners);
   }
 
-  private async updateManifest(immediately: boolean): Promise<void> {
-    if (!this.resourceTreeModel) {
+  async #updateManifest(immediately: boolean): Promise<void> {
+    if (!this.#resourceTreeModel) {
       return;
     }
     const [{url, data, errors}, installabilityErrors, appId] = await Promise.all([
-      this.resourceTreeModel.fetchAppManifest(),
-      this.resourceTreeModel.getInstallabilityErrors(),
-      this.resourceTreeModel.getAppId(),
+      this.#resourceTreeModel.fetchAppManifest(),
+      this.#resourceTreeModel.getInstallabilityErrors(),
+      this.#resourceTreeModel.getAppId(),
     ]);
 
-    this.manifestUrl = url;
-    this.manifestData = data;
-    this.manifestErrors = errors;
-    this.installabilityErrors = installabilityErrors;
-    this.appIdResponse = appId;
+    this.#manifestUrl = url;
+    this.#manifestData = data;
+    this.#manifestErrors = errors;
+    this.#installabilityErrors = installabilityErrors;
+    this.#appIdResponse = appId;
 
     if (immediately) {
       await this.performUpdate();
@@ -1260,25 +1258,25 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
   }
 
   override async performUpdate(): Promise<void> {
-    const url = this.manifestUrl;
-    let data = this.manifestData;
-    const errors = this.manifestErrors;
-    const installabilityErrors = this.installabilityErrors;
-    const appIdResponse = this.appIdResponse;
+    const url = this.#manifestUrl;
+    let data = this.#manifestData;
+    const errors = this.#manifestErrors;
+    const installabilityErrors = this.#installabilityErrors;
+    const appIdResponse = this.#appIdResponse;
 
     const appId = appIdResponse?.appId || null;
     const recommendedId = appIdResponse?.recommendedId || null;
     const bundleId = appIdResponse?.bundleId || null;
     const parentAppName = appIdResponse?.parentAppName || null;
     if ((!data || data === '{}') && !errors.length) {
-      this.view({isEmpty: true}, this.output, this.contentElement);
+      this.#view({isEmpty: true}, this.#output, this.contentElement);
       this.dispatchEventToListeners(Events.MANIFEST_DETECTED, false);
       return;
     }
     this.dispatchEventToListeners(Events.MANIFEST_DETECTED, true);
 
     if (!data) {
-      this.view({url, errors}, this.output, this.contentElement);
+      this.#view({url, errors}, this.#output, this.contentElement);
       return;
     }
 
@@ -1288,15 +1286,15 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
 
     const parsedManifest = JSON.parse(data);
 
-    const identityData = this.processIdentity(parsedManifest, appId, recommendedId, bundleId, parentAppName);
+    const identityData = this.#processIdentity(parsedManifest, appId, recommendedId, bundleId, parentAppName);
 
-    const presentationData = this.processPresentation(parsedManifest, url);
-    const protocolHandlersData = this.processProtocolHandlers(parsedManifest, url);
+    const presentationData = this.#processPresentation(parsedManifest, url);
+    const protocolHandlersData = this.#processProtocolHandlers(parsedManifest, url);
 
-    const iconsData = await this.processIcons(parsedManifest, url);
-    const shortcutsData = await this.processShortcuts(parsedManifest, url);
+    const iconsData = await this.#processIcons(parsedManifest, url);
+    const shortcutsData = await this.#processShortcuts(parsedManifest, url);
 
-    const screenshotsData = await this.processScreenshots(parsedManifest, url);
+    const screenshotsData = await this.#processScreenshots(parsedManifest, url);
 
     const warnings = [
       ...identityData.warnings,
@@ -1310,46 +1308,45 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
       ...screenshotsData.imageResourceErrors,
     ];
 
-    const windowControlsData = await this.processWindowControls(parsedManifest, url);
-    const selectedPlatform = this.overlayModel?.getWindowControlsConfig().selectedPlatform;
-    const onSelectOs = this.overlayModel ?
-        (selectedOS: SDK.OverlayModel.EmulatedOSType) => this.onSelectOs(selectedOS, windowControlsData.themeColor) :
+    const windowControlsData = await this.#processWindowControls(parsedManifest, url);
+    const selectedPlatform = this.#overlayModel?.getWindowControlsConfig().selectedPlatform;
+    const onSelectOs = this.#overlayModel ?
+        (selectedOS: SDK.OverlayModel.EmulatedOSType) => this.#onSelectOs(selectedOS, windowControlsData.themeColor) :
         undefined;
-    const onToggleWcoToolbar = this.overlayModel ? (enabled: boolean) => this.onToggleWcoToolbar(enabled) : undefined;
+    const onToggleWcoToolbar = this.#overlayModel ? (enabled: boolean) => this.#onToggleWcoToolbar(enabled) : undefined;
     const onCopyId = recommendedId ? () : void => {
       UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.copiedToClipboard, {PH1: recommendedId}));
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(recommendedId);
     }: undefined;
     const onToggleIconMasked = (masked: boolean): void => {
-      this.maskedIcons = masked;
+      this.#maskedIcons = masked;
       this.requestUpdate();
     };
-    this.view(
-        {
-          maskedIcons: this.maskedIcons,
-          parsedManifest,
-          url,
-          identityData,
-          presentationData,
-          protocolHandlersData,
-          iconsData,
-          shortcutsData,
-          screenshotsData,
-          installabilityErrors,
-          warnings,
-          errors,
-          imageErrors,
-          windowControlsData,
-          selectedPlatform,
-          onSelectOs,
-          onToggleWcoToolbar,
-          onCopyId,
-          onToggleIconMasked,
-        },
-        this.output, this.contentElement);
+    this.#view({
+      maskedIcons: this.#maskedIcons,
+      parsedManifest,
+      url,
+      identityData,
+      presentationData,
+      protocolHandlersData,
+      iconsData,
+      shortcutsData,
+      screenshotsData,
+      installabilityErrors,
+      warnings,
+      errors,
+      imageErrors,
+      windowControlsData,
+      selectedPlatform,
+      onSelectOs,
+      onToggleWcoToolbar,
+      onCopyId,
+      onToggleIconMasked,
+    },
+               this.#output, this.contentElement);
   }
 
-  private stringProperty(parsedManifest: Manifest, name: keyof Manifest): string {
+  #stringProperty(parsedManifest: Manifest, name: keyof Manifest): string {
     const value = parsedManifest[name];
     if (typeof value !== 'string') {
       return '';
@@ -1357,13 +1354,13 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     return value;
   }
 
-  private async loadImage(url: Platform.DevToolsPath.UrlString): Promise<{
+  async #loadImage(url: Platform.DevToolsPath.UrlString): Promise<{
     naturalWidth: number,
     naturalHeight: number,
     src: string,
   }|null> {
-    const frameId = this.resourceTreeModel?.mainFrame?.id;
-    if (!this.target) {
+    const frameId = this.#resourceTreeModel?.mainFrame?.id;
+    if (!this.#target) {
       throw new Error('no target');
     }
     if (!frameId) {
@@ -1371,13 +1368,12 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     }
     let content;
     try {
-      const response = await SDK.PageResourceLoader.PageResourceLoader.instance().loadResource(
-          url, {
-            target: this.target,
-            frameId,
-            initiatorUrl: this.target.inspectedURL(),
-          },
-          /* isBinary=*/ true);
+      const response = await SDK.PageResourceLoader.PageResourceLoader.instance().loadResource(url, {
+        target: this.#target,
+        frameId,
+        initiatorUrl: this.#target.inspectedURL(),
+      },
+                                                                                               /* isBinary=*/ true);
       content = response.content;
     } catch {
       return null;
@@ -1463,10 +1459,9 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     return {hasSquareSize};
   }
 
-  private async processImageResource(
-      baseUrl: Platform.DevToolsPath.UrlString,
-      imageResource: any,  // eslint-disable-line @typescript-eslint/no-explicit-any
-      isScreenshot: boolean): Promise<ProcessedImageResource> {
+  async #processImageResource(baseUrl: Platform.DevToolsPath.UrlString,
+                              imageResource: any,  // eslint-disable-line @typescript-eslint/no-explicit-any
+                              isScreenshot: boolean): Promise<ProcessedImageResource> {
     const imageResourceErrors: Platform.UIString.LocalizedString[] = [];
     const resourceName = isScreenshot ? i18nString(UIStrings.screenshot) : i18nString(UIStrings.icon);
     if (!imageResource.src) {
@@ -1479,7 +1474,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
           i18nString(UIStrings.sUrlSFailedToParse, {PH1: resourceName, PH2: imageResource['src']}));
       return {imageResourceErrors, imageUrl: imageResource['src']};
     }
-    const result = await this.loadImage(imageUrl);
+    const result = await this.#loadImage(imageUrl);
     if (!result) {
       imageResourceErrors.push(i18nString(UIStrings.sSFailedToLoad, {PH1: resourceName, PH2: imageUrl}));
       return {imageResourceErrors, imageUrl};
@@ -1535,51 +1530,50 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     };
   }
 
-  private async onToggleWcoToolbar(enabled: boolean): Promise<void> {
-    this.wcoToolbarEnabled = enabled;
-    if (this.overlayModel) {
-      await this.overlayModel.toggleWindowControlsToolbar(this.wcoToolbarEnabled);
+  async #onToggleWcoToolbar(enabled: boolean): Promise<void> {
+    this.#wcoToolbarEnabled = enabled;
+    if (this.#overlayModel) {
+      await this.#overlayModel.toggleWindowControlsToolbar(this.#wcoToolbarEnabled);
     }
   }
 
-  private async onSelectOs(selectedOS: SDK.OverlayModel.EmulatedOSType, themeColor: string): Promise<void> {
-    if (this.overlayModel) {
-      this.overlayModel.setWindowControlsPlatform(selectedOS);
-      this.overlayModel.setWindowControlsThemeColor(themeColor);
-      await this.overlayModel.toggleWindowControlsToolbar(this.wcoToolbarEnabled);
+  async #onSelectOs(selectedOS: SDK.OverlayModel.EmulatedOSType, themeColor: string): Promise<void> {
+    if (this.#overlayModel) {
+      this.#overlayModel.setWindowControlsPlatform(selectedOS);
+      this.#overlayModel.setWindowControlsThemeColor(themeColor);
+      await this.#overlayModel.toggleWindowControlsToolbar(this.#wcoToolbarEnabled);
     }
   }
 
-  private processIdentity(parsedManifest: Manifest, appId: string|null, recommendedId: string|null,
-                          bundleId: string|null, parentAppName: string|null): IdentitySectionData {
-    const description = this.stringProperty(parsedManifest, 'description');
+  #processIdentity(parsedManifest: Manifest, appId: string|null, recommendedId: string|null, bundleId: string|null,
+                   parentAppName: string|null): IdentitySectionData {
+    const description = this.#stringProperty(parsedManifest, 'description');
     const warnings: Platform.UIString.LocalizedString[] = [];
     // See https://crbug.com/1354304 for details.
     if (description.length > 300) {
       warnings.push(i18nString(UIStrings.descriptionMayBeTruncated));
     }
     return {
-      name: this.stringProperty(parsedManifest, 'name'),
-      shortName: this.stringProperty(parsedManifest, 'short_name'),
-      description: this.stringProperty(parsedManifest, 'description'),
+      name: this.#stringProperty(parsedManifest, 'name'),
+      shortName: this.#stringProperty(parsedManifest, 'short_name'),
+      description: this.#stringProperty(parsedManifest, 'description'),
       appId,
       recommendedId,
       bundleId,
       parentAppName,
-      hasId: Boolean(this.stringProperty(parsedManifest, 'id')),
+      hasId: Boolean(this.#stringProperty(parsedManifest, 'id')),
       warnings,
     };
   }
 
-  private async processIcons(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString):
-      Promise<IconsSectionData> {
+  async #processIcons(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString): Promise<IconsSectionData> {
     const icons = parsedManifest['icons'] || [];
     const imageErrors: Platform.UIString.LocalizedString[] = [];
     const processedIcons: ProcessedImageResource[] = [];
     let squareSizedIconAvailable = false;
 
     for (const icon of icons) {
-      const result = await this.processImageResource(url, icon, /** isScreenshot= */ false);
+      const result = await this.#processImageResource(url, icon, /** isScreenshot= */ false);
       processedIcons.push(result);
       imageErrors.push(...result.imageResourceErrors);
 
@@ -1599,8 +1593,8 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     return {icons: processedIconsByTitle, imageResourceErrors: imageErrors};
   }
 
-  private async processShortcuts(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString):
-      Promise<ShortcutsSectionData> {
+  async #processShortcuts(parsedManifest: Manifest,
+                          url: Platform.DevToolsPath.UrlString): Promise<ShortcutsSectionData> {
     const shortcuts = parsedManifest['shortcuts'] || [];
     const processedShortcuts: ProcessedShortcut[] = [];
 
@@ -1619,7 +1613,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
       let hasShortcutIconLargeEnough = false;
 
       for (const shortcutIcon of shortcutIcons) {
-        const result = await this.processImageResource(url, shortcutIcon, /** isScreenshot= */ false);
+        const result = await this.#processImageResource(url, shortcutIcon, /** isScreenshot= */ false);
         processedIcons.push(result);
         imageErrors.push(...result.imageResourceErrors);
 
@@ -1653,8 +1647,8 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     return {shortcuts: processedShortcuts, warnings, imageResourceErrors: imageErrors};
   }
 
-  private async processScreenshots(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString):
-      Promise<ScreenshotsSectionData> {
+  async #processScreenshots(parsedManifest: Manifest,
+                            url: Platform.DevToolsPath.UrlString): Promise<ScreenshotsSectionData> {
     const screenshots: Screenshot[] = parsedManifest['screenshots'] || [];
     const processedScreenshots: ProcessedScreenshot[] = [];
 
@@ -1664,7 +1658,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     let haveScreenshotsDifferentAspectRatio = false;
     const formFactorScreenshotDimensions = new Map<string, {width: number, height: number}>();
     for (const screenshot of screenshots) {
-      const result = await this.processImageResource(url, screenshot, /** isScreenshot= */ true);
+      const result = await this.#processImageResource(url, screenshot, /** isScreenshot= */ true);
       processedScreenshots.push({screenshot, processedImage: result});
       imageErrors.push(...result.imageResourceErrors);
 
@@ -1705,14 +1699,14 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     return {screenshots: processedScreenshots, warnings, imageResourceErrors: imageErrors};
   }
 
-  private async processWindowControls(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString):
-      Promise<WindowControlsSectionData> {
+  async #processWindowControls(parsedManifest: Manifest,
+                               url: Platform.DevToolsPath.UrlString): Promise<WindowControlsSectionData> {
     const displayOverride = parsedManifest['display_override'] || [];
     const hasWco = displayOverride.includes('window-controls-overlay');
-    const themeColor = this.stringProperty(parsedManifest, 'theme_color');
+    const themeColor = this.#stringProperty(parsedManifest, 'theme_color');
     let wcoStyleSheetText = false;
-    if (this.overlayModel) {
-      wcoStyleSheetText = await this.overlayModel.hasStyleSheetText(url);
+    if (this.#overlayModel) {
+      wcoStyleSheetText = await this.#overlayModel.hasStyleSheetText(url);
     }
     return {
       hasWco,
@@ -1722,12 +1716,12 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
     };
   }
 
-  private processPresentation(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString): PresentationSectionData {
-    const startURL = this.stringProperty(parsedManifest, 'start_url');
+  #processPresentation(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString): PresentationSectionData {
+    const startURL = this.#stringProperty(parsedManifest, 'start_url');
     const completeURL = startURL ? Common.ParsedURL.ParsedURL.completeURL(url, startURL) : null;
-    const themeColorString = this.stringProperty(parsedManifest, 'theme_color');
+    const themeColorString = this.#stringProperty(parsedManifest, 'theme_color');
     const themeColor = themeColorString ? Common.Color.parse(themeColorString) ?? Common.Color.parse('white') : null;
-    const backgroundColorString = this.stringProperty(parsedManifest, 'background_color');
+    const backgroundColorString = this.#stringProperty(parsedManifest, 'background_color');
     const backgroundColor =
         backgroundColorString ? Common.Color.parse(backgroundColorString) ?? Common.Color.parse('white') : null;
     const noteTaking = parsedManifest['note_taking'] || {};
@@ -1742,16 +1736,16 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
       completeStartUrl: completeURL,
       themeColor,
       backgroundColor,
-      orientation: this.stringProperty(parsedManifest, 'orientation'),
-      display: this.stringProperty(parsedManifest, 'display'),
+      orientation: this.#stringProperty(parsedManifest, 'orientation'),
+      display: this.#stringProperty(parsedManifest, 'display'),
       newNoteUrl,
       hasNewNoteUrl,
       completeNewNoteUrl,
     };
   }
 
-  private processProtocolHandlers(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString):
-      ProtocolHandlersSectionData {
+  #processProtocolHandlers(parsedManifest: Manifest,
+                           url: Platform.DevToolsPath.UrlString): ProtocolHandlersSectionData {
     return {
       protocolHandlers: parsedManifest['protocol_handlers'] || [],
       manifestLink: url,

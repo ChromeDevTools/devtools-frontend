@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import '../../ui/components/diff_view/diff_view.js';
 import '../../ui/kit/kit.js';
 
 import * as Common from '../../core/common/common.js';

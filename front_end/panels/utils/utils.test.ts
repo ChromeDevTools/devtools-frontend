@@ -12,7 +12,6 @@ import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
-import * as Diff from '../../third_party/diff/diff.js';
 import {render} from '../../ui/lit/lit.js';
 
 import * as PanelUtils from './utils.js';
@@ -20,65 +19,6 @@ import * as PanelUtils from './utils.js';
 describe('panels/utils', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
-  it('formats CSS changes from diff arrays', async () => {
-    const original = `
-      .container {
-        width: 10px;
-        height: 10px;
-      }
-
-      .child {
-        display: grid;
-        --child-theme-color: 100, 200, 0;
-      }
-
-      @supports (display: grid) {
-        .container {
-          display: grid;
-        }
-      }`;
-    const current = `
-      .container {
-        width: 15px;
-        margin: 0;
-      }
-
-      .child2 {
-        display: grid;
-        --child-theme-color: 5, 10, 15;
-        padding: 10px;
-      }
-
-      @supports (display: flex) {
-        .container {
-          display: flex;
-        }
-      }`;
-    const diff = Diff.Diff.DiffWrapper.lineDiff(original.split('\n'), current.split('\n'));
-    const changes = await PanelUtils.PanelUtils.formatCSSChangesFromDiff(diff);
-    assert.strictEqual(
-        changes, `.container {
-  /* width: 10px; */
-  /* height: 10px; */
-  width: 15px;
-  margin: 0;
-}
-
-/* .child { */
-.child2 {
-  /* --child-theme-color: 100, 200, 0; */
-  --child-theme-color: 5, 10, 15;
-  padding: 10px;
-}
-
-/* @supports (display: grid) { */
-@supports (display: flex) {
-.container {
-  /* display: grid; */
-  display: flex;
-}`,
-        'formatted CSS changes are not correct');
-  });
 
   describe('getIconForNetworkRequest', () => {
     function renderIcon(request: SDK.NetworkRequest.NetworkRequest): HTMLElement {

@@ -47,7 +47,6 @@ devtools_foundation_entrypoint("bundle") {
     "../../panels/coverage/*",
     "../../panels/sources/*",
     "../../panels/timeline/utils:*",
-    "../../panels/utils/*",
     "../../testing/*",
     "../../ui/components/text_editor/*",
     "../../ui/legacy/components/object_ui/*",

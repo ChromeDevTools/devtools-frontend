@@ -49,6 +49,34 @@ export function memoryRepo(files: Record<string, string>, options: {
   };
 }
 
+/** Builds a `git diff -U0`-style patch from base/head file contents. */
+export function diffOf(relPath: string, base: string|null, head: string): string {
+  const baseLines = base === null ? [] : base.split('\n');
+  const headLines = head.split('\n');
+  let prefix = 0;
+  while (prefix < baseLines.length && prefix < headLines.length && baseLines[prefix] === headLines[prefix]) {
+    prefix++;
+  }
+  let suffix = 0;
+  while (suffix < baseLines.length - prefix && suffix < headLines.length - prefix &&
+         baseLines[baseLines.length - 1 - suffix] === headLines[headLines.length - 1 - suffix]) {
+    suffix++;
+  }
+  const removed = baseLines.slice(prefix, baseLines.length - suffix);
+  const added = headLines.slice(prefix, headLines.length - suffix);
+  const oldStart = removed.length ? prefix + 1 : prefix;
+  const newStart = added.length ? prefix + 1 : prefix;
+  return [
+    `diff --git a/${relPath} b/${relPath}`,
+    base === null ? '--- /dev/null' : `--- a/${relPath}`,
+    `+++ b/${relPath}`,
+    `@@ -${oldStart},${removed.length} +${newStart},${added.length} @@`,
+    ...removed.map(line => `-${line}`),
+    ...added.map(line => `+${line}`),
+    '',
+  ].join('\n');
+}
+
 /** Registers temp-dir cleanup for the current suite and returns a workspace factory. */
 export function useTempWorkspaces(): (files: Record<string, string>) => Promise<string> {
   const tempDirs: string[] = [];

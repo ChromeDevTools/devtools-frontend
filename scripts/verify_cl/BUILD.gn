@@ -22,6 +22,7 @@ ts_type_check("verify_cl") {
     "checks/build_gn_boundary.ts",
     "checks/diff_coverage.ts",
     "checks/run_tests.ts",
+    "checks/visual_coverage.ts",
     "checks/visual_coverage/coverage.ts",
     "checks/visual_coverage/css.ts",
     "checks/visual_coverage/diff.ts",
@@ -49,6 +50,7 @@ ts_type_check("verify_cl") {
     "tests/visual_coverage/repo.test.ts",
     "tests/visual_coverage/shared_stylesheets.test.ts",
     "tests/visual_coverage/ts_scanner.test.ts",
+    "tests/visual_coverage/visual_coverage.test.ts",
   ]
 
   inputs = typescript_diff_types_inputs + typescript_postcss_types_inputs +

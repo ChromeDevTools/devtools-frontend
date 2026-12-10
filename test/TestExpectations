@@ -25,6 +25,7 @@ crbug.com/581828366 [ mac ] test/e2e/lighthouse/devtools-settings.test.ts:devtoo
 crbug.com/581823781 [ mac ] test/e2e/recorder/ui.test.ts:recorder:ui:shortcuts:should_toggle_code_view_with_shortcut [ Failure Pass ]
 crbug.com/581815669 [ mac ] test/e2e/elements/classes-pane.test.ts:the_classes_pane:removes_the_previewed_classes_on_esc [ Failure Pass ]
 crbug.com/595021582 [ mac ] test/e2e/elements/styles-inactive-rules.test.ts:the_elements_tab:correctly_handles_inherited_styles,_pseudo_elements,_and_highlight_pseudos_on_focus_change [ Failure Pass ]
+crbug.com/595446203 [ mac ] test/e2e/elements/styles-inactive-rules.test.ts:the_elements_tab:correctly_marks_styles_as_inactive_based_on_focus_state [ Failure Pass ]
 
 # Temporarily marked flaky due to V8 GetConstructorHelper regression
 # (crrev.com/c/8871018) blocking CfT rolls (crbug.com/592965635).

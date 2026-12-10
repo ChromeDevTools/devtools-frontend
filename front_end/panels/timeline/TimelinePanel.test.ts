@@ -1425,4 +1425,24 @@ describe('TimelinePanel', function() {
       secondTarget.dispose('test');
     }
   });
+
+  it('wraps the main toolbar at narrow widths without overflowing the container', async () => {
+    await timeline.updateComplete;
+    timeline.element.style.width = '200px';
+    timeline.element.style.height = '400px';
+
+    const container = timeline.element.querySelector<HTMLElement>('.timeline-toolbar-container');
+    const mainToolbar = timeline.element.querySelector<HTMLElement>('.timeline-main-toolbar');
+    const rightToolbar = timeline.element.querySelector<HTMLElement>('.timeline-right-toolbar');
+    assert.exists(container);
+    assert.exists(mainToolbar);
+    assert.exists(rightToolbar);
+
+    const containerRect = container.getBoundingClientRect();
+    const mainRect = mainToolbar.getBoundingClientRect();
+    const rightRect = rightToolbar.getBoundingClientRect();
+    assert.isAtMost(mainRect.right, containerRect.right);
+    assert.isAtMost(rightRect.right, containerRect.right);
+    assert.isAbove(mainRect.height, 40);
+  });
 });

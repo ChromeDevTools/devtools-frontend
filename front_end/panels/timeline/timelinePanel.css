@@ -34,7 +34,7 @@
   background-color: var(--sys-color-cdt-base-container);
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 
-  & > :first-child {
+  & .timeline-main-toolbar {
     flex: 1 1 auto;
   }
 }

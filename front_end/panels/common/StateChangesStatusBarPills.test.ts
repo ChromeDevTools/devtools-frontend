@@ -114,6 +114,7 @@ describe('StateChangesStatusBarPills', () => {
   });
 
   it('groups multiple active rendering settings into one Rendering pill', async () => {
+    universe.settings.resolve(SDK.SDKSettings.emulateAutoDarkModeSettingDescriptor).set(true);
     universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
     universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor).set('active');
     universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor).set('more');
@@ -122,10 +123,11 @@ describe('StateChangesStatusBarPills', () => {
 
     const {view} = await createWidget();
 
-    assert.deepEqual(pillTitles(view.input), ['Rendering (4)']);
+    assert.deepEqual(pillTitles(view.input), ['Rendering (5)']);
   });
 
   it('lists active rendering settings in the Rendering pill menu', async () => {
+    universe.settings.resolve(SDK.SDKSettings.emulateAutoDarkModeSettingDescriptor).set(true);
     universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor).set('dark');
     universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor).set('active');
     universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor).set('more');
@@ -139,6 +141,10 @@ describe('StateChangesStatusBarPills', () => {
     assert.deepEqual(
         renderingPill.menuItems.map(({title, jslogContext}) => ({title, jslogContext})),
         [
+          {
+            title: 'Enable automatic dark mode',
+            jslogContext: 'emulate-auto-dark-mode',
+          },
           {
             title: 'Emulate CSS media feature prefers-color-scheme',
             jslogContext: 'emulated-css-media-feature-prefers-color-scheme',
@@ -173,10 +179,12 @@ describe('StateChangesStatusBarPills', () => {
   });
 
   it('resets all active rendering settings when resetting the Rendering pill', async () => {
+    const autoDarkMode = universe.settings.resolve(SDK.SDKSettings.emulateAutoDarkModeSettingDescriptor);
     const colorScheme =
         universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor);
     const forcedColors =
         universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor);
+    autoDarkMode.set(true);
     colorScheme.set('dark');
     forcedColors.set('active');
 
@@ -185,6 +193,7 @@ describe('StateChangesStatusBarPills', () => {
     view.input.pills[0].onReset();
 
     assert.isEmpty((await view.nextInput).pills);
+    assert.isFalse(autoDarkMode.get());
     assert.strictEqual(colorScheme.get(), '');
     assert.strictEqual(forcedColors.get(), '');
   });

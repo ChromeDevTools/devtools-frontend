@@ -102,6 +102,10 @@ const UIStrings = {
    */
   emulateCssMediaFeature: 'Emulate CSS media feature {PH1}',
   /**
+   * @description Menu item in the status bar Rendering pill that opens the automatic dark mode setting.
+   */
+  enableAutoDarkMode: 'Enable automatic dark mode',
+  /**
    * @description Label of a menu item in a submenu in the status bar at the bottom of DevTools.
    * Clicking it opens the panel or setting where the changed setting is configured.
    */
@@ -363,6 +367,7 @@ const PILL_CONFIGS: Readonly<Record<DevToolsState.State.StandaloneStateKind, Pil
 
 const RENDERING_MENU_ITEM_TITLES:
     Readonly<Record<DevToolsState.State.RenderingStateKind, () => Platform.UIString.LocalizedString>> = {
+      [DevToolsState.State.StateKind.AUTO_DARK_MODE]: () => i18nString(UIStrings.enableAutoDarkMode),
       [DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME]: () =>
           i18nString(UIStrings.emulateCssMediaFeature, {PH1: 'prefers-color-scheme'}),
       [DevToolsState.State.StateKind.FORCED_COLORS]: () =>

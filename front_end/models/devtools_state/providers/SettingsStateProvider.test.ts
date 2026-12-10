@@ -58,6 +58,7 @@ describe('SettingsStateProvider', () => {
     assert.deepEqual(provider.allStates(), [
       {kind: DevToolsState.State.StateKind.CACHE_DISABLED, value: false, isDefault: true},
       {kind: DevToolsState.State.StateKind.JAVASCRIPT_DISABLED, value: false, isDefault: true},
+      {kind: DevToolsState.State.StateKind.AUTO_DARK_MODE, value: false, isDefault: true},
       {kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.FORCED_COLORS, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.PREFERS_CONTRAST, value: '', isDefault: true},
@@ -69,6 +70,7 @@ describe('SettingsStateProvider', () => {
     assert.deepEqual(provider.allStates(), [
       {kind: DevToolsState.State.StateKind.CACHE_DISABLED, value: true, isDefault: false},
       {kind: DevToolsState.State.StateKind.JAVASCRIPT_DISABLED, value: false, isDefault: true},
+      {kind: DevToolsState.State.StateKind.AUTO_DARK_MODE, value: false, isDefault: true},
       {kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.FORCED_COLORS, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.PREFERS_CONTRAST, value: '', isDefault: true},
@@ -91,6 +93,7 @@ describe('SettingsStateProvider', () => {
     assert.deepEqual(provider.allStates(), [
       {kind: DevToolsState.State.StateKind.CACHE_DISABLED, value: true, isDefault: false},
       {kind: DevToolsState.State.StateKind.JAVASCRIPT_DISABLED, value: false, isDefault: true},
+      {kind: DevToolsState.State.StateKind.AUTO_DARK_MODE, value: false, isDefault: true},
       {kind: DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.FORCED_COLORS, value: '', isDefault: true},
       {kind: DevToolsState.State.StateKind.PREFERS_CONTRAST, value: '', isDefault: true},

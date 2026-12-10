@@ -2074,13 +2074,6 @@
       status: "test",
     },
     {
-      // Pseudo-classes :playing, :paused, :seeking, :buffering, :stalled,
-      // :muted, and :volume-locked for media elements.
-      // https://drafts.csswg.org/selectors/#resource-pseudos
-      name: "CSSMediaElementPseudos",
-      status: "stable",
-    },
-    {
       // https://drafts.csswg.org/css-values-5/#progress
       // media-progress()
       name: "CSSMediaProgressNotation",
@@ -3016,8 +3009,18 @@
       status: "stable",
     },
     {
+      // https://crbug.com/593141620
+      name: "EditingApplyStyleSkipUserAgentShadow",
+      status: "stable",
+    },
+    {
       // https://crbug.com/589891966
       name: "EditingCommandAbortOnDocumentChange",
+      status: "stable",
+    },
+    {
+      // https://crbug.com/593238628
+      name: "EditingParagraphInFlatTreeAvoidShadowBoundaries",
       status: "stable",
     },
     {
@@ -3194,6 +3197,11 @@
       // to grapheme cluster boundaries. See https://crbug.com/505643410.
       name: "ExtendSelectionAndDeleteInCodeUnits",
       status: "stable",
+    },
+    {
+      name: "ExtensionDynamicScriptMonitoring",
+      public: true,
+      base_feature: "ExtensionDynamicScriptMonitoring",
     },
     {
       name: "ExtensionScriptTagging",
@@ -3950,6 +3958,12 @@
       status: "stable",
     },
     {
+      // Kill switch for queryCommandValue("hiliteColor") returning the
+      // background color. Lands in M160 and can be removed in M162.
+      name: "HiliteColorQueryCommandValue",
+      status: "stable",
+    },
+    {
       // Fixed https://crbug.com/456164629, so this will be shipped in M150
       // and can be removed in M152.
       name: "HitTestBorderRadiusForStackingContext",
@@ -4469,6 +4483,13 @@
     },
     {
       name: "LayoutSegmentationFastPathForLatinAndPunctuation",
+      status: "stable",
+    },
+    {
+      // Kill switch for flushing dirty slot assignments before flat tree
+      // traversal in `LayoutSelection::InvalidateStyleAndPaintForSelection()`.
+      // See https://crbug.com/568823649
+      name: "LayoutSelectionRecalcSlotAssignment",
       status: "stable",
     },
     {
@@ -7115,20 +7136,6 @@
       status: "stable",
     },
     {
-      // Without this flag, an IntersectionObserver target inside a
-      // render-throttled iframe will continue to compute its intersection state
-      // as long as `NeedsLayout()` is `false` for its containing document. This
-      // is a faulty mechanism, as `NeedsLayout()` does not reliably indicate
-      // whether a document's rendering is out of date. When the flag is enabled
-      // all IntersectionObserver targets inside an iframe that becomes
-      // throttled will promptly generate a "not intersecting" notification.
-      // This is a web-visible change in behavior (though it does not reveal any
-      // new information), so it's hidden behind a flag to provide a kill switch
-      // in the event of breakage.
-      name: "StaleIntersectionGeometryForThrottledFrames",
-      status: "stable",
-    },
-    {
       // Kill switch for image context menu actions and copying rendered images
       // from standalone SVG documents.
       name: "StandaloneSVGImageActions",
@@ -7365,10 +7372,6 @@
     {
       name: "SvgSizingWithPreserveAspectRatioNone",
       status: "experimental",
-    },
-    {
-      name: "SvgStyleElementReflectTypeAndMedia",
-      status: "stable",
     },
     {
       name: "SvgSupportMediaFragments",
@@ -7725,6 +7728,7 @@
         "Mac": "stable",
         "Linux": "stable",
         "ChromeOS": "stable",
+        "Android": "stable",
         "default": "",
       },
       base_feature_status: "enabled",

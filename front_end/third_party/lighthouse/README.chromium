@@ -1,7 +1,7 @@
 Name: Lighthouse
 Short Name: lighthouse
-Version: 13.7.0
-Revision: e6e1436848a9a135ebde531aca20e93a37c1d238
+Version: 13.8.0
+Revision: 7c474882168a0a5aa7a7bd51294dc3f3a5ff383b
 Update Mechanism: Manual
 URL: https://github.com/GoogleChrome/lighthouse
 License: Apache-2.0

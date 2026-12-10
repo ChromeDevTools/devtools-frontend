@@ -2,6 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import {afterEach} from 'mocha';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 
 import type {DiffBlock} from '../../checks/visual_coverage/diff.ts';
@@ -43,5 +46,23 @@ export function memoryRepo(files: Record<string, string>, options: {
           .map(([file]) => file)
           .sort();
     },
+  };
+}
+
+/** Registers temp-dir cleanup for the current suite and returns a workspace factory. */
+export function useTempWorkspaces(): (files: Record<string, string>) => Promise<string> {
+  const tempDirs: string[] = [];
+  afterEach(async () => {
+    await Promise.all(tempDirs.splice(0).map(dir => fs.promises.rm(dir, {recursive: true, force: true})));
+  });
+  return async files => {
+    const rootDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'verify-cl-visual-test-'));
+    tempDirs.push(rootDir);
+    await Promise.all(Object.entries(files).map(async ([relPath, content]) => {
+      const absPath = path.join(rootDir, relPath);
+      await fs.promises.mkdir(path.dirname(absPath), {recursive: true});
+      await fs.promises.writeFile(absPath, content, 'utf-8');
+    }));
+    return rootDir;
   };
 }

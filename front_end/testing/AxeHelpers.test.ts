@@ -9,6 +9,7 @@ import {
   A11Y_AUDIT_RULE_OVERRIDES,
   assertNoAxeViolations,
   DISABLED_RULES,
+  filterKnownAxeFalsePositives,
   formatAxeViolations,
   getAxeViolations,
   isA11yAuditEnabled,
@@ -122,6 +123,72 @@ describe('AxeHelpers', () => {
       const button = inaccessible(renderElementIntoDOM(document.createElement('button')));
       const error = await assertThrowsAsync(() => assertNoAxeViolations(button));
       assert.include(error.message, 'button-name');
+    });
+  });
+
+  describe('filterKnownAxeFalsePositives', () => {
+    it('ignores aria-required-parent for items rendered on their own', async () => {
+      const root = renderElementIntoDOM(fragment('<div><div role="treeitem" aria-selected="false">Item</div></div>'));
+      const raw = await getAxeViolations(root);
+      assert.deepEqual(raw.map(violation => violation.ruleId), ['aria-required-parent']);
+      assert.deepEqual(filterKnownAxeFalsePositives(raw, root), []);
+      await assertNoAxeViolations(root);
+      await assertNoAxeViolations(root.querySelector('[role="treeitem"]') as HTMLElement);
+    });
+
+    it('still reports items inside the wrong parent role', async () => {
+      const root = inaccessible(renderElementIntoDOM(
+          fragment('<div role="menu" aria-label="Menu"><div role="option" tabindex="0">Item</div></div>')));
+      const error = await assertThrowsAsync(() => assertNoAxeViolations(root));
+      assert.include(error.message, 'aria-required-parent');
+    });
+
+    it('still reports items whose wrong parent role is the audited root', async () => {
+      const root = inaccessible(renderElementIntoDOM(fragment('')));
+      root.innerHTML = '<div role="menu" aria-label="Menu"><div role="option" tabindex="0">Item</div></div>';
+      const menu = root.querySelector('[role="menu"]') as HTMLElement;
+      const error = await assertThrowsAsync(() => assertNoAxeViolations(menu));
+      assert.include(error.message, 'aria-required-parent');
+    });
+
+    function requiredParentViolation(element: Element) {
+      return {ruleId: 'aria-required-parent', ruleDescription: '', failedNodes: [{target: [], html: '', element}]};
+    }
+
+    it('keeps items whose wrong parent role is reached through a slot', () => {
+      const root = inaccessible(renderElementIntoDOM(fragment('')));
+      const host = document.createElement('div');
+      host.attachShadow({mode: 'open'}).innerHTML = '<div role="menu" aria-label="Menu"><slot></slot></div>';
+      host.innerHTML = '<div role="option" tabindex="0">Item</div>';
+      root.appendChild(host);
+      const option = host.querySelector('[role="option"]') as HTMLElement;
+      assert.lengthOf(filterKnownAxeFalsePositives([requiredParentViolation(option)], root), 1);
+    });
+
+    it('keeps items in a shadow root whose host has a role', () => {
+      const root = inaccessible(renderElementIntoDOM(fragment('<div role="menu" aria-label="Menu"></div>')));
+      const shadow = (root.firstElementChild as HTMLElement).attachShadow({mode: 'open'});
+      shadow.innerHTML = '<div role="option" tabindex="0">Item</div>';
+      const option = shadow.querySelector('[role="option"]') as HTMLElement;
+      assert.lengthOf(filterKnownAxeFalsePositives([requiredParentViolation(option)], root), 1);
+    });
+
+    it('keeps items inside a native list container', () => {
+      const root = inaccessible(renderElementIntoDOM(fragment('<ul><div role="option" tabindex="0">Item</div></ul>')));
+      const option = root.querySelector('[role="option"]') as HTMLElement;
+      assert.lengthOf(filterKnownAxeFalsePositives([requiredParentViolation(option)], root), 1);
+    });
+
+    it('drops items without any role-bearing ancestor', () => {
+      const root = renderElementIntoDOM(fragment('<div><div role="option" tabindex="0">Item</div></div>'));
+      const option = root.querySelector('[role="option"]') as HTMLElement;
+      assert.isEmpty(filterKnownAxeFalsePositives([requiredParentViolation(option)], root));
+    });
+
+    it('keeps a reference to each failing element', async () => {
+      const root = inaccessible(renderElementIntoDOM(fragment('<img class="unlabeled" src="">')));
+      const [violation] = await getAxeViolations(root);
+      assert.strictEqual(violation.failedNodes[0].element, root.querySelector('img'));
     });
   });
 

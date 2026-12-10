@@ -25,6 +25,8 @@ You can also audit the rendered test DOM (the test container and any open glass 
 
 Audits use `DISABLED_RULES` plus `A11Y_AUDIT_RULE_OVERRIDES`, which re-enables `aria-toggle-field-name`. `aria-input-field-name` finds real but numerous issues, so it stays opt-in. `aria-required-children` stays disabled because the bundled axe-core 3.3.2 reports false positives for children rendered through slots or across shadow roots. To change rules for one test, pass `{auditA11y: {rules: {'rule-id': {enabled: true}}}}`.
 
+Audits drop `aria-required-parent` for an item rendered without any role-bearing ancestor (for example a tree element tested on its own), because that only happens when a component is tested in isolation. `filterKnownAxeFalsePositives` implements this. Direct `getAxeViolations` calls are not filtered.
+
 ### Asserting presence of variables for TypeScript
 
 When trying to read a component's shadow DOM, TypeScript will ask that you check it's not null first:

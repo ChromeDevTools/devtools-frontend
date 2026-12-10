@@ -49,6 +49,7 @@ describe('conductor CLI configuration', () => {
       timeout?: number;
       shuffleSeed?: number;
       shuffledTests: string[];
+      auditA11y: boolean;
     }
 
     function runTestConfigProcess(
@@ -68,6 +69,7 @@ describe('conductor CLI configuration', () => {
         `  timeout: TestConfig.timeout,`,
         `  shuffleSeed: TestConfig.shuffleSeed,`,
         `  shuffledTests,`,
+        `  auditA11y: TestConfig.auditA11y,`,
         `}));`,
       ].join('\n');
 
@@ -95,6 +97,11 @@ describe('conductor CLI configuration', () => {
     it('resolves relative --artifacts-dir paths at load time', () => {
       const parsed = evaluateTestConfig(['--artifacts-dir=relative-artifacts-dir']);
       assert.strictEqual(parsed.artifactsDir, path.resolve(SOURCE_ROOT, 'relative-artifacts-dir'));
+    });
+
+    it('leaves auditA11y off unless --audit-a11y is passed', () => {
+      assert.isFalse(evaluateTestConfig([]).auditA11y);
+      assert.isTrue(evaluateTestConfig(['--audit-a11y']).auditA11y);
     });
 
     it('parses --jobs into TestConfig.jobs', () => {

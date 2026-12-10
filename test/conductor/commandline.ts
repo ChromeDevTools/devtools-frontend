@@ -117,6 +117,7 @@ export interface CommandLineOptions {
   'shard-bias': number;
   'expectations-file'?: string;
   'force-screenshots': boolean;
+  'audit-a11y': boolean;
   'ota-username'?: string;
   'ota-password'?: string;
   'isolated-script-test-output'?: string;
@@ -252,6 +253,12 @@ export function commandLineArgs<T = Record<string, unknown>>(yargs: Yargs.Argv<T
         type: 'boolean',
         default: false,
         desc: 'Force running screenshot tests on non-Linux platforms',
+      })
+      .option('audit-a11y', {
+        type: 'boolean',
+        default: false,
+        desc: 'Unit tests only: run axe accessibility checks on the rendered test DOM after each passing test ' +
+            'and fail the test on violations',
       })
       .option('ota-username', {
         type: 'string',

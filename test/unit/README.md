@@ -45,6 +45,14 @@ To run only **foundation unit tests in Node** use `--node-unit-tests flag`:
 ./dt test front_end --node-unit-tests
 ```
 
+To also check the rendered test DOM of each passing test with **axe accessibility rules**, use
+`--audit-a11y`. Violations fail the test. See
+[front_end/testing/README.md](../../front_end/testing/README.md#accessibility-audits-with-axe).
+
+```bash
+./dt test front_end/panels/elements --audit-a11y
+```
+
 Check the output of `./dt test --help` for an overview of
 all options.
 

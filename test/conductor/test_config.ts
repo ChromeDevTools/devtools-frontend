@@ -65,6 +65,8 @@ interface Config {
   expectationsFile?: string;
   bail: boolean;
   forceScreenshots: boolean;
+  /** Unit tests only: audit the rendered test DOM with axe after each passing test (`--audit-a11y`). */
+  auditA11y: boolean;
   otaUsername?: string;
   otaPassword?: string;
   isolatedScriptTestOutput?: string;
@@ -247,6 +249,7 @@ export const TestConfig: Config = {
   expectationsFile: options['expectations-file'] ? path.resolve(options['expectations-file']) : undefined,
   bail: options['bail'],
   forceScreenshots: Boolean(options['force-screenshots']),
+  auditA11y: Boolean(options['audit-a11y']),
   otaUsername: options['ota-username'],
   otaPassword: options['ota-password'],
   isolatedScriptTestOutput:

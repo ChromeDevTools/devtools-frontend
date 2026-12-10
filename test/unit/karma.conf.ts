@@ -735,6 +735,8 @@ export default function(config: any): void {
       repetitions: TestConfig.repetitions,
       shuffleSeed: TestConfig.shuffleSeed,
       skippedTests: TestConfig.dryRun ? [] : getSkippedTests(),
+      // Read by front_end/testing/AxeHelpers.ts `isA11yAuditEnabled()`.
+      auditA11y: TestConfig.auditA11y,
     },
 
     browserConsoleLogOptions: {

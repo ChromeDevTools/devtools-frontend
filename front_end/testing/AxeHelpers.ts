@@ -237,6 +237,13 @@ export interface A11yAuditOptions {
 
 let requestedAudit: A11yAuditOptions|null = null;
 
+/** Returns whether `./dt test --audit-a11y` enabled auditing for every unit test. */
+export function isA11yAuditEnabled(): boolean {
+  // eslint-disable-next-line @typescript-eslint/naming-convention
+  const karma = (globalThis as {__karma__?: {config?: {auditA11y?: unknown}}}).__karma__;
+  return karma?.config?.auditA11y === true;
+}
+
 /**
  * Asks the root `afterEach` hook to audit the test DOM of the current test before teardown,
  * even without `--audit-a11y`. Called by `renderElementIntoDOM(el, {auditA11y: true})`.

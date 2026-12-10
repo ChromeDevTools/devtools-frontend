@@ -282,32 +282,36 @@ def CheckPackageJsonScriptsDontCallNpm(input_api, output_api):
 def CheckBuildGN(input_api, output_api):
     devtools_root = input_api.PresubmitLocalPath()
     devtools_front_end = input_api.os_path.join(devtools_root, 'front_end')
+    for_agents_src = input_api.os_path.join(devtools_root, 'for_agents', 'src')
+    for_agents_tests = input_api.os_path.join(devtools_root, 'for_agents',
+                                              'tests')
     verifier_dir = input_api.os_path.join(devtools_root, 'scripts',
                                           'gn_deps_verifier')
     script_path = input_api.os_path.join(verifier_dir, 'cli.ts')
 
     verifier_files = _GetAffectedFiles(input_api, [verifier_dir], ['D'], [])
-    affected_front_end_files = _GetAffectedFiles(
-        input_api, [devtools_front_end], ['D'],
-        ['.ts', '.js', '.css', 'BUILD.gn'])
+    affected_files = _GetAffectedFiles(
+        input_api, [devtools_front_end, for_agents_src, for_agents_tests],
+        ['D'], ['.ts', '.js', '.css', 'BUILD.gn'])
 
-    excluded_front_end_dirs = [
+    excluded_dirs = [
         input_api.os_path.join(devtools_front_end, 'third_party'),
         input_api.os_path.join(devtools_front_end, 'legacy_test_runner'),
+        input_api.os_path.join(for_agents_tests, 'fixtures'),
+        input_api.os_path.join(for_agents_tests, 'tools', 'fixtures'),
     ]
-    affected_front_end_files = [
-        f for f in affected_front_end_files
-        if not any(excluded_dir in f
-                   for excluded_dir in excluded_front_end_dirs)
+    affected_files = [
+        f for f in affected_files
+        if not any(excluded_dir in f for excluded_dir in excluded_dirs)
     ]
 
-    if len(verifier_files) == 0 and len(affected_front_end_files) == 0:
+    if len(verifier_files) == 0 and len(affected_files) == 0:
         return []
 
-    if len(verifier_files) > 0 or len(affected_front_end_files) > 50:
+    if len(verifier_files) > 0 or len(affected_files) > 50:
         script_arguments = ['--dry-run', '--all']
     else:
-        script_arguments = ['--dry-run'] + affected_front_end_files
+        script_arguments = ['--dry-run'] + affected_files
 
     return _CheckWithNodeScript(input_api,
                                 output_api,

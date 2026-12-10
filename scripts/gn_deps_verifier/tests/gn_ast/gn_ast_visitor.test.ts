@@ -363,6 +363,25 @@ describe('gn_ast_visitor', () => {
       );
     });
 
+    it('returns null for template definitions', () => {
+      const templateNode: GnAstNode = {
+        type: 'FUNCTION',
+        value: 'template',
+        child: [
+          {type: 'LIST', child: [{type: 'LITERAL', value: '"my_template"'}]},
+          {type: 'BLOCK', child: []},
+        ],
+      };
+      assert.isNull(
+          extractTargetFromFunctionNode(
+              templateNode,
+              '//base',
+              'BUILD.gn',
+              new Map(),
+              ),
+      );
+    });
+
     it('extracts metadata, sources, and deps from real AST function node', () => {
       const animationNode = findTargetNode(gnBuild.ast, 'animation');
       assert.isDefined(animationNode);

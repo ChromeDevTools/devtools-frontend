@@ -34,7 +34,7 @@ const argv = yargs(hideBin(process.argv))
                  })
                  .option('all', {
                    type: 'boolean',
-                   description: 'Check all targets in front_end and inspector_overlay',
+                   description: 'Check all targets in front_end, inspector_overlay, test, and for_agents',
                    default: false,
                  })
                  .option('dry-run', {
@@ -61,6 +61,8 @@ if (argv.all) {
     path.join(argv.root, 'front_end'),
     path.join(argv.root, 'inspector_overlay'),
     path.join(argv.root, 'test'),
+    path.join(argv.root, 'for_agents', 'src'),
+    path.join(argv.root, 'for_agents', 'tests'),
   ];
 }
 

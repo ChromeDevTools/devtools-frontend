@@ -969,6 +969,21 @@ describe('typescript_analyzer', () => {
       assert.isNull(res);
     });
 
+    it('analyzes third_party targets outside //front_end/third_party/', async () => {
+      const targetInfo: AstTargetInfo = {
+        testonly: false,
+        label: '//for_agents/src/third_party/devtools:devtools',
+        templateName: 'for_agents_module',
+        buildFile: FIXTURES_BUILD_GN,
+        sources: ['AnimationUI.ts'],
+        deps: [],
+        ts_deps: [],
+      };
+
+      const res = await analyzer.analyzeTarget(targetInfo.label, targetInfo);
+      assert.isNotNull(res);
+    });
+
     it('returns null when target has no TypeScript sources', async () => {
       const targetInfo: AstTargetInfo = {
         testonly: false,

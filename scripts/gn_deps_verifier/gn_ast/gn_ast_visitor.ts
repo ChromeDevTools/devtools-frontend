@@ -266,6 +266,9 @@ export function extractTargetFromFunctionNode(
   }
 
   const templateName = node.value || '';
+  if (templateName === 'template') {
+    return null;
+  }
   const targetName = unquoteFromGn(targetNameNode.value);
   const label = `${baseLabel}:${targetName}`;
 

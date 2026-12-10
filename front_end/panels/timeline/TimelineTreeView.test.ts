@@ -58,6 +58,7 @@ describe('TimelineTreeView', function() {
     afterEach(() => {
       // One of the unit tests changes this, so ensure it gets set back after the test.
       Trace.Styles.getCategoryStyles().scripting.hidden = false;
+      Trace.Styles.getCategoryStyles().loading.hidden = false;
     });
 
     it('Creates a tree from nestable async events', function() {
@@ -222,6 +223,81 @@ describe('TimelineTreeView', function() {
       const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, view);
       await view.nextInput;
       assert.doesNotThrow(() => eventTreeView.onHover(null));
+    });
+
+    it('preserves event details sidebar and filter toolbar state when hidden and re-shown', async function() {
+      const parsedTrace = syncLikeTimingsParsedTrace;
+      const eventTreeView = new Timeline.EventsTimelineTreeView.EventsTimelineTreeView(undefined, mockViewDelegate);
+      const consoleTimings = [...parsedTrace.data.UserTimings.consoleTimings];
+      const startTime = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min);
+      const endTime = Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.max);
+
+      renderWidgetInVbox(eventTreeView, {flexAuto: true});
+      const container = eventTreeView.element.parentElement;
+      assert.exists(container);
+      eventTreeView.setRange(startTime, endTime);
+      eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
+      await UI.Widget.Widget.allUpdatesComplete;
+      await RenderCoordinator.done();
+
+      const durationSelect = eventTreeView.contentElement.querySelector<HTMLSelectElement>('select');
+      assert.isNotNull(durationSelect);
+      durationSelect.value = '1';
+      durationSelect.dispatchEvent(new Event('change'));
+
+      const loadingCheckbox =
+          Array
+              .from(
+                  eventTreeView.contentElement.querySelectorAll<UI.UIUtils.CheckboxLabel>('devtools-checkbox'),
+                  )
+              .find(cb => cb.textContent?.trim() === 'Loading');
+      assert.exists(loadingCheckbox);
+      loadingCheckbox.checked = false;
+      loadingCheckbox.dispatchEvent(new Event('change'));
+
+      const selectedRow = eventTreeView.dataGrid.rootNode().children[1];
+      assert.exists(selectedRow);
+      selectedRow.select();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await RenderCoordinator.done();
+
+      const initialSidebar = eventTreeView.contentElement.querySelector('[slot="sidebar"]');
+      assert.exists(initialSidebar);
+      assert.isNotNull(initialSidebar.querySelector('.timeline-details-view-block'));
+
+      eventTreeView.detach();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      eventTreeView.show(container);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await RenderCoordinator.done();
+
+      const reshownSidebar = eventTreeView.contentElement.querySelector('[slot="sidebar"]');
+      assert.exists(reshownSidebar);
+      const reshownDurationSelect = eventTreeView.contentElement.querySelector<HTMLSelectElement>('select');
+      assert.isNotNull(reshownDurationSelect);
+      const reshownLoadingCheckbox =
+          Array
+              .from(
+                  eventTreeView.contentElement.querySelectorAll<UI.UIUtils.CheckboxLabel>('devtools-checkbox'),
+                  )
+              .find(cb => cb.textContent?.trim() === 'Loading');
+      assert.exists(reshownLoadingCheckbox);
+
+      assert.deepEqual(
+          {
+            hasDetails: Boolean(reshownSidebar.querySelector('.timeline-details-view-block')),
+            durationValue: reshownDurationSelect.value,
+            loadingChecked: reshownLoadingCheckbox.checked,
+          },
+          {
+            hasDetails: true,
+            durationValue: '1',
+            loadingChecked: false,
+          },
+      );
+
+      eventTreeView.detach();
     });
   });
 
@@ -410,6 +486,22 @@ describe('TimelineTreeView', function() {
       callTreeView.dataGrid.rootNode().children[0].select();
       sinon.assert.notCalled(rowClicked);
     });
+
+    it('preserves the timeline-tree-view container class when hidden and re-shown within a single update cycle',
+       async function() {
+         const callTreeView = new Timeline.TimelineTreeView.CallTreeTimelineTreeView();
+         renderWidgetInVbox(callTreeView, {flexAuto: true});
+         await UI.Widget.Widget.allUpdatesComplete;
+         assert.isTrue(callTreeView.element.classList.contains('timeline-tree-view'));
+
+         callTreeView.hideWidget();
+         callTreeView.showWidget();
+         await UI.Widget.Widget.allUpdatesComplete;
+
+         assert.isTrue(callTreeView.element.classList.contains('timeline-tree-view'),
+                       'expected shown TimelineTreeView to retain timeline-tree-view class');
+         callTreeView.detach();
+       });
 
     it('renders the heaviest stack sidebar when a node is selected after showing the placeholder', async function() {
       const parsedTrace = syncLikeTimingsParsedTrace;

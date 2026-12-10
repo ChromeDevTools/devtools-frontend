@@ -737,6 +737,9 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
     this.#compactMode = v;
     if (this.#compactMode && this.dataGrid) {
       this.dataGrid.renderInline();
+    } else {
+      this.lastSelectedNodeInternal = undefined;
+      this.updateDetailsForSelection();
     }
     this.requestUpdate();
   }
@@ -900,11 +903,14 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
 
   override wasShown(): void {
     super.wasShown();
+    this.lastSelectedNodeInternal = undefined;
     // Only refresh if data or configuration changed while detached,
     // avoiding rebuilding the DataGrid which resets expanded nodes and
     // selection.
     if (this.#dirty) {
       this.refreshTree();
+    } else {
+      this.updateDetailsForSelection();
     }
     this.dataGrid.addEventListener(DataGrid.DataGrid.Events.SELECTED_NODE, this.#onDataGridSelectionChange, this);
     this.dataGrid.addEventListener(DataGrid.DataGrid.Events.DESELECTED_NODE, this.#onDataGridDeselection, this);
@@ -1270,7 +1276,6 @@ export class TimelineTreeView extends TimelineTreeViewBase implements UI.Searcha
   }
 
   override willHide(): void {
-    this.element.classList.remove('timeline-tree-view');
     this.dataGrid.removeEventListener(DataGrid.DataGrid.Events.SELECTED_NODE, this.#onDataGridSelectionChange, this);
     this.dataGrid.removeEventListener(DataGrid.DataGrid.Events.DESELECTED_NODE, this.#onDataGridDeselection, this);
     this.requestUpdate();

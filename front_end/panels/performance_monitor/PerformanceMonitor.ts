@@ -306,7 +306,7 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
     const labelDistanceSeconds = 10;
     const lightGray = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-2');
     ctx.font = '10px ' + Host.Platform.fontFamily();
-    ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-50');
+    ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--sys-color-on-surface-subtle');
     const currentTime = Date.now() / 1000;
     for (let sec = Math.ceil(currentTime);; --sec) {
       const x = this.#width - ((currentTime - sec) * 1000 - this.#pollIntervalMs) * this.#pixelsPerMs;
@@ -361,7 +361,7 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
         ctx.restore();
       }
     }
-    ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-50');
+    ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--sys-color-on-surface-subtle');
     ctx.font = `10px  ${Host.Platform.fontFamily()}`;
     ctx.fillText(chartInfo.title, 8, 10);
     this.#drawVerticalGrid(ctx, height - bottomPadding, max, chartInfo);
@@ -410,7 +410,7 @@ export class PerformanceMonitorImpl extends UI.Widget.HBox<ShadowRoot> implement
     const span = max;
     const topPadding = 18;
     const visibleHeight = height - topPadding;
-    ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-background-inverted-opacity-50');
+    ctx.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--sys-color-on-surface-subtle');
     ctx.strokeStyle = this.#gridColor;
     ctx.beginPath();
     for (let i = 0; i < 2; ++i) {

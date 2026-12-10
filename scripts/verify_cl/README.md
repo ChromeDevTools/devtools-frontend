@@ -24,6 +24,8 @@ Options:
 - `--mutate`: Run advisory diff-scoped mutation testing against matching Node foundation unit tests (requires an
   unbundled build with `devtools_bundle = false` in `out/<target>/args.gn`).
 - `[files...]`: Explicit test files or directories to run instead of git changed-file discovery (requires `--run-tests`).
+- `--only visual-coverage`: Run only the `visual-coverage` check (cannot be combined with `--run-tests`, `--coverage` or `--mutate`).
+- `--visual-coverage-diff <file>`: Read the `visual-coverage` input from a unified diff instead of git merge-base discovery (used by `PRESUBMIT.py`).
 
 ## Output Schema and Exit Codes
 
@@ -59,6 +61,7 @@ by the runner). When `--coverage` is passed, `--json` also includes `coverage` (
 ## Modules
 
 - `checks/build_gn_boundary.ts`: Diffs changed and untracked `BUILD.gn` files against git merge-base to warn on newly added cross-directory non-entrypoint and cross-panel compile dependencies on non-`testonly` targets.
+- `checks/visual_coverage.ts`: Classifies changed `.css` blocks, Lit `html`/`svg` template blocks and CSS-in-TS under `front_end/panels/` and `front_end/ui/` as visual or non-visual, and warns when a visual change has no `assertScreenshot(` in the matching component test. Helpers live in `checks/visual_coverage/` (diff parsing, range detection, CSS and Lit classifiers, coverage lookup, shared stylesheets, file system adapter).
 - `checks/run_tests.ts`: Delegates changed or explicit test execution to `scripts/run_on_target.mjs gen/test/run.js --summary-json=...` and maps suite failures and skipped slow suites into `verify-cl` findings and warnings.
 - `checks/diff_coverage.ts`: Intersects git diff lines against Karma's Istanbul `coverage-final.json` and detects when
   the coverage artifact is older than touched source or test files on disk.
@@ -85,6 +88,36 @@ Scope and exclusions:
 - Checked files: `BUILD.gn` files under `front_end/<subdir>/...` (excluding `front_end/testing/` and any `/fixtures/` directory). Root `BUILD.gn`, `front_end/BUILD.gn`, `scripts/`, and `test/` are outside scope.
 - Global exclusions: `testonly` targets (explicit or template-default), `data_deps`, `sources`-only edits, dependency removals, and same-directory dependencies are ignored.
 - Cross-panel exemptions (Rule 2 only): `panels/common`, legacy shared-helper `panels/utils` (new shared panel code belongs in `panels/common`), and intra-panel subdirectories targeting public entrypoints (`:bundle`, `:meta`) are exempt from cross-panel checks, while still subject to Rule 1 (non-entrypoint targets).
+
+## visual-coverage
+
+Non-blocking. Warns with `visual-change-without-screenshot` when a CL makes a visual change to a component under `front_end/panels/` or `front_end/ui/` and no matching test calls `assertScreenshot(`.
+
+Inputs: the git merge-base diff plus untracked files (default), or the unified diff passed with `--visual-coverage-diff`. Test files, `*-meta.ts`, `*.d.ts`, `fixtures/` and `testing/` directories are out of scope.
+
+What counts as a visual change:
+
+- `.css`: a changed block that adds or changes a selector, declaration or value. New `.css` files are visual.
+- `.ts`: a changed block inside a Lit `html` or `svg` tagged template literal, including `${...}` expressions inside it.
+- `.ts`: a changed value inside a CSS-in-TS call (`EditorView.theme(...)`, `EditorView.baseTheme(...)`, `HighlightStyle.define(...)`). Whitespace-only edits are ignored.
+- Other code outside templates (for example `UIStrings`, imperative DOM code or canvas drawing) is not inspected.
+
+Filtered as non-visual:
+
+1. `.css` blocks that only delete lines, only change whitespace or comments, only remove selectors from a selector list, or only inline the fallback of an unset custom property (`var(--unset, X)` becomes `X`). A custom property is unset when no `--name:` declaration and no `'--name'` / `"--name"` string exists under `front_end/`.
+2. Lit template blocks that only add, change or remove `jslog=...` or `data-*=...` attributes (for example VisualLogging wiring).
+3. Lit template blocks that only swap `UIStrings.*` references, and `UIStrings` text edits outside templates.
+4. Lit template blocks that only change whitespace or inline an unset custom-property fallback in an inline `style`.
+
+Coverage lookup (component level):
+
+- `<Component>.ts` maps to `<Component>.test.ts` in the same directory.
+- `<component>.css` maps to `.ts` files in the same directory with the same name (case-insensitive) or that import `./<component>.css.js`, and then to their `.test.ts` files.
+- If no such component test exists, or it has no screenshot, every sibling `*.test.ts` in the directory is used instead.
+- A shared stylesheet (imported from another directory, or re-exported by the module barrel such as `ui/legacy/legacy.ts`) is also covered by the tests of the components that use it, by tests that reference it, and by tests that pass the testing-helper option that injects it (for example `includeCommonStyles: true`).
+- The change is covered when any of these tests contains `assertScreenshot(`.
+
+`PRESUBMIT.py` runs this check on upload (`CheckVisualCoverage`) and shows warnings as a `PresubmitNotifyResult`. It never blocks upload or commit.
 
 ## run-tests
 

@@ -41,6 +41,7 @@ ts_type_check("verify_cl") {
     "tests/mutation_runner.test.ts",
     "tests/mutator.test.ts",
     "tests/run_tests.test.ts",
+    "tests/visual_coverage/cli.test.ts",
     "tests/visual_coverage/coverage.test.ts",
     "tests/visual_coverage/css.test.ts",
     "tests/visual_coverage/diff.test.ts",

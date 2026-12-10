@@ -18,6 +18,7 @@ import {
   type LineCoverageCounts,
 } from './checks/diff_coverage.ts';
 import {runTestsCheck, type RunTestsReport, type VerifyFinding} from './checks/run_tests.ts';
+import {checkVisualCoverage} from './checks/visual_coverage.ts';
 import {type MutationReport, runMutationTesting} from './mutation/runner.ts';
 
 const COVERAGE_ARTIFACT_REL_PATH = path.join('artifacts', 'karma-coverage', 'coverage-final.json');
@@ -247,12 +248,26 @@ async function main(): Promise<void> {
                      description: 'Report Karma diff and whole-file coverage (generates coverage when ' +
                          'combined with --run-tests; otherwise reads existing on-disk coverage-final.json)',
                    })
+                   .option('visual-coverage-diff', {
+                     type: 'string',
+                     requiresArg: true,
+                     description: 'Unified diff file for the visual-coverage check instead of git merge-base discovery',
+                   })
+                   .option('only', {
+                     type: 'string',
+                     requiresArg: true,
+                     choices: ['visual-coverage'],
+                     description: 'Run only the named static check',
+                   })
                    .option('mutate', {
                      type: 'boolean',
                      default: false,
                      description: 'Run advisory diff-scoped mutation testing against Node foundation unit tests',
                    })
                    .check(parsed => {
+                     if (parsed.only !== undefined && (parsed['run-tests'] || parsed.coverage || parsed.mutate)) {
+                       throw new Error('--only cannot be combined with --run-tests, --coverage or --mutate.');
+                     }
                      const files = readPositionalFiles(parsed['files']);
                      const hasTestRunnerFlags = parsed.repeat !== undefined || parsed['shuffle-seed'] !== undefined ||
                          parsed['skip-ninja'] || files.length > 0;
@@ -286,7 +301,15 @@ async function main(): Promise<void> {
   }
 
   try {
-    const boundaryWarnings = await checkBuildGnBoundary(argv.root);
+    const visualCoverageDiffPath = argv['visual-coverage-diff'];
+    const visualCoverageDiff = visualCoverageDiffPath !== undefined ?
+        await fs.promises.readFile(path.resolve(visualCoverageDiffPath), 'utf-8') :
+        undefined;
+    const runAllStaticChecks = argv.only === undefined;
+    const [boundaryWarnings, visualCoverageReport] = await Promise.all([
+      runAllStaticChecks ? checkBuildGnBoundary(argv.root) : [],
+      checkVisualCoverage(argv.root, {diffText: visualCoverageDiff}),
+    ]);
     let runTestsReport: RunTestsReport|undefined;
     if (argv['run-tests']) {
       const explicitFiles = readPositionalFiles(argv['files']);
@@ -317,7 +340,11 @@ async function main(): Promise<void> {
     }
 
     const findings: VerifyFinding[] = [...(runTestsReport?.findings ?? [])];
-    const warnings: VerifyFinding[] = [...boundaryWarnings, ...(runTestsReport?.warnings ?? [])];
+    const warnings: VerifyFinding[] = [
+      ...boundaryWarnings,
+      ...visualCoverageReport.warnings,
+      ...(runTestsReport?.warnings ?? []),
+    ];
 
     let mutationReport: MutationReport|undefined;
     if (argv.mutate && (!runTestsReport || runTestsReport.findings.length === 0)) {

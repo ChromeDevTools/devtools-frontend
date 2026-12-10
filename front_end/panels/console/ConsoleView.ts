@@ -225,7 +225,7 @@ const UIStrings = {
   /**
    * @description Placeholder hint text inside the filter input box in the Console view.
    */
-  egEventdCdnUrlacom: 'e.g. `/event\d/ -cdn url:a.com`',
+  egEventdCdnUrlacom: 'e.g. `/event\\d/ -cdn url:a.com`',
   /**
    * @description Label for the verbose log level option in the filter dropdown in the Console view.
    */

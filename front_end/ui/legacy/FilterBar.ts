@@ -31,7 +31,7 @@ const UIStrings = {
   /**
    * @description Placeholder text for the search input in the filter bar.
    */
-  egSmalldUrlacomb: 'e.g. `/small[\d]+/ url:a.com/b`',
+  egSmalldUrlacomb: 'e.g. `/small[\\d]+/ url:a.com/b`',
   /**
    * @description Tooltip text for the filter buttons in the filter bar.
    * @example {Ctrl + } PH1

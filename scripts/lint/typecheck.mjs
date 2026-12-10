@@ -25,7 +25,7 @@ const TS_CONFIGS = [
 
 export async function runTypeCheck(files, {debug}) {
   const configsToRun = TS_CONFIGS.filter(({prefix}) =>
-    files.some(file => file.includes(prefix)),
+    files.some(file => file.startsWith(prefix)),
   ).map(({configPath}) => configPath);
 
   if (configsToRun.length === 0) {

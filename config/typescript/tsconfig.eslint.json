@@ -23,9 +23,11 @@
     "../../scripts/**/*.ts",
     "../../test/**/*.ts",
     "../../extensions/**/*.ts",
-    "../../extension-api/**/*.ts"
+    "../../extension-api/**/*.ts",
+    "../../for_agents/**/*.ts"
   ],
   "exclude": [
+    "../../for_agents/node_modules/**",
     "../../front_end/third_party/**",
     "../../extensions/cxx_debugging/third_party/**",
     "../../node_modules/**",

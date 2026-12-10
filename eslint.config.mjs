@@ -15,6 +15,29 @@ import typescriptEslint from 'typescript-eslint';
 
 import devToolsPlugin from './scripts/eslint_rules/plugin.mjs';
 
+const FOR_AGENTS_RESTRICTED_IMPORT_DEVTOOLS_MCP = {
+  regex: '(.*devtools-frontend/.*|^(?:\\.\\./)+front_end/.*)',
+  message:
+    'Import devtools-frontend code via src/third_party/browser.js (add new re-exports to src/third_party/devtools/devtools.ts if needed).',
+};
+const FOR_AGENTS_RESTRICTED_IMPORT_MCP_CLIENT = {
+  group: ['@modelcontextprotocol/client', '@modelcontextprotocol/client/*'],
+  message:
+    'Do not import @modelcontextprotocol/client in src/; it is only for tests and scripts.',
+};
+const FOR_AGENTS_RESTRICTED_IMPORT_BROWSER_BUNDLE = {
+  regex: '(^|/)third_party/browser\\.js$',
+  allowTypeImports: true,
+  message:
+    'Do not import values from third_party/browser.js here; use loadBrowser() or a dynamic import() inside the handler.',
+};
+const FOR_AGENTS_RESTRICTED_IMPORT_MCP_CONTEXT = {
+  regex: '(^|/)McpContext\\.js$',
+  allowTypeImports: true,
+  message:
+    'Do not import values from ./McpContext.js in src/index.ts; load it dynamically in #ensureContext().',
+};
+
 export default defineConfig([
   globalIgnores([
     // Git submodules that are not in third_party
@@ -25,7 +48,8 @@ export default defineConfig([
     'out/',
     // Don't include third party code
     'third_party/',
-    'for_agents/',
+    'for_agents/tests/tools/fixtures/',
+    'for_agents/tests/fixtures/',
 
     'front_end/diff/diff_match_patch.js',
     'front_end/models/javascript_metadata/NativeFunctions.ts',
@@ -601,7 +625,7 @@ export default defineConfig([
   },
   {
     name: 'Scripts files',
-    files: ['scripts/**/*'],
+    files: ['scripts/**/*', 'for_agents/scripts/**/*'],
     rules: {
       'no-console': 'off',
       '@devtools/es-modules-import': 'off',
@@ -1438,6 +1462,8 @@ export default defineConfig([
       '**/*.rollup.js',
       '**/*/karma.conf.ts',
       '**/*/karma.conf.in.js',
+      'for_agents/prettier.config.js',
+      'for_agents/puppeteer.config.js',
     ],
     rules: {
       // The config operate on the default export
@@ -1455,6 +1481,165 @@ export default defineConfig([
     rules: {
       // Global Mocha test harness restores Sinon stubs and timers after each test.
       '@devtools/no-manual-sinon-restore': 'off',
+    },
+  },
+  // for_agents/ (chrome-devtools-mcp) specialized configuration.
+  {
+    name: 'for_agents files',
+    files: ['for_agents/**/*.{js,mjs,cjs,ts}'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      // Prettier controls member delimiters in for_agents/ (uses semicolons).
+      '@stylistic/member-delimiter-style': 'off',
+      'import/order': 'off',
+      '@devtools/no-underscored-properties': 'off',
+      '@devtools/inline-type-imports': 'off',
+      '@devtools/validate-timing-types': 'off',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [FOR_AGENTS_RESTRICTED_IMPORT_DEVTOOLS_MCP],
+        },
+      ],
+    },
+  },
+  {
+    name: 'for_agents source files',
+    files: ['for_agents/src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': [
+        'error',
+        {
+          allowExpressions: true,
+          allowConciseArrowFunctionExpressionsStartingWithVoid: true,
+          allowIIFEs: true,
+        },
+      ],
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      '@devtools/no-direct-third-party-imports': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            FOR_AGENTS_RESTRICTED_IMPORT_DEVTOOLS_MCP,
+            FOR_AGENTS_RESTRICTED_IMPORT_MCP_CLIENT,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'for_agents modules that must not load the browser bundle',
+    files: [
+      'for_agents/src/bin/**/*.ts',
+      'for_agents/src/config/**/*.ts',
+      'for_agents/src/daemon/**/*.ts',
+      'for_agents/src/telemetry/**/*.ts',
+      'for_agents/src/tools/**/*.ts',
+      'for_agents/src/BrowserManager.ts',
+      'for_agents/src/processors/HeapSnapshotManager.ts',
+      'for_agents/src/ToolHandler.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [FOR_AGENTS_RESTRICTED_IMPORT_BROWSER_BUNDLE],
+        },
+      ],
+    },
+  },
+  {
+    name: 'for_agents server entrypoint',
+    files: ['for_agents/src/index.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            FOR_AGENTS_RESTRICTED_IMPORT_BROWSER_BUNDLE,
+            FOR_AGENTS_RESTRICTED_IMPORT_MCP_CONTEXT,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'for_agents tools definitions',
+    files: ['for_agents/src/tools/**/*.ts'],
+    rules: {
+      '@devtools/enforce-zod-schema': 'error',
+      '@devtools/max-tool-name-length': 'error',
+      '@devtools/require-parsed-arguments': 'error',
+    },
+  },
+  {
+    name: 'for_agents telemetry',
+    files: ['for_agents/src/telemetry/**/*.ts'],
+    rules: {
+      // Telemetry payloads mirror the snake_case Clearcut schema.
+      '@typescript-eslint/naming-convention': 'off',
+    },
+  },
+  {
+    name: 'for_agents CLI and daemon',
+    files: ['for_agents/src/bin/**/*.ts', 'for_agents/src/daemon/**/*.ts'],
+    rules: {
+      // These intentionally print user-facing output to stdout.
+      'no-console': 'off',
+    },
+  },
+  {
+    name: 'for_agents TypeScript test files',
+    files: ['for_agents/*.test.ts', 'for_agents/tests/**/*.ts'],
+    rules: {
+      'mocha/no-exclusive-tests': 'error',
+      'mocha/no-async-describe': 'error',
+      'mocha/no-global-tests': 'error',
+      'mocha/no-nested-tests': 'error',
+      '@devtools/require-explicit-fake-timers': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off',
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        {
+          allow: [
+            {
+              // Chai AssertionError does not extend Error
+              from: 'package',
+              package: 'chai',
+              name: ['AssertionError'],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: 'for_agents direct DevTools/ResultDB imports',
+    files: [
+      'for_agents/src/third_party/devtools/devtools.ts',
+      'for_agents/tests/resultsink-reporter.ts',
+      'for_agents/tests/resultsink-reporter.test.ts',
+      'for_agents/tests/run-tests.ts',
+    ],
+    rules: {
+      'no-restricted-imports': 'off',
+    },
+  },
+  {
+    name: 'for_agents test files',
+    files: ['for_agents/**/*.test.ts'],
+    rules: {
+      // With the Node.js test runner, `describe` and `it` are technically
+      // promises, but we don't need to await them.
+      '@typescript-eslint/no-floating-promises': 'off',
+      '@devtools/enforce-using': 'error',
+      '@devtools/no-sinon-restore-in-hooks': 'error',
     },
   },
 ]);

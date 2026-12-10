@@ -1,13 +1,11 @@
-/**
- * @license
- * Copyright 2026 Google LLC
- * SPDX-License-Identifier: Apache-2.0
- */
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
 
 /**
  * ESLint rule that prevents value (non-type) imports of third-party packages
- * that should go through the `src/third_party/index.ts` or
- * `src/third_party/browser.ts` barrel files.
+ * that should go through the `for_agents/src/third_party/index.ts` or
+ * `for_agents/src/third_party/browser.ts` barrel files.
  *
  * Type-only imports are allowed because they are erased at compile time and
  * do not affect the bundle.
@@ -17,7 +15,7 @@
  * bundled and published via `npm pack`.
  *
  * The list of bundled packages is derived dynamically by scanning
- * `src/third_party/*.ts` for import/export statements at ESLint load time.
+ * `for_agents/src/third_party/*.ts` for import/export statements at ESLint load time.
  *
  * See https://github.com/ChromeDevTools/chrome-devtools-mcp/issues/1123
  */
@@ -25,27 +23,31 @@
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
+import {createRule} from './utils/ruleCreator.ts';
+
 const THIRD_PARTY_DIR = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  'src',
-  'third_party',
+    import.meta.dirname,
+    '..',
+    '..',
+    '..',
+    'for_agents',
+    'src',
+    'third_party',
 );
 
 /**
- * Parse all .ts files in src/third_party/ and extract the bare package names
- * from import/export statements. Relative imports and node_modules paths
- * (used for chrome-devtools-frontend) are skipped.
+ * Parse all .ts files in for_agents/src/third_party/ and extract the bare
+ * package names from import/export statements. Relative imports and
+ * node_modules paths (used for chrome-devtools-frontend) are skipped.
  */
-function discoverBundledPackages() {
-  const packages = new Set();
+function discoverBundledPackages(): string[] {
+  const packages = new Set<string>();
   // Match `from 'pkg'` (may appear on a different line than `import`)
   // and side-effect imports like `import 'pkg'`.
   const fromRe = /from\s+['"]([^'"]+)['"]/g;
   const sideEffectRe = /^import\s+['"]([^'"]+)['"]/gm;
 
-  let files;
+  let files: string[];
   try {
     files = readdirSync(THIRD_PARTY_DIR).filter(f => f.endsWith('.ts'));
   } catch {
@@ -56,7 +58,7 @@ function discoverBundledPackages() {
     const content = readFileSync(join(THIRD_PARTY_DIR, file), 'utf8');
     for (const re of [fromRe, sideEffectRe]) {
       re.lastIndex = 0;
-      let match;
+      let match: RegExpExecArray|null;
       while ((match = re.exec(content)) !== null) {
         const source = match[1];
         // Skip relative imports and node_modules paths.
@@ -65,9 +67,7 @@ function discoverBundledPackages() {
         }
         // Extract the bare package name (handle scoped packages like @foo/bar).
         const parts = source.split('/');
-        const pkg = source.startsWith('@')
-          ? parts.slice(0, 2).join('/')
-          : parts[0];
+        const pkg = source.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
         packages.add(pkg);
       }
     }
@@ -79,36 +79,36 @@ function discoverBundledPackages() {
 const THIRD_PARTY_PACKAGES = discoverBundledPackages();
 
 /** Matches any import source that starts with one of the restricted packages. */
-function isRestrictedSource(source) {
+function isRestrictedSource(source: string): boolean {
   return THIRD_PARTY_PACKAGES.some(
-    pkg => source === pkg || source.startsWith(pkg + '/'),
+      pkg => source === pkg || source.startsWith(pkg + '/'),
   );
 }
 
 /** Returns true when the file is inside src/third_party/. */
-function isThirdPartyBarrel(filename) {
+function isThirdPartyBarrel(filename: string): boolean {
   const normalized = filename.replace(/\\/g, '/');
   return normalized.includes('/src/third_party/');
 }
 
-export default {
+type MessageIds = 'noDirectImport';
+
+export default createRule<unknown[], MessageIds>({
   name: 'no-direct-third-party-imports',
   meta: {
     type: 'problem',
     docs: {
-      description:
-        'Disallow value imports of bundled third-party packages outside of src/third_party/',
+      description: 'Disallow value imports of bundled third-party packages outside of src/third_party/',
     },
     schema: [],
     messages: {
       noDirectImport:
-        'Do not import "{{source}}" directly. Use the re-export from "src/third_party/index.js", "src/third_party/browser.js" (Puppeteer and DevTools), or "src/third_party/cli.js" (CLI path) instead so the import survives bundling. (Type-only imports are fine.)',
+          'Do not import "{{source}}" directly. Use the re-export from "src/third_party/index.js", "src/third_party/browser.js" (Puppeteer and DevTools), or "src/third_party/cli.js" (CLI path) instead so the import survives bundling. (Type-only imports are fine.)',
     },
   },
   defaultOptions: [],
   create(context) {
-    const filename = context.filename;
-    if (isThirdPartyBarrel(filename)) {
+    if (isThirdPartyBarrel(context.filename)) {
       return {};
     }
 
@@ -127,7 +127,7 @@ export default {
         // If every specifier is `type`, the import is still safe.
         // e.g. `import { type Foo, type Bar } from '...'`
         const hasValueSpecifier = node.specifiers.some(
-          s => s.type !== 'ImportSpecifier' || s.importKind !== 'type',
+            s => s.type !== 'ImportSpecifier' || s.importKind !== 'type',
         );
 
         if (!hasValueSpecifier) {
@@ -142,4 +142,4 @@ export default {
       },
     };
   },
-};
+});

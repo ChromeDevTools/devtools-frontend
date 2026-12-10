@@ -1,20 +1,18 @@
-/**
- * @license
- * Copyright 2026 Google LLC
- * SPDX-License-Identifier: Apache-2.0
- */
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
 
-function isUseFakeTimersCall(node) {
+import type {TSESTree} from '@typescript-eslint/utils';
+
+import {createRule} from './utils/ruleCreator.ts';
+
+function isUseFakeTimersCall(node: TSESTree.CallExpression): boolean {
   const {callee} = node;
-  return (
-    callee.type === 'MemberExpression' &&
-    !callee.computed &&
-    callee.property.type === 'Identifier' &&
-    callee.property.name === 'useFakeTimers'
-  );
+  return callee.type === 'MemberExpression' && !callee.computed && callee.property.type === 'Identifier' &&
+      callee.property.name === 'useFakeTimers';
 }
 
-function getPropertyName(prop) {
+function getPropertyName(prop: TSESTree.ObjectLiteralElementLike): string|null {
   if (prop.type !== 'Property' || prop.computed) {
     return null;
   }
@@ -27,37 +25,34 @@ function getPropertyName(prop) {
   return null;
 }
 
-function getStaticStringValue(node) {
+function getStaticStringValue(node: TSESTree.Node|null|undefined): string|null {
   if (!node) {
     return null;
   }
   if (node.type === 'Literal' && typeof node.value === 'string') {
     return node.value;
   }
-  if (
-    node.type === 'TemplateLiteral' &&
-    node.expressions.length === 0 &&
-    node.quasis.length === 1
-  ) {
+  if (node.type === 'TemplateLiteral' && node.expressions.length === 0 && node.quasis.length === 1) {
     return node.quasis[0].value.cooked;
   }
   return null;
 }
 
-export default {
+type MessageIds = 'missingToFake'|'disallowedNextTick';
+
+export default createRule<unknown[], MessageIds>({
   name: 'require-explicit-fake-timers',
   meta: {
     type: 'problem',
     docs: {
-      description:
-        'Require an explicit non-empty `toFake` list without `nextTick` in `useFakeTimers()` calls.',
+      description: 'Require an explicit non-empty `toFake` list without `nextTick` in `useFakeTimers()` calls.',
     },
     schema: [],
     messages: {
       missingToFake:
-        "Pass an explicit non-empty `toFake` array literal to `useFakeTimers()` (for example `{toFake: ['setTimeout', 'clearTimeout']}`). Omitting `toFake` fakes `process.nextTick`, which deadlocks the `node:test` IPC reporter stream.",
+          'Pass an explicit non-empty `toFake` array literal to `useFakeTimers()` (for example `{toFake: [\'setTimeout\', \'clearTimeout\']}`). Omitting `toFake` fakes `process.nextTick`, which deadlocks the `node:test` IPC reporter stream.',
       disallowedNextTick:
-        'Do not include `nextTick` in `useFakeTimers({toFake: [...]})`. Faking `process.nextTick` deadlocks the `node:test` IPC reporter stream.',
+          'Do not include `nextTick` in `useFakeTimers({toFake: [...]})`. Faking `process.nextTick` deadlocks the `node:test` IPC reporter stream.',
     },
   },
   defaultOptions: [],
@@ -73,13 +68,9 @@ export default {
           return;
         }
         const toFakeProp = configArg.properties.find(
-          prop => getPropertyName(prop) === 'toFake',
+            (prop): prop is TSESTree.Property => getPropertyName(prop) === 'toFake',
         );
-        if (
-          !toFakeProp ||
-          toFakeProp.value.type !== 'ArrayExpression' ||
-          toFakeProp.value.elements.length === 0
-        ) {
+        if (!toFakeProp || toFakeProp.value.type !== 'ArrayExpression' || toFakeProp.value.elements.length === 0) {
           context.report({
             node: toFakeProp ?? configArg,
             messageId: 'missingToFake',
@@ -95,7 +86,7 @@ export default {
             });
             return;
           }
-          if (timerName === 'nextTick') {
+          if (timerName === 'nextTick' && element) {
             context.report({
               node: element,
               messageId: 'disallowedNextTick',
@@ -105,4 +96,4 @@ export default {
       },
     };
   },
-};
+});

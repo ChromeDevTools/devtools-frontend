@@ -931,9 +931,37 @@ def CheckAuthorizedAuthor(input_api, output_api):
         ])
 
 
+_FOR_AGENTS_LICENSE_EXCLUDED_PATHS = (
+    r'^for_agents[\\/]node_modules[\\/].*',
+    r'^for_agents[\\/]tests[\\/](?:tools[\\/])?fixtures[\\/].*',
+)
+
+
 def CheckPanProjectChecksOnCommit(input_api, output_api):
     return input_api.canned_checks.PanProjectChecks(
         input_api, output_api, excluded_paths=_EXCLUDED_PATHS, maxlen=120)
+
+
+def CheckForAgentsLicenseOnCommit(input_api, output_api):
+    """Require Chromium BSD-3-Clause headers on new for_agents/ files while
+    allowing legacy Apache-2.0 headers on existing modified files."""
+    files_to_skip = (input_api.DEFAULT_FILES_TO_SKIP +
+                     _FOR_AGENTS_LICENSE_EXCLUDED_PATHS)
+
+    def _SourceFilter(f):
+        local_path = f.LocalPath().replace(input_api.os_path.sep, '/')
+        if not local_path.startswith('for_agents/'):
+            return False
+        if not input_api.FilterSourceFile(f, files_to_skip=files_to_skip):
+            return False
+        if f.Action() != 'A':
+            head = input_api.ReadFile(f, 'r')[:1000]
+            if 'SPDX-License-Identifier: Apache-2.0' in head:
+                return False
+        return True
+
+    return input_api.canned_checks.CheckLicense(
+        input_api, output_api, source_file_filter=_SourceFilter)
 
 
 def CheckAyeAye(input_api, output_api):

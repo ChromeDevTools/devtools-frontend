@@ -564,5 +564,70 @@ class NodeModulesPresubmitTest(unittest.TestCase):
         self.assertIn('scripts/deps/npm_exclude.txt', errors[0].message)
 
 
+class ForAgentsLicensePresubmitTest(unittest.TestCase):
+
+    def _run_filter(self, files, contents_by_path=None):
+        contents_by_path = contents_by_path or {}
+        input_api = MockInputApi(affected_files=files)
+        input_api.DEFAULT_FILES_TO_SKIP = (r'.*\.md$', )
+        input_api.FilterSourceFile = lambda f, files_to_skip=(): not any(
+            __import__('re').match(p, f.LocalPath()) for p in files_to_skip)
+        input_api.ReadFile = lambda f, _mode='r': contents_by_path.get(
+            f.LocalPath(), '')
+
+        captured = {}
+
+        def _fake_check_license(_input_api,
+                                _output_api,
+                                source_file_filter=None):
+            captured['filtered'] = [
+                f.LocalPath() for f in files if source_file_filter(f)
+            ]
+            return []
+
+        input_api.canned_checks = mock.Mock(CheckLicense=_fake_check_license)
+        PRESUBMIT.CheckForAgentsLicenseOnCommit(input_api, MockOutputApi())
+        return captured['filtered']
+
+    def testRequiresChromiumLicenseOnNewForAgentsFiles(self):
+        files = [
+            MockAffectedFile('for_agents/src/new_file.ts', action='A'),
+            MockAffectedFile('front_end/core/new_file.ts', action='A'),
+        ]
+        filtered = self._run_filter(
+            files,
+            {
+                'for_agents/src/new_file.ts':
+                '/**\n * @license\n * Copyright 2026 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n',
+            },
+        )
+        self.assertEqual(filtered, ['for_agents/src/new_file.ts'])
+
+    def testAllowsLegacyApacheHeaderOnModifiedForAgentsFiles(self):
+        files = [
+            MockAffectedFile('for_agents/src/old_file.ts', action='M'),
+            MockAffectedFile('for_agents/src/bsd_file.ts', action='M'),
+        ]
+        filtered = self._run_filter(
+            files,
+            {
+                'for_agents/src/old_file.ts':
+                '/**\n * @license\n * Copyright 2025 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n',
+                'for_agents/src/bsd_file.ts':
+                '// Copyright 2026 The Chromium Authors\n',
+            },
+        )
+        self.assertEqual(filtered, ['for_agents/src/bsd_file.ts'])
+
+    def testSkipsExcludedForAgentsPaths(self):
+        files = [
+            MockAffectedFile('for_agents/tests/fixtures/foo.js', action='A'),
+            MockAffectedFile('for_agents/tests/tools/fixtures/bar.js',
+                             action='A'),
+            MockAffectedFile('for_agents/README.md', action='A'),
+        ]
+        self.assertEqual(self._run_filter(files), [])
+
+
 if __name__ == '__main__':
     unittest.main()

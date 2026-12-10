@@ -5,7 +5,6 @@
 import * as Host from '../../../core/host/host.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import type * as Protocol from '../../../generated/protocol.js';
-import * as WebMCP from '../../web_mcp/web_mcp.js';
 
 import {
   type BaseToolCapability,
@@ -14,10 +13,10 @@ import {
   isOriginAllowedByLock,
   type OriginLockCapability,
   PermissionPrompt,
-  resolveOriginFromLock,
   type TargetCapability,
   ToolName,
 } from './Tool.js';
+import {resolveWebMcpModels} from './WebMcpUtils.js';
 
 const lockedString = i18n.i18n.lockedString;
 
@@ -66,30 +65,11 @@ export class ListWebMcpToolsTool implements
       _args: Record<string, never>,
       context: BaseToolCapability&TargetCapability&OriginLockCapability,
       ): Promise<DataHandlerResult<ListWebMcpToolsResult>> {
-    const originLock = context.getOriginLock();
-    const originResult = resolveOriginFromLock(originLock);
-    if ('error' in originResult) {
-      return originResult;
+    const resolved = await resolveWebMcpModels(context);
+    if ('error' in resolved) {
+      return resolved;
     }
-    if (originResult.origin.isImported()) {
-      return {error: 'Error: Cannot list WebMCP tools on an imported file.'};
-    }
-    const primaryPageTarget = context.getTarget();
-    if (!primaryPageTarget) {
-      return {error: 'Error: Cannot list WebMCP tools because no active page target was found.'};
-    }
-
-    const models: WebMCP.WebMCPModel.WebMCPModel[] = [];
-    for (const target of primaryPageTarget.targetManager().targets()) {
-      if (target.outermostTarget() !== primaryPageTarget) {
-        continue;
-      }
-      const model = target.model(WebMCP.WebMCPModel.WebMCPModel);
-      if (model) {
-        models.push(model);
-      }
-    }
-    await Promise.all(models.map(model => model.enable()));
+    const {originLock, models} = resolved;
 
     const tools: ListedWebMcpTool[] = [];
     for (const model of models) {

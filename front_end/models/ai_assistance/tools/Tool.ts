@@ -312,6 +312,7 @@ export const enum ToolName {
   GET_STORAGE_BREAKDOWN = 'getStorageBreakdown',
   SET_ELEMENT_STYLES = 'setElementStyles',
   LIST_WEBMCP_TOOLS = 'listWebMcpTools',
+  GET_WEBMCP_TOOL_DETAILS = 'getWebMcpToolDetails',
 }
 
 /**

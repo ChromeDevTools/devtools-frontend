@@ -121,6 +121,7 @@ describe('ToolRegistry', () => {
         AiAssistance.Tool.ToolName.GET_TRACE_MAIN_THREAD_SUMMARY,
         AiAssistance.Tool.ToolName.GET_TRACE_NETWORK_SUMMARY,
         AiAssistance.Tool.ToolName.GET_TRACE_RESOURCE_CONTENT,
+        AiAssistance.Tool.ToolName.GET_WEBMCP_TOOL_DETAILS,
         AiAssistance.Tool.ToolName.LIST_COOKIES,
         AiAssistance.Tool.ToolName.LIST_NETWORK_REQUESTS,
         AiAssistance.Tool.ToolName.LIST_PAGE_ORIGINS,

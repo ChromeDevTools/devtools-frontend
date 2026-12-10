@@ -4,6 +4,7 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
+import("../../../scripts/build/ninja/vars.gni")
 import("../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
@@ -79,6 +80,7 @@ devtools_foundation_module("ai_assistance") {
     "tools/GetTraceMainThreadSummary.ts",
     "tools/GetTraceNetworkSummary.ts",
     "tools/GetTraceResourceContent.ts",
+    "tools/GetWebMcpToolDetails.ts",
     "tools/ListCookies.ts",
     "tools/ListNetworkRequests.ts",
     "tools/ListPageOrigins.ts",
@@ -93,7 +95,11 @@ devtools_foundation_module("ai_assistance") {
     "tools/SetElementStyles.ts",
     "tools/Tool.ts",
     "tools/ToolRegistry.ts",
+    "tools/WebMcpUtils.ts",
   ]
+
+  inputs = [ devtools_location_prepend +
+             "node_modules/@types/json-schema/index.d.ts" ]
 
   # Generated skills emit *.skill.js and *.skill.d.ts without a tsconfig.
   # Using public_deps ensures type-checking (_checked / _node_typecheck) waits
@@ -221,6 +227,7 @@ devtools_foundation_module("foundation_unittests") {
     "tools/GetTraceMainThreadSummary.test.ts",
     "tools/GetTraceNetworkSummary.test.ts",
     "tools/GetTraceResourceContent.test.ts",
+    "tools/GetWebMcpToolDetails.test.ts",
     "tools/ListCookies.test.ts",
     "tools/ListNetworkRequests.test.ts",
     "tools/ListPageOrigins.test.ts",
@@ -236,6 +243,9 @@ devtools_foundation_module("foundation_unittests") {
     "tools/Tool.test.ts",
     "tools/ToolRegistry.test.ts",
   ]
+
+  inputs = [ devtools_location_prepend +
+             "node_modules/@types/json-schema/index.d.ts" ]
 
   data = [
     "AiHistoryStorage.snapshot.txt",

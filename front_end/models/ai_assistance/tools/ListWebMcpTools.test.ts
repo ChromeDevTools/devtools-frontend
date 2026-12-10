@@ -305,7 +305,7 @@ describe('ListWebMcpToolsTool', () => {
         {
           name: 'returns an error on an imported origin',
           getOriginLock: () => establishedOrigin('imported-trace://example.com'),
-          expectedError: 'Error: Cannot list WebMCP tools on an imported file.',
+          expectedError: 'Error: Cannot inspect WebMCP tools on an imported file.',
         },
       ];
 
@@ -322,7 +322,7 @@ describe('ListWebMcpToolsTool', () => {
   it('returns an error when no active primary page target is available', async () => {
     const response = await tool.handler({}, createContext(null));
 
-    assertIsError(response, 'Error: Cannot list WebMCP tools because no active page target was found.');
+    assertIsError(response, 'Error: Cannot inspect WebMCP tools because no active page target was found.');
   });
 
   it('formats display info', () => {

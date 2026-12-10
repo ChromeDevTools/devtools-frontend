@@ -150,31 +150,31 @@ const Layers3DViewBase: Common.ObjectWrapper.EventMixin<
 export class Layers3DView extends Layers3DViewBase
     implements LayerView {
   #layerViewHost?: LayerViewHost;
-  private transformController: TransformController;
-  private lastSelection: Record<string, Selection|null>;
-  private layerTree: SDK.LayerTreeBase.LayerTreeBase|null;
-  private readonly textureManager: LayerTextureManager;
-  private chromeTextures: Array<WebGLTexture|undefined>;
-  private rects: Rectangle[];
-  private snapshotLayers: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>;
-  private shaderProgram!: WebGLProgram|null;
-  private oldTextureScale!: number|undefined;
-  private depthByLayerId!: Map<string, number>;
-  private visibleLayers!: Set<SDK.LayerTreeBase.Layer>;
-  private maxDepth!: number;
-  private scale!: number;
-  private layerTexture?: {layer: SDK.LayerTreeBase.Layer, texture: WebGLTexture}|null;
-  private projectionMatrix?: DOMMatrix;
-  private whiteTexture?: WebGLTexture|null;
-  private gl?: WebGLRenderingContext|null;
-  private dimensionsForAutoscale?: {width: number, height: number};
-  private updateScheduled?: boolean;
-  private panelToolbar: UI.Toolbar.Toolbar;
-  private readonly showSlowScrollRectsSetting: Common.Settings.Setting<boolean>;
-  private readonly showPaintsSetting: Common.Settings.Setting<boolean>;
+  #transformController: TransformController;
+  #lastSelection: Record<string, Selection|null>;
+  #layerTree: SDK.LayerTreeBase.LayerTreeBase|null;
+  readonly #textureManager: LayerTextureManager;
+  #chromeTextures: Array<WebGLTexture|undefined>;
+  #rects: Rectangle[];
+  #snapshotLayers: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>;
+  #shaderProgram!: WebGLProgram|null;
+  #oldTextureScale?: number;
+  #depthByLayerId!: Map<string, number>;
+  #visibleLayers!: Set<SDK.LayerTreeBase.Layer>;
+  #maxDepth!: number;
+  #scale!: number;
+  #layerTexture?: {layer: SDK.LayerTreeBase.Layer, texture: WebGLTexture}|null;
+  #projectionMatrix?: DOMMatrix;
+  #whiteTexture?: WebGLTexture|null;
+  #gl?: WebGLRenderingContext|null;
+  #dimensionsForAutoscale?: {width: number, height: number};
+  #updateScheduled?: boolean;
+  #panelToolbar: UI.Toolbar.Toolbar;
+  readonly #showSlowScrollRectsSetting: Common.Settings.Setting<boolean>;
+  readonly #showPaintsSetting: Common.Settings.Setting<boolean>;
   readonly #chromeWindowSetting: Common.Settings.Setting<boolean>;
-  private mouseDownX?: number;
-  private mouseDownY?: number;
+  #mouseDownX?: number;
+  #mouseDownY?: number;
 
   #view: View;
   #error?: 'missing-root' | 'webgl-disabled';
@@ -185,31 +185,31 @@ export class Layers3DView extends Layers3DViewBase
     this.#view = view;
     // Install transform controller, but still allow drag events to set focus on the element, which is needed
     // to correctly listen for keyboard shortcuts.
-    this.transformController =
+    this.#transformController =
         new TransformController(this.contentElement, false, false /* preventDefaultOnMouseDown */);
 
-    this.transformController.addEventListener(TransformControllerEvents.TRANSFORM_CHANGED, this.updateData, this);
-    this.panelToolbar = this.transformController.toolbar();
-    this.showPaintsSetting = this.createVisibilitySetting(
-        SettingsUI.LayerViewerSettings.showPaintsSettingDescriptor, this.panelToolbar);
-    this.showSlowScrollRectsSetting = this.createVisibilitySetting(
-        SettingsUI.LayerViewerSettings.showSlowScrollRectsSettingDescriptor, this.panelToolbar);
+    this.#transformController.addEventListener(TransformControllerEvents.TRANSFORM_CHANGED, this.updateData, this);
+    this.#panelToolbar = this.#transformController.toolbar();
+    this.#showPaintsSetting = this.#createVisibilitySetting(
+        SettingsUI.LayerViewerSettings.showPaintsSettingDescriptor, this.#panelToolbar);
+    this.#showSlowScrollRectsSetting = this.#createVisibilitySetting(
+        SettingsUI.LayerViewerSettings.showSlowScrollRectsSettingDescriptor, this.#panelToolbar);
     this.#chromeWindowSetting =
         Common.Settings.Settings.instance().resolve(SettingsUI.LayerViewerSettings.chromeWindowSettingDescriptor);
 
     this.performUpdate();
 
-    this.lastSelection = {};
-    this.layerTree = null;
-    this.updateScheduled = false;
+    this.#lastSelection = {};
+    this.#layerTree = null;
+    this.#updateScheduled = false;
 
-    this.textureManager = new LayerTextureManager(this.updateData.bind(this));
+    this.#textureManager = new LayerTextureManager(this.updateData.bind(this));
 
-    this.chromeTextures = [];
+    this.#chromeTextures = [];
 
-    this.rects = [];
+    this.#rects = [];
 
-    this.snapshotLayers = new Map();
+    this.#snapshotLayers = new Map();
     if (layerViewHost && !(layerViewHost instanceof HTMLElement)) {
       this.layerViewHost = layerViewHost;
     }
@@ -229,7 +229,7 @@ export class Layers3DView extends Layers3DViewBase
     this.#layerViewHost = layerViewHost;
     if (this.#layerViewHost) {
       this.#layerViewHost.registerView(this);
-      this.#layerViewHost.setLayerSnapshotMap(this.snapshotLayers);
+      this.#layerViewHost.setLayerSnapshotMap(this.#snapshotLayers);
       if (this.isShowing()) {
         this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.updateData, this);
         this.updateData();
@@ -241,12 +241,12 @@ export class Layers3DView extends Layers3DViewBase
     const output: ViewOutput = {};
     this.#view(
         {
-          panelToolbar: this.panelToolbar,
-          onDoubleClick: this.onDoubleClick.bind(this),
-          onMouseDown: this.onMouseDown.bind(this),
-          onMouseUp: this.onMouseUp.bind(this),
-          onMouseMove: this.onMouseMove.bind(this),
-          onContextMenu: this.onContextMenu.bind(this),
+          panelToolbar: this.#panelToolbar,
+          onDoubleClick: this.#onDoubleClick.bind(this),
+          onMouseDown: this.#onMouseDown.bind(this),
+          onMouseUp: this.#onMouseUp.bind(this),
+          onMouseMove: this.#onMouseMove.bind(this),
+          onContextMenu: this.#onContextMenu.bind(this),
           error: this.#error,
         },
         output, this.contentElement);
@@ -256,71 +256,71 @@ export class Layers3DView extends Layers3DViewBase
   }
 
   setLayerTree(layerTree: SDK.LayerTreeBase.LayerTreeBase|null): void {
-    this.layerTree = layerTree;
-    this.layerTexture = null;
-    delete this.oldTextureScale;
-    if (this.showPaintsSetting.get()) {
-      this.textureManager.setLayerTree(layerTree);
+    this.#layerTree = layerTree;
+    this.#layerTexture = null;
+    this.#oldTextureScale = undefined;
+    if (this.#showPaintsSetting.get()) {
+      this.#textureManager.setLayerTree(layerTree);
     }
     this.updateData();
   }
 
   showImageForLayer(layer: SDK.LayerTreeBase.Layer, imageURL?: string): void {
     if (!imageURL) {
-      this.layerTexture = null;
+      this.#layerTexture = null;
       this.updateData();
       return;
     }
     void UI.UIUtils.loadImage(imageURL).then(image => {
-      const texture = image && LayerTextureManager.createTextureForImage(this.gl || null, image);
-      this.layerTexture = texture ? {layer, texture} : null;
+      const texture = image && LayerTextureManager.createTextureForImage(this.#gl || null, image);
+      this.#layerTexture = texture ? {layer, texture} : null;
       this.updateData();
     });
   }
 
   override onResize(): void {
     this.performUpdate();
-    this.resizeCanvas();
+    this.#resizeCanvas();
     this.updateData();
   }
 
   override willHide(): void {
-    this.showPaintsSetting.removeChangeListener(this.updatePaints, this);
-    this.showSlowScrollRectsSetting.removeChangeListener(this.updateData, this);
+    this.#showPaintsSetting.removeChangeListener(this.#updatePaints, this);
+    this.#showSlowScrollRectsSetting.removeChangeListener(this.updateData, this);
     this.#chromeWindowSetting.removeChangeListener(this.updateData, this);
     this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.updateData, this);
-    this.textureManager.suspend();
+    this.#textureManager.suspend();
     super.willHide();
   }
 
   override wasShown(): void {
     super.wasShown();
-    this.showPaintsSetting.addChangeListener(this.updatePaints, this);
-    this.showSlowScrollRectsSetting.addChangeListener(this.updateData, this);
+    this.#showPaintsSetting.addChangeListener(this.#updatePaints, this);
+    this.#showSlowScrollRectsSetting.addChangeListener(this.updateData, this);
     this.#chromeWindowSetting.addChangeListener(this.updateData, this);
     this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.updateData, this);
-    this.textureManager.resume();
+    this.#textureManager.resume();
     this.performUpdate();
-    this.resizeCanvas();
-    this.updatePaints();
+    this.#resizeCanvas();
+    this.#updatePaints();
   }
 
   updateLayerSnapshot(layer: SDK.LayerTreeBase.Layer): void {
-    this.textureManager.layerNeedsUpdate(layer);
+    this.#textureManager.layerNeedsUpdate(layer);
   }
 
-  private setOutline(type: OutlineType, selection: Selection|null): void {
-    this.lastSelection[type] = selection;
+  #setOutline(type: OutlineType, selection: Selection|null): void {
+    this.#lastSelection[type] = selection;
     this.updateData();
   }
 
   hoverObject(selection: Selection|null): void {
-    this.setOutline(OutlineType.Hovered, selection);
+    this.#setOutline(OutlineType.Hovered, selection);
   }
 
   selectObject(selection: Selection|null): void {
-    this.setOutline(OutlineType.Hovered, null);
-    this.setOutline(OutlineType.Selected, selection);
+    this.#setOutline(OutlineType.Hovered, null);
+    this.#setOutline(OutlineType.Selected, selection);
   }
 
   snapshotForSelection(selection: Selection): Promise<SDK.PaintProfiler.SnapshotWithRect|null> {
@@ -338,7 +338,7 @@ export class Layers3DView extends Layers3DViewBase
     return Promise.resolve(null);
   }
 
-  private initGL(canvas: HTMLCanvasElement): WebGLRenderingContext|null {
+  #initGL(canvas: HTMLCanvasElement): WebGLRenderingContext|null {
     const gl = canvas.getContext('webgl');
     if (!gl) {
       return null;
@@ -350,61 +350,61 @@ export class Layers3DView extends Layers3DViewBase
     return gl;
   }
 
-  private createShader(type: number, script: string): void {
-    if (!this.gl) {
+  #createShader(type: number, script: string): void {
+    if (!this.#gl) {
       return;
     }
 
-    const shader = this.gl.createShader(type);
-    if (shader && this.shaderProgram) {
-      this.gl.shaderSource(shader, script);
-      this.gl.compileShader(shader);
-      this.gl.attachShader(this.shaderProgram, shader);
+    const shader = this.#gl.createShader(type);
+    if (shader && this.#shaderProgram) {
+      this.#gl.shaderSource(shader, script);
+      this.#gl.compileShader(shader);
+      this.#gl.attachShader(this.#shaderProgram, shader);
     }
   }
 
-  private initShaders(): void {
-    if (!this.gl) {
+  #initShaders(): void {
+    if (!this.#gl) {
       return;
     }
 
-    this.shaderProgram = this.gl.createProgram();
-    if (!this.shaderProgram) {
+    this.#shaderProgram = this.#gl.createProgram();
+    if (!this.#shaderProgram) {
       return;
     }
-    this.createShader(this.gl.FRAGMENT_SHADER, FragmentShader);
-    this.createShader(this.gl.VERTEX_SHADER, VertexShader);
-    this.gl.linkProgram(this.shaderProgram);
-    this.gl.useProgram(this.shaderProgram);
+    this.#createShader(this.#gl.FRAGMENT_SHADER, FragmentShader);
+    this.#createShader(this.#gl.VERTEX_SHADER, VertexShader);
+    this.#gl.linkProgram(this.#shaderProgram);
+    this.#gl.useProgram(this.#shaderProgram);
 
-    const aVertexPositionAttribute = this.gl.getAttribLocation(this.shaderProgram, 'aVertexPosition');
-    this.gl.enableVertexAttribArray(aVertexPositionAttribute);
-    vertexPositionAttributes.set(this.shaderProgram, aVertexPositionAttribute);
+    const aVertexPositionAttribute = this.#gl.getAttribLocation(this.#shaderProgram, 'aVertexPosition');
+    this.#gl.enableVertexAttribArray(aVertexPositionAttribute);
+    vertexPositionAttributes.set(this.#shaderProgram, aVertexPositionAttribute);
 
-    const aVertexColorAttribute = this.gl.getAttribLocation(this.shaderProgram, 'aVertexColor');
-    this.gl.enableVertexAttribArray(aVertexColorAttribute);
-    vertexColorAttributes.set(this.shaderProgram, aVertexColorAttribute);
+    const aVertexColorAttribute = this.#gl.getAttribLocation(this.#shaderProgram, 'aVertexColor');
+    this.#gl.enableVertexAttribArray(aVertexColorAttribute);
+    vertexColorAttributes.set(this.#shaderProgram, aVertexColorAttribute);
 
-    const aTextureCoordAttribute = this.gl.getAttribLocation(this.shaderProgram, 'aTextureCoord');
-    this.gl.enableVertexAttribArray(aTextureCoordAttribute);
-    textureCoordAttributes.set(this.shaderProgram, aTextureCoordAttribute);
+    const aTextureCoordAttribute = this.#gl.getAttribLocation(this.#shaderProgram, 'aTextureCoord');
+    this.#gl.enableVertexAttribArray(aTextureCoordAttribute);
+    textureCoordAttributes.set(this.#shaderProgram, aTextureCoordAttribute);
 
-    const uMatrixLocation = this.gl.getUniformLocation(this.shaderProgram, 'uPMatrix');
-    uniformMatrixLocations.set(this.shaderProgram, uMatrixLocation);
+    const uMatrixLocation = this.#gl.getUniformLocation(this.#shaderProgram, 'uPMatrix');
+    uniformMatrixLocations.set(this.#shaderProgram, uMatrixLocation);
 
-    const uSamplerLocation = this.gl.getUniformLocation(this.shaderProgram, 'uSampler');
-    uniformSamplerLocations.set(this.shaderProgram, uSamplerLocation);
+    const uSamplerLocation = this.#gl.getUniformLocation(this.#shaderProgram, 'uSampler');
+    uniformSamplerLocations.set(this.#shaderProgram, uSamplerLocation);
   }
 
-  private resizeCanvas(): void {
+  #resizeCanvas(): void {
     this.#canvasElement.width = this.#canvasElement.offsetWidth * window.devicePixelRatio;
     this.#canvasElement.height = this.#canvasElement.offsetHeight * window.devicePixelRatio;
   }
 
-  private updateTransformAndConstraints(): void {
+  #updateTransformAndConstraints(): void {
     const paddingFraction = 0.1;
-    const dimensionsForAutoscale = this.dimensionsForAutoscale || {width: 0, height: 0};
-    const viewport = this.layerTree ? this.layerTree.viewportSize() : null;
+    const dimensionsForAutoscale = this.#dimensionsForAutoscale || {width: 0, height: 0};
+    const viewport = this.#layerTree ? this.#layerTree.viewportSize() : null;
     const baseWidth = viewport ? viewport.width : dimensionsForAutoscale.width;
     const baseHeight = viewport ? viewport.height : dimensionsForAutoscale.height;
     const canvasWidth = this.#canvasElement.width;
@@ -416,18 +416,18 @@ export class Layers3DView extends Layers3DViewBase
     const viewScale = Math.min(scaleX, scaleY);
     const minScaleConstraint =
         Math.min(baseWidth / dimensionsForAutoscale.width, baseHeight / dimensionsForAutoscale.width) / 2;
-    this.transformController.setScaleConstraints(
+    this.#transformController.setScaleConstraints(
         minScaleConstraint,
         10 / viewScale);  // 1/viewScale is 1:1 in terms of pixels, so allow zooming to 10x of native size
-    const scale = this.transformController.scale();
-    const rotateX = this.transformController.rotateX();
-    const rotateY = this.transformController.rotateY();
+    const scale = this.#transformController.scale();
+    const rotateX = this.#transformController.rotateX();
+    const rotateY = this.#transformController.rotateY();
 
-    this.scale = scale * viewScale;
-    const textureScale = Platform.NumberUtilities.clamp(this.scale, 0.1, 1);
-    if (textureScale !== this.oldTextureScale) {
-      this.oldTextureScale = textureScale;
-      this.textureManager.setScale(textureScale);
+    this.#scale = scale * viewScale;
+    const textureScale = Platform.NumberUtilities.clamp(this.#scale, 0.1, 1);
+    if (textureScale !== this.#oldTextureScale) {
+      this.#oldTextureScale = textureScale;
+      this.#textureManager.setScale(textureScale);
       this.dispatchEventToListeners(Events.SCALE_CHANGED, textureScale);
     }
     const scaleAndRotationMatrix = new WebKitCSSMatrix()
@@ -438,37 +438,37 @@ export class Layers3DView extends Layers3DViewBase
                                        .translate(-baseWidth / 2, -baseHeight / 2, 0);
 
     let bounds;
-    for (let i = 0; i < this.rects.length; ++i) {
-      bounds = Geometry.boundsForTransformedPoints(scaleAndRotationMatrix, this.rects[i].vertices, bounds);
+    for (let i = 0; i < this.#rects.length; ++i) {
+      bounds = Geometry.boundsForTransformedPoints(scaleAndRotationMatrix, this.#rects[i].vertices, bounds);
     }
 
     if (bounds) {
-      this.transformController.clampOffsets(
+      this.#transformController.clampOffsets(
           (paddingX - bounds.maxX) / window.devicePixelRatio,
           (canvasWidth - paddingX - bounds.minX) / window.devicePixelRatio,
           (paddingY - bounds.maxY) / window.devicePixelRatio,
           (canvasHeight - paddingY - bounds.minY) / window.devicePixelRatio);
     }
-    const offsetX = this.transformController.offsetX() * window.devicePixelRatio;
-    const offsetY = this.transformController.offsetY() * window.devicePixelRatio;
+    const offsetX = this.#transformController.offsetX() * window.devicePixelRatio;
+    const offsetY = this.#transformController.offsetY() * window.devicePixelRatio;
     // Multiply to translation matrix on the right rather than translate (which would implicitly multiply on the left).
-    this.projectionMatrix = new WebKitCSSMatrix().translate(offsetX, offsetY, 0).multiply(scaleAndRotationMatrix);
+    this.#projectionMatrix = new WebKitCSSMatrix().translate(offsetX, offsetY, 0).multiply(scaleAndRotationMatrix);
 
     const glProjectionMatrix = new WebKitCSSMatrix()
                                    .scale(1, -1, -1)
                                    .translate(-1, -1, 0)
                                    .scale(2 / this.#canvasElement.width, 2 / this.#canvasElement.height, 1 / 1000000)
-                                   .multiply(this.projectionMatrix);
+                                   .multiply(this.#projectionMatrix);
 
-    if (this.shaderProgram) {
-      const pMatrixUniform = uniformMatrixLocations.get(this.shaderProgram);
-      if (this.gl && pMatrixUniform) {
-        this.gl.uniformMatrix4fv(pMatrixUniform, false, this.arrayFromMatrix(glProjectionMatrix));
+    if (this.#shaderProgram) {
+      const pMatrixUniform = uniformMatrixLocations.get(this.#shaderProgram);
+      if (this.#gl && pMatrixUniform) {
+        this.#gl.uniformMatrix4fv(pMatrixUniform, false, this.#arrayFromMatrix(glProjectionMatrix));
       }
     }
   }
 
-  private arrayFromMatrix(m: DOMMatrix): Float32Array {
+  #arrayFromMatrix(m: DOMMatrix): Float32Array {
     return new Float32Array([
       m.m11,
       m.m12,
@@ -489,60 +489,62 @@ export class Layers3DView extends Layers3DViewBase
     ]);
   }
 
-  private initWhiteTexture(): void {
-    if (!this.gl) {
+  #initWhiteTexture(): void {
+    if (!this.#gl) {
       return;
     }
 
-    this.whiteTexture = this.gl.createTexture();
-    this.gl.bindTexture(this.gl.TEXTURE_2D, this.whiteTexture);
+    this.#whiteTexture = this.#gl.createTexture();
+    this.#gl.bindTexture(this.#gl.TEXTURE_2D, this.#whiteTexture);
     const whitePixel = new Uint8Array([255, 255, 255, 255]);
-    this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, 1, 1, 0, this.gl.RGBA, this.gl.UNSIGNED_BYTE, whitePixel);
+    this.#gl.texImage2D(
+        this.#gl.TEXTURE_2D, 0, this.#gl.RGBA, 1, 1, 0, this.#gl.RGBA, this.#gl.UNSIGNED_BYTE, whitePixel);
   }
 
-  private initChromeTextures(): void {
-    function loadChromeTexture(this: Layers3DView, index: ChromeTexture, url: string): void {
+  #initChromeTextures(): void {
+    const loadChromeTexture = (index: ChromeTexture, url: string): void => {
       void UI.UIUtils.loadImage(url).then(image => {
-        this.chromeTextures[index] =
-            image && LayerTextureManager.createTextureForImage(this.gl || null, image) || undefined;
+        this.#chromeTextures[index] =
+            image && LayerTextureManager.createTextureForImage(this.#gl || null, image) || undefined;
       });
-    }
-    loadChromeTexture.call(this, ChromeTexture.LEFT, 'Images/chromeLeft.avif');
-    loadChromeTexture.call(this, ChromeTexture.MIDDLE, 'Images/chromeMiddle.avif');
-    loadChromeTexture.call(this, ChromeTexture.RIGHT, 'Images/chromeRight.avif');
+    };
+    loadChromeTexture(ChromeTexture.LEFT, 'Images/chromeLeft.avif');
+    loadChromeTexture(ChromeTexture.MIDDLE, 'Images/chromeMiddle.avif');
+    loadChromeTexture(ChromeTexture.RIGHT, 'Images/chromeRight.avif');
   }
 
-  private initGLIfNecessary(): WebGLRenderingContext|null {
-    if (this.gl && this.gl.canvas === this.#canvasElement) {
-      return this.gl;
+  #initGLIfNecessary(): WebGLRenderingContext|null {
+    if (this.#gl && this.#gl.canvas === this.#canvasElement) {
+      return this.#gl;
     }
-    this.gl = this.initGL(this.#canvasElement);
-    if (!this.gl) {
+    this.#gl = this.#initGL(this.#canvasElement);
+    if (!this.#gl) {
       return null;
     }
-    this.initShaders();
-    this.initWhiteTexture();
-    this.initChromeTextures();
-    this.textureManager.setContext(this.gl);
-    return this.gl;
+    this.#initShaders();
+    this.#initWhiteTexture();
+    this.#initChromeTextures();
+    this.#textureManager.setContext(this.#gl);
+    return this.#gl;
   }
 
-  private calculateDepthsAndVisibility(): void {
-    this.depthByLayerId = new Map();
+  #calculateDepthsAndVisibility(): void {
+    this.#depthByLayerId = new Map();
     let depth = 0;
     const showInternalLayers = this.#layerViewHost?.showInternalLayersSetting().get() ?? false;
-    if (!this.layerTree) {
+    if (!this.#layerTree) {
       return;
     }
 
-    const root = showInternalLayers ? this.layerTree.root() : (this.layerTree.contentRoot() || this.layerTree.root());
+    const root =
+        showInternalLayers ? this.#layerTree.root() : (this.#layerTree.contentRoot() || this.#layerTree.root());
     if (!root) {
       return;
     }
 
     const queue = [root];
-    this.depthByLayerId.set(root.id(), 0);
-    this.visibleLayers = new Set();
+    this.#depthByLayerId.set(root.id(), 0);
+    this.#visibleLayers = new Set();
     while (queue.length > 0) {
       const layer = queue.shift();
       if (!layer) {
@@ -550,53 +552,53 @@ export class Layers3DView extends Layers3DViewBase
       }
 
       if (showInternalLayers || layer.drawsContent()) {
-        this.visibleLayers.add(layer);
+        this.#visibleLayers.add(layer);
       }
       const children = layer.children();
       for (let i = 0; i < children.length; ++i) {
-        this.depthByLayerId.set(children[i].id(), ++depth);
+        this.#depthByLayerId.set(children[i].id(), ++depth);
         queue.push(children[i]);
       }
     }
-    this.maxDepth = depth;
+    this.#maxDepth = depth;
   }
 
-  private depthForLayer(layer: SDK.LayerTreeBase.Layer): number {
-    return (this.depthByLayerId.get(layer.id()) || 0) * LayerSpacing;
+  #depthForLayer(layer: SDK.LayerTreeBase.Layer): number {
+    return (this.#depthByLayerId.get(layer.id()) || 0) * LayerSpacing;
   }
 
-  private calculateScrollRectDepth(layer: SDK.LayerTreeBase.Layer, index: number): number {
-    return this.depthForLayer(layer) + index * ScrollRectSpacing + 1;
+  #calculateScrollRectDepth(layer: SDK.LayerTreeBase.Layer, index: number): number {
+    return this.#depthForLayer(layer) + index * ScrollRectSpacing + 1;
   }
 
-  private updateDimensionsForAutoscale(layer: SDK.LayerTreeBase.Layer): void {
+  #updateDimensionsForAutoscale(layer: SDK.LayerTreeBase.Layer): void {
     // We don't want to be precise, but rather pick something least affected by
     // animationtransforms, so that we don't change scale too often. So let's
     // disregard transforms, scrolling and relative layer positioning and choose
     // the largest dimensions of all layers.
-    if (!this.dimensionsForAutoscale) {
-      this.dimensionsForAutoscale = {width: 0, height: 0};
+    if (!this.#dimensionsForAutoscale) {
+      this.#dimensionsForAutoscale = {width: 0, height: 0};
     }
 
-    this.dimensionsForAutoscale.width = Math.max(layer.width(), this.dimensionsForAutoscale.width);
-    this.dimensionsForAutoscale.height = Math.max(layer.height(), this.dimensionsForAutoscale.height);
+    this.#dimensionsForAutoscale.width = Math.max(layer.width(), this.#dimensionsForAutoscale.width);
+    this.#dimensionsForAutoscale.height = Math.max(layer.height(), this.#dimensionsForAutoscale.height);
   }
 
-  private calculateLayerRect(layer: SDK.LayerTreeBase.Layer): void {
-    if (!this.visibleLayers.has(layer)) {
+  #calculateLayerRect(layer: SDK.LayerTreeBase.Layer): void {
+    if (!this.#visibleLayers.has(layer)) {
       return;
     }
     const selection = new LayerSelection(layer);
     const rect = new Rectangle(selection);
-    rect.setVertices(layer.quad(), this.depthForLayer(layer));
-    this.appendRect(rect);
-    this.updateDimensionsForAutoscale(layer);
+    rect.setVertices(layer.quad(), this.#depthForLayer(layer));
+    this.#appendRect(rect);
+    this.#updateDimensionsForAutoscale(layer);
   }
 
-  private appendRect(rect: Rectangle): void {
+  #appendRect(rect: Rectangle): void {
     const selection = rect.relatedObject;
-    const isSelected = Selection.isEqual(this.lastSelection[OutlineType.Selected], selection);
-    const isHovered = Selection.isEqual(this.lastSelection[OutlineType.Hovered], selection);
+    const isSelected = Selection.isEqual(this.#lastSelection[OutlineType.Selected], selection);
+    const isHovered = Selection.isEqual(this.#lastSelection[OutlineType.Hovered], selection);
     if (isSelected) {
       rect.borderColor = SelectedBorderColor;
     } else if (isHovered) {
@@ -613,22 +615,22 @@ export class Layers3DView extends Layers3DViewBase
       rect.borderColor = BorderColor;
     }
     rect.lineWidth = isSelected ? SelectedBorderWidth : BorderWidth;
-    this.rects.push(rect);
+    this.#rects.push(rect);
   }
 
-  private calculateLayerScrollRects(layer: SDK.LayerTreeBase.Layer): void {
+  #calculateLayerScrollRects(layer: SDK.LayerTreeBase.Layer): void {
     const scrollRects = layer.scrollRects();
     for (let i = 0; i < scrollRects.length; ++i) {
       const selection = new ScrollRectSelection(layer, i);
       const rect = new Rectangle(selection);
-      rect.calculateVerticesFromRect(layer, scrollRects[i].rect, this.calculateScrollRectDepth(layer, i));
+      rect.calculateVerticesFromRect(layer, scrollRects[i].rect, this.#calculateScrollRectDepth(layer, i));
       rect.fillColor = ScrollRectBackgroundColor;
-      this.appendRect(rect);
+      this.#appendRect(rect);
     }
   }
 
-  private calculateLayerTileRects(layer: SDK.LayerTreeBase.Layer): void {
-    const tiles = this.textureManager.tilesForLayer(layer);
+  #calculateLayerTileRects(layer: SDK.LayerTreeBase.Layer): void {
+    const tiles = this.#textureManager.tilesForLayer(layer);
     for (let i = 0; i < tiles.length; ++i) {
       const tile = tiles[i];
       if (!tile.texture) {
@@ -636,41 +638,41 @@ export class Layers3DView extends Layers3DViewBase
       }
       const selection = new SnapshotSelection(layer, {rect: tile.rect, snapshot: tile.snapshot});
       const rect = new Rectangle(selection);
-      if (!this.snapshotLayers.has(layer)) {
-        this.snapshotLayers.set(layer, selection);
+      if (!this.#snapshotLayers.has(layer)) {
+        this.#snapshotLayers.set(layer, selection);
       }
 
-      rect.calculateVerticesFromRect(layer, tile.rect, this.depthForLayer(layer) + 1);
+      rect.calculateVerticesFromRect(layer, tile.rect, this.#depthForLayer(layer) + 1);
       rect.texture = tile.texture;
-      this.appendRect(rect);
+      this.#appendRect(rect);
     }
   }
 
-  private calculateRects(): void {
-    this.rects = [];
-    this.snapshotLayers.clear();
-    this.dimensionsForAutoscale = {width: 0, height: 0};
-    if (this.layerTree) {
-      this.layerTree.forEachLayer(this.calculateLayerRect.bind(this));
+  #calculateRects(): void {
+    this.#rects = [];
+    this.#snapshotLayers.clear();
+    this.#dimensionsForAutoscale = {width: 0, height: 0};
+    if (this.#layerTree) {
+      this.#layerTree.forEachLayer(this.#calculateLayerRect.bind(this));
     }
 
-    if (this.showSlowScrollRectsSetting.get() && this.layerTree) {
-      this.layerTree.forEachLayer(this.calculateLayerScrollRects.bind(this));
+    if (this.#showSlowScrollRectsSetting.get() && this.#layerTree) {
+      this.#layerTree.forEachLayer(this.#calculateLayerScrollRects.bind(this));
     }
 
-    if (this.layerTexture && this.visibleLayers.has(this.layerTexture.layer)) {
-      const layer = this.layerTexture.layer;
+    if (this.#layerTexture && this.#visibleLayers.has(this.#layerTexture.layer)) {
+      const layer = this.#layerTexture.layer;
       const selection = new LayerSelection(layer);
       const rect = new Rectangle(selection);
-      rect.setVertices(layer.quad(), this.depthForLayer(layer));
-      rect.texture = this.layerTexture.texture;
-      this.appendRect(rect);
-    } else if (this.showPaintsSetting.get() && this.layerTree) {
-      this.layerTree.forEachLayer(this.calculateLayerTileRects.bind(this));
+      rect.setVertices(layer.quad(), this.#depthForLayer(layer));
+      rect.texture = this.#layerTexture.texture;
+      this.#appendRect(rect);
+    } else if (this.#showPaintsSetting.get() && this.#layerTree) {
+      this.#layerTree.forEachLayer(this.#calculateLayerTileRects.bind(this));
     }
   }
 
-  private makeColorsArray(color: number[]): number[] {
+  #makeColorsArray(color: number[]): number[] {
     let colors: number[] = [];
     const normalizedColor = [color[0] / 255, color[1] / 255, color[2] / 255, color[3]];
     for (let i = 0; i < 4; i++) {
@@ -679,8 +681,8 @@ export class Layers3DView extends Layers3DViewBase
     return colors;
   }
 
-  private setVertexAttribute(attribute: number, array: number[], length: number): void {
-    const gl = this.gl;
+  #setVertexAttribute(attribute: number, array: number[], length: number): void {
+    const gl = this.#gl;
     if (!gl) {
       return;
     }
@@ -695,97 +697,97 @@ export class Layers3DView extends Layers3DViewBase
   // It'd be far more effectient to retain the buffers created in setVertexAttribute,
   // and manipulate them as needed.
   // TODO(crbug.com/1473451): consider those optimizations or porting to 3D css transforms
-  private drawRectangle(vertices: number[], mode: number, color?: number[], texture?: Object): void {
-    const gl = this.gl;
+  #drawRectangle(vertices: number[], mode: number, color?: number[], texture?: Object): void {
+    const gl = this.#gl;
     const white = [255, 255, 255, 1];
     color = color || white;
-    if (!this.shaderProgram) {
+    if (!this.#shaderProgram) {
       return;
     }
 
-    const vertexPositionAttribute = vertexPositionAttributes.get(this.shaderProgram);
-    const textureCoordAttribute = textureCoordAttributes.get(this.shaderProgram);
-    const vertexColorAttribute = vertexColorAttributes.get(this.shaderProgram);
+    const vertexPositionAttribute = vertexPositionAttributes.get(this.#shaderProgram);
+    const textureCoordAttribute = textureCoordAttributes.get(this.#shaderProgram);
+    const vertexColorAttribute = vertexColorAttributes.get(this.#shaderProgram);
     if (typeof vertexPositionAttribute !== 'undefined') {
-      this.setVertexAttribute(vertexPositionAttribute, vertices, 3);
+      this.#setVertexAttribute(vertexPositionAttribute, vertices, 3);
     }
     if (typeof textureCoordAttribute !== 'undefined') {
-      this.setVertexAttribute(textureCoordAttribute, [0, 1, 1, 1, 1, 0, 0, 0], 2);
+      this.#setVertexAttribute(textureCoordAttribute, [0, 1, 1, 1, 1, 0, 0, 0], 2);
     }
     if (typeof vertexColorAttribute !== 'undefined') {
-      this.setVertexAttribute(vertexColorAttribute, this.makeColorsArray(color), color.length);
+      this.#setVertexAttribute(vertexColorAttribute, this.#makeColorsArray(color), color.length);
     }
 
     if (!gl) {
       return;
     }
 
-    const samplerUniform = uniformSamplerLocations.get(this.shaderProgram);
+    const samplerUniform = uniformSamplerLocations.get(this.#shaderProgram);
     if (texture) {
       if (samplerUniform) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.uniform1i(samplerUniform, 0);
       }
-    } else if (this.whiteTexture) {
-      gl.bindTexture(gl.TEXTURE_2D, this.whiteTexture);
+    } else if (this.#whiteTexture) {
+      gl.bindTexture(gl.TEXTURE_2D, this.#whiteTexture);
     }
 
     const numberOfVertices = vertices.length / 3;
     gl.drawArrays(mode, 0, numberOfVertices);
   }
 
-  private drawTexture(vertices: number[], texture: WebGLTexture, color?: number[]): void {
-    if (!this.gl) {
+  #drawTexture(vertices: number[], texture: WebGLTexture, color?: number[]): void {
+    if (!this.#gl) {
       return;
     }
 
-    this.drawRectangle(vertices, this.gl.TRIANGLE_FAN, color, texture);
+    this.#drawRectangle(vertices, this.#gl.TRIANGLE_FAN, color, texture);
   }
 
-  private drawViewportAndChrome(): void {
-    if (!this.layerTree) {
+  #drawViewportAndChrome(): void {
+    if (!this.#layerTree) {
       return;
     }
 
-    const viewport = this.layerTree.viewportSize();
+    const viewport = this.#layerTree.viewportSize();
     if (!viewport) {
       return;
     }
 
-    const drawChrome = this.#chromeWindowSetting.get() && this.chromeTextures.length >= 3 &&
-        this.chromeTextures.indexOf(undefined) < 0;
-    const z = (this.maxDepth + 1) * LayerSpacing;
-    const borderWidth = Math.ceil(ViewportBorderWidth * this.scale);
+    const drawChrome = this.#chromeWindowSetting.get() && this.#chromeTextures.length >= 3 &&
+        this.#chromeTextures.indexOf(undefined) < 0;
+    const z = (this.#maxDepth + 1) * LayerSpacing;
+    const borderWidth = Math.ceil(ViewportBorderWidth * this.#scale);
     let vertices: number[] = [viewport.width, 0, z, viewport.width, viewport.height, z, 0, viewport.height, z, 0, 0, z];
-    if (!this.gl) {
+    if (!this.#gl) {
       return;
     }
 
-    this.gl.lineWidth(borderWidth);
-    this.drawRectangle(vertices, drawChrome ? this.gl.LINE_STRIP : this.gl.LINE_LOOP, ViewportBorderColor);
+    this.#gl.lineWidth(borderWidth);
+    this.#drawRectangle(vertices, drawChrome ? this.#gl.LINE_STRIP : this.#gl.LINE_LOOP, ViewportBorderColor);
 
     if (!drawChrome) {
       return;
     }
 
-    const viewportSize = this.layerTree.viewportSize();
+    const viewportSize = this.#layerTree.viewportSize();
     if (!viewportSize) {
       return;
     }
 
     const borderAdjustment = ViewportBorderWidth / 2;
     const viewportWidth = viewportSize.width + 2 * borderAdjustment;
-    if (this.chromeTextures[0] && this.chromeTextures[2]) {
-      const chromeTextureImage = imageForTexture.get(this.chromeTextures[0]) || {naturalHeight: 0, naturalWidth: 0};
+    if (this.#chromeTextures[0] && this.#chromeTextures[2]) {
+      const chromeTextureImage = imageForTexture.get(this.#chromeTextures[0]) || {naturalHeight: 0, naturalWidth: 0};
       const chromeHeight = chromeTextureImage.naturalHeight;
 
-      const middleTextureImage = imageForTexture.get(this.chromeTextures[2]) || {naturalHeight: 0, naturalWidth: 0};
+      const middleTextureImage = imageForTexture.get(this.#chromeTextures[2]) || {naturalHeight: 0, naturalWidth: 0};
       const middleFragmentWidth = viewportWidth - chromeTextureImage.naturalWidth - middleTextureImage.naturalWidth;
       let x = -borderAdjustment;
       const y = -chromeHeight;
-      for (let i = 0; i < this.chromeTextures.length; ++i) {
-        const texture = this.chromeTextures[i];
+      for (let i = 0; i < this.#chromeTextures.length; ++i) {
+        const texture = this.#chromeTextures[i];
         if (!texture) {
           continue;
         }
@@ -799,26 +801,26 @@ export class Layers3DView extends Layers3DViewBase
           break;
         }
         vertices = [x, y, z, x + width, y, z, x + width, y + chromeHeight, z, x, y + chromeHeight, z];
-        this.drawTexture(vertices, this.chromeTextures[i] as WebGLTexture);
+        this.#drawTexture(vertices, this.#chromeTextures[i] as WebGLTexture);
         x += width;
       }
     }
   }
 
-  private drawViewRect(rect: Rectangle): void {
-    if (!this.gl) {
+  #drawViewRect(rect: Rectangle): void {
+    if (!this.#gl) {
       return;
     }
 
     const vertices = rect.vertices;
     if (rect.texture) {
-      this.drawTexture(vertices, rect.texture, rect.fillColor || undefined);
+      this.#drawTexture(vertices, rect.texture, rect.fillColor || undefined);
     } else if (rect.fillColor) {
-      this.drawRectangle(vertices, this.gl.TRIANGLE_FAN, rect.fillColor);
+      this.#drawRectangle(vertices, this.#gl.TRIANGLE_FAN, rect.fillColor);
     }
-    this.gl.lineWidth(rect.lineWidth);
+    this.#gl.lineWidth(rect.lineWidth);
     if (rect.borderColor) {
-      this.drawRectangle(vertices, this.gl.LINE_LOOP, rect.borderColor);
+      this.#drawRectangle(vertices, this.#gl.LINE_LOOP, rect.borderColor);
     }
   }
 
@@ -830,10 +832,10 @@ export class Layers3DView extends Layers3DViewBase
     // Without this the GPU work can pile up without any backpressure.
     // A single rAF might be fine, but the GPU work here is so heavy, we prefer
     // the extra breathing room over lower latency
-    if (!this.updateScheduled) {
-      this.updateScheduled = true;
+    if (!this.#updateScheduled) {
+      this.#updateScheduled = true;
       requestAnimationFrame(() => requestAnimationFrame(() => {
-                              this.updateScheduled = false;
+                              this.#updateScheduled = false;
                               this.#redrawCanvas();
                             }));
     }
@@ -841,12 +843,12 @@ export class Layers3DView extends Layers3DViewBase
 
   #redrawCanvas(): void {
     this.performUpdate();
-    if (!this.layerTree?.root()) {
+    if (!this.#layerTree?.root()) {
       this.#error = 'missing-root';
       this.performUpdate();
       return;
     }
-    const gl = this.initGLIfNecessary();
+    const gl = this.#initGLIfNecessary();
     if (!gl) {
       this.#error = 'webgl-disabled';
       this.performUpdate();
@@ -856,26 +858,26 @@ export class Layers3DView extends Layers3DViewBase
     const viewportWidth = this.#canvasElement.width;
     const viewportHeight = this.#canvasElement.height;
 
-    this.calculateDepthsAndVisibility();
-    this.calculateRects();
-    this.updateTransformAndConstraints();
+    this.#calculateDepthsAndVisibility();
+    this.#calculateRects();
+    this.#updateTransformAndConstraints();
 
     gl.viewport(0, 0, viewportWidth, viewportHeight);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    this.rects.forEach(this.drawViewRect.bind(this));
-    this.drawViewportAndChrome();
+    this.#rects.forEach(this.#drawViewRect.bind(this));
+    this.#drawViewportAndChrome();
   }
 
-  private selectionFromEventPoint(event: Event): Selection|null {
+  #selectionFromEventPoint(event: Event): Selection|null {
     const mouseEvent = event as MouseEvent;
-    if (!this.layerTree) {
+    if (!this.#layerTree) {
       return null;
     }
     let closestIntersectionPoint = Infinity;
     let closestObject: Selection|null = null;
     const projectionMatrix =
-        new WebKitCSSMatrix().scale(1, -1, -1).translate(-1, -1, 0).multiply(this.projectionMatrix);
+        new WebKitCSSMatrix().scale(1, -1, -1).translate(-1, -1, 0).multiply(this.#projectionMatrix);
     const x0 = (mouseEvent.clientX - this.#canvasElement.getBoundingClientRect().left) * window.devicePixelRatio;
     const y0 = -(mouseEvent.clientY - this.#canvasElement.getBoundingClientRect().top) * window.devicePixelRatio;
 
@@ -890,11 +892,11 @@ export class Layers3DView extends Layers3DViewBase
       }
     }
 
-    this.rects.forEach(checkIntersection);
+    this.#rects.forEach(checkIntersection);
     return closestObject;
   }
 
-  private createVisibilitySetting(
+  #createVisibilitySetting(
       descriptor: Common.Settings.SettingDescriptor<boolean>,
       toolbar: UI.Toolbar.Toolbar): Common.Settings.Setting<boolean> {
     const setting = Common.Settings.Settings.instance().resolve(descriptor);
@@ -902,13 +904,13 @@ export class Layers3DView extends Layers3DViewBase
     return setting;
   }
 
-  private onContextMenu(event: Event): void {
+  #onContextMenu(event: Event): void {
     const contextMenu = new UI.ContextMenu.ContextMenu(event);
     contextMenu.defaultSection().appendItem(
-        i18nString(UIStrings.resetView), () => this.transformController.resetAndNotify(), {
+        i18nString(UIStrings.resetView), () => this.#transformController.resetAndNotify(), {
           jslogContext: 'layers.3d-center',
         });
-    const selection = this.selectionFromEventPoint(event);
+    const selection = this.#selectionFromEventPoint(event);
     if (selection && selection.type() === Type.SNAPSHOT) {
       contextMenu.defaultSection().appendItem(
           i18nString(UIStrings.showPaintProfiler),
@@ -919,45 +921,45 @@ export class Layers3DView extends Layers3DViewBase
     this.#layerViewHost?.showContextMenu(contextMenu, selection);
   }
 
-  private onMouseMove(event: Event): void {
+  #onMouseMove(event: Event): void {
     const mouseEvent = event as MouseEvent;
     if (mouseEvent.which) {
       return;
     }
-    this.#layerViewHost?.hoverObject(this.selectionFromEventPoint(event));
+    this.#layerViewHost?.hoverObject(this.#selectionFromEventPoint(event));
   }
 
-  private onMouseDown(event: Event): void {
+  #onMouseDown(event: Event): void {
     const mouseEvent = event as MouseEvent;
-    this.mouseDownX = mouseEvent.clientX;
-    this.mouseDownY = mouseEvent.clientY;
+    this.#mouseDownX = mouseEvent.clientX;
+    this.#mouseDownY = mouseEvent.clientY;
   }
 
-  private onMouseUp(event: Event): void {
+  #onMouseUp(event: Event): void {
     const mouseEvent = event as MouseEvent;
     const maxDistanceInPixels = 6;
-    if (this.mouseDownX && Math.abs(mouseEvent.clientX - this.mouseDownX) < maxDistanceInPixels &&
-        Math.abs(mouseEvent.clientY - (this.mouseDownY || 0)) < maxDistanceInPixels) {
+    if (this.#mouseDownX && Math.abs(mouseEvent.clientX - this.#mouseDownX) < maxDistanceInPixels &&
+        Math.abs(mouseEvent.clientY - (this.#mouseDownY || 0)) < maxDistanceInPixels) {
       this.#canvasElement.focus();
-      this.#layerViewHost?.selectObject(this.selectionFromEventPoint(event));
+      this.#layerViewHost?.selectObject(this.#selectionFromEventPoint(event));
     }
-    delete this.mouseDownX;
-    delete this.mouseDownY;
+    this.#mouseDownX = undefined;
+    this.#mouseDownY = undefined;
   }
 
-  private onDoubleClick(event: Event): void {
-    const selection = this.selectionFromEventPoint(event);
+  #onDoubleClick(event: Event): void {
+    const selection = this.#selectionFromEventPoint(event);
     if (selection && (selection.type() === Type.SNAPSHOT || selection.layer())) {
       this.dispatchEventToListeners(Events.PAINT_PROFILER_REQUESTED, selection);
     }
     event.stopPropagation();
   }
 
-  private updatePaints(): void {
-    if (this.showPaintsSetting.get()) {
-      this.textureManager.setLayerTree(this.layerTree);
+  #updatePaints(): void {
+    if (this.#showPaintsSetting.get()) {
+      this.#textureManager.setLayerTree(this.#layerTree);
     } else {
-      this.textureManager.reset();
+      this.#textureManager.reset();
     }
     this.updateData();
   }
@@ -1024,18 +1026,18 @@ export const LayerSpacing = 20;
 export const ScrollRectSpacing = 4;
 
 export class LayerTextureManager {
-  private readonly textureUpdatedCallback: () => void;
-  private readonly throttler: Common.Throttler.Throttler;
-  private scale: number;
-  private active: boolean;
-  private queue!: SDK.LayerTreeBase.Layer[];
-  private tilesByLayer!: Map<SDK.LayerTreeBase.Layer, Tile[]>;
-  private gl?: WebGLRenderingContext;
+  readonly #textureUpdatedCallback: () => void;
+  readonly #throttler: Common.Throttler.Throttler;
+  #scale: number;
+  #active: boolean;
+  #queue!: SDK.LayerTreeBase.Layer[];
+  #tilesByLayer!: Map<SDK.LayerTreeBase.Layer, Tile[]>;
+  #gl?: WebGLRenderingContext;
   constructor(textureUpdatedCallback: () => void) {
-    this.textureUpdatedCallback = textureUpdatedCallback;
-    this.throttler = new Common.Throttler.Throttler(0);
-    this.scale = 0;
-    this.active = false;
+    this.#textureUpdatedCallback = textureUpdatedCallback;
+    this.#throttler = new Common.Throttler.Throttler(0);
+    this.#scale = 0;
+    this.#active = false;
     this.reset();
   }
 
@@ -1061,43 +1063,43 @@ export class LayerTextureManager {
   }
 
   reset(): void {
-    if (this.tilesByLayer) {
+    if (this.#tilesByLayer) {
       this.setLayerTree(null);
     }
 
-    this.tilesByLayer = new Map();
-    this.queue = [];
+    this.#tilesByLayer = new Map();
+    this.#queue = [];
   }
 
   setContext(glContext: WebGLRenderingContext): void {
-    this.gl = glContext;
-    if (this.scale) {
-      this.updateTextures();
+    this.#gl = glContext;
+    if (this.#scale) {
+      this.#updateTextures();
     }
   }
 
   suspend(): void {
-    this.active = false;
+    this.#active = false;
   }
 
   resume(): void {
-    this.active = true;
-    if (this.queue.length) {
-      void this.update();
+    this.#active = true;
+    if (this.#queue.length) {
+      void this.#update();
     }
   }
 
   setLayerTree(layerTree: SDK.LayerTreeBase.LayerTreeBase|null): void {
     const newLayers = new Set<SDK.LayerTreeBase.Layer>();
-    const oldLayers = Array.from(this.tilesByLayer.keys());
+    const oldLayers = Array.from(this.#tilesByLayer.keys());
     if (layerTree) {
       layerTree.forEachLayer(layer => {
         if (!layer.drawsContent()) {
           return;
         }
         newLayers.add(layer);
-        if (!this.tilesByLayer.has(layer)) {
-          this.tilesByLayer.set(layer, []);
+        if (!this.#tilesByLayer.has(layer)) {
+          this.#tilesByLayer.set(layer, []);
           this.layerNeedsUpdate(layer);
         }
       });
@@ -1106,17 +1108,17 @@ export class LayerTextureManager {
       if (newLayers.has(layer)) {
         continue;
       }
-      const tiles = this.tilesByLayer.get(layer);
+      const tiles = this.#tilesByLayer.get(layer);
       if (tiles) {
         tiles.forEach(tile => tile.dispose());
       }
-      this.tilesByLayer.delete(layer);
+      this.#tilesByLayer.delete(layer);
     }
   }
 
-  private setSnapshotsForLayer(layer: SDK.LayerTreeBase.Layer, snapshots: SDK.PaintProfiler.SnapshotWithRect[]):
+  #setSnapshotsForLayer(layer: SDK.LayerTreeBase.Layer, snapshots: SDK.PaintProfiler.SnapshotWithRect[]):
       Promise<void> {
-    const oldSnapshotsToTiles = new Map((this.tilesByLayer.get(layer) || []).map(tile => [tile.snapshot, tile]));
+    const oldSnapshotsToTiles = new Map((this.#tilesByLayer.get(layer) || []).map(tile => [tile.snapshot, tile]));
     const newTiles = [];
     const reusedTiles = [];
     for (const snapshot of snapshots) {
@@ -1128,67 +1130,67 @@ export class LayerTextureManager {
         newTiles.push(new Tile(snapshot));
       }
     }
-    this.tilesByLayer.set(layer, reusedTiles.concat(newTiles));
+    this.#tilesByLayer.set(layer, reusedTiles.concat(newTiles));
     for (const tile of oldSnapshotsToTiles.values()) {
       tile.dispose();
     }
-    const gl = this.gl;
-    if (!gl || !this.scale) {
+    const gl = this.#gl;
+    if (!gl || !this.#scale) {
       return Promise.resolve();
     }
-    return Promise.all(newTiles.map(tile => tile.update(gl, this.scale))).then(this.textureUpdatedCallback);
+    return Promise.all(newTiles.map(tile => tile.update(gl, this.#scale))).then(this.#textureUpdatedCallback);
   }
 
   setScale(scale: number): void {
-    if (this.scale && this.scale >= scale) {
+    if (this.#scale && this.#scale >= scale) {
       return;
     }
-    this.scale = scale;
-    this.updateTextures();
+    this.#scale = scale;
+    this.#updateTextures();
   }
 
   tilesForLayer(layer: SDK.LayerTreeBase.Layer): Tile[] {
-    return this.tilesByLayer.get(layer) || [];
+    return this.#tilesByLayer.get(layer) || [];
   }
 
   layerNeedsUpdate(layer: SDK.LayerTreeBase.Layer): void {
-    if (this.queue.indexOf(layer) < 0) {
-      this.queue.push(layer);
+    if (this.#queue.indexOf(layer) < 0) {
+      this.#queue.push(layer);
     }
-    if (this.active) {
-      void this.throttler.schedule(this.update.bind(this));
+    if (this.#active) {
+      void this.#throttler.schedule(this.#update.bind(this));
     }
   }
 
-  private update(): Promise<void> {
-    const layer = this.queue.shift();
+  #update(): Promise<void> {
+    const layer = this.#queue.shift();
     if (!layer) {
       return Promise.resolve();
     }
-    if (this.queue.length) {
-      void this.throttler.schedule(this.update.bind(this));
+    if (this.#queue.length) {
+      void this.#throttler.schedule(this.#update.bind(this));
     }
-    return this.updateLayer(layer);
+    return this.#updateLayer(layer);
   }
 
-  private updateLayer(layer: SDK.LayerTreeBase.Layer): Promise<void> {
+  #updateLayer(layer: SDK.LayerTreeBase.Layer): Promise<void> {
     return Promise.all(layer.snapshots())
-        .then(snapshots => this.setSnapshotsForLayer(layer, snapshots.filter(snapshot => snapshot !== null)));
+        .then(snapshots => this.#setSnapshotsForLayer(layer, snapshots.filter(snapshot => snapshot !== null)));
   }
 
-  private updateTextures(): void {
-    if (!this.gl) {
+  #updateTextures(): void {
+    if (!this.#gl) {
       return;
     }
-    if (!this.scale) {
+    if (!this.#scale) {
       return;
     }
 
-    for (const tiles of this.tilesByLayer.values()) {
+    for (const tiles of this.#tilesByLayer.values()) {
       for (const tile of tiles) {
-        const promise = tile.updateScale(this.gl, this.scale);
+        const promise = tile.updateScale(this.#gl, this.#scale);
         if (promise) {
-          void promise.then(this.textureUpdatedCallback);
+          void promise.then(this.#textureUpdatedCallback);
         }
       }
     }
@@ -1218,7 +1220,7 @@ export class Rectangle {
    * Finds coordinates of point on layer quad, having offsets (ratioX * width) and (ratioY * height)
    * from the left corner of the initial layer rect, where width and heigth are layer bounds.
    */
-  private calculatePointOnQuad(quad: number[], ratioX: number, ratioY: number): number[] {
+  #calculatePointOnQuad(quad: number[], ratioX: number, ratioY: number): number[] {
     const x0 = quad[0];
     const y0 = quad[1];
     const x1 = quad[2];
@@ -1244,10 +1246,10 @@ export class Rectangle {
     const rx2 = (rect.x + rect.width) / layer.width();
     const ry1 = rect.y / layer.height();
     const ry2 = (rect.y + rect.height) / layer.height();
-    const rectQuad = this.calculatePointOnQuad(quad, rx1, ry1)
-                         .concat(this.calculatePointOnQuad(quad, rx2, ry1))
-                         .concat(this.calculatePointOnQuad(quad, rx2, ry2))
-                         .concat(this.calculatePointOnQuad(quad, rx1, ry2));
+    const rectQuad = this.#calculatePointOnQuad(quad, rx1, ry1)
+                         .concat(this.#calculatePointOnQuad(quad, rx2, ry1))
+                         .concat(this.#calculatePointOnQuad(quad, rx2, ry2))
+                         .concat(this.#calculatePointOnQuad(quad, rx1, ry2));
     this.setVertices(rectQuad, z);
   }
 
@@ -1293,7 +1295,7 @@ export class Tile {
   rect: Protocol.DOM.Rect;
   scale: number;
   texture: WebGLTexture|null;
-  private gl!: WebGLRenderingContext;
+  #gl!: WebGLRenderingContext;
   constructor(snapshotWithRect: SDK.PaintProfiler.SnapshotWithRect) {
     this.snapshot = snapshotWithRect.snapshot;
     this.rect = snapshotWithRect.rect;
@@ -1304,7 +1306,7 @@ export class Tile {
   dispose(): void {
     this.snapshot.release();
     if (this.texture) {
-      this.gl.deleteTexture(this.texture);
+      this.#gl.deleteTexture(this.texture);
       this.texture = null;
     }
   }
@@ -1317,7 +1319,7 @@ export class Tile {
   }
 
   async update(glContext: WebGLRenderingContext, scale: number): Promise<void> {
-    this.gl = glContext;
+    this.#gl = glContext;
     this.scale = scale;
     const imageURL = await this.snapshot.replay(scale);
     const image = imageURL ? await UI.UIUtils.loadImage(imageURL) : null;

@@ -106,30 +106,19 @@ describe('checkBuildGnBoundary', () => {
     assert.include(warnings[1].message, '//front_end/panels/elements:bundle');
   });
 
-  it('warns on foundation and mcp deps on non-core layers and ignores core deps', async () => {
+  it('warns on foundation deps on non-core layers and ignores core deps', async () => {
     const warnings = await runDiffs([
       targetDiff('front_end/foundation/BUILD.gn', 'devtools_module', 'foundation', {deps: []}, {
         deps: ['../core/platform:bundle', '../models/issues_manager:bundle', '../ui/lit:bundle'],
       }),
-      targetDiff('mcp/BUILD.gn', 'ts_library', 'mcp', {deps: []}, {
-        deps: [
-          '//front_end/core/common:bundle',
-          '//front_end/models/issues_manager:bundle',
-          '//front_end/panels/console:bundle',
-        ],
-      }),
     ]);
 
-    assert.lengthOf(warnings, 4);
+    assert.lengthOf(warnings, 2);
     assert.strictEqual(warnings[0].file, 'front_end/foundation/BUILD.gn');
     assert.include(warnings[0].message, '//front_end/models/issues_manager:bundle');
-    assert.include(warnings[0].message, 'foundation/mcp dependency on non-core layer');
+    assert.include(warnings[0].message, 'foundation dependency on non-core layer');
     assert.strictEqual(warnings[1].file, 'front_end/foundation/BUILD.gn');
     assert.include(warnings[1].message, '//front_end/ui/lit:bundle');
-    assert.strictEqual(warnings[2].file, 'mcp/BUILD.gn');
-    assert.include(warnings[2].message, '//front_end/models/issues_manager:bundle');
-    assert.strictEqual(warnings[3].file, 'mcp/BUILD.gn');
-    assert.include(warnings[3].message, '//front_end/panels/console:bundle');
   });
 
   it('warns on cross-directory non-entrypoint targets and ignores bundle, meta, generated, Images, third_party, and same-directory targets',
@@ -179,10 +168,9 @@ describe('checkBuildGnBoundary', () => {
                gnTarget('devtools_module', 'already_open', {visibility: ['*', '../other/*']}) +
                gnTarget('devtools_module', 'scoped', {visibility: [':*', './*', '../other/*', '../../*']}),
          },
-         targetDiff('mcp/BUILD.gn', 'ts_library', 'mcp', {visibility: [':*']}, {visibility: ['../*']}),
        ]);
 
-       assert.lengthOf(warnings, 4);
+       assert.lengthOf(warnings, 3);
        assert.strictEqual(warnings[0].code, 'build-gn-visibility-widening');
        assert.strictEqual(warnings[0].file, 'front_end/models/demo/BUILD.gn');
        assert.strictEqual(
@@ -200,12 +188,6 @@ describe('checkBuildGnBoundary', () => {
        assert.strictEqual(
            warnings[2].message,
            'Target "//front_end/models/demo:relative_root" widened visibility to unrestricted "*".',
-       );
-       assert.strictEqual(warnings[3].code, 'build-gn-visibility-widening');
-       assert.strictEqual(warnings[3].file, 'mcp/BUILD.gn');
-       assert.strictEqual(
-           warnings[3].message,
-           'Target "//mcp:mcp" widened visibility to unrestricted "*".',
        );
      });
 

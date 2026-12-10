@@ -76,12 +76,12 @@ function isPublicTarget(targetDir: string, targetName: string): boolean {
       targetDir.startsWith('front_end/third_party/');
 }
 
-function isFoundationOrMcp(dir: string): boolean {
-  return isUnderDir(dir, 'front_end/foundation') || isUnderDir(dir, 'mcp');
+function isFoundation(dir: string): boolean {
+  return isUnderDir(dir, 'front_end/foundation');
 }
 
 function isCheckedDir(dir: string): boolean {
-  if (!dir.startsWith('front_end/') && !isUnderDir(dir, 'mcp')) {
+  if (!dir.startsWith('front_end/')) {
     return false;
   }
   return !isUnderDir(dir, 'front_end/testing') && !dir.split('/').includes('fixtures');
@@ -110,8 +110,8 @@ function findBoundaryViolation(consumerDir: string, targetDir: string, targetNam
       ARCHITECTURAL_LAYERS.indexOf(consumerLayer) < ARCHITECTURAL_LAYERS.indexOf(targetLayer)) {
     return 'upward layer dependency';
   }
-  if (isFoundationOrMcp(consumerDir) && targetLayer !== null && targetLayer !== 'core') {
-    return 'foundation/mcp dependency on non-core layer';
+  if (isFoundation(consumerDir) && targetLayer !== null && targetLayer !== 'core') {
+    return 'foundation dependency on non-core layer';
   }
   return null;
 }

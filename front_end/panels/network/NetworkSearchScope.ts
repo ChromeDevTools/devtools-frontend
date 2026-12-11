@@ -42,7 +42,7 @@ export class NetworkSearchScope implements Search.SearchScope.SearchScope {
         this.#networkLog.requests().filter(request => searchConfig.filePathMatchesFileQuery(request.url()));
     progress.totalWork = requests.length;
     for (const request of requests) {
-      const promise = this.searchRequest(searchConfig, request, progress);
+      const promise = this.#searchRequest(searchConfig, request, progress);
       promises.push(promise);
     }
     const resultsWithNull = await Promise.all(promises);
@@ -60,9 +60,8 @@ export class NetworkSearchScope implements Search.SearchScope.SearchScope {
     searchFinishedCallback(true);
   }
 
-  private async searchRequest(
-      searchConfig: Workspace.SearchConfig.SearchConfig, request: SDK.NetworkRequest.NetworkRequest,
-      progress: Common.Progress.Progress): Promise<NetworkSearchResult|null> {
+  async #searchRequest(searchConfig: Workspace.SearchConfig.SearchConfig, request: SDK.NetworkRequest.NetworkRequest,
+                       progress: Common.Progress.Progress): Promise<NetworkSearchResult|null> {
     const bodyMatches = await NetworkSearchScope.#responseBodyMatches(searchConfig, request);
     if (progress.canceled) {
       return null;
@@ -131,35 +130,35 @@ export class NetworkSearchScope implements Search.SearchScope.SearchScope {
 }
 
 export class NetworkSearchResult implements Search.SearchScope.SearchResult {
-  private readonly request: SDK.NetworkRequest.NetworkRequest;
-  private readonly locations: NetworkForward.UIRequestLocation.UIRequestLocation[];
+  readonly #request: SDK.NetworkRequest.NetworkRequest;
+  readonly #locations: NetworkForward.UIRequestLocation.UIRequestLocation[];
 
   constructor(
       request: SDK.NetworkRequest.NetworkRequest, locations: NetworkForward.UIRequestLocation.UIRequestLocation[]) {
-    this.request = request;
-    this.locations = locations;
+    this.#request = request;
+    this.#locations = locations;
   }
 
   matchesCount(): number {
-    return this.locations.length;
+    return this.#locations.length;
   }
 
   label(): string {
-    return this.request.displayName;
+    return this.#request.displayName;
   }
 
   description(): string {
-    const parsedUrl = this.request.parsedURL;
+    const parsedUrl = this.#request.parsedURL;
     if (!parsedUrl) {
-      return this.request.url();
+      return this.#request.url();
     }
     return parsedUrl.urlWithoutScheme();
   }
 
   matchLineContent(index: number): string {
-    const location = this.locations[index];
+    const location = this.#locations[index];
     if (location.isUrlMatch) {
-      return this.request.url();
+      return this.#request.url();
     }
     const header = location?.header?.header;
     if (header) {
@@ -169,11 +168,11 @@ export class NetworkSearchResult implements Search.SearchScope.SearchResult {
   }
 
   matchRevealable(index: number): Object {
-    return this.locations[index];
+    return this.#locations[index];
   }
 
   matchLabel(index: number): string {
-    const location = this.locations[index];
+    const location = this.#locations[index];
     if (location.isUrlMatch) {
       return i18nString(UIStrings.url);
     }
@@ -186,12 +185,12 @@ export class NetworkSearchResult implements Search.SearchScope.SearchResult {
   }
 
   matchColumn(index: number): number|undefined {
-    const location = this.locations[index];
+    const location = this.#locations[index];
     return location.searchMatch?.columnNumber;
   }
 
   matchLength(index: number): number|undefined {
-    const location = this.locations[index];
+    const location = this.#locations[index];
     return location.searchMatch?.matchLength;
   }
 }

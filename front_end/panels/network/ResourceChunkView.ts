@@ -217,16 +217,16 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
   readonly #view: View;
   protected filterType: string|null = null;
-  private filterText = '';
+  #filterText = '';
   protected filterRegex: RegExp|null = null;
-  private selectedChunk: Chunk|null = null;
-  private currentSelectedNode?: DataGridItem|null;
+  #selectedChunk: Chunk|null = null;
+  #currentSelectedNode?: DataGridItem|null;
   #request!: SDK.NetworkRequest.NetworkRequest;
-  private readonly messageFilterSetting: Common.Settings.Setting<string>;
-  private sidebarWidget: UI.Widget.Widget|null = null;
-  private readonly splitWidgetSettingKey: string;
-  private readonly dataGridDisplayName: Common.UIString.LocalizedString;
-  private readonly filterUsingRegexHint: Common.UIString.LocalizedString;
+  readonly #messageFilterSetting: Common.Settings.Setting<string>;
+  #sidebarWidget: UI.Widget.Widget|null = null;
+  readonly #splitWidgetSettingKey: string;
+  readonly #dataGridDisplayName: Common.UIString.LocalizedString;
+  readonly #filterUsingRegexHint: Common.UIString.LocalizedString;
   protected get headerTemplate(): Lit.TemplateResult {
     return defaultHeaderTemplate();
   }
@@ -241,17 +241,17 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
               view: View = DEFAULT_VIEW) {
     super(request instanceof HTMLElement ? request : undefined, opts);
     this.#view = view;
-    this.messageFilterSetting = Common.Settings.Settings.instance().createSetting(messageFilterSettingKey, '');
-    this.splitWidgetSettingKey = splitWidgetSettingKey;
-    this.dataGridDisplayName = dataGridDisplayName;
-    this.filterUsingRegexHint = filterUsingRegexHint;
+    this.#messageFilterSetting = Common.Settings.Settings.instance().createSetting(messageFilterSettingKey, '');
+    this.#splitWidgetSettingKey = splitWidgetSettingKey;
+    this.#dataGridDisplayName = dataGridDisplayName;
+    this.#filterUsingRegexHint = filterUsingRegexHint;
     if (request && !(request instanceof HTMLElement)) {
       this.#request = request;
     }
 
-    const initialFilter = this.messageFilterSetting.get();
+    const initialFilter = this.#messageFilterSetting.get();
     if (initialFilter) {
-      this.applyFilter(initialFilter);
+      this.#applyFilter(initialFilter);
     }
   }
 
@@ -269,7 +269,7 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
     }
   }
 
-  private onRowContextMenu(contextMenu: UI.ContextMenu.ContextMenu, node: DataGridItem): void {
+  #onRowContextMenu(contextMenu: UI.ContextMenu.ContextMenu, node: DataGridItem): void {
     const binaryView = node.binaryView();
     if (binaryView) {
       binaryView.addCopyToContextMenu(contextMenu, i18nString(UIStrings.copyMessageD));
@@ -282,7 +282,7 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
               Host.InspectorFrontendHost.InspectorFrontendHostInstance, textToCopy),
           {jslogContext: 'copy'});
     }
-    contextMenu.footerSection().appendItem(i18nString(UIStrings.clearAll), this.clearChunks.bind(this),
+    contextMenu.footerSection().appendItem(i18nString(UIStrings.clearAll), this.#clearChunks.bind(this),
                                            {jslogContext: 'clear-all'});
   }
 
@@ -307,27 +307,27 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
     this.requestUpdate();
   }
 
-  private clearChunks(): void {
+  #clearChunks(): void {
     // TODO(allada): actually remove frames from request.
     clearChunkOffsets.set(this.request, this.getRequestChunks().length);
     this.requestUpdate();
   }
 
-  private onFilterTypeChanged(event: Event): void {
+  #onFilterTypeChanged(event: Event): void {
     const select = event.target as HTMLSelectElement;
     this.filterType = select.value === 'all' ? null : select.value;
     this.requestUpdate();
   }
 
-  private onFilterTextChanged(event: Event): void {
+  #onFilterTextChanged(event: Event): void {
     const target = event.target as HTMLInputElement;
     const text = target.value;
-    this.messageFilterSetting.set(text);
-    this.applyFilter(text);
+    this.#messageFilterSetting.set(text);
+    this.#applyFilter(text);
   }
 
-  private applyFilter(text: string): void {
-    this.filterText = text;
+  #applyFilter(text: string): void {
+    this.#filterText = text;
     if (text) {
       try {
         this.filterRegex = new RegExp(text, 'i');
@@ -340,35 +340,35 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
     this.requestUpdate();
   }
 
-  private async onChunkSelected(chunk: unknown, item: DataGridItem): Promise<void> {
-    if (this.selectedChunk === chunk && this.currentSelectedNode === item && this.sidebarWidget) {
+  async #onChunkSelected(chunk: unknown, item: DataGridItem): Promise<void> {
+    if (this.#selectedChunk === chunk && this.#currentSelectedNode === item && this.#sidebarWidget) {
       return;
     }
-    this.selectedChunk = chunk as Chunk;
-    this.currentSelectedNode = item;
+    this.#selectedChunk = chunk as Chunk;
+    this.#currentSelectedNode = item;
     await this.updateSidebar();
   }
 
-  private onChunkDeselected(): void {
-    if (this.selectedChunk === null && this.currentSelectedNode === null && this.sidebarWidget === null) {
+  #onChunkDeselected(): void {
+    if (this.#selectedChunk === null && this.#currentSelectedNode === null && this.#sidebarWidget === null) {
       return;
     }
-    this.selectedChunk = null;
-    this.currentSelectedNode = null;
+    this.#selectedChunk = null;
+    this.#currentSelectedNode = null;
     void this.updateSidebar();
   }
 
   async updateSidebar(): Promise<void> {
-    const selectedNode = this.currentSelectedNode;
+    const selectedNode = this.#currentSelectedNode;
     if (!selectedNode) {
-      this.sidebarWidget = null;
+      this.#sidebarWidget = null;
       this.requestUpdate();
       return;
     }
 
     const binaryView = selectedNode.binaryView();
     if (binaryView) {
-      this.sidebarWidget = binaryView;
+      this.#sidebarWidget = binaryView;
       this.requestUpdate();
       return;
     }
@@ -376,12 +376,12 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
     const content = selectedNode.dataText();
     const jsonView = await SourceFrame.JSONView.JSONView.createView(content);
     if (jsonView) {
-      this.sidebarWidget = jsonView;
+      this.#sidebarWidget = jsonView;
       this.requestUpdate();
       return;
     }
 
-    this.sidebarWidget = new SourceFrame.ResourceSourceFrame.ResourceSourceFrame(
+    this.#sidebarWidget = new SourceFrame.ResourceSourceFrame.ResourceSourceFrame(
         TextUtils.StaticContentProvider.StaticContentProvider.fromString(this.request.url(),
                                                                          this.request.resourceType(), content),
         '');
@@ -404,7 +404,7 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
       return {
         chunk,
         item,
-        selected: chunk === this.selectedChunk,
+        selected: chunk === this.#selectedChunk,
         cssClass: item.cssClass,
         index,
         timeTooltip: time.toLocaleString(),
@@ -413,14 +413,14 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
     });
 
     const input: ViewInput = {
-      onClear: this.clearChunks.bind(this),
+      onClear: this.#clearChunks.bind(this),
       selectedFilterType: this.filterType ?? 'all',
-      onFilterTypeChange: this.onFilterTypeChanged.bind(this),
-      filterUsingRegexHint: this.filterUsingRegexHint,
-      filterText: this.filterText,
-      onFilterTextChange: this.onFilterTextChanged.bind(this),
-      splitWidgetSettingKey: this.splitWidgetSettingKey,
-      dataGridDisplayName: this.dataGridDisplayName,
+      onFilterTypeChange: this.#onFilterTypeChanged.bind(this),
+      filterUsingRegexHint: this.#filterUsingRegexHint,
+      filterText: this.#filterText,
+      onFilterTextChange: this.#onFilterTextChanged.bind(this),
+      splitWidgetSettingKey: this.#splitWidgetSettingKey,
+      dataGridDisplayName: this.#dataGridDisplayName,
       columns: this.getColumns(),
       headerTemplate: this.headerTemplate,
       rows,
@@ -430,21 +430,21 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
         if (index !== undefined) {
           const row = rows[Number(index)];
           if (row) {
-            void this.onChunkSelected(row.chunk, row.item);
+            void this.#onChunkSelected(row.chunk, row.item);
           }
         }
       },
-      onDeselect: this.onChunkDeselected.bind(this),
+      onDeselect: this.#onChunkDeselected.bind(this),
       onContextMenu: (item: DataGridItem, menu: UI.ContextMenu.ContextMenu) => {
-        this.onRowContextMenu(menu, item);
+        this.#onRowContextMenu(menu, item);
       },
-      sidebarWidget: this.sidebarWidget,
+      sidebarWidget: this.#sidebarWidget,
     };
     this.#view(input, undefined, this.contentElement);
   }
 
   getSplitWidgetForTest(): UI.Widget.Widget|null {
-    return this.sidebarWidget;
+    return this.#sidebarWidget;
   }
 }
 

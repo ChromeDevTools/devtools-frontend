@@ -154,7 +154,32 @@ describe('run-tests', () => {
     assert.include(calls[0].args, '--shuffle-seed=0');
     assert.include(calls[0].args, '--skip-ninja');
     assert.include(calls[0].args, 'front_end/a.test.ts');
-    assert.deepEqual(report, {findings: [], warnings: [], executedTestFiles: ['front_end/a.test.ts']});
+    assert.deepEqual(
+        report,
+        {findings: [], warnings: [], executedTestFiles: ['front_end/a.test.ts'], ranKarmaUnitSuite: true},
+    );
+  });
+
+  it('sets ranKarmaUnitSuite to false when only non-Karma suites run', async () => {
+    const {report} = await runWithMock({
+      summary: {
+        ok: true,
+        runs: [makeRun({runner: 'scripts', files: ['scripts/verify_cl/tests/run_tests.test.ts']})],
+      },
+    });
+
+    assert.isFalse(report.ranKarmaUnitSuite);
+    assert.deepEqual(report.executedTestFiles, ['scripts/verify_cl/tests/run_tests.test.ts']);
+  });
+
+  it('forwards --coverage to gen/test/run.js when coverage is enabled', async () => {
+    const {calls} = await runWithMock({
+      coverage: true,
+      summary: {ok: true, runs: [makeRun()]},
+    });
+
+    assert.lengthOf(calls, 1);
+    assert.include(calls[0].args, '--coverage');
   });
 
   it('attributes a single-file failing suite to that file and a multi-file failing suite to test/run.ts', async () => {

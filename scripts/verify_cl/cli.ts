@@ -174,8 +174,8 @@ async function main(): Promise<void> {
                    .option('coverage', {
                      type: 'boolean',
                      default: false,
-                     description: 'Report Karma diff and whole-file coverage from existing on-disk ' +
-                         'coverage-final.json (does not run Karma)',
+                     description: 'Report Karma diff and whole-file coverage (generates coverage when ' +
+                         'combined with --run-tests; otherwise reads existing on-disk coverage-final.json)',
                    })
                    .check(parsed => {
                      const files = readPositionalFiles(parsed['files']);
@@ -215,17 +215,6 @@ async function main(): Promise<void> {
       checkOrphanTestManifest(argv.root),
       checkBuildGnBoundary(argv.root),
     ]);
-    let coverageReport: DiffCoverageReport|undefined;
-    let coverageDisplayPath: string|undefined;
-    if (argv.coverage) {
-      const resolved = resolveCoverageFile(argv.root);
-      coverageDisplayPath = resolved.displayPath;
-      coverageReport = await analyzeDiffCoverage({
-        rootDir: argv.root,
-        coverageFile: resolved.coverageFile,
-      });
-    }
-
     let runTestsReport: RunTestsReport|undefined;
     if (argv['run-tests']) {
       const explicitFiles = readPositionalFiles(argv['files']);
@@ -234,13 +223,39 @@ async function main(): Promise<void> {
         repeat: argv.repeat ?? 3,
         shuffleSeed: argv['shuffle-seed'],
         skipNinja: argv['skip-ninja'],
+        coverage: argv.coverage,
         explicitFiles: explicitFiles.length > 0 ? explicitFiles : undefined,
       });
+    }
+
+    let coverageReport: DiffCoverageReport|undefined;
+    let coverageDisplayPath: string|undefined;
+    let skippedCoverageNoKarma = false;
+    if (argv.coverage && (!runTestsReport || runTestsReport.findings.length === 0)) {
+      const resolved = resolveCoverageFile(argv.root);
+      coverageDisplayPath = resolved.displayPath;
+      if (runTestsReport && !runTestsReport.ranKarmaUnitSuite) {
+        skippedCoverageNoKarma = true;
+      } else {
+        coverageReport = await analyzeDiffCoverage({
+          rootDir: argv.root,
+          coverageFile: resolved.coverageFile,
+        });
+      }
     }
 
     const findings: VerifyFinding[] = [...orphanReport.findings, ...(runTestsReport?.findings ?? [])];
     const warnings: VerifyFinding[] =
         [...orphanReport.warnings, ...boundaryWarnings, ...(runTestsReport?.warnings ?? [])];
+    if (skippedCoverageNoKarma && coverageDisplayPath !== undefined) {
+      warnings.push({
+        code: 'no-karma-coverage',
+        file: coverageDisplayPath,
+        message: 'No Karma unit tests ran under --run-tests, so coverage was not collected. ' +
+            'Pass explicit unit test paths or run ./dt test --coverage.',
+        reference: COVERAGE_REFERENCE,
+      });
+    }
     if (coverageReport?.stale && coverageDisplayPath !== undefined) {
       warnings.push({
         code: 'stale-coverage',

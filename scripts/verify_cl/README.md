@@ -18,8 +18,9 @@ Options:
 - `--repeat <count>`: Number of repetitions per test when `--run-tests` is set (integer `>= 1`, default `3`).
 - `--shuffle-seed <seed>`: Deterministic uint32 shuffle seed in `[0, 0xffffffff]` when `--run-tests` is set (passes `--shuffle` if omitted).
 - `--skip-ninja`: Pass `--skip-ninja` to the test runner when `--run-tests` is set.
-- `--coverage`: Report Karma diff and whole-file coverage from existing on-disk
-  `out/<target>/artifacts/karma-coverage/coverage-final.json` (does not run Karma).
+- `--coverage`: Report Karma diff and whole-file coverage from
+  `out/<target>/artifacts/karma-coverage/coverage-final.json` (forwards `--coverage` to the test runner when combined
+  with `--run-tests`; otherwise reads existing on-disk coverage without running Karma).
 - `[files...]`: Explicit test files or directories to run instead of git changed-file discovery (requires `--run-tests`).
 
 ## Output Schema and Exit Codes
@@ -138,8 +139,12 @@ to `Default`, and falls back to the Chromium checkout's `out/<target>` in full-c
 lines in the current git diff (against upstream or `origin/main`, plus untracked production files) with Istanbul
 statement coverage.
 
-- Run `./dt test --coverage` beforehand to generate `coverage-final.json`. Even when combined with `--run-tests`,
-  `--coverage` reads the existing on-disk artifact before running tests and does not invoke Karma.
+- When combined with `--run-tests`, `--coverage` is forwarded to `test/run.js` so Karma generates fresh coverage before
+  the diff analysis runs (skipped if `--run-tests` reports test or build failures so those findings are not masked).
+  Because `--run-tests` with no positional `[files...]` runs only changed test files, pass explicit test paths or a
+  module directory if your CL did not modify any Karma `*.test.ts` file.
+- Without `--run-tests`, `--coverage` reads the existing on-disk `coverage-final.json` without invoking Karma (run
+  `./dt test --coverage` beforehand to generate it).
 - Coverage reporting is advisory: it never sets `ok` to `false` or exits `1`. Missing `coverage-final.json` or a
   failed git diff exits `2`.
 - Non-unit-tested files (`front_end/legacy_test_runner/`, `*.docs.ts`, `*-meta.ts`,
@@ -148,6 +153,9 @@ statement coverage.
 
 Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
 
+- `no-karma-coverage`: `--run-tests --coverage` completed without running any Karma `unit` test suite (for example, a
+  production-only or script-test-only CL under `--changed`), so diff coverage was skipped rather than failing or reading
+  an unrelated `coverage-final.json`. Pass explicit unit test paths or a module directory, or run `./dt test --coverage`.
 - `stale-coverage`: `coverage-final.json` has a modification time older than one or more touched `.ts`, `.js`, or `.mjs`
   files under `front_end/` or `inspector_overlay/` (including tests and `testing/` helpers). Re-run
   `./dt test --coverage` to refresh the coverage report.

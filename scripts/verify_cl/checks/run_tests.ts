@@ -40,6 +40,7 @@ export interface RunTestsOptions {
   repeat: number;
   shuffleSeed?: number;
   skipNinja: boolean;
+  coverage?: boolean;
   explicitFiles?: readonly string[];
   execRunner?: (command: string, args: readonly string[], cwd: string) => Promise<ExecRunnerResult>;
 }
@@ -51,6 +52,8 @@ export interface RunTestsReport {
   warnings: Array<VerifyFinding<RunTestsFindingCode>>;
   /** Deduplicated repository-relative test files executed by the runner. */
   executedTestFiles: string[];
+  /** Whether the Karma `unit` suite ran (the only suite that writes `coverage-final.json`). */
+  ranKarmaUnitSuite: boolean;
 }
 
 interface RunnerSummary {
@@ -167,6 +170,7 @@ export async function runTestsCheck(options: RunTestsOptions): Promise<RunTestsR
       `--repeat=${options.repeat}`,
       shuffleArg,
       ...(options.skipNinja ? ['--skip-ninja'] : []),
+      ...(options.coverage ? ['--coverage'] : []),
       `--summary-json=${summaryPath}`,
       ...targetArgs,
     ];
@@ -206,6 +210,7 @@ export async function runTestsCheck(options: RunTestsOptions): Promise<RunTestsR
       });
     }
     const executedTestFiles = Array.from(new Set(summary.runs.flatMap(run => run.files))).sort();
+    const ranKarmaUnitSuite = summary.runs.some(run => run.runner === 'unit' && run.files.length > 0);
     const warnings: Array<VerifyFinding<RunTestsFindingCode>> = summary.skippedTestFiles.map(
         file => ({
           code: 'skipped-test-file',
@@ -221,7 +226,7 @@ export async function runTestsCheck(options: RunTestsOptions): Promise<RunTestsR
         reference: REFERENCE,
       });
     }
-    return {findings, warnings, executedTestFiles};
+    return {findings, warnings, executedTestFiles, ranKarmaUnitSuite};
   } finally {
     await fs.promises.rm(tmpDir, {recursive: true, force: true});
   }

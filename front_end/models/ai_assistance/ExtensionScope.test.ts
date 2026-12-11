@@ -7,7 +7,7 @@ import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -401,25 +401,34 @@ describe('ExtensionScope', () => {
   });
 
   describe('install', () => {
-    it('creates an isolated world with CSP', async () => {
+    async function installScope(executionContextId = 1 as Protocol.Runtime.ExecutionContextId) {
       const universe = new TestUniverse();
       const target = universe.createTarget();
       const domModel = target.model(SDK.DOMModel.DOMModel);
       assert.exists(domModel);
-      const node = new SDK.DOMModel.DOMNode(domModel);
-      node.id = 1 as Protocol.DOM.NodeId;
+      const node = SDK.DOMModel.DOMNode.create(domModel, null, false, {
+        nodeId: 1 as Protocol.DOM.NodeId,
+        backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+        nodeType: 1,
+        nodeName: 'DIV',
+        localName: 'div',
+        nodeValue: '',
+      });
       sinon.stub(node, 'frameId').returns('main-frame-id' as Protocol.Page.FrameId);
 
       const pageAgent = target.pageAgent();
       const createIsolatedWorldStub = sinon.stub(pageAgent, 'invoke_createIsolatedWorld').resolves({
-        executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+        executionContextId,
+        getError: () => undefined,
+      });
+      sinon.stub(target.runtimeAgent(), 'invoke_addBinding').resolves({
         getError: () => undefined,
       });
 
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
       assert.exists(runtimeModel);
       const mockContext = sinon.createStubInstance(SDK.RuntimeModel.ExecutionContext);
-      mockContext.id = 1 as Protocol.Runtime.ExecutionContextId;
+      mockContext.id = executionContextId;
       const mockRemoteObject = sinon.createStubInstance(SDK.RemoteObject.RemoteObject);
       mockContext.evaluateWithSelectedFrameFallback.resolves({object: mockRemoteObject});
       sinon.stub(runtimeModel, 'executionContext').returns(mockContext);
@@ -429,9 +438,116 @@ describe('ExtensionScope', () => {
 
       await scope.install();
 
+      return {
+        target,
+        domModel,
+        node,
+        runtimeModel,
+        mockContext,
+        changeManager,
+        scope,
+        createIsolatedWorldStub,
+      };
+    }
+
+    it('creates an isolated world with CSP', async () => {
+      const {createIsolatedWorldStub} = await installScope();
+
       sinon.assert.calledOnce(createIsolatedWorldStub);
       assert.strictEqual(createIsolatedWorldStub.firstCall.args[0].contentSecurityPolicy,
                          AiAssistance.Injected.FREESTYLER_WORLD_CSP);
+    });
+
+    it('ignores binding events from a different execution context', async () => {
+      const {runtimeModel, mockContext} = await installScope(10 as Protocol.Runtime.ExecutionContextId);
+      mockContext.evaluateWithSelectedFrameFallback.resetHistory();
+
+      runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.BindingCalled, {
+        name: AiAssistance.Injected.FREESTYLER_BINDING_NAME,
+        payload: '1',
+        executionContextId: 20 as Protocol.Runtime.ExecutionContextId,
+      });
+      await Promise.resolve();
+
+      sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
+    });
+
+    it('ignores binding events with non-integer payloads', async () => {
+      const {runtimeModel, mockContext} = await installScope(10 as Protocol.Runtime.ExecutionContextId);
+      mockContext.evaluateWithSelectedFrameFallback.resetHistory();
+
+      runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.BindingCalled, {
+        name: AiAssistance.Injected.FREESTYLER_BINDING_NAME,
+        payload: '1); globalThis.__pwned = true; //',
+        executionContextId: 10 as Protocol.Runtime.ExecutionContextId,
+      });
+      await Promise.resolve();
+
+      sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
+    });
+
+    it('ignores binding events with non-positive integer payloads', async () => {
+      const {runtimeModel, mockContext} = await installScope(10 as Protocol.Runtime.ExecutionContextId);
+      mockContext.evaluateWithSelectedFrameFallback.resetHistory();
+
+      runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.BindingCalled, {
+        name: AiAssistance.Injected.FREESTYLER_BINDING_NAME,
+        payload: '0',
+        executionContextId: 10 as Protocol.Runtime.ExecutionContextId,
+      });
+      await Promise.resolve();
+
+      sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
+    });
+
+    it('evaluates callbacks from the installed execution context with a valid integer payload', async () => {
+      const {target, domModel, node, runtimeModel, mockContext, changeManager, scope} =
+          await installScope(10 as Protocol.Runtime.ExecutionContextId);
+      mockContext.evaluateWithSelectedFrameFallback.resetHistory();
+
+      const argsRemoteObject = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.String,
+        value: JSON.stringify({
+          className: `${AiAssistance.Injected.AI_ASSISTANCE_CSS_CLASS_NAME}-1`,
+          styles: {color: 'blue'},
+        }),
+      });
+      const elementRemoteObject = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        objectId: 'element-obj-id' as Protocol.Runtime.RemoteObjectId,
+      });
+      const releaseSpy = sinon.spy(elementRemoteObject, 'release');
+
+      sinon.stub(domModel, 'pushNodeToFrontend').resolves(node);
+      const cssModel = target.model(SDK.CSSModel.CSSModel);
+      assert.exists(cssModel);
+      sinon.stub(cssModel, 'getMatchedStyles').resolves(null);
+      sinon.stub(scope, 'sanitizedStyleChanges').resolves({color: 'blue'});
+      sinon.stub(changeManager, 'addChange').resolves('.ai-style-change-1 { color: blue; }');
+
+      const {promise: responded, resolve: resolveResponded} = Promise.withResolvers<string>();
+      mockContext.evaluateWithSelectedFrameFallback.callsFake(async options => {
+        if (options.expression === 'freestyler.getArgs(3)') {
+          return {object: argsRemoteObject};
+        }
+        if (options.expression === 'freestyler.getElement(3)') {
+          return {object: elementRemoteObject};
+        }
+        if (options.expression.startsWith('freestyler.respond(')) {
+          resolveResponded(options.expression);
+        }
+        return {object: sinon.createStubInstance(SDK.RemoteObject.RemoteObject)};
+      });
+
+      runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.BindingCalled, {
+        name: AiAssistance.Injected.FREESTYLER_BINDING_NAME,
+        payload: '3',
+        executionContextId: 10 as Protocol.Runtime.ExecutionContextId,
+      });
+
+      const respondExpression = await responded;
+      assert.strictEqual(respondExpression, 'freestyler.respond(3, ".ai-style-change-1 { color: blue; }")');
+      sinon.assert.calledOnce(releaseSpy);
     });
   });
 });

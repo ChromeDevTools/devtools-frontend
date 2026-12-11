@@ -286,7 +286,12 @@ export class ExtensionScope {
     data: Protocol.Runtime.BindingCalledEvent,
   }): Promise<void> {
     const {data} = event;
-    if (data.name !== FREESTYLER_BINDING_NAME) {
+    if (data.name !== FREESTYLER_BINDING_NAME || data.executionContextId !== executionContext.id) {
+      return;
+    }
+
+    const id = Number(data.payload);
+    if (!Number.isSafeInteger(id) || id <= 0 || String(id) !== data.payload) {
       return;
     }
 
@@ -297,7 +302,6 @@ export class ExtensionScope {
         throw new Error('CSSModel is not found');
       }
 
-      const id = data.payload;
       const [args, element] = await Promise.all([
         this.#simpleEval(executionContext, `freestyler.getArgs(${id})`),
         this.#simpleEval(executionContext, `freestyler.getElement(${id})`, false),

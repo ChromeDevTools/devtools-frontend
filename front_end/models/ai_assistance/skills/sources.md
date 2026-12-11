@@ -16,7 +16,7 @@ allowed-tools:
    - Each match's `offset` marks the exact 0-based start of the match, and `getSourceContent` reads 5,000 characters forward from `offset`. Pass `id` with `offset` directly (or `Math.max(0, offset - 500)` when surrounding code before the match is needed) instead of sequentially paging from offset `0`.
 
 2. **Discover Files (`listSources`)**:
-   - Call `listSources` to retrieve all deployed and authored source files (including source-mapped files) in the workspace matching the active origin.
+   - Call `listSources` when you need to browse file names or workspace structure rather than search file contents.
    - The output is formatted as `id;name` lines. Same-origin `http(s)` files omit the locked origin scheme and host (e.g. `/assets/app.js`, `/(index)`), while virtual source-map files retain their scheme (e.g. `webpack:///./src/index.ts`).
 
 3. **Inspect File Content (`getSourceContent`)**:

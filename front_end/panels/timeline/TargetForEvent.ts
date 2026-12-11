@@ -25,8 +25,8 @@ const WORKER_TARGET_TYPES = new Set<SDK.Target.Type>([
  * directly (e.g. from chrome://inspect/#workers), the worker is the root target
  * and has no parent.
  */
-function isWorkerTargetOfInspectedPage(target: SDK.Target.Target,
-                                       targetManager: SDK.TargetManager.TargetManager): boolean {
+export function isWorkerTargetOfInspectedPage(target: SDK.Target.Target,
+                                              targetManager: SDK.TargetManager.TargetManager): boolean {
   if (!WORKER_TARGET_TYPES.has(target.type())) {
     return false;
   }

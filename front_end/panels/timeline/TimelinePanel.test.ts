@@ -748,86 +748,270 @@ describe('TimelinePanel', function() {
     assert.isTrue(Tracing.FreshRecording.Tracker.instance().recordingIsFresh(parsedTrace));
   });
 
-  it('uses primaryPageTarget and scriptUrl for departed frames and does not retry failed source map loads',
-     async function() {
-       const primaryTarget = createTarget({targetManager});
-       try {
-         const {traceEvents, metadata} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
-         // Add a cross-origin //# sourceURL= to verify #createSourceMapResolver uses
-         // script.url rather than script.sourceUrl as initiator.initiatorUrl.
-         const eventsWithSpoofedSourceUrl = traceEvents.map(event => {
-           if (Trace.Types.Events.isRundownScript(event)) {
-             return {
-               ...event,
-               args: {
-                 ...event.args,
-                 data: {
-                   ...event.args.data,
-                   hasSourceUrl: true,
-                   sourceUrl: 'https://spoofed-origin.example.com/spoofed.js',
-                 },
-               },
-             };
-           }
-           return event;
-         });
-         const consoleErrorStub = sinon.stub(console, 'error');
-         const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
-         loadResourceStub.rejects(new Error('CSP violation'));
+  it('uses the live frame target and scriptUrl and does not retry failed source map loads', async function() {
+    const primaryTarget = createTarget({targetManager});
+    try {
+      const resourceTreeModel = primaryTarget.model(SDK.ResourceTreeModel.ResourceTreeModel);
+      assert.exists(resourceTreeModel);
+      resourceTreeModel.frameAttached('21D58E83A5C17916277166140F6A464B' as Protocol.Page.FrameId, null);
 
-         timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
-         await timeline.loadingStarted();
-         await timeline.loadingComplete(eventsWithSpoofedSourceUrl as Trace.Types.Events.Event[], null, metadata);
+      const {traceEvents, metadata} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
+      // Add a cross-origin //# sourceURL= to verify #createSourceMapResolver uses
+      // script.url rather than script.sourceUrl as initiator.initiatorUrl.
+      const eventsWithSpoofedSourceUrl = traceEvents.map(event => {
+        if (Trace.Types.Events.isRundownScript(event)) {
+          return {
+            ...event,
+            args: {
+              ...event.args,
+              data: {
+                ...event.args.data,
+                hasSourceUrl: true,
+                sourceUrl: 'https://spoofed-origin.example.com/spoofed.js',
+              },
+            },
+          };
+        }
+        return event;
+      });
+      const consoleErrorStub = sinon.stub(console, 'error');
+      const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
+      loadResourceStub.rejects(new Error('CSP violation'));
 
-         // http://localhost:8080/source.map.json was already attempted during #createSourceMapResolver,
-         // so #retainSourceMapsForEnhancedTrace must not retry it after it failed.
-         sinon.assert.calledOnce(loadResourceStub);
-         assert.strictEqual(loadResourceStub.firstCall.args[0], 'http://localhost:8080/source.map.json');
-         const initiator = loadResourceStub.firstCall.args[1] as SDK.PageResourceLoader.PageResourceLoadInitiator;
-         assert.strictEqual(initiator.target, primaryTarget,
-                            'Expected initiator.target to be primaryPageTarget, not null');
-         assert.strictEqual(initiator.initiatorUrl, 'http://localhost:8080/index.html');
-         sinon.assert.calledWith(
-             consoleErrorStub,
-             sinon.match.has(
-                 'message',
-                 sinon.match(/Could not load content for http:\/\/localhost:8080\/source\.map\.json: CSP violation/)));
-       } finally {
-         primaryTarget.dispose('test');
-       }
-     });
+      timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
+      await timeline.loadingStarted();
+      await timeline.loadingComplete(eventsWithSpoofedSourceUrl as Trace.Types.Events.Event[], null, metadata);
 
-  it('uses primaryPageTarget in retainSourceMapsForEnhancedTrace for scripts skipped by ScriptsHandler',
-     async function() {
-       const primaryTarget = createTarget({targetManager});
-       try {
-         const {traceEvents, metadata} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
-         // Filter out the RundownScriptCompiled event that associates a script with a frame so that ScriptsHandler
-         // skips source map resolution, leaving the unassociated-frame scripts to #retainSourceMapsForEnhancedTrace.
-         const eventsWithoutAssociatedFrameScript = traceEvents.filter(event => {
-           return !(Trace.Types.Events.isRundownScriptCompiled(event) &&
-                    event.args?.data?.frame === '21D58E83A5C17916277166140F6A464B');
-         });
-         const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
-         loadResourceStub.resolves({
-           content: JSON.stringify({version: 3, sources: [], names: [], mappings: ''}),
-         });
+      // http://localhost:8080/source.map.json was already attempted during #createSourceMapResolver,
+      // so #retainSourceMapsForEnhancedTrace must not retry it after it failed.
+      sinon.assert.calledOnce(loadResourceStub);
+      assert.strictEqual(loadResourceStub.firstCall.args[0], 'http://localhost:8080/source.map.json');
+      const initiator = loadResourceStub.firstCall.args[1] as SDK.PageResourceLoader.PageResourceLoadInitiator;
+      assert.strictEqual(initiator.target, primaryTarget);
+      assert.strictEqual(initiator.initiatorUrl, 'http://localhost:8080/index.html');
+      sinon.assert.calledWith(
+          consoleErrorStub,
+          sinon.match.has(
+              'message',
+              sinon.match(/Could not load content for http:\/\/localhost:8080\/source\.map\.json: CSP violation/)));
+    } finally {
+      primaryTarget.dispose('test');
+    }
+  });
 
-         timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
-         await timeline.loadingStarted();
-         await timeline.loadingComplete(eventsWithoutAssociatedFrameScript as Trace.Types.Events.Event[], null,
-                                        metadata ?? {});
+  it('skips source map loads for departed frames and frameless scripts', async function() {
+    const primaryTarget = createTarget({targetManager});
+    try {
+      const {traceEvents, metadata} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
+      const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
+      loadResourceStub.resolves({
+        content: JSON.stringify({version: 3, sources: [], names: [], mappings: ''}),
+      });
 
-         sinon.assert.calledOnce(loadResourceStub);
-         assert.strictEqual(loadResourceStub.firstCall.args[0], 'http://localhost:8080/source.map.json');
-         const initiator = loadResourceStub.firstCall.args[1] as SDK.PageResourceLoader.PageResourceLoadInitiator;
-         assert.strictEqual(initiator.target, primaryTarget,
-                            'Expected initiator.target to be primaryPageTarget, not null');
-         assert.strictEqual(initiator.initiatorUrl, 'http://localhost:8080/index.html');
-       } finally {
-         primaryTarget.dispose('test');
-       }
-     });
+      timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
+      await timeline.loadingStarted();
+      await timeline.loadingComplete(traceEvents as Trace.Types.Events.Event[], null, metadata ?? {});
+
+      // Neither departed frames nor scripts without an associated frame (e.g. workers)
+      // should fall back to primaryPageTarget.
+      sinon.assert.notCalled(loadResourceStub);
+    } finally {
+      primaryTarget.dispose('test');
+    }
+  });
+
+  function makeWorkerSessionEvent(pid: number, tid: number,
+                                  workerId: string): Trace.Types.Events.TracingSessionIdForWorker {
+    return {
+      cat: 'disabled-by-default-devtools.timeline',
+      name: 'TracingSessionIdForWorker',
+      ph: Trace.Types.Events.Phase.INSTANT,
+      s: Trace.Types.Events.Scope.THREAD,
+      pid: Trace.Types.Events.ProcessID(pid),
+      tid: Trace.Types.Events.ThreadID(tid),
+      ts: Trace.Types.Timing.Micro(50442438976),
+      args: {
+        data: {
+          frame: '21D58E83A5C17916277166140F6A464B',
+          url: 'http://localhost:8080/worker.js',
+          workerId: Trace.Types.Events.WorkerId(workerId),
+          workerThreadId: Trace.Types.Events.ThreadID(tid),
+        },
+      },
+    };
+  }
+
+  it('reuses an existing source map from a live worker DebuggerModel without fetching', async function() {
+    const primaryTarget = createTarget({targetManager});
+    const workerTarget = createTarget({
+      id: 'worker-target-id' as Protocol.Target.TargetID,
+      parentTarget: primaryTarget,
+      type: SDK.Target.Type.Worker,
+      targetManager,
+    });
+    const previousRetainRawSourceMaps = SDK.SourceMap.SourceMap.retainRawSourceMaps;
+    SDK.SourceMap.SourceMap.retainRawSourceMaps = true;
+    try {
+      const debuggerModel = workerTarget.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(debuggerModel);
+      const scriptUrl = Platform.DevToolsPath.urlString`http://localhost:8080/index.html`;
+      const sourceMapUrl = Platform.DevToolsPath.urlString`http://localhost:8080/source.map.json`;
+      const sdkScript =
+          debuggerModel.parsedScriptSource('1' as Protocol.Runtime.ScriptId, scriptUrl, 0, 0, 0, 0, 1, '', null,
+                                           undefined, false, false, 0, null, null, null, null, null, scriptUrl, null);
+      const rawSourceMap: SDK.SourceMap.SourceMapV3 = {version: 3, sources: ['worker.ts'], names: [], mappings: ''};
+      const existingSourceMap =
+          new SDK.SourceMap.SourceMap(scriptUrl, sourceMapUrl, rawSourceMap, Common.Console.Console.instance());
+      sinon.stub(debuggerModel.sourceMapManager(), 'sourceMapForClientPromise')
+          .withArgs(sdkScript)
+          .resolves(existingSourceMap);
+
+      const {traceEvents} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
+      const workerSessionEvent = makeWorkerSessionEvent(8052, 775, 'worker-target-id');
+      const metadata: Trace.Types.File.MetaData = {};
+      const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
+
+      timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
+      await timeline.loadingStarted();
+      await timeline.loadingComplete([...traceEvents, workerSessionEvent] as Trace.Types.Events.Event[], null,
+                                     metadata);
+
+      sinon.assert.notCalled(loadResourceStub);
+      assert.deepEqual(metadata.sourceMaps, [{
+                         url: 'http://localhost:8080/index.html',
+                         sourceMapUrl: 'http://localhost:8080/source.map.json',
+                         sourceMap: rawSourceMap,
+                       }]);
+    } finally {
+      SDK.SourceMap.SourceMap.retainRawSourceMaps = previousRetainRawSourceMaps;
+      workerTarget.dispose('test');
+      primaryTarget.dispose('test');
+    }
+  });
+
+  it('loads worker source maps through the live worker target with frameId null', async function() {
+    const primaryTarget = createTarget({targetManager});
+    const workerTarget = createTarget({
+      id: 'worker-target-id' as Protocol.Target.TargetID,
+      parentTarget: primaryTarget,
+      type: SDK.Target.Type.Worker,
+      targetManager,
+    });
+    try {
+      const {traceEvents} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
+      const workerSessionEvent = makeWorkerSessionEvent(8052, 775, 'worker-target-id');
+      const rawSourceMap: SDK.SourceMap.SourceMapV3 = {version: 3, sources: ['worker.ts'], names: [], mappings: ''};
+      const metadata: Trace.Types.File.MetaData = {};
+      const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
+      loadResourceStub.resolves({content: JSON.stringify(rawSourceMap)});
+
+      timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
+      await timeline.loadingStarted();
+      await timeline.loadingComplete([...traceEvents, workerSessionEvent] as Trace.Types.Events.Event[], null,
+                                     metadata);
+
+      sinon.assert.calledOnce(loadResourceStub);
+      assert.strictEqual(loadResourceStub.firstCall.args[0], 'http://localhost:8080/source.map.json');
+      const initiator = loadResourceStub.firstCall.args[1] as SDK.PageResourceLoader.PageResourceLoadInitiator;
+      assert.strictEqual(initiator.target, workerTarget);
+      assert.isNull(initiator.frameId);
+      assert.strictEqual(initiator.initiatorUrl, 'http://localhost:8080/index.html');
+      assert.deepEqual(metadata.sourceMaps, [{
+                         url: 'http://localhost:8080/index.html',
+                         sourceMapUrl: 'http://localhost:8080/source.map.json',
+                         sourceMap: rawSourceMap,
+                       }]);
+    } finally {
+      workerTarget.dispose('test');
+      primaryTarget.dispose('test');
+    }
+  });
+
+  it('does not match a worker target when only tid matches in a different process', async function() {
+    const primaryTarget = createTarget({targetManager});
+    const workerTarget = createTarget({
+      id: 'worker-target-id' as Protocol.Target.TargetID,
+      parentTarget: primaryTarget,
+      type: SDK.Target.Type.Worker,
+      targetManager,
+    });
+    try {
+      const {traceEvents} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
+      const workerSessionInOtherProcess = makeWorkerSessionEvent(9999, 775, 'worker-target-id');
+      const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
+
+      timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
+      await timeline.loadingStarted();
+      await timeline.loadingComplete([...traceEvents, workerSessionInOtherProcess] as Trace.Types.Events.Event[], null,
+                                     {});
+
+      sinon.assert.notCalled(loadResourceStub);
+    } finally {
+      workerTarget.dispose('test');
+      primaryTarget.dispose('test');
+    }
+  });
+
+  it('skips source map loads for terminated workers and non-worker target IDs', async function() {
+    const primaryTarget = createTarget({targetManager});
+    const oopifTarget = createTarget({
+      id: 'oopif-target-id' as Protocol.Target.TargetID,
+      parentTarget: primaryTarget,
+      type: SDK.Target.Type.FRAME,
+      targetManager,
+    });
+    try {
+      const {traceEvents} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
+      const nonWorkerSessionEvent = makeWorkerSessionEvent(8052, 775, 'oopif-target-id');
+      const terminatedWorkerSessionEvent = makeWorkerSessionEvent(8050, 775, 'terminated-worker-id');
+      const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
+
+      timeline['setState'](Timeline.TimelinePanel.State.RECORDING);
+      await timeline.loadingStarted();
+      await timeline.loadingComplete(
+          [...traceEvents, nonWorkerSessionEvent, terminatedWorkerSessionEvent] as Trace.Types.Events.Event[], null,
+          {});
+
+      sinon.assert.notCalled(loadResourceStub);
+    } finally {
+      oopifTarget.dispose('test');
+      primaryTarget.dispose('test');
+    }
+  });
+
+  it('decodes data URL source maps for imported traces with no live frame', async function() {
+    const {traceEvents} = await TraceLoader.traceFile(this, 'enhanced-traces.json');
+    const rawSourceMap: SDK.SourceMap.SourceMapV3 = {version: 3, sources: ['inline.ts'], names: [], mappings: ''};
+    const dataSourceMapUrl = `data:application/json;base64,${btoa(JSON.stringify(rawSourceMap))}`;
+    const eventsWithDataUrl = traceEvents.map(event => {
+      if (Trace.Types.Events.isRundownScript(event)) {
+        return {
+          ...event,
+          args: {
+            ...event.args,
+            data: {
+              ...event.args.data,
+              sourceMapUrl: dataSourceMapUrl,
+            },
+          },
+        };
+      }
+      return event;
+    });
+    const loadResourceStub = resourceLoader.loadResource as sinon.SinonStub;
+    loadResourceStub.resolves({content: JSON.stringify(rawSourceMap)});
+
+    await timeline.loadingComplete(eventsWithDataUrl as Trace.Types.Events.Event[], null, null);
+
+    sinon.assert.calledOnce(loadResourceStub);
+    assert.strictEqual(loadResourceStub.firstCall.args[0], dataSourceMapUrl);
+    const initiator = loadResourceStub.firstCall.args[1] as SDK.PageResourceLoader.PageResourceLoadInitiator;
+    assert.isNull(initiator.target);
+    assert.strictEqual(initiator.frameId, '21D58E83A5C17916277166140F6A464B');
+    const parsedScript = traceModel.parsedTrace()?.data.Scripts.scripts.find(
+        s => s.frame === '21D58E83A5C17916277166140F6A464B' && s.scriptId === '1');
+    assert.exists(parsedScript?.sourceMap);
+  });
 
   describe('console.profile confirmation dialog', () => {
     it('loads CPU profile when user accepts confirmation dialog', async function() {

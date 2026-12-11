@@ -76,6 +76,7 @@ import {AnnotationModifiedEvent, ModificationsManager} from './ModificationsMana
 import * as Overlays from './overlays/overlays.js';
 import {traceJsonGenerator} from './SaveFileFormatter.js';
 import {StatusDialog, type StatusDialogConfig} from './StatusDialog.js';
+import {isWorkerTargetOfInspectedPage} from './TargetForEvent.js';
 import {type Client, TimelineController} from './TimelineController.js';
 import {Tab} from './TimelineDetailsView.js';
 import {TimelineFlameChartView} from './TimelineFlameChartView.js';
@@ -896,7 +897,6 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   });
   // clang-format on
 };
-
 export class TimelinePanel extends TimelinePanelBase implements Client, TimelineModeViewDelegate {
   private readonly dropTarget: UI.DropTarget.DropTarget;
   private state: State;
@@ -1073,6 +1073,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.#isolateManager = isolateManager;
     this.#commentManager = commentManager;
     this.#traceEngineModel = traceModel || this.#instantiateNewModel();
+
     this.dropTarget = new UI.DropTarget.DropTarget(
         this.element, [UI.DropTarget.Type.File, UI.DropTarget.Type.URI],
         i18nString(UIStrings.dropTimelineFileOrUrlHere), this.handleDrop.bind(this));
@@ -1183,7 +1184,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   get flameChart(): TimelineFlameChartView {
     return this.getFlameChart();
   }
-
   override performUpdate(): void {
     const isNavClassic = this.#navigationSetting.get() === 'classic';
     const canOpenContextMenu =
@@ -1446,7 +1446,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   #updateStatusDialogProgress(activity: string, percent: number): void {
     this.#updateStatusDialog({progressActivity: activity, progressPercent: percent});
   }
-
   static extensionDataVisibilitySetting(): Common.Settings.Setting<boolean> {
     // Calling this multiple times doesn't recreate the setting.
     // Instead, after the second call, the cached setting is returned.
@@ -2969,6 +2968,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.updateSettingsPaneVisibility();
     this.#removeSidebarIconFromToolbar();
     this.#hideSidebar();
+
     this.requestUpdate();
   }
 
@@ -3158,6 +3158,13 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       sourceMapPromisesByUrl: Map<Platform.DevToolsPath.UrlString, Promise<SDK.SourceMap.SourceMapV3|null>>):
       Promise<void> {
     const debuggerModelForFrameId = this.#getDebuggerModelForFrameId();
+    const workerIdByProcessAndThread = new Map<string, Trace.Types.Events.WorkerId>();
+    for (const sessionEvent of parsedTrace.data.Workers.workerSessionIdEvents) {
+      if (sessionEvent.args.data) {
+        workerIdByProcessAndThread.set(`${sessionEvent.pid}:${sessionEvent.args.data.workerThreadId}`,
+                                       sessionEvent.args.data.workerId);
+      }
+    }
     const handleScript = async(script: Trace.Handlers.ModelHandlers.Scripts.Script): Promise<void> => {
       if (script.sourceMapUrlElided) {
         if (metadata.sourceMaps?.find(m => m.url === script.url)) {
@@ -3198,21 +3205,37 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       let rawSourceMap = script.sourceMap?.json();
 
       // If the raw map is not present, reuse an existing fetch from #createSourceMapResolver
-      // or start a new one using the frame's target (or primaryPageTarget fallback) so CSP is enforced.
+      // or start a new one only if the script's frame or worker target is still live.
       if (!rawSourceMap) {
-        let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
-        if (!payloadPromise) {
-          // Resolve the frame's target or fall back to primaryPageTarget so CSP is enforced.
-          const target = debuggerModelForFrameId.get(script.frame)?.target() ?? this.#targetManager.primaryPageTarget();
-          const initiator: SDK.PageResourceLoader.PageResourceLoadInitiator = {
-            target,
-            frameId: script.frame as Protocol.Page.FrameId,
-            initiatorUrl: script.url as Platform.DevToolsPath.UrlString,
-          };
-          payloadPromise = SDK.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
-          sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
+        let target: SDK.Target.Target|undefined = debuggerModelForFrameId.get(script.frame)?.target();
+        let frameId: Protocol.Page.FrameId|null = script.frame as Protocol.Page.FrameId;
+        if (!target && !script.frame && script.pid !== undefined && script.tid !== undefined) {
+          const workerId = workerIdByProcessAndThread.get(`${script.pid}:${script.tid}`);
+          const workerTarget = workerId ? this.#targetManager.targetById(workerId) : null;
+          if (workerTarget && isWorkerTargetOfInspectedPage(workerTarget, this.#targetManager)) {
+            const debuggerModel = workerTarget.model(SDK.DebuggerModel.DebuggerModel);
+            const sdkScript = debuggerModel?.scriptForId(script.scriptId);
+            if (debuggerModel && sdkScript && (!script.url || script.url === sdkScript.sourceURL)) {
+              rawSourceMap =
+                  (await debuggerModel.sourceMapManager().sourceMapForClientPromise(sdkScript))?.json() ?? undefined;
+            }
+            target = workerTarget;
+            frameId = null;
+          }
         }
-        rawSourceMap = (await payloadPromise) ?? undefined;
+        if (!rawSourceMap && target) {
+          let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
+          if (!payloadPromise) {
+            const initiator: SDK.PageResourceLoader.PageResourceLoadInitiator = {
+              target,
+              frameId,
+              initiatorUrl: script.url as Platform.DevToolsPath.UrlString,
+            };
+            payloadPromise = SDK.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
+            sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
+          }
+          rawSourceMap = (await payloadPromise) ?? undefined;
+        }
       }
 
       if (rawSourceMap && !metadata.sourceMaps?.find(m => m.sourceMapUrl === sourceMapUrl)) {
@@ -3242,7 +3265,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       Trace.Types.Configuration.ParseOptions['resolveSourceMap'] {
     const debuggerModelForFrameId = this.#getDebuggerModelForFrameId();
     const resourceLoader = this.#resourceLoader;
-    const targetManager = this.#targetManager;
 
     async function getExistingSourceMap(frame: string, scriptId: string, scriptUrl: Platform.DevToolsPath.UrlString):
         Promise<SDK.SourceMap.SourceMap|undefined> {
@@ -3303,20 +3325,18 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
       // In all other cases, fetch the source map.
       //
-      // 1) data urls
-      // 2) fresh recording + source map not for active frame
-      //
-      // For example, since the debugger model is disable during recording, any
-      // non-final navigations during the trace will never have their source maps
-      // fetched by the debugger model. That's only ever done here.
+      // 1) data urls (decoded locally, no network request)
+      // 2) fresh recording + live frame whose source map was not already fetched by the debugger model
+      const target = isDataUrl ? null : (debuggerModelForFrameId.get(frame)?.target() ?? null);
+      if (!isDataUrl && !target) {
+        return null;
+      }
 
       // Reuse any in-flight or completed fetch for the same sourceMapUrl across trace
       // parsing and #retainSourceMapsForEnhancedTrace so duplicate or failed fetches
       // are not repeated.
       let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
       if (!payloadPromise) {
-        // Fall back to primaryPageTarget for departed frames so the page's CSP is enforced.
-        const target = debuggerModelForFrameId.get(frame)?.target() ?? targetManager.primaryPageTarget();
         const initiator: SDK.PageResourceLoader.PageResourceLoadInitiator = {
           target,
           frameId: frame,

@@ -4,7 +4,6 @@
 
 import {assert} from 'chai';
 
-import {expectError} from '../../conductor/events.js';
 import {describe, it, setup} from '../conductor/mocha-interface.js';
 import {
   getTotalTimeFromSummary,
@@ -27,17 +26,15 @@ async function getDeveloperResourceRows(devToolsPage: DevToolsPage, urlFragment:
 
   await runCommandWithQuickOpen(devToolsPage, 'Show Developer resources');
   const resourcesGrid = await devToolsPage.waitFor('.developer-resource-view-results');
-  return await devToolsPage.waitForFunction(async () => {
-    const rows = await devToolsPage.$$('.data-grid-data-grid-node', resourcesGrid);
-    const matches: string[][] = [];
-    for (const row of rows) {
-      const cells = await devToolsPage.getAllTextContents('td', row);
-      if (cells[1]?.includes(urlFragment)) {
-        matches.push(cells.map(c => c?.trim() ?? ''));
-      }
+  const rows = await devToolsPage.$$('.data-grid-data-grid-node', resourcesGrid);
+  const matches: string[][] = [];
+  for (const row of rows) {
+    const cells = await devToolsPage.getAllTextContents('td', row);
+    if (cells[1]?.includes(urlFragment)) {
+      matches.push(cells.map(c => c?.trim() ?? ''));
     }
-    return matches.length > 0 ? matches : undefined;
-  });
+  }
+  return matches;
 }
 
 describe('The Performance panel', function() {
@@ -76,78 +73,57 @@ describe('The Performance panel', function() {
     });
   });
 
-  it('enforces the inspected page CSP when loading source maps for detached frames',
-     async ({devToolsPage, inspectedPage}) => {
-       const expectedCdpError = expectError(/Request Network\.loadNetworkResource failed.*CSP violation/);
-       const expectedSourceMapError = expectError(/Could not load content for|JSHandle@error/);
-       try {
-         await navigateToPerformanceTab(devToolsPage, inspectedPage, 'frame-metrics/index');
-         await inspectedPage.evaluate(() => {
-           const meta = document.createElement('meta');
-           meta.httpEquiv = 'Content-Security-Policy';
-           meta.content = 'default-src \'self\'; script-src \'self\' \'unsafe-inline\'; connect-src \'none\'';
-           document.head.appendChild(meta);
-         });
+  it('does not load source maps for detached frames', async ({devToolsPage, inspectedPage}) => {
+    await navigateToPerformanceTab(devToolsPage, inspectedPage, 'frame-metrics/index');
+    await inspectedPage.evaluate(() => {
+      const meta = document.createElement('meta');
+      meta.httpEquiv = 'Content-Security-Policy';
+      meta.content = 'default-src \'self\'; script-src \'self\' \'unsafe-inline\'; connect-src \'none\'';
+      document.head.appendChild(meta);
+    });
 
-         await startRecording(devToolsPage);
-         await inspectedPage.evaluate(async () => {
-           const iframe = document.querySelector('iframe');
-           const iframeDoc = iframe?.contentDocument;
-           if (!iframe || !iframeDoc) {
-             throw new Error('Expected iframe to be present');
-           }
-           // Load an existing script that references sourcemap-stepping.map so that if CSP
-           // or host-bindings blocking failed, the source map load would succeed with 200 OK.
-           const script = iframeDoc.createElement('script');
-           script.src = new URL('../../sources/sourcemap-stepping-target.js', iframeDoc.location.href).href;
-           await new Promise<void>((resolve, reject) => {
-             script.addEventListener('load', () => resolve(), {once: true});
-             script.addEventListener('error', () => reject(new Error('Failed to load script in iframe')), {once: true});
-             iframeDoc.head.appendChild(script);
-           });
-           iframe.remove();
-         });
-         await stopRecording(devToolsPage);
+    await startRecording(devToolsPage);
+    await inspectedPage.evaluate(async () => {
+      const iframe = document.querySelector('iframe');
+      const iframeDoc = iframe?.contentDocument;
+      if (!iframe || !iframeDoc) {
+        throw new Error('Expected iframe to be present');
+      }
+      const script = iframeDoc.createElement('script');
+      script.src = new URL('../../sources/sourcemap-stepping-target.js', iframeDoc.location.href).href;
+      await new Promise<void>((resolve, reject) => {
+        script.addEventListener('load', () => resolve(), {once: true});
+        script.addEventListener('error', () => reject(new Error('Failed to load script in iframe')), {once: true});
+        iframeDoc.head.appendChild(script);
+      });
+      iframe.remove();
+    });
+    await stopRecording(devToolsPage);
 
-         const matchingRows = await getDeveloperResourceRows(devToolsPage, '/sourcemap-stepping.map');
-         assert.lengthOf(matchingRows, 1);
-         assert.strictEqual(matchingRows[0][0], 'Failure');
-         assert.strictEqual(matchingRows[0][5], 'CSP violation');
-       } finally {
-         expectedCdpError.drop();
-         expectedSourceMapError.drop();
-       }
-     });
+    const matchingRows = await getDeveloperResourceRows(devToolsPage, '/sourcemap-stepping.map');
+    assert.lengthOf(matchingRows, 0);
+  });
 
   it('does not load source maps for cross-origin detached frames', async ({devToolsPage, inspectedPage}) => {
-    const expectedSourceMapError = expectError(/Could not load content for|JSHandle@error/);
-    try {
-      await navigateToPerformanceTab(devToolsPage, inspectedPage, 'frame-metrics/index');
+    await navigateToPerformanceTab(devToolsPage, inspectedPage, 'frame-metrics/index');
 
-      await startRecording(devToolsPage);
-      await inspectedPage.evaluate(async () => {
-        const iframe = document.querySelector('iframe');
-        if (!iframe) {
-          throw new Error('Expected iframe to be present');
-        }
-        // Point to an existing source map resource on the local test server so that if
-        // PageResourceLoader loaded it under mainFrame.id or host bindings, it would succeed.
-        const sourceMapUrl = new URL('../../sources/sourcemap-stepping.map', window.location.href).href;
-        const html = `<script>window.__work = 1;\n//# sourceMappingURL=${sourceMapUrl}</script>`;
-        await new Promise<void>(resolve => {
-          iframe.addEventListener('load', () => resolve(), {once: true});
-          iframe.src = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
-        });
-        iframe.remove();
+    await startRecording(devToolsPage);
+    await inspectedPage.evaluate(async () => {
+      const iframe = document.querySelector('iframe');
+      if (!iframe) {
+        throw new Error('Expected iframe to be present');
+      }
+      const sourceMapUrl = new URL('../../sources/sourcemap-stepping.map', window.location.href).href;
+      const html = `<script>window.__work = 1;\n//# sourceMappingURL=${sourceMapUrl}</script>`;
+      await new Promise<void>(resolve => {
+        iframe.addEventListener('load', () => resolve(), {once: true});
+        iframe.src = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
       });
-      await stopRecording(devToolsPage);
+      iframe.remove();
+    });
+    await stopRecording(devToolsPage);
 
-      const matchingRows = await getDeveloperResourceRows(devToolsPage, '/sourcemap-stepping.map');
-      assert.lengthOf(matchingRows, 1);
-      assert.strictEqual(matchingRows[0][0], 'Failure');
-      assert.strictEqual(matchingRows[0][5], 'Can’t load resource for an unavailable cross-origin frame');
-    } finally {
-      expectedSourceMapError.drop();
-    }
+    const matchingRows = await getDeveloperResourceRows(devToolsPage, '/sourcemap-stepping.map');
+    assert.lengthOf(matchingRows, 0);
   });
 });

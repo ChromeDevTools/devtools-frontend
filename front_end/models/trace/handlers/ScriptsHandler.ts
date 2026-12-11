@@ -22,6 +22,8 @@ export interface Script {
   scriptId: Protocol.Runtime.ScriptId;
   frame: string;
   ts: Types.Timing.Micro;
+  pid?: Types.Events.ProcessID;
+  tid?: Types.Events.ThreadID;
   inline: boolean;
   url?: string;
   sourceUrl?: string;
@@ -60,7 +62,8 @@ export function handleEvent(event: Types.Events.Event): void {
     const scriptId = String(scriptIdAsNumber) as Protocol.Runtime.ScriptId;
     const key = `${isolate}.${scriptId}`;
     return Platform.MapUtilities.getWithDefault(
-        scriptById, key, () => ({isolate, scriptId, frame: '', ts: event.ts} as Script));
+        scriptById, key,
+        () => ({isolate, scriptId, frame: '', ts: event.ts, pid: event.pid, tid: event.tid} as Script));
   };
 
   if (Types.Events.isRundownScriptCompiled(event) && event.args.data) {

@@ -1,0 +1,190 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+import {assert} from 'chai';
+import {describe, it} from 'mocha';
+import {createRequire} from 'node:module';
+import type ts from 'typescript';
+
+import {applyMutant, generateMutants, type Mutant} from '../mutation/mutator.ts';
+
+const tsModule = createRequire(import.meta.url)('typescript') as typeof ts;
+
+function allLines(sourceText: string): Set<number> {
+  return new Set(sourceText.split('\n').map((_, index) => index + 1));
+}
+
+function mutate(sourceText: string, changedLines: ReadonlySet<number> = allLines(sourceText)): Mutant[] {
+  const mutants = generateMutants({file: 'sample.ts', sourceText, changedLines});
+  const syntaxErrors = mutants.flatMap(mutant => {
+    const mutatedSource = applyMutant(sourceText, mutant);
+    const result = tsModule.transpileModule(mutatedSource, {
+      reportDiagnostics: true,
+      compilerOptions: {target: tsModule.ScriptTarget.ESNext},
+    });
+    return (result.diagnostics ?? [])
+        .map(
+            diagnostic =>
+                `${mutant.description}: ${tsModule.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`,
+        );
+  });
+  assert.deepEqual(syntaxErrors, []);
+  return mutants;
+}
+
+function summarize(mutants: readonly Mutant[]): string[] {
+  return mutants.map(m => `${m.line} [${m.operator}]: ${m.description} | ${m.original} => ${m.replacement}`);
+}
+
+describe('mutator', () => {
+  it('mutates && and || connectors and drops operands', () => {
+    const source = [
+      'const first = a && b;',
+      'const second = a || b;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [logical]: Replace "&&" with "||" | && => ||',
+      '1 [logical]: Replace "&&" with left operand | a && b => a',
+      '1 [logical]: Replace "&&" with right operand | a && b => b',
+      '2 [logical]: Replace "||" with "&&" | || => &&',
+      '2 [logical]: Replace "||" with left operand | a || b => a',
+      '2 [logical]: Replace "||" with right operand | a || b => b',
+    ]);
+  });
+
+  it('mutates if conditions to true and false while skipping boolean literals', () => {
+    const source = [
+      'if (ready) { run(); }',
+      'if (true) {}',
+      'if (false) {}',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [logical]: Replace if condition with true | ready => true',
+      '1 [logical]: Replace if condition with false | ready => false',
+    ]);
+  });
+
+  it('mutates ternary expressions to each branch', () => {
+    const source = 'const value = ok ? first : second;';
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [logical]: Replace ternary with consequent branch | ok ? first : second => first',
+      '1 [logical]: Replace ternary with alternate branch | ok ? first : second => second',
+    ]);
+  });
+
+  it('parenthesizes object-literal replacements in concise arrow bodies and expression statements', () => {
+    const source = [
+      'const fn = (ok: boolean) => ok ? {a: 1, b: 2} : {c: 3, d: 4};',
+      'const single = (ok: boolean) => ok ? {a: 1} : {b: 2};',
+      'const guard = (x: boolean) => x && {a: 1, b: 2};',
+      'ok ? {a: 1, b: 2} : run();',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [logical]: Replace ternary with consequent branch | ok ? {a: 1, b: 2} : {c: 3, d: 4} => ({a: 1, b: 2})',
+      '1 [logical]: Replace ternary with alternate branch | ok ? {a: 1, b: 2} : {c: 3, d: 4} => ({c: 3, d: 4})',
+      '2 [logical]: Replace ternary with consequent branch | ok ? {a: 1} : {b: 2} => ({a: 1})',
+      '2 [logical]: Replace ternary with alternate branch | ok ? {a: 1} : {b: 2} => ({b: 2})',
+      '3 [logical]: Replace "&&" with "||" | && => ||',
+      '3 [logical]: Replace "&&" with left operand | x && {a: 1, b: 2} => x',
+      '3 [logical]: Replace "&&" with right operand | x && {a: 1, b: 2} => ({a: 1, b: 2})',
+      '4 [logical]: Replace ternary with consequent branch | ok ? {a: 1, b: 2} : run() => ({a: 1, b: 2})',
+      '4 [logical]: Replace ternary with alternate branch | ok ? {a: 1, b: 2} : run() => run()',
+    ]);
+  });
+
+  it('emits mutants when changedLines only touches a continuation line of a multi-line expression', () => {
+    const source = [
+      'if (existing &&',
+      '    added) {}',
+      'const chain = a &&',
+      '    b &&',
+      '    c;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source, new Set([2, 5]))), [
+      '1 [logical]: Replace if condition with true | existing &&\n    added => true',
+      '1 [logical]: Replace if condition with false | existing &&\n    added => false',
+      '1 [logical]: Replace "&&" with "||" | && => ||',
+      '1 [logical]: Replace "&&" with left operand | existing &&\n    added => existing',
+      '1 [logical]: Replace "&&" with right operand | existing &&\n    added => added',
+      '4 [logical]: Replace "&&" with "||" | && => ||',
+      '3 [logical]: Replace "&&" with left operand | a &&\n    b &&\n    c => a &&\n    b',
+      '3 [logical]: Replace "&&" with right operand | a &&\n    b &&\n    c => c',
+    ]);
+  });
+
+  it('excludes arid logging, assertion, exhaustiveness, and userMetrics calls', () => {
+    const excludedSource = [
+      'console.warn(a || b);',
+      'Platform.assertNotNullOrUndefined(a && b);',
+      'checkExhaustive(a || b);',
+      'Host.userMetrics.actionTaken(ok ? 1 : 2);',
+    ].join('\n');
+
+    assert.deepEqual(mutate(excludedSource), []);
+
+    const nonAridSource = [
+      'notify(a && b);',
+      'service.notify(a || b);',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(nonAridSource)), [
+      '1 [logical]: Replace "&&" with "||" | && => ||',
+      '1 [logical]: Replace "&&" with left operand | a && b => a',
+      '1 [logical]: Replace "&&" with right operand | a && b => b',
+      '2 [logical]: Replace "||" with "&&" | || => &&',
+      '2 [logical]: Replace "||" with left operand | a || b => a',
+      '2 [logical]: Replace "||" with right operand | a || b => b',
+    ]);
+  });
+
+  it('ignores type-only subtrees with logical operators and unchanged lines', () => {
+    const source = [
+      'type T = { [a && b]: number };',
+      'interface Shape { [ok ? \'a\' : \'b\']: number; }',
+      'import {x} from \'./x.js\';',
+      'declare const flag: { [a || b]: boolean };',
+      'const typed: { [a && b]: number } = {};',
+      'const runtime = x && y;',
+    ].join('\n');
+
+    assert.deepEqual(mutate(source, new Set([1, 2, 3, 4, 5])), []);
+    assert.deepEqual(summarize(mutate(source, new Set([6]))), [
+      '6 [logical]: Replace "&&" with "||" | && => ||',
+      '6 [logical]: Replace "&&" with left operand | x && y => x',
+      '6 [logical]: Replace "&&" with right operand | x && y => y',
+    ]);
+  });
+
+  it('returns empty list when changedLines is empty', () => {
+    assert.deepEqual(mutate('const r = a && b;', new Set()), []);
+  });
+
+  it('applies mutants via UTF-16 spans without shifting surrounding lines', () => {
+    const source = [
+      'const label = \'🚀 prefix\';',
+      'const result = \'🎉\' && ready;',
+      'const footer = \'done\';',
+    ].join('\n');
+
+    const mutants = mutate(source, new Set([2]));
+    const operatorSwap = mutants.find(mutant => mutant.description === 'Replace "&&" with "||"');
+
+    assert.isDefined(operatorSwap);
+    assert.strictEqual(operatorSwap.line, 2);
+    assert.strictEqual(operatorSwap.column, 21);
+    assert.strictEqual(
+        applyMutant(source, operatorSwap),
+        [
+          'const label = \'🚀 prefix\';',
+          'const result = \'🎉\' || ready;',
+          'const footer = \'done\';',
+        ].join('\n'),
+    );
+  });
+});

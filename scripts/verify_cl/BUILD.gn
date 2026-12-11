@@ -25,9 +25,11 @@ ts_type_check("verify_cl") {
     "checks/run_tests.ts",
     "cli.ts",
     "gn_reader.ts",
+    "mutation/mutator.ts",
     "tests/build_gn_boundary.test.ts",
     "tests/diff_coverage.test.ts",
     "tests/gn_reader.test.ts",
+    "tests/mutator.test.ts",
     "tests/orphan_test_manifest.test.ts",
     "tests/run_tests.test.ts",
   ]

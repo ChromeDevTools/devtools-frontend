@@ -4,11 +4,13 @@
 
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import type * as Common from '../../core/common/common.js';
 import type * as Workspace from '../../models/workspace/workspace.js';
 import {
   assertScreenshot,
+  raf,
   renderElementIntoDOM,
 } from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
@@ -61,8 +63,11 @@ class TestSearchView extends Search.SearchView.SearchView {
    */
   view: ViewFunctionStub<typeof Search.SearchView.SearchView>;
 
-  constructor(scopeCreator: () => Search.SearchScope.SearchScope) {
-    const view = createViewFunctionStub(Search.SearchView.SearchView);
+  constructor(
+      scopeCreator: () => Search.SearchScope.SearchScope,
+      outputValues?: Search.SearchView.SearchViewOutput,
+  ) {
+    const view = createViewFunctionStub(Search.SearchView.SearchView, outputValues);
     super('fake', view);
     this.view = view;
     this.#scopeCreator = scopeCreator;
@@ -212,5 +217,30 @@ describe('SearchView', () => {
     const afterSearch = await searchView.view.nextInput;
 
     assert.deepEqual(afterSearch.searchResults, [searchResult1, searchResult2]);
+  });
+
+  it('focuses the search input synchronously on toggle without re-focusing on the next frame', async () => {
+    const fakeScope = new FakeSearchScope();
+    let queryWhenFocused: string|undefined;
+    const focusSearchInput = sinon.stub().callsFake(() => {
+      queryWhenFocused = searchView.view.input.query;
+    });
+    const searchView = new TestSearchView(() => fakeScope, {
+      focusSearchInput,
+      showAllMatches: () => {},
+      collapseAllResults: () => {},
+    });
+    await searchView.updateComplete;
+
+    searchView.toggle('initial');
+
+    assert.strictEqual(queryWhenFocused, 'initial');
+    sinon.assert.calledOnce(focusSearchInput);
+
+    searchView.view.input.onQueryChange('typed');
+    await searchView.updateComplete;
+    await raf();
+
+    sinon.assert.calledOnce(focusSearchInput);
   });
 });

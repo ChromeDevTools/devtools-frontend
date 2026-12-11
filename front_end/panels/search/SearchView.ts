@@ -370,10 +370,8 @@ export class SearchView extends UI.Widget.VBox<ShadowRoot> {
 
   toggle(queryCandidate: string, searchImmediately?: boolean): void {
     this.#query = queryCandidate;
-    this.requestUpdate();
-    void this.updateComplete.then(() => {
-      this.focus();
-    });
+    this.performUpdate();
+    this.focus();
 
     this.#initScope();
     if (searchImmediately) {

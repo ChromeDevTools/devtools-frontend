@@ -355,64 +355,63 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
 export class StorageView extends UI.Widget.VBox {
   readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
-  private pieColors: Map<Protocol.Storage.StorageType, string>;
-  private target: SDK.Target.Target|null = null;
-  private securityOrigin: string|null = null;
-  private storageKey: string|null = null;
-  private subtitle = '';
-  private settings: Map<Protocol.Storage.StorageType, Common.Settings.Setting<boolean>>;
-  private includeThirdPartyCookiesSetting: Common.Settings.Setting<boolean>;
-  private quotaUsage: number|null = null;
-  private quotaQuota: number|null = null;
-  private quotaOverrideActive: boolean|null = null;
-  private pieChartSlices: PerfUI.PieChart.Slice[] = [];
-  private previousOverrideFieldValue = '';
-  private quotaOverrideFieldValue = '';
-  private quotaOverrideEnabled = false;
-  private quotaOverrideError = '';
-  private clearing = false;
-  private clearTimerId?: number;
-  private readonly throttler = new Common.Throttler.Throttler(1000);
-  private readonly boundOnCookiesSettingChanged = (event: Common.EventTarget.EventTargetEvent<boolean>): void => {
-    this.onCookiesSettingChanged(event.data);
+  #pieColors: Map<Protocol.Storage.StorageType, string>;
+  #target: SDK.Target.Target|null = null;
+  #securityOrigin: string|null = null;
+  #storageKey: string|null = null;
+  #subtitle = '';
+  #settings: Map<Protocol.Storage.StorageType, Common.Settings.Setting<boolean>>;
+  #includeThirdPartyCookiesSetting: Common.Settings.Setting<boolean>;
+  #quotaUsage: number|null = null;
+  #quotaQuota: number|null = null;
+  #quotaOverrideActive: boolean|null = null;
+  #pieChartSlices: PerfUI.PieChart.Slice[] = [];
+  #previousOverrideFieldValue = '';
+  #quotaOverrideFieldValue = '';
+  #quotaOverrideEnabled = false;
+  #quotaOverrideError = '';
+  #clearing = false;
+  #clearTimerId?: number;
+  readonly #throttler = new Common.Throttler.Throttler(1000);
+  readonly #boundOnCookiesSettingChanged = (event: Common.EventTarget.EventTargetEvent<boolean>): void => {
+    this.#onCookiesSettingChanged(event.data);
   };
-  private readonly boundOnIncludeThirdPartyCookiesSettingChanged =
+  readonly #boundOnIncludeThirdPartyCookiesSettingChanged =
       (event: Common.EventTarget.EventTargetEvent<boolean>): void => {
-        this.onIncludeThirdPartyCookiesSettingChanged(event.data);
+        this.#onIncludeThirdPartyCookiesSettingChanged(event.data);
       };
 
   constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(element, {useShadowDom: true});
     this.#view = view;
-    this.pieColors = storagePieColors;
+    this.#pieColors = storagePieColors;
 
-    this.settings = new Map();
+    this.#settings = new Map();
     for (const type of AllStorageTypes) {
-      this.settings.set(
-          type,
-          Common.Settings.Settings.instance().createSetting(
-              'clear-storage-' + Platform.StringUtilities.toKebabCase(type), true));
+      this.#settings.set(type,
+                         Common.Settings.Settings.instance().createSetting(
+                             'clear-storage-' + Platform.StringUtilities.toKebabCase(type), true));
     }
 
-    this.includeThirdPartyCookiesSetting =
+    this.#includeThirdPartyCookiesSetting =
         Common.Settings.Settings.instance().createSetting('clear-storage-include-third-party-cookies', false);
 
-    const cookiesSetting = this.settings.get(Protocol.Storage.StorageType.Cookies);
-    this.onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
+    const cookiesSetting = this.#settings.get(Protocol.Storage.StorageType.Cookies);
+    this.#onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
     SDK.TargetManager.TargetManager.instance().observeTargets(this);
   }
 
-  private onCookiesSettingChanged(cookiesEnabled: boolean): void {
+  #onCookiesSettingChanged(cookiesEnabled: boolean): void {
     // Unchecking general cookies clearing must also uncheck third-party cookies.
-    if (!cookiesEnabled && this.includeThirdPartyCookiesSetting.get()) {
-      this.includeThirdPartyCookiesSetting.set(false);
+    if (!cookiesEnabled && this.#includeThirdPartyCookiesSetting.get()) {
+      this.#includeThirdPartyCookiesSetting.set(false);
       return;
     }
     this.requestUpdate();
   }
 
-  private onIncludeThirdPartyCookiesSettingChanged(includeThirdPartyCookiesEnabled: boolean): void {
-    const cookiesSetting = this.settings.get(Protocol.Storage.StorageType.Cookies);
+  #onIncludeThirdPartyCookiesSettingChanged(includeThirdPartyCookiesEnabled: boolean): void {
+    const cookiesSetting = this.#settings.get(Protocol.Storage.StorageType.Cookies);
     // Checking third-party cookies requires general cookies clearing to be enabled.
     if (includeThirdPartyCookiesEnabled && cookiesSetting && !cookiesSetting.get()) {
       cookiesSetting.set(true);
@@ -425,186 +424,186 @@ export class StorageView extends UI.Widget.VBox {
     if (target !== SDK.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
-    this.target = target;
+    this.#target = target;
     const securityOriginManager = target.model(SDK.SecurityOriginManager.SecurityOriginManager) as
         SDK.SecurityOriginManager.SecurityOriginManager;
-    this.updateOrigin(
-        securityOriginManager.mainSecurityOrigin(), securityOriginManager.unreachableMainSecurityOrigin());
-    securityOriginManager.addEventListener(
-        SDK.SecurityOriginManager.Events.MainSecurityOriginChanged, this.originChanged, this);
+    this.#updateOrigin(securityOriginManager.mainSecurityOrigin(),
+                       securityOriginManager.unreachableMainSecurityOrigin());
+    securityOriginManager.addEventListener(SDK.SecurityOriginManager.Events.MainSecurityOriginChanged,
+                                           this.#originChanged, this);
     const storageKeyManager =
         target.model(SDK.StorageKeyManager.StorageKeyManager) as SDK.StorageKeyManager.StorageKeyManager;
-    this.updateStorageKey(storageKeyManager.mainStorageKey());
-    storageKeyManager.addEventListener(
-        SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED, this.storageKeyChanged, this);
+    this.#updateStorageKey(storageKeyManager.mainStorageKey());
+    storageKeyManager.addEventListener(SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED, this.#storageKeyChanged,
+                                       this);
   }
 
   targetRemoved(target: SDK.Target.Target): void {
-    if (this.target !== target) {
+    if (this.#target !== target) {
       return;
     }
     const securityOriginManager = target.model(SDK.SecurityOriginManager.SecurityOriginManager) as
         SDK.SecurityOriginManager.SecurityOriginManager;
-    securityOriginManager.removeEventListener(
-        SDK.SecurityOriginManager.Events.MainSecurityOriginChanged, this.originChanged, this);
+    securityOriginManager.removeEventListener(SDK.SecurityOriginManager.Events.MainSecurityOriginChanged,
+                                              this.#originChanged, this);
     const storageKeyManager =
         target.model(SDK.StorageKeyManager.StorageKeyManager) as SDK.StorageKeyManager.StorageKeyManager;
-    storageKeyManager.removeEventListener(
-        SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED, this.storageKeyChanged, this);
+    storageKeyManager.removeEventListener(SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
+                                          this.#storageKeyChanged, this);
   }
 
   override willHide(): void {
     super.willHide();
-    const cookiesSetting = this.settings.get(Protocol.Storage.StorageType.Cookies);
-    cookiesSetting?.removeChangeListener(this.boundOnCookiesSettingChanged);
-    this.includeThirdPartyCookiesSetting.removeChangeListener(this.boundOnIncludeThirdPartyCookiesSettingChanged);
+    const cookiesSetting = this.#settings.get(Protocol.Storage.StorageType.Cookies);
+    cookiesSetting?.removeChangeListener(this.#boundOnCookiesSettingChanged);
+    this.#includeThirdPartyCookiesSetting.removeChangeListener(this.#boundOnIncludeThirdPartyCookiesSettingChanged);
   }
 
   override wasHidden(): void {
     super.wasHidden();
-    if (this.clearTimerId !== undefined) {
-      window.clearTimeout(this.clearTimerId);
-      this.clearTimerId = undefined;
+    if (this.#clearTimerId !== undefined) {
+      window.clearTimeout(this.#clearTimerId);
+      this.#clearTimerId = undefined;
     }
-    if (this.clearing) {
-      this.clearing = false;
+    if (this.#clearing) {
+      this.#clearing = false;
       this.requestUpdate();
     }
   }
 
-  private originChanged(
-      event: Common.EventTarget.EventTargetEvent<SDK.SecurityOriginManager.MainSecurityOriginChangedEvent>): void {
+  #originChanged(event: Common.EventTarget.EventTargetEvent<SDK.SecurityOriginManager.MainSecurityOriginChangedEvent>):
+      void {
     const {mainSecurityOrigin, unreachableMainSecurityOrigin} = event.data;
-    this.updateOrigin(mainSecurityOrigin, unreachableMainSecurityOrigin);
+    this.#updateOrigin(mainSecurityOrigin, unreachableMainSecurityOrigin);
   }
 
-  private storageKeyChanged(
-      event: Common.EventTarget.EventTargetEvent<SDK.StorageKeyManager.MainStorageKeyChangedEvent>): void {
+  #storageKeyChanged(event: Common.EventTarget.EventTargetEvent<SDK.StorageKeyManager.MainStorageKeyChangedEvent>):
+      void {
     const {mainStorageKey} = event.data;
-    this.updateStorageKey(mainStorageKey);
+    this.#updateStorageKey(mainStorageKey);
   }
 
-  private updateOrigin(mainOrigin: string, unreachableMainOrigin: string|null): void {
-    const oldOrigin = this.securityOrigin;
+  #updateOrigin(mainOrigin: string, unreachableMainOrigin: string|null): void {
+    const oldOrigin = this.#securityOrigin;
     if (unreachableMainOrigin) {
-      this.securityOrigin = unreachableMainOrigin;
-      this.subtitle = i18nString(UIStrings.sFailedToLoad, {PH1: unreachableMainOrigin});
+      this.#securityOrigin = unreachableMainOrigin;
+      this.#subtitle = i18nString(UIStrings.sFailedToLoad, {PH1: unreachableMainOrigin});
     } else {
-      this.securityOrigin = mainOrigin;
-      this.subtitle = mainOrigin;
+      this.#securityOrigin = mainOrigin;
+      this.#subtitle = mainOrigin;
     }
 
-    if (oldOrigin !== this.securityOrigin) {
-      this.quotaOverrideEnabled = false;
-      this.quotaOverrideError = '';
-      this.quotaUsage = null;
-      this.quotaQuota = null;
-      this.quotaOverrideActive = null;
-      this.pieChartSlices = [];
-    }
-    this.requestUpdate();
-    void this.refreshUsageAndQuota();
-  }
-
-  private updateStorageKey(mainStorageKey: string): void {
-    const oldStorageKey = this.storageKey;
-
-    this.storageKey = mainStorageKey;
-    this.subtitle = mainStorageKey;
-
-    if (oldStorageKey !== this.storageKey) {
-      this.quotaOverrideEnabled = false;
-      this.quotaOverrideError = '';
+    if (oldOrigin !== this.#securityOrigin) {
+      this.#quotaOverrideEnabled = false;
+      this.#quotaOverrideError = '';
+      this.#quotaUsage = null;
+      this.#quotaQuota = null;
+      this.#quotaOverrideActive = null;
+      this.#pieChartSlices = [];
     }
     this.requestUpdate();
+    void this.#refreshUsageAndQuota();
   }
 
-  private async applyQuotaOverrideFromInputField(editorString: string): Promise<void> {
-    this.quotaOverrideFieldValue = editorString;
-    if (!this.target || !this.securityOrigin) {
-      this.quotaOverrideError = i18nString(UIStrings.internalError);
+  #updateStorageKey(mainStorageKey: string): void {
+    const oldStorageKey = this.#storageKey;
+
+    this.#storageKey = mainStorageKey;
+    this.#subtitle = mainStorageKey;
+
+    if (oldStorageKey !== this.#storageKey) {
+      this.#quotaOverrideEnabled = false;
+      this.#quotaOverrideError = '';
+    }
+    this.requestUpdate();
+  }
+
+  async #applyQuotaOverrideFromInputField(editorString: string): Promise<void> {
+    this.#quotaOverrideFieldValue = editorString;
+    if (!this.#target || !this.#securityOrigin) {
+      this.#quotaOverrideError = i18nString(UIStrings.internalError);
       this.requestUpdate();
       return;
     }
-    this.quotaOverrideError = '';
+    this.#quotaOverrideError = '';
     if (editorString === '') {
-      await this.clearQuotaForOrigin(this.target, this.securityOrigin);
-      this.previousOverrideFieldValue = '';
+      await this.#clearQuotaForOrigin(this.#target, this.#securityOrigin);
+      this.#previousOverrideFieldValue = '';
       this.requestUpdate();
       return;
     }
     const quota = parseFloat(editorString);
     if (!Number.isFinite(quota)) {
-      this.quotaOverrideError = i18nString(UIStrings.pleaseEnterANumber);
+      this.#quotaOverrideError = i18nString(UIStrings.pleaseEnterANumber);
       this.requestUpdate();
       return;
     }
     if (quota < 0) {
-      this.quotaOverrideError = i18nString(UIStrings.numberMustBeNonNegative);
+      this.#quotaOverrideError = i18nString(UIStrings.numberMustBeNonNegative);
       this.requestUpdate();
       return;
     }
     const cutoff = 9_000_000_000_000;
     if (quota >= cutoff) {
-      this.quotaOverrideError = i18nString(UIStrings.numberMustBeSmaller, {PH1: cutoff.toLocaleString()});
+      this.#quotaOverrideError = i18nString(UIStrings.numberMustBeSmaller, {PH1: cutoff.toLocaleString()});
       this.requestUpdate();
       return;
     }
     const bytesPerMB = 1000 * 1000;
     const quotaInBytes = Math.round(quota * bytesPerMB);
     const quotaFieldValue = `${quotaInBytes / bytesPerMB}`;
-    this.previousOverrideFieldValue = quotaFieldValue;
-    this.quotaOverrideFieldValue = quotaFieldValue;
+    this.#previousOverrideFieldValue = quotaFieldValue;
+    this.#quotaOverrideFieldValue = quotaFieldValue;
     this.requestUpdate();
-    await this.target.storageAgent().invoke_overrideQuotaForOrigin(
-        {origin: this.securityOrigin, quotaSize: quotaInBytes});
+    await this.#target.storageAgent().invoke_overrideQuotaForOrigin(
+        {origin: this.#securityOrigin, quotaSize: quotaInBytes});
   }
 
-  private async clearQuotaForOrigin(target: SDK.Target.Target, origin: string): Promise<void> {
+  async #clearQuotaForOrigin(target: SDK.Target.Target, origin: string): Promise<void> {
     await target.storageAgent().invoke_overrideQuotaForOrigin({origin});
   }
 
-  private async onClickCheckbox(): Promise<void> {
-    if (!this.quotaOverrideEnabled) {
-      this.quotaOverrideEnabled = true;
-      this.quotaOverrideFieldValue = this.previousOverrideFieldValue;
+  async #onClickCheckbox(): Promise<void> {
+    if (!this.#quotaOverrideEnabled) {
+      this.#quotaOverrideEnabled = true;
+      this.#quotaOverrideFieldValue = this.#previousOverrideFieldValue;
       this.requestUpdate();
       await this.updateComplete;
       this.#viewOutput.focusQuotaOverrideEditor?.();
     } else {
-      this.quotaOverrideEnabled = false;
-      this.quotaOverrideError = '';
+      this.#quotaOverrideEnabled = false;
+      this.#quotaOverrideError = '';
       this.requestUpdate();
-      if (this.target && this.securityOrigin) {
-        await this.clearQuotaForOrigin(this.target, this.securityOrigin);
+      if (this.#target && this.#securityOrigin) {
+        await this.#clearQuotaForOrigin(this.#target, this.#securityOrigin);
       }
     }
   }
 
-  private clear(): void {
-    if (!this.securityOrigin) {
+  #clear(): void {
+    if (!this.#securityOrigin) {
       return;
     }
     const selectedStorageTypes = [];
-    for (const type of this.settings.keys()) {
-      const setting = this.settings.get(type);
+    for (const type of this.#settings.keys()) {
+      const setting = this.#settings.get(type);
       if (setting?.get()) {
         selectedStorageTypes.push(type);
       }
     }
 
-    if (this.target) {
-      const includeThirdPartyCookies = this.includeThirdPartyCookiesSetting.get();
-      StorageView.clear(
-          this.target, this.storageKey, this.securityOrigin, selectedStorageTypes, includeThirdPartyCookies);
+    if (this.#target) {
+      const includeThirdPartyCookies = this.#includeThirdPartyCookiesSetting.get();
+      StorageView.clear(this.#target, this.#storageKey, this.#securityOrigin, selectedStorageTypes,
+                        includeThirdPartyCookies);
     }
 
-    this.clearing = true;
+    this.#clearing = true;
     this.requestUpdate();
-    window.clearTimeout(this.clearTimerId);
-    this.clearTimerId = window.setTimeout(async () => {
-      this.clearTimerId = undefined;
-      this.clearing = false;
+    window.clearTimeout(this.#clearTimerId);
+    this.#clearTimerId = window.setTimeout(async () => {
+      this.#clearTimerId = undefined;
+      this.#clearing = false;
       this.requestUpdate();
       await this.updateComplete;
       if (this.isShowing()) {
@@ -662,44 +661,44 @@ export class StorageView extends UI.Widget.VBox {
     }
   }
 
-  private async refreshUsageAndQuota(): Promise<void> {
+  async #refreshUsageAndQuota(): Promise<void> {
     if (this.isHidden()) {
       return;
     }
-    if (!this.securityOrigin || !this.target) {
-      this.quotaUsage = null;
-      this.quotaQuota = null;
-      this.quotaOverrideActive = null;
-      this.pieChartSlices = [];
+    if (!this.#securityOrigin || !this.#target) {
+      this.#quotaUsage = null;
+      this.#quotaQuota = null;
+      this.#quotaOverrideActive = null;
+      this.#pieChartSlices = [];
       this.requestUpdate();
       return;
     }
 
-    const securityOrigin = this.securityOrigin;
-    const response = await this.target.storageAgent().invoke_getUsageAndQuota({origin: securityOrigin});
-    if (this.securityOrigin !== securityOrigin) {
+    const securityOrigin = this.#securityOrigin;
+    const response = await this.#target.storageAgent().invoke_getUsageAndQuota({origin: securityOrigin});
+    if (this.#securityOrigin !== securityOrigin) {
       return;
     }
     if (response.getError()) {
-      this.quotaUsage = null;
-      this.quotaQuota = null;
-      this.quotaOverrideActive = null;
-      this.pieChartSlices = [];
+      this.#quotaUsage = null;
+      this.#quotaQuota = null;
+      this.#quotaOverrideActive = null;
+      this.#pieChartSlices = [];
       this.requestUpdate();
       if (this.isShowing()) {
-        void this.throttler.schedule(() => this.refreshUsageAndQuota());
+        void this.#throttler.schedule(() => this.#refreshUsageAndQuota());
       }
       return;
     }
 
-    const usageChanged = this.quotaUsage !== response.usage;
-    const quotaChanged = this.quotaQuota !== response.quota;
-    const overrideChanged = this.quotaOverrideActive !== response.overrideActive;
+    const usageChanged = this.#quotaUsage !== response.usage;
+    const quotaChanged = this.#quotaQuota !== response.quota;
+    const overrideChanged = this.#quotaOverrideActive !== response.overrideActive;
 
     if (usageChanged || quotaChanged || overrideChanged) {
-      this.quotaUsage = response.usage;
-      this.quotaQuota = response.quota;
-      this.quotaOverrideActive = response.overrideActive;
+      this.#quotaUsage = response.usage;
+      this.#quotaQuota = response.quota;
+      this.#quotaOverrideActive = response.overrideActive;
 
       if (usageChanged) {
         const slices: PerfUI.PieChart.Slice[] = [];
@@ -709,52 +708,52 @@ export class StorageView extends UI.Widget.VBox {
             continue;
           }
           const title = StorageView.getStorageTypeName(usageForType.storageType);
-          const color = this.pieColors.get(usageForType.storageType) || '#ccc';
+          const color = this.#pieColors.get(usageForType.storageType) || '#ccc';
           slices.push({value, color, title});
         }
-        this.pieChartSlices = slices;
+        this.#pieChartSlices = slices;
       }
       this.requestUpdate();
     }
 
     if (this.isShowing()) {
-      void this.throttler.schedule(() => this.refreshUsageAndQuota());
+      void this.#throttler.schedule(() => this.#refreshUsageAndQuota());
     }
   }
 
   override wasShown(): void {
     super.wasShown();
-    const cookiesSetting = this.settings.get(Protocol.Storage.StorageType.Cookies);
-    cookiesSetting?.addChangeListener(this.boundOnCookiesSettingChanged);
-    this.includeThirdPartyCookiesSetting.addChangeListener(this.boundOnIncludeThirdPartyCookiesSettingChanged);
-    this.onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
-    void this.refreshUsageAndQuota();
+    const cookiesSetting = this.#settings.get(Protocol.Storage.StorageType.Cookies);
+    cookiesSetting?.addChangeListener(this.#boundOnCookiesSettingChanged);
+    this.#includeThirdPartyCookiesSetting.addChangeListener(this.#boundOnIncludeThirdPartyCookiesSettingChanged);
+    this.#onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
+    void this.#refreshUsageAndQuota();
   }
 
   override performUpdate(): void {
-    const cookiesSetting = this.settings.get(Protocol.Storage.StorageType.Cookies);
+    const cookiesSetting = this.#settings.get(Protocol.Storage.StorageType.Cookies);
     this.#view({
-      subtitle: this.subtitle,
-      settings: this.settings,
-      includeThirdPartyCookiesSetting: this.includeThirdPartyCookiesSetting,
+      subtitle: this.#subtitle,
+      settings: this.#settings,
+      includeThirdPartyCookiesSetting: this.#includeThirdPartyCookiesSetting,
       includeThirdPartyCookiesDisabled: !cookiesSetting?.get(),
-      clearing: this.clearing,
-      quotaUsage: this.quotaUsage,
-      quotaQuota: this.quotaQuota,
-      quotaOverrideActive: this.quotaOverrideActive,
-      pieChartSlices: this.pieChartSlices,
-      quotaOverrideEnabled: this.quotaOverrideEnabled,
-      quotaOverrideValue: this.quotaOverrideFieldValue,
-      quotaOverrideError: this.quotaOverrideError,
-      onClear: () => this.clear(),
+      clearing: this.#clearing,
+      quotaUsage: this.#quotaUsage,
+      quotaQuota: this.#quotaQuota,
+      quotaOverrideActive: this.#quotaOverrideActive,
+      pieChartSlices: this.#pieChartSlices,
+      quotaOverrideEnabled: this.#quotaOverrideEnabled,
+      quotaOverrideValue: this.#quotaOverrideFieldValue,
+      quotaOverrideError: this.#quotaOverrideError,
+      onClear: () => this.#clear(),
       onToggleQuotaOverride: () => {
-        void this.onClickCheckbox();
+        void this.#onClickCheckbox();
       },
       onQuotaOverrideInput: value => {
-        this.quotaOverrideFieldValue = value;
+        this.#quotaOverrideFieldValue = value;
       },
       onApplyQuotaOverride: value => {
-        void this.applyQuotaOverrideFromInputField(value);
+        void this.#applyQuotaOverrideFromInputField(value);
       },
     },
                this.#viewOutput, this.contentElement);
@@ -813,14 +812,14 @@ export class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
   handleAction(_context: UI.Context.Context, actionId: string): boolean {
     switch (actionId) {
       case 'resources.clear':
-        return this.handleClear(false);
+        return this.#handleClear(false);
       case 'resources.clear-incl-third-party-cookies':
-        return this.handleClear(true);
+        return this.#handleClear(true);
     }
     return false;
   }
 
-  private handleClear(includeThirdPartyCookies: boolean): boolean {
+  #handleClear(includeThirdPartyCookies: boolean): boolean {
     const target = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
     if (!target) {
       return false;

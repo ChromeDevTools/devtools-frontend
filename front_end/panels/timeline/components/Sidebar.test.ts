@@ -12,6 +12,7 @@ import {getFirstOrError, getInsightOrError} from '../../../testing/InsightHelper
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {allThreadEntriesInTrace} from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
+import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as Components from './components.js';
 import * as Insights from './insights/insights.js';
@@ -186,5 +187,45 @@ describe('Sidebar', () => {
     await raf();
     const updatedCountBadge = annotationsTab.querySelector<HTMLElement>('.badge');
     assert.isNull(updatedCountBadge);  // No badge is shown when the count is 0.
+  });
+
+  it('clears insight set children when parsedTrace is set to null after detach', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    const sidebar = await renderSidebar(parsedTrace);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const insightsTabElement =
+        sidebar.element.querySelector<UI.Widget.WidgetElement<Components.SidebarInsightsTab.SidebarInsightsTab>>(
+            '#insights');
+    assert.isOk(insightsTabElement?.shadowRoot);
+    assert.isAbove(insightsTabElement.shadowRoot.querySelectorAll('[data-insight-set-key]').length, 0);
+
+    sidebar.detach();
+    sidebar.setParsedTrace(null);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.lengthOf(insightsTabElement.shadowRoot.querySelectorAll('[data-insight-set-key]'), 0);
+  });
+
+  it('does not restore a cleared trace insight when reopened', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    assert.isOk(parsedTrace.insights);
+    const firstNav = getFirstOrError(parsedTrace.data.Meta.navigationsByNavigationId.values());
+    assert.isOk(firstNav.args.data?.navigationId);
+    const insight = getInsightOrError('LCPBreakdown', parsedTrace.insights, firstNav);
+
+    const sidebar = await renderSidebar(parsedTrace);
+    sidebar.setActiveInsight({model: insight, insightSetKey: firstNav.args.data.navigationId}, {highlight: false});
+    sidebar.hideWidget();
+    sidebar.setParsedTrace(null);
+
+    let activated = false;
+    sidebar.element.addEventListener(Insights.SidebarInsight.InsightActivated.eventName, () => {
+      activated = true;
+    });
+    sidebar.showWidget();
+    await raf();
+
+    assert.isFalse(activated);
   });
 });

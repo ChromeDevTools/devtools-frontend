@@ -17,7 +17,7 @@ const {html} = Lit;
 const {widget} = UI.Widget;
 
 interface ViewInput {
-  parsedTrace: Trace.TraceModel.ParsedTrace;
+  parsedTrace: Trace.TraceModel.ParsedTrace|null;
   labels: string[];
   activeInsightSet: Trace.Insights.Types.InsightSet|null;
   activeInsight: ActiveInsight|null;
@@ -43,8 +43,9 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
     onZoomClick,
   } = input;
 
-  const insights = parsedTrace.insights;
-  if (!insights) {
+  const insights = parsedTrace?.insights;
+  if (!parsedTrace || !insights) {
+    Lit.render(Lit.nothing, target);
     return;
   }
 
@@ -161,8 +162,6 @@ export class SidebarInsightsTab extends UI.Widget.Widget {
     this.#view = view;
   }
 
-  // TODO(paulirish): add back a disconnectedCallback() to avoid memory leaks that doesn't cause b/372943062
-
   set parsedTrace(data: Trace.TraceModel.ParsedTrace|null) {
     if (data === this.#parsedTrace) {
       return;
@@ -170,6 +169,9 @@ export class SidebarInsightsTab extends UI.Widget.Widget {
 
     this.#parsedTrace = data;
     this.#selectedInsightSet = null;
+    if (!data) {
+      this.#activeInsight = null;
+    }
 
     if (this.#parsedTrace?.insights) {
       /** Select the first set. Filtering out trivial sets was done back in {@link Trace.Processor.#computeInsightsForInitialTracePeriod} */
@@ -247,11 +249,7 @@ export class SidebarInsightsTab extends UI.Widget.Widget {
   }
 
   override performUpdate(): void {
-    if (!this.#parsedTrace?.insights) {
-      return;
-    }
-
-    const insightSets = [...this.#parsedTrace.insights.values()];
+    const insightSets = this.#parsedTrace?.insights ? [...this.#parsedTrace.insights.values()] : [];
     const input: ViewInput = {
       parsedTrace: this.#parsedTrace,
       labels: Utils.Helpers.createUrlLabels(insightSets.map(({url}) => url)),

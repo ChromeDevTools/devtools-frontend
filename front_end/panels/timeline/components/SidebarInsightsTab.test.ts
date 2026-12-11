@@ -5,10 +5,11 @@
 import {assert} from 'chai';
 import {afterEach, describe, it} from 'mocha';
 
-import {assertScreenshot, renderElementIntoDOM, setColorScheme} from '../../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM, setColorScheme} from '../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
+import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as Components from './components.js';
 
@@ -48,6 +49,49 @@ describe('SidebarInsightsTab', () => {
 
     const sets = component.element.shadowRoot.querySelectorAll('[data-insight-set-key]');
     assert.lengthOf(sets, 4);  // same number of sets as there are navigations
+  });
+
+  it('removes rendered insight set children when parsedTrace is set to null', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'multiple-navigations.json.gz');
+
+    const component = new Components.SidebarInsightsTab.SidebarInsightsTab();
+    renderElementIntoDOM(component);
+    component.parsedTrace = parsedTrace;
+    await component.updateComplete;
+    assert.isOk(component.element.shadowRoot);
+    assert.lengthOf(component.element.shadowRoot.querySelectorAll('[data-insight-set-key]'), 4);
+
+    component.parsedTrace = null;
+    await component.updateComplete;
+    assert.lengthOf(component.element.shadowRoot.querySelectorAll('[data-insight-set-key]'), 0);
+  });
+
+  it('preserves a single set of insight components when detached and re-shown', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'multiple-navigations.json.gz');
+
+    const component = new Components.SidebarInsightsTab.SidebarInsightsTab();
+    renderElementIntoDOM(component);
+    component.parsedTrace = parsedTrace;
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isOk(component.element.shadowRoot);
+
+    const setsBeforeToggle = component.element.shadowRoot.querySelectorAll('[data-insight-set-key]');
+    assert.lengthOf(setsBeforeToggle, 4);
+    const firstSetBefore = setsBeforeToggle[0];
+    assert.isOk(firstSetBefore.shadowRoot);
+    const initialInsightCount = firstSetBefore.shadowRoot.querySelectorAll('.insight-component-widget').length;
+    assert.isAbove(initialInsightCount, 0);
+
+    component.detach();
+    await raf();
+    renderElementIntoDOM(component);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const setsAfterToggle = component.element.shadowRoot.querySelectorAll('[data-insight-set-key]');
+    assert.lengthOf(setsAfterToggle, 4);
+    const firstSetAfter = setsAfterToggle[0];
+    assert.isOk(firstSetAfter.shadowRoot);
+    assert.lengthOf(firstSetAfter.shadowRoot.querySelectorAll('.insight-component-widget'), initialInsightCount);
   });
 
   it('applies flex layout to the content element via :scope', async function() {

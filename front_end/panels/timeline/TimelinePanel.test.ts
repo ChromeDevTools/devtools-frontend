@@ -258,6 +258,33 @@ describe('TimelinePanel', function() {
     assert.isNull(context.flavor(AIAssistance.AIContext.AgentFocus));
   });
 
+  it('resets the active SyntheticEventsManager when the user presses "Clear"', () => {
+    Trace.Helpers.SyntheticEvents.SyntheticEventsManager.createAndActivate([]);
+    assert.isOk(Trace.Helpers.SyntheticEvents.SyntheticEventsManager.getActiveManager());
+
+    const clearButton = timeline.element.querySelector('[title="Clear"]');
+    assert.isOk(clearButton);
+    dispatchClickEvent(clearButton);
+
+    assert.throws(() => Trace.Helpers.SyntheticEvents.SyntheticEventsManager.getActiveManager());
+  });
+
+  it('clears the active selection without an ARIA alert when the user presses "Clear"', () => {
+    const ariaAlertStub = sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'alert');
+    timeline.select(Timeline.TimelineSelection.selectionFromEvent(makeCompleteEvent('RunTask', 100, 50)));
+    ariaAlertStub.resetHistory();
+
+    const clearButton = timeline.element.querySelector('[title="Clear"]');
+    assert.isOk(clearButton);
+    dispatchClickEvent(clearButton);
+
+    sinon.assert.notCalled(ariaAlertStub);
+    // Calling select(null) afterwards must not fire a "selection cleared" alert,
+    // confirming that selection was already cleared without going through select().
+    timeline.select(null);
+    sinon.assert.notCalled(ariaAlertStub);
+  });
+
   it('includes the trace metadata when saving to a file', async function() {
     const events = await TraceLoader.rawEvents(this, 'web-dev-with-commit.json.gz') as Trace.Types.Events.Event[];
     const metadata = await TraceLoader.metadata(this, 'web-dev-with-commit.json.gz');

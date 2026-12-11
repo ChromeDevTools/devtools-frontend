@@ -272,6 +272,13 @@ export class SidebarWidget extends UI.Widget.VBox {
       return;
     }
     this.#parsedTrace = parsedTrace;
+    this.#insightToRestoreOnOpen = null;
+    if (!parsedTrace) {
+      this.#activeInsight = null;
+      this.#annotations = [];
+      this.#annotationEntryToColorMap = new Map();
+      this.#annotationsBadge = null;
+    }
     this.requestUpdate();
   }
 

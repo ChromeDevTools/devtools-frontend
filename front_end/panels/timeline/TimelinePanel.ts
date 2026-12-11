@@ -2585,8 +2585,15 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.#uninstallSourceMapsResolver();
     this.#activeParsedTrace = null;
     this.#annotationsData = {annotations: [], annotationEntryToColorMap: new Map()};
+    this.selection = null;
     this.#tryGetFlameChart()?.setModel(null);
+    this.#entityMapper = null;
+    this.#eventToRelatedInsights.clear();
+    Trace.Helpers.SyntheticEvents.SyntheticEventsManager.reset();
     this.#changeView({mode: 'LANDING_PAGE'});
+    // Clear the sidebar after `#changeView()` hides it so `#insightToRestoreOnOpen`
+    // saved in `willHide()` is cleared and the queued clear update runs immediately.
+    this.#tryGetSidebar()?.setParsedTrace(null);
     UI.Context.Context.instance().setFlavor(AiAssistanceModel.AIContext.AgentFocus, null);
   }
 

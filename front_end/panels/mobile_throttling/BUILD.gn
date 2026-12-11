@@ -81,6 +81,7 @@ devtools_ui_module("unittests") {
 
   sources = [
     "CPUThrottlingSelector.test.ts",
+    "NetworkPanelIndicator.test.ts",
     "NetworkThrottlingSelector.test.ts",
     "ThrottlingManager.test.ts",
     "ThrottlingSettingsTab.test.ts",

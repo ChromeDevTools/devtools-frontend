@@ -213,7 +213,7 @@ describe('FieldSettingsDialog', () => {
 
     view.shadowRoot!.querySelector<HTMLElement>(ENABLE_BUTTON_SELECTOR)!.click();
 
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     assert.strictEqual(view.shadowRoot!.querySelector('.warning')!.textContent,
                        'The Chrome UX Report doesn’t have enough real-world speed data for this page');
@@ -243,7 +243,7 @@ describe('FieldSettingsDialog', () => {
 
     view.shadowRoot!.querySelector<HTMLElement>(ENABLE_BUTTON_SELECTOR)!.click();
 
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     assert.strictEqual(view.shadowRoot!.querySelector('.warning')!.textContent,
                        '"//example.com" isn’t a valid origin or URL');

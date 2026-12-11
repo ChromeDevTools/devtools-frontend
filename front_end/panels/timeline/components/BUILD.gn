@@ -79,7 +79,6 @@ devtools_ui_module("components") {
     "../../../services/trace_bounds:bundle",
     "../../../ui/components/buttons:bundle",
     "../../../ui/components/dialogs:bundle",
-    "../../../ui/components/helpers:bundle",
     "../../../ui/components/input:bundle",
     "../../../ui/components/request_link_icon:bundle",
     "../../../ui/components/settings:bundle",

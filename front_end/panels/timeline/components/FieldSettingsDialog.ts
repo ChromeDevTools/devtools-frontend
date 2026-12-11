@@ -9,7 +9,6 @@ import * as i18n from '../../../core/i18n/i18n.js';
 import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
 import * as Input from '../../../ui/components/input/input.js';
 import * as uiI18n from '../../../ui/i18n/i18n.js';
 import * as UI from '../../../ui/legacy/legacy.js';
@@ -147,7 +146,7 @@ export class FieldSettingsDialog extends HTMLElement {
   }
 
   #onSettingsChanged(): void {
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   async #urlHasFieldData(url: string): Promise<boolean> {
@@ -166,14 +165,14 @@ export class FieldSettingsDialog extends HTMLElement {
       const origin = this.#getOrigin(this.#urlOverride);
       if (!origin) {
         this.#urlOverrideWarning = i18nString(UIStrings.invalidOrigin, {PH1: this.#urlOverride});
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
         return;
       }
 
       const hasFieldData = await this.#urlHasFieldData(this.#urlOverride);
       if (!hasFieldData) {
         this.#urlOverrideWarning = i18nString(UIStrings.doesNotHaveSufficientData);
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
         return;
       }
     }
@@ -187,7 +186,7 @@ export class FieldSettingsDialog extends HTMLElement {
     }
     this.#resetToSettingState();
     void this.#dialog.setDialogVisible(true);
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
     this.dispatchEvent(new ShowDialog());
   }
 
@@ -199,13 +198,13 @@ export class FieldSettingsDialog extends HTMLElement {
     if (evt) {
       evt.stopImmediatePropagation();
     }
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   connectedCallback(): void {
     this.#configSetting.addChangeListener(this.#onSettingsChanged, this);
 
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   disconnectedCallback(): void {
@@ -287,7 +286,7 @@ export class FieldSettingsDialog extends HTMLElement {
     const input = event.target as HTMLInputElement;
     this.#urlOverride = input.value;
     this.#urlOverrideWarning = '';
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   #onUrlOverrideEnabledChange(event: Event): void {
@@ -295,7 +294,7 @@ export class FieldSettingsDialog extends HTMLElement {
     const input = event.target as UI.UIUtils.CheckboxLabel;
     this.#urlOverrideEnabled = input.checked;
     this.#urlOverrideWarning = '';
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   #getOrigin(url: string): string|null {

@@ -2631,4 +2631,377 @@ describe('ConsoleView', () => {
       sinon.assert.calledOnceWithExactly(releaseObjectGroupSpy, {objectGroup: 'live-expression'});
     });
   });
+
+  describe('copying truncated text from selections', () => {
+    const LONG_URL = 'www.' +
+        'z123456789'.repeat(15) + '.com';
+    const TRUNCATED_LONG_URL = 'www.' +
+        'z123456789'.repeat(7) + 'z\u2026' +
+        'z123456789'.repeat(7) + '.com';
+    const SHORT_URL = 'www.bar.com';
+    const MIXED_URL = `${LONG_URL} ${SHORT_URL} ${LONG_URL}`;
+    const SHORT_URL_WITH_HASHES = 'www.' +
+        '0123456789'.repeat(2) + 'zfoobarz' +
+        '0123456789'.repeat(2);
+    const TRUNCATED_SHORT_URL_WITH_HASHES = 'www.0123456\u2026zfoobarz0123456\u2026';
+    const URL_WITH_HASHES = 'www.' +
+        '0123456789'.repeat(2) + 'z'.repeat(150) + '0123456789'.repeat(2);
+    const TRUNCATED_URL_WITH_HASHES = 'www.0123456\u2026' +
+        'z'.repeat(51) + '\u2026' +
+        'z'.repeat(54) + '0123456\u2026';
+    const HIGHLIGHTED_URL = 'www.' +
+        'z'.repeat(200) + '.com';
+
+    async function setupTruncatedUrlMessages(
+        texts: string[] =
+            [
+              LONG_URL,
+              SHORT_URL,
+              LONG_URL,
+              MIXED_URL,
+              SHORT_URL_WITH_HASHES,
+              URL_WITH_HASHES,
+              HIGHLIGHTED_URL,
+            ],
+        ): Promise<void> {
+      universe.settings.resolve(Settings.ConsoleSettings.consoleGroupSimilarSettingDescriptor).set(false);
+      const target = universe.createTarget();
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(consoleModel);
+      renderElementIntoDOM(consoleView);
+
+      const sourceUrl = urlString`http://example.test/truncation.js`;
+      texts.forEach((text, index) => {
+        const message = new SDK.ConsoleModel.ConsoleMessage(
+            target.model(SDK.RuntimeModel.RuntimeModel),
+            Protocol.Log.LogEntrySource.Javascript,
+            Protocol.Log.LogEntryLevel.Info,
+            text,
+            {
+              type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+              url: sourceUrl,
+              line: index,
+              column: 0,
+            },
+        );
+        message.timestamp = ++globalMessageTimestamp;
+        consoleModel.addMessage(message);
+      });
+
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(consoleView.itemCount(), texts.length);
+    }
+
+    function messageTextContent(index: number): string {
+      const item = consoleView.itemElement(index) as Console.ConsoleViewMessage.ConsoleViewMessage | null;
+      assert.exists(item);
+      const textEl = item.element().querySelector('.console-message-text');
+      assert.exists(textEl);
+      return textEl.deepTextContent();
+    }
+
+    function selectionContainerAndOffset(container: Node, targetOffset: number): {node: Node, offset: number} {
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      let charCount = 0;
+      let current = walker.nextNode();
+      while (current) {
+        const length = current.textContent?.length ?? 0;
+        if (charCount + length >= targetOffset) {
+          return {node: current, offset: targetOffset - charCount};
+        }
+        charCount += length;
+        current = walker.nextNode();
+      }
+      throw new Error(`Offset ${targetOffset} exceeds container text length ${charCount}`);
+    }
+
+    function copySelectionBetweenMessages(
+        fromMessageIndex: number,
+        fromTextOffset: number,
+        toMessageIndex: number,
+        toTextOffset: number,
+        ): string {
+      const fromItem =
+          consoleView.itemElement(fromMessageIndex) as Console.ConsoleViewMessage.ConsoleViewMessage | null;
+      const toItem = consoleView.itemElement(toMessageIndex) as Console.ConsoleViewMessage.ConsoleViewMessage | null;
+      assert.exists(fromItem);
+      assert.exists(toItem);
+      const fromElement = fromItem.element();
+      const toElement = toItem.element();
+      const fromAnchor = fromElement.querySelector('.console-message-anchor');
+      const toAnchor = toElement.querySelector('.console-message-anchor');
+      const startOffset = fromTextOffset + (fromAnchor ? fromAnchor.deepTextContent().length : 0);
+      const endOffset = toTextOffset + (toAnchor ? toAnchor.deepTextContent().length : 0);
+
+      const fromPoint = selectionContainerAndOffset(fromElement, startOffset);
+      const toPoint = selectionContainerAndOffset(toElement, endOffset);
+      const selection = window.getSelection();
+      assert.exists(selection);
+      selection.setBaseAndExtent(fromPoint.node, fromPoint.offset, toPoint.node, toPoint.offset);
+
+      const messagesElement = consoleView.element.querySelector('#console-messages');
+      assert.exists(messagesElement);
+      const clipboardData = new DataTransfer();
+      const copyEvent = new ClipboardEvent('copy', {bubbles: true, cancelable: true, clipboardData});
+      messagesElement.dispatchEvent(copyEvent);
+      assert.isTrue(copyEvent.defaultPrevented);
+      return clipboardData.getData('text/plain');
+    }
+
+    afterEach(() => {
+      window.getSelection()?.removeAllRanges();
+    });
+
+    it('copies single and cross-message truncated URLs', async () => {
+      await setupTruncatedUrlMessages();
+
+      const longUrlDomText = messageTextContent(0);
+      assert.strictEqual(longUrlDomText, TRUNCATED_LONG_URL);
+      assert.lengthOf(longUrlDomText, 150);
+
+      // Single truncated URL boundaries around the middle ellipsis (offset 75..76).
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 0, 0, 75),
+          'www.' +
+              'z123456789'.repeat(7) + 'z',
+      );
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 0, 0, 76),
+          'www.' +
+              'z123456789'.repeat(8),
+      );
+      assert.strictEqual(copySelectionBetweenMessages(0, 0, 0, 150), LONG_URL);
+      assert.strictEqual(copySelectionBetweenMessages(0, 75, 0, 76), '123456789');
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 75, 0, 150),
+          '123456789' +
+              'z123456789'.repeat(7) + '.com',
+      );
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 76, 0, 150),
+          'z123456789'.repeat(7) + '.com',
+      );
+
+      // Across truncated URL message -> short URL message.
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 0, 1, 11),
+          `${LONG_URL}\nexample.test/truncation.js:2 ${SHORT_URL}`,
+      );
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 75, 1, 11),
+          `${
+          '123456789' +
+              'z123456789'.repeat(7) + '.com'}\nexample.test/truncation.js:2 ${SHORT_URL}`,
+      );
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 76, 1, 11),
+          `${'z123456789'.repeat(7) + '.com'}\nexample.test/truncation.js:2 ${SHORT_URL}`,
+      );
+
+      // Across truncated URL -> short URL -> second truncated URL.
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 0, 2, 75),
+          `${LONG_URL}\nexample.test/truncation.js:2 ${SHORT_URL}\nexample.test/truncation.js:3 ${
+          'www.' +
+              'z123456789'.repeat(7) + 'z'}`,
+      );
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 0, 2, 76),
+          `${LONG_URL}\nexample.test/truncation.js:2 ${SHORT_URL}\nexample.test/truncation.js:3 ${
+          'www.' +
+              'z123456789'.repeat(8)}`,
+      );
+      assert.strictEqual(
+          copySelectionBetweenMessages(0, 0, 2, 150),
+          `${LONG_URL}\nexample.test/truncation.js:2 ${SHORT_URL}\nexample.test/truncation.js:3 ${LONG_URL}`,
+      );
+    });
+
+    it('copies selections within a message containing multiple truncated URLs', async () => {
+      await setupTruncatedUrlMessages();
+
+      const expectedByPair: Array<[number, number, string]> = [
+        [
+          0,
+          75,
+          'www.' +
+              'z123456789'.repeat(7) + 'z',
+        ],
+        [
+          0,
+          76,
+          'www.' +
+              'z123456789'.repeat(8),
+        ],
+        [0, 163, `${LONG_URL} ${SHORT_URL} `],
+        [
+          0,
+          238,
+          `${LONG_URL} ${SHORT_URL} ${
+          'www.' +
+              'z123456789'.repeat(7) + 'z'}`,
+        ],
+        [
+          0,
+          239,
+          `${LONG_URL} ${SHORT_URL} ${
+          'www.' +
+              'z123456789'.repeat(8)}`,
+        ],
+        [0, 313, MIXED_URL],
+        [75, 76, '123456789'],
+        [
+          75,
+          163,
+          `${
+          '123456789' +
+              'z123456789'.repeat(7) + '.com'} ${SHORT_URL} `,
+        ],
+        [
+          75,
+          238,
+          `${
+          '123456789' +
+              'z123456789'.repeat(7) + '.com'} ${SHORT_URL} ${
+                                       'www.' +
+              'z123456789'.repeat(7) + 'z'}`,
+        ],
+        [
+          75,
+          239,
+          `${
+          '123456789' +
+              'z123456789'.repeat(7) + '.com'} ${SHORT_URL} ${
+                                       'www.' +
+              'z123456789'.repeat(8)}`,
+        ],
+        [
+          75,
+          313,
+          `${
+          '123456789' +
+              'z123456789'.repeat(7) + '.com'} ${SHORT_URL} ${LONG_URL}`,
+        ],
+        [76, 163, `${'z123456789'.repeat(7) + '.com'} ${SHORT_URL} `],
+        [
+          76,
+          238,
+          `${'z123456789'.repeat(7) + '.com'} ${SHORT_URL} ${
+                                      'www.' +
+              'z123456789'.repeat(7) + 'z'}`,
+        ],
+        [
+          76,
+          239,
+          `${'z123456789'.repeat(7) + '.com'} ${SHORT_URL} ${
+                                      'www.' +
+              'z123456789'.repeat(8)}`,
+        ],
+        [76, 313, `${'z123456789'.repeat(7) + '.com'} ${SHORT_URL} ${LONG_URL}`],
+        [
+          163,
+          238,
+          'www.' +
+              'z123456789'.repeat(7) + 'z',
+        ],
+        [
+          163,
+          239,
+          'www.' +
+              'z123456789'.repeat(8),
+        ],
+        [163, 313, LONG_URL],
+        [238, 239, '123456789'],
+        [
+          238,
+          313,
+          '123456789' +
+              'z123456789'.repeat(7) + '.com',
+        ],
+        [239, 313, 'z123456789'.repeat(7) + '.com'],
+      ];
+
+      for (const [start, end, expected] of expectedByPair) {
+        assert.strictEqual(
+            copySelectionBetweenMessages(3, start, 3, end),
+            expected,
+            `Selection (3, ${start}, 3, ${end})`,
+        );
+      }
+    });
+
+    it('copies truncated URLs containing hashes from selections', async () => {
+      await setupTruncatedUrlMessages();
+
+      assert.strictEqual(messageTextContent(4), TRUNCATED_SHORT_URL_WITH_HASHES);
+      assert.lengthOf(messageTextContent(4), 28);
+      assert.strictEqual(messageTextContent(5), TRUNCATED_URL_WITH_HASHES);
+      assert.lengthOf(messageTextContent(5), 126);
+
+      // Short URL with two hashes (displayed length 28, midpoint 14).
+      assert.strictEqual(copySelectionBetweenMessages(4, 0, 4, 14), 'www.01234567890123456789zf');
+      assert.strictEqual(copySelectionBetweenMessages(4, 0, 4, 28), SHORT_URL_WITH_HASHES);
+      assert.strictEqual(copySelectionBetweenMessages(4, 14, 4, 28), 'oobarz01234567890123456789');
+
+      // Long URL with two hashes + middle ellipsis (displayed length 126, midpoint 63).
+      assert.strictEqual(copySelectionBetweenMessages(5, 0, 5, 63),
+                         'www.01234567890123456789' +
+                             'z'.repeat(51));
+      assert.strictEqual(copySelectionBetweenMessages(5, 0, 5, 64),
+                         'www.01234567890123456789' +
+                             'z'.repeat(96));
+      assert.strictEqual(copySelectionBetweenMessages(5, 0, 5, 126), URL_WITH_HASHES);
+      assert.strictEqual(copySelectionBetweenMessages(5, 63, 5, 64), 'z'.repeat(45));
+      assert.strictEqual(copySelectionBetweenMessages(5, 63, 5, 126), 'z'.repeat(99) + '01234567890123456789');
+      assert.strictEqual(copySelectionBetweenMessages(5, 64, 5, 126), 'z'.repeat(54) + '01234567890123456789');
+    });
+
+    it('copies truncated URLs with highlighted search matches', async () => {
+      await setupTruncatedUrlMessages([HIGHLIGHTED_URL]);
+
+      const item = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage | null;
+      assert.exists(item);
+
+      const searchQueries = [
+        {query: 'www.', expectedHighlightedCount: 1},
+        {query: 'zzzzz', expectedHighlightedCount: 28},
+        {query: '.com', expectedHighlightedCount: 1},
+      ];
+
+      for (const {query, expectedHighlightedCount} of searchQueries) {
+        window.getSelection()?.removeAllRanges();
+        consoleView.performSearch(new UI.SearchableView.SearchConfig(query, false, false, false), true);
+        assert.strictEqual(item.searchCount(), expectedHighlightedCount, `Query "${query}" match count`);
+        assert.strictEqual(
+            item.element().querySelector('.highlighted-search-result')?.textContent,
+            query,
+            `Query "${query}" highlight node`,
+        );
+
+        assert.strictEqual(copySelectionBetweenMessages(0, 0, 0, 75),
+                           'www.' +
+                               'z'.repeat(71),
+                           `Query "${query}" (0..75)`);
+        assert.strictEqual(
+            copySelectionBetweenMessages(0, 0, 0, 76),
+            'www.' +
+                'z'.repeat(130),
+            `Query "${query}" (0..76)`,
+        );
+        assert.strictEqual(copySelectionBetweenMessages(0, 0, 0, 150), HIGHLIGHTED_URL, `Query "${query}" (0..150)`);
+        assert.strictEqual(copySelectionBetweenMessages(0, 75, 0, 76), 'z'.repeat(59), `Query "${query}" (75..76)`);
+        assert.strictEqual(
+            copySelectionBetweenMessages(0, 75, 0, 150),
+            'z'.repeat(129) + '.com',
+            `Query "${query}" (75..150)`,
+        );
+        assert.strictEqual(
+            copySelectionBetweenMessages(0, 76, 0, 150),
+            'z'.repeat(70) + '.com',
+            `Query "${query}" (76..150)`,
+        );
+      }
+    });
+  });
 });

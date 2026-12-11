@@ -458,13 +458,13 @@ export const IDB_DATA_VIEW_DEFAULT_VIEW: IDBDataViewView = (input, _output, targ
 // clang-format on
 
 export class IDBDataView extends UI.View.SimpleView {
-  private readonly model: IndexedDBModel;
-  private readonly databaseId: DatabaseId;
-  private isIndex: boolean;
-  private readonly refreshObjectStoreCallback: () => void;
-  private clearingObjectStore: boolean;
-  private pageSize: number;
-  private skipCount: number;
+  readonly #model: IndexedDBModel;
+  readonly #databaseId: DatabaseId;
+  #isIndex: boolean;
+  readonly #refreshObjectStoreCallback: () => void;
+  #clearingObjectStore: boolean;
+  #pageSize: number;
+  #skipCount: number;
   // Used in Web Tests
   protected entries: Entry[];
   #hasMore = false;
@@ -475,11 +475,11 @@ export class IDBDataView extends UI.View.SimpleView {
   #metadata: ObjectStoreMetadata|null = null;
   #keyFilter = '';
 
-  private objectStore!: ObjectStore;
-  private index!: Index|null;
-  private lastPageSize!: number;
-  private lastSkipCount!: number;
-  private lastKey?: IDBValidKey;
+  #objectStore!: ObjectStore;
+  #index!: Index|null;
+  #lastPageSize!: number;
+  #lastSkipCount!: number;
+  #lastKey?: IDBValidKey;
   readonly #view: IDBDataViewView;
 
   constructor(model: IndexedDBModel, databaseId: DatabaseId, objectStore: ObjectStore, index: Index|null,
@@ -490,49 +490,49 @@ export class IDBDataView extends UI.View.SimpleView {
     });
     this.#view = view;
 
-    this.model = model;
-    this.databaseId = databaseId;
-    this.isIndex = Boolean(index);
-    this.refreshObjectStoreCallback = refreshObjectStoreCallback;
+    this.#model = model;
+    this.#databaseId = databaseId;
+    this.#isIndex = Boolean(index);
+    this.#refreshObjectStoreCallback = refreshObjectStoreCallback;
 
-    this.clearingObjectStore = false;
+    this.#clearingObjectStore = false;
 
-    this.pageSize = 50;
-    this.skipCount = 0;
+    this.#pageSize = 50;
+    this.#skipCount = 0;
     this.entries = [];
 
     this.update(objectStore, index);
   }
 
-  private pageBackButtonClicked(): void {
-    this.skipCount = Math.max(0, this.skipCount - this.pageSize);
-    this.updateData(false);
+  #pageBackButtonClicked(): void {
+    this.#skipCount = Math.max(0, this.#skipCount - this.#pageSize);
+    this.#updateData(false);
   }
 
-  private pageForwardButtonClicked(): void {
-    this.skipCount = this.skipCount + this.pageSize;
-    this.updateData(false);
+  #pageForwardButtonClicked(): void {
+    this.#skipCount = this.#skipCount + this.#pageSize;
+    this.#updateData(false);
   }
 
   refreshData(): void {
-    this.updateData(true);
+    this.#updateData(true);
   }
 
   update(objectStore: ObjectStore|null = null, index: Index|null = null): void {
     if (!objectStore) {
       return;
     }
-    this.objectStore = objectStore;
-    this.index = index;
+    this.#objectStore = objectStore;
+    this.#index = index;
 
     this.#selectedRowNumber = -1;
 
-    this.skipCount = 0;
-    this.updateData(true);
+    this.#skipCount = 0;
+    this.#updateData(true);
     this.performUpdate();
   }
 
-  private parseKey(keyString: string): IDBValidKey {
+  #parseKey(keyString: string): IDBValidKey {
     let result;
     try {
       result = JSON.parse(keyString);
@@ -542,25 +542,25 @@ export class IDBDataView extends UI.View.SimpleView {
     return result;
   }
 
-  private updateData(force: boolean): void {
-    const key = this.parseKey(this.#keyFilter);
+  #updateData(force: boolean): void {
+    const key = this.#parseKey(this.#keyFilter);
 
-    const pageSize = this.pageSize;
-    let skipCount: 0|number = this.skipCount;
+    const pageSize = this.#pageSize;
+    let skipCount: 0|number = this.#skipCount;
     const selected = this.#selectedRowNumber !== -1 ? this.#selectedRowNumber : 0;
-    this.#selectedRowNumber = Math.max(selected, this.skipCount);  // Page forward should select top entry
+    this.#selectedRowNumber = Math.max(selected, this.#skipCount);  // Page forward should select top entry
 
-    if (!force && this.lastKey === key && this.lastPageSize === pageSize && this.lastSkipCount === skipCount) {
+    if (!force && this.#lastKey === key && this.#lastPageSize === pageSize && this.#lastSkipCount === skipCount) {
       return;
     }
 
-    if (this.lastKey !== key || this.lastPageSize !== pageSize) {
+    if (this.#lastKey !== key || this.#lastPageSize !== pageSize) {
       skipCount = 0;
-      this.skipCount = 0;
+      this.#skipCount = 0;
     }
-    this.lastKey = key;
-    this.lastPageSize = pageSize;
-    this.lastSkipCount = skipCount;
+    this.#lastKey = key;
+    this.#lastPageSize = pageSize;
+    this.#lastSkipCount = skipCount;
 
     function callback(this: IDBDataView, entries: Entry[], hasMore: boolean): void {
       this.entries = entries;
@@ -569,8 +569,8 @@ export class IDBDataView extends UI.View.SimpleView {
       if (this.entries.length === 0) {
         this.#selectedRowNumber = -1;
       } else {
-        this.#selectedRowNumber = Math.min(this.#selectedRowNumber, this.skipCount + this.entries.length - 1);
-        if (this.#selectedRowNumber < this.skipCount) {
+        this.#selectedRowNumber = Math.min(this.#selectedRowNumber, this.#skipCount + this.entries.length - 1);
+        if (this.#selectedRowNumber < this.#skipCount) {
           this.#selectedRowNumber = -1;
         }
       }
@@ -579,14 +579,14 @@ export class IDBDataView extends UI.View.SimpleView {
     }
 
     const idbKeyRange = key ? window.IDBKeyRange.lowerBound(key) : null;
-    if (this.isIndex && this.index) {
-      this.model.loadIndexData(this.databaseId, this.objectStore.name, this.index.name, idbKeyRange, skipCount,
-                               pageSize, callback.bind(this));
+    if (this.#isIndex && this.#index) {
+      this.#model.loadIndexData(this.#databaseId, this.#objectStore.name, this.#index.name, idbKeyRange, skipCount,
+                                pageSize, callback.bind(this));
     } else {
-      this.model.loadObjectStoreData(this.databaseId, this.objectStore.name, idbKeyRange, skipCount, pageSize,
-                                     callback.bind(this));
+      this.#model.loadObjectStoreData(this.#databaseId, this.#objectStore.name, idbKeyRange, skipCount, pageSize,
+                                      callback.bind(this));
     }
-    void this.model.getMetadata(this.databaseId, this.objectStore).then(metadata => {
+    void this.#model.getMetadata(this.#databaseId, this.#objectStore).then(metadata => {
       this.#metadata = metadata;
       this.performUpdate();
     });
@@ -596,37 +596,37 @@ export class IDBDataView extends UI.View.SimpleView {
     // Sniffed in tests.
   }
 
-  private refreshButtonClicked(): void {
-    this.updateData(true);
+  #refreshButtonClicked(): void {
+    this.#updateData(true);
   }
 
-  private async clearButtonClicked(): Promise<void> {
-    const ok =
-        await UI.UIUtils.ConfirmDialog.show(i18nString(UIStrings.objectStoreWillBeCleared),
-                                            i18nString(UIStrings.confirmClearObjectStore, {PH1: this.objectStore.name}),
-                                            this, {jslogContext: 'clear-object-store-confirmation'});
+  async #clearButtonClicked(): Promise<void> {
+    const ok = await UI.UIUtils.ConfirmDialog.show(
+        i18nString(UIStrings.objectStoreWillBeCleared),
+        i18nString(UIStrings.confirmClearObjectStore, {PH1: this.#objectStore.name}), this,
+        {jslogContext: 'clear-object-store-confirmation'});
     if (ok) {
       this.#clearButtonEnabled = false;
       this.performUpdate();
-      this.clearingObjectStore = true;
-      await this.model.clearObjectStore(this.databaseId, this.objectStore.name);
-      this.clearingObjectStore = false;
+      this.#clearingObjectStore = true;
+      await this.#model.clearObjectStore(this.#databaseId, this.#objectStore.name);
+      this.#clearingObjectStore = false;
       this.#clearButtonEnabled = true;
       this.performUpdate();
-      this.updateData(true);
+      this.#updateData(true);
     }
   }
 
   markNeedsRefresh(): void {
     // We expect that calling clearObjectStore() will cause the backend to send us an update.
-    if (this.clearingObjectStore) {
+    if (this.#clearingObjectStore) {
       return;
     }
     this.#needsRefreshVisible = true;
     this.performUpdate();
   }
 
-  private async resolveArrayKey(key: SDK.RemoteObject.RemoteObject): Promise<IDBKeyValue> {
+  async #resolveArrayKey(key: SDK.RemoteObject.RemoteObject): Promise<IDBKeyValue> {
     const {properties} = await key.getOwnProperties(false /* generatePreview */);
     if (!properties) {
       return [];
@@ -639,7 +639,7 @@ export class IDBDataView extends UI.View.SimpleView {
       }
       let propertyValue;
       if (value.subtype === 'array') {
-        propertyValue = await this.resolveArrayKey(value);
+        propertyValue = await this.#resolveArrayKey(value);
       } else {
         propertyValue = value.value;
       }
@@ -649,21 +649,21 @@ export class IDBDataView extends UI.View.SimpleView {
     return result;
   }
 
-  private async deleteButtonClicked(): Promise<void> {
+  async #deleteButtonClicked(): Promise<void> {
     if (this.#selectedRowNumber < 0) {
       return;
     }
-    const entry = this.entries[this.#selectedRowNumber - this.skipCount];
+    const entry = this.entries[this.#selectedRowNumber - this.#skipCount];
     if (entry) {
-      await this.deleteEntry(entry);
+      await this.#deleteEntry(entry);
     }
   }
 
-  private async deleteEntry(entry: Entry): Promise<void> {
-    const key = (this.isIndex ? entry.primaryKey : entry.key);
-    const keyValue: IDBKeyValue = key.subtype === 'array' ? await this.resolveArrayKey(key) : key.value;
-    await this.model.deleteEntries(this.databaseId, this.objectStore.name, window.IDBKeyRange.only(keyValue));
-    this.refreshObjectStoreCallback();
+  async #deleteEntry(entry: Entry): Promise<void> {
+    const key = (this.#isIndex ? entry.primaryKey : entry.key);
+    const keyValue: IDBKeyValue = key.subtype === 'array' ? await this.#resolveArrayKey(key) : key.value;
+    await this.#model.deleteEntries(this.#databaseId, this.#objectStore.name, window.IDBKeyRange.only(keyValue));
+    this.#refreshObjectStoreCallback();
   }
 
   clear(): void {
@@ -672,35 +672,35 @@ export class IDBDataView extends UI.View.SimpleView {
     this.performUpdate();
   }
 
-  private onRowSelected(rowNumber: number): void {
+  #onRowSelected(rowNumber: number): void {
     this.#selectedRowNumber = rowNumber;
     this.performUpdate();
   }
 
   override performUpdate(): void {
     this.#view({
-      isIndex: this.isIndex,
-      index: this.index,
-      objectStore: this.objectStore,
+      isIndex: this.#isIndex,
+      index: this.#index,
+      objectStore: this.#objectStore,
       entries: this.entries,
-      skipCount: this.skipCount,
+      skipCount: this.#skipCount,
       selectedRowNumber: this.#selectedRowNumber,
       clearButtonEnabled: this.#clearButtonEnabled,
       hasMore: this.#hasMore,
       keyFilter: this.#keyFilter,
       needsRefreshVisible: this.#needsRefreshVisible,
       metadata: this.#metadata,
-      refreshButtonClicked: this.refreshButtonClicked.bind(this),
-      clearButtonClicked: this.clearButtonClicked.bind(this),
-      deleteButtonClicked: this.deleteButtonClicked.bind(this),
-      pageBackButtonClicked: this.pageBackButtonClicked.bind(this),
-      pageForwardButtonClicked: this.pageForwardButtonClicked.bind(this),
+      refreshButtonClicked: this.#refreshButtonClicked.bind(this),
+      clearButtonClicked: this.#clearButtonClicked.bind(this),
+      deleteButtonClicked: this.#deleteButtonClicked.bind(this),
+      pageBackButtonClicked: this.#pageBackButtonClicked.bind(this),
+      pageForwardButtonClicked: this.#pageForwardButtonClicked.bind(this),
       onKeyFilterChange: (value: string) => {
         this.#keyFilter = value;
-        this.updateData(false);
+        this.#updateData(false);
       },
-      onRowSelected: this.onRowSelected.bind(this),
-      deleteEntry: this.deleteEntry.bind(this),
+      onRowSelected: this.#onRowSelected.bind(this),
+      deleteEntry: this.#deleteEntry.bind(this),
     },
                undefined, this.element);
   }

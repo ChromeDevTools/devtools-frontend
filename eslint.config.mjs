@@ -1141,7 +1141,6 @@ export default defineConfig([
             'front_end/panels/animation/AnimationTimeline.ts',
             'front_end/panels/application/ApplicationPanelSidebar.ts',
             'front_end/panels/application/IndexedDBModel.ts',
-            'front_end/panels/application/IndexedDBViews.ts',
             'front_end/panels/application/ResourcesPanel.ts',
             'front_end/panels/application/ServiceWorkerCacheTreeElement.ts',
             'front_end/panels/application/ServiceWorkerCacheViews.ts',

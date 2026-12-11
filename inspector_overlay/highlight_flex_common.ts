@@ -41,7 +41,10 @@ export interface FlexContainerHighlight {
 }
 
 export interface FlexItemHighlight {
+  /** Not transformed with the item. Only used when `baseSizePath` is missing. */
   baseSize: number;
+  /** The base size box in viewport coordinates, transformed like the item's own box. */
+  baseSizePath?: PathCommands;
   isHorizontalFlow: boolean;
   flexItemHighlightConfig: {baseSizeBox?: BoxStyle, baseSizeBorder?: LineStyle, flexibilityArrow?: LineStyle};
   boxSizing: 'content'|'border';
@@ -69,24 +72,41 @@ const FLEXIBILITY_ARROW_TIP_SIZE = 5;
 
 export function drawLayoutFlexItemHighlight(highlight: FlexItemHighlight, itemPath: PathCommands,
                                             context: CanvasRenderingContext2D, emulationScaleFactor: number): void {
-  const {baseSize, isHorizontalFlow} = highlight;
-
   const itemQuad = rectPathToQuad(itemPath);
-  const baseSizeQuad = isHorizontalFlow ? {
-    p1: itemQuad.p1,
-    p2: getColinearPointAtDistance(itemQuad.p1, itemQuad.p2, baseSize),
-    p3: getColinearPointAtDistance(itemQuad.p4, itemQuad.p3, baseSize),
-    p4: itemQuad.p4,
-  } :
-                                          {
-                                            p1: itemQuad.p1,
-                                            p2: itemQuad.p2,
-                                            p3: getColinearPointAtDistance(itemQuad.p2, itemQuad.p3, baseSize),
-                                            p4: getColinearPointAtDistance(itemQuad.p1, itemQuad.p4, baseSize),
-                                          };
+  const baseSizeQuad = getFlexItemBaseSizeQuad(highlight, itemQuad);
 
   drawItemBaseSize(highlight, itemQuad, baseSizeQuad, context, emulationScaleFactor);
   drawFlexibilityArrow(highlight, itemQuad, baseSizeQuad, context, emulationScaleFactor);
+}
+
+/**
+ * Returns the base size box of a flex item as a quad in viewport coordinates.
+ */
+export function getFlexItemBaseSizeQuad(
+    highlight: Pick<FlexItemHighlight, 'baseSize'|'baseSizePath'|'isHorizontalFlow'>, itemQuad: Quad): Quad {
+  const {baseSize, baseSizePath, isHorizontalFlow} = highlight;
+
+  if (baseSizePath) {
+    return rectPathToQuad(baseSizePath);
+  }
+
+  // TODO(crbug.com/592730641): Remove this fallback and `baseSize` once the backend always sends `baseSizePath`.
+  // Measuring `baseSize` along the item's quad is wrong when the item is scaled.
+  if (isHorizontalFlow) {
+    return {
+      p1: itemQuad.p1,
+      p2: getColinearPointAtDistance(itemQuad.p1, itemQuad.p2, baseSize),
+      p3: getColinearPointAtDistance(itemQuad.p4, itemQuad.p3, baseSize),
+      p4: itemQuad.p4,
+    };
+  }
+
+  return {
+    p1: itemQuad.p1,
+    p2: itemQuad.p2,
+    p3: getColinearPointAtDistance(itemQuad.p2, itemQuad.p3, baseSize),
+    p4: getColinearPointAtDistance(itemQuad.p1, itemQuad.p4, baseSize),
+  };
 }
 
 function drawItemBaseSize(

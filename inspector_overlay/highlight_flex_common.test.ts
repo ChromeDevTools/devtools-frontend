@@ -9,6 +9,7 @@ import type {PathCommands, Position, Quad} from './common.js';
 import {
   distance,
   getColinearPointAtDistance,
+  getFlexItemBaseSizeQuad,
   getGapQuadBetweenQuads,
   getGapQuads,
   getLinesAndItemsQuads,
@@ -450,6 +451,41 @@ describe('getColinearPointAtDistance', () => {
 
   it('also works when distance is longer than the p1-p2 segment', () => {
     assertPoint({x: 10, y: 20}, {x: 10, y: 40}, 50, {x: 10, y: 70});
+  });
+});
+
+describe('getFlexItemBaseSizeQuad', () => {
+  it('uses the base size path sent by the backend', () => {
+    // An item with `width: 120px; height: 80px; transform: scale(3)`. Its base size box is scaled like the item itself.
+    const itemQuad = createQuad(0, 0, 360, 0, 360, 240, 0, 240);
+    const baseSizePath = createPathCommands(0, 0, 360, 0, 360, 240, 0, 240);
+    const quad = getFlexItemBaseSizeQuad({baseSize: 120, baseSizePath, isHorizontalFlow: true}, itemQuad);
+    assert.deepEqual(quad, itemQuad);
+  });
+
+  it('uses the base size path sent by the backend in a vertical flow', () => {
+    // An item with `width: 80px; height: 120px; transform: scale(0.5)` that grew to 200px in a column container.
+    const itemQuad = createQuad(10, 10, 50, 10, 50, 110, 10, 110);
+    const baseSizePath = createPathCommands(10, 10, 50, 10, 50, 70, 10, 70);
+    const quad = getFlexItemBaseSizeQuad({baseSize: 120, baseSizePath, isHorizontalFlow: false}, itemQuad);
+    assert.deepEqual(quad, createQuad(10, 10, 50, 10, 50, 70, 10, 70));
+  });
+
+  function roundQuad(quad: Quad): Quad {
+    return createQuad(
+        ...[quad.p1, quad.p2, quad.p3, quad.p4].flatMap(point => [Math.round(point.x), Math.round(point.y)]));
+  }
+
+  it('measures the base size along the item quad in a horizontal flow when there is no base size path', () => {
+    const quad =
+        getFlexItemBaseSizeQuad({baseSize: 30, isHorizontalFlow: true}, createQuad(10, 20, 110, 20, 110, 70, 10, 70));
+    assert.deepEqual(roundQuad(quad), createQuad(10, 20, 40, 20, 40, 70, 10, 70));
+  });
+
+  it('measures the base size along the item quad in a vertical flow when there is no base size path', () => {
+    const quad =
+        getFlexItemBaseSizeQuad({baseSize: 30, isHorizontalFlow: false}, createQuad(10, 20, 110, 20, 110, 70, 10, 70));
+    assert.deepEqual(roundQuad(quad), createQuad(10, 20, 110, 20, 110, 50, 10, 50));
   });
 });
 

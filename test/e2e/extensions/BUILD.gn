@@ -13,6 +13,7 @@ node_ts_library("extensions") {
     "debugger-language-plugins.test.ts",
     "inspected-window-eval.test.ts",
     "mock-extension.test.ts",
+    "network.test.ts",
   ]
 
   data = [ "../resources/extensions/dummy_ext/" ]

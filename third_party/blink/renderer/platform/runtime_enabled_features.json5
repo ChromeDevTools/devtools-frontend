@@ -3412,6 +3412,12 @@
       base_feature: "FileHandlingAPI",
     },
     {
+      // For <input type=file>, names files dropped on the input by their
+      // display names instead of their paths' basenames.
+      name: "FileInputDropUsesDisplayName",
+      status: "stable",
+    },
+    {
       // For <input type=file>, fires change event when same file is chosen
       // again, and retains files when cancel is pressed.
       name: "FilePickerEventsFix",
@@ -3685,6 +3691,13 @@
       status: "stable",
     },
     {
+      // Kill switch for https://crbug.com/594466352. Forbids inserting
+      // HTMLFrameOwnerElement into user-agent shadow trees via a CHECK unless
+      // explicitly opted in with AllowInUserAgentShadowTreeScope.
+      name: "ForbidFrameOwnerInUserAgentShadowTree",
+      status: "stable",
+    },
+    {
       name: "ForceDarkRespectsColorSchemeOnly",
       status: "stable",
     },
@@ -3950,6 +3963,13 @@
       // container when it is not needed.
       // Lands in M147 and can be removed in M149. https://crbug.com/40591804
       name: "HideVideoControlsWhenUnneeded",
+      status: "stable",
+    },
+    {
+      // Kill switch for painting highlight part text unclipped, so glyph ink
+      // that overflows its part boundary stays visible below adjacent
+      // highlight backgrounds. https://crbug.com/465531995
+      name: "HighlightGlyphOverhang",
       status: "stable",
     },
 
@@ -7692,6 +7712,14 @@
       public: true,
       status: "stable",
       base_feature: "none",
+    },
+    {
+      // Kill switch for https://crbug.com/593906043. Scopes touch/stylus CSS
+      // resizer drags to the initiating pointer, handles active drags before
+      // hit-testing/discard, and clears resizer drag state on cancel,
+      // interruption, or scrollable-area disposal.
+      name: "TouchResizerDragScopedToPointer",
+      status: "stable",
     },
     // Set to reflect the kTouchTextEditingRedesign feature.
     {

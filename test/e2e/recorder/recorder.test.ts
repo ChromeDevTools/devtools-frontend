@@ -1377,15 +1377,20 @@ describe('Recorder', function() {
     // Find the button.
     await devToolsPage.click('.add-assertion-button');
 
-    await devToolsPage.renderCoordinatorQueueEmpty();
-
-    // Get the latest step.
-    const step = await devToolsPage.waitFor('.section:last-child .step-view-widget:last-of-type');
-
-    // Check that it's expanded.
-    if (!(await step.waitForSelector('pierce/.step.expanded'))) {
-      throw new Error('Last step is not open.');
-    }
+    // Wait for the new assertion step to be rendered and expanded.
+    const step = await devToolsPage.waitForFunction(async () => {
+      const latestStep = await devToolsPage.$('.section:last-child .step-view-widget:last-of-type');
+      if (!latestStep) {
+        return undefined;
+      }
+      const expanded = await latestStep.$('pierce/.step.expanded');
+      if (!expanded) {
+        await latestStep.dispose();
+        return undefined;
+      }
+      await expanded.dispose();
+      return latestStep;
+    }, undefined, 'Waiting for the new assertion step to be rendered and expanded');
 
     // Check that it's the correct step.
     assert.strictEqual(await step.$eval('pierce/.main-title', element => element.textContent), 'Wait for element');

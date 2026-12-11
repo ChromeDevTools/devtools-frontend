@@ -116,16 +116,16 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 
 export class ServiceWorkerUpdateCycleView extends UI.Widget.Widget {
   #registration?: SDK.ServiceWorkerManager.ServiceWorkerRegistration;
-  private rows: HTMLTableRowElement[];
-  private selectedRowIndex: number;
-  private expandedRows = new Set<string>();
+  #rows: HTMLTableRowElement[];
+  #selectedRowIndex: number;
+  #expandedRows = new Set<string>();
   #view: View;
 
   constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(element);
     this.#view = view;
-    this.rows = [];
-    this.selectedRowIndex = -1;
+    this.#rows = [];
+    this.#selectedRowIndex = -1;
   }
 
   set registration(registration: SDK.ServiceWorkerManager.ServiceWorkerRegistration|undefined) {
@@ -233,30 +233,30 @@ export class ServiceWorkerUpdateCycleView extends UI.Widget.Widget {
 
     const input: ViewInput = {
       timeRanges,
-      expandedRows: this.expandedRows,
-      onFocus: this.onFocus.bind(this),
-      onKeydown: this.onKeydown.bind(this),
-      onClick: this.onClick.bind(this),
+      expandedRows: this.#expandedRows,
+      onFocus: this.#onFocus.bind(this),
+      onKeydown: this.#onKeydown.bind(this),
+      onClick: this.#onClick.bind(this),
     };
 
     this.#view(input, this, this.contentElement);
-    this.rows =
+    this.#rows =
         Array.from(this.contentElement.querySelectorAll<HTMLTableRowElement>('.service-worker-update-timeline'));
-    if (this.selectedRowIndex >= this.rows.length) {
-      this.selectedRowIndex = -1;
+    if (this.#selectedRowIndex >= this.#rows.length) {
+      this.#selectedRowIndex = -1;
     }
   }
 
-  private toggle(key: string, expanded: boolean): void {
+  #toggle(key: string, expanded: boolean): void {
     if (expanded) {
-      this.expandedRows.delete(key);
+      this.#expandedRows.delete(key);
     } else {
-      this.expandedRows.add(key);
+      this.#expandedRows.add(key);
     }
     this.requestUpdate();
   }
 
-  private onFocus(event: Event): void {
+  #onFocus(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (!target) {
       return;
@@ -266,97 +266,97 @@ export class ServiceWorkerUpdateCycleView extends UI.Widget.Widget {
       return;
     }
 
-    this.selectedRowIndex = this.rows.indexOf(tr);
+    this.#selectedRowIndex = this.#rows.indexOf(tr);
   }
 
-  private onKeydown(event: Event, key: string): void {
+  #onKeydown(event: Event, key: string): void {
     if (!event.target) {
       return;
     }
     const keyboardEvent = event as KeyboardEvent;
-    const expanded = this.expandedRows.has(key);
+    const expanded = this.#expandedRows.has(key);
 
     if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
-      this.toggle(key, expanded);
+      this.#toggle(key, expanded);
       event.preventDefault();
       return;
     }
     if ((!expanded && keyboardEvent.key === 'ArrowRight') || (expanded && keyboardEvent.key === 'ArrowLeft')) {
-      this.toggle(key, expanded);
+      this.#toggle(key, expanded);
       event.preventDefault();
       return;
     }
     if (keyboardEvent.key === 'ArrowDown') {
-      if (this.selectedRowIndex >= 0) {
-        this.selectNextRow();
+      if (this.#selectedRowIndex >= 0) {
+        this.#selectNextRow();
       } else {
-        this.selectFirstRow();
+        this.#selectFirstRow();
       }
       event.preventDefault();
     }
     if (keyboardEvent.key === 'ArrowUp') {
-      if (this.selectedRowIndex >= 0) {
-        this.selectPreviousRow();
+      if (this.#selectedRowIndex >= 0) {
+        this.#selectPreviousRow();
       } else {
-        this.selectLastRow();
+        this.#selectLastRow();
       }
       event.preventDefault();
     }
   }
 
-  private focusRow(row: HTMLTableRowElement): void {
+  #focusRow(row: HTMLTableRowElement): void {
     row.cells[0].focus();
   }
 
-  private blurRow(row: HTMLTableRowElement): void {
+  #blurRow(row: HTMLTableRowElement): void {
     row.cells[0].blur();
   }
 
-  private selectFirstRow(): void {
-    if (this.rows.length === 0) {
+  #selectFirstRow(): void {
+    if (this.#rows.length === 0) {
       return;
     }
-    this.selectedRowIndex = 0;
-    this.focusRow(this.rows[0]);
+    this.#selectedRowIndex = 0;
+    this.#focusRow(this.#rows[0]);
   }
 
-  private selectLastRow(): void {
-    if (this.rows.length === 0) {
+  #selectLastRow(): void {
+    if (this.#rows.length === 0) {
       return;
     }
-    this.selectedRowIndex = this.rows.length - 1;
-    this.focusRow(this.rows[this.selectedRowIndex]);
+    this.#selectedRowIndex = this.#rows.length - 1;
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
   }
 
-  private selectNextRow(): void {
-    if (this.rows.length === 0) {
+  #selectNextRow(): void {
+    if (this.#rows.length === 0) {
       return;
     }
-    const previousRowIndex = this.selectedRowIndex;
-    this.selectedRowIndex++;
-    if (this.selectedRowIndex >= this.rows.length) {
-      this.selectedRowIndex = 0;
+    const previousRowIndex = this.#selectedRowIndex;
+    this.#selectedRowIndex++;
+    if (this.#selectedRowIndex >= this.#rows.length) {
+      this.#selectedRowIndex = 0;
     }
-    this.blurRow(this.rows[previousRowIndex]);
-    this.focusRow(this.rows[this.selectedRowIndex]);
+    this.#blurRow(this.#rows[previousRowIndex]);
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
   }
 
-  private selectPreviousRow(): void {
-    if (this.rows.length === 0) {
+  #selectPreviousRow(): void {
+    if (this.#rows.length === 0) {
       return;
     }
-    const previousRowIndex = this.selectedRowIndex;
-    this.selectedRowIndex--;
-    if (this.selectedRowIndex < 0) {
-      this.selectedRowIndex = this.rows.length - 1;
+    const previousRowIndex = this.#selectedRowIndex;
+    this.#selectedRowIndex--;
+    if (this.#selectedRowIndex < 0) {
+      this.#selectedRowIndex = this.#rows.length - 1;
     }
-    this.blurRow(this.rows[previousRowIndex]);
-    this.focusRow(this.rows[this.selectedRowIndex]);
+    this.#blurRow(this.#rows[previousRowIndex]);
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
   }
 
-  private onClick(event: Event, key: string): void {
-    const expanded = this.expandedRows.has(key);
-    this.toggle(key, expanded);
+  #onClick(event: Event, key: string): void {
+    const expanded = this.#expandedRows.has(key);
+    this.#toggle(key, expanded);
     event.preventDefault();
   }
 }

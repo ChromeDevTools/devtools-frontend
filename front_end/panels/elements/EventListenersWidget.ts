@@ -134,26 +134,26 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 };
 
 export class EventListenersWidget extends UI.Widget.VBox {
-  private showForAncestorsSetting: Common.Settings.Setting<boolean>;
-  private readonly dispatchFilterBySetting: Common.Settings.Setting<string>;
-  private readonly showFrameworkListenersSetting: Common.Settings.Setting<boolean>;
-  private lastRequestedNode?: SDK.DOMModel.DOMNode;
+  #showForAncestorsSetting: Common.Settings.Setting<boolean>;
+  readonly #dispatchFilterBySetting: Common.Settings.Setting<string>;
+  readonly #showFrameworkListenersSetting: Common.Settings.Setting<boolean>;
+  #lastRequestedNode?: SDK.DOMModel.DOMNode;
   readonly #view: View;
 
   constructor(view: View = DEFAULT_VIEW) {
     super();
     this.#view = view;
-    this.showForAncestorsSetting = Common.Settings.Settings.instance().resolve(
+    this.#showForAncestorsSetting = Common.Settings.Settings.instance().resolve(
         SettingsUI.ElementsSettings.showEventListenersForAncestorsSettingDescriptor);
-    this.showForAncestorsSetting.addChangeListener(this.requestUpdate.bind(this));
+    this.#showForAncestorsSetting.addChangeListener(this.requestUpdate.bind(this));
 
-    this.dispatchFilterBySetting =
+    this.#dispatchFilterBySetting =
         Common.Settings.Settings.instance().createSetting('event-listener-dispatch-filter-type', DispatchFilterBy.All);
-    this.dispatchFilterBySetting.addChangeListener(this.requestUpdate.bind(this));
+    this.#dispatchFilterBySetting.addChangeListener(this.requestUpdate.bind(this));
 
-    this.showFrameworkListenersSetting = Common.Settings.Settings.instance().resolve(
+    this.#showFrameworkListenersSetting = Common.Settings.Settings.instance().resolve(
         SettingsUI.ElementsSettings.showFrameworkListenersSettingDescriptor);
-    this.showFrameworkListenersSetting.addChangeListener(this.requestUpdate.bind(this));
+    this.#showFrameworkListenersSetting.addChangeListener(this.requestUpdate.bind(this));
 
     UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.requestUpdate.bind(this));
     this.requestUpdate();
@@ -171,17 +171,17 @@ export class EventListenersWidget extends UI.Widget.VBox {
   }
 
   override async performUpdate(): Promise<void> {
-    const dispatchFilter = this.dispatchFilterBySetting.get();
+    const dispatchFilter = this.#dispatchFilterBySetting.get();
     const showPassive = dispatchFilter === DispatchFilterBy.All || dispatchFilter === DispatchFilterBy.Passive;
     const showBlocking = dispatchFilter === DispatchFilterBy.All || dispatchFilter === DispatchFilterBy.Blocking;
 
     const input = {
       refreshEventListenersActionName: 'elements.refresh-event-listeners',
-      showForAncestorsSetting: this.showForAncestorsSetting,
-      dispatchFilterBySetting: this.dispatchFilterBySetting,
-      showFrameworkListenersSetting: this.showFrameworkListenersSetting,
+      showForAncestorsSetting: this.#showForAncestorsSetting,
+      dispatchFilterBySetting: this.#dispatchFilterBySetting,
+      showFrameworkListenersSetting: this.#showFrameworkListenersSetting,
       onDispatchFilterTypeChange: (value: string) => {
-        this.dispatchFilterBySetting.set(value);
+        this.#dispatchFilterBySetting.set(value);
       },
       onEventListenersViewChange: this.requestUpdate.bind(this),
       dispatchFilters: [
@@ -191,17 +191,17 @@ export class EventListenersWidget extends UI.Widget.VBox {
       ],
       selectedDispatchFilter: dispatchFilter,
       eventListenerObjects: [] as Array<SDK.RemoteObject.RemoteObject|null>,
-      filter: {showFramework: this.showFrameworkListenersSetting.get(), showPassive, showBlocking},
+      filter: {showFramework: this.#showFrameworkListenersSetting.get(), showPassive, showBlocking},
     };
 
-    if (this.lastRequestedNode) {
-      this.lastRequestedNode.domModel().runtimeModel().releaseObjectGroup(objectGroupName);
-      delete this.lastRequestedNode;
+    if (this.#lastRequestedNode) {
+      this.#lastRequestedNode.domModel().runtimeModel().releaseObjectGroup(objectGroupName);
+      this.#lastRequestedNode = undefined;
     }
     const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
     if (node) {
-      this.lastRequestedNode = node;
-      const selectedNodeOnly = !this.showForAncestorsSetting.get();
+      this.#lastRequestedNode = node;
+      const selectedNodeOnly = !this.#showForAncestorsSetting.get();
       const promises = [];
       promises.push(node.resolveToObject(objectGroupName));
       if (!selectedNodeOnly) {
@@ -210,7 +210,7 @@ export class EventListenersWidget extends UI.Widget.VBox {
           promises.push(currentNode.resolveToObject(objectGroupName));
           currentNode = currentNode.parentNode;
         }
-        promises.push(this.windowObjectInNodeContext(node));
+        promises.push(this.#windowObjectInNodeContext(node));
       }
       input.eventListenerObjects = await Promise.all(promises);
     }
@@ -228,7 +228,7 @@ export class EventListenersWidget extends UI.Widget.VBox {
     UI.Context.Context.instance().setFlavor(EventListenersWidget, null);
   }
 
-  private windowObjectInNodeContext(node: SDK.DOMModel.DOMNode): Promise<SDK.RemoteObject.RemoteObject|null> {
+  #windowObjectInNodeContext(node: SDK.DOMModel.DOMNode): Promise<SDK.RemoteObject.RemoteObject|null> {
     const executionContexts = node.domModel().runtimeModel().executionContexts();
     let context: SDK.RuntimeModel.ExecutionContext = executionContexts[0];
     if (node.frameId()) {

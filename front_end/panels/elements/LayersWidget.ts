@@ -164,13 +164,13 @@ export class LayersWidget extends UI.Widget.Widget {
 let buttonProviderInstance: ButtonProvider;
 
 export class ButtonProvider implements UI.Toolbar.Provider {
-  private readonly button: UI.Toolbar.ToolbarToggle;
+  readonly #button: UI.Toolbar.ToolbarToggle;
   private constructor() {
-    this.button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleCSSLayers), 'layers', 'layers-filled');
-    this.button.setVisible(false);
-    this.button.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, this.clicked, this);
-    this.button.element.classList.add('monospace');
-    this.button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('css-layers').track({click: true})}`);
+    this.#button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleCSSLayers), 'layers', 'layers-filled');
+    this.#button.setVisible(false);
+    this.#button.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#button.element.classList.add('monospace');
+    this.#button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('css-layers').track({click: true})}`);
   }
 
   static instance(opts: {
@@ -184,12 +184,12 @@ export class ButtonProvider implements UI.Toolbar.Provider {
     return buttonProviderInstance;
   }
 
-  private clicked(): void {
+  #clicked(): void {
     const view = LayersWidget.instance();
-    ElementsPanel.instance().showToolbarPane(view.isHidden() ? view : null, this.button);
+    ElementsPanel.instance().showToolbarPane(view.isHidden() ? view : null, this.#button);
   }
 
   item(): UI.Toolbar.ToolbarToggle {
-    return this.button;
+    return this.#button;
   }
 }

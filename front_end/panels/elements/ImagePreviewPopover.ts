@@ -13,23 +13,23 @@ import * as UI from '../../ui/legacy/legacy.js';
  * set the property HrefSymbol.
  */
 export class ImagePreviewPopover {
-  private readonly getLinkElement: (arg0: Event) => Element | null;
-  private readonly popover: UI.PopoverHelper.PopoverHelper;
+  readonly #getLinkElement: (arg0: Event) => Element | null;
+  readonly #popover: UI.PopoverHelper.PopoverHelper;
 
   #getNodeFeatures: (link: Element) => Promise<Components.ImagePreview.PrecomputedFeatures|undefined>;
 
   constructor(
       container: HTMLElement, getLinkElement: (arg0: Event) => Element | null,
       getNodeFeatures: (arg0: Element) => Promise<Components.ImagePreview.PrecomputedFeatures|undefined>) {
-    this.getLinkElement = getLinkElement;
+    this.#getLinkElement = getLinkElement;
     this.#getNodeFeatures = getNodeFeatures;
-    this.popover =
-        new UI.PopoverHelper.PopoverHelper(container, this.handleRequest.bind(this), 'elements.image-preview');
-    this.popover.setTimeout(0, 100);
+    this.#popover =
+        new UI.PopoverHelper.PopoverHelper(container, this.#handleRequest.bind(this), 'elements.image-preview');
+    this.#popover.setTimeout(0, 100);
   }
 
-  private handleRequest(event: Event): UI.PopoverHelper.PopoverRequest|null {
-    const link = this.getLinkElement(event);
+  #handleRequest(event: Event): UI.PopoverHelper.PopoverRequest|null {
+    const link = this.#getLinkElement(event);
     if (!link) {
       return null;
     }
@@ -54,7 +54,7 @@ export class ImagePreviewPopover {
   }
 
   hide(): void {
-    this.popover.hidePopover();
+    this.#popover.hidePopover();
   }
 
   static setImageUrl(element: Element, url: Platform.DevToolsPath.UrlString): Element {

@@ -129,8 +129,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
 };
 export class AccessibilityTreeView extends UI.Widget.VBox implements
     SDK.TargetManager.SDKModelObserver<SDK.AccessibilityModel.AccessibilityModel> {
-  private inspectedDOMNode: SDK.DOMModel.DOMNode|null = null;
-  private root: SDK.AccessibilityModel.AccessibilityNode|null = null;
+  #inspectedDOMNode: SDK.DOMModel.DOMNode|null = null;
+  #root: SDK.AccessibilityModel.AccessibilityNode|null = null;
 
   readonly #view: View;
   readonly #frameManager: SDK.FrameManager.FrameManager;
@@ -154,7 +154,7 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
     if (deferredNode) {
       deferredNode.resolve(domNode => {
         if (domNode) {
-          this.inspectedDOMNode = domNode;
+          this.#inspectedDOMNode = domNode;
           void ElementsPanel.instance().revealAndSelectNode(
               domNode, {showPanel: true, focusNode: true, highlightInOverlay: true});
         }
@@ -194,21 +194,21 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
     super.wasShown();
     this.requestUpdate();
     await this.refreshAccessibilityTree();
-    if (this.inspectedDOMNode) {
-      await this.loadSubTreeIntoAccessibilityModel(this.inspectedDOMNode);
+    if (this.#inspectedDOMNode) {
+      await this.loadSubTreeIntoAccessibilityModel(this.#inspectedDOMNode);
     }
   }
 
   override async performUpdate(): Promise<void> {
     let nodes: AccessibilityTreeUtils.AXTreeNode[] = [];
-    if (!this.root) {
+    if (!this.#root) {
       const frameId = this.#frameManager.getOutermostFrame()?.id;
       if (frameId) {
-        this.root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
+        this.#root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
       }
     }
-    if (this.root) {
-      nodes = await AccessibilityTreeUtils.sdkNodeToAXTreeNodes(this.root);
+    if (this.#root) {
+      nodes = await AccessibilityTreeUtils.sdkNodeToAXTreeNodes(this.#root);
     }
     const input: ViewInput = {
       nodes,
@@ -223,13 +223,13 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
   }
 
   async refreshAccessibilityTree(): Promise<void> {
-    if (!this.root) {
+    if (!this.#root) {
       const frameId = this.#frameManager.getOutermostFrame()?.id;
       if (!frameId) {
         throw new Error('No top frame');
       }
-      this.root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
-      if (!this.root) {
+      this.#root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
+      if (!this.#root) {
         throw new Error('No root');
       }
     }
@@ -256,10 +256,10 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
 
   // A node was revealed through the elements picker.
   async revealAndSelectNode(inspectedNode: SDK.DOMModel.DOMNode): Promise<void> {
-    if (inspectedNode === this.inspectedDOMNode) {
+    if (inspectedNode === this.#inspectedDOMNode) {
       return;
     }
-    this.inspectedDOMNode = inspectedNode;
+    this.#inspectedDOMNode = inspectedNode;
     // We only want to load nodes into the model when the AccessibilityTree is visible.
     if (this.isShowing()) {
       await this.loadSubTreeIntoAccessibilityModel(inspectedNode);
@@ -268,13 +268,13 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
 
   // Selected node in the DOM tree has changed.
   async selectedNodeChanged(inspectedNode: SDK.DOMModel.DOMNode): Promise<void> {
-    if (this.isShowing() || (inspectedNode === this.inspectedDOMNode)) {
+    if (this.isShowing() || (inspectedNode === this.#inspectedDOMNode)) {
       return;
     }
     if (inspectedNode.ownerDocument && (inspectedNode.nodeName() === 'HTML' || inspectedNode.nodeName() === 'BODY')) {
-      this.inspectedDOMNode = inspectedNode.ownerDocument;
+      this.#inspectedDOMNode = inspectedNode.ownerDocument;
     } else {
-      this.inspectedDOMNode = inspectedNode;
+      this.#inspectedDOMNode = inspectedNode;
     }
   }
 
@@ -282,13 +282,13 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
                   .EventTargetEvent<SDK.AccessibilityModel.EventTypes[SDK.AccessibilityModel.Events.TREE_UPDATED]>):
       void {
     if (data.root) {
-      this.root = data.root;
+      this.#root = data.root;
     }
     if (this.isHidden()) {
       return;
     }
     if (!data.root) {
-      this.root = null;
+      this.#root = null;
       this.requestUpdate();
       return;
     }
@@ -297,7 +297,7 @@ export class AccessibilityTreeView extends UI.Widget.VBox implements
       this.requestUpdate();
       return;
     }
-    this.root = data.root;
+    this.#root = data.root;
 
     void this.refreshAccessibilityTree();
   }

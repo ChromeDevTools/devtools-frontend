@@ -398,33 +398,93 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   target.querySelector<UI.TabbedPane.TabbedPaneElement>('devtools-tabbed-pane')?.tabs;
 };
 
+export interface NetworkItemViewConfig {
+  request: SDK.NetworkRequest.NetworkRequest;
+  calculator: NetworkTimeCalculator.NetworkTimeCalculator;
+  initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs;
+  selectionRevision?: number;
+}
+
 export class NetworkItemView extends UI.Widget.VBox {
-  readonly #request: SDK.NetworkRequest.NetworkRequest;
-  readonly #calculator: NetworkTimeCalculator.NetworkTimeCalculator;
-  readonly #resourceViewTabSetting: Common.Settings.Setting<NetworkForward.UIRequestLocation.UIRequestTabs>;
+  #request!: SDK.NetworkRequest.NetworkRequest;
+  #calculator!: NetworkTimeCalculator.NetworkTimeCalculator;
+  #resourceViewTabSetting?: Common.Settings.Setting<NetworkForward.UIRequestLocation.UIRequestTabs>;
   readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
   readonly #visitedTabs = new Set<NetworkForward.UIRequestLocation.UIRequestTabs>();
-  #selectedTab: NetworkForward.UIRequestLocation.UIRequestTabs;
+  #selectedTab: NetworkForward.UIRequestLocation.UIRequestTabs =
+      NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT;
   #hasPayload = false;
+  #lastSelectionRevision?: number;
 
   constructor(
       request: SDK.NetworkRequest.NetworkRequest,
       calculator: NetworkTimeCalculator.NetworkTimeCalculator,
       initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs,
+      view?: View,
+  );
+  constructor(element?: HTMLElement, view?: View);
+  constructor(
+      requestOrElement?: SDK.NetworkRequest.NetworkRequest|HTMLElement,
+      calculatorOrView?: NetworkTimeCalculator.NetworkTimeCalculator|View,
+      initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs,
       view: View = DEFAULT_VIEW,
   ) {
-    super();
+    super(requestOrElement instanceof HTMLElement ? requestOrElement : undefined);
+    this.#view = typeof calculatorOrView === 'function' ? calculatorOrView : view;
+    if (requestOrElement && !(requestOrElement instanceof HTMLElement) && calculatorOrView &&
+        typeof calculatorOrView !== 'function') {
+      this.#configure(requestOrElement, calculatorOrView, initialTab);
+    }
+  }
+
+  set config(config: NetworkItemViewConfig) {
+    if (this.#request === config.request && this.#lastSelectionRevision === config.selectionRevision) {
+      return;
+    }
+    this.#lastSelectionRevision = config.selectionRevision;
+    this.#configure(config.request, config.calculator, config.initialTab);
+    this.requestUpdate();
+  }
+
+  #configure(
+      request: SDK.NetworkRequest.NetworkRequest,
+      calculator: NetworkTimeCalculator.NetworkTimeCalculator,
+      initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs,
+      ): void {
+    const requestChanged = this.#request !== request;
+    if (requestChanged) {
+      this.#visitedTabs.clear();
+    }
+    if (this.isShowing() && this.#request && requestChanged) {
+      this.#detachRequestListeners();
+    }
     this.#request = request;
     this.#calculator = calculator;
-    this.#view = view;
     const firstTab = request.resourceType() === Common.ResourceType.resourceTypes.DirectSocket ?
         NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION :
         NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT;
     this.#resourceViewTabSetting = Common.Settings.Settings.instance().createSetting('resource-view-tab', firstTab);
     this.#selectedTab = initialTab || this.#resourceViewTabSetting.get();
     this.#hasPayload = Boolean(request.queryParameters);
+    if (this.isShowing() && requestChanged) {
+      this.#attachRequestListeners();
+    }
     void this.#updateHasPayload();
+  }
+
+  #attachRequestListeners(): void {
+    this.#request.addEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged,
+                                   this);
+    this.#request.addEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
+    this.#request.addEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
+  }
+
+  #detachRequestListeners(): void {
+    this.#request.removeEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged,
+                                      this);
+    this.#request.removeEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
+    this.#request.removeEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
   }
 
   override shouldHideOnDetach(): boolean {
@@ -433,22 +493,24 @@ export class NetworkItemView extends UI.Widget.VBox {
 
   override wasShown(): void {
     super.wasShown();
-    this.#request.addEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged,
-                                   this);
-    this.#request.addEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
-    this.#request.addEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
+    if (!this.#request) {
+      return;
+    }
+    this.#attachRequestListeners();
     this.requestUpdate();
   }
 
   override willHide(): void {
     super.willHide();
-    this.#request.removeEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged,
-                                      this);
-    this.#request.removeEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
-    this.#request.removeEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
+    if (this.#request) {
+      this.#detachRequestListeners();
+    }
   }
 
   override performUpdate(): void {
+    if (!this.#request) {
+      return;
+    }
     const isDirectSocket = this.#request.resourceType() === Common.ResourceType.resourceTypes.DirectSocket;
     const isWebSocket = this.#request.resourceType() === Common.ResourceType.resourceTypes.WebSocket;
     const isEventStream =
@@ -515,7 +577,7 @@ export class NetworkItemView extends UI.Widget.VBox {
           onTabSelect: tabId => {
             if (this.#selectedTab !== tabId) {
               this.#selectedTab = tabId;
-              this.#resourceViewTabSetting.set(tabId);
+              this.#resourceViewTabSetting?.set(tabId);
               this.requestUpdate();
             }
           },
@@ -536,8 +598,12 @@ export class NetworkItemView extends UI.Widget.VBox {
   }
 
   async #updateHasPayload(): Promise<void> {
-    const hasPayload = Boolean(this.#request.queryParameters || await this.#request.requestFormData());
-    if (this.#hasPayload !== hasPayload) {
+    const request = this.#request;
+    if (!request) {
+      return;
+    }
+    const hasPayload = Boolean(request.queryParameters || await request.requestFormData());
+    if (this.#request === request && this.#hasPayload !== hasPayload) {
       this.#hasPayload = hasPayload;
       // The view may have been detached while waiting for the form data;
       // `wasShown()` re-renders anyway when it is shown again.

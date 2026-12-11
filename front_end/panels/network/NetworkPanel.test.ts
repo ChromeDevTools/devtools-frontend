@@ -131,6 +131,7 @@ describe('NetworkPanel', () => {
 
   it('filters network log when a film strip frame is selected', async () => {
     Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false).set(true);
+    await networkPanel.updateComplete;
     const filmStripElement = networkPanel.element.querySelector('.network-film-strip');
     assert.instanceOf(filmStripElement, HTMLElement);
     const filmStripView = UI.Widget.Widget.get(filmStripElement) as PerfUI.FilmStripView.FilmStripView;
@@ -160,95 +161,101 @@ describe('NetworkPanel', () => {
     sinon.assert.called(networkLogResetSpy);
   });
 
-  it('renders checkboxes and file input in DEFAULT_SETTINGS_PANE_VIEW', () => {
-    const target = document.createElement('div');
-    const output: Network.NetworkPanel.SettingsPaneViewOutput = {};
-    const setting = Common.Settings.Settings.instance().createSetting('network-view-test', true);
-    const onLoadFromFile = sinon.spy();
-    Network.NetworkPanel.DEFAULT_SETTINGS_PANE_VIEW(
-        {
-          showSettingsPane: true,
-          largeRowsSetting: setting,
-          groupByFrameSetting: setting,
-          showOverviewSetting: setting,
-          recordFilmStripSetting: setting,
-          onLoadFromFile,
-        },
-        output,
-        target,
-    );
-    const pane = target.querySelector<HTMLElement>('.network-settings-pane');
-    assert.isNotNull(pane);
-    assert.isFalse(pane.hidden);
-    assert.lengthOf(pane.querySelectorAll('devtools-checkbox'), 4);
-    assert.isFunction(output.openFileSelector);
+  describe('view', () => {
+    function createViewInput(overrides: Partial<Network.NetworkPanel.ViewInput> = {}): Network.NetworkPanel.ViewInput {
+      const setting = Common.Settings.Settings.instance().createSetting('network-view-test', true);
+      const noop = (): void => {};
+      return {
+        recording: true,
+        isSidebarOpen: false,
+        showSettingsPane: false,
+        showOverview: false,
+        overviewControls: [],
+        overviewBounds: null,
+        showFilmStrip: false,
+        filmStripModel: null,
+        filmStripStatusText: '',
+        showRequestPanel: false,
+        requestDetailsConfig: null,
+        largeRows: false,
+        showOptionsToGenerateHarWithSensitiveData: true,
+        preserveLogSetting: setting,
+        disableCacheSetting: setting,
+        showSettingsPaneSetting: setting,
+        largeRowsSetting: setting,
+        groupByFrameSetting: setting,
+        showOverviewSetting: setting,
+        recordFilmStripSetting: setting,
+        createProgressIndicator: () => new Common.Progress.Progress(),
+        onSidebarSplitChange: noop,
+        onFilterChanged: noop,
+        onOverviewWindowChanged: noop,
+        onFilmFrameSelected: noop,
+        onFilmFrameEnter: noop,
+        onFilmFrameExit: noop,
+        onRequestSelected: noop,
+        onRequestActivated: noop,
+        onSearchToggleClick: noop,
+        onOpenNetworkConditions: noop,
+        onImportHarClick: noop,
+        onLoadFromFile: noop,
+        onExportHarSanitized: noop,
+        onPopulateExportHarMenu: noop,
+        progress: null,
+        ...overrides,
+      };
+    }
+
+    it('renders main and right toolbars', () => {
+      const target = document.createElement('div');
+      const output: Network.NetworkPanel.ViewOutput = {};
+      Network.NetworkPanel.DEFAULT_VIEW(createViewInput(), output, target);
+      const toolbars = target.querySelectorAll('.network-toolbar-container > devtools-toolbar');
+      assert.lengthOf(toolbars, 2);
+      assert.isNotNull(target.querySelector('devtools-menu-button'));
+      assert.isNull(toolbars[1].querySelector('.toolbar-divider'));
+      assert.isFunction(output.focusSearchToggle);
+      assert.isFunction(output.createSidebarTabbedLocation);
+    });
+
+    it('marks default autofocus chain across split view, main pane, and filter bar', () => {
+      const target = document.createElement('div');
+      Network.NetworkPanel.DEFAULT_VIEW(createViewInput(), {}, target);
+      assert.isTrue(target.querySelector('devtools-split-view')?.hasAttribute('autofocus'));
+      assert.isTrue(target.querySelector('devtools-widget[slot="main"]')?.hasAttribute('autofocus'));
+      assert.isTrue(target.querySelector('.filter-bar')?.hasAttribute('autofocus'));
+    });
+
+    it('renders settings pane and file selector when showSettingsPane is true', () => {
+      const target = document.createElement('div');
+      const output: Network.NetworkPanel.ViewOutput = {};
+      Network.NetworkPanel.DEFAULT_VIEW(createViewInput({showSettingsPane: true}), output, target);
+      const settingsPane = target.querySelector<HTMLElement>('.network-settings-pane');
+      assert.isNotNull(settingsPane);
+      assert.isFalse(settingsPane.hidden);
+      assert.lengthOf(settingsPane.querySelectorAll('devtools-checkbox'), 4);
+      assert.isFunction(output.openFileSelector);
+    });
+
+    it('renders export progress indicator and invokes onCancel on canceled event', () => {
+      // The view contains shadow DOM widgets that the test DOM cleanup can't detach, so keep the target detached.
+      const target = document.createElement('div');
+      const onCancel = sinon.spy();
+      Network.NetworkPanel.DEFAULT_VIEW(
+          createViewInput({progress: {title: 'Exporting', worked: 3, totalWork: 10, onCancel}}),
+          {},
+          target,
+      );
+      const toolbars = target.querySelectorAll('.network-toolbar-container > devtools-toolbar');
+      assert.isNotNull(toolbars[1].querySelector('.toolbar-divider'));
+      const indicator = target.querySelector('devtools-progress');
+      assert.isNotNull(indicator);
+      indicator.dispatchEvent(new Event('canceled'));
+      sinon.assert.calledOnce(onCancel);
+    });
   });
 
-  it('renders toolbar controls and export menu toggle in DEFAULT_TOOLBAR_VIEW', () => {
-    const target = document.createElement('div');
-    const output: Network.NetworkPanel.ToolbarViewOutput = {};
-    const filterButton = document.createElement('button');
-    const setting = Common.Settings.Settings.instance().createSetting('network-toolbar-test', false);
-    Network.NetworkPanel.DEFAULT_TOOLBAR_VIEW(
-        {
-          isSidebarOpen: false,
-          showSettingsPane: false,
-          showOptionsToGenerateHarWithSensitiveData: true,
-          filterButton,
-          preserveLogSetting: setting,
-          disableCacheSetting: setting,
-          showSettingsPaneSetting: setting,
-          onSearchToggleClick: () => {},
-          onOpenNetworkConditions: () => {},
-          onImportHarClick: () => {},
-          onExportHarSanitized: () => {},
-          onPopulateExportHarMenu: () => {},
-          progress: null,
-        },
-        output,
-        target,
-    );
-    const toolbars = target.querySelectorAll('devtools-toolbar');
-    assert.lengthOf(toolbars, 2);
-    assert.isTrue(toolbars[0].contains(filterButton));
-    assert.isNotNull(target.querySelector('devtools-menu-button'));
-    assert.isNull(target.querySelector('devtools-progress'));
-    assert.isNull(toolbars[1].querySelector('.toolbar-divider'));
-    assert.isFunction(output.focusSearchToggle);
-    assert.isFunction(output.focusAndHighlightThrottling);
-  });
-
-  it('renders export progress indicator and invokes onCancel on canceled event', () => {
-    const target = document.createElement('div');
-    const onCancel = sinon.spy();
-    const setting = Common.Settings.Settings.instance().createSetting('network-toolbar-progress-test', false);
-    Network.NetworkPanel.DEFAULT_TOOLBAR_VIEW(
-        {
-          isSidebarOpen: false,
-          showSettingsPane: false,
-          showOptionsToGenerateHarWithSensitiveData: false,
-          preserveLogSetting: setting,
-          disableCacheSetting: setting,
-          showSettingsPaneSetting: setting,
-          onSearchToggleClick: () => {},
-          onOpenNetworkConditions: () => {},
-          onImportHarClick: () => {},
-          onExportHarSanitized: () => {},
-          onPopulateExportHarMenu: () => {},
-          progress: {title: 'Exporting', worked: 3, totalWork: 10, onCancel},
-        },
-        {},
-        target,
-    );
-    const toolbars = target.querySelectorAll('devtools-toolbar');
-    assert.isNotNull(toolbars[1].querySelector('.toolbar-divider'));
-    const indicator = target.querySelector('devtools-progress');
-    assert.isNotNull(indicator);
-    indicator.dispatchEvent(new Event('canceled'));
-    sinon.assert.calledOnce(onCancel);
-  });
-
-  it('toggles overview pane visibility independently of film strip view', () => {
+  it('toggles overview pane visibility independently of film strip view', async () => {
     const showOverviewSetting = Common.Settings.Settings.instance().createSetting('network-log-show-overview', true);
     const showFilmstripSetting =
         Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false);
@@ -267,21 +274,25 @@ describe('NetworkPanel', () => {
 
     showOverviewSetting.set(false);
     showFilmstripSetting.set(false);
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isFalse(isOverviewShowing());
     assert.isFalse(isFilmstripShowing());
 
     showOverviewSetting.set(true);
     showFilmstripSetting.set(false);
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isTrue(isOverviewShowing());
     assert.isFalse(isFilmstripShowing());
 
     showOverviewSetting.set(false);
     showFilmstripSetting.set(true);
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isFalse(isOverviewShowing());
     assert.isTrue(isFilmstripShowing());
 
     showOverviewSetting.set(true);
     showFilmstripSetting.set(true);
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isTrue(isOverviewShowing());
     assert.isTrue(isFilmstripShowing());
   });

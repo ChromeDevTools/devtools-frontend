@@ -1877,6 +1877,7 @@ export const knownContextValues: Set<string> = new Set([
   'film-strip',
   'filter',
   'filter-bar',
+  'filter-bar-network-panel-toggled',
   'filter-bitset',
   'filter-by-rule-set',
   'filter-by-status',

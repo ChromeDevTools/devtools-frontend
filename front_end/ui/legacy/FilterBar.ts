@@ -57,8 +57,8 @@ export class FilterBar extends FilterBarBase {
   private alwaysShowFilters?: boolean;
   private showingWidget?: boolean;
 
-  constructor(name: string, visibleByDefault?: boolean) {
-    super();
+  constructor(name: string, visibleByDefault?: boolean, element?: HTMLElement) {
+    super(element);
     this.registerRequiredCSS(filterStyles);
     this.enabled = true;
     this.element.classList.add('filter-bar');

@@ -77,6 +77,26 @@ describe('render', () => {
     assert.isFalse(container.classList.contains('class3'));
   });
 
+  it('updates classes on the container from a boolean map', () => {
+    render(html`<span>Content</span>`, container, {
+      container: {classes: {class1: true, class2: false, class3: true}},
+    });
+    assert.isTrue(container.classList.contains('class1'));
+    assert.isFalse(container.classList.contains('class2'));
+    assert.isTrue(container.classList.contains('class3'));
+
+    render(html`<span>Content</span>`, container, {
+      container: {classes: {class1: false, class2: true}},
+    });
+    assert.isFalse(container.classList.contains('class1'));
+    assert.isTrue(container.classList.contains('class2'));
+    assert.isFalse(container.classList.contains('class3'));
+
+    render(html`<span>Content</span>`, container, {container: {classes: ['class4']}});
+    assert.isFalse(container.classList.contains('class2'));
+    assert.isTrue(container.classList.contains('class4'));
+  });
+
   it('updates event listeners on the container', () => {
     let clicked1 = 0;
     let clicked2 = 0;

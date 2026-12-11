@@ -8,9 +8,25 @@ import * as Lit from '../../third_party/lit/lit.js';
 export interface RenderOptions extends Lit.RenderOptions {
   container?: {
     attributes?: Record<string, string|null|boolean|undefined|{toString(): string}>,
-    classes?: string[],
+    classes?: string[]|Record<string, boolean>,
     listeners?: Record<string, EventListenerOrEventListenerObject>,
   };
+}
+
+function normalizeClasses(classes: string[]|Record<string, boolean>|undefined): Set<string> {
+  const result = new Set<string>();
+  if (Array.isArray(classes)) {
+    for (const cls of classes) {
+      result.add(cls);
+    }
+  } else if (classes) {
+    for (const [cls, enabled] of Object.entries(classes)) {
+      if (enabled) {
+        result.add(cls);
+      }
+    }
+  }
+  return result;
 }
 
 const renderOptions = new WeakMap<HTMLElement|DocumentFragment, RenderOptions|undefined>();
@@ -51,20 +67,16 @@ export function render(template: unknown, container: HTMLElement|DocumentFragmen
       }
     }
 
-    const oldClasses = renderOptions.get(container)?.container?.classes;
-    const newClasses = options?.container?.classes;
-    if (oldClasses) {
-      for (const cls of oldClasses) {
-        if (!newClasses?.includes(cls)) {
-          host.classList.remove(cls);
-        }
+    const oldClasses = normalizeClasses(renderOptions.get(container)?.container?.classes);
+    const newClasses = normalizeClasses(options?.container?.classes);
+    for (const cls of oldClasses) {
+      if (!newClasses.has(cls)) {
+        host.classList.remove(cls);
       }
     }
-    if (newClasses) {
-      for (const cls of newClasses) {
-        if (!oldClasses?.includes(cls)) {
-          host.classList.add(cls);
-        }
+    for (const cls of newClasses) {
+      if (!oldClasses.has(cls)) {
+        host.classList.add(cls);
       }
     }
   }

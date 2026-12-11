@@ -84,6 +84,7 @@ devtools_api_test_module("api_tests") {
     "../../core/common:bundle",
     "../../core/platform:bundle",
     "../../core/sdk:bundle",
+    "../../core/text_utils:bundle",
     "../workspace:bundle",
   ]
 }

@@ -8,16 +8,34 @@ import {describe, it} from '../../../test/api/mocha-interface.js';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Workspace from '../workspace/workspace.js';
 
 import * as Breakpoints from './breakpoints.js';
 
 const {urlString} = Platform.DevToolsPath;
 
+const EXPECTED_INLINE_MODULE_HTML = [
+  '<!DOCTYPE html>',
+  '<html>',
+  '<head>',
+  '<script type="module">',
+  'function f4()',
+  '{',
+  '    return 0;',
+  '}',
+  'f4();',
+  '</script>',
+  '</head>',
+  '</html>',
+  '',
+].join('\n');
+
 function waitForEvent<Events, K extends keyof Events, T>(
     eventTarget: Common.EventTarget.EventTarget<Events>,
     eventType: K,
     predicate: (data: Events[K]) => T | null,
+    cleanups?: Array<() => void>,
     ): {promise: Promise<T>, cancel: () => void} {
   const {promise, resolve} = Promise.withResolvers<T>();
   const descriptor = eventTarget.addEventListener(eventType, ({data}) => {
@@ -27,10 +45,24 @@ function waitForEvent<Events, K extends keyof Events, T>(
       resolve(value);
     }
   });
-  return {
-    promise,
-    cancel: () => eventTarget.removeEventListener(descriptor.eventType, descriptor.listener),
+  const cancel = (): void => {
+    eventTarget.removeEventListener(descriptor.eventType, descriptor.listener);
   };
+  cleanups?.push(cancel);
+  return {promise, cancel};
+}
+
+function waitForMatchingEvent<Events, K extends keyof Events, T>(
+    eventTarget: Common.EventTarget.EventTarget<Events>,
+    eventType: K,
+    predicate: () => T | null,
+    cleanups?: Array<() => void>,
+    ): Promise<T> {
+  const existing = predicate();
+  if (existing !== null) {
+    return Promise.resolve(existing);
+  }
+  return waitForEvent(eventTarget, eventType, () => predicate(), cleanups).promise;
 }
 
 describe('BreakpointManager API Test', () => {
@@ -208,6 +240,202 @@ describe('BreakpointManager API Test', () => {
          await reloadPromise?.catch(() => {});
          if (breakpoint && !breakpoint.getIsRemoved()) {
            await breakpoint.remove(/* keepInStorage */ false);
+         }
+       }
+     });
+
+  it('restores and hits breakpoints in inline module scripts after setting a fragment ID and reloading',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+       assert.isNotNull(debuggerModel);
+
+       const resourceUrl = urlString`${`${inspectedPage.getResourcesPath()}/sources/inline-modules.html`}`;
+
+       const findNetworkUISourceCode =
+           (exclude?: Workspace.UISourceCode.UISourceCode): Workspace.UISourceCode.UISourceCode|null =>
+               universe.workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
+                   .find(code => code.url().startsWith(resourceUrl) && code !== exclude) ??
+           null;
+
+       const findInlineScript = (exclude?: SDK.Script.Script): SDK.Script.Script|null =>
+           debuggerModel.scripts().find(script => script !== exclude && script.sourceURL.startsWith(resourceUrl)) ??
+           null;
+
+       const cleanups: Array<() => void> = [];
+       let breakpoint: Breakpoints.BreakpointManager.Breakpoint|undefined;
+       let reloadOutcome: Promise<{status: 'fulfilled'}|{status: 'rejected', reason: unknown}>|undefined;
+
+       try {
+         const initialUiSourceCodePromise = waitForMatchingEvent(
+             universe.workspace,
+             Workspace.Workspace.Events.UISourceCodeAdded,
+             () => findNetworkUISourceCode(),
+             cleanups,
+         );
+         const initialScriptPromise = waitForMatchingEvent(
+             debuggerModel,
+             SDK.DebuggerModel.Events.ParsedScriptSource,
+             () => findInlineScript(),
+             cleanups,
+         );
+
+         await inspectedPage.goToResource('sources/inline-modules.html');
+         const [initialUiSourceCode, initialScript] = await Promise.all([
+           initialUiSourceCodePromise,
+           initialScriptPromise,
+         ]);
+
+         assert.strictEqual(initialUiSourceCode.url(), resourceUrl);
+         assert.strictEqual(initialScript.sourceURL, resourceUrl);
+         assert.strictEqual(initialScript.embedderName(), resourceUrl);
+         assert.isTrue(initialScript.isModule);
+         assert.isTrue(initialScript.isInlineScript());
+         assert.strictEqual(
+             universe.debuggerWorkspaceBinding.uiSourceCodeForScript(initialScript),
+             initialUiSourceCode,
+         );
+         assert.strictEqual(
+             TextUtils.ContentData.ContentData.textOr(await initialUiSourceCode.requestContentData(), ''),
+             EXPECTED_INLINE_MODULE_HTML,
+         );
+
+         const locationHash = await inspectedPage.evaluate(() => {
+           window.location.hash = '#hash';
+           return window.location.hash;
+         });
+         assert.strictEqual(locationHash, '#hash');
+
+         const createdBreakpoint = await universe.breakpointManager.setBreakpoint(
+             initialUiSourceCode,
+             6,
+             undefined,
+             Breakpoints.BreakpointManager.EMPTY_BREAKPOINT_CONDITION,
+             /* enabled */ true,
+             /* isLogpoint */ false,
+             Breakpoints.BreakpointManager.BreakpointOrigin.USER_ACTION,
+         );
+         assert.exists(createdBreakpoint);
+         breakpoint = createdBreakpoint;
+
+         await breakpoint.refreshInDebugger();
+         assert.isTrue(breakpoint.bound());
+         assert.deepEqual(
+             universe.breakpointManager.breakpointLocationsForUISourceCode(initialUiSourceCode)
+                 .map(loc => loc.uiLocation.lineNumber),
+             [6],
+         );
+
+         const reloadedUiSourceCodePromise = waitForMatchingEvent(
+             universe.workspace,
+             Workspace.Workspace.Events.UISourceCodeAdded,
+             () => findNetworkUISourceCode(initialUiSourceCode),
+             cleanups,
+         );
+         const reloadedScriptPromise = waitForMatchingEvent(
+             debuggerModel,
+             SDK.DebuggerModel.Events.ParsedScriptSource,
+             () => findInlineScript(initialScript),
+             cleanups,
+         );
+         const pausedPromise = waitForEvent(
+                                   debuggerModel,
+                                   SDK.DebuggerModel.Events.DebuggerPaused,
+                                   () => true,
+                                   cleanups,
+                                   )
+                                   .promise;
+
+         const reloadAttempt = inspectedPage.reload().then(
+             () => ({status: 'fulfilled'} as const),
+             (reason: unknown) => ({status: 'rejected', reason} as const),
+         );
+         reloadOutcome = reloadAttempt;
+         const [reloadedUiSourceCode, reloadedScript] = await Promise.all([
+           reloadedUiSourceCodePromise,
+           reloadedScriptPromise,
+         ]);
+
+         assert.strictEqual(reloadedUiSourceCode.url(), resourceUrl);
+         assert.strictEqual(reloadedScript.sourceURL, resourceUrl);
+         assert.strictEqual(reloadedScript.embedderName(), resourceUrl);
+         assert.isTrue(reloadedScript.isModule);
+         assert.isTrue(reloadedScript.isInlineScript());
+
+         await pausedPromise;
+         assert.strictEqual(
+             universe.debuggerWorkspaceBinding.uiSourceCodeForScript(reloadedScript),
+             reloadedUiSourceCode,
+         );
+         const networkUiSourceCodes =
+             universe.workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
+                 .filter(code => code.url().startsWith(resourceUrl));
+         assert.lengthOf(networkUiSourceCodes, 1);
+         assert.strictEqual(networkUiSourceCodes[0], reloadedUiSourceCode);
+
+         const pausedDetails = debuggerModel.debuggerPausedDetails();
+         assert.isNotNull(pausedDetails);
+         const uiLocations = await Promise.all(
+             pausedDetails.callFrames.map(
+                 frame => universe.debuggerWorkspaceBinding.rawLocationToUILocation(frame.location())),
+         );
+         for (const uiLocation of uiLocations) {
+           assert.isNotNull(uiLocation);
+           assert.strictEqual(uiLocation.uiSourceCode, reloadedUiSourceCode);
+         }
+         const callStack = pausedDetails.callFrames.map((frame, index) => ({
+                                                          functionName: frame.functionName,
+                                                          url: uiLocations[index]?.uiSourceCode.url(),
+                                                          lineNumber: uiLocations[index]?.lineNumber,
+                                                        }));
+         assert.deepEqual(
+             callStack,
+             [
+               {functionName: 'f4', url: resourceUrl, lineNumber: 6},
+               {functionName: '', url: resourceUrl, lineNumber: 8},
+             ],
+         );
+
+         assert.strictEqual(
+             TextUtils.ContentData.ContentData.textOr(await reloadedUiSourceCode.requestContentData(), ''),
+             EXPECTED_INLINE_MODULE_HTML,
+         );
+
+         const resumedPromise = waitForEvent(
+                                    debuggerModel,
+                                    SDK.DebuggerModel.Events.DebuggerResumed,
+                                    () => true,
+                                    cleanups,
+                                    )
+                                    .promise;
+         debuggerModel.resume();
+         const [, reloadResult] = await Promise.all([resumedPromise, reloadAttempt]);
+         if (reloadResult.status === 'rejected') {
+           throw reloadResult.reason;
+         }
+         assert.isFalse(debuggerModel.isPaused());
+         assert.strictEqual(await inspectedPage.evaluate(() => window.location.hash), '#hash');
+       } finally {
+         for (const cancel of cleanups) {
+           cancel();
+         }
+         if (breakpoint && !breakpoint.getIsRemoved()) {
+           await breakpoint.remove(/* keepInStorage */ false);
+         }
+         const pauseResumer = debuggerModel.addEventListener(
+             SDK.DebuggerModel.Events.DebuggerPaused,
+             () => debuggerModel.resume(),
+         );
+         try {
+           if (debuggerModel.isPaused()) {
+             debuggerModel.resume();
+           }
+           if (reloadOutcome) {
+             await reloadOutcome;
+           }
+         } finally {
+           Common.EventTarget.removeEventListeners([pauseResumer]);
          }
        }
      });

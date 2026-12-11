@@ -137,16 +137,16 @@ export const DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW: CookiePreviewWidgetView = (inpu
 };
 
 class CookiePreviewWidget extends UI.Widget.VBox {
-  private view: CookiePreviewWidgetView;
+  #view: CookiePreviewWidgetView;
   #cookie: SDK.Cookie.Cookie|null;
-  private showDecodedSetting: Common.Settings.Setting<boolean>;
+  #showDecodedSetting: Common.Settings.Setting<boolean>;
 
   constructor(element?: HTMLElement, view: CookiePreviewWidgetView = DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW) {
     super(element);
-    this.view = view;
+    this.#view = view;
     this.setMinimumSize(230, 45);
     this.#cookie = null;
-    this.showDecodedSetting = Common.Settings.Settings.instance().createSetting('cookie-view-show-decoded', false);
+    this.#showDecodedSetting = Common.Settings.Settings.instance().createSetting('cookie-view-show-decoded', false);
     this.requestUpdate();
   }
 
@@ -158,13 +158,13 @@ class CookiePreviewWidget extends UI.Widget.VBox {
   override performUpdate(): void {
     const input: CookiePreviewWidgetInput = {
       cookie: this.#cookie,
-      showDecoded: this.showDecodedSetting.get(),
+      showDecoded: this.#showDecodedSetting.get(),
       onShowDecodedChanged: (showDecoded: boolean) => {
-        this.showDecodedSetting.set(showDecoded);
+        this.#showDecodedSetting.set(showDecoded);
         this.requestUpdate();
       },
     };
-    this.view(input, undefined, this.contentElement);
+    this.#view(input, undefined, this.contentElement);
   }
 }
 
@@ -237,42 +237,42 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
 };
 
 export class CookieItemsView extends UI.Widget.VBox {
-  private view: View;
-  private model: SDK.CookieModel.CookieModel;
-  private cookieDomain: string;
-  private onlyIssuesFilterUI: UI.Toolbar.ToolbarCheckbox;
-  private allCookies: SDK.Cookie.Cookie[];
-  private shownCookies: SDK.Cookie.Cookie[];
-  private selectedCookie: SDK.Cookie.Cookie|null;
+  #view: View;
+  #model: SDK.CookieModel.CookieModel;
+  #cookieDomain: string;
+  #onlyIssuesFilterUI: UI.Toolbar.ToolbarCheckbox;
+  #allCookies: SDK.Cookie.Cookie[];
+  #shownCookies: SDK.Cookie.Cookie[];
+  #selectedCookie: SDK.Cookie.Cookie|null;
   #toolbar?: StorageItemsToolbar;
 
   constructor(model: SDK.CookieModel.CookieModel, cookieDomain: string, view: View = DEFAULT_VIEW) {
     super();
 
-    this.view = view;
+    this.#view = view;
 
-    this.model = model;
-    this.cookieDomain = cookieDomain;
+    this.#model = model;
+    this.#cookieDomain = cookieDomain;
 
-    this.onlyIssuesFilterUI = new UI.Toolbar.ToolbarCheckbox(
-        i18nString(UIStrings.onlyShowCookiesWithAnIssue), i18nString(UIStrings.onlyShowCookiesWhichHaveAn), () => {
-          this.updateWithCookies(this.allCookies);
-        }, 'only-show-cookies-with-issues');
+    this.#onlyIssuesFilterUI = new UI.Toolbar.ToolbarCheckbox(i18nString(UIStrings.onlyShowCookiesWithAnIssue),
+                                                              i18nString(UIStrings.onlyShowCookiesWhichHaveAn), () => {
+                                                                this.#updateWithCookies(this.#allCookies);
+                                                              }, 'only-show-cookies-with-issues');
 
-    this.allCookies = [];
-    this.shownCookies = [];
-    this.selectedCookie = null;
+    this.#allCookies = [];
+    this.#shownCookies = [];
+    this.#selectedCookie = null;
 
     this.setCookiesDomain(model, cookieDomain);
     this.requestUpdate();
   }
 
   setCookiesDomain(model: SDK.CookieModel.CookieModel, domain: string): void {
-    this.model.removeEventListener(SDK.CookieModel.Events.COOKIE_LIST_UPDATED, this.onCookieListUpdate, this);
-    this.model = model;
-    this.cookieDomain = domain;
+    this.#model.removeEventListener(SDK.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
+    this.#model = model;
+    this.#cookieDomain = domain;
     this.refreshItems();
-    this.model.addEventListener(SDK.CookieModel.Events.COOKIE_LIST_UPDATED, this.onCookieListUpdate, this);
+    this.#model.addEventListener(SDK.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
   }
 
   override performUpdate(): void {
@@ -283,39 +283,39 @@ export class CookieItemsView extends UI.Widget.VBox {
           return;
         }
         that.#toolbar = toolbar;
-        that.#toolbar.appendToolbarItem(that.onlyIssuesFilterUI);
-        that.updateWithCookies(that.allCookies);
+        that.#toolbar.appendToolbarItem(that.#onlyIssuesFilterUI);
+        that.#updateWithCookies(that.#allCookies);
       },
     };
 
     const cookiesData: CookieTable.CookiesTable.CookiesTableData = {
-      cookies: this.shownCookies,
-      cookieToBlockedReasons: this.model.getCookieToBlockedReasonsMap(),
+      cookies: this.#shownCookies,
+      cookieToBlockedReasons: this.#model.getCookieToBlockedReasonsMap(),
     };
 
-    const parsedURL = Common.ParsedURL.ParsedURL.fromString(this.cookieDomain);
+    const parsedURL = Common.ParsedURL.ParsedURL.fromString(this.#cookieDomain);
     const host = parsedURL ? parsedURL.host : '';
 
     const input: CookieItemsViewInput = {
       cookieDomain: host,
       cookiesData,
-      onSaveCookie: this.saveCookie.bind(this),
+      onSaveCookie: this.#saveCookie.bind(this),
       onRefresh: this.refreshItems.bind(this),
-      onSelect: this.handleCookieSelected.bind(this),
-      onDelete: this.deleteCookie.bind(this),
+      onSelect: this.#handleCookieSelected.bind(this),
+      onDelete: this.#deleteCookie.bind(this),
       onDeleteSelectedItems: this.deleteSelectedItem.bind(this),
       onDeleteAllItems: this.deleteAllItems.bind(this),
       onRefreshItems: this.refreshItems.bind(this),
-      selectedCookie: this.selectedCookie,
-      aiButtonIsEnabled: this.isAiButtonEnabled(),
+      selectedCookie: this.#selectedCookie,
+      aiButtonIsEnabled: this.#isAiButtonEnabled(),
       onPopulateAiContextMenu: this.#onPopulateAiContextMenu.bind(this),
       onAiButtonClick: this.#onAiButtonClick.bind(this),
-      aiButtonTitle: this.isAiButtonEnabled() ?
+      aiButtonTitle: this.#isAiButtonEnabled() ?
           UI.ActionRegistry.ActionRegistry.instance().getAction('ai-assistance.storage-floating-button').title() :
           undefined,
     };
 
-    this.view(input, output, this.contentElement);
+    this.#view(input, output, this.contentElement);
   }
 
   override wasShown(): void {
@@ -323,11 +323,11 @@ export class CookieItemsView extends UI.Widget.VBox {
     this.refreshItems();
   }
 
-  private showPreview(cookie: SDK.Cookie.Cookie|null): void {
-    if (cookie === this.selectedCookie) {
+  #showPreview(cookie: SDK.Cookie.Cookie|null): void {
+    if (cookie === this.#selectedCookie) {
       return;
     }
-    this.selectedCookie = cookie;
+    this.#selectedCookie = cookie;
     this.requestUpdate();
   }
 
@@ -347,36 +347,37 @@ export class CookieItemsView extends UI.Widget.VBox {
       return;
     }
 
-    const storageItem = new AiAssistanceModel.StorageItem.CookieItem(mainPageOrigin, this.cookieDomain, cookie?.name());
+    const storageItem =
+        new AiAssistanceModel.StorageItem.CookieItem(mainPageOrigin, this.#cookieDomain, cookie?.name());
     UI.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, storageItem);
   }
 
-  private handleCookieSelected(selectedCookie: SDK.Cookie.Cookie|null): void {
+  #handleCookieSelected(selectedCookie: SDK.Cookie.Cookie|null): void {
     if (!this.#toolbar) {
       return;
     }
     this.#toolbar.setCanDeleteSelected(Boolean(selectedCookie));
-    this.showPreview(selectedCookie);
+    this.#showPreview(selectedCookie);
     this.#updateAiAssistanceContext(selectedCookie);
   }
 
-  private async saveCookie(newCookie: SDK.Cookie.Cookie, oldCookie: SDK.Cookie.Cookie|null): Promise<boolean> {
+  async #saveCookie(newCookie: SDK.Cookie.Cookie, oldCookie: SDK.Cookie.Cookie|null): Promise<boolean> {
     if (oldCookie && newCookie.key() !== oldCookie.key()) {
-      await this.model.deleteCookie(oldCookie);
+      await this.#model.deleteCookie(oldCookie);
     }
-    return await this.model.saveCookie(newCookie);
+    return await this.#model.saveCookie(newCookie);
   }
 
-  private deleteCookie(cookie: SDK.Cookie.Cookie, callback: () => void): void {
-    void this.model.deleteCookie(cookie).then(callback);
+  #deleteCookie(cookie: SDK.Cookie.Cookie, callback: () => void): void {
+    void this.#model.deleteCookie(cookie).then(callback);
   }
 
-  private updateWithCookies(allCookies: SDK.Cookie.Cookie[]): void {
+  #updateWithCookies(allCookies: SDK.Cookie.Cookie[]): void {
     if (!this.#toolbar) {
       return;
     }
-    this.allCookies = allCookies;
-    this.shownCookies = this.filter(allCookies, cookie => `${cookie.name()} ${cookie.value()} ${cookie.domain()}`);
+    this.#allCookies = allCookies;
+    this.#shownCookies = this.filter(allCookies, cookie => `${cookie.name()} ${cookie.value()} ${cookie.domain()}`);
     if (this.#toolbar.hasFilter()) {
       this.#toolbar.setDeleteAllTitle(i18nString(UIStrings.clearFilteredCookies));
       this.#toolbar.setDeleteAllGlyph('filter-clear');
@@ -385,16 +386,16 @@ export class CookieItemsView extends UI.Widget.VBox {
       this.#toolbar.setDeleteAllGlyph('clear-list');
     }
     UI.ARIAUtils.LiveAnnouncer.alert(
-        i18nString(UIStrings.numberOfCookiesShownInTableS, {PH1: this.shownCookies.length}));
+        i18nString(UIStrings.numberOfCookiesShownInTableS, {PH1: this.#shownCookies.length}));
     this.#toolbar.setCanFilter(true);
-    this.#toolbar.setCanDeleteAll(this.shownCookies.length > 0);
-    this.#toolbar.setCanDeleteSelected(Boolean(this.selectedCookie));
+    this.#toolbar.setCanDeleteAll(this.#shownCookies.length > 0);
+    this.#toolbar.setCanDeleteSelected(Boolean(this.#selectedCookie));
     this.requestUpdate();
   }
 
   filter<T>(items: T[], keyFunction: (arg0: T) => string): T[] {
     const predicate = (object: T|null): boolean => {
-      if (!this.onlyIssuesFilterUI.checked()) {
+      if (!this.#onlyIssuesFilterUI.checked()) {
         return true;
       }
       if (object instanceof SDK.Cookie.Cookie) {
@@ -410,33 +411,33 @@ export class CookieItemsView extends UI.Widget.VBox {
    */
   deleteAllItems(): void {
     UI.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
-    this.showPreview(null);
-    void this.model.deleteCookies(this.shownCookies);
+    this.#showPreview(null);
+    void this.#model.deleteCookies(this.#shownCookies);
   }
 
   deleteSelectedItem(): void {
-    const cookie = this.selectedCookie;
+    const cookie = this.#selectedCookie;
     if (cookie) {
-      this.showPreview(null);
-      void this.model.deleteCookie(cookie);
+      this.#showPreview(null);
+      void this.#model.deleteCookie(cookie);
     }
   }
 
-  private onCookieListUpdate(): void {
-    void this.model.getCookiesForDomain(this.cookieDomain).then(this.updateWithCookies.bind(this));
+  #onCookieListUpdate(): void {
+    void this.#model.getCookiesForDomain(this.#cookieDomain).then(this.#updateWithCookies.bind(this));
   }
 
   refreshItems(): void {
-    void this.model.getCookiesForDomain(this.cookieDomain, true).then(this.updateWithCookies.bind(this));
+    void this.#model.getCookiesForDomain(this.#cookieDomain, true).then(this.#updateWithCookies.bind(this));
   }
 
-  private isAiButtonEnabled(): boolean {
+  #isAiButtonEnabled(): boolean {
     return UI.ActionRegistry.ActionRegistry.instance().hasAction('ai-assistance.storage-floating-button');
   }
 
   #onPopulateAiContextMenu(cookie: SDK.Cookie.Cookie, contextMenu: UI.ContextMenu.ContextMenu): void {
     const openAiAssistanceId = 'ai-assistance.application-panel-context';
-    if (this.isAiButtonEnabled() && UI.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
+    if (this.#isAiButtonEnabled() && UI.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
       this.#updateAiAssistanceContext(cookie);
       if (UI.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem)) {
         contextMenu.footerSection().appendAction(openAiAssistanceId);

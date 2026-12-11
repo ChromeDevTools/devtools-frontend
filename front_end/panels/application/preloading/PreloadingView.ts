@@ -276,22 +276,22 @@ const RULE_SET_DEFAULT_VIEW: RuleSetView = (input, _output, target) => {
 };
 
 export class PreloadingRuleSetView extends UI.Widget.VBox {
-  private model: SDK.PreloadingModel.PreloadingModel;
-  private focusedRuleSetId: Protocol.Preload.RuleSetId|null = null;
+  #model: SDK.PreloadingModel.PreloadingModel;
+  #focusedRuleSetId: Protocol.Preload.RuleSetId|null = null;
   readonly #view: RuleSetView;
   #warnings?: PreloadingWarnings;
 
-  private shouldPrettyPrint = Common.Settings.Settings.instance()
-                                  .resolve(SettingsUI.SourcesSettings.autoPrettyPrintMinifiedSettingDescriptor)
-                                  .get();
+  #shouldPrettyPrint = Common.Settings.Settings.instance()
+                           .resolve(SettingsUI.SourcesSettings.autoPrettyPrintMinifiedSettingDescriptor)
+                           .get();
 
   readonly #onRuleSetSelected = (id: Protocol.Preload.RuleSetId): void => {
-    this.focusedRuleSetId = id;
+    this.#focusedRuleSetId = id;
     this.requestUpdate();
   };
 
   readonly #onPrettyPrintToggle = (): void => {
-    this.shouldPrettyPrint = !this.shouldPrettyPrint;
+    this.#shouldPrettyPrint = !this.#shouldPrettyPrint;
     this.requestUpdate();
   };
 
@@ -305,7 +305,7 @@ export class PreloadingRuleSetView extends UI.Widget.VBox {
     super({useShadowDom: true});
     this.#view = view;
 
-    this.model = model;
+    this.#model = model;
     SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
   }
 
@@ -332,23 +332,23 @@ export class PreloadingRuleSetView extends UI.Widget.VBox {
   onScopeChange(): void {
     const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined(model);
-    this.model = model;
+    this.#model = model;
     this.requestUpdate();
   }
 
   revealRuleSet(revealInfo: PreloadingHelper.PreloadingForward.RuleSetView): void {
-    this.focusedRuleSetId = revealInfo.ruleSetId;
+    this.#focusedRuleSetId = revealInfo.ruleSetId;
     this.requestUpdate();
   }
 
-  private getRuleSet(): Protocol.Preload.RuleSet|null {
-    const id = this.focusedRuleSetId;
-    return id === null ? null : this.model.getRuleSetById(id);
+  #getRuleSet(): Protocol.Preload.RuleSet|null {
+    const id = this.#focusedRuleSetId;
+    return id === null ? null : this.#model.getRuleSetById(id);
   }
 
   override performUpdate(): void {
-    const countsByRuleSetId = this.model.getPreloadCountsByRuleSetId();
-    const rows = this.model.getAllRuleSets().map(({id, value}) => {
+    const countsByRuleSetId = this.#model.getPreloadCountsByRuleSetId();
+    const rows = this.#model.getAllRuleSets().map(({id, value}) => {
       const countsByStatus = countsByRuleSetId.get(id) || new Map<SDK.PreloadingModel.PreloadingStatus, number>();
       return {
         ruleSet: value,
@@ -359,8 +359,8 @@ export class PreloadingRuleSetView extends UI.Widget.VBox {
       warnings: this.#warnings,
       rows,
       pageURL: pageURL(),
-      ruleSet: this.getRuleSet(),
-      shouldPrettyPrint: this.shouldPrettyPrint,
+      ruleSet: this.#getRuleSet(),
+      shouldPrettyPrint: this.#shouldPrettyPrint,
       onRuleSetSelected: this.#onRuleSetSelected,
       onPrettyPrintToggle: this.#onPrettyPrintToggle,
     };
@@ -528,10 +528,10 @@ const ATTEMPT_DEFAULT_VIEW: AttemptView = (input, output, target) => {
 };
 
 export class PreloadingAttemptView extends UI.Widget.VBox {
-  private model: SDK.PreloadingModel.PreloadingModel;
+  #model: SDK.PreloadingModel.PreloadingModel;
   // Note that we use id of (representative) preloading attempt while we show pipelines in grid.
   // This is because `NOT_TRIGGERED` preloading attempts don't have pipeline id and we can use it.
-  private focusedPreloadingAttemptId: SDK.PreloadingModel.PreloadingAttemptId|null = null;
+  #focusedPreloadingAttemptId: SDK.PreloadingModel.PreloadingAttemptId|null = null;
   readonly #view: AttemptView;
   readonly #viewOutput: AttemptViewOutput = {};
   readonly #ruleSetSelector: PreloadingRuleSetSelector;
@@ -556,7 +556,7 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
   };
 
   readonly #onAttemptSelected = ({rowId}: {rowId: string}): void => {
-    this.focusedPreloadingAttemptId = rowId;
+    this.#focusedPreloadingAttemptId = rowId;
     this.requestUpdate();
   };
 
@@ -572,7 +572,7 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
     });
     this.#view = view;
 
-    this.model = model;
+    this.#model = model;
     SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
 
     this.#ruleSetSelector = new PreloadingRuleSetSelector(() => this.requestUpdate());
@@ -601,13 +601,13 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
   onScopeChange(): void {
     const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined(model);
-    this.model = model;
+    this.#model = model;
     this.requestUpdate();
   }
 
   setFilter(filter: PreloadingHelper.PreloadingForward.AttemptViewWithFilter): void {
     let id: Protocol.Preload.RuleSetId|null = filter.ruleSetId;
-    if (id !== null && this.model.getRuleSetById(id) === undefined) {
+    if (id !== null && this.#model.getRuleSetById(id) === undefined) {
       id = null;
     }
 
@@ -618,15 +618,15 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
     this.requestUpdate();
   }
 
-  private getPreloadingDetailsData(): PreloadingComponents.PreloadingDetailsReportView.PreloadingDetailsReportViewData {
-    const id = this.focusedPreloadingAttemptId;
-    const preloadingAttempt = id === null ? null : this.model.getPreloadingAttemptById(id);
+  #getPreloadingDetailsData(): PreloadingComponents.PreloadingDetailsReportView.PreloadingDetailsReportViewData {
+    const id = this.#focusedPreloadingAttemptId;
+    const preloadingAttempt = id === null ? null : this.#model.getPreloadingAttemptById(id);
     if (preloadingAttempt === null) {
       return null;
     }
 
-    const pipeline = this.model.getPipeline(preloadingAttempt);
-    const ruleSets = preloadingAttempt.ruleSetIds.map(id => this.model.getRuleSetById(id)).filter(x => x !== null);
+    const pipeline = this.#model.getPipeline(preloadingAttempt);
+    const ruleSets = preloadingAttempt.ruleSetIds.map(id => this.#model.getRuleSetById(id)).filter(x => x !== null);
     return {
       pipeline,
       ruleSets,
@@ -637,11 +637,11 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
   override performUpdate(): void {
     // Update preloading grid
     const filteringRuleSetId = this.#ruleSetSelector.getSelected();
-    const rows = this.model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({id, value}) => {
+    const rows = this.#model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({id, value}) => {
       const attempt = value;
-      const pipeline = this.model.getPipeline(attempt);
+      const pipeline = this.#model.getPipeline(attempt);
       const ruleSets = attempt.ruleSetIds.flatMap(id => {
-        const ruleSet = this.model.getRuleSetById(id);
+        const ruleSet = this.#model.getRuleSetById(id);
         return ruleSet === null ? [] : [ruleSet];
       });
 
@@ -664,7 +664,7 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
       rows: applyFilterText(this.#filterText, rows),
       isEmpty,
       pageURL: pageURL(),
-      details: this.getPreloadingDetailsData(),
+      details: this.#getPreloadingDetailsData(),
       ruleSetSelectorToolbarItem: this.#ruleSetSelector.item(),
       filterText: this.#filterText,
       onFilterChanged: this.#onFilterChanged,
@@ -708,7 +708,7 @@ const SUMMARY_DEFAULT_VIEW: SummaryView = (input, _output, target) => {
 };
 
 export class PreloadingSummaryView extends UI.Widget.VBox {
-  private model: SDK.PreloadingModel.PreloadingModel;
+  #model: SDK.PreloadingModel.PreloadingModel;
   readonly #view: SummaryView;
   #warnings?: PreloadingWarnings;
 
@@ -724,7 +724,7 @@ export class PreloadingSummaryView extends UI.Widget.VBox {
     });
     this.#view = view;
 
-    this.model = model;
+    this.#model = model;
     SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
   }
 
@@ -751,7 +751,7 @@ export class PreloadingSummaryView extends UI.Widget.VBox {
   onScopeChange(): void {
     const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined(model);
-    this.model = model;
+    this.#model = model;
     this.requestUpdate();
   }
 
@@ -760,8 +760,8 @@ export class PreloadingSummaryView extends UI.Widget.VBox {
       warnings: this.#warnings,
       usedPreloading: {
         pageURL: pageURL(),
-        previousAttempts: this.model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({value}) => value),
-        currentAttempts: this.model.getRepresentativePreloadingAttempts(null).map(({value}) => value),
+        previousAttempts: this.#model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({value}) => value),
+        currentAttempts: this.#model.getRepresentativePreloadingAttempts(null).map(({value}) => value),
       },
     };
     this.#view(input, /* output= */ undefined, this.contentElement);
@@ -770,74 +770,73 @@ export class PreloadingSummaryView extends UI.Widget.VBox {
 
 class PreloadingRuleSetSelector implements
     UI.Toolbar.Provider, UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId> {
-  private model: SDK.PreloadingModel.PreloadingModel;
-  private readonly onSelectionChanged: () => void = () => {};
+  #model: SDK.PreloadingModel.PreloadingModel;
+  readonly #onSelectionChanged: () => void = () => {};
 
-  private readonly toolbarItem: UI.Toolbar.ToolbarItem;
+  readonly #toolbarItem: UI.Toolbar.ToolbarItem;
 
-  private readonly listModel: UI.ListModel.ListModel<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>;
-  private readonly dropDown: UI.SoftDropDown.SoftDropDown<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>;
+  readonly #listModel: UI.ListModel.ListModel<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>;
+  readonly #dropDown: UI.SoftDropDown.SoftDropDown<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>;
 
   constructor(onSelectionChanged: () => void) {
     const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined(model);
-    this.model = model;
-    SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
+    this.#model = model;
+    SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.#onScopeChange.bind(this));
     SDK.TargetManager.TargetManager.instance().addModelListener(SDK.PreloadingModel.PreloadingModel,
                                                                 SDK.PreloadingModel.Events.MODEL_UPDATED,
-                                                                this.onModelUpdated, this, {scoped: true});
+                                                                this.#onModelUpdated, this, {scoped: true});
 
-    this.listModel = new UI.ListModel.ListModel();
+    this.#listModel = new UI.ListModel.ListModel();
 
-    this.dropDown = new UI.SoftDropDown.SoftDropDown(this.listModel, this);
-    this.dropDown.setRowHeight(36);
-    this.dropDown.setPlaceholderText(i18nString(UIStrings.filterAllPreloads));
+    this.#dropDown = new UI.SoftDropDown.SoftDropDown(this.#listModel, this);
+    this.#dropDown.setRowHeight(36);
+    this.#dropDown.setPlaceholderText(i18nString(UIStrings.filterAllPreloads));
 
-    this.toolbarItem = new UI.Toolbar.ToolbarItem(this.dropDown.element);
-    this.toolbarItem.setTitle(i18nString(UIStrings.filterFilterByRuleSet));
-    this.toolbarItem.element.classList.add('toolbar-has-dropdown');
-    this.toolbarItem.element.setAttribute('jslog',
-                                          `${VisualLogging.action('filter-by-rule-set').track({click: true})}`);
+    this.#toolbarItem = new UI.Toolbar.ToolbarItem(this.#dropDown.element);
+    this.#toolbarItem.setTitle(i18nString(UIStrings.filterFilterByRuleSet));
+    this.#toolbarItem.element.classList.add('toolbar-has-dropdown');
+    this.#toolbarItem.element.setAttribute('jslog',
+                                           `${VisualLogging.action('filter-by-rule-set').track({click: true})}`);
 
     // Initializes `listModel` and `dropDown` using data of the model.
-    this.onModelUpdated();
+    this.#onModelUpdated();
 
     // Prevents emitting onSelectionChanged on the first call of `this.onModelUpdated()` for initialization.
-    this.onSelectionChanged = onSelectionChanged;
+    this.#onSelectionChanged = onSelectionChanged;
   }
 
-  private onScopeChange(): void {
+  #onScopeChange(): void {
     const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined(model);
-    this.model = model;
-    this.onModelUpdated();
+    this.#model = model;
+    this.#onModelUpdated();
   }
 
-  private onModelUpdated(): void {
-    const ids = this.model.getAllRuleSets().map(({id}) => id);
+  #onModelUpdated(): void {
+    const ids = this.#model.getAllRuleSets().map(({id}) => id);
     const items = [AllRuleSetRootId, ...ids] as [typeof AllRuleSetRootId, ...Protocol.Preload.RuleSetId[]];
-    const selected = this.dropDown.getSelectedItem();
+    const selected = this.#dropDown.getSelectedItem();
     // Use `AllRuleSetRootId` by default. For example, `selected` is null or has gone.
     const newSelected = (selected === null || !items.includes(selected)) ? AllRuleSetRootId : selected;
-    this.listModel.replaceAll(items);
-    this.dropDown.selectItem(newSelected);
-    this.updateWidth(items);
+    this.#listModel.replaceAll(items);
+    this.#dropDown.selectItem(newSelected);
+    this.#updateWidth(items);
   }
 
   // Updates the width for the DropDown element.
-  private updateWidth(items: Array<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>): void {
+  #updateWidth(items: Array<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>): void {
     // Width set by `UI.SoftDropDown`.
     const DEFAULT_WIDTH = 315;
     const urlLengths = items.map(x => this.titleFor(x).length);
     const maxLength = Math.max(...urlLengths);
     const width = Math.min(maxLength * 6 + 16, DEFAULT_WIDTH);
-    this.dropDown.setWidth(width);
+    this.#dropDown.setWidth(width);
   }
 
   // AllRuleSetRootId is used within the selector to indicate the root item. When interacting with PreloadingModel,
   // it should be translated to null.
-  private translateItemIdToRuleSetId(id: Protocol.Preload.RuleSetId|typeof AllRuleSetRootId): Protocol.Preload.RuleSetId
-      |null {
+  #translateItemIdToRuleSetId(id: Protocol.Preload.RuleSetId|typeof AllRuleSetRootId): Protocol.Preload.RuleSetId|null {
     if (id === AllRuleSetRootId) {
       return null;
     }
@@ -845,29 +844,29 @@ class PreloadingRuleSetSelector implements
   }
 
   getSelected(): Protocol.Preload.RuleSetId|null {
-    const selectItem = this.dropDown.getSelectedItem();
+    const selectItem = this.#dropDown.getSelectedItem();
     if (selectItem === null) {
       return null;
     }
-    return this.translateItemIdToRuleSetId(selectItem);
+    return this.#translateItemIdToRuleSetId(selectItem);
   }
 
   select(id: Protocol.Preload.RuleSetId|null): void {
-    this.dropDown.selectItem(id);
+    this.#dropDown.selectItem(id);
   }
 
   // Method for UI.Toolbar.Provider
   item(): UI.Toolbar.ToolbarItem {
-    return this.toolbarItem;
+    return this.#toolbarItem;
   }
 
   // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
   titleFor(id: Protocol.Preload.RuleSetId|typeof AllRuleSetRootId): string {
-    const convertedId = this.translateItemIdToRuleSetId(id);
+    const convertedId = this.#translateItemIdToRuleSetId(id);
     if (convertedId === null) {
       return i18nString(UIStrings.filterAllPreloads);
     }
-    const ruleSet = this.model.getRuleSetById(convertedId);
+    const ruleSet = this.#model.getRuleSetById(convertedId);
     if (ruleSet === null) {
       return i18n.i18n.lockedString('Internal error');
     }
@@ -879,8 +878,8 @@ class PreloadingRuleSetSelector implements
   }
 
   subtitleFor(id: Protocol.Preload.RuleSetId|typeof AllRuleSetRootId): string {
-    const convertedId = this.translateItemIdToRuleSetId(id);
-    const countsByStatus = this.model.getPreloadCountsByRuleSetId().get(convertedId) ||
+    const convertedId = this.#translateItemIdToRuleSetId(id);
+    const countsByStatus = this.#model.getPreloadCountsByRuleSetId().get(convertedId) ||
         new Map<SDK.PreloadingModel.PreloadingStatus, number>();
     return PreloadingUIUtils.preloadsStatusSummary(countsByStatus) || `(${i18nString(UIStrings.noRuleSets)})`;
   }
@@ -898,7 +897,7 @@ class PreloadingRuleSetSelector implements
 
   // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
   itemSelected(_id: Protocol.Preload.RuleSetId|typeof AllRuleSetRootId): void {
-    this.onSelectionChanged();
+    this.#onSelectionChanged();
   }
 
   // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>

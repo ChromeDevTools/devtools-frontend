@@ -9,6 +9,7 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as Workspace from '../workspace/workspace.js';
 
 import * as Breakpoints from './breakpoints.js';
@@ -63,6 +64,35 @@ function waitForMatchingEvent<Events, K extends keyof Events, T>(
     return Promise.resolve(existing);
   }
   return waitForEvent(eventTarget, eventType, () => predicate(), cleanups).promise;
+}
+
+interface RecordedBreakpointLocation {
+  url: Platform.DevToolsPath.UrlString;
+  lineNumber: number;
+  columnNumber: number|undefined;
+  enabled: boolean;
+  codeSnippet: string;
+}
+
+async function getRecordedBreakpointLocations(
+    breakpointManager: Breakpoints.BreakpointManager.BreakpointManager,
+    ): Promise<RecordedBreakpointLocation[]> {
+  const locations = breakpointManager.allBreakpointLocations().filter(
+      location => location.uiLocation.uiSourceCode.project().type() !== Workspace.Workspace.projectTypes.Debugger);
+  locations.sort((a, b) => a.uiLocation.compareTo(b.uiLocation));
+  return await Promise.all(locations.map(async location => {
+    const uiLocation = location.breakpoint.getClosestResolvedLocation();
+    assert.exists(uiLocation);
+    const contentData = await uiLocation.uiSourceCode.requestContentData({cachedWasmOnly: true});
+    const textContent = TextUtils.ContentData.ContentData.contentDataOrEmpty(contentData);
+    return {
+      url: uiLocation.uiSourceCode.url(),
+      lineNumber: uiLocation.lineNumber,
+      columnNumber: uiLocation.columnNumber,
+      enabled: location.breakpoint.enabled(),
+      codeSnippet: textContent.textObj.lineAt(uiLocation.lineNumber),
+    };
+  }));
 }
 
 describe('BreakpointManager API Test', () => {
@@ -439,4 +469,225 @@ describe('BreakpointManager API Test', () => {
          }
        }
      });
+
+  it('sets a main-thread breakpoint while worker pause blocks main thread', async ({inspectedPage, universe}) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.exists(primaryTarget);
+    // ChildTargetManager.install() does not run in TargetUniverse, so instantiate it on primaryTarget
+    // before loading the page so dedicated worker targets auto-attach.
+    const childTargetManager = new SDK.ChildTargetManager.ChildTargetManager(primaryTarget);
+
+    const resourcesPath = inspectedPage.getResourcesPath();
+    const mainUrl = urlString`${`${resourcesPath}/sources/blocking-main-thread-main.js`}`;
+    const workerUrl = urlString`${`${resourcesPath}/sources/blocking-main-thread-worker.rawresponse`}`;
+
+    const cleanups: Array<() => void> = [];
+    const waitForNetworkUISourceCode = (
+        url: Platform.DevToolsPath.UrlString,
+        previous?: Workspace.UISourceCode.UISourceCode,
+        ): Promise<Workspace.UISourceCode.UISourceCode> =>
+        waitForMatchingEvent(
+            universe.workspace,
+            Workspace.Workspace.Events.UISourceCodeAdded,
+            () => universe.workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
+                      .find(candidate => candidate.url() === url && candidate !== previous) ??
+                null,
+            cleanups,
+        );
+
+    const createdBreakpoints: Breakpoints.BreakpointManager.Breakpoint[] = [];
+    let reloadPromise: Promise<unknown>|undefined;
+    let testError: unknown;
+
+    try {
+      await childTargetManager.getTargetInfo();
+
+      const initialWorkerWaiter = Promise.withResolvers<SDK.Target.Target>();
+      const reloadWorkerPauseWaiter = Promise.withResolvers<SDK.DebuggerModel.DebuggerModel>();
+      let initialWorkerTarget: SDK.Target.Target|undefined;
+
+      const targetObserver: SDK.TargetManager.Observer = {
+        targetAdded(target: SDK.Target.Target): void {
+          if (target.type() !== SDK.Target.Type.Worker) {
+            return;
+          }
+          if (!initialWorkerTarget) {
+            initialWorkerTarget = target;
+            initialWorkerWaiter.resolve(target);
+            return;
+          }
+          const workerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+          assert.exists(workerModel);
+          void waitForEvent(workerModel, SDK.DebuggerModel.Events.DebuggerPaused, data => data, cleanups)
+              .promise.then(model => reloadWorkerPauseWaiter.resolve(model));
+        },
+        targetRemoved(_target: SDK.Target.Target): void{},
+      };
+      universe.targetManager.observeTargets(targetObserver);
+      cleanups.push(() => universe.targetManager.unobserveTargets(targetObserver));
+
+      const initialMainSourcePromise = waitForNetworkUISourceCode(mainUrl);
+      const initialWorkerSourcePromise = waitForNetworkUISourceCode(workerUrl);
+
+      await inspectedPage.goToResource('sources/blocking-main-thread.rawresponse');
+      await initialWorkerWaiter.promise;
+      const initialMainSource = await initialMainSourcePromise;
+      const workerSource = await initialWorkerSourcePromise;
+
+      const workerBreakpoint = await universe.breakpointManager.setBreakpoint(
+          workerSource,
+          8,
+          0,
+          Breakpoints.BreakpointManager.EMPTY_BREAKPOINT_CONDITION,
+          /* enabled */ true,
+          /* isLogpoint */ false,
+          Breakpoints.BreakpointManager.BreakpointOrigin.USER_ACTION,
+      );
+      assert.exists(workerBreakpoint);
+      createdBreakpoints.push(workerBreakpoint);
+      await workerBreakpoint.refreshInDebugger();
+      assert.isTrue(workerBreakpoint.bound());
+
+      assert.deepEqual(await getRecordedBreakpointLocations(universe.breakpointManager), [
+        {
+          url: workerUrl,
+          lineNumber: 8,
+          columnNumber: 2,
+          enabled: true,
+          codeSnippet: '  Atomics.store(sharedArray, i, 1);',
+        },
+      ]);
+
+      const reloadedMainSourcePromise = waitForNetworkUISourceCode(mainUrl, initialMainSource);
+
+      const pendingReload = inspectedPage.reload();
+      reloadPromise = pendingReload;
+      void pendingReload.catch(() => {});
+
+      const workerDebuggerModel = await reloadWorkerPauseWaiter.promise;
+      const pausedDetails = workerDebuggerModel.debuggerPausedDetails();
+      assert.exists(pausedDetails);
+      const mainDebuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(mainDebuggerModel);
+      assert.isFalse(mainDebuggerModel.isPaused());
+      assert.strictEqual(pausedDetails.reason, Protocol.Debugger.PausedEventReason.Other);
+      assert.isNotEmpty(pausedDetails.breakpointIds);
+      assert.strictEqual(pausedDetails.callFrames[0]?.location().lineNumber, 8);
+      assert.strictEqual(pausedDetails.callFrames[0]?.script.sourceURL, workerUrl);
+
+      const reloadedMainSource = await reloadedMainSourcePromise;
+
+      const possibleMainBreakpoints = await universe.breakpointManager.possibleBreakpoints(
+          reloadedMainSource,
+          new TextUtils.TextRange.TextRange(5, 0, 6, 0),
+      );
+      assert.isTrue(possibleMainBreakpoints.some(loc => loc.lineNumber === 5 && loc.uiSourceCode.url() === mainUrl));
+
+      const mainBreakpoint = await universe.breakpointManager.setBreakpoint(
+          reloadedMainSource,
+          5,
+          0,
+          Breakpoints.BreakpointManager.EMPTY_BREAKPOINT_CONDITION,
+          /* enabled */ true,
+          /* isLogpoint */ false,
+          Breakpoints.BreakpointManager.BreakpointOrigin.USER_ACTION,
+      );
+      assert.exists(mainBreakpoint);
+      createdBreakpoints.push(mainBreakpoint);
+      await mainBreakpoint.refreshInDebugger();
+      assert.isTrue(mainBreakpoint.bound());
+
+      assert.deepEqual(await getRecordedBreakpointLocations(universe.breakpointManager), [
+        {
+          url: mainUrl,
+          lineNumber: 5,
+          columnNumber: 0,
+          enabled: true,
+          codeSnippet: 'worker.postMessage(sab);',
+        },
+        {
+          url: workerUrl,
+          lineNumber: 8,
+          columnNumber: 2,
+          enabled: true,
+          codeSnippet: '  Atomics.store(sharedArray, i, 1);',
+        },
+      ]);
+
+      const resumed = waitForEvent(
+                          workerDebuggerModel,
+                          SDK.DebuggerModel.Events.DebuggerResumed,
+                          () => true,
+                          cleanups,
+                          )
+                          .promise;
+      workerDebuggerModel.resume();
+      await Promise.all([resumed, pendingReload]);
+
+      assert.isFalse(workerDebuggerModel.isPaused());
+      const mainContext = mainDebuggerModel.runtimeModel().defaultExecutionContext();
+      assert.exists(mainContext);
+      const result = await mainContext.evaluate({
+        expression: 'sharedArray[2]',
+        objectGroup: 'test',
+        includeCommandLineAPI: false,
+        silent: false,
+        returnByValue: true,
+        generatePreview: false,
+      },
+                                                /* userGesture */ false, /* awaitPromise */ false);
+      assert.exists(result);
+      if ('error' in result || result.exceptionDetails) {
+        assert.fail('Unexpected error evaluating sharedArray[2]');
+      }
+      assert.strictEqual(result.object.value, 1);
+    } catch (err) {
+      testError = err;
+      throw err;
+    } finally {
+      const cleanupErrors: unknown[] = [];
+      const runCleanup = async(step: () => Promise<void>| void): Promise<void> => {
+        try {
+          await step();
+        } catch (err) {
+          cleanupErrors.push(err);
+        }
+      };
+      for (const cancel of cleanups) {
+        await runCleanup(cancel);
+      }
+      for (const breakpoint of createdBreakpoints) {
+        if (!breakpoint.getIsRemoved()) {
+          await runCleanup(() => breakpoint.remove(/* keepInStorage */ false));
+        }
+      }
+      const pauseResumers: Common.EventTarget.EventDescriptor[] = [];
+      try {
+        for (const debuggerModel of universe.targetManager.models(SDK.DebuggerModel.DebuggerModel)) {
+          pauseResumers.push(debuggerModel.addEventListener(
+              SDK.DebuggerModel.Events.DebuggerPaused,
+              () => debuggerModel.resume(),
+              ));
+          if (debuggerModel.isPaused()) {
+            await runCleanup(async () => {
+              const resumed = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerResumed);
+              debuggerModel.resume();
+              await resumed;
+            });
+          }
+        }
+        if (reloadPromise) {
+          await runCleanup(async () => {
+            await Promise.allSettled([reloadPromise]);
+          });
+        }
+      } finally {
+        Common.EventTarget.removeEventListeners(pauseResumers);
+      }
+      await runCleanup(() => childTargetManager.dispose());
+      if (!testError && cleanupErrors.length > 0) {
+        throw cleanupErrors[0];
+      }
+    }
+  });
 });

@@ -6,6 +6,8 @@ import("../../../../scripts/build/ninja/copy.gni")
 
 copy_to_gen("sources") {
   sources = [
+    "blocking-main-thread-worker.rawresponse",
+    "blocking-main-thread.rawresponse",
     "breakpoint-conflict-source-map.html",
     "breakpoint-conflict-source-url.html",
     "breakpoint-decorations.html",

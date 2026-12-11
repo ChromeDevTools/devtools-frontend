@@ -1,0 +1,24 @@
+200
+Content-Type: text/html; charset=utf-8
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+
+<html><script>
+const sab = new SharedArrayBuffer(1024);
+const sharedArray = new Int32Array(sab);
+const worker = new Worker('./blocking-main-thread-worker.rawresponse');
+// Main-thread breakpoint target at line 6.
+worker.postMessage(sab);
+
+function checkWorkerReady() {
+  if (sharedArray[0] === 1) {
+    while (sharedArray[2] !== 1) {
+      Atomics.notify(sharedArray, 1, 1);
+    }
+  } else {
+    setTimeout(checkWorkerReady, 0);
+  }
+}
+checkWorkerReady();
+//# sourceURL=blocking-main-thread-main.js
+</script></html>

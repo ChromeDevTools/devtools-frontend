@@ -1,0 +1,14 @@
+200
+Content-Type: text/javascript; charset=utf-8
+Cross-Origin-Embedder-Policy: require-corp
+
+self.addEventListener('message', function(e) {
+  const sharedArray = new Int32Array(e.data);
+  let i = 0;
+  // Set sharedArray[0] = 1.
+  Atomics.store(sharedArray, i++, 1);
+  // Wait for main thread notification.
+  Atomics.wait(sharedArray, i++, 0);
+  // Unblock main thread.
+  Atomics.store(sharedArray, i, 1);
+});

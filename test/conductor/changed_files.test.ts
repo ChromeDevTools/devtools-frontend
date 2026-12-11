@@ -17,6 +17,7 @@ import {
   formatFailureOutput,
   formatReplayCommand,
   isCandidateTestFile,
+  isFrontendPropertyTestPath,
   isHarnessFixturePath,
   shouldIncludeFrontendInNode,
   type TestRunnerSummary,
@@ -246,12 +247,24 @@ describe('changed_files', () => {
     });
   });
 
+  describe('isFrontendPropertyTestPath', () => {
+    it('matches property tests under front_end/', () => {
+      assert.isTrue(isFrontendPropertyTestPath('front_end/core/common/ColorConverter.property.test.ts'));
+    });
+
+    it('rejects regular front_end unit tests and property tests outside front_end/', () => {
+      assert.isFalse(isFrontendPropertyTestPath('front_end/core/common/Color.test.ts'));
+      assert.isFalse(isFrontendPropertyTestPath('scripts/foo/Bar.property.test.ts'));
+    });
+  });
+
   describe('classifyUnmatchedTest', () => {
     it('skips an excluded-suite test when policy is skip', () => {
       assert.deepEqual(
           classifyUnmatchedTest({
             repoRelPath: 'front_end/panels/network/NetworkPanel.test.ts',
             matchesExcludedSuite: true,
+            nodeUnitEnabled: true,
             policy: buildUnmatchedTestPolicy({changed: false, isLuci: true}),
           }),
           {kind: 'skip'},
@@ -263,12 +276,57 @@ describe('changed_files', () => {
           classifyUnmatchedTest({
             repoRelPath: 'front_end/panels/network/NetworkPanel.test.ts',
             matchesExcludedSuite: true,
+            nodeUnitEnabled: true,
             policy: buildUnmatchedTestPolicy({changed: false, isLuci: false}),
           }),
           {
             kind: 'error',
             message:
-                'Test \'front_end/panels/network/NetworkPanel.test.ts\' belongs to a suite not enabled under --node-unit-tests.',
+                'Test \'front_end/panels/network/NetworkPanel.test.ts\' belongs to a suite not enabled by the current flags (use --node-unit-tests for Node-only tests, or omit it for Karma tests).',
+          },
+      );
+    });
+
+    it('skips a front_end property test on LUCI when node-unit is disabled', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'front_end/core/common/ColorConverter.property.test.ts',
+            matchesExcludedSuite: false,
+            nodeUnitEnabled: false,
+            policy: buildUnmatchedTestPolicy({changed: false, isLuci: true}),
+          }),
+          {kind: 'skip'},
+      );
+    });
+
+    it('errors with flag guidance for a front_end property test locally when node-unit is disabled', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'front_end/core/common/ColorConverter.property.test.ts',
+            matchesExcludedSuite: false,
+            nodeUnitEnabled: false,
+            policy: buildUnmatchedTestPolicy({changed: false, isLuci: false}),
+          }),
+          {
+            kind: 'error',
+            message:
+                'Test \'front_end/core/common/ColorConverter.property.test.ts\' belongs to a suite not enabled by the current flags (use --node-unit-tests for Node-only tests, or omit it for Karma tests).',
+          },
+      );
+    });
+
+    it('errors on an unwired front_end property test when node-unit is enabled', () => {
+      assert.deepEqual(
+          classifyUnmatchedTest({
+            repoRelPath: 'front_end/core/common/Unwired.property.test.ts',
+            matchesExcludedSuite: false,
+            nodeUnitEnabled: true,
+            policy: buildUnmatchedTestPolicy({changed: false, isLuci: false}),
+          }),
+          {
+            kind: 'error',
+            message:
+                'No test suite matched \'front_end/core/common/Unwired.property.test.ts\' — run ./dt verify-cl to check BUILD.gn wiring',
           },
       );
     });
@@ -278,6 +336,7 @@ describe('changed_files', () => {
           classifyUnmatchedTest({
             repoRelPath: 'test/harness/unit/flaky_repeat.test.ts',
             matchesExcludedSuite: false,
+            nodeUnitEnabled: true,
             policy: buildUnmatchedTestPolicy({changed: false, isLuci: true}),
           }),
           {
@@ -288,11 +347,12 @@ describe('changed_files', () => {
       );
     });
 
-    it('warns on an unwired test file under --changed', () => {
+    it('warns on an unwired test file under --changed even when node-unit is disabled', () => {
       assert.deepEqual(
           classifyUnmatchedTest({
             repoRelPath: 'front_end/panels/network/Unwired.test.ts',
             matchesExcludedSuite: false,
+            nodeUnitEnabled: false,
             policy: buildUnmatchedTestPolicy({changed: true, isLuci: false}),
           }),
           {
@@ -308,6 +368,7 @@ describe('changed_files', () => {
           classifyUnmatchedTest({
             repoRelPath: 'front_end/panels/network/Unwired.test.ts',
             matchesExcludedSuite: false,
+            nodeUnitEnabled: false,
             policy: buildUnmatchedTestPolicy({changed: false, isLuci: true}),
           }),
           {

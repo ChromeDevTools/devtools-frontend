@@ -172,3 +172,10 @@ Foundation unit tests (GN target name is usually `foundation_unittests`) is a
 set of unit tests that do not depend on the DevTools UI and can run in Node. We
 use these tests to test functionality exposed via
 https://github.com/ChromeDevTools/chrome-devtools-mcp in Node.js.
+
+## Property-based tests
+
+Property-based tests (`*.property.test.ts`, compiled by
+`devtools_property_test_module("property_unittests")` targets) are registered
+exclusively in `//front_end:foundation_test_inputs` and run in Node only (never
+in Karma).

@@ -458,6 +458,93 @@ generated_file("foundation_test_inputs") {
     assert.deepEqual(report, {findings: [], warnings: []});
   });
 
+  it('passes when a .property.test.ts file is wired only into foundation_test_inputs', async () => {
+    const rootDir = await createWorkspace({
+      'front_end/BUILD.gn': `
+generated_file("test_inputs") {
+  testonly = true
+  deps = []
+}
+generated_file("foundation_test_inputs") {
+  testonly = true
+  deps = [ ":property_unittests" ]
+}
+group("property_unittests") {
+  testonly = true
+  deps = [ "core/common:property_unittests" ]
+}
+`,
+      'front_end/core/common/BUILD.gn': `
+devtools_property_test_module("property_unittests") {
+  sources = [ "Demo.property.test.ts" ]
+}
+`,
+      'front_end/core/common/Demo.property.test.ts': '',
+    });
+
+    const report = await checkOrphanTestManifest(rootDir);
+    assert.deepEqual(report, {findings: [], warnings: []});
+  });
+
+  it('flags an unwired .property.test.ts file missing from foundation_test_inputs', async () => {
+    const rootDir = await createWorkspace({
+      'front_end/BUILD.gn': `
+generated_file("test_inputs") {
+  testonly = true
+  deps = []
+}
+generated_file("foundation_test_inputs") {
+  testonly = true
+  deps = []
+}
+`,
+      'front_end/core/common/Unwired.property.test.ts': '',
+    });
+
+    const {findings, warnings} = await checkOrphanTestManifest(rootDir);
+    assert.deepEqual(warnings, []);
+    assert.lengthOf(findings, 1);
+    assert.strictEqual(findings[0].code, 'unwired-test-file');
+    assert.strictEqual(findings[0].file, 'front_end/core/common/Unwired.property.test.ts');
+    assert.strictEqual(findings[0].message, 'Not reachable from manifest root "//front_end:foundation_test_inputs".');
+  });
+
+  it('flags a .property.test.ts file reachable from Karma test_inputs', async () => {
+    const rootDir = await createWorkspace({
+      'front_end/BUILD.gn': `
+generated_file("test_inputs") {
+  testonly = true
+  deps = [ ":foundation_unittests" ]
+}
+generated_file("foundation_test_inputs") {
+  testonly = true
+  deps = [ ":foundation_unittests" ]
+}
+group("foundation_unittests") {
+  testonly = true
+  deps = [ "core/common:foundation_unittests" ]
+}
+`,
+      'front_end/core/common/BUILD.gn': `
+devtools_foundation_module("foundation_unittests") {
+  testonly = true
+  sources = [ "Leaked.property.test.ts" ]
+}
+`,
+      'front_end/core/common/Leaked.property.test.ts': '',
+    });
+
+    const {findings, warnings} = await checkOrphanTestManifest(rootDir);
+    assert.deepEqual(warnings, []);
+    assert.lengthOf(findings, 1);
+    assert.strictEqual(findings[0].code, 'unwired-test-file');
+    assert.strictEqual(findings[0].file, 'front_end/core/common/Leaked.property.test.ts');
+    assert.strictEqual(
+        findings[0].message,
+        'Property test must not be reachable from Karma manifest root "//front_end:test_inputs".',
+    );
+  });
+
   describe('cli', () => {
     it('exits 0 and emits JSON with ok true when only warnings exist', async () => {
       const rootDir = await createWorkspace({

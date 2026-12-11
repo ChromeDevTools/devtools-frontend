@@ -68,7 +68,8 @@ Verifies that test files on disk are reachable from their GN test manifest roots
 
 | Directory | Suffix | Manifest root |
 | --- | --- | --- |
-| `front_end` | `.test.ts` | `//front_end:test_inputs` |
+| `front_end` | `.test.ts` (excluding `.property.test.ts`) | `//front_end:test_inputs` |
+| `front_end` | `.property.test.ts` | `//front_end:foundation_test_inputs` (excluded from `//front_end:test_inputs`) |
 | `front_end` | `.test.api.ts` | `//front_end:api_test_inputs` |
 | `inspector_overlay` | `.test.ts` | `//inspector_overlay:test_inputs` |
 | `test/e2e` | `.test.ts` | `//test/e2e:test_inputs` |
@@ -86,7 +87,7 @@ Files under `/fixtures/`, `/node_modules/`, `front_end/third_party/*/package/`, 
 Blocking errors (reported in `findings`, exit code `1`):
 
 - `missing-manifest-root`: A configured manifest root target could not be found in its `BUILD.gn`. Restore the target or update `MANIFEST_DOMAINS` (or `FRONT_END_FOUNDATION_ROOT` for `//front_end:foundation_test_inputs`) in `scripts/verify_cl/checks/orphan_test_manifest.ts`.
-- `unwired-test-file`: Add the test file to `sources` of a `testonly = true` `ts_library`-based target in its owning `BUILD.gn`, and ensure that target is listed in `deps` (directly or via an intermediate group) of the reported manifest root.
+- `unwired-test-file`: Add the test file to `sources` of a `testonly = true` `ts_library`-based target in its owning `BUILD.gn`, and ensure that target is listed in `deps` (directly or via an intermediate group) of the reported manifest root. If a `.property.test.ts` file is flagged against `//front_end:test_inputs`, move it out of Karma-reachable targets into a `devtools_property_test_module("property_unittests")` target reachable only from `//front_end:foundation_test_inputs`.
 - `unreachable-foundation-test-target`: Add the reported `devtools_foundation_module` test target to `deps` of `//front_end:foundation_test_inputs` (typically via `front_end/BUILD.gn`).
 
 Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):

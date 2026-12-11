@@ -735,6 +735,7 @@ function matchTestsToSuites(params: {
     changed: isChanged,
     isLuci: TestConfig.isLuci,
   });
+  const nodeUnitEnabled = activeSuites.some(suite => suite.suiteName === 'node-unit');
   const suites = new Map<TestSuite, TestId[]>();
   const skippedSet = new Set<string>();
   for (const {testId, fromGlob} of resolvedInputs) {
@@ -755,6 +756,7 @@ function matchTestsToSuites(params: {
     const action = classifyUnmatchedTest({
       repoRelPath,
       matchesExcludedSuite,
+      nodeUnitEnabled,
       policy: unmatchedTestPolicy,
     });
     switch (action.kind) {

@@ -104,3 +104,9 @@ devtools_foundation_module("foundation_unittests") {
     "../root:bundle",
   ]
 }
+
+devtools_property_test_module("property_unittests") {
+  sources = [ "ColorConverter.property.test.ts" ]
+
+  ts_deps = [ ":bundle" ]
+}

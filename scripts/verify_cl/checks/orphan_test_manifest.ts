@@ -45,13 +45,15 @@ const TEST_EMITTING_TEMPLATES = new Set([
 interface ManifestDomain {
   dir: string;
   suffix: string;
+  excludeSuffix?: string;
   root: string;
 }
 
 // `test/ai_evals/` is temporarily omitted while pre-existing unwired
 // `test/ai_evals/network/failing-request.test.ts` is investigated.
 const MANIFEST_DOMAINS: readonly ManifestDomain[] = [
-  {dir: 'front_end', suffix: '.test.ts', root: FRONT_END_TEST_ROOT},
+  {dir: 'front_end', suffix: '.test.ts', excludeSuffix: '.property.test.ts', root: FRONT_END_TEST_ROOT},
+  {dir: 'front_end', suffix: '.property.test.ts', root: FRONT_END_FOUNDATION_ROOT},
   {dir: 'front_end', suffix: '.test.api.ts', root: '//front_end:api_test_inputs'},
   {dir: 'inspector_overlay', suffix: '.test.ts', root: '//inspector_overlay:test_inputs'},
   {dir: 'test/e2e', suffix: '.test.ts', root: '//test/e2e:test_inputs'},
@@ -77,10 +79,10 @@ function isExcludedTestFile(relPath: string): boolean {
 }
 
 /**
- * Lists normalized repository-relative test files under `dir` ending with `suffix`,
- * returning an empty list when `dir` does not exist.
+ * Lists normalized repository-relative test files under `dir` ending with `suffix`
+ * (excluding `excludeSuffix` when set), returning an empty list when `dir` does not exist.
  */
-async function listTestFiles(rootDir: string, dir: string, suffix: string): Promise<string[]> {
+async function listTestFiles(rootDir: string, dir: string, suffix: string, excludeSuffix?: string): Promise<string[]> {
   let entries: fs.Dirent[];
   try {
     entries = await fs.promises.readdir(path.join(rootDir, dir), {recursive: true, withFileTypes: true});
@@ -93,7 +95,7 @@ async function listTestFiles(rootDir: string, dir: string, suffix: string): Prom
 
   const files: string[] = [];
   for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.endsWith(suffix)) {
+    if (!entry.isFile() || !entry.name.endsWith(suffix) || (excludeSuffix && entry.name.endsWith(excludeSuffix))) {
       continue;
     }
     const relPath = normalizeRepoRelPath(path.relative(rootDir, path.join(entry.parentPath, entry.name)));
@@ -188,13 +190,27 @@ function isUnderAnyDirectory(relPath: string, dirs: readonly string[]): boolean 
   return dirs.some(dir => dir === '.' || relPath === dir || relPath.startsWith(`${dir}/`));
 }
 
+function collectWiredFiles(targets: Map<string, GnTarget>): Set<string> {
+  const wiredFiles = new Set<string>();
+  for (const target of targets.values()) {
+    if (!target.testonly || !TEST_EMITTING_TEMPLATES.has(target.templateName)) {
+      continue;
+    }
+    for (const source of target.resolvedSources) {
+      wiredFiles.add(source);
+    }
+  }
+  return wiredFiles;
+}
+
 function compareFindings(a: OrphanFinding, b: OrphanFinding): number {
   return a.file.localeCompare(b.file) || a.code.localeCompare(b.code) || a.message.localeCompare(b.message);
 }
 
 /**
  * Verifies every test file on disk under the managed GN domains is reachable from its test
- * manifest root, and that foundation test targets are reachable from `foundation_test_inputs`.
+ * manifest root, that foundation test targets are reachable from `foundation_test_inputs`, and
+ * that `front_end` `.property.test.ts` files are reachable only from `foundation_test_inputs`.
  *
  * Key invariants:
  * - Missing configured manifest roots emit a blocking `missing-manifest-root` error in `findings`,
@@ -212,7 +228,7 @@ export async function checkOrphanTestManifest(rootDir: string): Promise<OrphanMa
   const unresolvedByLabel = new Map<string, UnresolvedRecord>();
 
   const domainFiles = await Promise.all(
-      MANIFEST_DOMAINS.map(domain => listTestFiles(resolvedRoot, domain.dir, domain.suffix)),
+      MANIFEST_DOMAINS.map(domain => listTestFiles(resolvedRoot, domain.dir, domain.suffix, domain.excludeSuffix)),
   );
 
   for (let i = 0; i < MANIFEST_DOMAINS.length; i++) {
@@ -224,21 +240,14 @@ export async function checkOrphanTestManifest(rootDir: string): Promise<OrphanMa
 
     const {targets, unresolved} = await gn.getReachableTargets(domain.root);
     if (unresolved.has(domain.root)) {
-      findings.push(createMissingRootFinding(domain.root, domain.dir));
+      if (domain.root !== FRONT_END_FOUNDATION_ROOT) {
+        findings.push(createMissingRootFinding(domain.root, domain.dir));
+      }
       continue;
     }
     recordUnresolvedTargets(unresolvedByLabel, domain.root, targets, unresolved, domain.dir);
     const unresolvedDirs = getUnresolvedSubdirs(unresolved, domain.dir);
-
-    const wiredFiles = new Set<string>();
-    for (const target of targets.values()) {
-      if (!target.testonly || !TEST_EMITTING_TEMPLATES.has(target.templateName)) {
-        continue;
-      }
-      for (const source of target.resolvedSources) {
-        wiredFiles.add(source);
-      }
-    }
+    const wiredFiles = collectWiredFiles(targets);
 
     for (const file of diskFiles) {
       if (isUnderAnyDirectory(file, unresolvedDirs)) {
@@ -281,6 +290,17 @@ export async function checkOrphanTestManifest(rootDir: string): Promise<OrphanMa
         code: 'unreachable-foundation-test-target',
         file: target.buildFile,
         message: `Foundation test target "${target.label}" is not reachable from "${FRONT_END_FOUNDATION_ROOT}".`,
+        reference: REFERENCE,
+      });
+    }
+  }
+
+  for (const file of collectWiredFiles(frontEndReachable.targets)) {
+    if (file.startsWith('front_end/') && file.endsWith('.property.test.ts') && !isExcludedTestFile(file)) {
+      findings.push({
+        code: 'unwired-test-file',
+        file,
+        message: `Property test must not be reachable from Karma manifest root "${FRONT_END_TEST_ROOT}".`,
         reference: REFERENCE,
       });
     }

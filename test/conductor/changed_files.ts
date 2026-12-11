@@ -88,6 +88,13 @@ export function isHarnessFixturePath(repoRelPath: string): boolean {
 }
 
 /**
+ * Returns whether a repository-relative POSIX path is a Node-only `front_end/` property test.
+ */
+export function isFrontendPropertyTestPath(repoRelPath: string): boolean {
+  return repoRelPath.startsWith('front_end/') && repoRelPath.endsWith('.property.test.ts');
+}
+
+/**
  * Builds the unmatched-test handling policy for a test runner invocation based on
  * `--changed` discovery mode and the LUCI CI environment.
  */
@@ -108,12 +115,13 @@ export function buildUnmatchedTestPolicy(options: {changed: boolean, isLuci: boo
 export function classifyUnmatchedTest(input: {
   repoRelPath: string,
   matchesExcludedSuite: boolean,
+  nodeUnitEnabled: boolean,
   policy: UnmatchedTestPolicy,
 }): {kind: 'skip'}|{
   kind: 'warn'|'error', message: string,
 }
 {
-  const {repoRelPath, matchesExcludedSuite, policy} = input;
+  const {repoRelPath, matchesExcludedSuite, nodeUnitEnabled, policy} = input;
   if (isHarnessFixturePath(repoRelPath)) {
     return {
       kind: 'error',
@@ -121,13 +129,15 @@ export function classifyUnmatchedTest(input: {
           repoRelPath}' is a test harness fixture driven by scripts/test_harness.py and is not run by ./dt test.`,
     };
   }
-  if (matchesExcludedSuite) {
+  const isExcluded = matchesExcludedSuite || (!nodeUnitEnabled && isFrontendPropertyTestPath(repoRelPath));
+  if (isExcluded) {
     if (policy.excludedSuite === 'skip') {
       return {kind: 'skip'};
     }
     return {
       kind: 'error',
-      message: `Test '${repoRelPath}' belongs to a suite not enabled under --node-unit-tests.`,
+      message: `Test '${
+          repoRelPath}' belongs to a suite not enabled by the current flags (use --node-unit-tests for Node-only tests, or omit it for Karma tests).`,
     };
   }
   if (policy.unwiredTest === 'warn') {

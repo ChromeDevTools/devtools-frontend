@@ -54,6 +54,7 @@ node_ts_library("mocha") {
     "mocha-hooks.ts",
     "run-mocha.ts",
   ]
+  inputs = typescript_fast_check_types_inputs
   ts_deps = [
     "../../front_end/core/common:bundle",
     "../../front_end/core/host:bundle",
@@ -111,6 +112,7 @@ node_script_test("devtools_node_unit_tests") {
     ":mocha",
     "../../front_end:foundation_test_inputs",
     "../../front_end:foundation_unittests",
+    "../../front_end:property_unittests",
     "../harness",
   ]
 }

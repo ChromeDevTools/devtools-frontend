@@ -209,6 +209,7 @@ devtools_foundation_module("foundation_unittests") {
     "CookieModel.test.ts",
     "CookieParser.test.ts",
     "CrashReportContextModel.test.ts",
+    "DOMDebuggerModel.test.ts",
     "DOMModel.test.ts",
     "DOMStorageModel.test.ts",
     "DebuggerModel.test.ts",

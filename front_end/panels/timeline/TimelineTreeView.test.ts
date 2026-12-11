@@ -584,6 +584,35 @@ describe('TimelineTreeView', function() {
       assert.isFalse(secondRow.classList.contains('highlighted'));
       callTreeView.detach();
     });
+
+    it('applies timeline tree view styles to rows in the heaviest stack sidebar', async function() {
+      const parsedTrace = syncLikeTimingsParsedTrace;
+      const callTreeView = new Timeline.TimelineTreeView.CallTreeTimelineTreeView();
+      renderWidgetInVbox(callTreeView, {flexAuto: true});
+      callTreeView.detailsSidebarVisible = true;
+      callTreeView.setRange(Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min),
+                            Trace.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.max));
+      callTreeView.model = {
+        selectedEvents: [...parsedTrace.data.UserTimings.consoleTimings],
+        parsedTrace,
+        entityMapper: null,
+      };
+      await UI.Widget.Widget.allUpdatesComplete;
+      await RenderCoordinator.done();
+
+      const sidebar = callTreeView.contentElement.querySelector('[slot="sidebar"]');
+      assert.exists(sidebar);
+      const dataGrid = sidebar.querySelector('devtools-data-grid');
+      assert.exists(dataGrid?.shadowRoot);
+      const renderedRoot = dataGrid.shadowRoot;
+      const nameContainer = renderedRoot.querySelector('.name-container');
+      assert.exists(nameContainer);
+      assert.strictEqual(window.getComputedStyle(nameContainer).display, 'flex');
+      const backgroundBar = renderedRoot.querySelector('.background-bar');
+      assert.exists(backgroundBar);
+      assert.strictEqual(window.getComputedStyle(backgroundBar).height, '18px');
+      callTreeView.detach();
+    });
   });
 
   describe('event grouping', function() {

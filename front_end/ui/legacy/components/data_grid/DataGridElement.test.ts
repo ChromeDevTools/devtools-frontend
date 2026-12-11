@@ -8,7 +8,10 @@ import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import {
+  getElementWithinComponent,
+  renderElementIntoDOM,
+} from '../../../../testing/DOMHelpers.js';
 import {createFakeSetting} from '../../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
@@ -566,8 +569,23 @@ describe('DataGrid', () => {
           </table>`}>
         </devtools-data-grid>`);
 
-    const cell = element.shadowRoot?.querySelector('.test-class');
-    assert.instanceOf(cell, HTMLTableCellElement);
+    const cell = getElementWithinComponent(element, '.test-class', HTMLTableCellElement);
+    const cellStyle = window.getComputedStyle(cell);
+    assert.strictEqual(cellStyle.color, 'rgb(255, 0, 0)');
+  });
+
+  it('can be styled with a light DOM style tag containing an interpolated stylesheet', async () => {
+    const styles = '.test-class { color: rgb(255, 0, 0); }';
+    const element = await renderDataGrid(html`
+        <devtools-data-grid>
+          <table>
+            <style>${styles}</style>
+            <tr><th id="column-1">Column</th></tr>
+            <tr><td class="test-class">Value</td></tr>
+          </table>
+        </devtools-data-grid>`);
+
+    const cell = getElementWithinComponent(element, '.test-class', HTMLTableCellElement);
     const cellStyle = window.getComputedStyle(cell);
     assert.strictEqual(cellStyle.color, 'rgb(255, 0, 0)');
   });

@@ -33,6 +33,7 @@ import {
 import {type StubbedFileManager, stubFileManager} from '../../testing/FileManagerHelpers.js';
 import {makeCompleteEvent} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
@@ -1501,6 +1502,108 @@ describe('TimelinePanel', function() {
       includeSourceMaps: true,
       addModifications: false,
       shouldCompress: false,
+    });
+  });
+
+  describe('presenter', () => {
+    let panel: Timeline.TimelinePanel.TimelinePanel|undefined;
+
+    afterEach(() => {
+      panel?.detach();
+      panel = undefined;
+    });
+
+    function createPanelWithStub() {
+      timeline.detach(/* overrideHideOnDetach= */ true);
+      const view = createViewFunctionStub(Timeline.TimelinePanel.TimelinePanel);
+      panel = new Timeline.TimelinePanel.TimelinePanel(resourceLoader, targetManager, isolateManager,
+                                                       new CommentManager.CommentManager.CommentManager(), traceModel,
+                                                       view);
+      renderElementIntoDOM(panel);
+      return {panel, view};
+    }
+
+    it('projects initial idle state to the view', () => {
+      const {view} = createPanelWithStub();
+      assert.isTrue(view.input.isIdle);
+      assert.isFalse(view.input.isLoading);
+      assert.isFalse(view.input.isViewingTrace);
+      assert.isFalse(view.input.showSidebarToggleButton);
+      assert.isFalse(view.input.thirdPartyCheckboxDisabled);
+    });
+
+    it('updates thirdPartyCheckboxDisabled asynchronously via set3PCheckboxDisabled', async () => {
+      const {panel, view} = createPanelWithStub();
+      await view.nextInput;
+      panel.set3PCheckboxDisabled(true);
+      assert.isTrue((await view.nextInput).thirdPartyCheckboxDisabled);
+    });
+
+    it('updates trace viewing state on loadingComplete', async function() {
+      const {panel, view} = createPanelWithStub();
+      await view.nextInput;
+      const events = await TraceLoader.rawEvents(this, 'web-dev.json.gz') as Trace.Types.Events.Event[];
+      await panel.loadingComplete(events, null, null);
+      const loadedInput = await view.nextInput;
+      assert.isTrue(loadedInput.isViewingTrace);
+      assert.isTrue(loadedInput.showSidebarToggleButton);
+      assert.isTrue(loadedInput.navigationSettingInitialized);
+      assert.isNotNull(loadedInput.parsedTrace);
+      assert.isFalse(loadedInput.showLandingPage);
+    });
+
+    it('resets trace viewing state on onClearClick', async function() {
+      const {panel, view} = createPanelWithStub();
+      await view.nextInput;
+      const events = await TraceLoader.rawEvents(this, 'web-dev.json.gz') as Trace.Types.Events.Event[];
+      await panel.loadingComplete(events, null, null);
+      await view.nextInput;
+
+      view.input.onClearClick();
+      const clearedInput = await view.nextInput;
+      assert.isFalse(clearedInput.isViewingTrace);
+      assert.isFalse(clearedInput.showSidebarToggleButton);
+      assert.isNull(clearedInput.parsedTrace);
+      assert.isTrue(clearedInput.showLandingPage);
+    });
+
+    it('projects statusDialog config when loading starts', async () => {
+      const {panel, view} = createPanelWithStub();
+      await view.nextInput;
+      await panel.loadingStarted();
+      const loadingInput = await view.nextInput;
+      assert.isFalse(loadingInput.showLandingPage);
+      assert.isNotNull(loadingInput.statusDialog);
+      assert.strictEqual(loadingInput.statusDialog?.progressPercent, 0);
+    });
+
+    it('updates showSettingsPane when timeline-show-settings-toolbar toggles', async () => {
+      const {view} = createPanelWithStub();
+      const setting = Common.Settings.Settings.instance().createSetting('timeline-show-settings-toolbar', false);
+      try {
+        await view.nextInput;
+        setting.set(true);
+        assert.isTrue((await view.nextInput).showSettingsPane);
+        setting.set(false);
+        assert.isFalse((await view.nextInput).showSettingsPane);
+      } finally {
+        setting.set(false);
+      }
+    });
+
+    it('persists navigation radio selection from onNavRadioChange', async () => {
+      const {view} = createPanelWithStub();
+      const navSetting = Common.Settings.Settings.instance().resolve(
+          SettingsUI.TimelineSettings.flamechartSelectedNavigationSettingDescriptor);
+      try {
+        await view.nextInput;
+        view.input.onNavRadioChange('classic');
+        assert.isTrue((await view.nextInput).isNavClassic);
+        view.input.onNavRadioChange('modern');
+        assert.isFalse((await view.nextInput).isNavClassic);
+      } finally {
+        navSetting.set('classic');
+      }
     });
   });
 

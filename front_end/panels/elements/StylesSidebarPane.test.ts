@@ -915,8 +915,8 @@ describe('StylesSidebarPane', () => {
         stylesSidebarPane.setFilter(/color/i);
         sectionBlocks.forEach(block => block.updateFilter());
 
-        assert.isTrue(elementStyleSections[0].element.classList.contains('hidden'));
-        assert.isFalse(inheritedStyleSections[0].element.classList.contains('hidden'));
+        assert.isTrue(elementStyleSections[0].element.hidden);
+        assert.isFalse(inheritedStyleSections[0].element.hidden);
         assert.isFalse(inheritedBlock.isHidden());
         assert.isFalse(layerBlock.isHidden());
 
@@ -924,8 +924,8 @@ describe('StylesSidebarPane', () => {
         stylesSidebarPane.setFilter(/display/i);
         sectionBlocks.forEach(block => block.updateFilter());
 
-        assert.isTrue(elementStyleSections[0].element.classList.contains('hidden'));
-        assert.isTrue(inheritedStyleSections[0].element.classList.contains('hidden'));
+        assert.isTrue(elementStyleSections[0].element.hidden);
+        assert.isTrue(inheritedStyleSections[0].element.hidden);
         assert.isTrue(inheritedBlock.isHidden());
         assert.isTrue(layerBlock.isHidden());
 
@@ -933,8 +933,8 @@ describe('StylesSidebarPane', () => {
         stylesSidebarPane.setFilter(null);
         sectionBlocks.forEach(block => block.updateFilter());
 
-        assert.isFalse(elementStyleSections[0].element.classList.contains('hidden'));
-        assert.isFalse(inheritedStyleSections[0].element.classList.contains('hidden'));
+        assert.isFalse(elementStyleSections[0].element.hidden);
+        assert.isFalse(inheritedStyleSections[0].element.hidden);
         assert.isFalse(inheritedBlock.isHidden());
         assert.isFalse(layerBlock.isHidden());
       });

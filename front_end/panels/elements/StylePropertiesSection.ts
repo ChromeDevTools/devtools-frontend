@@ -1,7 +1,6 @@
 // Copyright 2022 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
 
 /*
  * Copyright (C) 2007 Apple Inc.  All rights reserved.
@@ -176,7 +175,7 @@ export interface SelectorData {
 }
 
 // clang-format off
-export const renderSelectors =
+const renderSelectors =
     (selectors: SelectorData[], onNavigateSelector?: (index: number) => boolean): LitTemplate => html`${
   selectors.map((selector, index) => html`${index > 0 ? ', ' : nothing}<span class=${classMap({
     'simple-selector': true,
@@ -188,7 +187,7 @@ export const renderSelectors =
     }
   } : nothing}>${selector.text}</span>`)}`;
 
-export const renderSpecificityTooltips = (selectors: SelectorData[]): LitTemplate => html`${
+const renderSpecificityTooltips = (selectors: SelectorData[]): LitTemplate => html`${
   repeat(selectors, (selector, index) => selector.tooltipId ?? index, selector => {
     if (!selector.tooltipId || !selector.specificity) {
       return nothing;
@@ -378,13 +377,29 @@ const renderNewRuleToolbarContent = (showNewRuleButton: boolean, onNewRule: () =
       </devtools-toolbar>` : nothing;
 // clang-format on
 
-export interface ViewOutput {
-  createPropertiesTreeOutline?: () => UI.TreeOutline.TreeOutlineInShadow;
-}
+export type SectionClickTarget =
+    |{type: 'header'}|{type: 'after-property', propertyIndex: number}|{type: 'before-properties'}|{type: 'empty-space'};
 
-interface SectionBodyInput {
+export interface ViewInput {
   ariaLabel: string;
+  navigable: boolean;
+  editable: boolean;
+  inactive: boolean;
+  hovered: boolean;
+  collapsible: boolean;
+  collapsed: boolean;
+  visible: boolean;
+  blank: boolean;
+  onKeyDown: (key: string, shiftKey: boolean, onSection: boolean) => boolean;
+  onCopySelector: () => void;
+  onCopyRule: () => void;
+  onCopyAllDeclarations: () => void;
+  onMouseDown: () => void;
+  onSectionClick: (target: SectionClickTarget) => 'none' | 'consume' | 'consume-prevent-default';
+  onMouseMove: (hasCtrlOrMeta: boolean, pageX: number, pageY: number) => void;
+  onMouseLeave: () => void;
   ruleOrigin: LitTemplate;
+  /** Changes when the ancestor rules are rebuilt, so that their widgets are recreated. */
   ancestorRulesKey: number;
   queryContainers: QueryContainerItem[];
   ancestorRules: AncestorRule[];
@@ -392,16 +407,14 @@ interface SectionBodyInput {
   nestingLevel: number;
   hasHeaderText: boolean;
   hasRule: boolean;
+  /** Whether the rule is a nested rule without a selector, whose header is shown in the ancestor rules. */
   isImplicitNestedRule: boolean;
   selectorClass: string;
+  /** Changes when the selector stops being edited, so that the edited element is recreated. */
   selectorKey: number;
   selectorText: string;
   selectors: SelectorData[]|null;
   propertiesId: string;
-  editable: boolean;
-  inactive: boolean;
-  hovered: boolean;
-  collapsed: boolean;
   noAffect: boolean;
   showAllText: string|null;
   showNewRuleButton: boolean;
@@ -413,8 +426,27 @@ interface SectionBodyInput {
   onNewRule: () => void;
 }
 
+export interface ViewOutput {
+  createPropertiesTreeOutline?: () => UI.TreeOutline.TreeOutlineInShadow;
+}
+
 // clang-format off
-const renderSectionBody = (input: SectionBodyInput, output: ViewOutput, target: HTMLElement): void => {
+export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLElement): void => {
+  const classes = ['styles-section', 'matched-styles', 'monospace'];
+  for (const [className, enabled] of Object.entries({
+         navigable: input.navigable,
+         'read-only': !input.editable,
+         'styles-section-inactive': input.inactive,
+         'styles-panel-hovered': input.hovered,
+         collapsible: input.collapsible,
+         collapsed: input.collapsed,
+         'blank-section': input.blank,
+       })) {
+    if (enabled) {
+      classes.push(className);
+    }
+  }
+
   render(html`
     <div class="styles-section-subtitle">${input.ruleOrigin}</div>
     <div class="ancestor-rule-list">${renderAncestorListContent(
@@ -442,9 +474,10 @@ const renderSectionBody = (input: SectionBodyInput, output: ViewOutput, target: 
            })}
            ?hidden=${input.collapsed}
            ${ref(element => {
-             output.createPropertiesTreeOutline = element instanceof HTMLElement
-                 ? () => new UI.TreeOutline.TreeOutlineInShadow(undefined, element)
-                 : undefined;
+             output.createPropertiesTreeOutline = element instanceof HTMLElement ? () => {
+               // eslint-disable-next-line @devtools/no-imperative-dom-api
+               return new UI.TreeOutline.TreeOutlineInShadow(undefined, element);
+             } : undefined;
            })}></div>
       <devtools-button class="styles-show-all" ?hidden=${input.showAllText === null}
           .variant=${Buttons.Button.Variant.OUTLINED} .jslogContext=${'elements.show-all-style-properties'}
@@ -464,7 +497,7 @@ const renderSectionBody = (input: SectionBodyInput, output: ViewOutput, target: 
         input.ancestorRules, input.indent, input.isImplicitNestedRule)}</div>
     ${renderNewRuleToolbarContent(input.showNewRuleButton, input.onNewRule)}`, target, {
       container: {
-        classes: ['styles-section', 'matched-styles', 'monospace'],
+        classes,
         attributes: {
           jslog: `${VisualLogging.section('style-properties').track({
             keydown: 'ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space',
@@ -472,11 +505,76 @@ const renderSectionBody = (input: SectionBodyInput, output: ViewOutput, target: 
           'aria-label': input.ariaLabel,
           role: 'listitem',
           tabindex: '-1',
+          hidden: !input.visible,
+        },
+        listeners: {
+          keydown: event => {
+            const keyboardEvent = event as KeyboardEvent;
+            if (keyboardEvent.altKey || keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.isComposing) {
+              return;
+            }
+            if (input.onKeyDown(keyboardEvent.key, keyboardEvent.shiftKey, keyboardEvent.target === target)) {
+              keyboardEvent.consume(true);
+            }
+          },
+          contextmenu: event => {
+            if (!event.target) {
+              return;
+            }
+            const contextMenu = new UI.ContextMenu.ContextMenu(event);
+            contextMenu.clipboardSection().appendItem(
+                i18nString(UIStrings.copySelector), input.onCopySelector, {jslogContext: 'copy-selector'});
+            contextMenu.clipboardSection().appendItem(
+                i18nString(UIStrings.copyRule), input.onCopyRule, {jslogContext: 'copy-rule'});
+            contextMenu.clipboardSection().appendItem(
+                i18nString(UIStrings.copyAllDeclarations), input.onCopyAllDeclarations,
+                {jslogContext: 'copy-all-declarations'});
+            void contextMenu.show();
+          },
+          mousedown: input.onMouseDown,
+          click: event => {
+            const clickTarget = event.target instanceof Element ? event.target : null;
+            let sectionClickTarget: SectionClickTarget;
+            if (clickTarget &&
+                (clickTarget.classList.contains('header') ||
+                 clickTarget.enclosingNodeOrSelfWithClass('ancestor-rule-list'))) {
+              sectionClickTarget = {type: 'header'};
+            } else {
+              const deepTarget = UI.UIUtils.deepElementFromEvent(event);
+              const treeElement = deepTarget && UI.TreeOutline.TreeElement.getTreeElementBylistItemNode(deepTarget);
+              if (treeElement instanceof StylePropertyTreeElement) {
+                sectionClickTarget = {type: 'after-property', propertyIndex: treeElement.property.index};
+              } else if (
+                  clickTarget &&
+                  (clickTarget.classList.contains('selector-container') ||
+                   clickTarget.classList.contains('styles-section-subtitle'))) {
+                sectionClickTarget = {type: 'before-properties'};
+              } else {
+                sectionClickTarget = {type: 'empty-space'};
+              }
+            }
+            const action = input.onSectionClick(sectionClickTarget);
+            if (action === 'consume-prevent-default') {
+              event.consume(true);
+            } else if (action === 'consume') {
+              event.consume();
+            }
+          },
+          mousemove: event => {
+            const mouseEvent = event as MouseEvent;
+            input.onMouseMove(
+                UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(mouseEvent),
+                mouseEvent.pageX,
+                mouseEvent.pageY);
+          },
+          mouseleave: () => input.onMouseLeave(),
         },
       },
     });
 };
 // clang-format on
+
+export type View = typeof DEFAULT_VIEW;
 
 export interface FunctionConditionViewInput {
   condition: AncestorQuery|null;
@@ -516,12 +614,12 @@ export class StylePropertiesSection {
   private willCauseCancelEditing = false;
   private forceShowAll = false;
   private readonly originalPropertiesCount: number;
-  element: HTMLDivElement;
+
+  element: HTMLDivElement = document.createElement('div');
   propertiesTreeOutline: UI.TreeOutline.TreeOutlineInShadow;
   private selectedSinceMouseDown: boolean;
   navigable: boolean|null|undefined;
   private hoverableSelectorsMode: boolean;
-  #isHidden: boolean;
   #isCollapsed: boolean;
   protected customPopulateCallback: () => void;
 
@@ -543,6 +641,7 @@ export class StylePropertiesSection {
   #lastInheritedNode: SDK.DOMModel.DOMNode|null = null;
   #selectorEditor: UI.InplaceEditor.Controller|null = null;
 
+  readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
   #isConstructing = true;
   readonly #propertiesId = UI.ARIAUtils.nextId('style-properties');
@@ -554,13 +653,16 @@ export class StylePropertiesSection {
   #selectors: SelectorData[]|null = null;
   #editingSelectorText: string|null = null;
   #selectorKey = 0;
+  #isCollapsible = false;
+  #visible = true;
   #noAffect = false;
   #showAllText: string|null = null;
 
   constructor(stylesContainer: StylesContainer, matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,
               style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, sectionIdx: number,
               computedStyles: Map<string, string>|null, parentsComputedStyles: Map<string, string>|null,
-              computedStyleExtraFields: Protocol.CSS.ComputedStyleExtraFields|null, customHeaderText?: string) {
+              computedStyleExtraFields: Protocol.CSS.ComputedStyleExtraFields|null, customHeaderText?: string,
+              view: View = DEFAULT_VIEW) {
     this.#customHeaderText = customHeaderText;
     this.stylesContainer = stylesContainer;
     this.sectionIdx = sectionIdx;
@@ -573,15 +675,9 @@ export class StylePropertiesSection {
     this.editable = Boolean(style.styleSheetId && style.range);
     this.originalPropertiesCount = style.leadingProperties().length;
     this.customPopulateCallback = () => this.populateStyle(this.styleInternal, this.propertiesTreeOutline);
+    this.#view = view;
 
     const rule = style.parentRule;
-    this.element = document.createElement('div');
-    this.element.addEventListener('keydown', this.onKeyDown.bind(this), false);
-    this.element.addEventListener('contextmenu', this.handleContextMenuEvent.bind(this), false);
-    this.element.addEventListener('mousedown', this.handleEmptySpaceMouseDown.bind(this), false);
-    this.element.addEventListener('click', this.handleEmptySpaceClick.bind(this), false);
-    this.element.addEventListener('mousemove', this.onMouseMove.bind(this), false);
-    this.element.addEventListener('mouseleave', this.onMouseLeave.bind(this), false);
     stylesContainer.sectionByElement.set(this.element, this);
     this.selectedSinceMouseDown = false;
 
@@ -592,22 +688,17 @@ export class StylePropertiesSection {
         this.navigable = !rule.header.isAnonymousInlineStyleSheet();
       }
     }
-    if (this.navigable) {
-      this.element.classList.add('navigable');
-    }
 
-    if (!this.editable) {
-      this.element.classList.add('read-only');
-    }
     this.hoverableSelectorsMode = false;
-    this.#isHidden = false;
     this.#isCollapsed = false;
     this.updateAncestorRuleList();
 
     this.#performRender();
     this.propertiesTreeOutline =
+        // eslint-disable-next-line @devtools/no-imperative-dom-api
         this.#viewOutput.createPropertiesTreeOutline?.() ?? new UI.TreeOutline.TreeOutlineInShadow();
     this.propertiesTreeOutline.setFocusable(false);
+    // eslint-disable-next-line @devtools/no-imperative-dom-api
     this.propertiesTreeOutline.registerRequiredCSS(stylePropertiesTreeOutlineStyles);
 
     this.updateRuleOrigin();
@@ -627,18 +718,31 @@ export class StylePropertiesSection {
   #performRender(): void {
     const rule = this.styleInternal.parentRule;
     const headerText = this.headerText();
-    const ancestorRules =
-        this.#ancestorRules.map(ancestorRule => ancestorRule.type === 'parent-rule' ?
-                                    {...ancestorRule, selectors: this.#withFilterMatches(ancestorRule.selectors)} :
-                                    ancestorRule);
-    const selectors =
-        this.#editingSelectorText === null && this.#selectors ? this.#withFilterMatches(this.#selectors) : null;
-    renderSectionBody({
+    this.#view({
       ariaLabel: `${headerText}, css selector`,
+      navigable: Boolean(this.navigable),
+      editable: this.editable,
+      inactive: this.#isInactive,
+      hovered: this.hoverableSelectorsMode,
+      collapsible: this.#isCollapsible,
+      collapsed: this.#isCollapsed,
+      visible: this.#visible,
+      blank: this.isBlankSection(),
+      onKeyDown: this.#onKeyDown,
+      onCopySelector: this.#onCopySelector,
+      onCopyRule: this.#onCopyRule,
+      onCopyAllDeclarations: this.#onCopyAllDeclarations,
+      onMouseDown: this.#onMouseDown,
+      onSectionClick: this.#onSectionClick,
+      onMouseMove: this.#onMouseMove,
+      onMouseLeave: this.#onMouseLeave,
       ruleOrigin: this.#ruleOrigin,
       ancestorRulesKey: this.#ancestorRulesKey,
       queryContainers: this.#queryContainers,
-      ancestorRules,
+      ancestorRules:
+          this.#ancestorRules.map(ancestorRule => ancestorRule.type === 'parent-rule' ?
+                                      {...ancestorRule, selectors: this.#withFilterMatches(ancestorRule.selectors)} :
+                                      ancestorRule),
       indent: Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get(),
       nestingLevel: this.#styleRuleNestingLevel,
       hasHeaderText: headerText.length > 0,
@@ -647,29 +751,52 @@ export class StylePropertiesSection {
       selectorClass: this.selectorClassName(),
       selectorKey: this.#selectorKey,
       selectorText: this.#editingSelectorText ?? headerText,
-      selectors,
+      selectors: this.#editingSelectorText === null && this.#selectors ? this.#withFilterMatches(this.#selectors) :
+                                                                         null,
       propertiesId: this.#propertiesId,
-      editable: this.editable,
-      inactive: this.#isInactive,
-      hovered: this.hoverableSelectorsMode,
-      collapsed: this.#isCollapsed,
       noAffect: this.#noAffect,
       showAllText: this.#showAllText,
       showNewRuleButton: rule instanceof SDK.CSSRule.CSSStyleRule,
-      onToggleCollapsed: () => this.#toggleCollapsed(),
-      onSelectorMouseEnter: () => {
-        if (this.styleInternal.parentRule instanceof SDK.CSSRule.CSSStyleRule) {
-          this.onMouseEnterSelector(this.styleInternal.parentRule);
-        }
-      },
-      onSelectorMouseLeave: () => this.onMouseOutSelector(),
-      onSelectorClick: navigateSelectorIndex => this.handleSelectorClick(navigateSelectorIndex),
-      onShowAll: () => this.showAllItems(),
-      onNewRule: () => this.#handleNewRule(),
+      onToggleCollapsed: this.#onToggleCollapsed,
+      onSelectorMouseEnter: this.#onSelectorMouseEnter,
+      onSelectorMouseLeave: this.#onSelectorMouseLeave,
+      onSelectorClick: this.#onSelectorClick,
+      onShowAll: this.#onShowAll,
+      onNewRule: this.#onNewRule,
     },
-                      this.#viewOutput, this.element);
+               this.#viewOutput, this.element);
   }
 
+  readonly #onKeyDown = (key: string, shiftKey: boolean, onSection: boolean): boolean =>
+      this.onKeyDown(key, shiftKey, onSection);
+  readonly #onCopySelector = (): void => {
+    Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(this.headerText());
+  };
+  readonly #onCopyRule = (): void => {
+    Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(this.formatLeadingProperties().ruleText);
+  };
+  readonly #onCopyAllDeclarations = (): void => {
+    Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(
+        this.formatLeadingProperties().allDeclarationText);
+  };
+  readonly #onMouseDown = (): void => this.handleEmptySpaceMouseDown();
+  readonly #onSectionClick = (target: SectionClickTarget): 'none'|'consume'|'consume-prevent-default' =>
+      this.handleSectionClick(target);
+  readonly #onMouseMove = (hasCtrlOrMeta: boolean, pageX: number, pageY: number): void =>
+      this.onMouseMove(hasCtrlOrMeta, pageX, pageY);
+  readonly #onMouseLeave = (): void => this.onMouseLeave();
+  readonly #onShowAll = (): void => this.showAllItems();
+  readonly #onNewRule = (): void => this.#handleNewRule();
+  readonly #onSelectorClick = (navigateSelectorIndex?: number): boolean =>
+      this.handleSelectorClick(navigateSelectorIndex);
+  readonly #onSelectorMouseLeave = (): void => this.onMouseOutSelector();
+  readonly #onToggleCollapsed = (): void => this.#toggleCollapsed();
+
+  readonly #onSelectorMouseEnter = (): void => {
+    if (this.styleInternal.parentRule instanceof SDK.CSSRule.CSSStyleRule) {
+      this.onMouseEnterSelector(this.styleInternal.parentRule);
+    }
+  };
   protected get selectorElement(): HTMLElement {
     return this.element.querySelector<HTMLElement>(`.styles-section-title .${this.selectorClassName()}`) as HTMLElement;
   }
@@ -680,6 +807,15 @@ export class StylePropertiesSection {
 
   protected selectorClassName(): string {
     return 'selector';
+  }
+
+  protected isBlankSection(): boolean {
+    return false;
+  }
+
+  setVisible(visible: boolean): void {
+    this.#visible = visible;
+    this.#render();
   }
 
   protected setRuleOrigin(ruleOrigin: LitTemplate): void {
@@ -727,7 +863,6 @@ export class StylePropertiesSection {
   setInactive(inactive: boolean): void {
     const wasInactive = this.#isInactive;
     this.#isInactive = inactive;
-    this.element.classList.toggle('styles-section-inactive', inactive);
     this.markSelectorMatches();
     if (wasInactive !== inactive) {
       this.updateCollapsedState();
@@ -910,9 +1045,13 @@ export class StylePropertiesSection {
     }
   }
 
-  private ruleNavigation(keyboardEvent: KeyboardEvent): void {
-    if (keyboardEvent.altKey || keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.shiftKey) {
-      return;
+  /**
+   * Moves focus between focusable elements inside this rule and returns true
+   * when the key event was handled and should be consumed.
+   */
+  private ruleNavigation(key: 'ArrowLeft'|'ArrowRight'|'ArrowUp'|'ArrowDown', shiftKey: boolean): boolean {
+    if (shiftKey) {
+      return false;
     }
 
     const focused = this.getFocused();
@@ -923,64 +1062,58 @@ export class StylePropertiesSection {
             .filter(e => e.checkVisibility());
 
     if (focusable.length === 0) {
-      return;
+      return false;
     }
 
     const focusedIndex = focused ? focusable.indexOf(focused) : -1;
 
-    if (keyboardEvent.key === 'ArrowLeft') {
+    if (key === 'ArrowLeft') {
       focusNext = focusable[focusedIndex - 1] || this.element;
-    } else if (keyboardEvent.key === 'ArrowRight') {
+    } else if (key === 'ArrowRight') {
       focusNext = focusable[focusedIndex + 1] || this.element;
-    } else if (keyboardEvent.key === 'ArrowUp' || keyboardEvent.key === 'ArrowDown') {
+    } else if (key === 'ArrowUp' || key === 'ArrowDown') {
       this.focusNext(this.element);
-      return;
+      return false;
     }
 
     if (focusNext) {
       this.focusNext(focusNext);
-      keyboardEvent.consume(true);
+      return true;
     }
+    return false;
   }
 
-  private onKeyDown(event: KeyboardEvent): void {
-    const keyboardEvent = event;
-    if (UI.UIUtils.isEditing() || !this.editable || keyboardEvent.altKey || keyboardEvent.ctrlKey ||
-        keyboardEvent.metaKey) {
-      return;
+  private onKeyDown(key: string, shiftKey: boolean, onSection: boolean): boolean {
+    if (UI.UIUtils.isEditing() || !this.editable) {
+      return false;
     }
 
     // Only handle section-level edit shortcuts when the event originated from
     // the section itself. Child editors dispatch key events that bubble up to
     // the section, and we must not treat those as section shortcuts.
-    const isSectionLevelShortcut = keyboardEvent.target === this.element;
-
-    switch (keyboardEvent.key) {
+    switch (key) {
       case 'Enter':
       case ' ':
-        if (!isSectionLevelShortcut) {
-          return;
+        if (!onSection) {
+          return false;
         }
         this.startEditingAtFirstPosition();
-        keyboardEvent.consume(true);
-        break;
+        return true;
       case 'ArrowLeft':
       case 'ArrowRight':
       case 'ArrowUp':
       case 'ArrowDown':
-        this.ruleNavigation(keyboardEvent);
-        break;
+        return this.ruleNavigation(key, shiftKey);
       default:
         // Filter out non-printable key strokes.
-        if (isSectionLevelShortcut && keyboardEvent.key.length === 1) {
+        if (onSection && key.length === 1) {
           this.addNewBlankProperty(0).startEditingName();
         }
-        break;
+        return false;
     }
   }
 
   private setSectionHovered(isHovered: boolean): void {
-    this.element.classList.toggle('styles-panel-hovered', isHovered);
     if (this.hoverableSelectorsMode !== isHovered) {
       this.hoverableSelectorsMode = isHovered;
       this.markSelectorMatches();
@@ -988,16 +1121,15 @@ export class StylePropertiesSection {
     }
   }
 
-  private onMouseLeave(_event: Event): void {
+  private onMouseLeave(): void {
     this.setSectionHovered(false);
     this.stylesContainer.setActiveProperty(null);
   }
 
-  private onMouseMove(event: MouseEvent): void {
-    const hasCtrlOrMeta = UI.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event);
+  private onMouseMove(hasCtrlOrMeta: boolean, pageX: number, pageY: number): void {
     this.setSectionHovered(hasCtrlOrMeta);
 
-    const treeElement = this.propertiesTreeOutline.treeElementFromEvent(event);
+    const treeElement = this.propertiesTreeOutline.treeElementFromPoint(pageX, pageY);
     if (treeElement instanceof StylePropertyTreeElement) {
       this.stylesContainer.setActiveProperty((treeElement));
     } else {
@@ -1722,8 +1854,8 @@ export class StylePropertiesSection {
     const regex = this.stylesContainer.filterRegex();
     const hideRule = !hasMatchingChild && regex !== null &&
         !regex.test(Components.Linkifier.Linkifier.untruncatedTextContent(this.element));
-    this.#isHidden = hideRule;
-    this.element.classList.toggle('hidden', hideRule);
+    this.#visible = !hideRule;
+    this.#render();
     if (!hideRule && this.styleInternal.parentRule) {
       this.markSelectorHighlights();
     }
@@ -1731,7 +1863,7 @@ export class StylePropertiesSection {
   }
 
   isHidden(): boolean {
-    return this.#isHidden;
+    return !this.#visible;
   }
 
   /**
@@ -1789,13 +1921,12 @@ export class StylePropertiesSection {
     // Mark as collapsible so the toggle icon is always shown for
     // sections that can be collapsed, even after manual expansion.
     // Always make it an option to collapse inactive styles.
-    this.element.classList.toggle('collapsible', shouldCollapse || this.#isInactive);
+    this.#isCollapsible = shouldCollapse || this.#isInactive;
     this.#setCollapsed(shouldCollapse);
   }
 
   #setCollapsed(collapsed: boolean): void {
     this.#isCollapsed = collapsed;
-    this.element.classList.toggle('collapsed', collapsed);
     this.#render();
   }
 
@@ -1897,12 +2028,11 @@ export class StylePropertiesSection {
     this.selectedSinceMouseDown = false;
   }
 
-  private handleEmptySpaceClick(event: Event): void {
+  private handleSectionClick(target: SectionClickTarget): 'none'|'consume'|'consume-prevent-default' {
     // If collapsed, clicking anywhere on the section should expand it.
     if (this.#isCollapsed) {
       this.#toggleCollapsed();
-      event.consume(true);
-      return;
+      return 'consume-prevent-default';
     }
 
     // `this.willCauseCancelEditing` is a hacky way to understand whether we should
@@ -1918,27 +2048,20 @@ export class StylePropertiesSection {
     // Because of this, we're checking and saving whether there is an ongoing
     // edit operation inside empty space mousedown handler.
     if (!this.editable || this.element.hasSelection() || this.willCauseCancelEditing || this.selectedSinceMouseDown) {
-      return;
+      return 'none';
     }
 
-    const target = (event.target as Element);
-
-    if (target.classList.contains('header') || this.element.classList.contains('read-only') ||
-        target.enclosingNodeOrSelfWithClass('ancestor-rule-list')) {
-      event.consume();
-      return;
+    if (target.type === 'header') {
+      return 'consume';
     }
-    const deepTarget = UI.UIUtils.deepElementFromEvent(event);
-    const treeElement = deepTarget && UI.TreeOutline.TreeElement.getTreeElementBylistItemNode(deepTarget);
-    if (treeElement && treeElement instanceof StylePropertyTreeElement) {
-      this.addNewBlankProperty(treeElement.property.index + 1).startEditingName();
-    } else if (
-        target.classList.contains('selector-container') || target.classList.contains('styles-section-subtitle')) {
+    if (target.type === 'after-property') {
+      this.addNewBlankProperty(target.propertyIndex + 1).startEditingName();
+    } else if (target.type === 'before-properties') {
       this.addNewBlankProperty(0).startEditingName();
     } else {
       this.addNewBlankProperty().startEditingName();
     }
-    event.consume(true);
+    return 'consume-prevent-default';
   }
 
   private handleQueryRuleClick(query: SDK.CSSQuery.CSSQuery, event: Event): void {
@@ -2091,31 +2214,6 @@ export class StylePropertiesSection {
     }
     this.startEditingAtFirstPosition();
     return true;
-  }
-
-  private handleContextMenuEvent(event: Event): void {
-    const target = (event.target as Element | null);
-    if (!target) {
-      return;
-    }
-
-    const contextMenu = new UI.ContextMenu.ContextMenu(event);
-    contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copySelector), () => {
-      const selectorText = this.headerText();
-      Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(selectorText);
-    }, {jslogContext: 'copy-selector'});
-
-    contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copyRule), () => {
-      const ruleText = this.formatLeadingProperties().ruleText;
-      Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(ruleText);
-    }, {jslogContext: 'copy-rule'});
-
-    contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copyAllDeclarations), () => {
-      const allDeclarationText = this.formatLeadingProperties().allDeclarationText;
-      Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(allDeclarationText);
-    }, {jslogContext: 'copy-all-declarations'});
-
-    void contextMenu.show();
   }
 
   formatLeadingProperties(): {
@@ -2382,7 +2480,6 @@ export class BlankStylePropertiesSection extends StylePropertiesSection {
         cssModel, this.stylesContainer.linkifier, styleSheetHeader, this.actualRuleLocation());
     this.setRuleOrigin(html`${locationNode}`);
     this.maybeCreateAncestorRules(insertAfterStyle);
-    this.element.classList.add('blank-section');
   }
 
   private actualRuleLocation(): TextUtils.TextRange.TextRange {
@@ -2399,6 +2496,10 @@ export class BlankStylePropertiesSection extends StylePropertiesSection {
 
   get isBlank(): boolean {
     return !this.normal;
+  }
+
+  protected override isBlankSection(): boolean {
+    return this.isBlank;
   }
 
   override editingSelectorCommitted(
@@ -2469,7 +2570,6 @@ export class BlankStylePropertiesSection extends StylePropertiesSection {
   }
 
   private makeNormal(newRule: SDK.CSSRule.CSSRule): void {
-    this.element.classList.remove('blank-section');
     this.styleInternal = newRule.style;
     // FIXME: replace this instance by a normal StylePropertiesSection.
     this.normal = true;
@@ -2483,7 +2583,7 @@ export class RegisteredPropertiesSection extends StylePropertiesSection {
       expandedByDefault: boolean) {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null, propertyName);
     if (!expandedByDefault) {
-      this.element.classList.add('hidden');
+      this.setVisible(false);
     }
   }
 
@@ -2531,7 +2631,7 @@ export class FunctionRuleSection extends StylePropertiesSection {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null, functionName);
     this.#conditionView = conditionView;
     if (!expandedByDefault) {
-      this.element.classList.add('hidden');
+      this.setVisible(false);
     }
     this.customPopulateCallback = () => this.addChildren(children, this.propertiesTreeOutline);
     this.onpopulate();
@@ -2598,6 +2698,7 @@ export class FunctionRuleSection extends StylePropertiesSection {
         this.nestingLevel++;
         if (condition) {
           // The condition blocks are tree elements of the imperative properties TreeOutline.
+          // eslint-disable-next-line @devtools/no-imperative-dom-api
           const treeElement = new UI.TreeOutline.TreeElement();
           this.#renderCondition(condition, treeElement);
           treeElement.setExpandable(true);
@@ -2607,6 +2708,7 @@ export class FunctionRuleSection extends StylePropertiesSection {
         }
         this.addChildren(child.children, newParent);
         if (condition) {
+          // eslint-disable-next-line @devtools/no-imperative-dom-api
           const treeElement = new UI.TreeOutline.TreeElement();
           this.#renderCondition(null, treeElement);
           parent.appendChild(treeElement);
@@ -2623,7 +2725,7 @@ export class AtRuleSection extends StylePropertiesSection {
       style: SDK.CSSStyleDeclaration.CSSStyleDeclaration, sectionIdx: number, expandedByDefault: boolean) {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null);
     if (!expandedByDefault) {
-      this.element.classList.add('hidden');
+      this.setVisible(false);
     }
   }
 

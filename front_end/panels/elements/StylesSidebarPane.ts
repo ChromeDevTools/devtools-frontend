@@ -2299,7 +2299,7 @@ export class SectionBlock {
       return;
     }
     this.#expanded = expand;
-    this.sections.forEach(section => section.element.classList.toggle('hidden', !expand));
+    this.sections.forEach(section => section.setVisible(expand));
     this.onExpandedChanged?.();
   }
 

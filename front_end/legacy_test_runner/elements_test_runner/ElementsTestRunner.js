@@ -633,7 +633,7 @@ ElementsTestRunner.dumpRenderedMatchedStyles = function() {
 
   for (const block of sectionBlocks) {
     for (const section of block.sections) {
-      if (section.element.classList.contains('hidden')) {
+      if (section.element.hidden) {
         continue;
       }
 

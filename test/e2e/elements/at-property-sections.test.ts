@@ -78,14 +78,14 @@ describe('The styles pane', () => {
          const section = await devToolsPage.waitForElementWithTextContent('@property', stylesPane);
          assert.deepEqual(await section.evaluate(e => e.ariaExpanded), 'true');
          const rule = await getStyleRule(devToolsPage, '--my-color');
-         assert.isTrue(await rule.evaluate(e => !e.classList.contains('hidden')));
+         assert.isTrue(await rule.evaluate(e => !e.hasAttribute('hidden')));
        }
 
        {
          const section = await devToolsPage.click('pierceShadowText/@property', {root: stylesPane});
          await devToolsPage.waitForFunction(async () => 'false' === await section.evaluate(e => e.ariaExpanded));
          const rule = await getStyleRule(devToolsPage, '--my-color');
-         await devToolsPage.waitForFunction(() => rule.evaluate(e => e.classList.contains('hidden')));
+         await devToolsPage.waitForFunction(() => rule.evaluate(e => e.hasAttribute('hidden')));
        }
      });
 
@@ -108,14 +108,14 @@ describe('The styles pane', () => {
          assert.deepEqual(await section.evaluate(e => e.ariaExpanded), 'false');
          // Pick the style rule added last to ensure the sections are fully drawn
          const rule = await getStyleRule(devToolsPage, '--custom-prop-4');
-         assert.isTrue(await rule.evaluate(e => e.classList.contains('hidden')));
+         assert.isTrue(await rule.evaluate(e => e.hasAttribute('hidden')));
        }
 
        await devToolsPage.waitForFunction(async () => {
          const section = await devToolsPage.click('pierceShadowText/@property', {root: stylesPane});
          await devToolsPage.waitForFunction(async () => 'true' === await section.evaluate(e => e.ariaExpanded));
          const rule = await getStyleRule(devToolsPage, '--custom-prop-4');
-         return await rule.evaluate(e => !e.classList.contains('hidden'));
+         return await rule.evaluate(e => !e.hasAttribute('hidden'));
        });
      });
 

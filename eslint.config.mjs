@@ -1144,7 +1144,6 @@ export default defineConfig([
             'front_end/panels/application/ResourcesPanel.ts',
             'front_end/panels/application/ServiceWorkerCacheTreeElement.ts',
             'front_end/panels/application/ServiceWorkerCacheViews.ts',
-            'front_end/panels/application/ServiceWorkersView.ts',
             'front_end/panels/application/StorageView.ts',
             'front_end/panels/browser_debugger/CategorizedBreakpointsSidebarPane.ts',
             'front_end/panels/common/ExtensionServer.ts',

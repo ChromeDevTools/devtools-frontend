@@ -23,13 +23,19 @@ describe('The Layers Panel', function() {
     await devToolsPage.bringToFront();
     await openPanelViaMoreTools(devToolsPage, 'Layers');
     await inspectedPage.bringToFront();
-    await inspectedPage.raf();
-    await devToolsPage.bringToFront();
 
-    await devToolsPage.waitFor('[aria-label="layers"]:not([test-current-url=""])');
-
+    const expectedUrl = `${inspectedPage.getResourcesPath()}/${targetUrl}`;
     await devToolsPage.waitForFunction(async () => {
-      return await getCurrentUrl(devToolsPage) === `${inspectedPage.getResourcesPath()}/${targetUrl}`;
+      if (await getCurrentUrl(devToolsPage) === expectedUrl) {
+        return true;
+      }
+      // Trigger a layer tree update in case LayerTree.enable arrived after
+      // the inspected page was brought to front.
+      await inspectedPage.evaluate(() => {
+        document.body.style.willChange = document.body.style.willChange ? '' : 'transform';
+      });
+      await inspectedPage.raf();
+      return false;
     });
   });
 

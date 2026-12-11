@@ -462,41 +462,48 @@ export class NetworkPanel extends UI.Panel.Panel implements
     UI.View.ViewLocationResolver {
   readonly #networkLogShowOverviewSetting: Common.Settings.Setting<boolean>;
   readonly #networkLogLargeRowsSetting: Common.Settings.Setting<boolean>;
-  private readonly networkRecordFilmStripSetting: Common.Settings.Setting<boolean>;
-  private readonly toggleRecordAction: UI.ActionRegistration.Action;
-  private pendingStopTimer!: number|undefined;
-  networkItemView: NetworkItemView|null;
-  private filmStripView: PerfUI.FilmStripView.FilmStripView|null;
-  private filmStripRecorder: FilmStripRecorder|null;
-  private currentRequest: SDK.NetworkRequest.NetworkRequest|null;
-  readonly #toolbarContainer: HTMLDivElement;
-  readonly #toolbarOutput: ToolbarViewOutput = {};
+  // TODO(bmeurer): Still accessed in web_tests.
+  readonly networkRecordFilmStripSetting: Common.Settings.Setting<boolean>;
+  readonly #showSettingsPaneSetting: Common.Settings.Setting<boolean>;
+  readonly #groupByFrameSetting: Common.Settings.Setting<boolean>;
   readonly #disableCacheSetting: Common.Settings.Setting<boolean>;
   readonly #showOptionsToGenerateHarWithSensitiveDataSetting: Common.Settings.Setting<boolean>;
-  readonly #outerSplitWidget: UI.SplitWidget.SplitWidget;
-  private readonly filterBar: UI.FilterBar.FilterBar;
-  readonly #showSettingsPaneSetting: Common.Settings.Setting<boolean>;
-  private readonly filmStripPlaceholderElement: HTMLElement;
-  private readonly overviewPane: PerfUI.TimelineOverviewPane.TimelineOverviewPane;
-  private readonly networkOverview: NetworkOverview;
-  private readonly overviewPlaceholderElement: HTMLElement;
-  private readonly calculator: NetworkTimeCalculator.NetworkTransferTimeCalculator;
-  private splitWidget: UI.SplitWidget.SplitWidget;
-  private readonly sidebarLocation: UI.View.TabbedViewLocation;
+  readonly #preserveLogSetting: Common.Settings.Setting<boolean>;
+  readonly #toggleRecordAction: UI.ActionRegistration.Action;
+  #pendingStopTimer?: number;
+  // TODO(bmeurer): Still accessed in web_tests.
+  networkItemView: NetworkItemView|null = null;
+  #filmStripView: PerfUI.FilmStripView.FilmStripView|null = null;
+  #filmStripRecorder: FilmStripRecorder|null = null;
+  #currentRequest: SDK.NetworkRequest.NetworkRequest|null = null;
+  readonly #filterBar: UI.FilterBar.FilterBar;
+  readonly #overviewPane: PerfUI.TimelineOverviewPane.TimelineOverviewPane;
+  readonly #networkOverview: NetworkOverview;
+  readonly #calculator: NetworkTimeCalculator.NetworkTransferTimeCalculator;
+  readonly #sidebarLocation: UI.View.TabbedViewLocation;
   #exportProgress: Common.Progress.Progress|null = null;
+  // Accessed in web_tests.
   networkLogView: NetworkLogView;
+  recordLogSetting: Common.Settings.Setting<boolean>;
+  readonly #displayScreenshotDelay: number;
+  readonly backendLinking: BackendLinking|null;
+  #isSidebarOpen: boolean;
+  #showRequestPanel = false;
+  readonly #toolbarContainer: HTMLDivElement;
+  readonly #toolbarOutput: ToolbarViewOutput = {};
   readonly #settingsPaneContainer = document.createElement('div');
   readonly #settingsPaneOutput: SettingsPaneViewOutput = {};
-  readonly #groupByFrameSetting: Common.Settings.Setting<boolean>;
-  private readonly detailsWidget: UI.Widget.VBox;
-  private preserveLogSetting: Common.Settings.Setting<boolean>;
-  recordLogSetting: Common.Settings.Setting<boolean>;
-  private readonly displayScreenshotDelay: number;
-  readonly backendLinking: BackendLinking|null;
+  readonly #filmStripPlaceholderElement: HTMLElement;
+  readonly #overviewPlaceholderElement: HTMLElement;
+  #splitWidget: UI.SplitWidget.SplitWidget;
+  readonly #detailsWidget: UI.Widget.VBox;
   readonly #settingsPaneView: SettingsPaneView;
   readonly #toolbarView: ToolbarView;
+  readonly #onRecordLogSettingChanged = ({data}: Common.EventTarget.EventTargetEvent<boolean>): void => {
+    this.toggleRecord(data);
+  };
 
-  constructor(displayScreenshotDelay: number, settingsPaneView: SettingsPaneView = DEFAULT_SETTINGS_PANE_VIEW,
+  constructor(displayScreenshotDelay = 1000, settingsPaneView: SettingsPaneView = DEFAULT_SETTINGS_PANE_VIEW,
               toolbarView: ToolbarView = DEFAULT_TOOLBAR_VIEW) {
     super('network');
     this.#settingsPaneView = settingsPaneView;
@@ -507,18 +514,18 @@ export class NetworkPanel extends UI.Panel.Panel implements
         Common.Settings.Settings.instance().maybeResolve(backendLinkingRulesSettingDescriptor);
     this.backendLinking = 'setting' in backendLinkingSetting ? new BackendLinking(backendLinkingSetting.setting) : null;
 
-    this.displayScreenshotDelay = displayScreenshotDelay;
+    this.#displayScreenshotDelay = displayScreenshotDelay;
     this.#networkLogShowOverviewSetting =
         Common.Settings.Settings.instance().createSetting('network-log-show-overview', true);
     this.#networkLogLargeRowsSetting =
         Common.Settings.Settings.instance().createSetting('network-log-large-rows', false);
     this.networkRecordFilmStripSetting =
         Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false);
-    this.toggleRecordAction = UI.ActionRegistry.ActionRegistry.instance().getAction('network.toggle-recording');
+    this.#toggleRecordAction = UI.ActionRegistry.ActionRegistry.instance().getAction('network.toggle-recording');
     this.networkItemView = null;
-    this.filmStripView = null;
-    this.filmStripRecorder = null;
-    this.currentRequest = null;
+    this.#filmStripView = null;
+    this.#filmStripRecorder = null;
+    this.#currentRequest = null;
 
     const panel = new UI.Widget.VBox();
 
@@ -529,9 +536,9 @@ export class NetworkPanel extends UI.Panel.Panel implements
     this.#showOptionsToGenerateHarWithSensitiveDataSetting = Common.Settings.Settings.instance().resolve(
         Settings.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor);
 
-    this.filterBar = new UI.FilterBar.FilterBar('network-panel', true);
-    this.filterBar.show(panel.contentElement);
-    this.filterBar.addEventListener(UI.FilterBar.FilterBarEvents.CHANGED, this.handleFilterChanged.bind(this));
+    this.#filterBar = new UI.FilterBar.FilterBar('network-panel', true);
+    this.#filterBar.show(panel.contentElement);
+    this.#filterBar.addEventListener(UI.FilterBar.FilterBarEvents.CHANGED, this.#handleFilterChanged.bind(this));
 
     this.#groupByFrameSetting =
         Common.Settings.Settings.instance().resolve(Settings.NetworkSettings.groupByFrameSettingDescriptor);
@@ -539,42 +546,38 @@ export class NetworkPanel extends UI.Panel.Panel implements
         Common.Settings.Settings.instance().createSetting('network-show-settings-toolbar', false);
     panel.contentElement.appendChild(this.#settingsPaneContainer);
 
-    this.filmStripPlaceholderElement = panel.contentElement.createChild('div', 'network-film-strip-placeholder');
+    this.#filmStripPlaceholderElement = panel.contentElement.createChild('div', 'network-film-strip-placeholder');
 
     // Create top overview component.
-    this.overviewPane = new PerfUI.TimelineOverviewPane.TimelineOverviewPane('network');
-    this.overviewPane.addEventListener(PerfUI.TimelineOverviewPane.Events.OVERVIEW_PANE_WINDOW_CHANGED,
-                                       this.onWindowChanged.bind(this));
-    this.networkOverview = new NetworkOverview();
-    this.overviewPane.setOverviewControls([this.networkOverview]);
-    this.overviewPlaceholderElement = panel.contentElement.createChild('div');
+    this.#overviewPane = new PerfUI.TimelineOverviewPane.TimelineOverviewPane('network');
+    this.#overviewPane.addEventListener(PerfUI.TimelineOverviewPane.Events.OVERVIEW_PANE_WINDOW_CHANGED,
+                                        this.#onWindowChanged.bind(this));
+    this.#networkOverview = new NetworkOverview();
+    this.#overviewPane.setOverviewControls([this.#networkOverview]);
+    this.#overviewPlaceholderElement = panel.contentElement.createChild('div');
 
-    this.calculator = new NetworkTimeCalculator.NetworkTransferTimeCalculator();
+    this.#calculator = new NetworkTimeCalculator.NetworkTransferTimeCalculator();
 
-    this.splitWidget = new UI.SplitWidget.SplitWidget(true, false, 'network-panel-split-view-state');
-    this.splitWidget.hideMain();
-    this.splitWidget.show(panel.contentElement);
+    this.#splitWidget = new UI.SplitWidget.SplitWidget(true, false, 'network-panel-split-view-state');
+    this.#splitWidget.hideMain();
+    this.#splitWidget.show(panel.contentElement);
 
-    panel.setDefaultFocusedChild(this.filterBar);
+    panel.setDefaultFocusedChild(this.#filterBar);
 
     const initialSidebarWidth = 225;
     const splitWidget = new UI.SplitWidget.SplitWidget(true, false, 'network-panel-sidebar-state', initialSidebarWidth);
-    this.#outerSplitWidget = splitWidget;
     splitWidget.hideSidebar();
     splitWidget.enableShowModeSaving();
+    this.#isSidebarOpen = splitWidget.showMode() === UI.SplitWidget.ShowMode.BOTH;
     splitWidget.show(this.element);
-    splitWidget.addEventListener(UI.SplitWidget.Events.SHOW_MODE_CHANGED, async () => {
-      this.requestUpdate();
-      await this.updateComplete;
-      if (splitWidget.showMode() === UI.SplitWidget.ShowMode.ONLY_MAIN) {
-        this.#toolbarOutput.focusSearchToggle?.();
-      }
+    splitWidget.addEventListener(UI.SplitWidget.Events.SHOW_MODE_CHANGED, () => {
+      void this.#setSidebarOpen(splitWidget.showMode() === UI.SplitWidget.ShowMode.BOTH);
     });
-    this.sidebarLocation = UI.ViewManager.ViewManager.instance().createTabbedLocation(async () => {
+    this.#sidebarLocation = UI.ViewManager.ViewManager.instance().createTabbedLocation(async () => {
       void UI.ViewManager.ViewManager.instance().showView('network');
       splitWidget.showBoth();
     }, 'network-sidebar', true);
-    const tabbedPane = this.sidebarLocation.tabbedPane();
+    const tabbedPane = this.#sidebarLocation.tabbedPane();
     tabbedPane.setMinimumSize(100, 25);
     tabbedPane.element.classList.add('network-tabbed-pane');
     tabbedPane.element.addEventListener('keydown', event => {
@@ -595,43 +598,38 @@ export class NetworkPanel extends UI.Panel.Panel implements
     this.setDefaultFocusedChild(splitWidget);
 
     this.networkLogView =
-        new NetworkLogView(this.filterBar, () => this.#createExportProgress(), this.#networkLogLargeRowsSetting);
-    this.splitWidget.setSidebarWidget(this.networkLogView);
+        new NetworkLogView(this.#filterBar, () => this.#createExportProgress(), this.#networkLogLargeRowsSetting);
+    this.#splitWidget.setSidebarWidget(this.networkLogView);
 
-    this.detailsWidget = new UI.Widget.VBox();
-    this.detailsWidget.element.classList.add('network-details-view');
-    this.splitWidget.setMainWidget(this.detailsWidget);
+    this.#detailsWidget = new UI.Widget.VBox();
+    this.#detailsWidget.element.classList.add('network-details-view');
+    this.#splitWidget.setMainWidget(this.#detailsWidget);
 
-    this.#networkLogShowOverviewSetting.addChangeListener(this.#toggleShowOverview, this);
-    this.#networkLogLargeRowsSetting.addChangeListener(this.#toggleLargerRequests, this);
-    this.networkRecordFilmStripSetting.addChangeListener(this.toggleRecordFilmStrip, this);
-
-    this.preserveLogSetting =
+    this.#preserveLogSetting =
         Common.Settings.Settings.instance().resolve(SDK.SDKSettings.preserveNetworkLogSettingDescriptor);
     this.recordLogSetting =
         Common.Settings.Settings.instance().resolve(Logs.NetworkLog.recordNetworkLogSettingDescriptor);
-    this.recordLogSetting.addChangeListener(({data}) => this.toggleRecord(data));
 
     this.toggleRecord(this.recordLogSetting.get());
     this.#toggleShowOverview();
     this.#toggleLargerRequests();
-    this.toggleRecordFilmStrip();
+    this.#toggleRecordFilmStrip();
     this.#updateUI();
     // Perform initial synchronous render for callers that inspect panel DOM immediately after construction.
     this.performUpdate();
 
     SDK.TargetManager.TargetManager.instance().addModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
                                                                 SDK.ResourceTreeModel.Events.WillReloadPage,
-                                                                this.willReloadPage, this, {scoped: true});
+                                                                this.#willReloadPage, this, {scoped: true});
     SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.Load, this.load, this, {scoped: true});
+        SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.Load, this.#load, this, {scoped: true});
     this.networkLogView.addEventListener(Events.RequestSelected, this.onRequestSelected, this);
-    this.networkLogView.addEventListener(Events.RequestActivated, this.onRequestActivated, this);
-    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.RequestAdded, this.onUpdateRequest,
+    this.networkLogView.addEventListener(Events.RequestActivated, this.#onRequestActivated, this);
+    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.RequestAdded, this.#onUpdateRequest,
                                                            this);
-    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.RequestUpdated, this.onUpdateRequest,
+    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.RequestUpdated, this.#onUpdateRequest,
                                                            this);
-    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.Reset, this.onNetworkLogReset, this);
+    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.Reset, this.#onNetworkLogReset, this);
   }
 
   static instance(opts?: {
@@ -660,12 +658,24 @@ export class NetworkPanel extends UI.Panel.Panel implements
     }
     await UI.ViewManager.ViewManager.instance().showView('network');
     panel.networkLogView.setTextFilterValue(filterString);
-    panel.filterBar.setting().set(true);
-    panel.filterBar.focus();
+    panel.#filterBar.setting().set(true);
+    panel.#filterBar.focus();
   }
 
   revealNetworkThrottling(): void {
     this.#toolbarOutput.focusAndHighlightThrottling?.();
+  }
+
+  async #setSidebarOpen(isOpen: boolean): Promise<void> {
+    if (this.#isSidebarOpen === isOpen) {
+      return;
+    }
+    this.#isSidebarOpen = isOpen;
+    this.requestUpdate();
+    if (!isOpen) {
+      await this.updateComplete;
+      this.#toolbarOutput.focusSearchToggle?.();
+    }
   }
 
   #createExportProgress(): Common.Progress.Progress {
@@ -698,10 +708,10 @@ export class NetworkPanel extends UI.Panel.Panel implements
     );
   }
 
-  private updateNetworkLogWindow(startTimeMs: number, endTimeMs: number): void {
-    const startTime = Math.max(this.calculator.minimumBoundary(), startTimeMs / 1000);
-    const endTime = Math.min(this.calculator.maximumBoundary(), endTimeMs / 1000);
-    if (startTime === this.calculator.minimumBoundary() && endTime === this.calculator.maximumBoundary()) {
+  #updateNetworkLogWindow(startTimeMs: number, endTimeMs: number): void {
+    const startTime = Math.max(this.#calculator.minimumBoundary(), startTimeMs / 1000);
+    const endTime = Math.min(this.#calculator.maximumBoundary(), endTimeMs / 1000);
+    if (startTime === this.#calculator.minimumBoundary() && endTime === this.#calculator.maximumBoundary()) {
       // Reset the filters for NetworkLogView when the window is reset
       // to its boundaries. This clears the filters and allows the users
       // to see the incoming requests after they have updated the curtains
@@ -712,31 +722,31 @@ export class NetworkPanel extends UI.Panel.Panel implements
     }
   }
 
-  private onWindowChanged(
+  #onWindowChanged(
       event: Common.EventTarget.EventTargetEvent<PerfUI.TimelineOverviewPane.OverviewPaneWindowChangedEvent>): void {
-    this.updateNetworkLogWindow(event.data.startTime, event.data.endTime);
+    this.#updateNetworkLogWindow(event.data.startTime, event.data.endTime);
   }
 
-  private async searchToggleClick(): Promise<void> {
+  async #searchToggleClick(): Promise<void> {
     const action = UI.ActionRegistry.ActionRegistry.instance().getAction('network.search');
     await action.execute();
   }
 
   toggleRecord(toggled: boolean): void {
-    this.toggleRecordAction.setToggled(toggled);
+    this.#toggleRecordAction.setToggled(toggled);
     if (this.recordLogSetting.get() !== toggled) {
       this.recordLogSetting.set(toggled);
     }
 
     this.networkLogView.setRecording(toggled);
-    if (!toggled && this.filmStripRecorder) {
-      this.filmStripRecorder.stopRecording(this.filmStripAvailable.bind(this));
+    if (!toggled && this.#filmStripRecorder) {
+      this.#filmStripRecorder.stopRecording(this.#filmStripAvailable.bind(this));
     }
   }
 
-  private filmStripAvailable(filmStrip: Trace.Extras.FilmStrip.Data): void {
-    if (this.filmStripView) {
-      this.filmStripView.setModel(filmStrip);
+  #filmStripAvailable(filmStrip: Trace.Extras.FilmStrip.Data): void {
+    if (this.#filmStripView) {
+      this.#filmStripView.setModel(filmStrip);
     }
     const timestamps = filmStrip.frames.map(frame => {
       // The network view works in seconds.
@@ -746,41 +756,41 @@ export class NetworkPanel extends UI.Panel.Panel implements
     this.networkLogView.addFilmStripFrames(timestamps);
   }
 
-  private onNetworkLogReset(event: Common.EventTarget.EventTargetEvent<Logs.NetworkLog.ResetEvent>): void {
+  #onNetworkLogReset(event: Common.EventTarget.EventTargetEvent<Logs.NetworkLog.ResetEvent>): void {
     const {clearIfPreserved} = event.data;
-    if (!this.preserveLogSetting.get() || clearIfPreserved) {
-      this.calculator.reset();
-      this.overviewPane.reset();
+    if (!this.#preserveLogSetting.get() || clearIfPreserved) {
+      this.#calculator.reset();
+      this.#overviewPane.reset();
     }
-    if (this.filmStripView) {
-      this.resetFilmStripView();
-    }
-  }
-
-  private willReloadPage(): void {
-    if (this.pendingStopTimer) {
-      clearTimeout(this.pendingStopTimer);
-      delete this.pendingStopTimer;
-    }
-    if (this.isShowing() && this.filmStripRecorder) {
-      this.filmStripRecorder.startRecording();
+    if (this.#filmStripView) {
+      this.#resetFilmStripView();
     }
   }
 
-  private load(): void {
-    if (this.filmStripRecorder?.isRecording()) {
-      if (this.pendingStopTimer) {
-        window.clearTimeout(this.pendingStopTimer);
+  #willReloadPage(): void {
+    if (this.#pendingStopTimer) {
+      clearTimeout(this.#pendingStopTimer);
+      this.#pendingStopTimer = undefined;
+    }
+    if (this.isShowing() && this.#filmStripRecorder) {
+      this.#filmStripRecorder.startRecording();
+    }
+  }
+
+  #load(): void {
+    if (this.#filmStripRecorder?.isRecording()) {
+      if (this.#pendingStopTimer) {
+        window.clearTimeout(this.#pendingStopTimer);
       }
-      this.pendingStopTimer = window.setTimeout(this.stopFilmStripRecording.bind(this), this.displayScreenshotDelay);
+      this.#pendingStopTimer = window.setTimeout(this.#stopFilmStripRecording.bind(this), this.#displayScreenshotDelay);
     }
   }
 
-  private stopFilmStripRecording(): void {
-    if (this.filmStripRecorder) {
-      this.filmStripRecorder.stopRecording(this.filmStripAvailable.bind(this));
+  #stopFilmStripRecording(): void {
+    if (this.#filmStripRecorder) {
+      this.#filmStripRecorder.stopRecording(this.#filmStripAvailable.bind(this));
     }
-    delete this.pendingStopTimer;
+    this.#pendingStopTimer = undefined;
   }
 
   #toggleLargerRequests(): void {
@@ -790,44 +800,44 @@ export class NetworkPanel extends UI.Panel.Panel implements
   #toggleShowOverview(): void {
     const toggled = this.#networkLogShowOverviewSetting.get();
     if (toggled) {
-      this.overviewPane.show(this.overviewPlaceholderElement);
+      this.#overviewPane.show(this.#overviewPlaceholderElement);
     } else {
-      this.overviewPane.detach();
+      this.#overviewPane.detach();
     }
     this.doResize();
   }
 
-  private toggleRecordFilmStrip(): void {
+  #toggleRecordFilmStrip(): void {
     const toggled = this.networkRecordFilmStripSetting.get();
-    if (toggled && !this.filmStripRecorder) {
-      this.filmStripView = new PerfUI.FilmStripView.FilmStripView();
-      this.filmStripView.element.classList.add('network-film-strip');
-      this.filmStripView.element.setAttribute('jslog', `${VisualLogging.section('film-strip')}`);
-      this.filmStripRecorder = new FilmStripRecorder(this.networkLogView.timeCalculator(), this.filmStripView);
-      this.filmStripView.show(this.filmStripPlaceholderElement);
-      this.filmStripView.addEventListener(PerfUI.FilmStripView.Events.FRAME_SELECTED, this.onFilmFrameSelected, this);
-      this.filmStripView.addEventListener(PerfUI.FilmStripView.Events.FRAME_ENTER, this.onFilmFrameEnter, this);
-      this.filmStripView.addEventListener(PerfUI.FilmStripView.Events.FRAME_EXIT, this.onFilmFrameExit, this);
-      this.resetFilmStripView();
+    if (toggled && !this.#filmStripRecorder) {
+      this.#filmStripView = new PerfUI.FilmStripView.FilmStripView();
+      this.#filmStripView.element.classList.add('network-film-strip');
+      this.#filmStripView.element.setAttribute('jslog', `${VisualLogging.section('film-strip')}`);
+      this.#filmStripRecorder = new FilmStripRecorder(this.networkLogView.timeCalculator(), this.#filmStripView);
+      this.#filmStripView.show(this.#filmStripPlaceholderElement);
+      this.#filmStripView.addEventListener(PerfUI.FilmStripView.Events.FRAME_SELECTED, this.#onFilmFrameSelected, this);
+      this.#filmStripView.addEventListener(PerfUI.FilmStripView.Events.FRAME_ENTER, this.#onFilmFrameEnter, this);
+      this.#filmStripView.addEventListener(PerfUI.FilmStripView.Events.FRAME_EXIT, this.#onFilmFrameExit, this);
+      this.#resetFilmStripView();
     }
 
-    if (!toggled && this.filmStripRecorder) {
-      if (this.filmStripView) {
-        this.filmStripView.detach();
+    if (!toggled && this.#filmStripRecorder) {
+      if (this.#filmStripView) {
+        this.#filmStripView.detach();
       }
-      this.filmStripView = null;
-      this.filmStripRecorder = null;
+      this.#filmStripView = null;
+      this.#filmStripRecorder = null;
     }
   }
 
-  private resetFilmStripView(): void {
+  #resetFilmStripView(): void {
     const reloadShortcut =
         UI.ShortcutRegistry.ShortcutRegistry.instance().shortcutsForAction('inspector-main.reload')[0];
 
-    if (this.filmStripView) {
-      this.filmStripView.reset();
+    if (this.#filmStripView) {
+      this.#filmStripView.reset();
       if (reloadShortcut) {
-        this.filmStripView.setStatusText(
+        this.#filmStripView.setStatusText(
             i18nString(UIStrings.hitSToReloadAndCaptureFilmstrip, {PH1: reloadShortcut.title()}));
       }
     }
@@ -838,18 +848,17 @@ export class NetworkPanel extends UI.Panel.Panel implements
   }
 
   override performUpdate(): void {
-    const isSidebarOpen = this.#outerSplitWidget.showMode() !== UI.SplitWidget.ShowMode.ONLY_MAIN;
     this.#toolbarView(
         {
-          isSidebarOpen,
+          isSidebarOpen: this.#isSidebarOpen,
           showSettingsPane: this.#showSettingsPaneSetting.get(),
           showOptionsToGenerateHarWithSensitiveData: this.#showOptionsToGenerateHarWithSensitiveDataSetting.get(),
-          filterButton: this.filterBar.filterButton().element,
-          preserveLogSetting: this.preserveLogSetting,
+          filterButton: this.#filterBar.filterButton().element,
+          preserveLogSetting: this.#preserveLogSetting,
           disableCacheSetting: this.#disableCacheSetting,
           showSettingsPaneSetting: this.#showSettingsPaneSetting,
           onSearchToggleClick: () => {
-            void this.searchToggleClick();
+            void this.#searchToggleClick();
           },
           onOpenNetworkConditions: () => {
             void UI.ViewManager.ViewManager.instance().showView('network.config');
@@ -897,8 +906,16 @@ export class NetworkPanel extends UI.Panel.Panel implements
   override wasShown(): void {
     super.wasShown();
     UI.Context.Context.instance().setFlavor(NetworkPanel, this);
+    this.#networkLogShowOverviewSetting.addChangeListener(this.#toggleShowOverview, this);
+    this.#networkLogLargeRowsSetting.addChangeListener(this.#toggleLargerRequests, this);
+    this.networkRecordFilmStripSetting.addChangeListener(this.#toggleRecordFilmStrip, this);
     this.#showSettingsPaneSetting.addChangeListener(this.requestUpdate, this);
     this.#showOptionsToGenerateHarWithSensitiveDataSetting.addChangeListener(this.requestUpdate, this);
+    this.recordLogSetting.addChangeListener(this.#onRecordLogSettingChanged);
+    this.toggleRecord(this.recordLogSetting.get());
+    this.#toggleShowOverview();
+    this.#toggleRecordFilmStrip();
+    this.#updateUI();
     this.requestUpdate();
 
     // Record the network tool load time after the panel has loaded.
@@ -906,8 +923,12 @@ export class NetworkPanel extends UI.Panel.Panel implements
   }
 
   override willHide(): void {
+    this.#networkLogShowOverviewSetting.removeChangeListener(this.#toggleShowOverview, this);
+    this.#networkLogLargeRowsSetting.removeChangeListener(this.#toggleLargerRequests, this);
+    this.networkRecordFilmStripSetting.removeChangeListener(this.#toggleRecordFilmStrip, this);
     this.#showSettingsPaneSetting.removeChangeListener(this.requestUpdate, this);
     this.#showOptionsToGenerateHarWithSensitiveDataSetting.removeChangeListener(this.requestUpdate, this);
+    this.recordLogSetting.removeChangeListener(this.#onRecordLogSettingChanged);
     UI.Context.Context.instance().setFlavor(NetworkPanel, null);
     super.willHide();
   }
@@ -937,19 +958,22 @@ export class NetworkPanel extends UI.Panel.Panel implements
     return this.networkItemView;
   }
 
-  private handleFilterChanged(): void {
+  #handleFilterChanged(): void {
     this.hideRequestPanel();
   }
 
-  private onRequestSelected(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest|null>): void {
+  // Accessed in web_tests.
+
+  // Used by legacy Blink web tests.
+  onRequestSelected(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest|null>): void {
     const request = event.data;
-    this.currentRequest = request;
-    this.networkOverview.setHighlightedRequest(request);
-    this.updateNetworkItemView();
+    this.#currentRequest = request;
+    this.#networkOverview.setHighlightedRequest(request);
+    this.#updateNetworkItemView();
     UI.Context.Context.instance().setFlavor(SDK.NetworkRequest.NetworkRequest, request);
   }
 
-  private onRequestActivated(event: Common.EventTarget.EventTargetEvent<RequestActivatedEvent>): void {
+  #onRequestActivated(event: Common.EventTarget.EventTargetEvent<RequestActivatedEvent>): void {
     const {showPanel, tab, takeFocus} = event.data;
     if (showPanel === RequestPanelBehavior.ShowPanel) {
       this.showRequestPanel(tab, takeFocus);
@@ -958,14 +982,15 @@ export class NetworkPanel extends UI.Panel.Panel implements
     }
   }
 
-  private showRequestPanel(shownTab?: NetworkForward.UIRequestLocation.UIRequestTabs, takeFocus?: boolean): void {
-    if (this.splitWidget.showMode() === UI.SplitWidget.ShowMode.BOTH && !shownTab && !takeFocus) {
+  // Accessed in web_tests.
+  showRequestPanel(shownTab?: NetworkForward.UIRequestLocation.UIRequestTabs, takeFocus?: boolean): void {
+    if (this.#splitWidget.showMode() === UI.SplitWidget.ShowMode.BOTH && !shownTab && !takeFocus) {
       // If panel is already shown, and we are not forcing a specific tab, return.
       return;
     }
-    this.clearNetworkItemView();
-    if (this.currentRequest) {
-      const networkItemView = this.createNetworkItemView(shownTab);
+    this.#clearNetworkItemView();
+    if (this.#currentRequest) {
+      const networkItemView = this.#createNetworkItemView(shownTab);
       if (networkItemView && takeFocus) {
         networkItemView.focus();
       }
@@ -974,43 +999,44 @@ export class NetworkPanel extends UI.Panel.Panel implements
   }
 
   hideRequestPanel(): void {
-    this.clearNetworkItemView();
-    this.splitWidget.hideMain();
+    this.#clearNetworkItemView();
+    this.#showRequestPanel = false;
+    this.#splitWidget.hideMain();
     this.#updateUI();
   }
 
-  private updateNetworkItemView(): void {
-    if (this.splitWidget.showMode() === UI.SplitWidget.ShowMode.BOTH) {
-      this.clearNetworkItemView();
-      this.createNetworkItemView();
+  #updateNetworkItemView(): void {
+    if (this.#showRequestPanel) {
+      this.#clearNetworkItemView();
+      this.#createNetworkItemView();
       this.#updateUI();
     }
   }
 
-  private clearNetworkItemView(): void {
+  #clearNetworkItemView(): void {
     if (this.networkItemView) {
       this.networkItemView.detach();
       this.networkItemView = null;
     }
   }
-  private createNetworkItemView(initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs): NetworkItemView
-      |undefined {
-    if (!this.currentRequest) {
+  #createNetworkItemView(initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs): NetworkItemView|undefined {
+    if (!this.#currentRequest) {
       return;
     }
-    this.networkItemView = new NetworkItemView(this.currentRequest, this.networkLogView.timeCalculator(), initialTab);
-    this.networkItemView.show(this.detailsWidget.element);
-    this.splitWidget.showBoth();
+    this.networkItemView = new NetworkItemView(this.#currentRequest, this.networkLogView.timeCalculator(), initialTab);
+    this.#showRequestPanel = true;
+    this.networkItemView.show(this.#detailsWidget.element);
+    this.#splitWidget.showBoth();
     return this.networkItemView;
   }
 
   #updateUI(): void {
-    if (this.detailsWidget) {
-      this.detailsWidget.element.classList.toggle('network-details-view-tall-header',
-                                                  this.#networkLogLargeRowsSetting.get());
+    if (this.#detailsWidget) {
+      this.#detailsWidget.element.classList.toggle('network-details-view-tall-header',
+                                                   this.#networkLogLargeRowsSetting.get());
     }
     if (this.networkLogView) {
-      this.networkLogView.switchViewMode(!this.splitWidget.isResizable());
+      this.networkLogView.switchViewMode(!this.#splitWidget.isResizable());
     }
   }
 
@@ -1077,36 +1103,35 @@ export class NetworkPanel extends UI.Panel.Panel implements
     appendRevealItem(target);
   }
 
-  private onFilmFrameSelected(event: Common.EventTarget.EventTargetEvent<number>): void {
+  #onFilmFrameSelected(event: Common.EventTarget.EventTargetEvent<number>): void {
     const timestamp = event.data;
-    this.overviewPane.setWindowTimes(Trace.Types.Timing.Milli(0), Trace.Types.Timing.Milli(timestamp));
-    this.updateNetworkLogWindow(0, timestamp);
+    this.#overviewPane.setWindowTimes(Trace.Types.Timing.Milli(0), Trace.Types.Timing.Milli(timestamp));
+    this.#updateNetworkLogWindow(0, timestamp);
   }
 
-  private onFilmFrameEnter(event: Common.EventTarget.EventTargetEvent<number>): void {
+  #onFilmFrameEnter(event: Common.EventTarget.EventTargetEvent<number>): void {
     const timestamp = event.data;
-    this.networkOverview.selectFilmStripFrame(timestamp);
+    this.#networkOverview.selectFilmStripFrame(timestamp);
     this.networkLogView.selectFilmStripFrame(timestamp / 1000);
   }
 
-  private onFilmFrameExit(): void {
-    this.networkOverview.clearFilmStripFrame();
+  #onFilmFrameExit(): void {
+    this.#networkOverview.clearFilmStripFrame();
     this.networkLogView.clearFilmStripFrame();
   }
 
-  private onUpdateRequest(event: Common.EventTarget.EventTargetEvent<{request: SDK.NetworkRequest.NetworkRequest}>):
-      void {
+  #onUpdateRequest(event: Common.EventTarget.EventTargetEvent<{request: SDK.NetworkRequest.NetworkRequest}>): void {
     const {request} = event.data;
-    this.calculator.updateBoundaries(request);
+    this.#calculator.updateBoundaries(request);
     // FIXME: Unify all time units across the frontend!
-    this.overviewPane.setBounds(Trace.Types.Timing.Milli(this.calculator.minimumBoundary() * 1000),
-                                Trace.Types.Timing.Milli(this.calculator.maximumBoundary() * 1000));
-    this.networkOverview.updateRequest(request);
+    this.#overviewPane.setBounds(Trace.Types.Timing.Milli(this.#calculator.minimumBoundary() * 1000),
+                                 Trace.Types.Timing.Milli(this.#calculator.maximumBoundary() * 1000));
+    this.#networkOverview.updateRequest(request);
   }
 
   resolveLocation(locationName: string): UI.View.ViewLocation|null {
     if (locationName === 'network-sidebar') {
-      return this.sidebarLocation;
+      return this.#sidebarLocation;
     }
     return null;
   }

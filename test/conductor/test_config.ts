@@ -70,6 +70,7 @@ interface Config {
   isolatedScriptTestOutput?: string;
   dryRun: boolean;
   jobs?: number;
+  timeout?: number;
 }
 
 const diffBehaviors = asArray(options['on-diff']);
@@ -252,6 +253,7 @@ export const TestConfig: Config = {
       options['isolated-script-test-output'] ? path.resolve(options['isolated-script-test-output']) : undefined,
   dryRun: Boolean(options['dry-run']),
   jobs: options['jobs'],
+  timeout: options['debug'] ? 0 : options['timeout'],
 };
 
 /**

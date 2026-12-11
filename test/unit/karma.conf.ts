@@ -726,7 +726,7 @@ export default function(config: any): void {
         dryRun: TestConfig.dryRun,
         bail: TestConfig.bail,
         retries: TestConfig.retries,
-        timeout: TestConfig.debug ? 0 : 5_000,
+        timeout: TestConfig.timeout ?? 5_000,
         expose: ['hasExclusiveTests', 'file', 'type'],
       },
       checkoutRoot: path.resolve(CHECKOUT_ROOT),
@@ -782,13 +782,23 @@ export default function(config: any): void {
 
     pingTimeout: 15_000,
     browserDisconnectTimeout: 15_000,
-    browserNoActivityTimeout: 60_000,
+    browserNoActivityTimeout: resolveBrowserNoActivityTimeout(TestConfig.timeout),
     mochaReporter: {
       showDiff: true,
     },
   };
 
   config.set(options);
+}
+
+function resolveBrowserNoActivityTimeout(timeoutMs: number|undefined): number {
+  if (timeoutMs === undefined) {
+    return 60_000;
+  }
+  if (timeoutMs === 0 || timeoutMs + 15_000 > 0x7fffffff) {
+    return 0;
+  }
+  return Math.max(60_000, timeoutMs + 15_000);
 }
 
 function snapshotTesterFactory() {

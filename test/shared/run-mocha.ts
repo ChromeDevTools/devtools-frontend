@@ -37,8 +37,8 @@ function optionsWithDefalts(options: Options): Options {
     ...TestConfig.mochaGrep,
   };
 
-  if (TestConfig.debug) {
-    withDefaults.timeout = 0;
+  if (TestConfig.timeout !== undefined) {
+    withDefaults.timeout = TestConfig.timeout;
   }
 
   return withDefaults;

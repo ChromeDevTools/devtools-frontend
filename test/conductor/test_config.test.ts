@@ -46,6 +46,7 @@ describe('conductor CLI configuration', () => {
       mochaGrep: {fgrep?: string, invert?: boolean};
       artifactsDir: string;
       jobs?: number;
+      timeout?: number;
       shuffleSeed?: number;
       shuffledTests: string[];
     }
@@ -64,6 +65,7 @@ describe('conductor CLI configuration', () => {
         `  mochaGrep: TestConfig.mochaGrep,`,
         `  artifactsDir: TestConfig.artifactsDir,`,
         `  jobs: TestConfig.jobs,`,
+        `  timeout: TestConfig.timeout,`,
         `  shuffleSeed: TestConfig.shuffleSeed,`,
         `  shuffledTests,`,
         `}));`,
@@ -98,6 +100,51 @@ describe('conductor CLI configuration', () => {
     it('parses --jobs into TestConfig.jobs', () => {
       const parsed = evaluateTestConfig(['--jobs=4']);
       assert.strictEqual(parsed.jobs, 4);
+    });
+
+    it('leaves timeout undefined when --timeout is omitted', () => {
+      const parsed = evaluateTestConfig([]);
+      assert.isUndefined(parsed.timeout);
+    });
+
+    it('parses non-negative integer --timeout values', () => {
+      const withPositive = evaluateTestConfig(['--timeout=2000']);
+      assert.strictEqual(withPositive.timeout, 2000);
+
+      const withZero = evaluateTestConfig(['--timeout=0']);
+      assert.strictEqual(withZero.timeout, 0);
+
+      const withRepeat = evaluateTestConfig(['--timeout=2000', '--timeout=500']);
+      assert.strictEqual(withRepeat.timeout, 500);
+    });
+
+    it('disables timeout under --debug even when --timeout is set', () => {
+      assert.strictEqual(evaluateTestConfig(['--debug']).timeout, 0);
+      assert.strictEqual(evaluateTestConfig(['--timeout=40', '--debug']).timeout, 0);
+    });
+
+    it('rejects non-numeric, negative, and fractional --timeout values', () => {
+      const nonNumeric = runTestConfigProcess(['--timeout=abc']);
+      assert.notStrictEqual(nonNumeric.status, 0);
+      assert.include(nonNumeric.stderr, 'Invalid value for --timeout');
+
+      const negative = runTestConfigProcess(['--timeout=-1']);
+      assert.notStrictEqual(negative.status, 0);
+      assert.include(negative.stderr, 'Invalid value for --timeout');
+
+      const fractional = runTestConfigProcess(['--timeout=1.5']);
+      assert.notStrictEqual(fractional.status, 0);
+      assert.include(fractional.stderr, 'Invalid value for --timeout');
+    });
+
+    it('rejects empty or missing --timeout values', () => {
+      const empty = runTestConfigProcess(['--timeout=']);
+      assert.notStrictEqual(empty.status, 0);
+      assert.include(empty.stderr, 'Invalid value for --timeout');
+
+      const missing = runTestConfigProcess(['--timeout']);
+      assert.notStrictEqual(missing.status, 0);
+      assert.include(missing.stderr, 'Not enough arguments following: timeout');
     });
 
     it('leaves shuffleSeed undefined when --shuffle and --shuffle-seed are omitted', () => {

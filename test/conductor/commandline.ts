@@ -80,6 +80,19 @@ function validateDiffBehaviors(args?: string|string[]) {
   return asArray(args);
 }
 
+function parseTimeout(value?: string|string[]): number|undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  // Yargs collects repeated --timeout flags into an array; the last value wins.
+  const raw = Array.isArray(value) ? value[value.length - 1] : value;
+  const parsed = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!Number.isSafeInteger(parsed)) {
+    throw new Error(`Invalid value for --timeout: ${raw}. Expected a non-negative integer.`);
+  }
+  return parsed;
+}
+
 export interface CommandLineOptions {
   debug: boolean;
   headless?: boolean;
@@ -112,6 +125,7 @@ export interface CommandLineOptions {
   'isolated-script-test-filter-file'?: string|string[];
   'dry-run': boolean;
   jobs?: number;
+  timeout?: number;
 }
 
 export function commandLineArgs<T = Record<string, unknown>>(yargs: Yargs.Argv<T>): Yargs.Argv<T&CommandLineOptions> {
@@ -271,5 +285,11 @@ export function commandLineArgs<T = Record<string, unknown>>(yargs: Yargs.Argv<T
       .option('jobs', {
         type: 'number',
         desc: 'Number of parallel worker processes to use when supported by the suite',
+      })
+      .option('timeout', {
+        type: 'string',
+        requiresArg: true,
+        coerce: parseTimeout,
+        desc: 'Per-test timeout in milliseconds (0 disables timeouts)',
       });
 }

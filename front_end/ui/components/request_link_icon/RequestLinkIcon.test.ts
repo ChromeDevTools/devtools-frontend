@@ -16,19 +16,17 @@ import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {deinitializeGlobalVars, initializeGlobalVars} from '../../../testing/EnvironmentHelpers.js';
 import {Icon} from '../../kit/kit.js';
 import * as UI from '../../legacy/legacy.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as RequestLinkIcon from './request_link_icon.js';
 
-const renderRequestLinkIcon = async(data: RequestLinkIcon.RequestLinkIcon.RequestLinkIconData): Promise<{
+const renderRequestLinkIcon = (data: RequestLinkIcon.RequestLinkIcon.RequestLinkIconData): {
   component: RequestLinkIcon.RequestLinkIcon.RequestLinkIcon,
   shadowRoot: ShadowRoot,
-}> => {
+} => {
   const component = new RequestLinkIcon.RequestLinkIcon.RequestLinkIcon();
   component.data = data;
   renderElementIntoDOM(component);
   assert.isNotNull(component.shadowRoot);
-  await RenderCoordinator.done();
   return {component, shadowRoot: component.shadowRoot};
 };
 
@@ -119,8 +117,8 @@ describe('RequestLinkIcon', () => {
       },
     };
 
-    it('renders correctly without a request', async () => {
-      const {shadowRoot} = await renderRequestLinkIcon({
+    it('renders correctly without a request', () => {
+      const {shadowRoot} = renderRequestLinkIcon({
         affectedRequest: {requestId: requestId1},
         requestResolver: failingRequestResolver as unknown as Logs.RequestResolver.RequestResolver,
       });
@@ -131,8 +129,8 @@ describe('RequestLinkIcon', () => {
       assert.isNull(label, 'Didn\'t expect a label');
     });
 
-    it('renders correctly with a request', async () => {
-      const {shadowRoot} = await renderRequestLinkIcon({
+    it('renders correctly with a request', () => {
+      const {shadowRoot} = renderRequestLinkIcon({
         request: mockRequest as unknown as SDK.NetworkRequest.NetworkRequest,
       });
 
@@ -142,8 +140,8 @@ describe('RequestLinkIcon', () => {
       assert.isNull(label, 'Didn\'t expect a label');
     });
 
-    it('renders the request label correctly without a trailing slash', async () => {
-      const {shadowRoot} = await renderRequestLinkIcon({
+    it('renders the request label correctly without a trailing slash', () => {
+      const {shadowRoot} = renderRequestLinkIcon({
         request: mockRequest as unknown as SDK.NetworkRequest.NetworkRequest,
         displayURL: true,
       });
@@ -152,8 +150,8 @@ describe('RequestLinkIcon', () => {
       assert.strictEqual(label?.textContent, 'baz');
     });
 
-    it('renders the request label correctly with a trailing slash', async () => {
-      const {shadowRoot} = await renderRequestLinkIcon({
+    it('renders the request label correctly with a trailing slash', () => {
+      const {shadowRoot} = renderRequestLinkIcon({
         request: mockRequestWithTrailingSlash as unknown as SDK.NetworkRequest.NetworkRequest,
         displayURL: true,
       });
@@ -162,8 +160,8 @@ describe('RequestLinkIcon', () => {
       assert.strictEqual(label?.textContent, 'baz/');
     });
 
-    it('renders the request label correctly without a request', async () => {
-      const {shadowRoot} = await renderRequestLinkIcon({
+    it('renders the request label correctly without a request', () => {
+      const {shadowRoot} = renderRequestLinkIcon({
         affectedRequest: {requestId: requestId1, url: 'https://alpha.beta/gamma'},
         requestResolver: failingRequestResolver as unknown as Logs.RequestResolver.RequestResolver,
         displayURL: true,
@@ -173,8 +171,8 @@ describe('RequestLinkIcon', () => {
       assert.strictEqual(label?.textContent, 'gamma');
     });
 
-    it('renders alternative text for URL', async () => {
-      const {shadowRoot} = await renderRequestLinkIcon({
+    it('renders alternative text for URL', () => {
+      const {shadowRoot} = renderRequestLinkIcon({
         affectedRequest: {requestId: requestId1, url: 'https://alpha.beta/gamma'},
         requestResolver: failingRequestResolver as unknown as Logs.RequestResolver.RequestResolver,
         displayURL: true,
@@ -195,7 +193,7 @@ describe('RequestLinkIcon', () => {
 
     it('to change the style correctly', async () => {
       const resolver = new MockRequestResolver();
-      const {shadowRoot} = await renderRequestLinkIcon({
+      const {shadowRoot} = renderRequestLinkIcon({
         affectedRequest: {requestId: requestId1, url: 'https://alpha.beta/gamma'},
         requestResolver: resolver as unknown as Logs.RequestResolver.RequestResolver,
       });
@@ -203,14 +201,14 @@ describe('RequestLinkIcon', () => {
       assert.isFalse(extractElements(shadowRoot).button.classList.contains('link'));
 
       resolver.resolve(mockRequest as unknown as SDK.NetworkRequest.NetworkRequest);
-      await RenderCoordinator.done({waitForWork: true});
+      await Promise.resolve();
 
       assert.isTrue(extractElements(shadowRoot).button.classList.contains('link'));
     });
 
     it('to set the label correctly', async () => {
       const resolver = new MockRequestResolver();
-      const {shadowRoot} = await renderRequestLinkIcon({
+      const {shadowRoot} = renderRequestLinkIcon({
         affectedRequest: {requestId: requestId1, url: 'https://alpha.beta/gamma'},
         requestResolver: resolver as unknown as Logs.RequestResolver.RequestResolver,
         displayURL: true,
@@ -219,14 +217,14 @@ describe('RequestLinkIcon', () => {
       assert.strictEqual(extractElements(shadowRoot).label?.textContent, 'gamma');
 
       resolver.resolve(mockRequest as unknown as SDK.NetworkRequest.NetworkRequest);
-      await RenderCoordinator.done({waitForWork: true});
+      await Promise.resolve();
 
       assert.strictEqual(extractElements(shadowRoot).label?.textContent, 'baz');
     });
 
     it('handles multiple data assignments', async () => {
       const resolver = new MockRequestResolver();
-      const {shadowRoot, component} = await renderRequestLinkIcon({
+      const {shadowRoot, component} = renderRequestLinkIcon({
         affectedRequest: {requestId: requestId2, url: 'https://alpha.beta/gamma'},
         requestResolver: resolver as unknown as Logs.RequestResolver.RequestResolver,
         displayURL: true,
@@ -250,7 +248,7 @@ describe('RequestLinkIcon', () => {
       };
 
       resolver.resolve(mockRequest2 as unknown as SDK.NetworkRequest.NetworkRequest);
-      await RenderCoordinator.done({waitForWork: true});
+      await Promise.resolve();
 
       assert.strictEqual(extractElements(shadowRoot).label?.textContent, 'baz');
 
@@ -285,9 +283,9 @@ describe('RequestLinkIcon', () => {
       UI.ViewManager.maybeRemoveViewExtension('network');
     });
 
-    it('if the button is clicked', async () => {
+    it('if the button is clicked', () => {
       const revealOverride = sinon.fake(Common.Revealer.reveal);
-      const {shadowRoot} = await renderRequestLinkIcon({
+      const {shadowRoot} = renderRequestLinkIcon({
         request: mockRequest as unknown as SDK.NetworkRequest.NetworkRequest,
         displayURL: true,
         revealOverride,

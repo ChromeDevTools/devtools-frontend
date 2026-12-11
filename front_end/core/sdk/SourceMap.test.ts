@@ -1242,6 +1242,19 @@ describe('SourceMap', () => {
       assert.deepEqual(exampleRanges[0], new TextRange(0, 0, 9, 9));
     });
 
+    it('does not include a mapping on an earlier line just because its column is smaller', () => {
+      const sourceMap = new SourceMap(compiledUrl, sourceMapJsonUrl, encodeSourceMap([
+                                        '0:0 => example.js:0:0',
+                                        '0:4 => example.js:1:2',
+                                        '0:8 => example.js:3:0',
+                                      ]),
+                                      new Common.Console.Console());
+
+      // The mapping for 1:2 covers the queried range, while the one for 0:0 ends at 1:2.
+      const exampleRanges = sourceMap.reverseMapTextRanges(sourceUrlExample, new TextRange(2, 0, 2, 3));
+      assert.deepEqual(exampleRanges, [new TextRange(0, 4, 0, 8)]);
+    });
+
     it('correctly handles exact range matches', () => {
       const sourceMap = new SourceMap(compiledUrl, sourceMapJsonUrl, encodeSourceMap([
                                         '0:0 => example.js:0:0',
@@ -1918,6 +1931,129 @@ describe('SourceMap', () => {
 
           assert.deepEqual(sourceMap.findReverseRanges(sourceUrlExample, 9, 0),
                            [new TextUtils.TextRange.TextRange(2, 6, 2 ** 31 - 1, 2 ** 31 - 1)]);
+        });
+      });
+
+      describe('reverseMapTextRanges', () => {
+        it('maps the intersection with a range mapping', () => {
+          const sourceMap = createSourceMapWithRangeOverLines();
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(2, 0, 2, 3)),
+              [new TextUtils.TextRange.TextRange(1, 0, 1, 3)]);
+        });
+
+        it('clips the queried range to what the range mapping covers', () => {
+          const sourceMap = createSourceMapWithRangeOverLines();
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(0, 0, 2, 1)),
+              [new TextUtils.TextRange.TextRange(0, 4, 1, 1)]);
+        });
+
+        it('combines the intersection with the regular mappings the queried range also overlaps', () => {
+          const sourceMap = createSourceMapWithRangeOverLines();
+
+          // The range mapping maps 2:0 up to 3:6 onto 1:0 up to 2:6, which is where the regular
+          // mapping for 9:0 starts, so the two are merged.
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(2, 0, 9, 5)),
+              [new TextUtils.TextRange.TextRange(1, 0, 2 ** 31 - 1, 2 ** 31 - 1)]);
+        });
+
+        it('ends the combined range where the mapping after the overlapped regular mapping starts', () => {
+          const sourceMap = createSourceMap(encodeSourceMap([
+            '0:4 => example.js:1:2 (range)',
+            '2:6 => example.js:9:0',
+            '4:0 => example.js:12:0',
+          ]));
+
+          // The regular mapping for 9:0 spans 2:6 up to 4:0, and the mapping for 12:0 is not
+          // part of the queried range.
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(2, 0, 9, 5)),
+              [new TextUtils.TextRange.TextRange(1, 0, 4, 0)]);
+        });
+
+        it('ignores a range mapping ending before the queried range', () => {
+          // Range mappings covering 0:0 up to 0:7 and 0:15 up to 0:19.
+          const sourceMap = createSourceMap(encodeSourceMap([
+            '0:0 => example.js:0:0 (range)',
+            '0:7 => example.js:0:15 (range)',
+            '0:11 => example.js:5:0',
+          ]));
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(0, 8, 0, 14)), []);
+        });
+
+        it('ignores a range mapping starting after the queried range', () => {
+          // A range mapping covering 0:5 up to 0:9.
+          const sourceMap = createSourceMap(encodeSourceMap([
+            '0:0 => example.js:0:5 (range)',
+            '0:4 => example.js:5:0',
+          ]));
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(0, 0, 0, 3)), []);
+        });
+
+        it('maps an empty queried range inside a range mapping to an empty range', () => {
+          const sourceMap = createSourceMapWithRangeOverLines();
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(2, 3, 2, 3)),
+              [new TextUtils.TextRange.TextRange(1, 3, 1, 3)]);
+        });
+
+        it('maps an empty queried range outside every range mapping to nothing', () => {
+          // Range mappings covering 0:0 up to 0:7 and 0:15 up to 0:19.
+          const sourceMap = createSourceMap(encodeSourceMap([
+            '0:0 => example.js:0:0 (range)',
+            '0:7 => example.js:0:15 (range)',
+            '0:11 => example.js:5:0',
+          ]));
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(0, 10, 0, 10)), []);
+        });
+
+        it('finds a range mapping that a later, shorter one overlaps', () => {
+          // A range mapping covering 1:0 up to 3:0, and one starting later that only covers
+          // 1:5 up to 1:7.
+          const sourceMap = createSourceMap(encodeSourceMap([
+            '0:0 => example.js:1:0 (range)',
+            '2:0 => example.js:9:0',
+            '3:0 => example.js:1:5 (range)',
+            '3:2 => example.js:9:5',
+          ]));
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(2, 0, 2, 4)),
+              [new TextUtils.TextRange.TextRange(1, 0, 1, 4)]);
+        });
+
+        it('does not include a regular mapping that ends where a later-line range mapping starts', () => {
+          // The regular mapping covers 0:0 up to 1:2, and the range mapping covers 1:2 onwards.
+          const sourceMap = createSourceMap(encodeSourceMap([
+            '0:0 => example.js:0:0',
+            '0:4 => example.js:1:2 (range)',
+          ]));
+
+          assert.deepEqual(
+              sourceMap.reverseMapTextRanges(sourceUrlExample, new TextUtils.TextRange.TextRange(2, 0, 2, 3)),
+              [new TextUtils.TextRange.TextRange(1, 0, 1, 3)]);
+        });
+
+        it('keeps the end unbounded when an unbounded query meets the last range mapping', () => {
+          // The last entry is a range mapping, so it covers 1:2 up to the end of the source.
+          const sourceMap = createSourceMap(encodeSourceMap([
+            '0:4 => example.js:1:2 (range)',
+          ]));
+
+          assert.deepEqual(sourceMap.reverseMapTextRanges(
+                               sourceUrlExample, TextUtils.TextRange.TextRange.createUnboundedFromLocation(1, 5)),
+                           [new TextUtils.TextRange.TextRange(0, 7, 2 ** 31 - 1, 2 ** 31 - 1)]);
         });
       });
     });

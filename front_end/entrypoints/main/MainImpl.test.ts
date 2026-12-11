@@ -365,12 +365,11 @@ describe('MainImpl VE logging startup', () => {
 
   afterEach(teardownMainImpl);
 
-  it('starts VE logging only after app UI and toolbars are rendered without burning leading-edge slot', async () => {
+  it('starts VE logging only after app UI and toolbars are rendered', async () => {
     sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'getHostConfig')
         .callsFake(cb => cb({devToolsVeLogging: {enabled: true}}));
     const readyForTest = sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'readyForTest');
     const recordImpression = sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'recordImpression');
-    const throttlerScheduleSpy = sinon.spy(Common.Throttler.Throttler.prototype, 'schedule');
 
     const presentUI = sinon.spy((doc: Document) => {
       const panel = doc.createElement('div');
@@ -410,14 +409,13 @@ describe('MainImpl VE logging startup', () => {
 
     sinon.assert.calledOnce(readyForTest);
     sinon.assert.calledOnce(recordImpression);
-    const scheduledThrottlersDuringStartup = [...throttlerScheduleSpy.thisValues];
     const impressions =
         recordImpression.firstCall.firstArg.impressions as Host.InspectorFrontendHostAPI.VisualElementImpression[];
     const contexts = impressions.map(i => i.context);
     assert.includeMembers(contexts, [await getVeHash('elements'), await getVeHash('main')]);
     assert.isTrue(impressions.some(i => i.width === 16 && i.height === 16));
 
-    // Verify processingThrottler's leading-edge slot was not consumed during startup.
+    // Changes after startup are still logged.
     recordImpression.resetHistory();
     const panelContent = document.createElement('div');
     panelContent.id = 'panel-content';
@@ -426,8 +424,6 @@ describe('MainImpl VE logging startup', () => {
     panelContent.style.height = '100px';
     renderElementIntoDOM(panelContent, {allowMultipleChildren: true});
     const [impressionEvent] = await expectCall(recordImpression);
-    const processingThrottler = throttlerScheduleSpy.lastCall.thisValue;
-    assert.notInclude(scheduledThrottlersDuringStartup, processingThrottler);
     assert.lengthOf(impressionEvent.impressions, 1);
     assert.deepInclude(impressionEvent.impressions[0], {type: 1, context: 42, width: 100, height: 100});
   });

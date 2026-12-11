@@ -13,7 +13,26 @@ import {logChange, logClick, logDrag, logHover, logImpressions, logKeyDown, logR
 import {getLoggingState, getOrCreateLoggingState, type LoggingState} from './LoggingState.js';
 import {getNonDomLoggables, hasNonDomLoggables, unregisterAllLoggables, unregisterLoggables} from './NonDomState.js';
 
-const PROCESS_DOM_INTERVAL = 500;
+// How often process() runs is adaptive:
+//
+//   interval = max(min(PRECISION * t, MAX_PRECISION_INTERVAL), d / CPU_BUDGET, one frame)
+//
+// - t is the time since the last user interaction (click, keydown or change) or since
+//   startLogging(). Impressions are sent in batches, so their logged time can be off by up to one
+//   interval. PRECISION bounds this error relative to the time since the interaction, e.g. a panel
+//   that loads in 1 s after a click is timed to about 10%.
+// - MAX_PRECISION_INTERVAL caps the precision term, so an idle UI is processed no more often than
+//   with the fixed interval used before.
+// - d is the smoothed duration of the visibility pass in process(). CPU_BUDGET bounds the share of
+//   the main thread that visual logging may use. On a large DOM this term can make the interval
+//   longer than MAX_PRECISION_INTERVAL. That is intended: there visual logging already takes more
+//   than CPU_BUDGET of the main thread with a 500 ms interval.
+// - process() runs in a requestAnimationFrame callback, so at most once per frame.
+const PRECISION = 0.1;
+const MAX_PRECISION_INTERVAL = 500;
+const CPU_BUDGET = 0.1;
+// Weight of the latest process() duration in the smoothed duration.
+const PROCESSING_DURATION_SMOOTHING = 0.2;
 const KEYBOARD_LOG_INTERVAL = 3000;
 const HOVER_LOG_INTERVAL = 1000;
 const DRAG_LOG_INTERVAL = 1250;
@@ -26,7 +45,102 @@ const noOpThrottler = {
   schedule: async () => {},
 } as unknown as Common.Throttler.Throttler;
 
-let processingThrottler = noOpThrottler;
+interface ProcessingScheduler {
+  schedule(process: () => Promise<void>): Promise<void>;
+}
+
+let lastInteractionTime = 0;
+let smoothedProcessingDuration = 0;
+
+export function processingInterval(now: number = performance.now()): number {
+  const sinceInteraction = Math.max(now - lastInteractionTime, 0);
+  return Math.max(Math.min(PRECISION * sinceInteraction, MAX_PRECISION_INTERVAL),
+                  smoothedProcessingDuration / CPU_BUDGET);
+}
+
+function recordProcessingDuration(duration: number): void {
+  // Start from the first sample rather than ramping up from 0, so that the first runs, which happen
+  // while DevTools is still loading, stay within CPU_BUDGET too.
+  if (smoothedProcessingDuration === 0) {
+    smoothedProcessingDuration = duration;
+    return;
+  }
+  smoothedProcessingDuration += PROCESSING_DURATION_SMOOTHING * (duration - smoothedProcessingDuration);
+}
+
+/**
+ * Runs the latest scheduled process at most once per processingInterval(), measured from the start
+ * of the previous run. Unlike Common.Throttler, the interval is computed when a run is scheduled,
+ * and recomputed by reschedule() when it changes, e.g. after a user interaction.
+ */
+class AdaptiveScheduler implements ProcessingScheduler {
+  #process: (() => Promise<void>)|null = null;
+  #onProcessed: Array<() => void> = [];
+  #timeout?: ReturnType<typeof setTimeout>;
+  #running = false;
+  #lastRunStart = -Infinity;
+
+  schedule(process: () => Promise<void>): Promise<void> {
+    this.#process = process;
+    const {promise, resolve} = Promise.withResolvers<void>();
+    this.#onProcessed.push(resolve);
+    if (this.#timeout === undefined) {
+      this.#arm();
+    }
+    return promise;
+  }
+
+  reschedule(): void {
+    if (this.#timeout !== undefined) {
+      this.#arm();
+    }
+  }
+
+  cancel(): void {
+    clearTimeout(this.#timeout);
+    this.#timeout = undefined;
+    this.#process = null;
+    this.#resolve(this.#onProcessed);
+    this.#onProcessed = [];
+  }
+
+  #arm(): void {
+    clearTimeout(this.#timeout);
+    this.#timeout = undefined;
+    if (this.#running || !this.#process) {
+      return;
+    }
+    const delay = Math.max(this.#lastRunStart + processingInterval() - performance.now(), 0);
+    this.#timeout = setTimeout(() => void this.#run(), delay);
+  }
+
+  async #run(): Promise<void> {
+    this.#timeout = undefined;
+    const process = this.#process;
+    const onProcessed = this.#onProcessed;
+    this.#process = null;
+    this.#onProcessed = [];
+    this.#running = true;
+    this.#lastRunStart = performance.now();
+    try {
+      await process?.();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.#running = false;
+      this.#resolve(onProcessed);
+      this.#arm();
+    }
+  }
+
+  #resolve(callbacks: Array<() => void>): void {
+    for (const callback of callbacks) {
+      callback();
+    }
+  }
+}
+
+let processingThrottler: ProcessingScheduler = noOpThrottler;
 export let keyboardLogThrottler: Common.Throttler.Throttler = noOpThrottler;
 let hoverLogThrottler = noOpThrottler;
 let dragLogThrottler = noOpThrottler;
@@ -57,8 +171,19 @@ export function enableLogging(): void {
   logging = true;
 }
 
+/**
+ * Records a user interaction (click, keydown or change). Shortly after one, impressions are processed
+ * more often, see processingInterval().
+ */
+export function recordInteraction(): void {
+  lastInteractionTime = performance.now();
+  if (processingThrottler instanceof AdaptiveScheduler) {
+    processingThrottler.reschedule();
+  }
+}
+
 export async function startLogging(options?: {
-  processingThrottler?: Common.Throttler.Throttler,
+  processingThrottler?: ProcessingScheduler,
   keyboardLogThrottler?: Common.Throttler.Throttler,
   hoverLogThrottler?: Common.Throttler.Throttler,
   dragLogThrottler?: Common.Throttler.Throttler,
@@ -66,7 +191,9 @@ export async function startLogging(options?: {
   resizeLogThrottler?: Common.Throttler.Throttler,
 }): Promise<void> {
   logging = true;
-  processingThrottler = options?.processingThrottler || new Common.Throttler.Throttler(PROCESS_DOM_INTERVAL);
+  processingThrottler = options?.processingThrottler || new AdaptiveScheduler();
+  lastInteractionTime = performance.now();
+  smoothedProcessingDuration = 0;
   keyboardLogThrottler = options?.keyboardLogThrottler || new Common.Throttler.Throttler(KEYBOARD_LOG_INTERVAL);
   hoverLogThrottler = options?.hoverLogThrottler || new Common.Throttler.Throttler(HOVER_LOG_INTERVAL);
   dragLogThrottler = options?.dragLogThrottler || new Common.Throttler.Throttler(DRAG_LOG_INTERVAL);
@@ -111,24 +238,49 @@ export async function stopLogging(): Promise<void> {
   documents.length = 0;
   viewportRects = new WeakMap();
   resizeListeners = new WeakMap();
+  if (processingThrottler instanceof AdaptiveScheduler) {
+    processingThrottler.cancel();
+  }
   processingThrottler = noOpThrottler;
   pendingResize.clear();
   pendingChange.clear();
-}
-
-async function yieldToResize(): Promise<void> {
-  while (resizeLogThrottler.process) {
-    await resizeLogThrottler.processCompleted;
-  }
 }
 
 async function yieldToInteractions(): Promise<void> {
   while (clickLogThrottler.process) {
     await clickLogThrottler.processCompleted;
   }
+  await yieldToKeyDowns();
+}
+
+async function yieldToKeyDowns(): Promise<void> {
   while (keyboardLogThrottler.process) {
     await keyboardLogThrottler.processCompleted;
   }
+}
+
+// Runs the pending log of `throttler` now rather than after its delay, and waits for it.
+async function flush(throttler: Common.Throttler.Throttler): Promise<void> {
+  const pending = throttler.process;
+  if (pending) {
+    await throttler.schedule(pending, Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
+  }
+  while (throttler.process) {
+    await throttler.processCompleted;
+  }
+}
+
+// Clicks and resizes are logged CLICK_LOG_INTERVAL and RESIZE_LOG_INTERVAL ms after they happen.
+// When there are impressions to log, send pending clicks and resizes right away instead, so that they
+// are still logged before the impressions they caused, and the impressions are not held back by the
+// delays. A panel switch usually resizes tracked split widgets and toolbars.
+// Trade-off: the click delay also merges the click of a double click into one double click event. If
+// the first click of a double click changes the DOM, the two are now logged as a click and a double
+// click.
+async function flushPendingInteractions(): Promise<void> {
+  await flush(clickLogThrottler);
+  await yieldToKeyDowns();
+  await flush(resizeLogThrottler);
 }
 
 function flushPendingChangeEvents(): void {
@@ -189,6 +341,7 @@ export async function process(): Promise<void> {
     if (!loggingState.processed) {
       const clickLikeHandler = (doubleClick: boolean) => (e: Event) => {
         const loggable = e.currentTarget as Element;
+        recordInteraction();
         maybeCancelDrag(e);
         logClick(clickLogThrottler)(loggable, e, {doubleClick});
       };
@@ -219,6 +372,7 @@ export async function process(): Promise<void> {
           if (!(event instanceof InputEvent)) {
             return;
           }
+          recordInteraction();
           if (loggingState.pendingChangeContext && loggingState.pendingChangeContext !== event.inputType) {
             void logPendingChange(element);
           }
@@ -226,6 +380,7 @@ export async function process(): Promise<void> {
           pendingChange.add(element);
         }, {capture: true});
         element.addEventListener('change', (event: Event) => {
+          recordInteraction();
           const target = event?.target ?? element;
           if (['checkbox', 'radio'].includes((target as HTMLInputElement).type)) {
             loggingState.pendingChangeContext = (target as HTMLInputElement).checked ? 'on' : 'off';
@@ -240,7 +395,10 @@ export async function process(): Promise<void> {
       }
       const trackKeyDown = loggingState.config.track?.keydown;
       if (trackKeyDown) {
-        element.addEventListener('keydown', e => logKeyDown(keyboardLogThrottler)(e.currentTarget, e), {capture: true});
+        element.addEventListener('keydown', e => {
+          recordInteraction();
+          void logKeyDown(keyboardLogThrottler)(e.currentTarget, e);
+        }, {capture: true});
       }
       if (loggingState.config.track?.resize) {
         resizeObserver.observe(element);
@@ -248,6 +406,7 @@ export async function process(): Promise<void> {
       }
       if (element.tagName === 'SELECT') {
         const onSelectOpen = (e: Event): void => {
+          recordInteraction();
           void logClick(clickLogThrottler)(element, e);
           if (loggingState.selectOpen) {
             return;
@@ -271,6 +430,7 @@ export async function process(): Promise<void> {
           }
         }, {capture: true});
         element.addEventListener('change', e => {
+          recordInteraction();
           for (const option of (element as HTMLSelectElement).selectedOptions) {
             if (getLoggingState(option)?.config.track?.click) {
               void logClick(clickLogThrottler)(option, e);
@@ -303,9 +463,11 @@ export async function process(): Promise<void> {
     // We can still log interaction events with a handle to a loggable
     unregisterLoggables(root);
   }
+  // The rest of process() mostly waits for pending interaction logs, which can take seconds and
+  // uses no main thread time, so only the work above counts towards CPU_BUDGET.
+  recordProcessingDuration(performance.now() - startTime);
   if (visibleLoggables.length) {
-    await yieldToInteractions();
-    await yieldToResize();
+    await flushPendingInteractions();
     flushPendingChangeEvents();
     await logImpressions(visibleLoggables);
   }

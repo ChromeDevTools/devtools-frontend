@@ -1137,4 +1137,192 @@ describe('LoggingDriver', () => {
       {id: getVeId(parent), type: 1, width: 300, height: 300},
     ]);
   });
+
+  describe('adaptive processing interval', () => {
+    const FRAME = 16;
+    let clock: sinon.SinonFakeTimers;
+    let recordClick: sinon.SinonStub;
+    let impressionTimes: number[];
+    let clickTimes: number[];
+
+    beforeEach(async () => {
+      clock = sinon.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+      });
+      impressionTimes = [];
+      clickTimes = [];
+      recordImpression.callsFake(() => {
+        impressionTimes.push(performance.now());
+      });
+      recordClick =
+          sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'recordClick').callsFake(() => {
+            clickTimes.push(performance.now());
+          });
+      await addLoggableElements();
+      // The stubbed keyboard throttler lets stopLogging() finish while timers are fake. Resize logs,
+      // which process() also waits for, are stubbed out to time only the processing interval.
+      await VisualLoggingTesting.LoggingDriver.startLogging(
+          {keyboardLogThrottler: throttler, resizeLogThrottler: throttler});
+      recordImpression.resetHistory();
+      impressionTimes = [];
+    });
+
+    function renderLoggable(): HTMLElement {
+      const element = document.createElement('div');
+      element.setAttribute('jslog', 'TreeItem');
+      element.style.width = '10px';
+      element.style.height = '10px';
+      // Keep every new loggable in the viewport.
+      element.style.position = 'absolute';
+      element.style.top = '0';
+      renderElementIntoDOM(element, {allowMultipleChildren: true});
+      return element;
+    }
+
+    // Runs the fake timers until the next impression batch is sent and returns its time.
+    async function nextImpressionTime(maxWait = 3000): Promise<number> {
+      const count = impressionTimes.length;
+      const deadline = performance.now() + maxWait;
+      await clock.tickAsync(0);
+      while (impressionTimes.length === count && performance.now() < deadline) {
+        if (clock.countTimers()) {
+          await clock.nextAsync();
+        } else {
+          await clock.tickAsync(1);
+        }
+      }
+      assert.isAbove(impressionTimes.length, count, `no impression within ${maxWait} ms`);
+      return impressionTimes[count];
+    }
+
+    it('logs a loggable rendered right after a click within a frame', async () => {
+      await clock.tickAsync(10000);
+      // Let a run happen just before, so that a fixed interval would delay the next one.
+      renderLoggable();
+      await nextImpressionTime();
+
+      const clickTime = performance.now();
+      document.getElementById('element')!.click();
+      renderLoggable();
+      const impressionTime = await nextImpressionTime();
+
+      assert.isAtMost(impressionTime - clickTime, 2 * FRAME,
+                      `click at ${clickTime}, impressions at ${impressionTimes}, interval ${
+                          VisualLoggingTesting.LoggingDriver.processingInterval()}`);
+    });
+
+    it('sends a pending click right before the impressions it caused', async () => {
+      await clock.tickAsync(10000);
+      const clickTime = performance.now();
+      document.getElementById('element')!.click();
+      renderLoggable();
+      const impressionTime = await nextImpressionTime();
+
+      sinon.assert.calledOnce(recordClick);
+      sinon.assert.callOrder(recordClick, recordImpression);
+      assert.isAtMost(clickTimes[0] - clickTime, 2 * FRAME);
+      assert.isAtMost(impressionTime - clickTimes[0], 2 * FRAME);
+    });
+
+    it('sends a pending resize right before the impressions', async () => {
+      // Use a real resize throttler, unlike the other tests here.
+      await VisualLoggingTesting.LoggingDriver.stopLogging();
+      await VisualLoggingTesting.LoggingDriver.startLogging({keyboardLogThrottler: throttler});
+      await clock.tickAsync(10000);
+      const resizeLogged = sinon.stub();
+      void VisualLoggingTesting.LoggingDriver.resizeLogThrottler.schedule(async () => resizeLogged(),
+                                                                          Common.Throttler.Scheduling.DELAYED);
+      const renderTime = performance.now();
+      renderLoggable();
+      const impressionTime = await nextImpressionTime();
+
+      sinon.assert.callOrder(resizeLogged, recordImpression);
+      assert.isAtMost(impressionTime - renderTime, 2 * FRAME);
+    });
+
+    it('still delays a click that causes no impressions', async () => {
+      await clock.tickAsync(10000);
+      const clickTime = performance.now();
+      document.getElementById('element')!.click();
+      await clock.tickAsync(1000);
+
+      sinon.assert.calledOnce(recordClick);
+      assert.isAtLeast(clickTimes[0] - clickTime, 500);
+    });
+
+    it('batches mutations every 500 ms without interactions', async () => {
+      await clock.tickAsync(10000);
+      renderLoggable();
+      const firstBatch = await nextImpressionTime();
+      await clock.tickAsync(100);
+      renderLoggable();
+      const secondBatch = await nextImpressionTime();
+
+      assert.approximately(secondBatch - firstBatch, 500, FRAME, `impressions at ${impressionTimes}`);
+    });
+
+    it('processes about every 100 ms one second after an interaction', async () => {
+      await clock.tickAsync(10000);
+      document.getElementById('element')!.click();
+      await clock.tickAsync(1000);
+      renderLoggable();
+      const firstBatch = await nextImpressionTime();
+      renderLoggable();
+      const secondBatch = await nextImpressionTime();
+
+      assert.approximately(VisualLoggingTesting.LoggingDriver.processingInterval(), 100, FRAME);
+      assert.approximately(secondBatch - firstBatch, 100, FRAME);
+    });
+
+    it('backs off to 500 ms for background mutations', async () => {
+      // Without interactions, the interval grows with the time since logging started.
+      const gapAt = async(sinceStart: number): Promise<number> => {
+        await clock.tickAsync(sinceStart - performance.now());
+        renderLoggable();
+        const firstBatch = await nextImpressionTime();
+        renderLoggable();
+        return await nextImpressionTime() - firstBatch;
+      };
+
+      assert.isAtMost(await gapAt(0), 2 * FRAME);
+      assert.approximately(await gapAt(1000), 100, FRAME);
+      assert.approximately(await gapAt(6000), 500, FRAME);
+    });
+
+    it('applies the CPU budget from the first slow run', async () => {
+      const slow = renderLoggable();
+      slow.style.visibility = 'hidden';
+      sinon.stub(slow, 'checkVisibility').callsFake(() => {
+        clock.tick(60);
+        return false;
+      });
+      await clock.tickAsync(10000);
+      renderLoggable();
+      await nextImpressionTime();
+
+      assert.isAtLeast(VisualLoggingTesting.LoggingDriver.processingInterval(), 60 / 0.1);
+    });
+
+    it('keeps processing within the CPU budget even right after an interaction', async () => {
+      // An element that is checked for visibility in every run, and makes each run take 60 ms.
+      const slow = renderLoggable();
+      slow.style.visibility = 'hidden';
+      sinon.stub(slow, 'checkVisibility').callsFake(() => {
+        clock.tick(60);
+        return false;
+      });
+      for (let i = 0; i < 30; ++i) {
+        renderLoggable();
+        await nextImpressionTime(5000);
+      }
+      const lastBatch = impressionTimes[impressionTimes.length - 1];
+
+      document.getElementById('element')!.click();
+      renderLoggable();
+      const nextBatch = await nextImpressionTime(5000);
+
+      assert.isAtLeast(VisualLoggingTesting.LoggingDriver.processingInterval(), 575);
+      assert.isAtLeast(nextBatch - lastBatch, 575);
+    });
+  });
 });

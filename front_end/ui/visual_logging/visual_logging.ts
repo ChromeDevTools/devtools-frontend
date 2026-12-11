@@ -22,12 +22,16 @@ export {
 } from './LoggingConfig.js';
 export {addDocument, enableLogging, startLogging, stopLogging} from './LoggingDriver.js';
 export {logImpressions, logSettingAccess, logFunctionCall} from './LoggingEvents.js';
-export const logClick = (loggable: Loggable, event: Event, options: {doubleClick?: boolean} = {}): void =>
-    LoggingEvents.logClick(LoggingDriver.clickLogThrottler)(loggable, event, options);
+export const logClick = (loggable: Loggable, event: Event, options: {doubleClick?: boolean} = {}): void => {
+  LoggingDriver.recordInteraction();
+  LoggingEvents.logClick(LoggingDriver.clickLogThrottler)(loggable, event, options);
+};
 
 export const logResize = (l: Loggable, s: DOMRect): void => LoggingEvents.logResize(l, s);
-export const logKeyDown = async(l: Loggable|null, e: Event, context?: string): Promise<void> =>
-    await LoggingEvents.logKeyDown(LoggingDriver.keyboardLogThrottler)(l, e, context);
+export const logKeyDown = async(l: Loggable|null, e: Event, context?: string): Promise<void> => {
+  LoggingDriver.recordInteraction();
+  await LoggingEvents.logKeyDown(LoggingDriver.keyboardLogThrottler)(l, e, context);
+};
 export {registerParentProvider, setMappedParent} from './LoggingState.js';
 
 export function registerLoggable(loggable: Loggable, config: string, parent: Loggable|null, size: DOMRect): void {

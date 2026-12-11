@@ -93,25 +93,9 @@ export class ExtensionScope {
     });
   }
 
-  async #simpleEval(
-      context: SDK.RuntimeModel.ExecutionContext,
-      expression: string,
-      returnByValue = true,
-      ): Promise<{
+  #unwrapEvaluationResult(response: SDK.RuntimeModel.EvaluationResult): {
     object: SDK.RemoteObject.RemoteObject,
-  }> {
-    const response = await context.evaluateWithSelectedFrameFallback({
-      expression,
-      replMode: true,
-      includeCommandLineAPI: false,
-      returnByValue,
-      silent: false,
-      generatePreview: false,
-      allowUnsafeEvalBlockedByCSP: true,
-      throwOnSideEffect: false,
-    },
-                                                                     /* userGesture */ false, /* awaitPromise */ true);
-
+  } {
     if (!response) {
       throw new Error('Response is not found');
     }
@@ -123,6 +107,49 @@ export class ExtensionScope {
       throw new Error(exceptionDescription || 'JS exception');
     }
     return response;
+  }
+
+  async #simpleEval(
+      context: SDK.RuntimeModel.ExecutionContext,
+      expression: string,
+      ): Promise<{
+    object: SDK.RemoteObject.RemoteObject,
+  }> {
+    const response = await context.evaluateWithSelectedFrameFallback(
+        {
+          expression,
+          replMode: true,
+          includeCommandLineAPI: false,
+          returnByValue: true,
+          silent: false,
+          generatePreview: false,
+          allowUnsafeEvalBlockedByCSP: true,
+          throwOnSideEffect: false,
+        },
+        /* userGesture */ false,
+        /* awaitPromise */ true,
+    );
+    return this.#unwrapEvaluationResult(response);
+  }
+
+  async #callOnContext(
+      context: SDK.RuntimeModel.ExecutionContext,
+      functionDeclaration: string,
+      args: Protocol.Runtime.CallArgument[],
+      returnByValue = true,
+      ): Promise<{
+    object: SDK.RemoteObject.RemoteObject,
+  }> {
+    const response = await context.callFunctionOn({
+      functionDeclaration,
+      arguments: args,
+      returnByValue,
+      allowUnsafeEvalBlockedByCSP: true,
+      throwOnSideEffect: false,
+      userGesture: false,
+      awaitPromise: true,
+    });
+    return this.#unwrapEvaluationResult(response);
   }
 
   static getStyleRuleFromMatchesStyles(matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles): SDK.CSSRule.CSSStyleRule
@@ -303,8 +330,17 @@ export class ExtensionScope {
       }
 
       const [args, element] = await Promise.all([
-        this.#simpleEval(executionContext, `freestyler.getArgs(${id})`),
-        this.#simpleEval(executionContext, `freestyler.getElement(${id})`, false),
+        this.#callOnContext(
+            executionContext,
+            'function(id) { return globalThis.freestyler.getArgs(id); }',
+            [{value: id}],
+            ),
+        this.#callOnContext(
+            executionContext,
+            'function(id) { return globalThis.freestyler.getElement(id); }',
+            [{value: id}],
+            false,
+            ),
       ]);
 
       const arg = JSON.parse(args.object.value) as Omit<FreestyleCallbackArgs, 'element'>;
@@ -333,9 +369,18 @@ export class ExtensionScope {
           className: arg.className,
           styles: sanitizedStyles,
         });
-        await this.#simpleEval(executionContext, `freestyler.respond(${id}, ${JSON.stringify(styleChanges)})`);
+        await this.#callOnContext(
+            executionContext,
+            'function(id, styleChanges) { globalThis.freestyler.respond(id, styleChanges); }',
+            [{value: id}, {value: styleChanges}],
+        );
       } catch (error) {
-        await this.#simpleEval(executionContext, `freestyler.respond(${id}, new Error("${error?.message}"))`);
+        const message = error instanceof Error ? error.message : String(error?.message ?? '');
+        await this.#callOnContext(
+            executionContext,
+            'function(id, message) { globalThis.freestyler.respond(id, new Error(message)); }',
+            [{value: id}, {value: message}],
+        );
       }
     });
   }

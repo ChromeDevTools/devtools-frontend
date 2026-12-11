@@ -469,6 +469,7 @@ describe('ExtensionScope', () => {
       });
       await Promise.resolve();
 
+      sinon.assert.notCalled(mockContext.callFunctionOn);
       sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
     });
 
@@ -483,6 +484,7 @@ describe('ExtensionScope', () => {
       });
       await Promise.resolve();
 
+      sinon.assert.notCalled(mockContext.callFunctionOn);
       sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
     });
 
@@ -497,10 +499,11 @@ describe('ExtensionScope', () => {
       });
       await Promise.resolve();
 
+      sinon.assert.notCalled(mockContext.callFunctionOn);
       sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
     });
 
-    it('evaluates callbacks from the installed execution context with a valid integer payload', async () => {
+    it('passes callback id and style changes through callFunctionOn arguments', async () => {
       const {target, domModel, node, runtimeModel, mockContext, changeManager, scope} =
           await installScope(10 as Protocol.Runtime.ExecutionContextId);
       mockContext.evaluateWithSelectedFrameFallback.resetHistory();
@@ -525,16 +528,17 @@ describe('ExtensionScope', () => {
       sinon.stub(scope, 'sanitizedStyleChanges').resolves({color: 'blue'});
       sinon.stub(changeManager, 'addChange').resolves('.ai-style-change-1 { color: blue; }');
 
-      const {promise: responded, resolve: resolveResponded} = Promise.withResolvers<string>();
-      mockContext.evaluateWithSelectedFrameFallback.callsFake(async options => {
-        if (options.expression === 'freestyler.getArgs(3)') {
+      const {promise: responded, resolve: resolveResponded} =
+          Promise.withResolvers<SDK.RuntimeModel.CallFunctionOptions>();
+      mockContext.callFunctionOn.callsFake(async options => {
+        if (options.functionDeclaration.includes('getArgs')) {
           return {object: argsRemoteObject};
         }
-        if (options.expression === 'freestyler.getElement(3)') {
+        if (options.functionDeclaration.includes('getElement')) {
           return {object: elementRemoteObject};
         }
-        if (options.expression.startsWith('freestyler.respond(')) {
-          resolveResponded(options.expression);
+        if (options.functionDeclaration.includes('respond')) {
+          resolveResponded(options);
         }
         return {object: sinon.createStubInstance(SDK.RemoteObject.RemoteObject)};
       });
@@ -545,9 +549,64 @@ describe('ExtensionScope', () => {
         executionContextId: 10 as Protocol.Runtime.ExecutionContextId,
       });
 
-      const respondExpression = await responded;
-      assert.strictEqual(respondExpression, 'freestyler.respond(3, ".ai-style-change-1 { color: blue; }")');
+      const respondOptions = await responded;
+      sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
+      sinon.assert.callCount(mockContext.callFunctionOn, 3);
+      assert.deepEqual(mockContext.callFunctionOn.getCall(0).args[0].arguments, [{value: 3}]);
+      assert.isTrue(mockContext.callFunctionOn.getCall(0).args[0].returnByValue);
+      assert.deepEqual(mockContext.callFunctionOn.getCall(1).args[0].arguments, [{value: 3}]);
+      assert.isFalse(mockContext.callFunctionOn.getCall(1).args[0].returnByValue);
+      assert.deepEqual(respondOptions.arguments, [{value: 3}, {value: '.ai-style-change-1 { color: blue; }'}]);
       sinon.assert.calledOnce(releaseSpy);
+    });
+
+    it('passes error messages with quotes through callFunctionOn arguments', async () => {
+      const {target, domModel, node, runtimeModel, mockContext, scope} =
+          await installScope(10 as Protocol.Runtime.ExecutionContextId);
+      mockContext.evaluateWithSelectedFrameFallback.resetHistory();
+
+      const argsRemoteObject = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.String,
+        value: JSON.stringify({
+          className: `${AiAssistance.Injected.AI_ASSISTANCE_CSS_CLASS_NAME}-1`,
+          styles: {color: 'invalid'},
+        }),
+      });
+      const elementRemoteObject = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        objectId: 'element-obj-id' as Protocol.Runtime.RemoteObjectId,
+      });
+
+      sinon.stub(domModel, 'pushNodeToFrontend').resolves(node);
+      const cssModel = target.model(SDK.CSSModel.CSSModel);
+      assert.exists(cssModel);
+      sinon.stub(cssModel, 'getMatchedStyles').resolves(null);
+      sinon.stub(scope, 'sanitizedStyleChanges').rejects(new Error('Invalid "quoted"\nvalue'));
+
+      const {promise: responded, resolve: resolveResponded} =
+          Promise.withResolvers<SDK.RuntimeModel.CallFunctionOptions>();
+      mockContext.callFunctionOn.callsFake(async options => {
+        if (options.functionDeclaration.includes('getArgs')) {
+          return {object: argsRemoteObject};
+        }
+        if (options.functionDeclaration.includes('getElement')) {
+          return {object: elementRemoteObject};
+        }
+        if (options.functionDeclaration.includes('respond')) {
+          resolveResponded(options);
+        }
+        return {object: sinon.createStubInstance(SDK.RemoteObject.RemoteObject)};
+      });
+
+      runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.BindingCalled, {
+        name: AiAssistance.Injected.FREESTYLER_BINDING_NAME,
+        payload: '4',
+        executionContextId: 10 as Protocol.Runtime.ExecutionContextId,
+      });
+
+      const respondOptions = await responded;
+      sinon.assert.notCalled(mockContext.evaluateWithSelectedFrameFallback);
+      assert.deepEqual(respondOptions.arguments, [{value: 4}, {value: 'Invalid "quoted"\nvalue'}]);
     });
   });
 });

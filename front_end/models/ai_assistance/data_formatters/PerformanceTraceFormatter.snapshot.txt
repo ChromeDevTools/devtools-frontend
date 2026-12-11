@@ -289,7 +289,7 @@ Metrics (lab / observed):
     - TTFB: 31 ms, bounds: {min: 1020034834921µs, max: 1020034866264µs}
     - Render delay: 87 ms, bounds: {min: 1020034866264µs, max: 1020034953358µs}
   - CLS: 0.00
-Metrics (field / real users): n/a – no data for this page in CrUX
+Metrics (field / real users): n/a – field data not fetched
 Available insights:
   - insight name: LCPBreakdown
     description: Each [subpart has specific improvement strategies](https://developer.chrome.com/docs/performance/insights/lcp-breakdown). Ideally, most of the LCP time should be spent on loading the resources, not within delays.
@@ -337,7 +337,7 @@ Metrics (lab / observed):
     - Load duration: 64 ms, bounds: {min: 157423794709µs, max: 157423858674µs}
     - Render delay: 94 ms, bounds: {min: 157423858674µs, max: 157423953162µs}
   - CLS: 0.04, event: (eventKey: c-166266, ts: 157425604232)
-Metrics (field / real users): n/a – no data for this page in CrUX
+Metrics (field / real users): n/a – field data not fetched
 Available insights:
   - insight name: LCPBreakdown
     description: Each [subpart has specific improvement strategies](https://developer.chrome.com/docs/performance/insights/lcp-breakdown). Ideally, most of the LCP time should be spent on loading the resources, not within delays.
@@ -406,7 +406,7 @@ Metrics (lab / observed):
     - TTFB: 10 ms, bounds: {min: 171607579779µs, max: 171607589981.99997µs}
     - Render delay: 1,307 ms, bounds: {min: 171607589981.99997µs, max: 171608897210µs}
   - CLS: 0.00
-Metrics (field / real users): n/a – no data for this page in CrUX
+Metrics (field / real users): n/a – field data not fetched
 Available insights:
   - insight name: LCPBreakdown
     description: Each [subpart has specific improvement strategies](https://developer.chrome.com/docs/performance/insights/lcp-breakdown). Ideally, most of the LCP time should be spent on loading the resources, not within delays.
@@ -434,7 +434,7 @@ Metrics (lab / observed):
     - TTFB: 3 ms, bounds: {min: 171613750571µs, max: 171613753188µs}
     - Render delay: 1,308 ms, bounds: {min: 171613753188µs, max: 171615060776µs}
   - CLS: 0.00
-Metrics (field / real users): n/a – no data for this page in CrUX
+Metrics (field / real users): n/a – field data not fetched
 Available insights:
   - insight name: LCPBreakdown
     description: Each [subpart has specific improvement strategies](https://developer.chrome.com/docs/performance/insights/lcp-breakdown). Ideally, most of the LCP time should be spent on loading the resources, not within delays.
@@ -632,7 +632,7 @@ Bounds: {min: 337943614456µs, max: 337947260898µs}
 Metrics (lab / observed):
   - INP: 139 ms, event: (eventKey: s-3347, ts: 337944870984)
   - CLS: 0.00
-Metrics (field / real users): n/a – no data for this page in CrUX
+Metrics (field / real users): n/a – field data not fetched
 Available insights:
   - insight name: INPBreakdown
     description: Start investigating [how to improve INP](https://developer.chrome.com/docs/performance/insights/inp-breakdown) by looking at the longest subpart

@@ -145,6 +145,45 @@ describe('PerformanceTraceFormatter', function() {
       const desktopOutput = desktopFormatter.formatTraceSummary();
       assert.include(desktopOutput, 'LCP: 883 ms');
     });
+
+    describe('when there are no field metrics', () => {
+      async function formatSummaryWithFieldData(context: Mocha.Context,
+                                                cruxFieldData: CrUXManager.PageResult[]|undefined): Promise<string> {
+        const parsedTrace = await TraceLoader.traceEngine(context, 'image-delivery.json.gz');
+        // Copy rather than mutate: TraceLoader caches parsed traces across tests.
+        const traceWithFieldData = {...parsedTrace, metadata: {...parsedTrace.metadata, cruxFieldData}};
+        const focus = AIContext.AgentFocus.fromParsedTrace(traceWithFieldData);
+        return new PerformanceTraceFormatter.PerformanceTraceFormatter(focus, null, cruxManager).formatTraceSummary();
+      }
+
+      const notFetchedCases: Array<[string, CrUXManager.PageResult[] | undefined]> =
+          [['undefined', undefined], ['empty', []]];
+      for (const [label, cruxFieldData] of notFetchedCases) {
+        it(`says field data was not fetched when field data is ${label}`, async function() {
+          const output = await formatSummaryWithFieldData(this, cruxFieldData);
+          assert.include(output, 'Metrics (field / real users): n/a – field data not fetched');
+          assert.notInclude(output, 'no data for this page in CrUX');
+        });
+      }
+
+      it('says CrUX has no data when the lookup returned nothing', async function() {
+        const emptyPageResult: CrUXManager.PageResult = {
+          'origin-ALL': null,
+          'origin-DESKTOP': null,
+          'origin-PHONE': null,
+          'origin-TABLET': null,
+          'url-ALL': null,
+          'url-DESKTOP': null,
+          'url-PHONE': null,
+          'url-TABLET': null,
+          warnings: [],
+          normalizedUrl: '',
+        };
+        const output = await formatSummaryWithFieldData(this, [emptyPageResult]);
+        assert.include(output, 'Metrics (field / real users): n/a – no data for this page in CrUX');
+        assert.notInclude(output, 'field data not fetched');
+      });
+    });
   });
 
   describe('hasCriticalRequests', () => {

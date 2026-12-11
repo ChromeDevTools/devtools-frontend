@@ -38,6 +38,19 @@ const FOR_AGENTS_RESTRICTED_IMPORT_MCP_CONTEXT = {
     'Do not import values from ./McpContext.js in src/index.ts; load it dynamically in #ensureContext().',
 };
 
+const FOUNDATION_LAYER_PATTERNS = [
+  {
+    group: ['**/ui/**', '**/panels/**'],
+    message:
+        'Foundation modules (front_end/core/ and front_end/models/) must not import from front_end/ui/ or front_end/panels/.',
+  },
+];
+
+const FAST_CHECK_RESTRICTION = {
+  name: 'fast-check',
+  message:
+      'fast-check is only allowed in Node-only *.property.test.ts files under front_end/core/, front_end/models/, or front_end/services/.',
+};
 export default defineConfig([
   globalIgnores([
     // Git submodules that are not in third_party
@@ -730,18 +743,27 @@ export default defineConfig([
       '@devtools/no-instance-of-migrated-singletons': 'error',
       // Foundation modules (core/ and models/) must never depend on the UI
       // layers. See .agents/rules/models-and-core/core-gn-build-and-module-layering.md.
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/ui/**', '**/panels/**'],
-              message:
-                  'Foundation modules (front_end/core/ and front_end/models/) must not import from front_end/ui/ or front_end/panels/.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', {patterns: FOUNDATION_LAYER_PATTERNS, paths: [FAST_CHECK_RESTRICTION]}],
+    },
+  },
+  {
+    name: 'Front-end core and models property tests',
+    files: ['front_end/core/**/*.property.test.ts', 'front_end/models/**/*.property.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {patterns: FOUNDATION_LAYER_PATTERNS}],
+    },
+  },
+  {
+    name: 'Ban fast-check outside Node-only property tests',
+    files: ['**/*.ts'],
+    ignores: [
+      'front_end/core/**',
+      'front_end/models/**',
+      'front_end/services/**/*.property.test.ts',
+      'test/unit/mocha-hooks.ts',
+    ],
+    rules: {
+      'no-restricted-imports': ['error', {paths: [FAST_CHECK_RESTRICTION]}],
     },
   },
   {
@@ -1434,6 +1456,7 @@ export default defineConfig([
       'no-restricted-imports': [
         'error',
         {
+          paths: [FAST_CHECK_RESTRICTION],
           patterns: [FOR_AGENTS_RESTRICTED_IMPORT_DEVTOOLS_MCP],
         },
       ],
@@ -1456,6 +1479,7 @@ export default defineConfig([
       'no-restricted-imports': [
         'error',
         {
+          paths: [FAST_CHECK_RESTRICTION],
           patterns: [
             FOR_AGENTS_RESTRICTED_IMPORT_DEVTOOLS_MCP,
             FOR_AGENTS_RESTRICTED_IMPORT_MCP_CLIENT,
@@ -1546,7 +1570,7 @@ export default defineConfig([
       'for_agents/tests/run-tests.ts',
     ],
     rules: {
-      'no-restricted-imports': 'off',
+      'no-restricted-imports': ['error', {paths: [FAST_CHECK_RESTRICTION]}],
     },
   },
   {

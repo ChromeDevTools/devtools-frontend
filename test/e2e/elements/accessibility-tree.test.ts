@@ -113,6 +113,10 @@ describe('Accessibility Tree in the Elements Tab', function() {
 
   it('allows copying nodes via keyboard shortcut', async ({devToolsPage, inspectedPage}) => {
     await inspectedPage.goToResource('elements/accessibility-simple-page.html');
+    await devToolsPage.bringToFront();
+    // Wait for Elements panel to load the new document and select <body> so
+    // AccessibilityTreeView.inspectedDOMNode points to the new page before showing.
+    await devToolsPage.waitForElementWithTextContent('Title');
     await toggleAccessibilityTree(devToolsPage);
 
     const headingText = 'heading\xa0"Title"';
@@ -120,15 +124,45 @@ describe('Accessibility Tree in the Elements Tab', function() {
 
     await devToolsPage.waitForElementWithTextContent(headingText);
 
+    // Wait for AccessibilityTreeView.wasShown() to finish its initial reveal/focus
+    // of RootWebArea and the resulting ElementsPanel selection update before clicking
+    // the heading, otherwise they can overwrite selection back to RootWebArea.
+    const computedProperties = await devToolsPage.waitFor('.accessibility-computed');
+    await devToolsPage.waitForElementWithTextContent('RootWebArea', computedProperties);
+    await devToolsPage.waitForFunction(async () => {
+      const treeOutline = await devToolsPage.$('devtools-tree-outline');
+      if (!treeOutline) {
+        return false;
+      }
+      return await treeOutline.evaluate(node => {
+        const selected = node.shadowRoot?.querySelector('.selected[role="treeitem"]');
+        return Boolean(selected && node.shadowRoot?.activeElement === selected);
+      });
+    });
+
+    await devToolsPage.click(headingSelector);
+    await devToolsPage.waitForFunction(async () => {
+      const treeOutline = await devToolsPage.$('devtools-tree-outline');
+      if (!treeOutline) {
+        return false;
+      }
+      return await treeOutline.evaluate(node => {
+        const selected = node.shadowRoot?.querySelector('.selected[role="treeitem"]');
+        if (!selected) {
+          return false;
+        }
+        const label = selected.querySelector(':scope > .arrow-and-key-wrapper')?.textContent;
+        return Boolean(label?.includes('Title') && node.shadowRoot?.activeElement === selected);
+      });
+    });
+
+    await devToolsPage.pressKey('c', {control: true});
+
     const expectedClipboardText = 'heading "Title"\n  StaticText "Title"\n    InlineTextBox "Title"\n';
 
     await devToolsPage.waitForStrictEqual(expectedClipboardText, async () => {
-      // Sometimes doesn't register; retry until it works.
-      await devToolsPage.click(headingSelector);
-      await waitForSelectedTreeElementSelectorWhichIncludesText(devToolsPage, 'Title');
-      await devToolsPage.pressKey('c', {control: true});
       return (await devToolsPage.readClipboard()).replaceAll('\r\n', '\n');
-    }, 'Waiting for clipboard to exactly contain ' + JSON.stringify(expectedClipboardText));
+    }, `Waiting for clipboard to exactly contain ${JSON.stringify(expectedClipboardText)}`);
   });
 
   it('allows switching between DOM tree and Accessibility tree via context menu',

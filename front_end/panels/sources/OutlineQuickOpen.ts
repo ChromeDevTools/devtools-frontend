@@ -295,39 +295,39 @@ export function outline(state: CodeMirror.EditorState): OutlineItem[] {
 }
 
 export class OutlineQuickOpen extends QuickOpen.FilteredListWidget.Provider {
-  private items: OutlineItem[] = [];
-  private active = false;
+  #items: OutlineItem[] = [];
+  #active = false;
 
   override attach(): void {
-    const sourceFrame = this.currentSourceFrame();
+    const sourceFrame = this.#currentSourceFrame();
     if (sourceFrame) {
-      this.active = true;
-      this.items = outline(sourceFrame.textEditor.state).map(({title, subtitle, lineNumber, columnNumber}) => {
+      this.#active = true;
+      this.#items = outline(sourceFrame.textEditor.state).map(({title, subtitle, lineNumber, columnNumber}) => {
         ({lineNumber, columnNumber} = sourceFrame.editorLocationToUILocation(lineNumber, columnNumber));
         return {title, subtitle, lineNumber, columnNumber};
       });
     } else {
-      this.active = false;
-      this.items = [];
+      this.#active = false;
+      this.#items = [];
     }
   }
 
   override detach(): void {
-    this.active = false;
-    this.items = [];
+    this.#active = false;
+    this.#items = [];
   }
 
   override itemCount(): number {
-    return this.items.length;
+    return this.#items.length;
   }
 
   override itemKeyAt(itemIndex: number): string {
-    const item = this.items[itemIndex];
+    const item = this.#items[itemIndex];
     return item.title + (item.subtitle ? item.subtitle : '');
   }
 
   override itemScoreAt(itemIndex: number, query: string): number {
-    const item = this.items[itemIndex];
+    const item = this.#items[itemIndex];
     const methodName = query.split('(')[0];
     if (methodName.toLowerCase() === item.title.toLowerCase()) {
       return 1 / (1 + item.lineNumber);
@@ -336,9 +336,9 @@ export class OutlineQuickOpen extends QuickOpen.FilteredListWidget.Provider {
   }
 
   override renderItem(itemIndex: number, query: string): TemplateResult {
-    const item = this.items[itemIndex];
+    const item = this.#items[itemIndex];
     let location: string|undefined;
-    const sourceFrame = this.currentSourceFrame();
+    const sourceFrame = this.#currentSourceFrame();
     if (sourceFrame) {
       const disassembly = sourceFrame.wasmDisassembly;
       if (disassembly) {
@@ -363,24 +363,24 @@ export class OutlineQuickOpen extends QuickOpen.FilteredListWidget.Provider {
     if (itemIndex === null) {
       return;
     }
-    const sourceFrame = this.currentSourceFrame();
+    const sourceFrame = this.#currentSourceFrame();
     if (!sourceFrame) {
       return;
     }
-    const item = this.items[itemIndex];
+    const item = this.#items[itemIndex];
     sourceFrame.revealPosition({lineNumber: item.lineNumber, columnNumber: item.columnNumber}, true);
   }
 
-  private currentSourceFrame(): UISourceCodeFrame|null {
+  #currentSourceFrame(): UISourceCodeFrame|null {
     const sourcesView = UI.Context.Context.instance().flavor(SourcesView);
     return sourcesView?.currentSourceFrame() ?? null;
   }
 
   override notFoundText(): string {
-    if (!this.currentSourceFrame()) {
+    if (!this.#currentSourceFrame()) {
       return i18nString(UIStrings.noFileSelected);
     }
-    if (!this.active) {
+    if (!this.#active) {
       return i18nString(UIStrings.openAJavascriptOrCssFileToSee);
     }
     return i18nString(UIStrings.noResultsFound);

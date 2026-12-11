@@ -241,19 +241,21 @@ export class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
   #renderGeneration = 0;
   readonly #eventBreakpointsManager: SDK.EventBreakpointsModel.EventBreakpointsManager;
   readonly #recurringPauseDetector: Breakpoints.RecurringPauseDetector.RecurringPauseDetector;
+  readonly #view: View;
   constructor(element: HTMLElement|undefined,
               [eventBreakpointsManager, debuggerWorkspaceBinding, breakpointManager,
                settings]: UI.Widget.WidgetDependencies<typeof DebuggerPausedMessage>,
-              private readonly view: View = DEFAULT_VIEW) {
+              view: View = DEFAULT_VIEW) {
     super(element, {
       useShadowDom: 'pure',
     });
+    this.#view = view;
     this.#eventBreakpointsManager = eventBreakpointsManager;
     this.#recurringPauseDetector = new Breakpoints.RecurringPauseDetector.RecurringPauseDetector(
         debuggerWorkspaceBinding, breakpointManager, settings);
   }
 
-  private static descriptionWithoutStack(description: string): string {
+  static #descriptionWithoutStack(description: string): string {
     const firstCallFrame = /^\s+at\s/m.exec(description);
     if (firstCallFrame) {
       return description.substring(0, firstCallFrame.index - 1);
@@ -262,7 +264,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
     return lastNewline !== -1 ? description.substring(0, lastNewline) : description;
   }
 
-  private static async createDOMBreakpointHitMessageDetails(details: SDK.DebuggerModel.DebuggerPausedDetails):
+  static async #createDOMBreakpointHitMessageDetails(details: SDK.DebuggerModel.DebuggerPausedDetails):
       Promise<ViewInput|null> {
     const domDebuggerModel = details.debuggerModel.target().model(SDK.DOMDebuggerModel.DOMDebuggerModel);
     if (!details.auxData || !domDebuggerModel) {
@@ -340,7 +342,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
 
     let viewInput: ViewInput|null = null;
     if (details.reason === Protocol.Debugger.PausedEventReason.DOM) {
-      viewInput = await DebuggerPausedMessage.createDOMBreakpointHitMessageDetails(details);
+      viewInput = await DebuggerPausedMessage.#createDOMBreakpointHitMessageDetails(details);
     } else if (details.reason === Protocol.Debugger.PausedEventReason.EventListener) {
       const eventNameForUI =
           this.#findEventNameForUi(details.auxData as SDK.DebuggerModel.EventListenerPausedDetailsAuxData);
@@ -351,7 +353,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
     } else if (details.reason === Protocol.Debugger.PausedEventReason.Exception) {
       const auxData = (details.auxData as PausedDetailsAuxData);
       const description = auxData.description || auxData.value || '';
-      const descriptionWithoutStack = DebuggerPausedMessage.descriptionWithoutStack(description);
+      const descriptionWithoutStack = DebuggerPausedMessage.#descriptionWithoutStack(description);
       viewInput = {
         mainText: i18nString(UIStrings.pausedOnException),
         subText: descriptionWithoutStack,
@@ -361,7 +363,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
     } else if (details.reason === Protocol.Debugger.PausedEventReason.PromiseRejection) {
       const auxData = (details.auxData as PausedDetailsAuxData);
       const description = auxData.description || auxData.value || '';
-      const descriptionWithoutStack = DebuggerPausedMessage.descriptionWithoutStack(description);
+      const descriptionWithoutStack = DebuggerPausedMessage.#descriptionWithoutStack(description);
       viewInput = {
         mainText: i18nString(UIStrings.pausedOnPromiseRejection),
         subText: descriptionWithoutStack,
@@ -415,7 +417,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
   }
 
   override performUpdate(): void {
-    this.view(this.#viewInput, undefined, this.contentElement);
+    this.#view(this.#viewInput, undefined, this.contentElement);
   }
 }
 

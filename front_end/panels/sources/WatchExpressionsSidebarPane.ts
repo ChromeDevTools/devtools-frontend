@@ -404,7 +404,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.Ac
                                                                            UI.Toolbar.ItemsProvider {
   #watchExpressions: WatchExpression[];
   #watchExpressionsSetting: Common.Settings.Setting<string[]>;
-  private readonly linkifier: Components.Linkifier.Linkifier;
+  readonly #linkifier: Components.Linkifier.Linkifier;
   #view: View;
   #expansionTrackers = new Map<string, ObjectUI.ObjectPropertiesSection.ObjectTreeExpansionTracker>();
   constructor() {
@@ -418,7 +418,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.Ac
         SDK.RuntimeModel.ExecutionContext, this.#refreshExpressions, this);
     UI.Context.Context.instance().addFlavorChangeListener(
         StackTrace.StackTrace.DebuggableFrameFlavor, this.#refreshExpressions, this);
-    this.linkifier = new Components.Linkifier.Linkifier();
+    this.#linkifier = new Components.Linkifier.Linkifier();
     this.#view = DEFAULT_VIEW;
     void this.#refreshExpressions();
   }
@@ -444,7 +444,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.Ac
           title: i18nString(UIStrings.addWatchExpression),
           jslogContext: 'add-watch-expression',
         } as Buttons.Button.ButtonData}
-        @click=${(e: Event) => this.addButtonClicked(e)}></devtools-button>
+        @click=${(e: Event) => this.#addButtonClicked(e)}></devtools-button>
       <devtools-button .data=${{
           variant: Buttons.Button.Variant.TOOLBAR,
           iconName: 'refresh',
@@ -452,7 +452,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.Ac
           title: i18nString(UIStrings.refreshWatchExpressions),
           jslogContext: 'refresh-watch-expressions',
         } as Buttons.Button.ButtonData}
-        @click=${(e: Event) => this.refreshButtonClicked(e)}></devtools-button>
+        @click=${(e: Event) => this.#refreshButtonClicked(e)}></devtools-button>
     `;
     // clang-format on
   }
@@ -469,7 +469,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.Ac
     this.#watchExpressionsSetting.set(toSave);
   }
 
-  private async addButtonClicked(event?: Event): Promise<void> {
+  async #addButtonClicked(event?: Event): Promise<void> {
     event?.consume(true);
     await UI.ViewManager.ViewManager.instance().showView('sources.watch');
     const watchExpression = new WatchExpression();
@@ -478,12 +478,12 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.Ac
     this.requestUpdate();
   }
 
-  private refreshButtonClicked(event: Event): void {
+  #refreshButtonClicked(event: Event): void {
     event.consume(true);
     void this.#refreshExpressions();
   }
   async #refreshExpressions(): Promise<void> {
-    this.linkifier.reset();
+    this.#linkifier.reset();
     this.#watchExpressions = [];
     const watchExpressionStrings = this.#watchExpressionsSetting.get();
 
@@ -513,9 +513,9 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.Ac
   override async performUpdate(): Promise<void> {
     this.#view({
       watchExpressions: this.watchExpressions,
-      linkifier: this.linkifier,
+      linkifier: this.#linkifier,
       onDeleteAll: this.#onDeleteAll.bind(this),
-      onAddExpression: this.addButtonClicked.bind(this),
+      onAddExpression: this.#addButtonClicked.bind(this),
       onCopyWatchExpression: watchExpression => {
         if (watchExpression.result?.object.description) {
           Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(watchExpression.result.object.description);
@@ -663,7 +663,7 @@ export class WatchExpression {
     try {
       const result = await executionContext.evaluateWithSelectedFrameFallback({
         expression,
-        objectGroup: WatchExpression.watchObjectGroupId,
+        objectGroup: WatchExpression.#watchObjectGroupId,
         includeCommandLineAPI: false,
         silent: true,
         returnByValue: false,
@@ -685,5 +685,5 @@ export class WatchExpression {
     }
   }
 
-  private static readonly watchObjectGroupId = 'watch-group';
+  static readonly #watchObjectGroupId = 'watch-group';
 }

@@ -57,9 +57,9 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 };
 
 export class AddDebugInfoURLDialog extends UI.Widget.HBox {
-  private url = '';
-  private readonly dialog: UI.Dialog.Dialog;
-  private readonly callback: (arg0: Platform.DevToolsPath.UrlString) => void;
+  #url = '';
+  readonly #dialog: UI.Dialog.Dialog;
+  readonly #callback: (arg0: Platform.DevToolsPath.UrlString) => void;
   private constructor(
       label: Platform.UIString.LocalizedString, jslogContext: string,
       callback: (arg0: Platform.DevToolsPath.UrlString) => void, view = DEFAULT_VIEW) {
@@ -67,16 +67,16 @@ export class AddDebugInfoURLDialog extends UI.Widget.HBox {
 
     const viewInput = {
       label,
-      onEnter: this.onEnter.bind(this),
-      onInputChange: this.onInputChange.bind(this),
-      apply: this.apply.bind(this),
+      onEnter: this.#onEnter.bind(this),
+      onInputChange: this.#onInputChange.bind(this),
+      apply: this.#apply.bind(this),
     };
     view(viewInput, undefined, this.contentElement);
 
-    this.dialog = new UI.Dialog.Dialog(jslogContext);
-    this.dialog.setSizeBehavior(UI.GlassPane.SizeBehavior.MEASURE_CONTENT);
+    this.#dialog = new UI.Dialog.Dialog(jslogContext);
+    this.#dialog.setSizeBehavior(UI.GlassPane.SizeBehavior.MEASURE_CONTENT);
 
-    this.callback = callback;
+    this.#callback = callback;
   }
 
   static createAddSourceMapURLDialog(callback: (arg0: Platform.DevToolsPath.UrlString) => void): AddDebugInfoURLDialog {
@@ -89,25 +89,25 @@ export class AddDebugInfoURLDialog extends UI.Widget.HBox {
   }
 
   override show(): void {
-    super.show(this.dialog.contentElement);
-    this.dialog.show();
+    super.show(this.#dialog.contentElement);
+    this.#dialog.show();
   }
 
-  private done(value: Platform.DevToolsPath.UrlString): void {
-    this.dialog.hide();
-    this.callback(value);
+  #done(value: Platform.DevToolsPath.UrlString): void {
+    this.#dialog.hide();
+    this.#callback(value);
   }
 
-  private onInputChange(value: string): void {
-    this.url = value;
+  #onInputChange(value: string): void {
+    this.#url = value;
   }
 
-  private apply(): void {
-    this.done(this.url as Platform.DevToolsPath.UrlString);
+  #apply(): void {
+    this.#done(this.#url as Platform.DevToolsPath.UrlString);
   }
 
-  private onEnter(value: string): void {
-    this.url = value;
-    this.apply();
+  #onEnter(value: string): void {
+    this.#url = value;
+    this.#apply();
   }
 }

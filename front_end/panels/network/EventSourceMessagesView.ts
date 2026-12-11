@@ -117,8 +117,8 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 
 export class EventSourceMessagesView extends UI.Widget.VBox {
   #request!: SDK.NetworkRequest.NetworkRequest;
-  private messageFilterSetting: Common.Settings.Setting<string>;
-  private filterRegex: RegExp|null = null;
+  #messageFilterSetting: Common.Settings.Setting<string>;
+  #filterRegex: RegExp|null = null;
   #view: View;
 
   constructor(request?: SDK.NetworkRequest.NetworkRequest|HTMLElement, view: View = DEFAULT_VIEW) {
@@ -128,10 +128,10 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
       this.#request = request;
     }
 
-    this.messageFilterSetting =
+    this.#messageFilterSetting =
         Common.Settings.Settings.instance().createSetting('network-event-source-message-filter', '');
-    const filter = this.messageFilterSetting.get();
-    this.setFilter(filter);
+    const filter = this.#messageFilterSetting.get();
+    this.#setFilter(filter);
   }
 
   get request(): SDK.NetworkRequest.NetworkRequest {
@@ -143,8 +143,9 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
       return;
     }
     if (this.isShowing()) {
-      this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
-      request.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
+      this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded,
+                                         this);
+      request.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded, this);
     }
     this.#request = request;
     if (this.isShowing()) {
@@ -154,54 +155,54 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
 
   override wasShown(): void {
     super.wasShown();
-    this.#request?.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
+    this.#request?.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded, this);
     this.requestUpdate();
   }
 
   override willHide(): void {
     super.willHide();
-    this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
+    this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded, this);
   }
 
-  private messageAdded(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.EventSourceMessage>): void {
+  #messageAdded(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.EventSourceMessage>): void {
     const message = event.data;
-    if (!this.messageFilter(message)) {
+    if (!this.#messageFilter(message)) {
       return;
     }
     this.requestUpdate();
   }
 
-  private messageFilter(message: SDK.NetworkRequest.EventSourceMessage): boolean {
-    return !this.filterRegex || this.filterRegex.test(message.eventName) || this.filterRegex.test(message.eventId) ||
-        this.filterRegex.test(message.data);
+  #messageFilter(message: SDK.NetworkRequest.EventSourceMessage): boolean {
+    return !this.#filterRegex || this.#filterRegex.test(message.eventName) || this.#filterRegex.test(message.eventId) ||
+        this.#filterRegex.test(message.data);
   }
 
-  private clearMessages(): void {
+  #clearMessages(): void {
     clearMessageOffsets.set(this.request, this.request.eventSourceMessages().length);
     this.requestUpdate();
   }
 
-  private onFilterChanged(event: Event): void {
+  #onFilterChanged(event: Event): void {
     const inputElement = event.target as UI.Toolbar.ToolbarInputElement;
     const text = inputElement.value;
-    this.messageFilterSetting.set(text);
-    this.setFilter(text);
+    this.#messageFilterSetting.set(text);
+    this.#setFilter(text);
     this.requestUpdate();
   }
 
-  private setFilter(text: string): void {
-    this.filterRegex = null;
+  #setFilter(text: string): void {
+    this.#filterRegex = null;
     if (text) {
       try {
-        this.filterRegex = new RegExp(text, 'i');
+        this.#filterRegex = new RegExp(text, 'i');
       } catch {
         // this regex will never match any input
-        this.filterRegex = new RegExp('(?!)', 'i');
+        this.#filterRegex = new RegExp('(?!)', 'i');
       }
     }
   }
 
-  private onRowContextMenu(message: SDK.NetworkRequest.EventSourceMessage, event: MouseEvent): void {
+  #onRowContextMenu(message: SDK.NetworkRequest.EventSourceMessage, event: MouseEvent): void {
     const contextMenu = new UI.ContextMenu.ContextMenu(event);
     contextMenu.clipboardSection().appendItem(
         i18nString(UIStrings.copyMessage),
@@ -218,14 +219,14 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
     let messages = this.request.eventSourceMessages();
     const offset = clearMessageOffsets.get(this.request) || 0;
     messages = messages.slice(offset);
-    messages = messages.filter(this.messageFilter.bind(this));
+    messages = messages.filter(this.#messageFilter.bind(this));
 
     const input: ViewInput = {
       messages,
-      filterSetting: this.messageFilterSetting,
-      onClear: this.clearMessages.bind(this),
-      onFilterChanged: this.onFilterChanged.bind(this),
-      onRowContextMenu: this.onRowContextMenu.bind(this),
+      filterSetting: this.#messageFilterSetting,
+      onClear: this.#clearMessages.bind(this),
+      onFilterChanged: this.#onFilterChanged.bind(this),
+      onRowContextMenu: this.#onRowContextMenu.bind(this),
     };
 
     this.#view(input, undefined, this.contentElement);

@@ -12,12 +12,12 @@ import {NetworkGroupNode} from './NetworkDataGridNode.js';
 import type {GroupLookupInterface, NetworkLogView} from './NetworkLogView.js';
 
 export class NetworkFrameGrouper implements GroupLookupInterface {
-  private parentView: NetworkLogView;
-  private readonly activeGroups: Map<SDK.ResourceTreeModel.ResourceTreeFrame, FrameGroupNode>;
+  #parentView: NetworkLogView;
+  readonly #activeGroups: Map<SDK.ResourceTreeModel.ResourceTreeFrame, FrameGroupNode>;
 
   constructor(parentView: NetworkLogView) {
-    this.parentView = parentView;
-    this.activeGroups = new Map();
+    this.#parentView = parentView;
+    this.#activeGroups = new Map();
   }
 
   groupNodeForRequest(request: SDK.NetworkRequest.NetworkRequest): NetworkGroupNode|null {
@@ -25,30 +25,30 @@ export class NetworkFrameGrouper implements GroupLookupInterface {
     if (!frame || frame.isOutermostFrame()) {
       return null;
     }
-    let groupNode = this.activeGroups.get(frame);
+    let groupNode = this.#activeGroups.get(frame);
     if (groupNode) {
       return groupNode;
     }
-    groupNode = new FrameGroupNode(this.parentView, frame);
-    this.activeGroups.set(frame, groupNode);
+    groupNode = new FrameGroupNode(this.#parentView, frame);
+    this.#activeGroups.set(frame, groupNode);
     return groupNode;
   }
 
   reset(): void {
-    this.activeGroups.clear();
+    this.#activeGroups.clear();
   }
 }
 
 export class FrameGroupNode extends NetworkGroupNode {
-  private readonly frame: SDK.ResourceTreeModel.ResourceTreeFrame;
+  readonly #frame: SDK.ResourceTreeModel.ResourceTreeFrame;
 
   constructor(parentView: NetworkLogView, frame: SDK.ResourceTreeModel.ResourceTreeFrame) {
     super(parentView);
-    this.frame = frame;
+    this.#frame = frame;
   }
 
   override displayName(): string {
-    return new Common.ParsedURL.ParsedURL(this.frame.url).domain() || this.frame.name || '<iframe>';
+    return new Common.ParsedURL.ParsedURL(this.#frame.url).domain() || this.#frame.name || '<iframe>';
   }
 
   override renderCell(cell: HTMLElement, columnId: string): void {

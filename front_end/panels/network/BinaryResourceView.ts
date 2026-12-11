@@ -156,13 +156,13 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
 };
 
 export class BinaryResourceView extends UI.Widget.VBox {
-  private activePositionPercentage = 0;
-  private readonly binaryResourceViewFactory: SourceFrame.BinaryResourceViewFactory.BinaryResourceViewFactory;
-  private readonly streamingContent: TextUtils.StreamingContentData.StreamingContentData;
-  private readonly contentUrl: Platform.DevToolsPath.UrlString;
-  private readonly resourceType: Common.ResourceType.ResourceType;
-  private readonly binaryViewObjects: BinaryViewObject[];
-  private binaryViewTypeSetting: Common.Settings.Setting<string>;
+  #activePositionPercentage = 0;
+  readonly #binaryResourceViewFactory: SourceFrame.BinaryResourceViewFactory.BinaryResourceViewFactory;
+  readonly #streamingContent: TextUtils.StreamingContentData.StreamingContentData;
+  readonly #contentUrl: Platform.DevToolsPath.UrlString;
+  readonly #resourceType: Common.ResourceType.ResourceType;
+  readonly #binaryViewObjects: BinaryViewObject[];
+  #binaryViewTypeSetting: Common.Settings.Setting<string>;
   #memory: Uint8Array<ArrayBuffer> = new Uint8Array();
   #address = 0;
   #copiedText = '';
@@ -176,42 +176,39 @@ export class BinaryResourceView extends UI.Widget.VBox {
     super(element);
     this.#view = view;
 
-    this.streamingContent = content;
-    this.contentUrl = contentUrl;
-    this.resourceType = resourceType;
+    this.#streamingContent = content;
+    this.#contentUrl = contentUrl;
+    this.#resourceType = resourceType;
 
-    this.binaryResourceViewFactory =
+    this.#binaryResourceViewFactory =
         new SourceFrame.BinaryResourceViewFactory.BinaryResourceViewFactory(content, contentUrl, resourceType);
 
-    this.binaryViewObjects = [
-      new BinaryViewObject(
-          'base64', i18n.i18n.lockedString('Base64'), i18nString(UIStrings.copiedAsBase),
-          this.binaryResourceViewFactory.base64.bind(this.binaryResourceViewFactory)),
-      new BinaryViewObject(
-          'hex', i18nString(UIStrings.hexViewer), i18nString(UIStrings.copiedAsHex),
-          this.binaryResourceViewFactory.hex.bind(this.binaryResourceViewFactory)),
-      new BinaryViewObject(
-          'utf8', i18n.i18n.lockedString('UTF-8'), i18nString(UIStrings.copiedAsUtf),
-          this.binaryResourceViewFactory.utf8.bind(this.binaryResourceViewFactory)),
+    this.#binaryViewObjects = [
+      new BinaryViewObject('base64', i18n.i18n.lockedString('Base64'), i18nString(UIStrings.copiedAsBase),
+                           this.#binaryResourceViewFactory.base64.bind(this.#binaryResourceViewFactory)),
+      new BinaryViewObject('hex', i18nString(UIStrings.hexViewer), i18nString(UIStrings.copiedAsHex),
+                           this.#binaryResourceViewFactory.hex.bind(this.#binaryResourceViewFactory)),
+      new BinaryViewObject('utf8', i18n.i18n.lockedString('UTF-8'), i18nString(UIStrings.copiedAsUtf),
+                           this.#binaryResourceViewFactory.utf8.bind(this.#binaryResourceViewFactory)),
     ];
-    this.binaryViewTypeSetting = Common.Settings.Settings.instance().createSetting('binary-view-type', 'hex');
+    this.#binaryViewTypeSetting = Common.Settings.Settings.instance().createSetting('binary-view-type', 'hex');
   }
 
   override wasShown(): void {
     super.wasShown();
     this.#updateMemoryFromContentData();
-    this.streamingContent.addEventListener(TextUtils.StreamingContentData.Events.CHUNK_ADDED,
-                                           this.#updateMemoryFromContentData, this);
+    this.#streamingContent.addEventListener(TextUtils.StreamingContentData.Events.CHUNK_ADDED,
+                                            this.#updateMemoryFromContentData, this);
   }
 
   override willHide(): void {
     super.willHide();
-    this.streamingContent.removeEventListener(TextUtils.StreamingContentData.Events.CHUNK_ADDED,
-                                              this.#updateMemoryFromContentData, this);
+    this.#streamingContent.removeEventListener(TextUtils.StreamingContentData.Events.CHUNK_ADDED,
+                                               this.#updateMemoryFromContentData, this);
   }
 
   #updateMemoryFromContentData(): void {
-    this.#memory = Common.Base64.decode(this.streamingContent.content().base64);
+    this.#memory = Common.Base64.decode(this.#streamingContent.content().base64);
     this.#address = Math.min(this.#address, Math.max(0, this.#memory.length - 1));
     this.requestUpdate();
   }
@@ -221,22 +218,21 @@ export class BinaryResourceView extends UI.Widget.VBox {
       return;
     }
     this.#address = address;
-    this.activePositionPercentage = this.#memory.length === 0 ? 0 : this.#address / this.#memory.length;
+    this.#activePositionPercentage = this.#memory.length === 0 ? 0 : this.#address / this.#memory.length;
     this.requestUpdate();
   }
 
-  private getCurrentViewObject(): BinaryViewObject|null {
-    const filter = (obj: BinaryViewObject): boolean => obj.type === this.binaryViewTypeSetting.get();
-    const binaryViewObject = this.binaryViewObjects.find(filter);
-    console.assert(
-        Boolean(binaryViewObject),
-        `No binary view found for binary view type found in setting 'binary-view-type': ${
-            this.binaryViewTypeSetting.get()}`);
+  #getCurrentViewObject(): BinaryViewObject|null {
+    const filter = (obj: BinaryViewObject): boolean => obj.type === this.#binaryViewTypeSetting.get();
+    const binaryViewObject = this.#binaryViewObjects.find(filter);
+    console.assert(Boolean(binaryViewObject),
+                   `No binary view found for binary view type found in setting 'binary-view-type': ${
+                       this.#binaryViewTypeSetting.get()}`);
     return binaryViewObject || null;
   }
 
   copySelectedViewToClipboard(): void {
-    const viewObject = this.getCurrentViewObject();
+    const viewObject = this.#getCurrentViewObject();
     if (!viewObject) {
       return;
     }
@@ -255,18 +251,18 @@ export class BinaryResourceView extends UI.Widget.VBox {
   }
 
   override performUpdate(): void {
-    if (this.binaryViewTypeSetting.get() === 'hex') {
+    if (this.#binaryViewTypeSetting.get() === 'hex') {
       this.#viewOutput.activeView = undefined;
     }
     const viewInput: ViewInput = {
-      activePositionPercentage: this.activePositionPercentage,
-      content: this.streamingContent,
-      contentUrl: this.contentUrl,
-      resourceType: this.resourceType,
+      activePositionPercentage: this.#activePositionPercentage,
+      content: this.#streamingContent,
+      contentUrl: this.#contentUrl,
+      resourceType: this.#resourceType,
       memory: this.#memory,
       address: this.#address,
-      binaryViewObjects: this.binaryViewObjects,
-      binaryViewType: this.binaryViewTypeSetting.get(),
+      binaryViewObjects: this.#binaryViewObjects,
+      binaryViewType: this.#binaryViewTypeSetting.get(),
       copiedText: this.#copiedText,
       copiedTextFadeout: this.#copiedTextFadeout,
       onAddressChanged: this.#onAddressChanged.bind(this),
@@ -278,22 +274,22 @@ export class BinaryResourceView extends UI.Widget.VBox {
 
   binaryViewTypeChanged(event: Event): void {
     const newViewType = (event.target as HTMLSelectElement).value;
-    if (this.binaryViewTypeSetting.get() === newViewType) {
+    if (this.#binaryViewTypeSetting.get() === newViewType) {
       return;
     }
 
     // Carry the reading position of the outgoing view over to the new one.
-    if (this.binaryViewTypeSetting.get() === 'hex') {
-      this.activePositionPercentage = this.#memory.length === 0 ? 0 : this.#address / this.#memory.length;
+    if (this.#binaryViewTypeSetting.get() === 'hex') {
+      this.#activePositionPercentage = this.#memory.length === 0 ? 0 : this.#address / this.#memory.length;
     } else if (this.#viewOutput.activeView) {
-      this.activePositionPercentage = this.#viewOutput.activeView.getPositionPercentage();
+      this.#activePositionPercentage = this.#viewOutput.activeView.getPositionPercentage();
     }
     if (newViewType === 'hex') {
-      this.#address = Math.min(Math.floor(this.#memory.length * this.activePositionPercentage),
+      this.#address = Math.min(Math.floor(this.#memory.length * this.#activePositionPercentage),
                                Math.max(0, this.#memory.length - 1));
     }
 
-    this.binaryViewTypeSetting.set(newViewType);
+    this.#binaryViewTypeSetting.set(newViewType);
     this.requestUpdate();
   }
 
@@ -302,15 +298,15 @@ export class BinaryResourceView extends UI.Widget.VBox {
     const footerSection = copyMenu.footerSection();
 
     footerSection.appendItem(i18nString(UIStrings.copyAsBase), async () => {
-      const content = this.binaryResourceViewFactory.base64();
+      const content = this.#binaryResourceViewFactory.base64();
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(content);
     }, {jslogContext: 'copy-as-base'});
     footerSection.appendItem(i18nString(UIStrings.copyAsHex), async () => {
-      const content = await this.binaryResourceViewFactory.hex();
+      const content = await this.#binaryResourceViewFactory.hex();
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(content);
     }, {jslogContext: 'copy-as-hex'});
     footerSection.appendItem(i18nString(UIStrings.copyAsUtf), async () => {
-      const content = await this.binaryResourceViewFactory.utf8();
+      const content = await this.#binaryResourceViewFactory.utf8();
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(content);
     }, {jslogContext: 'copy-as-utf'});
   }

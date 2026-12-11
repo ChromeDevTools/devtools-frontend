@@ -456,8 +456,8 @@ function learnMore(): LitTemplate {
 }
 
 export class RequestConditionsDrawer extends UI.Widget.VBox {
-  private manager: SDK.NetworkManager.MultitargetNetworkManager;
-  private blockedCountForUrl: Map<Platform.DevToolsPath.UrlString, number>;
+  #manager: SDK.NetworkManager.MultitargetNetworkManager;
+  #blockedCountForUrl: Map<Platform.DevToolsPath.UrlString, number>;
   #throttledCount = new Map<string, number>();
   #view: View;
   #viewOutput: ViewOutput = {itemRefs: new Map()};
@@ -469,30 +469,30 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
     });
     this.#view = view;
 
-    this.manager = SDK.NetworkManager.MultitargetNetworkManager.instance();
-    this.manager.addEventListener(SDK.NetworkManager.MultitargetNetworkManager.Events.BLOCKED_PATTERNS_CHANGED,
-                                  this.requestUpdate, this);
+    this.#manager = SDK.NetworkManager.MultitargetNetworkManager.instance();
+    this.#manager.addEventListener(SDK.NetworkManager.MultitargetNetworkManager.Events.BLOCKED_PATTERNS_CHANGED,
+                                   this.requestUpdate, this);
 
-    this.blockedCountForUrl = new Map();
+    this.#blockedCountForUrl = new Map();
     SDK.TargetManager.TargetManager.instance().addModelListener(SDK.NetworkManager.NetworkManager,
                                                                 SDK.NetworkManager.Events.RequestFinished,
-                                                                this.onRequestFinished, this, {scoped: true});
+                                                                this.#onRequestFinished, this, {scoped: true});
 
     this.requestUpdate();
-    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.Reset, this.onNetworkLogReset, this);
+    Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.Reset, this.#onNetworkLogReset, this);
   }
 
   override performUpdate(): void {
     this.#viewOutput.itemRefs.clear();
-    const enabled = this.manager.requestConditions.conditionsEnabled;
-    const conditions = Array.from(this.manager.requestConditions.conditions);
+    const enabled = this.#manager.requestConditions.conditionsEnabled;
+    const conditions = Array.from(this.#manager.requestConditions.conditions);
     if (this.#editingCondition && !conditions.includes(this.#editingCondition)) {
       conditions.unshift(this.#editingCondition);
     }
 
     const input: ViewInput = {
       addPattern: this.addPattern.bind(this),
-      toggleEnabled: this.toggleEnabled.bind(this),
+      toggleEnabled: this.#toggleEnabled.bind(this),
       enabled,
       conditions,
       editingCondition: this.#editingCondition,
@@ -510,13 +510,13 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
       onIncreasePriority: (condition: SDK.NetworkManager.RequestCondition) => {
         if (enabled) {
           UI.ARIAUtils.LiveAnnouncer.status(i18nString(UIStrings.patternMovedUp));
-          this.manager.requestConditions.increasePriority(condition);
+          this.#manager.requestConditions.increasePriority(condition);
         }
       },
       onDecreasePriority: (condition: SDK.NetworkManager.RequestCondition) => {
         if (enabled) {
           UI.ARIAUtils.LiveAnnouncer.status(i18nString(UIStrings.patternMovedDown));
-          this.manager.requestConditions.decreasePriority(condition);
+          this.#manager.requestConditions.decreasePriority(condition);
         }
       },
       onBeginEdit: (condition: SDK.NetworkManager.RequestCondition) => {
@@ -527,7 +527,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
         this.requestUpdate();
       },
       onRemove: (condition: SDK.NetworkManager.RequestCondition) => {
-        this.manager.requestConditions.delete(condition);
+        this.#manager.requestConditions.delete(condition);
         UI.ARIAUtils.LiveAnnouncer.alert(UIStrings.itemDeleted);
       },
       onCommit: this.#commitEdit.bind(this),
@@ -539,7 +539,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
   }
 
   addPattern(): void {
-    this.manager.requestConditions.conditionsEnabled = true;
+    this.#manager.requestConditions.conditionsEnabled = true;
     if (this.#editingCondition) {
       this.#cancelEdit(this.#editingCondition);
     }
@@ -550,7 +550,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
   }
 
   removeAllPatterns(): void {
-    this.manager.requestConditions.clear();
+    this.#manager.requestConditions.clear();
   }
 
   #validator(condition: SDK.NetworkManager.RequestCondition, value: string): Common.UIString.LocalizedString|null {
@@ -560,7 +560,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
     const parsedPattern =
         SDK.NetworkManager.RequestURLPattern.create(value as SDK.NetworkManager.URLPatternConstructorString);
     const stringToCheck = parsedPattern ? parsedPattern.constructorString : value;
-    const existingCondition = this.manager.requestConditions.findCondition(stringToCheck);
+    const existingCondition = this.#manager.requestConditions.findCondition(stringToCheck);
     if (existingCondition && existingCondition !== condition) {
       return i18nString(UIStrings.patternAlreadyExists);
     }
@@ -574,8 +574,8 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
     return null;
   }
 
-  private toggleEnabled(): void {
-    this.manager.requestConditions.conditionsEnabled = !this.manager.requestConditions.conditionsEnabled;
+  #toggleEnabled(): void {
+    this.#manager.requestConditions.conditionsEnabled = !this.#manager.requestConditions.conditionsEnabled;
     this.requestUpdate();
   }
 
@@ -585,7 +585,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
     }
 
     if (condition.constructorStringOrWildcardURL === value &&
-        Array.from(this.manager.requestConditions.conditions).includes(condition)) {
+        Array.from(this.#manager.requestConditions.conditions).includes(condition)) {
       this.#editingCondition = undefined;
       this.requestUpdate();
       return;
@@ -598,8 +598,8 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
     condition.pattern = pattern;
 
     // If it's a new item, it isn't in the manager yet. Add it.
-    if (!Array.from(this.manager.requestConditions.conditions).includes(condition)) {
-      this.manager.requestConditions.add(condition);
+    if (!Array.from(this.#manager.requestConditions.conditions).includes(condition)) {
+      this.#manager.requestConditions.add(condition);
     }
 
     this.#editingCondition = undefined;
@@ -616,9 +616,9 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
   #getRequestCount(condition: SDK.NetworkManager.RequestCondition): number {
     if (condition.isBlocking) {
       let result = 0;
-      for (const blockedUrl of this.blockedCountForUrl.keys()) {
+      for (const blockedUrl of this.#blockedCountForUrl.keys()) {
         if (matchesUrl(condition, blockedUrl)) {
-          result += (this.blockedCountForUrl.get(blockedUrl) as number);
+          result += (this.#blockedCountForUrl.get(blockedUrl) as number);
         }
       }
       return result;
@@ -631,20 +631,20 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
     return result;
   }
 
-  private onNetworkLogReset(_event: Common.EventTarget.EventTargetEvent<Logs.NetworkLog.ResetEvent>): void {
-    this.blockedCountForUrl.clear();
+  #onNetworkLogReset(_event: Common.EventTarget.EventTargetEvent<Logs.NetworkLog.ResetEvent>): void {
+    this.#blockedCountForUrl.clear();
     this.#throttledCount.clear();
   }
 
-  private onRequestFinished(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
+  #onRequestFinished(event: Common.EventTarget.EventTargetEvent<SDK.NetworkRequest.NetworkRequest>): void {
     const request = event.data;
     if (request.appliedNetworkConditionsId) {
       const count = this.#throttledCount.get(request.appliedNetworkConditionsId) ?? 0;
       this.#throttledCount.set(request.appliedNetworkConditionsId, count + 1);
     }
     if (request.wasBlocked()) {
-      const count = this.blockedCountForUrl.get(request.url()) || 0;
-      this.blockedCountForUrl.set(request.url(), count + 1);
+      const count = this.#blockedCountForUrl.get(request.url()) || 0;
+      this.#blockedCountForUrl.set(request.url(), count + 1);
     }
   }
 
@@ -665,7 +665,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
       console.assert(!!drawer, 'Drawer not initialized');
       return;
     }
-    const condition = drawer.manager.requestConditions.conditions.find(
+    const condition = drawer.#manager.requestConditions.conditions.find(
         condition => condition.ruleIds.has(appliedConditions.appliedNetworkConditionsId) &&
             condition.constructorString && condition.constructorString === appliedConditions.urlPattern);
     if (condition) {

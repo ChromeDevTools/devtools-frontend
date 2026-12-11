@@ -1174,7 +1174,6 @@ export default defineConfig([
             'front_end/panels/lighthouse/LighthousePanel.ts',
             'front_end/panels/network/NetworkLogViewColumns.ts',
             'front_end/panels/network/NetworkPanel.ts',
-            'front_end/panels/network/NetworkWaterfallColumn.ts',
             'front_end/panels/sources/AddSourceMapURLDialog.ts',
             'front_end/panels/sources/CallStackSidebarPane.ts',
             'front_end/panels/sources/CoveragePlugin.ts',

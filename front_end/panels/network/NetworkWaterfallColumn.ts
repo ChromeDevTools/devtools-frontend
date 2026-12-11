@@ -69,30 +69,30 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
 export class NetworkWaterfallColumn extends UI.Widget.VBox {
   readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
-  private canvas!: HTMLCanvasElement;
-  private canvasPosition: DOMRect;
-  private readonly leftPadding: number;
-  private readonly fontSize: number;
-  private rightPadding: number;
-  private scrollTop: number;
-  private headerHeight: number;
-  private calculator: NetworkTimeCalculator.NetworkTimeCalculator;
-  private rowHeight: number;
-  private offsetWidth: number;
-  private offsetHeight: number;
-  private startTime: number;
-  private endTime: number;
-  private readonly popoverHelper: UI.PopoverHelper.PopoverHelper;
-  private nodes: NetworkNode[];
-  private hoveredNode: NetworkNode|null;
-  private eventDividers: Map<string, number[]>;
-  private readonly styleForTimeRangeName: Map<NetworkTimeCalculator.RequestTimeRangeNames, LayerStyle>;
-  private readonly styleForWaitingResourceType: Map<Common.ResourceType.ResourceType, LayerStyle>;
-  private readonly styleForDownloadingResourceType: Map<Common.ResourceType.ResourceType, LayerStyle>;
-  private readonly wiskerStyle: LayerStyle;
-  private readonly hoverDetailsStyle: LayerStyle;
-  private readonly pathForStyle: Map<LayerStyle, Path2D>;
-  private textLayers: TextLayer[];
+  #canvas!: HTMLCanvasElement;
+  #canvasPosition: DOMRect;
+  readonly #leftPadding: number;
+  readonly #fontSize: number;
+  #rightPadding: number;
+  #scrollTop: number;
+  #headerHeight: number;
+  #calculator: NetworkTimeCalculator.NetworkTimeCalculator;
+  #rowHeight: number;
+  #offsetWidth: number;
+  #offsetHeight: number;
+  #startTime: number;
+  #endTime: number;
+  readonly #popoverHelper: UI.PopoverHelper.PopoverHelper;
+  #nodes: NetworkNode[];
+  #hoveredNode: NetworkNode|null;
+  #eventDividers: Map<string, number[]>;
+  readonly #styleForTimeRangeName: Map<NetworkTimeCalculator.RequestTimeRangeNames, LayerStyle>;
+  readonly #styleForWaitingResourceType: Map<Common.ResourceType.ResourceType, LayerStyle>;
+  readonly #styleForDownloadingResourceType: Map<Common.ResourceType.ResourceType, LayerStyle>;
+  readonly #wiskerStyle: LayerStyle;
+  readonly #hoverDetailsStyle: LayerStyle;
+  readonly #pathForStyle: Map<LayerStyle, Path2D>;
+  #textLayers: TextLayer[];
 
   constructor(calculator: NetworkTimeCalculator.NetworkTimeCalculator, view: View = DEFAULT_VIEW) {
     // TODO(allada) Make this a shadowDOM when the NetworkWaterfallColumn gets
@@ -100,66 +100,66 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     super();
     this.#view = view;
 
-    this.leftPadding = 5;
-    this.fontSize = 10;
+    this.#leftPadding = 5;
+    this.#fontSize = 10;
 
-    this.rightPadding = 0;
-    this.scrollTop = 0;
+    this.#rightPadding = 0;
+    this.#scrollTop = 0;
 
-    this.headerHeight = 0;
-    this.calculator = calculator;
+    this.#headerHeight = 0;
+    this.#calculator = calculator;
 
-    this.rowHeight = 0;
+    this.#rowHeight = 0;
 
-    this.offsetWidth = 0;
-    this.offsetHeight = 0;
-    this.startTime = this.calculator.minimumBoundary();
-    this.endTime = this.calculator.maximumBoundary();
+    this.#offsetWidth = 0;
+    this.#offsetHeight = 0;
+    this.#startTime = this.#calculator.minimumBoundary();
+    this.#endTime = this.#calculator.maximumBoundary();
 
-    this.popoverHelper =
-        new UI.PopoverHelper.PopoverHelper(this.element, this.getPopoverRequest.bind(this), 'network.timing');
-    this.popoverHelper.setTimeout(300, 300);
+    this.#popoverHelper =
+        new UI.PopoverHelper.PopoverHelper(this.element, this.#getPopoverRequest.bind(this), 'network.timing');
+    this.#popoverHelper.setTimeout(300, 300);
 
-    this.nodes = [];
+    this.#nodes = [];
 
-    this.hoveredNode = null;
+    this.#hoveredNode = null;
 
-    this.eventDividers = new Map();
+    this.#eventDividers = new Map();
 
-    this.styleForTimeRangeName = NetworkWaterfallColumn.buildRequestTimeRangeStyle();
+    this.#styleForTimeRangeName = NetworkWaterfallColumn.buildRequestTimeRangeStyle();
 
-    const resourceStyleTuple = NetworkWaterfallColumn.buildResourceTypeStyle();
-    this.styleForWaitingResourceType = resourceStyleTuple[0];
-    this.styleForDownloadingResourceType = resourceStyleTuple[1];
+    const resourceStyleTuple = NetworkWaterfallColumn.#buildResourceTypeStyle();
+    this.#styleForWaitingResourceType = resourceStyleTuple[0];
+    this.#styleForDownloadingResourceType = resourceStyleTuple[1];
 
     const baseLineColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--sys-color-state-disabled');
-    this.wiskerStyle = {borderColor: baseLineColor, lineWidth: 1};
-    this.hoverDetailsStyle = {
+    this.#wiskerStyle = {borderColor: baseLineColor, lineWidth: 1};
+    this.#hoverDetailsStyle = {
       fillStyle: baseLineColor,
       lineWidth: 1,
       borderColor: baseLineColor,
     };
 
-    this.pathForStyle = new Map();
-    this.textLayers = [];
+    this.#pathForStyle = new Map();
+    this.#textLayers = [];
 
     this.performUpdate();
-    this.canvasPosition = this.canvas?.getBoundingClientRect() ?? new DOMRect();
+    this.#canvasPosition = this.#canvas?.getBoundingClientRect() ?? new DOMRect();
   }
 
   override performUpdate(): void {
     this.#view({
-      width: this.offsetWidth,
-      height: this.offsetHeight,
+      width: this.#offsetWidth,
+      height: this.#offsetHeight,
       pixelRatio: window.devicePixelRatio,
-      onMouseMove: (offsetY, shiftKey) => this.setHoveredNode(this.getNodeFromPoint(offsetY), shiftKey),
-      onMouseLeave: () => this.setHoveredNode(null, false),
-      onClick: offsetY => this.setSelectedNode(this.getNodeFromPoint(offsetY)),
+      onMouseMove: (offsetY, shiftKey) => this.#setHoveredNode(this.getNodeFromPoint(offsetY), shiftKey),
+      onMouseLeave: () => this.#setHoveredNode(null, false),
+      onClick: offsetY => this.#setSelectedNode(this.getNodeFromPoint(offsetY)),
     },
                this.#viewOutput, this.contentElement);
     if (this.#viewOutput.canvas) {
-      this.canvas = this.#viewOutput.canvas;
-      this.setDefaultFocusedElement(this.canvas);
+      this.#canvas = this.#viewOutput.canvas;
+      this.setDefaultFocusedElement(this.#canvas);
     }
   }
 
@@ -217,7 +217,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     return styleMap;
   }
 
-  private static buildResourceTypeStyle(): Array<Map<Common.ResourceType.ResourceType, LayerStyle>> {
+  static #buildResourceTypeStyle(): Array<Map<Common.ResourceType.ResourceType, LayerStyle>> {
     const baseResourceTypeColors = new Map([
       ['document', 'hsl(215, 100%, 80%)'],
       ['font', 'hsl(8, 100%, 80%)'],
@@ -265,17 +265,17 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     }
   }
 
-  private resetPaths(): void {
-    this.pathForStyle.clear();
-    this.pathForStyle.set(this.wiskerStyle, new Path2D());
-    this.styleForTimeRangeName.forEach(style => this.pathForStyle.set(style, new Path2D()));
-    this.styleForWaitingResourceType.forEach(style => this.pathForStyle.set(style, new Path2D()));
-    this.styleForDownloadingResourceType.forEach(style => this.pathForStyle.set(style, new Path2D()));
-    this.pathForStyle.set(this.hoverDetailsStyle, new Path2D());
+  #resetPaths(): void {
+    this.#pathForStyle.clear();
+    this.#pathForStyle.set(this.#wiskerStyle, new Path2D());
+    this.#styleForTimeRangeName.forEach(style => this.#pathForStyle.set(style, new Path2D()));
+    this.#styleForWaitingResourceType.forEach(style => this.#pathForStyle.set(style, new Path2D()));
+    this.#styleForDownloadingResourceType.forEach(style => this.#pathForStyle.set(style, new Path2D()));
+    this.#pathForStyle.set(this.#hoverDetailsStyle, new Path2D());
   }
 
   override willHide(): void {
-    this.popoverHelper.hidePopover();
+    this.#popoverHelper.hidePopover();
     super.willHide();
   }
 
@@ -284,31 +284,31 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     this.update();
   }
 
-  private getPopoverRequest(event: MouseEvent|KeyboardEvent): UI.PopoverHelper.PopoverRequest|null {
+  #getPopoverRequest(event: MouseEvent|KeyboardEvent): UI.PopoverHelper.PopoverRequest|null {
     if (event instanceof KeyboardEvent) {
       return null;
     }
-    if (!this.hoveredNode) {
+    if (!this.#hoveredNode) {
       return null;
     }
-    const request = this.hoveredNode.request();
+    const request = this.#hoveredNode.request();
     if (!request) {
       return null;
     }
     const useTimingBars = !Common.Settings.Settings.instance()
                                .resolve(Settings.NetworkSettings.colorCodeResourceTypesSettingDescriptor)
                                .get() &&
-        !this.calculator.startAtZero;
+        !this.#calculator.startAtZero;
     let range;
     let start;
     let end;
     if (useTimingBars) {
       range = NetworkTimeCalculator.calculateRequestTimeRanges(request, 0)
                   .find(data => data.name === NetworkTimeCalculator.RequestTimeRangeNames.TOTAL);
-      start = this.timeToPosition((range as NetworkTimeCalculator.RequestTimeRange).start);
-      end = this.timeToPosition((range as NetworkTimeCalculator.RequestTimeRange).end);
+      start = this.#timeToPosition((range as NetworkTimeCalculator.RequestTimeRange).start);
+      end = this.#timeToPosition((range as NetworkTimeCalculator.RequestTimeRange).end);
     } else {
-      range = this.getSimplifiedBarRange(request, 0);
+      range = this.#getSimplifiedBarRange(request, 0);
       start = range.start;
       end = range.end;
     }
@@ -319,15 +319,15 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
       end = end - halfWidth + 25;
     }
 
-    if (event.clientX < this.canvasPosition.left + start || event.clientX > this.canvasPosition.left + end) {
+    if (event.clientX < this.#canvasPosition.left + start || event.clientX > this.#canvasPosition.left + end) {
       return null;
     }
 
-    const rowIndex = this.nodes.findIndex(node => node.hovered());
-    const barHeight = this.getBarHeight((range as NetworkTimeCalculator.RequestTimeRange).name);
-    const y = this.headerHeight + (this.rowHeight * rowIndex - this.scrollTop) + ((this.rowHeight - barHeight) / 2);
+    const rowIndex = this.#nodes.findIndex(node => node.hovered());
+    const barHeight = this.#getBarHeight((range as NetworkTimeCalculator.RequestTimeRange).name);
+    const y = this.#headerHeight + (this.#rowHeight * rowIndex - this.#scrollTop) + ((this.#rowHeight - barHeight) / 2);
 
-    if (event.clientY < this.canvasPosition.top + y || event.clientY > this.canvasPosition.top + y + barHeight) {
+    if (event.clientY < this.#canvasPosition.top + y || event.clientY > this.#canvasPosition.top + y + barHeight) {
       return null;
     }
 
@@ -340,7 +340,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     return {
       box: anchorBox,
       show: async (popover: UI.GlassPane.GlassPane) => {
-        const content = RequestTimingView.create(request, this.calculator);
+        const content = RequestTimingView.create(request, this.#calculator);
         await content.updateComplete;
         content.show(popover.contentElement);
         return true;
@@ -348,17 +348,17 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     };
   }
 
-  private setHoveredNode(node: NetworkNode|null, highlightInitiatorChain: boolean): void {
-    if (this.hoveredNode) {
-      this.hoveredNode.setHovered(false, false);
+  #setHoveredNode(node: NetworkNode|null, highlightInitiatorChain: boolean): void {
+    if (this.#hoveredNode) {
+      this.#hoveredNode.setHovered(false, false);
     }
-    this.hoveredNode = node;
-    if (this.hoveredNode) {
-      this.hoveredNode.setHovered(true, highlightInitiatorChain);
+    this.#hoveredNode = node;
+    if (this.#hoveredNode) {
+      this.#hoveredNode.setHovered(true, highlightInitiatorChain);
     }
   }
 
-  private setSelectedNode(node: NetworkNode|null): boolean {
+  #setSelectedNode(node: NetworkNode|null): boolean {
     if (node?.dataGrid) {
       node.select();
       node.dataGrid.element.focus();
@@ -368,27 +368,27 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
   }
 
   setRowHeight(height: number): void {
-    this.rowHeight = height;
+    this.#rowHeight = height;
   }
 
   setHeaderHeight(height: number): void {
-    this.headerHeight = height;
+    this.#headerHeight = height;
   }
 
   setRightPadding(padding: number): void {
-    this.rightPadding = padding;
-    this.calculateCanvasSize();
+    this.#rightPadding = padding;
+    this.#calculateCanvasSize();
   }
 
   setCalculator(calculator: NetworkTimeCalculator.NetworkTimeCalculator): void {
-    this.calculator = calculator;
+    this.#calculator = calculator;
   }
 
   getNodeFromPoint(y: number): NetworkNode|null {
-    if (y <= this.headerHeight) {
+    if (y <= this.#headerHeight) {
       return null;
     }
-    return this.nodes[Math.floor((this.scrollTop + y - this.headerHeight) / this.rowHeight)];
+    return this.#nodes[Math.floor((this.#scrollTop + y - this.#headerHeight) / this.#rowHeight)];
   }
 
   scheduleDraw(): void {
@@ -396,57 +396,57 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
   }
 
   update(scrollTop?: number, eventDividers?: Map<string, number[]>, nodes?: NetworkNode[]): void {
-    if (scrollTop !== undefined && this.scrollTop !== scrollTop) {
-      this.popoverHelper.hidePopover();
-      this.scrollTop = scrollTop;
+    if (scrollTop !== undefined && this.#scrollTop !== scrollTop) {
+      this.#popoverHelper.hidePopover();
+      this.#scrollTop = scrollTop;
     }
     if (nodes) {
-      this.nodes = nodes;
-      this.calculateCanvasSize();
+      this.#nodes = nodes;
+      this.#calculateCanvasSize();
     }
     if (eventDividers !== undefined) {
-      this.eventDividers = eventDividers;
+      this.#eventDividers = eventDividers;
     }
 
-    this.startTime = this.calculator.minimumBoundary();
-    this.endTime = this.calculator.maximumBoundary();
+    this.#startTime = this.#calculator.minimumBoundary();
+    this.#endTime = this.#calculator.maximumBoundary();
     // Render synchronously, because the canvas must have its new size before
     // we draw on it.
     this.performUpdate();
-    this.resetPaths();
-    this.textLayers = [];
-    this.draw();
+    this.#resetPaths();
+    this.#textLayers = [];
+    this.#draw();
   }
 
   override onResize(): void {
     super.onResize();
-    this.calculateCanvasSize();
+    this.#calculateCanvasSize();
     this.scheduleDraw();
   }
 
-  private calculateCanvasSize(): void {
-    this.offsetWidth = this.contentElement.offsetWidth - this.rightPadding;
-    this.offsetHeight = this.contentElement.offsetHeight;
-    this.calculator.setDisplayWidth(this.offsetWidth);
-    this.canvasPosition = this.canvas?.getBoundingClientRect() ?? new DOMRect();
+  #calculateCanvasSize(): void {
+    this.#offsetWidth = this.contentElement.offsetWidth - this.#rightPadding;
+    this.#offsetHeight = this.contentElement.offsetHeight;
+    this.#calculator.setDisplayWidth(this.#offsetWidth);
+    this.#canvasPosition = this.#canvas?.getBoundingClientRect() ?? new DOMRect();
   }
 
-  private timeToPosition(time: number): number {
-    const availableWidth = this.offsetWidth - this.leftPadding;
-    const timeToPixel = availableWidth / (this.endTime - this.startTime);
-    return Math.floor(this.leftPadding + (time - this.startTime) * timeToPixel);
+  #timeToPosition(time: number): number {
+    const availableWidth = this.#offsetWidth - this.#leftPadding;
+    const timeToPixel = availableWidth / (this.#endTime - this.#startTime);
+    return Math.floor(this.#leftPadding + (time - this.#startTime) * timeToPixel);
   }
 
   private didDrawForTest(): void {
   }
 
-  private draw(): void {
+  #draw(): void {
     const useTimingBars = !Common.Settings.Settings.instance()
                                .resolve(Settings.NetworkSettings.colorCodeResourceTypesSettingDescriptor)
                                .get() &&
-        !this.calculator.startAtZero;
-    const nodes = this.nodes;
-    const context = (this.canvas.getContext('2d'));
+        !this.#calculator.startAtZero;
+    const nodes = this.#nodes;
+    const context = (this.#canvas.getContext('2d'));
     if (!context) {
       return;
     }
@@ -455,15 +455,16 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     context.reset();
     context.save();
     context.scale(window.devicePixelRatio, window.devicePixelRatio);
-    context.translate(0, this.headerHeight);
-    context.rect(0, 0, this.offsetWidth, this.offsetHeight);
+    context.translate(0, this.#headerHeight);
+    context.rect(0, 0, this.#offsetWidth, this.#offsetHeight);
     context.clip();
-    const firstRequestIndex = Math.floor(this.scrollTop / this.rowHeight);
-    const lastRequestIndex = Math.min(nodes.length, firstRequestIndex + Math.ceil(this.offsetHeight / this.rowHeight));
+    const firstRequestIndex = Math.floor(this.#scrollTop / this.#rowHeight);
+    const lastRequestIndex =
+        Math.min(nodes.length, firstRequestIndex + Math.ceil(this.#offsetHeight / this.#rowHeight));
     for (let i = firstRequestIndex; i < lastRequestIndex; i++) {
-      const rowOffset = this.rowHeight * i;
+      const rowOffset = this.#rowHeight * i;
       const node = nodes[i];
-      this.decorateRow(context, node, rowOffset - this.scrollTop);
+      this.#decorateRow(context, node, rowOffset - this.#scrollTop);
       let drawNodes: NetworkNode[] = [];
       if (node.hasChildren() && !node.expanded) {
         drawNodes = (node.flatChildren() as NetworkNode[]);
@@ -471,40 +472,40 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
       drawNodes.push(node);
       for (const drawNode of drawNodes) {
         if (useTimingBars) {
-          this.buildTimingBarLayers(drawNode, rowOffset - this.scrollTop);
+          this.#buildTimingBarLayers(drawNode, rowOffset - this.#scrollTop);
         } else {
-          this.buildSimplifiedBarLayers(context, drawNode, rowOffset - this.scrollTop);
+          this.#buildSimplifiedBarLayers(context, drawNode, rowOffset - this.#scrollTop);
         }
       }
     }
-    this.drawLayers(context, useTimingBars);
+    this.#drawLayers(context, useTimingBars);
 
     context.save();
     context.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--sys-color-state-disabled');
-    for (const textData of this.textLayers) {
+    for (const textData of this.#textLayers) {
       context.fillText(textData.text, textData.x, textData.y);
     }
     context.restore();
 
-    this.drawEventDividers(context);
+    this.#drawEventDividers(context);
     context.restore();
 
     const freeZoneAtLeft = 75;
     const freeZoneAtRight = 18;
-    const dividersData = PerfUI.TimelineGrid.TimelineGrid.calculateGridOffsets(this.calculator);
+    const dividersData = PerfUI.TimelineGrid.TimelineGrid.calculateGridOffsets(this.#calculator);
     PerfUI.TimelineGrid.TimelineGrid.drawCanvasGrid(context, dividersData);
     PerfUI.TimelineGrid.TimelineGrid.drawCanvasHeaders(
-        context, dividersData, time => this.calculator.formatValue(time, dividersData.precision), this.fontSize,
-        this.headerHeight, freeZoneAtLeft);
+        context, dividersData, time => this.#calculator.formatValue(time, dividersData.precision), this.#fontSize,
+        this.#headerHeight, freeZoneAtLeft);
     context.save();
     context.scale(window.devicePixelRatio, window.devicePixelRatio);
-    context.clearRect(this.offsetWidth - freeZoneAtRight, 0, freeZoneAtRight, this.headerHeight);
+    context.clearRect(this.#offsetWidth - freeZoneAtRight, 0, freeZoneAtRight, this.#headerHeight);
     context.restore();
     this.didDrawForTest();
   }
 
-  private drawLayers(context: CanvasRenderingContext2D, useTimingBars: boolean): void {
-    for (const entry of this.pathForStyle) {
+  #drawLayers(context: CanvasRenderingContext2D, useTimingBars: boolean): void {
+    for (const entry of this.#pathForStyle) {
       const style = (entry[0]);
       const path = (entry[1]);
       context.save();
@@ -525,23 +526,23 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     }
   }
 
-  private drawEventDividers(context: CanvasRenderingContext2D): void {
+  #drawEventDividers(context: CanvasRenderingContext2D): void {
     context.save();
     context.lineWidth = 1;
-    for (const color of this.eventDividers.keys()) {
+    for (const color of this.#eventDividers.keys()) {
       context.strokeStyle = color;
-      for (const time of this.eventDividers.get(color) || []) {
+      for (const time of this.#eventDividers.get(color) || []) {
         context.beginPath();
-        const x = this.timeToPosition(time);
+        const x = this.#timeToPosition(time);
         context.moveTo(x, 0);
-        context.lineTo(x, this.offsetHeight);
+        context.lineTo(x, this.#offsetHeight);
       }
       context.stroke();
     }
     context.restore();
   }
 
-  private getBarHeight(type?: NetworkTimeCalculator.RequestTimeRangeNames): number {
+  #getBarHeight(type?: NetworkTimeCalculator.RequestTimeRangeNames): number {
     switch (type) {
       case NetworkTimeCalculator.RequestTimeRangeNames.CONNECTING:
       case NetworkTimeCalculator.RequestTimeRangeNames.SSL:
@@ -557,22 +558,22 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
   }
 
   // Used when `network-color-code-resource-types` is true
-  private getSimplifiedBarRange(request: SDK.NetworkRequest.NetworkRequest, borderOffset: number): {
+  #getSimplifiedBarRange(request: SDK.NetworkRequest.NetworkRequest, borderOffset: number): {
     start: number,
     mid: number,
     end: number,
   } {
-    const drawWidth = this.offsetWidth - this.leftPadding;
-    const percentages = this.calculator.computeBarGraphPercentages(request);
+    const drawWidth = this.#offsetWidth - this.#leftPadding;
+    const percentages = this.#calculator.computeBarGraphPercentages(request);
     return {
-      start: this.leftPadding + Math.floor((percentages.start / 100) * drawWidth) + borderOffset,
-      mid: this.leftPadding + Math.floor((percentages.middle / 100) * drawWidth) + borderOffset,
-      end: this.leftPadding + Math.floor((percentages.end / 100) * drawWidth) + borderOffset,
+      start: this.#leftPadding + Math.floor((percentages.start / 100) * drawWidth) + borderOffset,
+      mid: this.#leftPadding + Math.floor((percentages.middle / 100) * drawWidth) + borderOffset,
+      end: this.#leftPadding + Math.floor((percentages.end / 100) * drawWidth) + borderOffset,
     };
   }
 
   // Used when `network-color-code-resource-types` is true
-  private buildSimplifiedBarLayers(context: CanvasRenderingContext2D, node: NetworkNode, y: number): void {
+  #buildSimplifiedBarLayers(context: CanvasRenderingContext2D, node: NetworkNode, y: number): void {
     const request = node.request();
     if (!request) {
       return;
@@ -580,33 +581,33 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     const borderWidth = 1;
     const borderOffset = borderWidth % 2 === 0 ? 0 : 0.5;
 
-    const ranges = this.getSimplifiedBarRange(request, borderOffset);
-    const height = this.getBarHeight();
-    y += Math.floor(this.rowHeight / 2 - height / 2 + borderWidth) - borderWidth / 2;
+    const ranges = this.#getSimplifiedBarRange(request, borderOffset);
+    const height = this.#getBarHeight();
+    y += Math.floor(this.#rowHeight / 2 - height / 2 + borderWidth) - borderWidth / 2;
 
-    const waitingStyle = (this.styleForWaitingResourceType.get(request.resourceType()) as LayerStyle);
-    const waitingPath = (this.pathForStyle.get(waitingStyle) as Path2D);
+    const waitingStyle = (this.#styleForWaitingResourceType.get(request.resourceType()) as LayerStyle);
+    const waitingPath = (this.#pathForStyle.get(waitingStyle) as Path2D);
     waitingPath.rect(ranges.start, y, ranges.mid - ranges.start, height - borderWidth);
 
     const barWidth = Math.max(2, ranges.end - ranges.mid);
-    const downloadingStyle = (this.styleForDownloadingResourceType.get(request.resourceType()) as LayerStyle);
-    const downloadingPath = (this.pathForStyle.get(downloadingStyle) as Path2D);
+    const downloadingStyle = (this.#styleForDownloadingResourceType.get(request.resourceType()) as LayerStyle);
+    const downloadingPath = (this.#pathForStyle.get(downloadingStyle) as Path2D);
     downloadingPath.rect(ranges.mid, y, barWidth, height - borderWidth);
 
     let labels: NetworkTimeCalculator.Label|null = null;
     if (node.hovered()) {
-      labels = this.calculator.computeBarGraphLabels(request);
+      labels = this.#calculator.computeBarGraphLabels(request);
       const barDotLineLength = 10;
       const leftLabelWidth = context.measureText(labels.left).width;
       const rightLabelWidth = context.measureText(labels.right).width;
-      const hoverLinePath = (this.pathForStyle.get(this.hoverDetailsStyle) as Path2D);
+      const hoverLinePath = (this.#pathForStyle.get(this.#hoverDetailsStyle) as Path2D);
 
       if (leftLabelWidth < ranges.mid - ranges.start) {
         const midBarX = ranges.start + (ranges.mid - ranges.start - leftLabelWidth) / 2;
-        this.textLayers.push({text: labels.left, x: midBarX, y: y + this.fontSize});
-      } else if (barDotLineLength + leftLabelWidth + this.leftPadding < ranges.start) {
-        this.textLayers.push(
-            {text: labels.left, x: ranges.start - leftLabelWidth - barDotLineLength - 1, y: y + this.fontSize});
+        this.#textLayers.push({text: labels.left, x: midBarX, y: y + this.#fontSize});
+      } else if (barDotLineLength + leftLabelWidth + this.#leftPadding < ranges.start) {
+        this.#textLayers.push(
+            {text: labels.left, x: ranges.start - leftLabelWidth - barDotLineLength - 1, y: y + this.#fontSize});
         hoverLinePath.moveTo(ranges.start - barDotLineLength, y + Math.floor(height / 2));
         hoverLinePath.arc(ranges.start, y + Math.floor(height / 2), 2, 0, 2 * Math.PI);
         hoverLinePath.moveTo(ranges.start - barDotLineLength, y + Math.floor(height / 2));
@@ -616,9 +617,9 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
       const endX = ranges.mid + barWidth + borderOffset;
       if (rightLabelWidth < endX - ranges.mid) {
         const midBarX = ranges.mid + (endX - ranges.mid - rightLabelWidth) / 2;
-        this.textLayers.push({text: labels.right, x: midBarX, y: y + this.fontSize});
-      } else if (endX + barDotLineLength + rightLabelWidth < this.offsetWidth - this.leftPadding) {
-        this.textLayers.push({text: labels.right, x: endX + barDotLineLength + 1, y: y + this.fontSize});
+        this.#textLayers.push({text: labels.right, x: midBarX, y: y + this.#fontSize});
+      } else if (endX + barDotLineLength + rightLabelWidth < this.#offsetWidth - this.#leftPadding) {
+        this.#textLayers.push({text: labels.right, x: endX + barDotLineLength + 1, y: y + this.#fontSize});
         hoverLinePath.moveTo(endX, y + Math.floor(height / 2));
         hoverLinePath.arc(endX, y + Math.floor(height / 2), 2, 0, 2 * Math.PI);
         hoverLinePath.moveTo(endX, y + Math.floor(height / 2));
@@ -626,7 +627,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
       }
     }
 
-    if (!this.calculator.startAtZero) {
+    if (!this.#calculator.startAtZero) {
       const queueingRange = (NetworkTimeCalculator.calculateRequestTimeRanges(request, 0)
                                  .find(data => data.name === NetworkTimeCalculator.RequestTimeRangeNames.TOTAL) as
                              NetworkTimeCalculator.RequestTimeRange);
@@ -634,9 +635,9 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
       const leftTextPlacedInBar = leftLabelWidth < ranges.mid - ranges.start;
       const wiskerTextPadding = 13;
       const textOffset = (labels && !leftTextPlacedInBar) ? leftLabelWidth + wiskerTextPadding : 0;
-      const queueingStart = this.timeToPosition(queueingRange.start);
+      const queueingStart = this.#timeToPosition(queueingRange.start);
       if (ranges.start - textOffset > queueingStart) {
-        const wiskerPath = (this.pathForStyle.get(this.wiskerStyle) as Path2D);
+        const wiskerPath = (this.#pathForStyle.get(this.#wiskerStyle) as Path2D);
         wiskerPath.moveTo(queueingStart, y + Math.floor(height / 2));
         wiskerPath.lineTo(ranges.start - textOffset, y + Math.floor(height / 2));
 
@@ -648,7 +649,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     }
   }
 
-  private buildTimingBarLayers(node: NetworkNode, y: number): void {
+  #buildTimingBarLayers(node: NetworkNode, y: number): void {
     const request = node.request();
     if (!request) {
       return;
@@ -661,30 +662,30 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
         continue;
       }
 
-      const style = this.styleForTimeRangeName.get(range.name);
+      const style = this.#styleForTimeRangeName.get(range.name);
       if (!style) {
         continue;
       }
-      const path = this.pathForStyle.get(style);
+      const path = this.#pathForStyle.get(style);
       if (!path) {
         continue;
       }
       const lineWidth = style.lineWidth || 0;
-      const height = this.getBarHeight(range.name);
-      const middleBarY = y + Math.floor(this.rowHeight / 2 - height / 2) + lineWidth / 2;
-      const start = this.timeToPosition(range.start);
-      const end = this.timeToPosition(range.end);
+      const height = this.#getBarHeight(range.name);
+      const middleBarY = y + Math.floor(this.#rowHeight / 2 - height / 2) + lineWidth / 2;
+      const start = this.#timeToPosition(range.start);
+      const end = this.#timeToPosition(range.end);
       path.rect(start + (index * BAR_SPACING), middleBarY, end - start, height - lineWidth);
       index++;
     }
   }
 
-  private decorateRow(context: CanvasRenderingContext2D, node: NetworkNode, y: number): void {
+  #decorateRow(context: CanvasRenderingContext2D, node: NetworkNode, y: number): void {
     const nodeBgColorId = node.backgroundColor();
     context.save();
     context.beginPath();
     context.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue(nodeBgColorId);
-    context.rect(0, y, this.offsetWidth, this.rowHeight);
+    context.rect(0, y, this.#offsetWidth, this.#rowHeight);
     context.fill();
     context.restore();
   }

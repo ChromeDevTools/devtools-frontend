@@ -4,6 +4,7 @@ description: Inspect and debug WebMCP (Web Model Context Protocol) tools registe
 allowed-tools:
   - listWebMcpTools
   - getWebMcpToolDetails
+  - getWebMcpToolCalls
 ---
 
 # Tools & Workflow
@@ -14,3 +15,6 @@ allowed-tools:
 
 2. **Inspect Tool Details (`getWebMcpToolDetails`)**:
    - After discovering tools with `listWebMcpTools`, call `getWebMcpToolDetails` when the user asks about a tool's schema, registration type, source location, or needs deeper debugging of how a tool is configured.
+
+3. **Inspect Tool Call History (`getWebMcpToolCalls`)**:
+   - Call `getWebMcpToolCalls` when troubleshooting recent tool invocations, inspecting call inputs or outputs, or diagnosing runtime errors and failures.

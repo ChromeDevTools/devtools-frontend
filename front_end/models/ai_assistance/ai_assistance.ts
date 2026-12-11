@@ -55,6 +55,7 @@ import * as GetTraceFunctionCode from './tools/GetTraceFunctionCode.js';
 import * as GetTraceMainThreadSummary from './tools/GetTraceMainThreadSummary.js';
 import * as GetTraceNetworkSummary from './tools/GetTraceNetworkSummary.js';
 import * as GetTraceResourceContent from './tools/GetTraceResourceContent.js';
+import * as GetWebMcpToolCalls from './tools/GetWebMcpToolCalls.js';
 import * as GetWebMcpToolDetails from './tools/GetWebMcpToolDetails.js';
 import * as ListCookies from './tools/ListCookies.js';
 import * as ListNetworkRequests from './tools/ListNetworkRequests.js';
@@ -115,6 +116,7 @@ export {
   GetTraceMainThreadSummary,
   GetTraceNetworkSummary,
   GetTraceResourceContent,
+  GetWebMcpToolCalls,
   GetWebMcpToolDetails,
   Injected,
   LighthouseContext,

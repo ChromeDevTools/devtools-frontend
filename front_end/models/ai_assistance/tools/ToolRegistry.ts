@@ -18,6 +18,7 @@ import {GetTraceFunctionCodeTool} from './GetTraceFunctionCode.js';
 import {GetTraceMainThreadSummaryTool} from './GetTraceMainThreadSummary.js';
 import {GetTraceNetworkSummaryTool} from './GetTraceNetworkSummary.js';
 import {GetTraceResourceContentTool} from './GetTraceResourceContent.js';
+import {GetWebMcpToolCallsTool} from './GetWebMcpToolCalls.js';
 import {GetWebMcpToolDetailsTool} from './GetWebMcpToolDetails.js';
 import {ListCookiesTool} from './ListCookies.js';
 import {ListNetworkRequestsTool} from './ListNetworkRequests.js';
@@ -63,6 +64,7 @@ export interface BaseToolsRegistryMap {
   [ToolName.SET_ELEMENT_STYLES]: SetElementStylesTool;
   [ToolName.LIST_WEBMCP_TOOLS]: ListWebMcpToolsTool;
   [ToolName.GET_WEBMCP_TOOL_DETAILS]: GetWebMcpToolDetailsTool;
+  [ToolName.GET_WEBMCP_TOOL_CALLS]: GetWebMcpToolCallsTool;
 }
 
 export type ToolsRegistryMap = BaseToolsRegistryMap&{
@@ -102,6 +104,7 @@ export const TOOLS: BaseToolsRegistryMap = {
   [ToolName.SET_ELEMENT_STYLES]: new SetElementStylesTool(),
   [ToolName.LIST_WEBMCP_TOOLS]: new ListWebMcpToolsTool(),
   [ToolName.GET_WEBMCP_TOOL_DETAILS]: new GetWebMcpToolDetailsTool(),
+  [ToolName.GET_WEBMCP_TOOL_CALLS]: new GetWebMcpToolCallsTool(),
 };
 
 /**

@@ -584,6 +584,137 @@ describe('ListSourcesTool', () => {
     assert.isUndefined(response.widgets);
   });
 
+  it('places vendor paths after first-party sources while preserving relative order', async () => {
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const {project, uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`node_modules/pkg/a.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.SourceMapScript,
+        },
+        {
+          url: urlString`https://example.com/app.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+        {
+          url: urlString`webpack:///~/core-js/b.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.SourceMapScript,
+        },
+        {
+          url: urlString`https://example.com/.vite/deps/c.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+        {
+          url: urlString`https://example.com/utils.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+    sinon.stub(project, 'securityOrigin').returns(origin);
+
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    assert.strictEqual(response.result, [
+      'id;name',
+      '2;/app.js',
+      '5;/utils.js',
+      '1;/node_modules/pkg/a.js',
+      '3;webpack:///~/core-js/b.js',
+      '4;/.vite/deps/c.js',
+    ].join('\n'));
+    const widget = expectSingleWidget(response.widgets, 'SOURCE_FILES_LIST');
+    assert.sameOrderedMembers(widget.data.uiSourceCodes, [
+      uiSourceCodes[1],
+      uiSourceCodes[4],
+      uiSourceCodes[0],
+      uiSourceCodes[2],
+      uiSourceCodes[3],
+    ]);
+  });
+
+  it('does not classify a first-party URL as vendor when node_modules appears only in the query string', async () => {
+    universe.ignoreListManager.enableIgnoreListing = false;
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const {uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/app.js?from=/node_modules/pkg/a.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+        {
+          url: urlString`https://example.com/.vite/deps/c.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+        {
+          url: urlString`https://example.com/utils.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    assert.strictEqual(response.result, [
+      'id;name',
+      '1;/app.js?from=/node_modules/pkg/a.js',
+      '3;/utils.js',
+      '2;/.vite/deps/c.js',
+    ].join('\n'));
+    const widget = expectSingleWidget(response.widgets, 'SOURCE_FILES_LIST');
+    assert.sameOrderedMembers(widget.data.uiSourceCodes, [
+      uiSourceCodes[0],
+      uiSourceCodes[2],
+      uiSourceCodes[1],
+    ]);
+  });
+
+  it('places sources marked as known third-party after first-party sources', async () => {
+    universe.ignoreListManager.unIgnoreListThirdParty();
+    const origin = SDK.SecurityOrigin.SecurityOrigin.create('https://example.com');
+    const {uiSourceCodes} = createContentProviderUISourceCodes({
+      items: [
+        {
+          url: urlString`https://example.com/lib.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+        {
+          url: urlString`https://example.com/app.js`,
+          mimeType: 'application/javascript',
+          resourceType: Common.ResourceType.resourceTypes.Script,
+        },
+      ],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe,
+    });
+    uiSourceCodes[0].markKnownThirdParty();
+
+    const response = await tool.handler({}, {getOriginLock: () => ({status: 'ESTABLISHED_ORIGIN', origin})});
+    assertIsResult(response);
+    assert.strictEqual(response.result, [
+      'id;name',
+      '2;/app.js',
+      '1;/lib.js',
+    ].join('\n'));
+    const widget = expectSingleWidget(response.widgets, 'SOURCE_FILES_LIST');
+    assert.sameOrderedMembers(widget.data.uiSourceCodes, [
+      uiSourceCodes[1],
+      uiSourceCodes[0],
+    ]);
+  });
+
   describe('getUISourceCodes and getSourceById', () => {
     it('filters sources by established origin in getUISourceCodes', () => {
       createContentProviderUISourceCodes({

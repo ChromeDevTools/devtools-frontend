@@ -29,8 +29,9 @@ const lockedString = i18n.i18n.lockedString;
 
 /**
  * A tool that lists readable text network source files in the workspace, excluding Fetch/XHR responses and binary
- * assets. Each file is returned with its displayName and a unique session-based numeric ID. The output is a
- * semicolon-delimited list with an `id;name` header, plus an omitted-count footer when binary files are skipped.
+ * assets, with first-party sources listed before vendor dependency paths. Each file is returned with its displayName
+ * and a unique session-based numeric ID. The output is a semicolon-delimited list with an `id;name` header, plus an
+ * omitted-count footer when binary files are skipped.
  */
 export class ListSourcesTool implements
     DataTool<Record<string, never>, string, BaseToolCapability&OriginLockCapability> {
@@ -178,9 +179,10 @@ export class ListSourcesTool implements
     }
 
     const {files, omittedBinaryCount} = ListSourcesTool.getUISourceCodes(originLock);
-    const lines = files.length === 0 ? ['No source files found for the current origin.'] : [
+    const sortedFiles = sortSourcesForListing(files);
+    const lines = sortedFiles.length === 0 ? ['No source files found for the current origin.'] : [
       'id;name',
-      ...files.map(file => {
+      ...sortedFiles.map(file => {
         const id = ListSourcesTool.uiSourceCodeId.get(file) ?? 0;
         return `${id};${formatSourceName(file, originResult.origin)}`;
       }),
@@ -190,13 +192,34 @@ export class ListSourcesTool implements
           omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`);
     }
     const result = lines.join('\n');
-    if (files.length === 0) {
+    if (sortedFiles.length === 0) {
       return {result};
     }
-    const widget: AiWidget = files.length === 1 ? {name: 'SOURCE_FILE', data: {uiSourceCode: files[0]}} :
-                                                  {name: 'SOURCE_FILES_LIST', data: {uiSourceCodes: files}};
+    const widget: AiWidget = sortedFiles.length === 1 ? {name: 'SOURCE_FILE', data: {uiSourceCode: sortedFiles[0]}} :
+                                                        {name: 'SOURCE_FILES_LIST', data: {uiSourceCodes: sortedFiles}};
     return {result, widgets: [widget]};
   }
+}
+
+const VENDOR_PATH_PATTERN = /(?:^|\/)node_modules\/|^webpack:\/\/\/~\/|(?:^|\/)\.vite\/deps\//i;
+
+/**
+ * Stably partitions first-party source files ahead of known third-party sources and unambiguous
+ * package/bundler dependency paths (ignoring query and fragment components), preserving relative
+ * order within each group.
+ */
+function sortSourcesForListing(files: Workspace.UISourceCode.UISourceCode[]): Workspace.UISourceCode.UISourceCode[] {
+  const firstParty: Workspace.UISourceCode.UISourceCode[] = [];
+  const vendor: Workspace.UISourceCode.UISourceCode[] = [];
+  for (const file of files) {
+    const urlPath = file.url().split(/[?#]/, 1)[0];
+    if (file.isKnownThirdParty() || VENDOR_PATH_PATTERN.test(urlPath)) {
+      vendor.push(file);
+    } else {
+      firstParty.push(file);
+    }
+  }
+  return [...firstParty, ...vendor];
 }
 
 const MAX_SOURCE_PATH_LENGTH = 300;

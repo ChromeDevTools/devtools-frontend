@@ -3,20 +3,20 @@
 // found in the LICENSE file.
 
 export class FilePathScoreFunction {
-  private query: string;
-  private readonly queryUpperCase: string;
-  private score: Int32Array;
-  private sequence: Int32Array;
-  private dataUpperCase: string;
-  private fileNameIndex: number;
+  #query: string;
+  readonly #queryUpperCase: string;
+  #score: Int32Array;
+  #sequence: Int32Array;
+  #dataUpperCase: string;
+  #fileNameIndex: number;
 
   constructor(query: string) {
-    this.query = query;
-    this.queryUpperCase = query.toUpperCase();
-    this.score = new Int32Array(20 * 100);
-    this.sequence = new Int32Array(20 * 100);
-    this.dataUpperCase = '';
-    this.fileNameIndex = 0;
+    this.#query = query;
+    this.#queryUpperCase = query.toUpperCase();
+    this.#score = new Int32Array(20 * 100);
+    this.#sequence = new Int32Array(20 * 100);
+    this.#dataUpperCase = '';
+    this.#fileNameIndex = 0;
   }
 
   /**
@@ -39,26 +39,26 @@ export class FilePathScoreFunction {
    * @returns The score of the data string.
    */
   calculateScore(data: string, matchIndexes: number[]|null): number {
-    if (!data || !this.query) {
+    if (!data || !this.#query) {
       return 0;
     }
-    const queryLength = this.query.length;
+    const queryLength = this.#query.length;
     const dataLength = data.length;
-    if (!this.score || this.score.length < queryLength * dataLength) {
-      this.score = new Int32Array(queryLength * dataLength * 2);
-      this.sequence = new Int32Array(queryLength * dataLength * 2);
+    if (!this.#score || this.#score.length < queryLength * dataLength) {
+      this.#score = new Int32Array(queryLength * dataLength * 2);
+      this.#sequence = new Int32Array(queryLength * dataLength * 2);
     }
-    const score = this.score;
-    const sequence = (this.sequence);
-    this.dataUpperCase = data.toUpperCase();
-    this.fileNameIndex = data.lastIndexOf('/');
+    const score = this.#score;
+    const sequence = (this.#sequence);
+    this.#dataUpperCase = data.toUpperCase();
+    this.#fileNameIndex = data.lastIndexOf('/');
     for (let i = 0; i < queryLength; ++i) {
       for (let j = 0; j < dataLength; ++j) {
         const scoreIndex = i * dataLength + j;
         const skipCharScore = j === 0 ? 0 : score[scoreIndex - 1];
         const prevCharScore = i === 0 || j === 0 ? 0 : score[(i - 1) * dataLength + j - 1];
         const consecutiveMatch = i === 0 || j === 0 ? 0 : sequence[(i - 1) * dataLength + j - 1];
-        const pickCharScore = this.match(this.query, data, i, j, consecutiveMatch);
+        const pickCharScore = this.#match(this.#query, data, i, j, consecutiveMatch);
         if (pickCharScore && prevCharScore + pickCharScore >= skipCharScore) {
           sequence[scoreIndex] = consecutiveMatch + 1;
           score[scoreIndex] = (prevCharScore + pickCharScore);
@@ -69,23 +69,23 @@ export class FilePathScoreFunction {
       }
     }
     if (matchIndexes) {
-      this.restoreMatchIndexes(sequence, queryLength, dataLength, matchIndexes);
+      this.#restoreMatchIndexes(sequence, queryLength, dataLength, matchIndexes);
     }
     const maxDataLength = 256;
     return score[queryLength * dataLength - 1] * maxDataLength + (maxDataLength - data.length);
   }
 
-  private testWordStart(data: string, j: number): boolean {
+  #testWordStart(data: string, j: number): boolean {
     if (j === 0) {
       return true;
     }
 
     const prevChar = data.charAt(j - 1);
     return prevChar === '_' || prevChar === '-' || prevChar === '/' || prevChar === '.' || prevChar === ' ' ||
-        (data[j - 1] !== this.dataUpperCase[j - 1] && data[j] === this.dataUpperCase[j]);
+        (data[j - 1] !== this.#dataUpperCase[j - 1] && data[j] === this.#dataUpperCase[j]);
   }
 
-  private restoreMatchIndexes(sequence: Int32Array, queryLength: number, dataLength: number, out: number[]): void {
+  #restoreMatchIndexes(sequence: Int32Array, queryLength: number, dataLength: number, out: number[]): void {
     let i = queryLength - 1, j = dataLength - 1;
     while (i >= 0 && j >= 0) {
       switch (sequence[i * dataLength + j]) {
@@ -102,11 +102,11 @@ export class FilePathScoreFunction {
     out.reverse();
   }
 
-  private singleCharScore(query: string, data: string, i: number, j: number): number {
-    const isWordStart = this.testWordStart(data, j);
-    const isFileName = j > this.fileNameIndex;
+  #singleCharScore(query: string, data: string, i: number, j: number): number {
+    const isWordStart = this.#testWordStart(data, j);
+    const isFileName = j > this.#fileNameIndex;
     const isPathTokenStart = j === 0 || data[j - 1] === '/';
-    const isCapsMatch = query[i] === data[j] && query[i] === this.queryUpperCase[i];
+    const isCapsMatch = query[i] === data[j] && query[i] === this.#queryUpperCase[i];
     let score = 10;
     if (isPathTokenStart) {
       score += 4;
@@ -121,7 +121,7 @@ export class FilePathScoreFunction {
       score += 4;
     }
     // promote the case of making the whole match in the filename
-    if (j === this.fileNameIndex + 1 && i === 0) {
+    if (j === this.#fileNameIndex + 1 && i === 0) {
       score += 5;
     }
     if (isFileName && isWordStart) {
@@ -130,8 +130,8 @@ export class FilePathScoreFunction {
     return score;
   }
 
-  private sequenceCharScore(data: string, j: number, sequenceLength: number): number {
-    const isFileName = j > this.fileNameIndex;
+  #sequenceCharScore(data: string, j: number, sequenceLength: number): number {
+    const isFileName = j > this.#fileNameIndex;
     const isPathTokenStart = j === 0 || data[j - 1] === '/';
     let score = 10;
     if (isFileName) {
@@ -144,14 +144,14 @@ export class FilePathScoreFunction {
     return score;
   }
 
-  private match(query: string, data: string, i: number, j: number, consecutiveMatch: number): number {
-    if (this.queryUpperCase[i] !== this.dataUpperCase[j]) {
+  #match(query: string, data: string, i: number, j: number, consecutiveMatch: number): number {
+    if (this.#queryUpperCase[i] !== this.#dataUpperCase[j]) {
       return 0;
     }
 
     if (!consecutiveMatch) {
-      return this.singleCharScore(query, data, i, j);
+      return this.#singleCharScore(query, data, i, j);
     }
-    return this.sequenceCharScore(data, j - consecutiveMatch, consecutiveMatch);
+    return this.#sequenceCharScore(data, j - consecutiveMatch, consecutiveMatch);
   }
 }

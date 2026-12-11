@@ -13,91 +13,93 @@ import type {UISourceCodeFrame} from './UISourceCodeFrame.js';
 export const HistoryDepth = 20;
 
 export class EditingLocationHistoryManager {
-  private readonly entries: EditingLocationHistoryEntry[] = [];
-  private current = -1;
-  private revealingCount = 0;
+  readonly #entries: EditingLocationHistoryEntry[] = [];
+  #current = -1;
+  #revealingCount = 0;
+  readonly #editorContainer: TabbedEditorContainer;
 
-  constructor(private readonly editorContainer: TabbedEditorContainer) {
+  constructor(editorContainer: TabbedEditorContainer) {
+    this.#editorContainer = editorContainer;
   }
 
   trackSourceFrameCursorJumps(sourceFrame: UISourceCodeFrame): void {
-    sourceFrame.addEventListener(
-        SourceFrame.SourceFrame.Events.EDITOR_UPDATE, event => this.onEditorUpdate(event.data, sourceFrame));
+    sourceFrame.addEventListener(SourceFrame.SourceFrame.Events.EDITOR_UPDATE,
+                                 event => this.#onEditorUpdate(event.data, sourceFrame));
   }
 
-  private onEditorUpdate(update: CodeMirror.ViewUpdate, sourceFrame: UISourceCodeFrame): void {
+  #onEditorUpdate(update: CodeMirror.ViewUpdate, sourceFrame: UISourceCodeFrame): void {
     if (update.docChanged) {
-      this.mapEntriesFor(sourceFrame.uiSourceCode(), update.changes);
+      this.#mapEntriesFor(sourceFrame.uiSourceCode(), update.changes);
     }
     const prevPos = update.startState.selection.main;
     const newPos = update.state.selection.main;
-    const isJump = this.revealingCount === 0 && prevPos.anchor !== newPos.anchor && update.transactions.some(tr => {
+    const isJump = this.#revealingCount === 0 && prevPos.anchor !== newPos.anchor && update.transactions.some(tr => {
       return Boolean(
           tr.isUserEvent('select.pointer') || tr.isUserEvent('select.reveal') || tr.isUserEvent('select.search'));
     });
     if (isJump) {
       this.updateCurrentState(sourceFrame.uiSourceCode(), prevPos.head);
-      if (this.entries.length > this.current + 1) {
-        this.entries.length = this.current + 1;
+      if (this.#entries.length > this.#current + 1) {
+        this.#entries.length = this.#current + 1;
       }
-      this.entries.push(new EditingLocationHistoryEntry(sourceFrame.uiSourceCode(), newPos.head));
-      this.current++;
-      if (this.entries.length > HistoryDepth) {
-        this.entries.shift();
-        this.current--;
+      this.#entries.push(new EditingLocationHistoryEntry(sourceFrame.uiSourceCode(), newPos.head));
+      this.#current++;
+      if (this.#entries.length > HistoryDepth) {
+        this.#entries.shift();
+        this.#current--;
       }
     }
   }
 
   updateCurrentState(uiSourceCode: Workspace.UISourceCode.UISourceCode, position: number): void {
-    if (this.revealingCount === 0) {
-      const top = this.current >= 0 ? this.entries[this.current] : null;
+    if (this.#revealingCount === 0) {
+      const top = this.#current >= 0 ? this.#entries[this.#current] : null;
       if (top?.matches(uiSourceCode)) {
         top.position = position;
       }
     }
   }
 
-  private mapEntriesFor(uiSourceCode: Workspace.UISourceCode.UISourceCode, change: CodeMirror.ChangeDesc): void {
-    for (const entry of this.entries) {
+  #mapEntriesFor(uiSourceCode: Workspace.UISourceCode.UISourceCode, change: CodeMirror.ChangeDesc): void {
+    for (const entry of this.#entries) {
       if (entry.matches(uiSourceCode)) {
         entry.position = change.mapPos(entry.position);
       }
     }
   }
 
-  private reveal(entry: EditingLocationHistoryEntry): void {
+  #reveal(entry: EditingLocationHistoryEntry): void {
     const uiSourceCode = Workspace.Workspace.WorkspaceImpl.instance().uiSourceCode(entry.projectId, entry.url);
     if (uiSourceCode) {
-      this.revealingCount++;
+      this.#revealingCount++;
       try {
-        this.editorContainer.showSourceLocation(uiSourceCode, entry.position, false, true);
+        this.#editorContainer.showSourceLocation(uiSourceCode, entry.position, false, true);
       } finally {
-        this.revealingCount--;
+        this.#revealingCount--;
       }
     }
   }
 
   rollback(): void {
-    if (this.current > 0) {
-      this.current--;
-      this.reveal(this.entries[this.current]);
+    if (this.#current > 0) {
+      this.#current--;
+      this.#reveal(this.#entries[this.#current]);
     }
   }
 
   rollover(): void {
-    if (this.current < this.entries.length - 1) {
-      this.current++;
-      this.reveal(this.entries[this.current]);
+    if (this.#current < this.#entries.length - 1) {
+      this.#current++;
+      this.#reveal(this.#entries[this.#current]);
     }
   }
 
   removeHistoryForSourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): void {
-    for (let i = this.entries.length - 1; i >= 0; i--) {
-      if (this.entries[i].matches(uiSourceCode)) {
-        this.entries.splice(i, 1);
-        if (this.current >= i) {
-          this.current--;
+    for (let i = this.#entries.length - 1; i >= 0; i--) {
+      if (this.#entries[i].matches(uiSourceCode)) {
+        this.#entries.splice(i, 1);
+        if (this.#current >= i) {
+          this.#current--;
         }
       }
     }

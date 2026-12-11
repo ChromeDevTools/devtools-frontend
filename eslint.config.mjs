@@ -1176,7 +1176,6 @@ export default defineConfig([
             'front_end/panels/network/NetworkPanel.ts',
             'front_end/panels/sources/CallStackSidebarPane.ts',
             'front_end/panels/sources/DebuggerPlugin.ts',
-            'front_end/panels/sources/FilteredUISourceCodeListProvider.ts',
             'front_end/panels/sources/SourcesPanel.ts',
             'front_end/panels/sources/SourcesSearchScope.ts',
             'front_end/panels/sources/SourcesView.ts',

@@ -38,21 +38,21 @@ const {classMap} = Directives;
 const FILE_SYSTEM_SCORE_BONUS = 1_000_000;
 
 export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidget.Provider {
-  private queryLineNumberAndColumnNumber: string;
-  private defaultScores: Map<Workspace.UISourceCode.UISourceCode, number>|null;
-  private scorer: FilePathScoreFunction;
-  private uiSourceCodes: Workspace.UISourceCode.UISourceCode[];
-  private readonly uiSourceCodeIds: Set<string>;
-  private query!: string;
+  #queryLineNumberAndColumnNumber: string;
+  #defaultScores: Map<Workspace.UISourceCode.UISourceCode, number>|null;
+  #scorer: FilePathScoreFunction;
+  #uiSourceCodes: Workspace.UISourceCode.UISourceCode[];
+  readonly #uiSourceCodeIds: Set<string>;
+  #query!: string;
   constructor() {
     super();
 
-    this.queryLineNumberAndColumnNumber = '';
-    this.defaultScores = null;
-    this.scorer = new FilePathScoreFunction('');
+    this.#queryLineNumberAndColumnNumber = '';
+    this.#defaultScores = null;
+    this.#scorer = new FilePathScoreFunction('');
 
-    this.uiSourceCodes = [];
-    this.uiSourceCodeIds = new Set();
+    this.#uiSourceCodes = [];
+    this.#uiSourceCodeIds = new Set();
   }
 
   /**
@@ -61,35 +61,35 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
    * - Workspace.Workspace.projectTypes.FileSystem: Standard workspace folders added by the user.
    * - Workspace.Workspace.projectTypes.ConnectableFileSystem: Workspace folders connected via custom protocols.
    */
-  private isFileSystemFile(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
+  #isFileSystemFile(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
     const projectType = uiSourceCode.project().type();
     return projectType === Workspace.Workspace.projectTypes.FileSystem ||
         projectType === Workspace.Workspace.projectTypes.ConnectableFileSystem;
   }
 
-  private projectRemoved(event: Common.EventTarget.EventTargetEvent<Workspace.Workspace.Project>): void {
+  #projectRemoved(event: Common.EventTarget.EventTargetEvent<Workspace.Workspace.Project>): void {
     const project = event.data;
-    this.populate(project);
+    this.#populate(project);
     this.refresh();
   }
 
-  private populate(skipProject?: Workspace.Workspace.Project): void {
-    this.uiSourceCodes = [];
-    this.uiSourceCodeIds.clear();
+  #populate(skipProject?: Workspace.Workspace.Project): void {
+    this.#uiSourceCodes = [];
+    this.#uiSourceCodeIds.clear();
     for (const project of Workspace.Workspace.WorkspaceImpl.instance().projects()) {
       if (project !== skipProject && this.filterProject(project)) {
         for (const uiSourceCode of project.uiSourceCodes()) {
-          if (this.filterUISourceCode(uiSourceCode)) {
-            this.uiSourceCodes.push(uiSourceCode);
-            this.uiSourceCodeIds.add(uiSourceCode.canonicalScriptId());
+          if (this.#filterUISourceCode(uiSourceCode)) {
+            this.#uiSourceCodes.push(uiSourceCode);
+            this.#uiSourceCodeIds.add(uiSourceCode.canonicalScriptId());
           }
         }
       }
     }
   }
 
-  private filterUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
-    if (this.uiSourceCodeIds.has(uiSourceCode.canonicalScriptId())) {
+  #filterUISourceCode(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
+    if (this.#uiSourceCodeIds.has(uiSourceCode.canonicalScriptId())) {
       return false;
     }
     if (Common.Settings.Settings.instance()
@@ -119,33 +119,33 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
   }
 
   override itemCount(): number {
-    return this.uiSourceCodes.length;
+    return this.#uiSourceCodes.length;
   }
 
   itemContentTypeAt(itemIndex: number): Common.ResourceType.ResourceType {
-    return this.uiSourceCodes[itemIndex].contentType();
+    return this.#uiSourceCodes[itemIndex].contentType();
   }
 
   override itemKeyAt(itemIndex: number): string {
-    return this.uiSourceCodes[itemIndex].url();
+    return this.#uiSourceCodes[itemIndex].url();
   }
 
   setDefaultScores(defaultScores: Map<Workspace.UISourceCode.UISourceCode, number>|null): void {
-    this.defaultScores = defaultScores;
+    this.#defaultScores = defaultScores;
   }
 
   override itemScoreAt(itemIndex: number, query: string): number {
-    const uiSourceCode = this.uiSourceCodes[itemIndex];
-    const score = this.defaultScores ? (this.defaultScores.get(uiSourceCode) || 0) : 0;
-    const fileSystemBonus = this.isFileSystemFile(uiSourceCode) ? FILE_SYSTEM_SCORE_BONUS : 0;
+    const uiSourceCode = this.#uiSourceCodes[itemIndex];
+    const score = this.#defaultScores ? (this.#defaultScores.get(uiSourceCode) || 0) : 0;
+    const fileSystemBonus = this.#isFileSystemFile(uiSourceCode) ? FILE_SYSTEM_SCORE_BONUS : 0;
 
     if (!query || query.length < 2) {
       return score + fileSystemBonus;
     }
 
-    if (this.query !== query) {
-      this.query = query;
-      this.scorer = new FilePathScoreFunction(query);
+    if (this.#query !== query) {
+      this.#query = query;
+      this.#scorer = new FilePathScoreFunction(query);
     }
 
     let multiplier = 10;
@@ -171,13 +171,13 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
     }
 
     const fullDisplayName = uiSourceCode.fullDisplayName();
-    return score + multiplier * (contentTypeBonus + this.scorer.calculateScore(fullDisplayName, null)) +
+    return score + multiplier * (contentTypeBonus + this.#scorer.calculateScore(fullDisplayName, null)) +
         fileSystemBonus;
   }
 
   override renderItem(itemIndex: number, query: string): TemplateResult {
     query = this.rewriteQuery(query);
-    const uiSourceCode = this.uiSourceCodes[itemIndex];
+    const uiSourceCode = this.#uiSourceCodes[itemIndex];
     const fullDisplayName = uiSourceCode.fullDisplayName();
     const indexes: number[] = [];
     new FilePathScoreFunction(query).calculateScore(fullDisplayName, indexes);
@@ -203,7 +203,7 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
         subtitleRanges.push({offset: indexes[i], length: 1});
       }
     }
-    const isFileSystem = this.isFileSystemFile(uiSourceCode);
+    const isFileSystem = this.#isFileSystemFile(uiSourceCode);
 
     // clang-format off
     return html`
@@ -214,20 +214,20 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
             type="markup"
             ranges=${titleRanges.map(r => `${r.offset},${r.length}`).join(' ')}
             class="filtered-ui-source-code-title ${classMap({'search-mode': Boolean(query)})}">
-          ${uiSourceCode.displayName() + (this.queryLineNumberAndColumnNumber || '')}
+          ${uiSourceCode.displayName() + (this.#queryLineNumberAndColumnNumber || '')}
         </devtools-highlight>
         <devtools-highlight
             type="markup"
             ranges=${subtitleRanges.map(r => `${r.offset},${r.length}`).join(' ')}
             class="filtered-ui-source-code-subtitle" title=${tooltipText}>
-          ${this.renderSubtitleElement(fullDisplayName.substring(0, fileNameIndex + 1))}
+          ${this.#renderSubtitleElement(fullDisplayName.substring(0, fileNameIndex + 1))}
         </devtools-highlight>
         ${isFileSystem ? html`<span class="tag">${i18nString(UIStrings.workspace)}</span>` : nothing}
       </div>`;
     // clang-format on
   }
 
-  private renderSubtitleElement(text: string): TemplateResult {
+  #renderSubtitleElement(text: string): TemplateResult {
     let splitPosition = text.lastIndexOf('/');
     const maxTextLength = 43;
     if (text.length > maxTextLength) {
@@ -254,7 +254,7 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
     if (parsedExpression[3]) {
       columnNumber = parseInt(parsedExpression[3].substr(1), 10) - 1;
     }
-    const uiSourceCode = itemIndex !== null ? this.uiSourceCodes[itemIndex] : null;
+    const uiSourceCode = itemIndex !== null ? this.#uiSourceCodes[itemIndex] : null;
     this.uiSourceCodeSelected(uiSourceCode, lineNumber, columnNumber);
   }
 
@@ -264,17 +264,17 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
       return '';
     }
     const lineNumberMatch = query.match(/^([^:]+)((?::[^:]*){0,2})$/);
-    this.queryLineNumberAndColumnNumber = lineNumberMatch ? lineNumberMatch[2] : '';
+    this.#queryLineNumberAndColumnNumber = lineNumberMatch ? lineNumberMatch[2] : '';
     return lineNumberMatch ? lineNumberMatch[1] : query;
   }
 
-  private uiSourceCodeAdded(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void {
+  #uiSourceCodeAdded(event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void {
     const uiSourceCode = event.data;
-    if (!this.filterUISourceCode(uiSourceCode) || !this.filterProject(uiSourceCode.project())) {
+    if (!this.#filterUISourceCode(uiSourceCode) || !this.filterProject(uiSourceCode.project())) {
       return;
     }
-    this.uiSourceCodes.push(uiSourceCode);
-    this.uiSourceCodeIds.add(uiSourceCode.canonicalScriptId());
+    this.#uiSourceCodes.push(uiSourceCode);
+    this.#uiSourceCodeIds.add(uiSourceCode.canonicalScriptId());
     this.refresh();
   }
 
@@ -283,19 +283,19 @@ export class FilteredUISourceCodeListProvider extends QuickOpen.FilteredListWidg
   }
 
   override attach(): void {
-    Workspace.Workspace.WorkspaceImpl.instance().addEventListener(
-        Workspace.Workspace.Events.UISourceCodeAdded, this.uiSourceCodeAdded, this);
-    Workspace.Workspace.WorkspaceImpl.instance().addEventListener(
-        Workspace.Workspace.Events.ProjectRemoved, this.projectRemoved, this);
-    this.populate();
+    Workspace.Workspace.WorkspaceImpl.instance().addEventListener(Workspace.Workspace.Events.UISourceCodeAdded,
+                                                                  this.#uiSourceCodeAdded, this);
+    Workspace.Workspace.WorkspaceImpl.instance().addEventListener(Workspace.Workspace.Events.ProjectRemoved,
+                                                                  this.#projectRemoved, this);
+    this.#populate();
   }
 
   override detach(): void {
-    Workspace.Workspace.WorkspaceImpl.instance().removeEventListener(
-        Workspace.Workspace.Events.UISourceCodeAdded, this.uiSourceCodeAdded, this);
-    Workspace.Workspace.WorkspaceImpl.instance().removeEventListener(
-        Workspace.Workspace.Events.ProjectRemoved, this.projectRemoved, this);
-    this.queryLineNumberAndColumnNumber = '';
-    this.defaultScores = null;
+    Workspace.Workspace.WorkspaceImpl.instance().removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded,
+                                                                     this.#uiSourceCodeAdded, this);
+    Workspace.Workspace.WorkspaceImpl.instance().removeEventListener(Workspace.Workspace.Events.ProjectRemoved,
+                                                                     this.#projectRemoved, this);
+    this.#queryLineNumberAndColumnNumber = '';
+    this.#defaultScores = null;
   }
 }

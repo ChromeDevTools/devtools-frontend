@@ -92,7 +92,7 @@ export async function getDataGridRows(devToolsPage: DevToolsPage,
 export async function setClassFilter(devToolsPage: DevToolsPage, text: string): Promise<void> {
   const classFilter = await devToolsPage.waitFor(CLASS_FILTER_INPUT);
   await classFilter.focus();
-  void devToolsPage.pasteText(text);
+  await devToolsPage.pasteText(text);
 }
 
 export async function setSearchFilter(devToolsPage: DevToolsPage, text: string): Promise<void> {

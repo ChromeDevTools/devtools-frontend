@@ -464,11 +464,11 @@ describe('The Performance panel landing page', function() {
       await button!.dispose();
 
       // Ensure the node is not preserved in a detached state
-      const hasNoDetachedNodes = await retryUntilExpected(async () => {
+      await inspectedPage.waitForFunction(async () => {
+        await inspectedPageSession.send('HeapProfiler.collectGarbage');
         const {detachedNodes} = await inspectedPageSession.send('DOM.getDetachedDomNodes');
         return detachedNodes.length === 0;
       });
-      assert.isTrue(hasNoDetachedNodes, 'detached nodes were found after retries');
 
       await devToolsPage.bringToFront();
       await devToolsPage.renderCoordinatorQueueEmpty();
@@ -485,40 +485,3 @@ describe('The Performance panel landing page', function() {
     }
   });
 });
-
-/**
- * Retries the function a number of times until it returns true, or hits the max retries.
- * Note that this is different to our waitForFunction helpers which run the
- * function in the context of the inspectedPage page. This runs in the execution of the
- * test file itself.
- */
-async function retryUntilExpected(asyncFunction: () => Promise<boolean>, maxRetries = 5): Promise<boolean> {
-  let retries = 0;
-
-  async function attempt(): Promise<boolean> {
-    try {
-      const result = await asyncFunction();
-      if (result === true) {
-        return true;
-      }
-      // Silently retry
-      if (retries < maxRetries) {
-        retries++;
-        await new Promise(resolve => setTimeout(resolve, 100));
-        return await attempt();
-      }
-      return false;  // Max retries exceeded
-
-    } catch {
-      // Silently retry even if there is an error
-      if (retries < maxRetries) {
-        retries++;
-        await new Promise(resolve => setTimeout(resolve, 100));
-        return await attempt();
-      }
-      return false;  // Max retries exceeded
-    }
-  }
-
-  return await attempt();
-}

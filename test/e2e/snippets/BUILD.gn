@@ -8,6 +8,7 @@ node_ts_library("snippets") {
   sources = [
     "breakpoint.test.ts",
     "name.test.ts",
+    "script-snippet-model.test.ts",
     "snippets.test.ts",
   ]
 

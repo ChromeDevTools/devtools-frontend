@@ -55,6 +55,7 @@ devtools_foundation_module("foundation_unittests") {
   testonly = true
 
   sources = [
+    "LogManager.test.ts",
     "NetworkLog.test.ts",
     "RequestResolver.test.ts",
   ]

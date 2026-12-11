@@ -7,12 +7,19 @@ var __export = (target, all) => {
 // ../../front_end/models/lighthouse/LighthouseReporterTypes.ts
 var LighthouseReporterTypes_exports = {};
 __export(LighthouseReporterTypes_exports, {
+  ActiveLighthouseReport: () => ActiveLighthouseReport,
   LighthouseReportGenerator: () => LighthouseReportGenerator
 });
 var LighthouseReportGenerator = class {
   generateReportHtml(_lhr) {
     return "";
   }
+};
+var ActiveLighthouseReport = class {
+  constructor(report) {
+    this.report = report;
+  }
+  report;
 };
 
 // ../../front_end/models/lighthouse/ReportOriginTracker.ts

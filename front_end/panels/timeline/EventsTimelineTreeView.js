@@ -26,6 +26,7 @@ function renderFilterToolbar(input) {
     }}>
       ${input.durationPresetsMs.map(durationMs => html `
         <option value=${String(durationMs)}
+            .selected=${durationMs === input.selectedDurationMs}
             jslog=${VisualLogging.item(String(durationMs)).track({ click: true })}>
           ${durationMs ? `≥ ${i18n.TimeUtilities.millisToString(durationMs)}` : i18nString(UIStrings.all)}
         </option>
@@ -33,7 +34,7 @@ function renderFilterToolbar(input) {
     </select>
     ${Object.entries(input.categories).map(([categoryName, category]) => category.visible ? html `
       <devtools-checkbox
-          checked
+          .checked=${!category.hidden}
           jslog=${VisualLogging.toggle().track({ change: true }).context(categoryName)}
           @change=${(event) => {
         const checkBox = event.target;
@@ -116,6 +117,7 @@ export class EventsTimelineTreeView extends TimelineTreeView {
         if (selectedEvent) {
             this.selectEvent(selectedEvent, false);
         }
+        this.requestUpdate();
     }
     selectEvent(event, expand) {
         const node = this.#eventToTreeNode.get(event);
@@ -162,6 +164,7 @@ export class Filters extends Common.ObjectWrapper.ObjectWrapper {
     categoryFilter;
     durationFilter;
     #filters;
+    #selectedDurationMs = 0;
     constructor() {
         super();
         this.categoryFilter = new Category();
@@ -175,11 +178,13 @@ export class Filters extends Common.ObjectWrapper.ObjectWrapper {
         const categories = Trace.Styles.getCategoryStyles();
         return renderFilterToolbar({
             durationPresetsMs: Filters.durationFilterPresetsMs,
+            selectedDurationMs: this.#selectedDurationMs,
             onDurationChange: durationFilterChanged.bind(this),
             categories,
             onCategoryChange: categoriesFilterChanged.bind(this),
         });
         function durationFilterChanged(minimumRecordDuration) {
+            this.#selectedDurationMs = minimumRecordDuration;
             this.durationFilter.setMinimumRecordDuration(Trace.Types.Timing.Milli(minimumRecordDuration));
             this.notifyFiltersChanged();
         }

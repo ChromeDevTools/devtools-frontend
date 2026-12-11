@@ -22,6 +22,7 @@ import { ListNetworkRequestsTool } from './ListNetworkRequests.js';
 import { ListPageOriginsTool } from './ListPageOrigins.js';
 import { ListSourcesTool } from './ListSources.js';
 import { ListStorageKeysTool } from './ListStorageKeys.js';
+import { ListWebMcpToolsTool } from './ListWebMcpTools.js';
 import { RecordPerformanceTraceTool } from './RecordPerformanceTrace.js';
 import { ResolveDevtoolsNodePathTool } from './ResolveDevtoolsNodePath.js';
 import { RunLighthouseTool } from './RunLighthouse.js';
@@ -59,6 +60,7 @@ export const TOOLS = {
     ["getInsightDetails" /* ToolName.GET_INSIGHT_DETAILS */]: new GetInsightDetailsTool(),
     ["getStorageBreakdown" /* ToolName.GET_STORAGE_BREAKDOWN */]: new GetStorageBreakdownTool(),
     ["setElementStyles" /* ToolName.SET_ELEMENT_STYLES */]: new SetElementStylesTool(),
+    ["listWebMcpTools" /* ToolName.LIST_WEBMCP_TOOLS */]: new ListWebMcpToolsTool(),
 };
 /**
  * Registry class for registering and querying AI Assistance Tools.

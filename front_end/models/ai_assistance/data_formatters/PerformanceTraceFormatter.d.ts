@@ -1,4 +1,4 @@
-import type * as Platform from '../../../core/platform/platform.js';
+import * as Platform from '../../../core/platform/platform.js';
 import * as CrUXManager from '../../crux-manager/crux-manager.js';
 import type * as SourceMapScopes from '../../source_map_scopes/source_map_scopes.js';
 import * as Trace from '../../trace/trace.js';
@@ -9,6 +9,18 @@ export interface NetworkRequestFormatOptions {
     verbose?: boolean;
     customTitle?: string;
 }
+export interface ExtensionTrackSummaryOptions {
+    trackGroup?: string;
+    trackName?: string;
+    offset?: number;
+    limit?: number;
+    includeEventKey?: boolean;
+}
+export type ExtensionTrackSummaryResult = {
+    output: string;
+} | {
+    error: string;
+};
 export declare class PerformanceTraceFormatter {
     #private;
     resolveFunctionCode?: (url: Platform.DevToolsPath.UrlString, line: number, column: number) => Promise<SourceMapScopes.FunctionCodeResolver.FunctionCode | null>;
@@ -27,7 +39,7 @@ export declare class PerformanceTraceFormatter {
     formatLongestTasks(): Promise<string>;
     formatMainThreadTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): Promise<string>;
     formatNetworkTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): string;
-    formatExtensionTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): string;
+    formatExtensionTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro, options?: ExtensionTrackSummaryOptions): ExtensionTrackSummaryResult;
     formatCallTree(tree: AICallTree, headerLevel?: number): Promise<string>;
     formatNetworkRequests(requests: readonly Trace.Types.Events.SyntheticNetworkRequest[], options?: NetworkRequestFormatOptions): string;
     static callFrameDataFormatDescription: string;

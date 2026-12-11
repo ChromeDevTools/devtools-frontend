@@ -6947,6 +6947,9 @@
   "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
     "message": "Disable local overrides"
   },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emulate CSS media feature {PH1}"
+  },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Enable cache"
   },
@@ -6968,6 +6971,9 @@
   "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
     "message": "Network ({PH1})"
   },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Rendering ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Reset all"
   },
@@ -6976,6 +6982,9 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
     "message": "Reset network throttling"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Reset rendering"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Reset user agent"
@@ -7233,7 +7242,7 @@
     "message": "Eagerly evaluate text in the prompt"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "e.g. /eventd/ -cdn url:a.com"
+    "message": "e.g. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Errors"
@@ -11283,7 +11292,7 @@
     "message": "Drop HAR files here"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Make any edits, then ENTER to resend"
+    "message": "Make any edits, then ENTER to resend"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Edit and resend as fetch"
@@ -11331,7 +11340,7 @@
     "message": "Show only requests with origin different from page origin"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Originally called from {PH1} context"
+    "message": "Originally called from {PH1} context"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Override headers"
@@ -11370,7 +11379,7 @@
     "message": "{PH1} B transferred over network"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// To resend from the same execution context, select it in the Console’s toolbar"
+    "message": "To resend from the same execution context, select it in the Console’s toolbar"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Show only/hide requests"
@@ -18738,7 +18747,7 @@
     "message": "All"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "e.g. /small[d]+/ url:a.com/b"
+    "message": "e.g. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filter"

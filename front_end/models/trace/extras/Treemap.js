@@ -27,8 +27,8 @@ export function makeScriptNode(src, sourceRoot, sourcesData) {
         let node = sourceRootNode;
         // Apply the data to the sourceRootNode.
         sourceRootNode.resourceBytes += data.resourceBytes;
-        if (data.unusedBytes) {
-            sourceRootNode.unusedBytes = (sourceRootNode.unusedBytes || 0) + data.unusedBytes;
+        if (data.unusedBytes !== undefined) {
+            sourceRootNode.unusedBytes = (sourceRootNode.unusedBytes ?? 0) + data.unusedBytes;
         }
         // Strip off the shared root.
         const sourcePathSegments = source.replace(sourceRoot, '').split(/\/+/);
@@ -46,8 +46,8 @@ export function makeScriptNode(src, sourceRoot, sourcesData) {
             node = child;
             // Now that we've found or created the next node in the path, apply the data.
             node.resourceBytes += data.resourceBytes;
-            if (data.unusedBytes) {
-                node.unusedBytes = (node.unusedBytes || 0) + data.unusedBytes;
+            if (data.unusedBytes !== undefined) {
+                node.unusedBytes = (node.unusedBytes ?? 0) + data.unusedBytes;
             }
             // Only leaf nodes might have duplication data.
             if (isLeaf && data.duplicatedNormalizedModuleName !== undefined) {
@@ -186,8 +186,8 @@ export function createTreemapData(scripts, duplication, options) {
                 nodes.push(htmlNode);
             }
             htmlNode.resourceBytes += node.resourceBytes;
-            if (node.unusedBytes) {
-                htmlNode.unusedBytes = (htmlNode.unusedBytes || 0) + node.unusedBytes;
+            if (node.unusedBytes !== undefined) {
+                htmlNode.unusedBytes = (htmlNode.unusedBytes ?? 0) + node.unusedBytes;
             }
             node.name = script.content ? '(inline) ' + script.content.trimStart().substring(0, 15) + '…' : '(inline)';
             htmlNode.children?.push(node);

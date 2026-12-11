@@ -245,14 +245,14 @@ export const DEFAULT_VIEW = (input, _output, target) => {
 const LayerDetailsViewBase = Common.ObjectWrapper.eventMixin(UI.Widget.Widget);
 export class LayerDetailsView extends LayerDetailsViewBase {
     #layerViewHost;
-    layerSnapshotMap = new Map();
-    selection;
-    compositingReasons = [];
-    view;
+    #layerSnapshotMap = new Map();
+    #selection;
+    #compositingReasons = [];
+    #view;
     constructor(layerViewHost, view = DEFAULT_VIEW) {
         super(layerViewHost instanceof HTMLElement ? layerViewHost : undefined, { useShadowDom: 'pure' });
-        this.view = view;
-        this.selection = null;
+        this.#view = view;
+        this.#selection = null;
         if (layerViewHost && !(layerViewHost instanceof HTMLElement)) {
             this.layerViewHost = layerViewHost;
         }
@@ -267,7 +267,7 @@ export class LayerDetailsView extends LayerDetailsViewBase {
         this.#layerViewHost = layerViewHost;
         if (this.#layerViewHost) {
             this.#layerViewHost.registerView(this);
-            this.layerSnapshotMap = this.#layerViewHost.getLayerSnapshotMap();
+            this.#layerSnapshotMap = this.#layerViewHost.getLayerSnapshotMap();
             if (this.isShowing()) {
                 this.update();
             }
@@ -276,7 +276,7 @@ export class LayerDetailsView extends LayerDetailsViewBase {
     hoverObject(_selection) {
     }
     selectObject(selection) {
-        this.selection = selection;
+        this.#selection = selection;
         if (this.isShowing()) {
             this.update();
         }
@@ -287,50 +287,52 @@ export class LayerDetailsView extends LayerDetailsViewBase {
         super.wasShown();
         this.update();
     }
-    onScrollRectClicked(index, event) {
+    #onScrollRectClicked(index, event) {
         if (event.which !== 1) {
             return;
         }
-        if (!this.selection) {
+        if (!this.#selection) {
             return;
         }
-        this.#layerViewHost?.selectObject(new ScrollRectSelection(this.selection.layer(), index));
+        this.#layerViewHost?.selectObject(new ScrollRectSelection(this.#selection.layer(), index));
     }
-    invokeProfilerLink() {
-        if (!this.selection) {
+    #invokeProfilerLink() {
+        if (!this.#selection) {
             return;
         }
-        const snapshotSelection = this.selection.type() === "Snapshot" /* Type.SNAPSHOT */ ? this.selection : this.layerSnapshotMap.get(this.selection.layer());
+        const snapshotSelection = this.#selection.type() === "Snapshot" /* Type.SNAPSHOT */ ?
+            this.#selection :
+            this.#layerSnapshotMap.get(this.#selection.layer());
         if (snapshotSelection) {
             this.dispatchEventToListeners("PaintProfilerRequested" /* Events.PAINT_PROFILER_REQUESTED */, snapshotSelection);
         }
     }
     update() {
-        const layer = this.selection?.layer();
+        const layer = this.#selection?.layer();
         if (layer) {
-            void layer.requestCompositingReasons().then(this.updateCompositingReasons.bind(this));
+            void layer.requestCompositingReasons().then(this.#updateCompositingReasons.bind(this));
         }
         else {
-            this.compositingReasons = [];
+            this.#compositingReasons = [];
         }
         this.requestUpdate();
     }
-    updateCompositingReasons(compositingReasons) {
-        this.compositingReasons = compositingReasons;
+    #updateCompositingReasons(compositingReasons) {
+        this.#compositingReasons = compositingReasons;
         this.requestUpdate();
     }
     performUpdate() {
-        const layer = this.selection?.layer() || null;
-        const snapshotSelection = (this.selection && this.selection.type() === "Snapshot" /* Type.SNAPSHOT */ ?
-            this.selection :
-            (layer ? this.layerSnapshotMap.get(layer) : null)) ||
+        const layer = this.#selection?.layer() || null;
+        const snapshotSelection = (this.#selection && this.#selection.type() === "Snapshot" /* Type.SNAPSHOT */ ?
+            this.#selection :
+            (layer ? this.#layerSnapshotMap.get(layer) : null)) ||
             null;
-        this.view({
+        this.#view({
             layer,
             snapshotSelection,
-            compositingReasons: this.compositingReasons,
-            onScrollRectClick: this.onScrollRectClicked.bind(this),
-            onPaintProfilerRequested: this.invokeProfilerLink.bind(this),
+            compositingReasons: this.#compositingReasons,
+            onScrollRectClick: this.#onScrollRectClicked.bind(this),
+            onPaintProfilerRequested: this.#invokeProfilerLink.bind(this),
         }, undefined, this.contentElement);
     }
 }

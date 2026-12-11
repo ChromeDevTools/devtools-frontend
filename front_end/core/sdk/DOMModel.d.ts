@@ -237,6 +237,14 @@ export declare class DOMNodeShortcut {
     childShortcuts: DOMNodeShortcut[];
     constructor(target: Target, backendNodeId: Protocol.DOM.BackendNodeId, nodeType: number, nodeName: string, childShortcuts?: DOMNodeShortcut[]);
 }
+/**
+ * Wraps a {@link DOMNode} passed to `Common.Revealer.reveal` to open and
+ * select its player in the Media panel.
+ */
+export declare class RevealableMediaNode {
+    readonly node: DOMNode;
+    constructor(node: DOMNode);
+}
 export declare class DOMDocument extends DOMNode {
     #private;
     body: DOMNode | null;

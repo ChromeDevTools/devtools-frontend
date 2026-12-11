@@ -278,7 +278,7 @@ var NetworkAnalyzer = class _NetworkAnalyzer {
     const groupedByOrigin = _NetworkAnalyzer.groupByOrigin(records);
     const estimatesByOrigin = /* @__PURE__ */ new Map();
     for (const [origin, originRequests] of groupedByOrigin.entries()) {
-      let collectEstimates = function(estimator, multiplier = 1) {
+      let collectEstimates2 = function(estimator, multiplier = 1) {
         for (const request of originRequests) {
           const timing = request.timing;
           if (!timing || !request.transferSize) {
@@ -299,19 +299,20 @@ var NetworkAnalyzer = class _NetworkAnalyzer {
           }
         }
       };
+      var collectEstimates = collectEstimates2;
       const originEstimates = [];
       if (!forceCoarseEstimates) {
-        collectEstimates(this.estimateRTTViaConnectionTiming);
+        collectEstimates2(this.estimateRTTViaConnectionTiming);
       }
       if (!originEstimates.length) {
         if (useDownloadEstimates) {
-          collectEstimates(this.estimateRTTViaDownloadTiming, coarseEstimateMultiplier);
+          collectEstimates2(this.estimateRTTViaDownloadTiming, coarseEstimateMultiplier);
         }
         if (useSendStartEstimates) {
-          collectEstimates(this.estimateRTTViaSendStartTiming, coarseEstimateMultiplier);
+          collectEstimates2(this.estimateRTTViaSendStartTiming, coarseEstimateMultiplier);
         }
         if (useHeadersEndEstimates) {
-          collectEstimates(this.estimateRTTViaHeadersEndTiming, coarseEstimateMultiplier);
+          collectEstimates2(this.estimateRTTViaHeadersEndTiming, coarseEstimateMultiplier);
         }
       }
       if (originEstimates.length) {

@@ -13,124 +13,64 @@
     "skipLibCheck": true
   },
   "files": [
-    "../../../../../for_agents/src/BrowserManager.ts",
-    "../../../../../for_agents/src/LogpointManager.ts",
     "../../../../../for_agents/src/McpContext.ts",
-    "../../../../../for_agents/src/McpPage.ts",
     "../../../../../for_agents/src/McpResponse.ts",
-    "../../../../../for_agents/src/McpWorker.ts",
-    "../../../../../for_agents/src/NetworkOverrideManager.ts",
     "../../../../../for_agents/src/SlimMcpResponse.ts",
-    "../../../../../for_agents/src/TextSnapshot.ts",
     "../../../../../for_agents/src/ToolHandler.ts",
-    "../../../../../for_agents/src/collectors/PageCollector.ts",
-    "../../../../../for_agents/src/collectors/ServiceWorkerCollector.ts",
-    "../../../../../for_agents/src/collectors/constants.ts",
-    "../../../../../for_agents/src/config/ConfigLocator.ts",
-    "../../../../../for_agents/src/config/ConfigParser.ts",
-    "../../../../../for_agents/src/config/ConfigWatcher.ts",
-    "../../../../../for_agents/src/config/ServerConfig.ts",
-    "../../../../../for_agents/src/config/browser-options.ts",
-    "../../../../../for_agents/src/config/category-options.ts",
-    "../../../../../for_agents/src/config/cli-commands.ts",
-    "../../../../../for_agents/src/config/cli-options.ts",
-    "../../../../../for_agents/src/config/mcp-options.ts",
-    "../../../../../for_agents/src/config/puppeteer-options.ts",
-    "../../../../../for_agents/src/config/tool-options.ts",
-    "../../../../../for_agents/src/daemon/chrome-devtools-cli.ts",
-    "../../../../../for_agents/src/daemon/client.ts",
-    "../../../../../for_agents/src/daemon/daemon.ts",
-    "../../../../../for_agents/src/daemon/types.ts",
-    "../../../../../for_agents/src/daemon/utils.ts",
-    "../../../../../for_agents/src/devtools/DevToolsCommentBridge.ts",
-    "../../../../../for_agents/src/devtools/DevtoolsUtils.ts",
-    "../../../../../for_agents/src/devtools/McpHostBindingAdapter.ts",
-    "../../../../../for_agents/src/devtools/issueDescriptions.ts",
-    "../../../../../for_agents/src/formatters/CommentFormatter.ts",
-    "../../../../../for_agents/src/formatters/ConsoleFormatter.ts",
-    "../../../../../for_agents/src/formatters/CssFormatter.ts",
-    "../../../../../for_agents/src/formatters/HeapSnapshotFormatter.ts",
-    "../../../../../for_agents/src/formatters/IssueFormatter.ts",
-    "../../../../../for_agents/src/formatters/LogpointFormatter.ts",
-    "../../../../../for_agents/src/formatters/NetworkFormatter.ts",
-    "../../../../../for_agents/src/formatters/NetworkOverridesFormatter.ts",
-    "../../../../../for_agents/src/formatters/RemoteObjectFormatter.ts",
-    "../../../../../for_agents/src/formatters/SnapshotFormatter.ts",
-    "../../../../../for_agents/src/formatters/WebAuthnFormatter.ts",
-    "../../../../../for_agents/src/formatters/constants.ts",
     "../../../../../for_agents/src/index.ts",
-    "../../../../../for_agents/src/processors/ChunkedTraceParser.ts",
-    "../../../../../for_agents/src/processors/HeapSnapshotManager.ts",
-    "../../../../../for_agents/src/processors/PerformanceTrace.ts",
-    "../../../../../for_agents/src/telemetry/ClearcutLogger.ts",
-    "../../../../../for_agents/src/telemetry/WatchdogClient.ts",
-    "../../../../../for_agents/src/telemetry/errors.ts",
-    "../../../../../for_agents/src/telemetry/flagUtils.ts",
-    "../../../../../for_agents/src/telemetry/metricsRegistry.ts",
-    "../../../../../for_agents/src/telemetry/persistence.ts",
-    "../../../../../for_agents/src/telemetry/transformation.ts",
-    "../../../../../for_agents/src/telemetry/types.ts",
-    "../../../../../for_agents/src/telemetry/watchdog/ClearcutSender.ts",
-    "../../../../../for_agents/src/telemetry/watchdog/main.ts",
-    "../../../../../for_agents/src/tools/ToolDefinition.ts",
-    "../../../../../for_agents/src/tools/categories.ts",
-    "../../../../../for_agents/src/tools/comments.ts",
-    "../../../../../for_agents/src/tools/console.ts",
-    "../../../../../for_agents/src/tools/css.ts",
-    "../../../../../for_agents/src/tools/emulation.ts",
-    "../../../../../for_agents/src/tools/extensions.ts",
-    "../../../../../for_agents/src/tools/input.ts",
-    "../../../../../for_agents/src/tools/lighthouse.ts",
-    "../../../../../for_agents/src/tools/logpoints.ts",
-    "../../../../../for_agents/src/tools/memory.ts",
-    "../../../../../for_agents/src/tools/network.ts",
-    "../../../../../for_agents/src/tools/pages.ts",
-    "../../../../../for_agents/src/tools/performance.ts",
-    "../../../../../for_agents/src/tools/pwa.ts",
-    "../../../../../for_agents/src/tools/screencast.ts",
-    "../../../../../for_agents/src/tools/screenshot.ts",
-    "../../../../../for_agents/src/tools/script.ts",
-    "../../../../../for_agents/src/tools/slim/tools.ts",
-    "../../../../../for_agents/src/tools/snapshot.ts",
-    "../../../../../for_agents/src/tools/thirdPartyDeveloper.ts",
-    "../../../../../for_agents/src/tools/toolNames.ts",
-    "../../../../../for_agents/src/tools/tools.ts",
-    "../../../../../for_agents/src/tools/webauthn.ts",
-    "../../../../../for_agents/src/tools/webmcp.ts",
-    "../../../../../for_agents/src/types.ts",
-    "../../../../../for_agents/src/utils/IdleTimer.ts",
-    "../../../../../for_agents/src/utils/TaskRunner.ts",
-    "../../../../../for_agents/src/utils/WaitForHelper.ts",
-    "../../../../../for_agents/src/utils/bytes.ts",
-    "../../../../../for_agents/src/utils/check-for-updates.ts",
-    "../../../../../for_agents/src/utils/disclaimers.ts",
-    "../../../../../for_agents/src/utils/duration.ts",
-    "../../../../../for_agents/src/utils/errorHandling.ts",
-    "../../../../../for_agents/src/utils/files.ts",
-    "../../../../../for_agents/src/utils/id.ts",
-    "../../../../../for_agents/src/utils/keyboard.ts",
-    "../../../../../for_agents/src/utils/logger.ts",
-    "../../../../../for_agents/src/utils/logpoint.ts",
-    "../../../../../for_agents/src/utils/network.ts",
-    "../../../../../for_agents/src/utils/pagination.ts",
-    "../../../../../for_agents/src/utils/polyfill.ts",
-    "../../../../../for_agents/src/utils/raceWithSignal.ts",
-    "../../../../../for_agents/src/utils/raceWithTimeout.ts",
-    "../../../../../for_agents/src/utils/resourceType.ts",
-    "../../../../../for_agents/src/utils/text.ts",
-    "../../../../../for_agents/src/utils/timeout.ts",
-    "../../../../../for_agents/src/utils/url.ts",
-    "../../../../../for_agents/src/utils/zod.ts",
-    "../../../../../for_agents/src/version.ts",
     "../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../node_modules/@types/filesystem/index.d.ts",
-    "../../../../../node_modules/@types/filewriter/index.d.ts",
-    "../../../../../for_agents/src/devtools/devtools.d.ts"
+    "../../../../../node_modules/@types/filewriter/index.d.ts"
   ],
   "references": [
     {
-      "path": "third_party-tsconfig.ref.json"
+      "path": "core-tsconfig.ref.json"
+    },
+    {
+      "path": "page-tsconfig.ref.json"
+    },
+    {
+      "path": "types-tsconfig.ref.json"
+    },
+    {
+      "path": "collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "formatters/formatters-tsconfig.ref.json"
+    },
+    {
+      "path": "formatters/base-tsconfig.ref.json"
+    },
+    {
+      "path": "processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "telemetry/telemetry-tsconfig.ref.json"
+    },
+    {
+      "path": "third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "tools/tools-tsconfig.ref.json"
+    },
+    {
+      "path": "tools/categories-tsconfig.ref.json"
+    },
+    {
+      "path": "tools/definition-tsconfig.ref.json"
+    },
+    {
+      "path": "utils/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "utils/disclaimers-tsconfig.ref.json"
     }
   ]
 }

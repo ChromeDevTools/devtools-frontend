@@ -37,7 +37,7 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "target": "ES2023",
+    "target": "esnext",
     "typeRoots": [
 
     ],
@@ -56,6 +56,9 @@
   "references": [
     {
       "path": "application-tsconfig.ref.json"
+    },
+    {
+      "path": "preloading/helper/bundle-tsconfig.ref.json"
     },
     {
       "path": "components/bundle-tsconfig.ref.json"

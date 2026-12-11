@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 import * as Common from '../../../core/common/common.js';
 import * as SDK from '../../../core/sdk/sdk.js';
+import { StateKind, } from '../State.js';
 const NO_CPU_THROTTLING_RATE = 1;
 /**
  * Owns access to `CPUThrottlingManager` for `StateManager`: lists CPU throttling state, reveals it, resets it, and
@@ -24,12 +25,12 @@ export class CPUThrottlingStateProvider extends Common.ObjectWrapper.ObjectWrapp
         return [this.#toState()];
     }
     async reveal(kind) {
-        if (kind === "cpu-throttling" /* StateKind.CPU_THROTTLING */) {
+        if (kind === StateKind.CPU_THROTTLING) {
             await Common.Revealer.reveal(this.#cpuThrottlingManager);
         }
     }
     reset(kind) {
-        if (kind === "cpu-throttling" /* StateKind.CPU_THROTTLING */ &&
+        if (kind === StateKind.CPU_THROTTLING &&
             this.#cpuThrottlingManager.cpuThrottlingRate() !== NO_CPU_THROTTLING_RATE) {
             this.#cpuThrottlingManager.setCPUThrottlingRate(NO_CPU_THROTTLING_RATE);
         }
@@ -37,7 +38,7 @@ export class CPUThrottlingStateProvider extends Common.ObjectWrapper.ObjectWrapp
     #toState() {
         const rate = this.#cpuThrottlingManager.cpuThrottlingRate();
         return {
-            kind: "cpu-throttling" /* StateKind.CPU_THROTTLING */,
+            kind: StateKind.CPU_THROTTLING,
             value: rate,
             isDefault: rate === NO_CPU_THROTTLING_RATE,
         };

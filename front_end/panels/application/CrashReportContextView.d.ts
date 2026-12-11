@@ -20,7 +20,6 @@ type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: (input: ViewInput, _output: undefined, target: HTMLElement) => void;
 export declare class CrashReportContextView extends UI.Widget.VBox {
     #private;
-    private selectedKey;
     constructor(view?: View);
     performUpdate(): Promise<void>;
 }

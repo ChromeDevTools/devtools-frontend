@@ -190,6 +190,7 @@ models/ai_assistance/tools/ListNetworkRequests.test.js
 models/ai_assistance/tools/ListPageOrigins.test.js
 models/ai_assistance/tools/ListSources.test.js
 models/ai_assistance/tools/ListStorageKeys.test.js
+models/ai_assistance/tools/ListWebMcpTools.test.js
 models/ai_assistance/tools/RecordPerformanceTrace.test.js
 models/ai_assistance/tools/ResolveDevtoolsNodePath.test.js
 models/ai_assistance/tools/RunLighthouse.test.js
@@ -228,6 +229,7 @@ models/comment_manager/CommentThread.test.js
 models/computed_style/ComputedStyleModel.test.js
 models/cpu_profile/CPUProfileDataModel.test.js
 models/crux-manager/CrUXManager.test.js
+models/devtools_state/State.test.js
 models/devtools_state/StateManager.test.js
 models/devtools_state/providers/CPUThrottlingStateProvider.test.js
 models/devtools_state/providers/LocalOverridesStateProvider.test.js

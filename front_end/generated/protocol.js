@@ -675,57 +675,6 @@ export var BackgroundService;
     })(ServiceName = BackgroundService.ServiceName || (BackgroundService.ServiceName = {}));
 })(BackgroundService || (BackgroundService = {}));
 /**
- * This domain allows configuring virtual Bluetooth devices to test
- * the web-bluetooth API.
- */
-export var BluetoothEmulation;
-(function (BluetoothEmulation) {
-    /**
-     * Indicates the various states of Central.
-     */
-    let CentralState;
-    (function (CentralState) {
-        CentralState["Absent"] = "absent";
-        CentralState["PoweredOff"] = "powered-off";
-        CentralState["PoweredOn"] = "powered-on";
-    })(CentralState = BluetoothEmulation.CentralState || (BluetoothEmulation.CentralState = {}));
-    /**
-     * Indicates the various types of GATT event.
-     */
-    let GATTOperationType;
-    (function (GATTOperationType) {
-        GATTOperationType["Connection"] = "connection";
-        GATTOperationType["Discovery"] = "discovery";
-    })(GATTOperationType = BluetoothEmulation.GATTOperationType || (BluetoothEmulation.GATTOperationType = {}));
-    /**
-     * Indicates the various types of characteristic write.
-     */
-    let CharacteristicWriteType;
-    (function (CharacteristicWriteType) {
-        CharacteristicWriteType["WriteDefaultDeprecated"] = "write-default-deprecated";
-        CharacteristicWriteType["WriteWithResponse"] = "write-with-response";
-        CharacteristicWriteType["WriteWithoutResponse"] = "write-without-response";
-    })(CharacteristicWriteType = BluetoothEmulation.CharacteristicWriteType || (BluetoothEmulation.CharacteristicWriteType = {}));
-    /**
-     * Indicates the various types of characteristic operation.
-     */
-    let CharacteristicOperationType;
-    (function (CharacteristicOperationType) {
-        CharacteristicOperationType["Read"] = "read";
-        CharacteristicOperationType["Write"] = "write";
-        CharacteristicOperationType["SubscribeToNotifications"] = "subscribe-to-notifications";
-        CharacteristicOperationType["UnsubscribeFromNotifications"] = "unsubscribe-from-notifications";
-    })(CharacteristicOperationType = BluetoothEmulation.CharacteristicOperationType || (BluetoothEmulation.CharacteristicOperationType = {}));
-    /**
-     * Indicates the various types of descriptor operation.
-     */
-    let DescriptorOperationType;
-    (function (DescriptorOperationType) {
-        DescriptorOperationType["Read"] = "read";
-        DescriptorOperationType["Write"] = "write";
-    })(DescriptorOperationType = BluetoothEmulation.DescriptorOperationType || (BluetoothEmulation.DescriptorOperationType = {}));
-})(BluetoothEmulation || (BluetoothEmulation = {}));
-/**
  * The Browser domain defines methods and events for browser managing.
  */
 export var Browser;
@@ -1032,22 +981,6 @@ export var DOMDebugger;
     })(CSPViolationType = DOMDebugger.CSPViolationType || (DOMDebugger.CSPViolationType = {}));
 })(DOMDebugger || (DOMDebugger = {}));
 /**
- * This domain allows interacting with the Digital Credentials API for automation.
- */
-export var DigitalCredentials;
-(function (DigitalCredentials) {
-    /**
-     * The type of virtual wallet action.
-     */
-    let VirtualWalletAction;
-    (function (VirtualWalletAction) {
-        VirtualWalletAction["Respond"] = "respond";
-        VirtualWalletAction["Decline"] = "decline";
-        VirtualWalletAction["Wait"] = "wait";
-        VirtualWalletAction["Clear"] = "clear";
-    })(VirtualWalletAction = DigitalCredentials.VirtualWalletAction || (DigitalCredentials.VirtualWalletAction = {}));
-})(DigitalCredentials || (DigitalCredentials = {}));
-/**
  * This domain emulates different environments for the page.
  */
 export var Emulation;
@@ -1173,48 +1106,6 @@ export var Extensions;
     })(StorageArea = Extensions.StorageArea || (Extensions.StorageArea = {}));
 })(Extensions || (Extensions = {}));
 /**
- * This domain allows interacting with the FedCM dialog.
- */
-export var FedCm;
-(function (FedCm) {
-    /**
-     * Whether this is a sign-up or sign-in action for this account, i.e.
-     * whether this account has ever been used to sign in to this RP before.
-     */
-    let LoginState;
-    (function (LoginState) {
-        LoginState["SignIn"] = "SignIn";
-        LoginState["SignUp"] = "SignUp";
-    })(LoginState = FedCm.LoginState || (FedCm.LoginState = {}));
-    /**
-     * The types of FedCM dialogs.
-     */
-    let DialogType;
-    (function (DialogType) {
-        DialogType["AccountChooser"] = "AccountChooser";
-        DialogType["AutoReauthn"] = "AutoReauthn";
-        DialogType["ConfirmIdpLogin"] = "ConfirmIdpLogin";
-        DialogType["Error"] = "Error";
-    })(DialogType = FedCm.DialogType || (FedCm.DialogType = {}));
-    /**
-     * The buttons on the FedCM dialog.
-     */
-    let DialogButton;
-    (function (DialogButton) {
-        DialogButton["ConfirmIdpLoginContinue"] = "ConfirmIdpLoginContinue";
-        DialogButton["ErrorGotIt"] = "ErrorGotIt";
-        DialogButton["ErrorMoreDetails"] = "ErrorMoreDetails";
-    })(DialogButton = FedCm.DialogButton || (FedCm.DialogButton = {}));
-    /**
-     * The URLs that each account has
-     */
-    let AccountUrlType;
-    (function (AccountUrlType) {
-        AccountUrlType["TermsOfService"] = "TermsOfService";
-        AccountUrlType["PrivacyPolicy"] = "PrivacyPolicy";
-    })(AccountUrlType = FedCm.AccountUrlType || (FedCm.AccountUrlType = {}));
-})(FedCm || (FedCm = {}));
-/**
  * A domain for letting clients substitute browser's network layer with client code.
  */
 export var Fetch;
@@ -1241,18 +1132,6 @@ export var Fetch;
         AuthChallengeResponseResponse["ProvideCredentials"] = "ProvideCredentials";
     })(AuthChallengeResponseResponse = Fetch.AuthChallengeResponseResponse || (Fetch.AuthChallengeResponseResponse = {}));
 })(Fetch || (Fetch = {}));
-/**
- * This domain provides experimental commands only supported in headless mode.
- */
-export var HeadlessExperimental;
-(function (HeadlessExperimental) {
-    let ScreenshotParamsFormat;
-    (function (ScreenshotParamsFormat) {
-        ScreenshotParamsFormat["Jpeg"] = "jpeg";
-        ScreenshotParamsFormat["Png"] = "png";
-        ScreenshotParamsFormat["Webp"] = "webp";
-    })(ScreenshotParamsFormat = HeadlessExperimental.ScreenshotParamsFormat || (HeadlessExperimental.ScreenshotParamsFormat = {}));
-})(HeadlessExperimental || (HeadlessExperimental = {}));
 export var IndexedDB;
 (function (IndexedDB) {
     let KeyType;
@@ -1980,20 +1859,6 @@ export var Overlay;
         InspectMode["None"] = "none";
     })(InspectMode = Overlay.InspectMode || (Overlay.InspectMode = {}));
 })(Overlay || (Overlay = {}));
-/**
- * This domain allows interacting with the browser to control PWAs.
- */
-export var PWA;
-(function (PWA) {
-    /**
-     * If user prefers opening the app in browser or an app window.
-     */
-    let DisplayMode;
-    (function (DisplayMode) {
-        DisplayMode["Standalone"] = "standalone";
-        DisplayMode["Browser"] = "browser";
-    })(DisplayMode = PWA.DisplayMode || (PWA.DisplayMode = {}));
-})(PWA || (PWA = {}));
 /**
  * Actions and events related to the inspected page belong to the page domain.
  */
@@ -2789,91 +2654,6 @@ export var ServiceWorker;
         ServiceWorkerRouterSourceType["SourceDict"] = "sourceDict";
     })(ServiceWorkerRouterSourceType = ServiceWorker.ServiceWorkerRouterSourceType || (ServiceWorker.ServiceWorkerRouterSourceType = {}));
 })(ServiceWorker || (ServiceWorker = {}));
-export var SmartCardEmulation;
-(function (SmartCardEmulation) {
-    /**
-     * Indicates the PC/SC error code.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__ErrorCodes.html
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/secauthn/authentication-return-values
-     */
-    let ResultCode;
-    (function (ResultCode) {
-        ResultCode["Success"] = "success";
-        ResultCode["RemovedCard"] = "removed-card";
-        ResultCode["ResetCard"] = "reset-card";
-        ResultCode["UnpoweredCard"] = "unpowered-card";
-        ResultCode["UnresponsiveCard"] = "unresponsive-card";
-        ResultCode["UnsupportedCard"] = "unsupported-card";
-        ResultCode["ReaderUnavailable"] = "reader-unavailable";
-        ResultCode["SharingViolation"] = "sharing-violation";
-        ResultCode["NotTransacted"] = "not-transacted";
-        ResultCode["NoSmartcard"] = "no-smartcard";
-        ResultCode["ProtoMismatch"] = "proto-mismatch";
-        ResultCode["SystemCancelled"] = "system-cancelled";
-        ResultCode["NotReady"] = "not-ready";
-        ResultCode["Cancelled"] = "cancelled";
-        ResultCode["InsufficientBuffer"] = "insufficient-buffer";
-        ResultCode["InvalidHandle"] = "invalid-handle";
-        ResultCode["InvalidParameter"] = "invalid-parameter";
-        ResultCode["InvalidValue"] = "invalid-value";
-        ResultCode["NoMemory"] = "no-memory";
-        ResultCode["Timeout"] = "timeout";
-        ResultCode["UnknownReader"] = "unknown-reader";
-        ResultCode["UnsupportedFeature"] = "unsupported-feature";
-        ResultCode["NoReadersAvailable"] = "no-readers-available";
-        ResultCode["ServiceStopped"] = "service-stopped";
-        ResultCode["NoService"] = "no-service";
-        ResultCode["CommError"] = "comm-error";
-        ResultCode["InternalError"] = "internal-error";
-        ResultCode["ServerTooBusy"] = "server-too-busy";
-        ResultCode["Unexpected"] = "unexpected";
-        ResultCode["Shutdown"] = "shutdown";
-        ResultCode["UnknownCard"] = "unknown-card";
-        ResultCode["Unknown"] = "unknown";
-    })(ResultCode = SmartCardEmulation.ResultCode || (SmartCardEmulation.ResultCode = {}));
-    /**
-     * Maps to the |SCARD_SHARE_*| values.
-     */
-    let ShareMode;
-    (function (ShareMode) {
-        ShareMode["Shared"] = "shared";
-        ShareMode["Exclusive"] = "exclusive";
-        ShareMode["Direct"] = "direct";
-    })(ShareMode = SmartCardEmulation.ShareMode || (SmartCardEmulation.ShareMode = {}));
-    /**
-     * Indicates what the reader should do with the card.
-     */
-    let Disposition;
-    (function (Disposition) {
-        Disposition["LeaveCard"] = "leave-card";
-        Disposition["ResetCard"] = "reset-card";
-        Disposition["UnpowerCard"] = "unpower-card";
-        Disposition["EjectCard"] = "eject-card";
-    })(Disposition = SmartCardEmulation.Disposition || (SmartCardEmulation.Disposition = {}));
-    /**
-     * Maps to |SCARD_*| connection state values.
-     */
-    let ConnectionState;
-    (function (ConnectionState) {
-        ConnectionState["Absent"] = "absent";
-        ConnectionState["Present"] = "present";
-        ConnectionState["Swallowed"] = "swallowed";
-        ConnectionState["Powered"] = "powered";
-        ConnectionState["Negotiable"] = "negotiable";
-        ConnectionState["Specific"] = "specific";
-    })(ConnectionState = SmartCardEmulation.ConnectionState || (SmartCardEmulation.ConnectionState = {}));
-    /**
-     * Maps to the |SCARD_PROTOCOL_*| values.
-     */
-    let Protocol;
-    (function (Protocol) {
-        Protocol["T0"] = "t0";
-        Protocol["T1"] = "t1";
-        Protocol["Raw"] = "raw";
-    })(Protocol = SmartCardEmulation.Protocol || (SmartCardEmulation.Protocol = {}));
-})(SmartCardEmulation || (SmartCardEmulation = {}));
 export var Storage;
 (function (Storage) {
     /**

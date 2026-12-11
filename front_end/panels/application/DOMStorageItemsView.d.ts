@@ -3,17 +3,11 @@ import * as UI from '../../ui/legacy/legacy.js';
 import { KeyValueStorageItemsView } from './KeyValueStorageItemsView.js';
 export declare class DOMStorageItemsView extends KeyValueStorageItemsView {
     #private;
-    private domStorage;
-    private eventListeners;
     constructor(domStorage: SDK.DOMStorageModel.DOMStorage);
     protected createPreview(key: string, value: string): Promise<UI.Widget.AnyWidget | null>;
     setStorage(domStorage: SDK.DOMStorageModel.DOMStorage): void;
-    private domStorageItemsCleared;
     itemsCleared(): void;
-    private domStorageItemRemoved;
     itemRemoved(key: string): void;
-    private domStorageItemAdded;
-    private domStorageItemUpdated;
     refreshItems(): void;
     deleteAllItems(): void;
     protected selectedItemChanged(item: {

@@ -84,6 +84,20 @@ const UIStrings = {
      */
     enableJavaScript: 'Enable JavaScript',
     /**
+     * @description Text of a status bar pill showing how many rendering settings are changed.
+     * @example {2} PH1
+     */
+    rendering: 'Rendering ({PH1})',
+    /**
+     * @description Tooltip and accessible name of the status bar button that resets all rendering settings.
+     */
+    resetRendering: 'Reset rendering',
+    /**
+     * @description Menu item in the status bar Rendering pill that opens the setting for a CSS media feature.
+     * @example {prefers-color-scheme} PH1
+     */
+    emulateCssMediaFeature: 'Emulate CSS media feature {PH1}',
+    /**
      * @description Label of a menu item in a submenu in the status bar at the bottom of DevTools.
      * Clicking it opens the panel or setting where the changed setting is configured.
      */
@@ -245,38 +259,44 @@ export const DEFAULT_VIEW = (input, output, target) => {
 };
 /** Maps each `StateKind` to the functions creating its status bar pill. */
 const PILL_CONFIGS = {
-    ["cpu-throttling" /* DevToolsState.State.StateKind.CPU_THROTTLING */]: {
+    [DevToolsState.State.StateKind.CPU_THROTTLING]: {
         title: value => i18nString(UIStrings.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(value)) }),
         resetTitle: () => i18nString(UIStrings.stopCpuThrottling),
     },
-    ["network-throttling" /* DevToolsState.State.StateKind.NETWORK_THROTTLING */]: {
+    [DevToolsState.State.StateKind.NETWORK_THROTTLING]: {
         title: value => i18nString(UIStrings.networkThrottling, { PH1: String(value) }),
         resetTitle: () => i18nString(UIStrings.resetNetworkThrottling),
     },
-    ["user-agent" /* DevToolsState.State.StateKind.USER_AGENT */]: {
+    [DevToolsState.State.StateKind.USER_AGENT]: {
         title: value => {
             const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(value));
             return i18nString(UIStrings.userAgent, { PH1: preset?.title ?? i18nString(UIStrings.customUserAgent) });
         },
         resetTitle: () => i18nString(UIStrings.resetUserAgent),
     },
-    ["local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */]: {
+    [DevToolsState.State.StateKind.LOCAL_OVERRIDES]: {
         title: value => i18nString(UIStrings.localOverrides, { PH1: value.length }),
         resetTitle: () => i18nString(UIStrings.disableLocalOverrides),
         menuItems: (value, stateManager) => value.map(file => ({
             title: file,
             jslogContext: 'devtools-override',
-            onSelect: () => void stateManager.reveal("local-overrides" /* DevToolsState.State.StateKind.LOCAL_OVERRIDES */, file),
+            onSelect: () => void stateManager.reveal(DevToolsState.State.StateKind.LOCAL_OVERRIDES, file),
         })),
     },
-    ["cache-disabled" /* DevToolsState.State.StateKind.CACHE_DISABLED */]: {
+    [DevToolsState.State.StateKind.CACHE_DISABLED]: {
         title: () => i18nString(UIStrings.cacheDisabled),
         resetTitle: () => i18nString(UIStrings.enableCache),
     },
-    ["java-script-disabled" /* DevToolsState.State.StateKind.JAVASCRIPT_DISABLED */]: {
+    [DevToolsState.State.StateKind.JAVASCRIPT_DISABLED]: {
         title: () => i18nString(UIStrings.javaScriptDisabled),
         resetTitle: () => i18nString(UIStrings.enableJavaScript),
     },
+};
+const RENDERING_MENU_ITEM_TITLES = {
+    [DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME]: () => i18nString(UIStrings.emulateCssMediaFeature, { PH1: 'prefers-color-scheme' }),
+    [DevToolsState.State.StateKind.FORCED_COLORS]: () => i18nString(UIStrings.emulateCssMediaFeature, { PH1: 'forced-colors' }),
+    [DevToolsState.State.StateKind.PREFERS_CONTRAST]: () => i18nString(UIStrings.emulateCssMediaFeature, { PH1: 'prefers-contrast' }),
+    [DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION]: () => i18nString(UIStrings.emulateCssMediaFeature, { PH1: 'prefers-reduced-motion' }),
 };
 function countFittingPills(pillWidths, maxWidth, gap) {
     let usedWidth = 0;
@@ -392,7 +412,20 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
         return nextCount !== displayedCount;
     }
     #toPills() {
-        return this.#stateManager.nonDefaultStates().map(({ kind, value }) => this.#toPill(kind, value));
+        const pills = [];
+        const renderingKinds = [];
+        for (const { kind, value } of this.#stateManager.nonDefaultStates()) {
+            if (DevToolsState.State.isInStateKindGroup(kind, DevToolsState.State.RenderingStateKind)) {
+                renderingKinds.push(kind);
+            }
+            else {
+                pills.push(this.#toPill(kind, value));
+            }
+        }
+        if (renderingKinds.length > 0) {
+            pills.push(this.#toRenderingPill(renderingKinds));
+        }
+        return pills;
     }
     #toPill(kind, value) {
         const config = PILL_CONFIGS[kind];
@@ -403,6 +436,24 @@ export class StateChangesStatusBarPills extends UI.Widget.Widget {
             onReveal: () => void this.#stateManager.reveal(kind),
             onReset: () => this.#stateManager.reset(kind),
             menuItems: config.menuItems?.(value, this.#stateManager) ?? [],
+        };
+    }
+    #toRenderingPill(kinds) {
+        return {
+            id: 'rendering',
+            title: i18nString(UIStrings.rendering, { PH1: kinds.length }),
+            resetTitle: i18nString(UIStrings.resetRendering),
+            onReveal: () => void this.#stateManager.reveal(kinds[0]),
+            onReset: () => {
+                for (const kind of kinds) {
+                    this.#stateManager.reset(kind);
+                }
+            },
+            menuItems: kinds.map(kind => ({
+                title: RENDERING_MENU_ITEM_TITLES[kind](),
+                jslogContext: kind,
+                onSelect: () => void this.#stateManager.reveal(kind),
+            })),
         };
     }
 }

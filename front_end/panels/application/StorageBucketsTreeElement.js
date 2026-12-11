@@ -25,7 +25,7 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/application/StorageBucketsTreeElement.ts', UIStrings);
 export const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelTreeElement {
-    bucketTreeElements = new Set();
+    #bucketTreeElements = new Set();
     constructor(storagePanel) {
         super(storagePanel, i18nString(UIStrings.storageBuckets), i18nString(UIStrings.noStorageBuckets), i18nString(UIStrings.storageBucketsDescription), 'storage-buckets');
         const icon = createIcon('bucket');
@@ -33,59 +33,59 @@ export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelT
         this.setLink('https://github.com/WICG/storage-buckets/blob/gh-pages/explainer.md');
     }
     initialize() {
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel, "BucketAdded" /* SDK.StorageBucketsModel.Events.BUCKET_ADDED */, this.bucketAdded, this);
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel, "BucketRemoved" /* SDK.StorageBucketsModel.Events.BUCKET_REMOVED */, this.bucketRemoved, this);
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel, "BucketChanged" /* SDK.StorageBucketsModel.Events.BUCKET_CHANGED */, this.bucketChanged, this);
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel, "BucketAdded" /* SDK.StorageBucketsModel.Events.BUCKET_ADDED */, this.#bucketAdded, this);
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel, "BucketRemoved" /* SDK.StorageBucketsModel.Events.BUCKET_REMOVED */, this.#bucketRemoved, this);
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.StorageBucketsModel.StorageBucketsModel, "BucketChanged" /* SDK.StorageBucketsModel.Events.BUCKET_CHANGED */, this.#bucketChanged, this);
         for (const bucketsModel of SDK.TargetManager.TargetManager.instance().models(SDK.StorageBucketsModel.StorageBucketsModel)) {
             const buckets = bucketsModel.getBuckets();
             for (const bucket of buckets) {
-                this.addBucketTreeElement(bucketsModel, bucket);
+                this.#addBucketTreeElement(bucketsModel, bucket);
             }
         }
     }
     removeBucketsForModel(model) {
-        for (const bucketTreeElement of this.bucketTreeElements) {
+        for (const bucketTreeElement of this.#bucketTreeElements) {
             if (bucketTreeElement.model === model) {
-                this.removeBucketTreeElement(bucketTreeElement);
+                this.#removeBucketTreeElement(bucketTreeElement);
             }
         }
     }
-    bucketAdded({ data: { model, bucketInfo } }) {
-        this.addBucketTreeElement(model, bucketInfo);
+    #bucketAdded({ data: { model, bucketInfo } }) {
+        this.#addBucketTreeElement(model, bucketInfo);
     }
-    bucketRemoved({ data: { model, bucketInfo } }) {
+    #bucketRemoved({ data: { model, bucketInfo } }) {
         const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
         if (!idbDatabaseTreeElement) {
             return;
         }
-        this.removeBucketTreeElement(idbDatabaseTreeElement);
+        this.#removeBucketTreeElement(idbDatabaseTreeElement);
     }
-    bucketChanged({ data: { model, bucketInfo } }) {
+    #bucketChanged({ data: { model, bucketInfo } }) {
         const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
         if (!idbDatabaseTreeElement) {
             return;
         }
         idbDatabaseTreeElement.bucketInfo = bucketInfo;
     }
-    addBucketTreeElement(model, bucketInfo) {
+    #addBucketTreeElement(model, bucketInfo) {
         if (bucketInfo.bucket.name === undefined) {
             return;
         }
         const singleBucketTreeElement = new StorageBucketsTreeElement(this.resourcesPanel, model, bucketInfo);
-        this.bucketTreeElements.add(singleBucketTreeElement);
+        this.#bucketTreeElements.add(singleBucketTreeElement);
         this.appendChild(singleBucketTreeElement);
         singleBucketTreeElement.initialize();
     }
-    removeBucketTreeElement(bucketTreeElement) {
+    #removeBucketTreeElement(bucketTreeElement) {
         this.removeChild(bucketTreeElement);
-        this.bucketTreeElements.delete(bucketTreeElement);
-        this.setExpandable(this.bucketTreeElements.size > 0);
+        this.#bucketTreeElements.delete(bucketTreeElement);
+        this.setExpandable(this.#bucketTreeElements.size > 0);
     }
     get itemURL() {
         return 'storage-buckets-group://';
     }
     getBucketTreeElement(model, { bucket: { storageKey, name }, }) {
-        for (const bucketTreeElement of this.bucketTreeElements) {
+        for (const bucketTreeElement of this.#bucketTreeElements) {
             if (bucketTreeElement.model === model && bucketTreeElement.bucketInfo.bucket.storageKey === storageKey &&
                 bucketTreeElement.bucketInfo.bucket.name === name) {
                 return bucketTreeElement;
@@ -95,15 +95,15 @@ export class StorageBucketsTreeParentElement extends ExpandableApplicationPanelT
     }
 }
 export class StorageBucketsTreeElement extends ExpandableApplicationPanelTreeElement {
-    storageBucketInfo;
-    bucketModel;
-    view;
+    #storageBucketInfo;
+    #bucketModel;
+    #view;
     constructor(resourcesPanel, model, bucketInfo) {
         const { bucket } = bucketInfo;
         const { origin } = SDK.StorageKeyManager.parseStorageKey(bucketInfo.bucket.storageKey);
         super(resourcesPanel, `${bucket.name} - ${origin}`, '', '', 'storage-bucket');
-        this.bucketModel = model;
-        this.storageBucketInfo = bucketInfo;
+        this.#bucketModel = model;
+        this.#storageBucketInfo = bucketInfo;
         const icon = createIcon('database');
         this.setLeadingIcons([icon]);
     }
@@ -120,25 +120,25 @@ export class StorageBucketsTreeElement extends ExpandableApplicationPanelTreeEle
         return `storage-buckets-group://${bucket.name}/${bucket.storageKey}`;
     }
     get model() {
-        return this.bucketModel;
+        return this.#bucketModel;
     }
     get bucketInfo() {
-        return this.storageBucketInfo;
+        return this.#storageBucketInfo;
     }
     set bucketInfo(bucketInfo) {
-        this.storageBucketInfo = bucketInfo;
-        if (this.view) {
-            this.view.storageBucket = this.storageBucketInfo;
+        this.#storageBucketInfo = bucketInfo;
+        if (this.#view) {
+            this.#view.storageBucket = this.#storageBucketInfo;
         }
     }
     onselect(selectedByUser) {
         super.onselect(selectedByUser);
-        if (!this.view) {
-            this.view = new StorageMetadataView.StorageMetadataView();
-            this.view.enableStorageBucketControls(this.model);
-            this.view.storageBucket = this.storageBucketInfo;
+        if (!this.#view) {
+            this.#view = new StorageMetadataView.StorageMetadataView();
+            this.#view.enableStorageBucketControls(this.model);
+            this.#view.storageBucket = this.#storageBucketInfo;
         }
-        this.showView(this.view);
+        this.showView(this.#view);
         return false;
     }
 }

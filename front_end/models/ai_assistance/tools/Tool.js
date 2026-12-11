@@ -107,6 +107,7 @@ export var ToolName;
     ToolName["GET_INSIGHT_DETAILS"] = "getInsightDetails";
     ToolName["GET_STORAGE_BREAKDOWN"] = "getStorageBreakdown";
     ToolName["SET_ELEMENT_STYLES"] = "setElementStyles";
+    ToolName["LIST_WEBMCP_TOOLS"] = "listWebMcpTools";
 })(ToolName || (ToolName = {}));
 /**
  * Choices the permission prompt offers when a tool asks for approval.

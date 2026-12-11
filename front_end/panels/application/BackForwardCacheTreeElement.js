@@ -15,7 +15,7 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/application/BackForwardCacheTreeElement.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class BackForwardCacheTreeElement extends ApplicationPanelTreeElement {
-    view;
+    #view;
     constructor(resourcesPanel) {
         super(resourcesPanel, i18nString(UIStrings.backForwardCache), false, 'bfcache');
         const icon = createIcon('database');
@@ -26,10 +26,10 @@ export class BackForwardCacheTreeElement extends ApplicationPanelTreeElement {
     }
     onselect(selectedByUser) {
         super.onselect(selectedByUser);
-        if (!this.view) {
-            this.view = new ApplicationComponents.BackForwardCacheView.BackForwardCacheView();
+        if (!this.#view) {
+            this.#view = new ApplicationComponents.BackForwardCacheView.BackForwardCacheView();
         }
-        this.showView(this.view);
+        this.showView(this.#view);
         UI.UIUserMetrics.UIUserMetrics.instance().panelShown('back-forward-cache');
         return false;
     }

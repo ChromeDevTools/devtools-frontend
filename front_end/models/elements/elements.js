@@ -278,6 +278,18 @@ var ElementUpdateRecord = class {
   }
 };
 
+// ../../front_end/models/elements/NodeComputedStyles.ts
+var NodeComputedStyles_exports = {};
+__export(NodeComputedStyles_exports, {
+  NodeComputedStyles: () => NodeComputedStyles
+});
+var NodeComputedStyles = class {
+  node;
+  constructor(node) {
+    this.node = node;
+  }
+};
+
 // ../../front_end/models/elements/StyleChanges.ts
 var StyleChanges_exports = {};
 __export(StyleChanges_exports, {
@@ -399,6 +411,7 @@ export {
   ChangeTrackingUtils_exports as ChangeTrackingUtils,
   DOMChanges_exports as DOMChanges,
   ElementUpdateRecord_exports as ElementUpdateRecord,
+  NodeComputedStyles_exports as NodeComputedStyles,
   StyleChanges_exports as StyleChanges
 };
 //# sourceMappingURL=elements.js.map

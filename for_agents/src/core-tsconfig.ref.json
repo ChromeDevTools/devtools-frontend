@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../for_agents/src",
+    "rootDirs": [
+      "../../../../../",
+      "../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../for_agents/src/BrowserManager.ts",
+    "../../../../../for_agents/src/LogpointManager.ts",
+    "../../../../../for_agents/src/McpWorker.ts",
+    "../../../../../for_agents/src/NetworkOverrideManager.ts",
+    "../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

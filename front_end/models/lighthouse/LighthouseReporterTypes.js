@@ -6,4 +6,10 @@ export class LighthouseReportGenerator {
         return '';
     }
 }
+export class ActiveLighthouseReport {
+    report;
+    constructor(report) {
+        this.report = report;
+    }
+}
 //# sourceMappingURL=LighthouseReporterTypes.js.map

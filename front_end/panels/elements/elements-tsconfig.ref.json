@@ -119,9 +119,6 @@
       "path": "../event_listeners/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../media/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../utils/bundle-tsconfig.ref.json"
     },
     {

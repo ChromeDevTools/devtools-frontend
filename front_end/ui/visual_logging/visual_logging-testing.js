@@ -2685,6 +2685,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "lighthouse.audit.forced-reflow-insight",
   "lighthouse.audit.form-field-multiple-labels",
   "lighthouse.audit.frame-title",
+  "lighthouse.audit.frame-title-unique",
   "lighthouse.audit.geolocation-on-start",
   "lighthouse.audit.has-hsts",
   "lighthouse.audit.heading-order",

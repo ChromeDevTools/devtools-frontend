@@ -22,19 +22,7 @@ type View = typeof DEFAULT_VIEW;
 declare const PaintProfilerViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.Widget>;
 export declare class PaintProfilerView extends PaintProfilerViewBase {
     #private;
-    private canvasContainer?;
-    private readonly innerBarWidth;
-    private minBarHeight;
-    private readonly barPaddingWidth;
-    private readonly outerBarWidth;
-    private samplesPerBar;
-    private log;
-    private snapshot?;
-    private logCategories?;
-    private profiles?;
-    private updateImageTimer?;
     showImageCallback?: (arg0?: string | undefined) => void;
-    private isProfiling;
     constructor(element?: HTMLElement, view?: View);
     set snapshotAndLog(data: {
         snapshot: SDK.PaintProfiler.PaintProfilerSnapshot | null;
@@ -46,21 +34,16 @@ export declare class PaintProfilerView extends PaintProfilerViewBase {
         snapshot?: SDK.PaintProfiler.PaintProfilerSnapshot | null;
     };
     static categories(): Record<string, PaintProfilerCategory>;
-    private static initLogItemCategories;
-    private static categoryForLogItem;
     wasShown(): void;
     onResize(): void;
     setSnapshotAndLog(snapshot: SDK.PaintProfiler.PaintProfilerSnapshot | null, log: SDK.PaintProfiler.PaintProfilerLogItem[], clipRect: Protocol.DOM.Rect | null): Promise<void>;
     set scale(scale: number);
     get scale(): number;
     performUpdate(): void;
-    private onWindowChanged;
     selectionWindow(): {
         left: number;
         right: number;
     } | null;
-    private updateImage;
-    private reset;
 }
 export declare const enum Events {
     WINDOW_CHANGED = "WindowChanged"

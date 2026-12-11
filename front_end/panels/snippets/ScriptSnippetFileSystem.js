@@ -30,40 +30,40 @@ function unescapeSnippetName(name) {
     return Common.ParsedURL.ParsedURL.encodedPathToRawPathString(name);
 }
 export class SnippetFileSystem extends Persistence.PlatformFileSystem.PlatformFileSystem {
-    lastSnippetIdentifierSetting;
-    snippetsSetting;
+    #lastSnippetIdentifierSetting;
+    #snippetsSetting;
     constructor() {
         super('snippet://', Persistence.PlatformFileSystem.PlatformFileSystemType.SNIPPETS, false);
-        this.lastSnippetIdentifierSetting =
+        this.#lastSnippetIdentifierSetting =
             Common.Settings.Settings.instance().createSetting('script-snippets-last-identifier', 0);
-        this.snippetsSetting = Common.Settings.Settings.instance().createSetting('script-snippets', []);
+        this.#snippetsSetting = Common.Settings.Settings.instance().createSetting('script-snippets', []);
     }
     initialFilePaths() {
-        const savedSnippets = this.snippetsSetting.get();
+        const savedSnippets = this.#snippetsSetting.get();
         return savedSnippets.map(snippet => escapeSnippetName(snippet.name));
     }
     async createFile(_path, _name) {
-        const nextId = this.lastSnippetIdentifierSetting.get() + 1;
-        this.lastSnippetIdentifierSetting.set(nextId);
+        const nextId = this.#lastSnippetIdentifierSetting.get() + 1;
+        this.#lastSnippetIdentifierSetting.set(nextId);
         const snippetName = i18nString(UIStrings.scriptSnippet, { PH1: nextId });
-        const snippets = this.snippetsSetting.get();
+        const snippets = this.#snippetsSetting.get();
         snippets.push({ name: snippetName, content: '' });
-        this.snippetsSetting.set(snippets);
+        this.#snippetsSetting.set(snippets);
         return escapeSnippetName(snippetName);
     }
     async deleteFile(path) {
         const name = unescapeSnippetName(Common.ParsedURL.ParsedURL.substring(path, 1));
-        const allSnippets = this.snippetsSetting.get();
+        const allSnippets = this.#snippetsSetting.get();
         const snippets = allSnippets.filter(snippet => snippet.name !== name);
         if (allSnippets.length !== snippets.length) {
-            this.snippetsSetting.set(snippets);
+            this.#snippetsSetting.set(snippets);
             return true;
         }
         return false;
     }
     async requestFileContent(path) {
         const name = unescapeSnippetName(Common.ParsedURL.ParsedURL.substring(path, 1));
-        const snippets = this.snippetsSetting.get();
+        const snippets = this.#snippetsSetting.get();
         const snippet = snippets.find(snippet => snippet.name === name);
         if (snippet) {
             return new TextUtils.ContentData.ContentData(snippet.content, /* isBase64 */ false, 'text/javascript');
@@ -72,18 +72,18 @@ export class SnippetFileSystem extends Persistence.PlatformFileSystem.PlatformFi
     }
     async setFileContent(path, content, _isBase64) {
         const name = unescapeSnippetName(Common.ParsedURL.ParsedURL.substring(path, 1));
-        const snippets = this.snippetsSetting.get();
+        const snippets = this.#snippetsSetting.get();
         const snippet = snippets.find(snippet => snippet.name === name);
         if (snippet) {
             snippet.content = content;
-            this.snippetsSetting.set(snippets);
+            this.#snippetsSetting.set(snippets);
             return true;
         }
         return false;
     }
     renameFile(path, newName, callback) {
         const name = unescapeSnippetName(Common.ParsedURL.ParsedURL.substring(path, 1));
-        const snippets = this.snippetsSetting.get();
+        const snippets = this.#snippetsSetting.get();
         const snippet = snippets.find(snippet => snippet.name === name);
         newName = Common.ParsedURL.ParsedURL.trim(newName);
         if (!snippet || newName.length === 0 || snippets.find(snippet => snippet.name === newName)) {
@@ -91,12 +91,12 @@ export class SnippetFileSystem extends Persistence.PlatformFileSystem.PlatformFi
             return;
         }
         snippet.name = newName;
-        this.snippetsSetting.set(snippets);
+        this.#snippetsSetting.set(snippets);
         callback(true, newName);
     }
     async searchInPath(query, _progress) {
         const re = new RegExp(Platform.StringUtilities.escapeForRegExp(query), 'i');
-        const allSnippets = this.snippetsSetting.get();
+        const allSnippets = this.#snippetsSetting.get();
         const matchedSnippets = allSnippets.filter(snippet => snippet.content.match(re));
         return matchedSnippets.map(snippet => `snippet:///${escapeSnippetName(snippet.name)}`);
     }

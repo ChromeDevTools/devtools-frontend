@@ -105,6 +105,9 @@
       "path": "../../models/computed_style/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../models/elements/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../models/formatter/bundle-tsconfig.ref.json"
     },
     {

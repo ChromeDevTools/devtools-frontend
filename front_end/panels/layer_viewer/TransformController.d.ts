@@ -11,14 +11,7 @@ export type View = (input: ViewInput, output: undefined, target: HTMLElement) =>
 export declare const DEFAULT_VIEW: View;
 export declare class TransformController extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
-    private mode;
-    private oldRotateX;
-    private oldRotateY;
-    private originX;
-    private originY;
     element: HTMLElement;
-    private minScale;
-    private maxScale;
     /**
      * @param element The HTML element to apply transformations to.
      * @param disableRotate Optional. If true, pan and rotate will be disabled.
@@ -29,10 +22,6 @@ export declare class TransformController extends Common.ObjectWrapper.ObjectWrap
      */
     constructor(element: HTMLElement, disableRotate?: boolean, preventDefaultOnMouseDown?: boolean, view?: View);
     toolbar(): UI.Toolbar.Toolbar;
-    private registerShortcuts;
-    private postChangeEvent;
-    private reset;
-    private setMode;
     resetAndNotify(event?: Event): void;
     setScaleConstraints(minScale: number, maxScale: number): void;
     clampOffsets(minX: number, maxX: number, minY: number, maxY: number): void;
@@ -41,15 +30,6 @@ export declare class TransformController extends Common.ObjectWrapper.ObjectWrap
     offsetY(): number;
     rotateX(): number;
     rotateY(): number;
-    private onScale;
-    private onPan;
-    private onRotate;
-    private onKeyboardZoom;
-    private onKeyboardPanOrRotate;
-    private onMouseWheel;
-    private onDrag;
-    private onDragStart;
-    private onDragEnd;
 }
 export declare const enum Events {
     TRANSFORM_CHANGED = "TransformChanged"

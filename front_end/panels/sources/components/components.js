@@ -18,7 +18,6 @@ import * as TextUtils from "../../../core/text_utils/text_utils.js";
 import * as Persistence from "../../../models/persistence/persistence.js";
 import * as Workspace from "../../../models/workspace/workspace.js";
 import * as Buttons from "../../../ui/components/buttons/buttons.js";
-import * as ComponentHelpers from "../../../ui/components/helpers/helpers.js";
 import * as UI from "../../../ui/legacy/legacy.js";
 import * as Lit from "../../../ui/lit/lit.js";
 import * as VisualLogging from "../../../ui/visual_logging/visual_logging.js";
@@ -313,7 +312,7 @@ var HeadersViewComponent = class extends HTMLElement {
     this.#headerOverrides = data.headerOverrides;
     this.#uiSourceCode = data.uiSourceCode;
     this.#parsingError = data.parsingError;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   // 'Enter' key should not create a new line in the contenteditable. Focus
   // on the next contenteditable instead.
@@ -476,9 +475,6 @@ var HeadersViewComponent = class extends HTMLElement {
     }
   }
   #render() {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error("HeadersView render was not scheduled");
-    }
     const output = {};
     DEFAULT_VIEW(
       {

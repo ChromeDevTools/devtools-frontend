@@ -458,6 +458,12 @@ function rt(o5) {
       left: 0px;
       right: 0px;
     }
+
+    @media print {
+      .lh-sticky-header {
+        display: none;
+      }
+    }
   `), e.append(t);
   let n = o5.createElement("div", "lh-scores-wrapper"), r = o5.createElement("div", "lh-scores-container"), i = o5.createElement("div", "lh-pyro"), a = o5.createElement("div", "lh-pyro-before"), l = o5.createElement("div", "lh-pyro-after");
   return i.append(" ", a, " ", l, " "), r.append(" ", i, " "), n.append(" ", r, " "), e.append(n), e;
@@ -2145,11 +2151,20 @@ function st(o5) {
 }
 
 @media print {
+  .lh-vars {
+    --audit-group-margin-bottom: calc(var(--default-padding) * 3);
+    --category-padding: calc(var(--default-padding) * 3) var(--edge-gap-padding) calc(var(--default-padding) * 2);
+  }
   body {
     -webkit-print-color-adjust: exact; /* print background colors */
   }
   .lh-container {
     display: block;
+    container-type: normal;
+  }
+  .lh-max-viewport {
+    display: block;
+    min-height: auto;
   }
   .lh-report {
     margin-left: 0;
@@ -2158,9 +2173,36 @@ function st(o5) {
   .lh-categories {
     margin-top: 0;
   }
-  .lh-buttons, .lh-highlighter {
-    /* hide stickyheader marker when printing. crbug.com/41486992 */
+  .lh-buttons,
+  .lh-highlighter,
+  .lh-metricfilter,
+  .lh-metrics-toggle__label,
+  .lh-clump-toggle,
+  .lh-chevron-container {
+    /* hide interactive-only UI and stickyheader marker when printing. crbug.com/41486992 */
     display: none;
+  }
+  .lh-category-wrapper {
+    border-bottom: 0;
+  }
+  .lh-category-wrapper + .lh-category-wrapper {
+    break-before: page;
+  }
+  .lh-category-header,
+  .lh-audit-group--metrics,
+  .lh-metric,
+  .lh-filmstrip,
+  .lh-footer,
+  .lh-table tr,
+  .lh-audit:not(:has(details[open])) {
+    break-inside: avoid;
+  }
+  .lh-audit-group__header,
+  .lh-audit summary {
+    break-after: avoid;
+  }
+  .lh-table thead th {
+    position: static;
   }
 }
 
@@ -3073,6 +3115,7 @@ function ct(o5) {
         margin-left: 0;
       }
 
+      .lh-tools,
       .lh-tools__dropdown {
         display: none;
       }
@@ -4779,7 +4822,7 @@ var ne = class {
       let s = this._dom.find("input.lh-metrics-toggle__input", this._dom.rootEl);
       s.checked = true;
     }
-    this.json.audits["script-treemap-data"] && this.json.audits["script-treemap-data"].details && this.addButton({ text: g.strings.viewTreemapLabel, icon: "treemap", onClick: () => Me(this.json) }), this._opts.onViewTrace && (e.configSettings.throttlingMethod === "simulate" ? this._dom.find('a[data-action="view-unthrottled-trace"]', this._dom.rootEl).classList.remove("lh-hidden") : this.addButton({ text: g.strings.viewTraceLabel, onClick: () => this._opts.onViewTrace?.() })), this._opts.getStandaloneReportHTML && this._dom.find('a[data-action="save-html"]', this._dom.rootEl).classList.remove("lh-hidden");
+    this.json.audits["script-treemap-data"] && this.json.audits["script-treemap-data"].details && this.addButton({ text: g.strings.viewTreemapLabel, icon: "treemap", onClick: () => Me(this.json) }), this._opts.onViewTrace && (e.configSettings.throttlingMethod === "simulate" ? this._dom.find('a[data-action="view-unthrottled-trace"]', this._dom.rootEl).classList.remove("lh-hidden") : this.addButton({ text: g.strings.viewTraceLabel, onClick: () => this._opts.onViewTrace?.() })), this._opts.getStandaloneReportHTML && this._dom.find('a[data-action="save-html"]', this._dom.rootEl).classList.remove("lh-hidden"), this._topbar && !this._opts.onSaveGist && this._dom.find('.lh-tools__dropdown a[data-action="save-gist"]', this._dom.rootEl).setAttribute("disabled", "true");
     for (let s of this._dom.findAll("[data-i18n]", this._dom.rootEl)) {
       let d = s.getAttribute("data-i18n");
       s.textContent = g.strings[d];
@@ -4802,8 +4845,9 @@ var ne = class {
     if (!this._opts.getStandaloneReportHTML) throw new Error("`getStandaloneReportHTML` is not set");
     return this.resetUIState(), this._opts.getStandaloneReportHTML();
   }
-  saveAsGist() {
-    throw new Error("Cannot save as gist from base report");
+  async saveAsGist() {
+    if (!this._opts.onSaveGist) throw new Error("Cannot save this report as a gist");
+    await this._opts.onSaveGist(this.json) && this._dom.find('.lh-tools__dropdown a[data-action="save-gist"]', this._dom.rootEl).setAttribute("disabled", "true");
   }
   _enableFireworks() {
     this._dom.find(".lh-scores-container", this._dom.rootEl).classList.add("lh-score100");

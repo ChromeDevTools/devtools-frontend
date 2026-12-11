@@ -1,0 +1,91 @@
+{
+  "compilerOptions": {
+    "allowJs": false,
+    "allowSyntheticDefaultImports": true,
+    "checkJs": false,
+    "composite": false,
+    "declaration": false,
+    "disableSourceOfProjectReferenceRedirect": true,
+    "experimentalDecorators": true,
+    "forceConsistentCasingInFileNames": true,
+    "incremental": false,
+    "inlineSources": true,
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "ES2023",
+      "ES2024.Promise",
+      "ESNext.Iterator",
+      "ESNext.Collection",
+      "ESNext.Array",
+      "ESNext.Disposable"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmitOnError": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "outDir": ".",
+    "preserveConstEnums": true,
+    "rootDir": "../../../../../../for_agents/src/formatters",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": true,
+    "target": "ES2023",
+    "typeRoots": [
+      "../../../../../../node_modules/@types",
+      "../../../../../../node_modules"
+    ],
+    "types": [
+      "node",
+      "undici-types"
+    ],
+    "useUnknownInCatchVariables": false
+  },
+  "files": [
+    "../../../../../../for_agents/src/formatters/CommentFormatter.ts",
+    "../../../../../../for_agents/src/formatters/ConsoleFormatter.ts",
+    "../../../../../../for_agents/src/formatters/IssueFormatter.ts",
+    "../../../../../../for_agents/src/formatters/LogpointFormatter.ts",
+    "../../../../../../for_agents/src/formatters/NetworkFormatter.ts",
+    "../../../../../../for_agents/src/formatters/NetworkOverridesFormatter.ts",
+    "../../../../../../for_agents/src/formatters/RemoteObjectFormatter.ts",
+    "../../../../../../for_agents/src/formatters/SnapshotFormatter.ts",
+    "../../../../../../for_agents/src/formatters/WebAuthnFormatter.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../core-tsconfig.ref.json"
+    },
+    {
+      "path": "../page-tsconfig.ref.json"
+    },
+    {
+      "path": "../types-tsconfig.ref.json"
+    },
+    {
+      "path": "../collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "../devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../tools/definition-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

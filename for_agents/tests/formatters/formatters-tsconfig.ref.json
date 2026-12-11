@@ -1,0 +1,64 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/tests/formatters",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/tests/formatters/CommentFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/ConsoleFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/ConsoleFormatterGrouping.test.ts",
+    "../../../../../../for_agents/tests/formatters/CssFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/HeapSnapshotFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/IssueFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/LogpointFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/NetworkFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/RemoteObjectFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/WebAuthnFormatter.test.ts",
+    "../../../../../../for_agents/tests/formatters/snapshotFormatter.test.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/page-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/types-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/formatters/formatters-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/formatters/base-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

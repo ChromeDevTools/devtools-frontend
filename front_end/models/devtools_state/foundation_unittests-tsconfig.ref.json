@@ -13,6 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
+    "../../../../../../front_end/models/devtools_state/State.test.ts",
     "../../../../../../front_end/models/devtools_state/StateManager.test.ts",
     "../../../../../../front_end/models/devtools_state/providers/CPUThrottlingStateProvider.test.ts",
     "../../../../../../front_end/models/devtools_state/providers/LocalOverridesStateProvider.test.ts",

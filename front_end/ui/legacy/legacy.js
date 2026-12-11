@@ -11546,7 +11546,7 @@ var ContextMenu = class _ContextMenu extends SubMenu {
         this.softMenu.setContextMenuElementLabel(this.contextMenuLabel);
       }
     } else {
-      let listenToEvents = function() {
+      let listenToEvents2 = function() {
         Host8.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
           Host8.InspectorFrontendHostAPI.Events.ContextMenuCleared,
           this.menuCleared,
@@ -11558,6 +11558,7 @@ var ContextMenu = class _ContextMenu extends SubMenu {
           this
         );
       };
+      var listenToEvents = listenToEvents2;
       Host8.InspectorFrontendHost.InspectorFrontendHostInstance.showContextMenuAtPoint(
         this.x,
         this.y,
@@ -11574,7 +11575,7 @@ var ContextMenu = class _ContextMenu extends SubMenu {
         this.registerLoggablesWithin(menuObject);
       }
       this.openHostedMenu = menuObject;
-      queueMicrotask(listenToEvents.bind(this));
+      queueMicrotask(listenToEvents2.bind(this));
     }
   }
   /**
@@ -18725,12 +18726,30 @@ var bindToSetting = (setting, optionsOrValidator) => {
       setValue(setting.get());
     });
   }
-  if (typeof setting.defaultValue === "string") {
+  if (setting.type() === Common15.Settings.SettingType.ENUM || typeof setting.defaultValue === "string") {
     return Directives6.ref((e) => {
       if (e === void 0) {
         setting.removeChangeListener(settingChanged);
         cleanup?.();
         cleanup = void 0;
+        return;
+      }
+      if (e instanceof HTMLSelectElement) {
+        if (jslog) {
+          e.setAttribute("jslog", VisualLogging15.dropDown(setting.name).track({ change: true }).toString());
+        }
+        setting.addChangeListener(settingChanged);
+        const changeListener = () => {
+          setting.set(e.value);
+        };
+        e.addEventListener("change", changeListener);
+        cleanup = () => {
+          e.removeEventListener("change", changeListener);
+        };
+        setValue = (value) => {
+          e.value = String(value);
+        };
+        setValue(setting.get());
         return;
       }
       if (jslogBuilder) {
@@ -20135,7 +20154,7 @@ var UIStrings16 = {
   /**
    * @description Placeholder text for the search input in the filter bar.
    */
-  egSmalldUrlacomb: "e.g. `/small[d]+/ url:a.com/b`",
+  egSmalldUrlacomb: "e.g. `/small[\\d]+/ url:a.com/b`",
   /**
    * @description Tooltip text for the filter buttons in the filter bar.
    * @example {Ctrl + } PH1

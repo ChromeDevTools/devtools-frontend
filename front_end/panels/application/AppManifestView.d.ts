@@ -165,20 +165,7 @@ type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
 declare const AppManifestViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.VBox>;
 export declare class AppManifestView extends AppManifestViewBase implements SDK.TargetManager.Observer {
-    private registeredListeners;
-    private target?;
-    private resourceTreeModel?;
-    private serviceWorkerManager?;
-    private overlayModel?;
-    private manifestUrl;
-    private manifestData;
-    private manifestErrors;
-    private installabilityErrors;
-    private appIdResponse;
-    private wcoToolbarEnabled;
-    private maskedIcons;
-    private readonly view;
-    private readonly output;
+    #private;
     constructor(view?: View);
     scrollToSection(sectionTitle: string): void;
     focusOnSection(sectionTitle: string): boolean;
@@ -189,25 +176,12 @@ export declare class AppManifestView extends AppManifestViewBase implements SDK.
     getManifestElement(): Element;
     targetAdded(target: SDK.Target.Target): void;
     targetRemoved(target: SDK.Target.Target): void;
-    private updateManifest;
     performUpdate(): Promise<void>;
-    private stringProperty;
-    private loadImage;
     parseSizes(sizes: string, resourceName: Platform.UIString.LocalizedString, imageUrl: string, imageResourceErrors: Platform.UIString.LocalizedString[]): ParsedSize[];
     checkSizeProblem(size: ParsedSize, naturalWidth: number, naturalHeight: number, resourceName: Platform.UIString.LocalizedString, imageUrl: string): {
         hasSquareSize: boolean;
         error?: Platform.UIString.LocalizedString;
     };
-    private processImageResource;
-    private onToggleWcoToolbar;
-    private onSelectOs;
-    private processIdentity;
-    private processIcons;
-    private processShortcuts;
-    private processScreenshots;
-    private processWindowControls;
-    private processPresentation;
-    private processProtocolHandlers;
 }
 export declare const enum Events {
     MANIFEST_DETECTED = "ManifestDetected"

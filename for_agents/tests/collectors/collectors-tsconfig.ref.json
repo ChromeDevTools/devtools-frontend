@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/tests/collectors",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/tests/collectors/PageCollector.test.ts",
+    "../../../../../../for_agents/tests/collectors/ServiceWorkerCollector.test.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/core-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

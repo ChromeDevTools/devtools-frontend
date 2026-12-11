@@ -37,10 +37,6 @@ export declare class SnapshotSelection extends Selection {
 }
 export declare class LayerViewHost {
     #private;
-    private readonly views;
-    private selectedObject;
-    private hoveredObject;
-    private snapshotLayers;
     constructor();
     registerView(layerView: LayerView): void;
     setLayerSnapshotMap(snapshotLayers: Map<SDK.LayerTreeBase.Layer, SnapshotSelection>): void;
@@ -51,6 +47,4 @@ export declare class LayerViewHost {
     selection(): Selection | null;
     showContextMenu(contextMenu: UI.ContextMenu.ContextMenu, selection: Selection | null): void;
     showInternalLayersSetting(): Common.Settings.Setting<boolean>;
-    private toggleShowInternalLayers;
-    private toggleNodeHighlight;
 }

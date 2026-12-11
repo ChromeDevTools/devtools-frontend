@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/tests/config",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/tests/config/ConfigLocator.test.ts",
+    "../../../../../../for_agents/tests/config/ConfigWatcher.test.ts",
+    "../../../../../../for_agents/tests/config/ServerConfig.test.ts",
+    "../../../../../../for_agents/tests/config/mcp-options.test.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/config/config-tsconfig.ref.json"
+    }
+  ]
+}

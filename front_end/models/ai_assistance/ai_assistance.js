@@ -9,8 +9,8 @@ var AccessibilityAgent_exports = {};
 __export(AccessibilityAgent_exports, {
   AccessibilityAgent: () => AccessibilityAgent
 });
-import * as Host30 from "../../core/host/host.js";
-import * as i18n49 from "../../core/i18n/i18n.js";
+import * as Host31 from "../../core/host/host.js";
+import * as i18n51 from "../../core/i18n/i18n.js";
 import * as Root6 from "../../core/root/root.js";
 import * as SDK29 from "../../core/sdk/sdk.js";
 import * as AiUtils5 from "../ai-utils/ai-utils.js";
@@ -1446,38 +1446,6 @@ var BackgroundService;
     ServiceName2["PeriodicBackgroundSync"] = "periodicBackgroundSync";
   })(ServiceName = BackgroundService2.ServiceName || (BackgroundService2.ServiceName = {}));
 })(BackgroundService || (BackgroundService = {}));
-var BluetoothEmulation;
-((BluetoothEmulation2) => {
-  let CentralState;
-  ((CentralState2) => {
-    CentralState2["Absent"] = "absent";
-    CentralState2["PoweredOff"] = "powered-off";
-    CentralState2["PoweredOn"] = "powered-on";
-  })(CentralState = BluetoothEmulation2.CentralState || (BluetoothEmulation2.CentralState = {}));
-  let GATTOperationType;
-  ((GATTOperationType2) => {
-    GATTOperationType2["Connection"] = "connection";
-    GATTOperationType2["Discovery"] = "discovery";
-  })(GATTOperationType = BluetoothEmulation2.GATTOperationType || (BluetoothEmulation2.GATTOperationType = {}));
-  let CharacteristicWriteType;
-  ((CharacteristicWriteType2) => {
-    CharacteristicWriteType2["WriteDefaultDeprecated"] = "write-default-deprecated";
-    CharacteristicWriteType2["WriteWithResponse"] = "write-with-response";
-    CharacteristicWriteType2["WriteWithoutResponse"] = "write-without-response";
-  })(CharacteristicWriteType = BluetoothEmulation2.CharacteristicWriteType || (BluetoothEmulation2.CharacteristicWriteType = {}));
-  let CharacteristicOperationType;
-  ((CharacteristicOperationType2) => {
-    CharacteristicOperationType2["Read"] = "read";
-    CharacteristicOperationType2["Write"] = "write";
-    CharacteristicOperationType2["SubscribeToNotifications"] = "subscribe-to-notifications";
-    CharacteristicOperationType2["UnsubscribeFromNotifications"] = "unsubscribe-from-notifications";
-  })(CharacteristicOperationType = BluetoothEmulation2.CharacteristicOperationType || (BluetoothEmulation2.CharacteristicOperationType = {}));
-  let DescriptorOperationType;
-  ((DescriptorOperationType2) => {
-    DescriptorOperationType2["Read"] = "read";
-    DescriptorOperationType2["Write"] = "write";
-  })(DescriptorOperationType = BluetoothEmulation2.DescriptorOperationType || (BluetoothEmulation2.DescriptorOperationType = {}));
-})(BluetoothEmulation || (BluetoothEmulation = {}));
 var Browser;
 ((Browser2) => {
   let WindowState;
@@ -1718,16 +1686,6 @@ var DOMDebugger;
     CSPViolationType2["TrustedtypePolicyViolation"] = "trustedtype-policy-violation";
   })(CSPViolationType = DOMDebugger2.CSPViolationType || (DOMDebugger2.CSPViolationType = {}));
 })(DOMDebugger || (DOMDebugger = {}));
-var DigitalCredentials;
-((DigitalCredentials2) => {
-  let VirtualWalletAction;
-  ((VirtualWalletAction2) => {
-    VirtualWalletAction2["Respond"] = "respond";
-    VirtualWalletAction2["Decline"] = "decline";
-    VirtualWalletAction2["Wait"] = "wait";
-    VirtualWalletAction2["Clear"] = "clear";
-  })(VirtualWalletAction = DigitalCredentials2.VirtualWalletAction || (DigitalCredentials2.VirtualWalletAction = {}));
-})(DigitalCredentials || (DigitalCredentials = {}));
 var Emulation;
 ((Emulation2) => {
   let ScreenOrientationType;
@@ -1831,32 +1789,6 @@ var Extensions;
     StorageArea2["Managed"] = "managed";
   })(StorageArea = Extensions2.StorageArea || (Extensions2.StorageArea = {}));
 })(Extensions || (Extensions = {}));
-var FedCm;
-((FedCm2) => {
-  let LoginState;
-  ((LoginState2) => {
-    LoginState2["SignIn"] = "SignIn";
-    LoginState2["SignUp"] = "SignUp";
-  })(LoginState = FedCm2.LoginState || (FedCm2.LoginState = {}));
-  let DialogType;
-  ((DialogType2) => {
-    DialogType2["AccountChooser"] = "AccountChooser";
-    DialogType2["AutoReauthn"] = "AutoReauthn";
-    DialogType2["ConfirmIdpLogin"] = "ConfirmIdpLogin";
-    DialogType2["Error"] = "Error";
-  })(DialogType = FedCm2.DialogType || (FedCm2.DialogType = {}));
-  let DialogButton;
-  ((DialogButton2) => {
-    DialogButton2["ConfirmIdpLoginContinue"] = "ConfirmIdpLoginContinue";
-    DialogButton2["ErrorGotIt"] = "ErrorGotIt";
-    DialogButton2["ErrorMoreDetails"] = "ErrorMoreDetails";
-  })(DialogButton = FedCm2.DialogButton || (FedCm2.DialogButton = {}));
-  let AccountUrlType;
-  ((AccountUrlType2) => {
-    AccountUrlType2["TermsOfService"] = "TermsOfService";
-    AccountUrlType2["PrivacyPolicy"] = "PrivacyPolicy";
-  })(AccountUrlType = FedCm2.AccountUrlType || (FedCm2.AccountUrlType = {}));
-})(FedCm || (FedCm = {}));
 var Fetch;
 ((Fetch2) => {
   let RequestStage;
@@ -1876,15 +1808,6 @@ var Fetch;
     AuthChallengeResponseResponse2["ProvideCredentials"] = "ProvideCredentials";
   })(AuthChallengeResponseResponse = Fetch2.AuthChallengeResponseResponse || (Fetch2.AuthChallengeResponseResponse = {}));
 })(Fetch || (Fetch = {}));
-var HeadlessExperimental;
-((HeadlessExperimental2) => {
-  let ScreenshotParamsFormat;
-  ((ScreenshotParamsFormat2) => {
-    ScreenshotParamsFormat2["Jpeg"] = "jpeg";
-    ScreenshotParamsFormat2["Png"] = "png";
-    ScreenshotParamsFormat2["Webp"] = "webp";
-  })(ScreenshotParamsFormat = HeadlessExperimental2.ScreenshotParamsFormat || (HeadlessExperimental2.ScreenshotParamsFormat = {}));
-})(HeadlessExperimental || (HeadlessExperimental = {}));
 var IndexedDB;
 ((IndexedDB2) => {
   let KeyType;
@@ -2528,14 +2451,6 @@ var Overlay;
     InspectMode2["None"] = "none";
   })(InspectMode = Overlay2.InspectMode || (Overlay2.InspectMode = {}));
 })(Overlay || (Overlay = {}));
-var PWA;
-((PWA2) => {
-  let DisplayMode;
-  ((DisplayMode2) => {
-    DisplayMode2["Standalone"] = "standalone";
-    DisplayMode2["Browser"] = "browser";
-  })(DisplayMode = PWA2.DisplayMode || (PWA2.DisplayMode = {}));
-})(PWA || (PWA = {}));
 var Page;
 ((Page2) => {
   let AdFrameType;
@@ -3255,72 +3170,6 @@ var ServiceWorker;
     ServiceWorkerRouterSourceType2["SourceDict"] = "sourceDict";
   })(ServiceWorkerRouterSourceType = ServiceWorker2.ServiceWorkerRouterSourceType || (ServiceWorker2.ServiceWorkerRouterSourceType = {}));
 })(ServiceWorker || (ServiceWorker = {}));
-var SmartCardEmulation;
-((SmartCardEmulation2) => {
-  let ResultCode;
-  ((ResultCode2) => {
-    ResultCode2["Success"] = "success";
-    ResultCode2["RemovedCard"] = "removed-card";
-    ResultCode2["ResetCard"] = "reset-card";
-    ResultCode2["UnpoweredCard"] = "unpowered-card";
-    ResultCode2["UnresponsiveCard"] = "unresponsive-card";
-    ResultCode2["UnsupportedCard"] = "unsupported-card";
-    ResultCode2["ReaderUnavailable"] = "reader-unavailable";
-    ResultCode2["SharingViolation"] = "sharing-violation";
-    ResultCode2["NotTransacted"] = "not-transacted";
-    ResultCode2["NoSmartcard"] = "no-smartcard";
-    ResultCode2["ProtoMismatch"] = "proto-mismatch";
-    ResultCode2["SystemCancelled"] = "system-cancelled";
-    ResultCode2["NotReady"] = "not-ready";
-    ResultCode2["Cancelled"] = "cancelled";
-    ResultCode2["InsufficientBuffer"] = "insufficient-buffer";
-    ResultCode2["InvalidHandle"] = "invalid-handle";
-    ResultCode2["InvalidParameter"] = "invalid-parameter";
-    ResultCode2["InvalidValue"] = "invalid-value";
-    ResultCode2["NoMemory"] = "no-memory";
-    ResultCode2["Timeout"] = "timeout";
-    ResultCode2["UnknownReader"] = "unknown-reader";
-    ResultCode2["UnsupportedFeature"] = "unsupported-feature";
-    ResultCode2["NoReadersAvailable"] = "no-readers-available";
-    ResultCode2["ServiceStopped"] = "service-stopped";
-    ResultCode2["NoService"] = "no-service";
-    ResultCode2["CommError"] = "comm-error";
-    ResultCode2["InternalError"] = "internal-error";
-    ResultCode2["ServerTooBusy"] = "server-too-busy";
-    ResultCode2["Unexpected"] = "unexpected";
-    ResultCode2["Shutdown"] = "shutdown";
-    ResultCode2["UnknownCard"] = "unknown-card";
-    ResultCode2["Unknown"] = "unknown";
-  })(ResultCode = SmartCardEmulation2.ResultCode || (SmartCardEmulation2.ResultCode = {}));
-  let ShareMode;
-  ((ShareMode2) => {
-    ShareMode2["Shared"] = "shared";
-    ShareMode2["Exclusive"] = "exclusive";
-    ShareMode2["Direct"] = "direct";
-  })(ShareMode = SmartCardEmulation2.ShareMode || (SmartCardEmulation2.ShareMode = {}));
-  let Disposition;
-  ((Disposition2) => {
-    Disposition2["LeaveCard"] = "leave-card";
-    Disposition2["ResetCard"] = "reset-card";
-    Disposition2["UnpowerCard"] = "unpower-card";
-    Disposition2["EjectCard"] = "eject-card";
-  })(Disposition = SmartCardEmulation2.Disposition || (SmartCardEmulation2.Disposition = {}));
-  let ConnectionState;
-  ((ConnectionState2) => {
-    ConnectionState2["Absent"] = "absent";
-    ConnectionState2["Present"] = "present";
-    ConnectionState2["Swallowed"] = "swallowed";
-    ConnectionState2["Powered"] = "powered";
-    ConnectionState2["Negotiable"] = "negotiable";
-    ConnectionState2["Specific"] = "specific";
-  })(ConnectionState = SmartCardEmulation2.ConnectionState || (SmartCardEmulation2.ConnectionState = {}));
-  let Protocol;
-  ((Protocol2) => {
-    Protocol2["T0"] = "t0";
-    Protocol2["T1"] = "t1";
-    Protocol2["Raw"] = "raw";
-  })(Protocol = SmartCardEmulation2.Protocol || (SmartCardEmulation2.Protocol = {}));
-})(SmartCardEmulation || (SmartCardEmulation = {}));
 var Storage;
 ((Storage2) => {
   let StorageType;
@@ -3461,13 +3310,13 @@ var WebAuthn;
   })(AuthenticatorTransport = WebAuthn2.AuthenticatorTransport || (WebAuthn2.AuthenticatorTransport = {}));
 })(WebAuthn || (WebAuthn = {}));
 var WebMCP;
-((WebMCP2) => {
+((WebMCP3) => {
   let InvocationStatus;
   ((InvocationStatus2) => {
     InvocationStatus2["Completed"] = "Completed";
     InvocationStatus2["Canceled"] = "Canceled";
     InvocationStatus2["Error"] = "Error";
-  })(InvocationStatus = WebMCP2.InvocationStatus || (WebMCP2.InvocationStatus = {}));
+  })(InvocationStatus = WebMCP3.InvocationStatus || (WebMCP3.InvocationStatus = {}));
 })(WebMCP || (WebMCP = {}));
 var Debugger;
 ((Debugger2) => {
@@ -3553,13 +3402,13 @@ var Debugger;
   })(PausedEventReason = Debugger2.PausedEventReason || (Debugger2.PausedEventReason = {}));
 })(Debugger || (Debugger = {}));
 var Runtime;
-((Runtime18) => {
+((Runtime19) => {
   let SerializationOptionsSerialization;
   ((SerializationOptionsSerialization2) => {
     SerializationOptionsSerialization2["Deep"] = "deep";
     SerializationOptionsSerialization2["Json"] = "json";
     SerializationOptionsSerialization2["IdOnly"] = "idOnly";
-  })(SerializationOptionsSerialization = Runtime18.SerializationOptionsSerialization || (Runtime18.SerializationOptionsSerialization = {}));
+  })(SerializationOptionsSerialization = Runtime19.SerializationOptionsSerialization || (Runtime19.SerializationOptionsSerialization = {}));
   let DeepSerializedValueType;
   ((DeepSerializedValueType2) => {
     DeepSerializedValueType2["Undefined"] = "undefined";
@@ -3586,7 +3435,7 @@ var Runtime;
     DeepSerializedValueType2["Node"] = "node";
     DeepSerializedValueType2["Window"] = "window";
     DeepSerializedValueType2["Generator"] = "generator";
-  })(DeepSerializedValueType = Runtime18.DeepSerializedValueType || (Runtime18.DeepSerializedValueType = {}));
+  })(DeepSerializedValueType = Runtime19.DeepSerializedValueType || (Runtime19.DeepSerializedValueType = {}));
   let RemoteObjectType;
   ((RemoteObjectType2) => {
     RemoteObjectType2["Object"] = "object";
@@ -3597,7 +3446,7 @@ var Runtime;
     RemoteObjectType2["Boolean"] = "boolean";
     RemoteObjectType2["Symbol"] = "symbol";
     RemoteObjectType2["Bigint"] = "bigint";
-  })(RemoteObjectType = Runtime18.RemoteObjectType || (Runtime18.RemoteObjectType = {}));
+  })(RemoteObjectType = Runtime19.RemoteObjectType || (Runtime19.RemoteObjectType = {}));
   let RemoteObjectSubtype;
   ((RemoteObjectSubtype2) => {
     RemoteObjectSubtype2["Array"] = "array";
@@ -3621,7 +3470,7 @@ var Runtime;
     RemoteObjectSubtype2["Wasmvalue"] = "wasmvalue";
     RemoteObjectSubtype2["Deferredmodule"] = "deferredmodule";
     RemoteObjectSubtype2["Trustedtype"] = "trustedtype";
-  })(RemoteObjectSubtype = Runtime18.RemoteObjectSubtype || (Runtime18.RemoteObjectSubtype = {}));
+  })(RemoteObjectSubtype = Runtime19.RemoteObjectSubtype || (Runtime19.RemoteObjectSubtype = {}));
   let ObjectPreviewType;
   ((ObjectPreviewType2) => {
     ObjectPreviewType2["Object"] = "object";
@@ -3632,7 +3481,7 @@ var Runtime;
     ObjectPreviewType2["Boolean"] = "boolean";
     ObjectPreviewType2["Symbol"] = "symbol";
     ObjectPreviewType2["Bigint"] = "bigint";
-  })(ObjectPreviewType = Runtime18.ObjectPreviewType || (Runtime18.ObjectPreviewType = {}));
+  })(ObjectPreviewType = Runtime19.ObjectPreviewType || (Runtime19.ObjectPreviewType = {}));
   let ObjectPreviewSubtype;
   ((ObjectPreviewSubtype2) => {
     ObjectPreviewSubtype2["Array"] = "array";
@@ -3656,7 +3505,7 @@ var Runtime;
     ObjectPreviewSubtype2["Wasmvalue"] = "wasmvalue";
     ObjectPreviewSubtype2["Deferredmodule"] = "deferredmodule";
     ObjectPreviewSubtype2["Trustedtype"] = "trustedtype";
-  })(ObjectPreviewSubtype = Runtime18.ObjectPreviewSubtype || (Runtime18.ObjectPreviewSubtype = {}));
+  })(ObjectPreviewSubtype = Runtime19.ObjectPreviewSubtype || (Runtime19.ObjectPreviewSubtype = {}));
   let PropertyPreviewType;
   ((PropertyPreviewType2) => {
     PropertyPreviewType2["Object"] = "object";
@@ -3668,7 +3517,7 @@ var Runtime;
     PropertyPreviewType2["Symbol"] = "symbol";
     PropertyPreviewType2["Accessor"] = "accessor";
     PropertyPreviewType2["Bigint"] = "bigint";
-  })(PropertyPreviewType = Runtime18.PropertyPreviewType || (Runtime18.PropertyPreviewType = {}));
+  })(PropertyPreviewType = Runtime19.PropertyPreviewType || (Runtime19.PropertyPreviewType = {}));
   let PropertyPreviewSubtype;
   ((PropertyPreviewSubtype2) => {
     PropertyPreviewSubtype2["Array"] = "array";
@@ -3692,7 +3541,7 @@ var Runtime;
     PropertyPreviewSubtype2["Wasmvalue"] = "wasmvalue";
     PropertyPreviewSubtype2["Deferredmodule"] = "deferredmodule";
     PropertyPreviewSubtype2["Trustedtype"] = "trustedtype";
-  })(PropertyPreviewSubtype = Runtime18.PropertyPreviewSubtype || (Runtime18.PropertyPreviewSubtype = {}));
+  })(PropertyPreviewSubtype = Runtime19.PropertyPreviewSubtype || (Runtime19.PropertyPreviewSubtype = {}));
   let ConsoleAPICalledEventType;
   ((ConsoleAPICalledEventType2) => {
     ConsoleAPICalledEventType2["Log"] = "log";
@@ -3713,7 +3562,7 @@ var Runtime;
     ConsoleAPICalledEventType2["ProfileEnd"] = "profileEnd";
     ConsoleAPICalledEventType2["Count"] = "count";
     ConsoleAPICalledEventType2["TimeEnd"] = "timeEnd";
-  })(ConsoleAPICalledEventType = Runtime18.ConsoleAPICalledEventType || (Runtime18.ConsoleAPICalledEventType = {}));
+  })(ConsoleAPICalledEventType = Runtime19.ConsoleAPICalledEventType || (Runtime19.ConsoleAPICalledEventType = {}));
 })(Runtime || (Runtime = {}));
 
 // ../../front_end/models/ai_assistance/agents/ExecuteJavascript.ts
@@ -4749,6 +4598,7 @@ var ToolName = /* @__PURE__ */ ((ToolName2) => {
   ToolName2["GET_INSIGHT_DETAILS"] = "getInsightDetails";
   ToolName2["GET_STORAGE_BREAKDOWN"] = "getStorageBreakdown";
   ToolName2["SET_ELEMENT_STYLES"] = "setElementStyles";
+  ToolName2["LIST_WEBMCP_TOOLS"] = "listWebMcpTools";
   return ToolName2;
 })(ToolName || {});
 var PermissionPrompt = /* @__PURE__ */ ((PermissionPrompt2) => {
@@ -5783,6 +5633,7 @@ __export(PerformanceTraceFormatter_exports, {
   PerformanceTraceFormatter: () => PerformanceTraceFormatter,
   formatEventForAI: () => formatEventForAI
 });
+import * as Platform6 from "../../core/platform/platform.js";
 import * as CrUXManager from "../crux-manager/crux-manager.js";
 import * as Trace4 from "../trace/trace.js";
 
@@ -6342,6 +6193,48 @@ function formatLines(title, lines, maxLength) {
 }
 
 // ../../front_end/models/ai_assistance/data_formatters/PerformanceTraceFormatter.ts
+var DEFAULT_EXTENSION_TRACK_ENTRIES_LIMIT = 50;
+var TOP_EXTENSION_ENTRIES_LIMIT = 20;
+var MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH = 500;
+function formatExtensionEntryProperties(entry) {
+  const props = /* @__PURE__ */ new Map();
+  const userDetail = entry.userDetail;
+  if (typeof userDetail === "object" && userDetail !== null && !Array.isArray(userDetail)) {
+    for (const [key, value] of Object.entries(userDetail)) {
+      props.set(key, value);
+    }
+  } else if (userDetail !== null && userDetail !== void 0 && userDetail !== "") {
+    props.set("detail", userDetail);
+  }
+  if (entry.devtoolsObj.properties) {
+    for (const [key, value] of entry.devtoolsObj.properties) {
+      props.set(key, value);
+    }
+  }
+  if (props.size === 0) {
+    return null;
+  }
+  const formatted = Array.from(props, ([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
+  const body = Platform6.StringUtilities.trimEndWithMaxLength(formatted, MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH);
+  return `{${body}}`;
+}
+function formatTopExtensionEntries(entries) {
+  const aggregatesByName = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    const dur = entry.dur ?? 0;
+    const existing = aggregatesByName.get(entry.name);
+    if (existing) {
+      existing.count += 1;
+      existing.total += dur;
+      if (dur > existing.max) {
+        existing.max = dur;
+      }
+    } else {
+      aggregatesByName.set(entry.name, { name: entry.name, count: 1, total: dur, max: dur });
+    }
+  }
+  return Array.from(aggregatesByName.values()).sort((a, b) => b.total - a.total || b.count - a.count).slice(0, TOP_EXTENSION_ENTRIES_LIMIT).map((agg) => `- ${agg.name}: count: ${agg.count}, total: ${micros(agg.total)}, max: ${micros(agg.max)}`);
+}
 var PerformanceTraceFormatter = class _PerformanceTraceFormatter {
   #focus;
   #parsedTrace;
@@ -6543,12 +6436,13 @@ var PerformanceTraceFormatter = class _PerformanceTraceFormatter {
           parts.push(`
 ## Group: ${trackData.name}
 `);
-          for (const trackName of Object.keys(trackData.entriesByTrack)) {
-            parts.push(`  - Track: ${trackName}`);
+          for (const [trackName, entries] of Object.entries(trackData.entriesByTrack)) {
+            parts.push(`  - Track: ${trackName} (${entries.length} ${entries.length === 1 ? "entry" : "entries"})`);
           }
         } else {
+          const count = trackData.entriesByTrack[trackData.name]?.length ?? 0;
           parts.push(`
-## Track: ${trackData.name}
+## Track: ${trackData.name} (${count} ${count === 1 ? "entry" : "entries"})
 `);
         }
       }
@@ -6801,49 +6695,85 @@ var PerformanceTraceFormatter = class _PerformanceTraceFormatter {
     }
     return results.join("\n\n");
   }
-  formatExtensionTrackSummary(bounds) {
+  formatExtensionTrackSummary(bounds, options) {
     const extensionTrackData = this.#parsedTrace.data.ExtensionTraceData?.extensionTrackData;
     if (!extensionTrackData || extensionTrackData.length === 0) {
-      return "No custom track activity found";
+      return { error: "No custom tracks were recorded in this trace." };
     }
+    const offset = Math.max(0, options?.offset ?? 0);
+    const limit = Math.max(1, options?.limit ?? DEFAULT_EXTENSION_TRACK_ENTRIES_LIMIT);
+    const hasFilter = options?.trackGroup !== void 0 || options?.trackName !== void 0;
+    const availableTracks = [];
     const results = [];
+    let matchedAnyTrack = false;
     for (const trackData of extensionTrackData) {
+      const groupName = trackData.isTrackGroup ? trackData.name : void 0;
       const trackLines = [];
-      const header = trackData.isTrackGroup ? `# Track Group: ${trackData.name}` : `# Track: ${trackData.name}`;
-      trackLines.push(header);
+      if (trackData.isTrackGroup) {
+        trackLines.push(`# Track Group: ${trackData.name}`);
+      }
       let hasEntriesInBounds = false;
-      for (const trackName of Object.keys(trackData.entriesByTrack)) {
-        const entries = trackData.entriesByTrack[trackName];
+      for (const [trackName, entries] of Object.entries(trackData.entriesByTrack)) {
+        availableTracks.push(
+          groupName !== void 0 ? `trackGroup="${groupName}", trackName="${trackName}"` : `trackName="${trackName}"`
+        );
+        if (options?.trackGroup !== void 0 && groupName !== options.trackGroup) {
+          continue;
+        }
+        if (options?.trackName !== void 0 && trackName !== options.trackName) {
+          continue;
+        }
+        matchedAnyTrack = true;
         const filteredEntries = entries.filter((entry) => Trace4.Helpers.Timing.eventIsInBounds(entry, bounds));
         if (filteredEntries.length === 0) {
           continue;
         }
         hasEntriesInBounds = true;
+        const countLabel = `${filteredEntries.length} ${filteredEntries.length === 1 ? "entry" : "entries"}`;
         if (trackData.isTrackGroup) {
-          trackLines.push(`## Track: ${trackName}`);
+          trackLines.push(`## Track: ${trackName} (${countLabel})`);
+        } else {
+          trackLines.push(`# Track: ${trackData.name} (${countLabel})`);
         }
-        for (const entry of filteredEntries) {
-          const entryKey = this.serializeEvent(entry);
+        trackLines.push("Top entries by inclusive duration:");
+        trackLines.push(...formatTopExtensionEntries(filteredEntries));
+        trackLines.push("Entries:");
+        const pageEntries = filteredEntries.slice(offset, offset + limit);
+        for (const entry of pageEntries) {
           const parts = [
             `Name: ${entry.name}`,
-            `eventKey: ${entryKey}`,
-            `duration: ${micros(entry.dur ?? Trace4.Types.Timing.Micro(0))}`
+            options?.includeEventKey !== false ? `eventKey: ${this.serializeEvent(entry)}` : `ts: ${entry.ts}`,
+            `duration: ${micros(entry.dur ?? 0)}`
           ];
-          if (entry.devtoolsObj.properties) {
-            const props = entry.devtoolsObj.properties.map((prop) => `${prop[0]}: ${JSON.stringify(prop[1])}`).join(", ");
-            parts.push(`properties: {${props}}`);
+          const formattedProps = formatExtensionEntryProperties(entry);
+          if (formattedProps !== null) {
+            parts.push(`properties: ${formattedProps}`);
           }
           trackLines.push(`- ${parts.join(", ")}`);
+        }
+        if (filteredEntries.length > limit || offset > 0) {
+          if (pageEntries.length > 0) {
+            trackLines.push(
+              `Showing entries ${offset + 1}\u2013${offset + pageEntries.length} of ${filteredEntries.length}.`
+            );
+          } else {
+            trackLines.push(
+              `No entries in range ${offset + 1}\u2013${offset + limit} (${filteredEntries.length} total entries in bounds).`
+            );
+          }
         }
       }
       if (hasEntriesInBounds) {
         results.push(trackLines.join("\n"));
       }
     }
-    if (results.length === 0) {
-      return "No custom track activity found in the given bounds";
+    if (hasFilter && !matchedAnyTrack) {
+      return { error: `No custom track matched the filter. Available custom tracks: ${availableTracks.join("; ")}` };
     }
-    return results.join("\n\n");
+    if (results.length === 0) {
+      return { output: "No custom track activity found in the given bounds" };
+    }
+    return { output: results.join("\n\n") };
   }
   async formatCallTree(tree, headerLevel = 1) {
     let result = `${tree.serialize(headerLevel)}
@@ -7885,23 +7815,24 @@ ${requestSummary}`;
     let output = insight.fail ? "The network dependency tree checks found one or more problems.\n\n" : "The network dependency tree checks revealed no problems, but optimization suggestions may be available.\n\n";
     const rootNodes = insight.rootNodes;
     if (rootNodes.length > 0) {
-      let formatNode = function(node, indent) {
+      let formatNode2 = function(node, indent) {
         const url = this.#formatRequestUrl(node.request);
         const time = this.#formatMicro(node.timeFromInitialRequest);
         const isLongest = node.isLongest ? " (longest chain)" : "";
         let nodeString = `${indent}- ${url} (${time})${isLongest}
 `;
         for (const child of node.children) {
-          nodeString += formatNode.call(this, child, indent + "  ");
+          nodeString += formatNode2.call(this, child, indent + "  ");
         }
         return nodeString;
       };
+      var formatNode = formatNode2;
       output += `Max critical path latency is ${this.#formatMicro(insight.maxTime)}
 
 `;
       output += "The following is the critical request chain:\n";
       for (const rootNode of rootNodes) {
-        output += formatNode.call(this, rootNode, "");
+        output += formatNode2.call(this, rootNode, "");
       }
       output += "\n";
     } else {
@@ -8712,7 +8643,7 @@ __export(ListSources_exports, {
 });
 import * as Host9 from "../../core/host/host.js";
 import * as i18n15 from "../../core/i18n/i18n.js";
-import * as Platform6 from "../../core/platform/platform.js";
+import * as Platform7 from "../../core/platform/platform.js";
 import * as Workspace3 from "../workspace/workspace.js";
 var UIStringsNotTranslate3 = {
   listingSources: "Listing workspace sources"
@@ -8732,9 +8663,9 @@ var ListSourcesTool = class _ListSourcesTool {
   }
   /**
    * Registers a readable, non-opaque `UISourceCode` in the session ID map and returns its numeric ID (reusing an
-   * existing ID if already registered). Intentionally omits origin-lock, ignore-list, and `Network`-project checks
-   * so explicitly selected files can receive IDs; `getSourceById()` enforces the origin lock on every read. Rejects
-   * opaque origins and binary files upfront so callers do not emit unusable IDs or retain them in the map.
+   * existing ID if already registered). Intentionally omits origin-lock, ignore-list, Fetch/XHR, and `Network`-project
+   * checks so explicitly selected files can receive IDs; `getSourceById()` enforces the origin lock on every read.
+   * Rejects opaque origins and binary files upfront so callers do not emit unusable IDs or retain them in the map.
    */
   static registerSource(uiSourceCode) {
     if (uiSourceCode.securityOrigin().isOpaque() || !isReadableSource(uiSourceCode)) {
@@ -8750,8 +8681,9 @@ var ListSourcesTool = class _ListSourcesTool {
     return id;
   }
   /**
-   * Collects readable text network `UISourceCode`s allowed by the origin lock, skipping ignore-listed and binary files.
-   * Returns the deduplicated files alongside the count of distinct omitted binary URLs that have no readable counterpart.
+   * Collects readable text network `UISourceCode`s allowed by the origin lock, skipping ignore-listed, Fetch/XHR, and
+   * binary files. Returns the deduplicated files alongside the count of distinct omitted binary URLs that have no
+   * readable counterpart.
    */
   static getUISourceCodes(originLock, workspace = Workspace3.Workspace.WorkspaceImpl.instance(), ignoreListManager = (
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
@@ -8769,6 +8701,9 @@ var ListSourcesTool = class _ListSourcesTool {
       }
       for (const uiSourceCode of project.uiSourceCodes()) {
         if (uiSourceCode.isIgnoreListed(ignoreListManager)) {
+          continue;
+        }
+        if (uiSourceCode.isFetchXHR()) {
           continue;
         }
         if (!isOriginAllowedByLock(originLock, uiSourceCode.securityOrigin())) {
@@ -8854,7 +8789,7 @@ function formatSourceName(file, establishedOrigin) {
 }
 function isReadableSource(uiSourceCode) {
   const mimeType = uiSourceCode.mimeType();
-  return mimeType ? Platform6.MimeType.isTextType(mimeType) : uiSourceCode.contentType().isTextType();
+  return mimeType ? Platform7.MimeType.isTextType(mimeType) : uiSourceCode.contentType().isTextType();
 }
 
 // ../../front_end/models/ai_assistance/tools/GetSourceContent.ts
@@ -9038,7 +8973,7 @@ __export(GetStorageValues_exports, {
 });
 import * as Host12 from "../../core/host/host.js";
 import * as i18n21 from "../../core/i18n/i18n.js";
-import * as Platform7 from "../../core/platform/platform.js";
+import * as Platform8 from "../../core/platform/platform.js";
 import * as SDK13 from "../../core/sdk/sdk.js";
 var lockedString10 = i18n21.i18n.lockedString;
 var MAX_NUM_CHAR_LENGTH2 = 1e4;
@@ -9089,7 +9024,7 @@ var GetStorageValuesTool = class {
         title = lockedString10("Reading session storage values");
         break;
       default:
-        Platform7.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
+        Platform8.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
     }
     return {
       title,
@@ -9776,7 +9711,7 @@ __export(ListNetworkRequests_exports, {
 import * as Common4 from "../../core/common/common.js";
 import * as Host20 from "../../core/host/host.js";
 import * as i18n35 from "../../core/i18n/i18n.js";
-import * as Platform8 from "../../core/platform/platform.js";
+import * as Platform9 from "../../core/platform/platform.js";
 import * as SDK17 from "../../core/sdk/sdk.js";
 import * as Logs4 from "../logs/logs.js";
 var UIStringsNotTranslate10 = {
@@ -9843,7 +9778,7 @@ function formatRequestUrl(rawUrl, baseOrigin) {
     if (commaIndex !== -1 && commaIndex < 60) {
       truncated = cleanUrl.slice(0, commaIndex + 1);
     } else {
-      truncated = Platform8.StringUtilities.truncateToCodeUnitLength(cleanUrl, 60);
+      truncated = Platform9.StringUtilities.truncateToCodeUnitLength(cleanUrl, 60);
     }
     return truncated + "...<truncated>";
   }
@@ -9861,10 +9796,10 @@ function formatRequestUrl(rawUrl, baseOrigin) {
   const pathPart = queryOrFragmentIndex === -1 ? cleanUrl : cleanUrl.slice(0, queryOrFragmentIndex);
   const suffixPart = queryOrFragmentIndex === -1 ? "" : cleanUrl.slice(queryOrFragmentIndex);
   if (pathPart.length > 300) {
-    return Platform8.StringUtilities.truncateToCodeUnitLength(pathPart, 300) + "...<truncated>";
+    return Platform9.StringUtilities.truncateToCodeUnitLength(pathPart, 300) + "...<truncated>";
   }
   if (suffixPart.length > 100) {
-    return pathPart + Platform8.StringUtilities.truncateToCodeUnitLength(suffixPart, 100) + "...<truncated>";
+    return pathPart + Platform9.StringUtilities.truncateToCodeUnitLength(suffixPart, 100) + "...<truncated>";
   }
   return cleanUrl;
 }
@@ -9884,7 +9819,7 @@ function formatRequestDuration(request) {
     case "pending":
       return "pending";
     default:
-      Platform8.assertNever(state, "Unknown RequestDurationState type");
+      Platform9.assertNever(state, "Unknown RequestDurationState type");
   }
 }
 function formatRequestMethod(rawMethod) {
@@ -9909,7 +9844,7 @@ function normalizeDisplayResourceTypes(rawResourceTypes) {
   return Array.from(typesSet);
 }
 function formatUnmatchedTypeCounts(counts) {
-  return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform8.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
+  return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform9.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
 }
 var ListNetworkRequestsTool = class {
   name = "listNetworkRequests" /* LIST_NETWORK_REQUESTS */;
@@ -10095,7 +10030,7 @@ __export(ListStorageKeys_exports, {
 });
 import * as Host22 from "../../core/host/host.js";
 import * as i18n39 from "../../core/i18n/i18n.js";
-import * as Platform9 from "../../core/platform/platform.js";
+import * as Platform10 from "../../core/platform/platform.js";
 import * as SDK19 from "../../core/sdk/sdk.js";
 var lockedString19 = i18n39.i18n.lockedString;
 var ListStorageKeysTool = class {
@@ -10137,7 +10072,7 @@ var ListStorageKeysTool = class {
         title = lockedString19("Reading session storage keys");
         break;
       default:
-        Platform9.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
+        Platform10.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
     }
     return {
       title,
@@ -10176,13 +10111,86 @@ var ListStorageKeysTool = class {
   }
 };
 
+// ../../front_end/models/ai_assistance/tools/ListWebMcpTools.ts
+var ListWebMcpTools_exports = {};
+__export(ListWebMcpTools_exports, {
+  ListWebMcpToolsTool: () => ListWebMcpToolsTool
+});
+import * as Host23 from "../../core/host/host.js";
+import * as i18n41 from "../../core/i18n/i18n.js";
+import * as WebMCP2 from "../web_mcp/web_mcp.js";
+var lockedString20 = i18n41.i18n.lockedString;
+var ListWebMcpToolsTool = class {
+  name = "listWebMcpTools" /* LIST_WEBMCP_TOOLS */;
+  permissionPrompt = "never" /* NEVER */;
+  description = "Lists WebMCP tools currently registered on the inspected page for the conversation's origin, returning each tool's internal toolId, name, description, internal frameId, and annotation flags.";
+  parameters = {
+    type: Host23.AidaClient.ParametersTypes.OBJECT,
+    description: "",
+    nullable: false,
+    properties: {},
+    required: []
+  };
+  displayInfoFromArgs() {
+    return {
+      title: lockedString20("Listing WebMCP tools"),
+      action: "listWebMcpTools()"
+    };
+  }
+  /**
+   * Lists WebMCP tools registered within the primary page's target tree that
+   * match the conversation's established origin lock.
+   */
+  async handler(_args, context) {
+    const originLock = context.getOriginLock();
+    const originResult = resolveOriginFromLock(originLock);
+    if ("error" in originResult) {
+      return originResult;
+    }
+    if (originResult.origin.isImported()) {
+      return { error: "Error: Cannot list WebMCP tools on an imported file." };
+    }
+    const primaryPageTarget = context.getTarget();
+    if (!primaryPageTarget) {
+      return { error: "Error: Cannot list WebMCP tools because no active page target was found." };
+    }
+    const models = [];
+    for (const target of primaryPageTarget.targetManager().targets()) {
+      if (target.outermostTarget() !== primaryPageTarget) {
+        continue;
+      }
+      const model = target.model(WebMCP2.WebMCPModel.WebMCPModel);
+      if (model) {
+        models.push(model);
+      }
+    }
+    await Promise.all(models.map((model) => model.enable()));
+    const tools = [];
+    for (const model of models) {
+      for (const tool of model.tools) {
+        if (!isOriginAllowedByLock(originLock, tool.securityOrigin())) {
+          continue;
+        }
+        tools.push({
+          toolId: tool.toolId,
+          name: tool.name,
+          description: tool.description,
+          frameId: tool.frameId,
+          flags: tool.flags
+        });
+      }
+    }
+    return { result: { tools } };
+  }
+};
+
 // ../../front_end/models/ai_assistance/tools/RecordPerformanceTrace.ts
 var RecordPerformanceTrace_exports = {};
 __export(RecordPerformanceTrace_exports, {
   RecordPerformanceTraceTool: () => RecordPerformanceTraceTool
 });
-import * as Host24 from "../../core/host/host.js";
-import * as i18n41 from "../../core/i18n/i18n.js";
+import * as Host25 from "../../core/host/host.js";
+import * as i18n43 from "../../core/i18n/i18n.js";
 import * as SDK22 from "../../core/sdk/sdk.js";
 
 // ../../front_end/models/ai_assistance/contexts/PerformanceTraceContext.ts
@@ -10212,8 +10220,8 @@ __export(AiAgent_exports, {
   sanitizeSuggestions: () => sanitizeSuggestions,
   sanitizeSuggestionsList: () => sanitizeSuggestionsList
 });
-import * as Host23 from "../../core/host/host.js";
-import * as Platform10 from "../../core/platform/platform.js";
+import * as Host24 from "../../core/host/host.js";
+import * as Platform11 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
 import * as SDK20 from "../../core/sdk/sdk.js";
 import * as AiUtils4 from "../ai-utils/ai-utils.js";
@@ -10451,11 +10459,11 @@ var AiAgent = class {
       return typeof temperature === "number" && temperature >= 0 ? temperature : void 0;
     }
     const enableAidaFunctionCalling = declarations.length;
-    const userTier = Host23.AidaClient.convertToUserTierEnum(this.userTier);
-    const preamble10 = userTier === Host23.AidaClient.UserTier.TESTERS ? this.preamble : void 0;
+    const userTier = Host24.AidaClient.convertToUserTierEnum(this.userTier);
+    const preamble10 = userTier === Host24.AidaClient.UserTier.TESTERS ? this.preamble : void 0;
     const facts = Array.from(this.#facts);
     const request = {
-      client: Host23.AidaClient.CLIENT_NAME,
+      client: Host24.AidaClient.CLIENT_NAME,
       current_message: currentMessage,
       preamble: preamble10,
       historical_contexts: historicalContexts,
@@ -10471,7 +10479,7 @@ var AiAgent = class {
         user_tier: userTier,
         client_version: Root4.Runtime.getChromeVersion() + this.preambleFeatures().map((feature) => `+${feature}`).join("")
       },
-      functionality_type: enableAidaFunctionCalling ? Host23.AidaClient.FunctionalityType.AGENTIC_CHAT : Host23.AidaClient.FunctionalityType.CHAT,
+      functionality_type: enableAidaFunctionCalling ? Host24.AidaClient.FunctionalityType.AGENTIC_CHAT : Host24.AidaClient.FunctionalityType.CHAT,
       client_feature: this.clientFeature
     };
     return request;
@@ -10580,12 +10588,12 @@ var AiAgent = class {
     if (!enhancedQuery.trim() && !multimodalInput) {
       return;
     }
-    Host23.userMetrics.freestylerQueryLength(enhancedQuery.length);
+    Host24.userMetrics.freestylerQueryLength(enhancedQuery.length);
     const query = multimodalInput ? [{ text: enhancedQuery }, multimodalInput.input] : [{ text: enhancedQuery }];
     const runEntries = [];
     let latestSuggestions;
-    let request = this.#buildRequest(query, Host23.AidaClient.Role.USER, [...this.#history, ...runEntries]);
-    const clientFeatureName = Host23.AidaClient.getClientFeatureName(this.clientFeature);
+    let request = this.#buildRequest(query, Host24.AidaClient.Role.USER, [...this.#history, ...runEntries]);
+    const clientFeatureName = Host24.AidaClient.getClientFeatureName(this.clientFeature);
     debugLog2(`[AiAgent] Starting conversation with client ${clientFeatureName}, userTier ${this.userTier}`);
     yield* this.handleContextDetails(options.selected);
     for (let i = 0; i < MAX_STEPS; i++) {
@@ -10651,7 +10659,7 @@ var AiAgent = class {
       if (i === MAX_STEPS - 1) {
         runEntries.push({
           parts: outcome.functionResponses,
-          role: Host23.AidaClient.Role.ROLE_UNSPECIFIED
+          role: Host24.AidaClient.Role.ROLE_UNSPECIFIED
         });
         this.#commitRun(runEntries);
         yield this.#createErrorResponse("max-steps" /* MAX_STEPS */);
@@ -10659,7 +10667,7 @@ var AiAgent = class {
       }
       request = this.#buildRequest(
         outcome.functionResponses,
-        Host23.AidaClient.Role.ROLE_UNSPECIFIED,
+        Host24.AidaClient.Role.ROLE_UNSPECIFIED,
         [...this.#history, ...runEntries]
       );
     }
@@ -10700,7 +10708,7 @@ var AiAgent = class {
     }
     entries.push({
       parts: modelParts,
-      role: Host23.AidaClient.Role.MODEL
+      role: Host24.AidaClient.Role.MODEL
     });
     if (finalCalls) {
       entries.push({
@@ -10710,7 +10718,7 @@ var AiAgent = class {
             response: { result: SUGGEST_FOLLOW_UPS_RECORDED_RESULT }
           }
         })),
-        role: Host23.AidaClient.Role.ROLE_UNSPECIFIED
+        role: Host24.AidaClient.Role.ROLE_UNSPECIFIED
       });
     }
     this.#commitRun(entries);
@@ -10722,7 +10730,7 @@ var AiAgent = class {
    * completed `ANSWER` response through `finalizeAnswer()`.
    */
   async #createCompletedAnswer(text, rpcId, suggestions) {
-    Host23.userMetrics.actionTaken(Host23.UserMetrics.Action.AiAssistanceAnswerReceived);
+    Host24.userMetrics.actionTaken(Host24.UserMetrics.Action.AiAssistanceAnswerReceived);
     return await this.finalizeAnswer({
       type: "answer" /* ANSWER */,
       text,
@@ -10748,7 +10756,7 @@ var AiAgent = class {
     modelParts.push(...functionCalls.map((functionCall) => ({ functionCall })));
     runEntries.push({
       parts: modelParts,
-      role: Host23.AidaClient.Role.MODEL
+      role: Host24.AidaClient.Role.MODEL
     });
     const onlySuggestFollowUps = functionCalls.every((call) => call.name === SUGGEST_FOLLOW_UPS_FUNCTION_NAME);
     const functionResponses = [];
@@ -10780,7 +10788,7 @@ var AiAgent = class {
           );
           runEntries.push({
             parts: functionResponses,
-            role: Host23.AidaClient.Role.ROLE_UNSPECIFIED
+            role: Host24.AidaClient.Role.ROLE_UNSPECIFIED
           });
           this.#commitRun(runEntries);
           yield {
@@ -10935,8 +10943,8 @@ var AiAgent = class {
       }
       const sideEffectConfirmationPromiseWithResolvers = this.confirmSideEffect();
       void sideEffectConfirmationPromiseWithResolvers.promise.then((decision2) => {
-        Host23.userMetrics.actionTaken(
-          decision2 === "reject" /* REJECT */ ? Host23.UserMetrics.Action.AiAssistanceSideEffectRejected : Host23.UserMetrics.Action.AiAssistanceSideEffectConfirmed
+        Host24.userMetrics.actionTaken(
+          decision2 === "reject" /* REJECT */ ? Host24.UserMetrics.Action.AiAssistanceSideEffectRejected : Host24.UserMetrics.Action.AiAssistanceSideEffectConfirmed
         );
       });
       if (options?.signal?.aborted) {
@@ -11046,7 +11054,7 @@ var AiAgent = class {
         responseTimestamp
       });
       try {
-        Platform10.HostRuntime.HOST_RUNTIME.getLocalStorage()?.setItem(
+        Platform11.HostRuntime.HOST_RUNTIME.getLocalStorage()?.setItem(
           "aiAssistanceStructuredLog",
           JSON.stringify(this.#structuredLog)
         );
@@ -11060,7 +11068,7 @@ var AiAgent = class {
       this.clearCache();
     }
     if (error !== "abort" /* ABORT */) {
-      Host23.userMetrics.actionTaken(Host23.UserMetrics.Action.AiAssistanceError);
+      Host24.userMetrics.actionTaken(Host24.UserMetrics.Action.AiAssistanceError);
     }
     return {
       type: "error" /* ERROR */,
@@ -11098,7 +11106,7 @@ function consistsOnlyOf(content, predicate) {
   return content !== void 0 && content.parts.length > 0 && content.parts.every(predicate);
 }
 function isEmptyTextFollowUpStep(current, next) {
-  if (current.role !== Host23.AidaClient.Role.MODEL) {
+  if (current.role !== Host24.AidaClient.Role.MODEL) {
     return false;
   }
   return consistsOnlyOf(current, isSuggestFollowUpsCall) && consistsOnlyOf(next, isSuggestFollowUpsResponse);
@@ -11124,16 +11132,16 @@ function sanitizeSuggestions(suggestions) {
   }
 }
 function aidaErrorToErrorType(err) {
-  if (err instanceof Host23.AidaClient.AidaAbortError) {
+  if (err instanceof Host24.AidaClient.AidaAbortError) {
     return "abort" /* ABORT */;
   }
-  if (err instanceof Host23.AidaClient.AidaBlockError) {
+  if (err instanceof Host24.AidaClient.AidaBlockError) {
     return "block" /* BLOCK */;
   }
-  if (err instanceof Host23.AidaClient.AidaQuotaError) {
+  if (err instanceof Host24.AidaClient.AidaQuotaError) {
     return "quota" /* QUOTA */;
   }
-  if (err instanceof Host23.AidaClient.AidaPayloadTooLargeError) {
+  if (err instanceof Host24.AidaClient.AidaPayloadTooLargeError) {
     return "payload-too-large" /* PAYLOAD_TOO_LARGE */;
   }
   return "unknown" /* UNKNOWN */;
@@ -11764,13 +11772,13 @@ function getLabelName(label, parsedTrace) {
 var UIStringsNotTranslate11 = {
   recordingPerformanceTrace: "Recording a performance trace"
 };
-var lockedString20 = i18n41.i18n.lockedString;
+var lockedString21 = i18n43.i18n.lockedString;
 var RecordPerformanceTraceTool = class {
   name = "recordPerformanceTrace" /* RECORD_PERFORMANCE_TRACE */;
   permissionPrompt = "never" /* NEVER */;
   description = "Reloads the page and records a new performance trace to measure, analyze, and debug page performance. Preferred tool for measuring page load performance and Core Web Vitals.";
   parameters = {
-    type: Host24.AidaClient.ParametersTypes.OBJECT,
+    type: Host25.AidaClient.ParametersTypes.OBJECT,
     description: "Parameters for recording a performance trace.",
     nullable: false,
     properties: {},
@@ -11778,7 +11786,7 @@ var RecordPerformanceTraceTool = class {
   };
   displayInfoFromArgs() {
     return {
-      title: lockedString20(UIStringsNotTranslate11.recordingPerformanceTrace),
+      title: lockedString21(UIStringsNotTranslate11.recordingPerformanceTrace),
       action: "recordPerformanceTrace()"
     };
   }
@@ -11814,30 +11822,30 @@ var ResolveDevtoolsNodePath_exports = {};
 __export(ResolveDevtoolsNodePath_exports, {
   ResolveDevtoolsNodePathTool: () => ResolveDevtoolsNodePathTool
 });
-import * as Host25 from "../../core/host/host.js";
-import * as i18n43 from "../../core/i18n/i18n.js";
+import * as Host26 from "../../core/host/host.js";
+import * as i18n45 from "../../core/i18n/i18n.js";
 import * as SDK23 from "../../core/sdk/sdk.js";
 var ResolveDevtoolsNodePathTool = class {
   name = "resolveDevtoolsNodePath" /* RESOLVE_DEVTOOLS_NODE_PATH */;
   permissionPrompt = "never" /* NEVER */;
   description = "Resolves a DevTools node path (e.g. from a Lighthouse audit snippet) to an element backend node ID for further DOM, style, or accessibility inspection.";
   parameters = {
-    type: Host25.AidaClient.ParametersTypes.OBJECT,
+    type: Host26.AidaClient.ParametersTypes.OBJECT,
     description: "Arguments for resolving a DevTools node path to a backend node ID.",
     nullable: false,
     properties: {
       explanation: {
-        type: Host25.AidaClient.ParametersTypes.STRING,
+        type: Host26.AidaClient.ParametersTypes.STRING,
         description: "Reason for requesting this resolution.",
         nullable: false
       },
       path: {
-        type: Host25.AidaClient.ParametersTypes.STRING,
+        type: Host26.AidaClient.ParametersTypes.STRING,
         description: 'DevTools node path string (e.g. "1,HTML,1,BODY,2,DIV").',
         nullable: false
       },
       selector: {
-        type: Host25.AidaClient.ParametersTypes.STRING,
+        type: Host26.AidaClient.ParametersTypes.STRING,
         description: 'CSS selector or node label of the target element from the audit item (e.g. "button.submit", "body > p").',
         nullable: false
       }
@@ -11887,8 +11895,8 @@ var ResolveDevtoolsNodePathTool = class {
         name: "DOM_TREE",
         data: {
           root: snapshot,
-          title: i18n43.i18n.lockedString("Element details"),
-          accessibleRevealLabel: i18n43.i18n.lockedString("Reveal element")
+          title: i18n45.i18n.lockedString("Element details"),
+          accessibleRevealLabel: i18n45.i18n.lockedString("Reveal element")
         }
       }]
     };
@@ -11900,7 +11908,7 @@ var RunLighthouse_exports = {};
 __export(RunLighthouse_exports, {
   RunLighthouseTool: () => RunLighthouseTool
 });
-import * as Host26 from "../../core/host/host.js";
+import * as Host27 from "../../core/host/host.js";
 import * as SDK25 from "../../core/sdk/sdk.js";
 import * as LHModel2 from "../lighthouse/lighthouse.js";
 
@@ -12048,23 +12056,23 @@ var RunLighthouseTool = class {
   permissionPrompt = "never" /* NEVER */;
   description = 'Runs Lighthouse audits on the active page. Supports "navigation" (for full initial page load audits), "snapshot" (for inspecting live in-page modifications without reload), and "timespan" (for interactions). Use only when the user asks for Lighthouse, a Lighthouse score, or a multi-category audit. For measuring page performance, record a performance trace instead.';
   parameters = {
-    type: Host26.AidaClient.ParametersTypes.OBJECT,
+    type: Host27.AidaClient.ParametersTypes.OBJECT,
     description: "Parameters for running Lighthouse audits.",
     nullable: false,
     properties: {
       explanation: {
-        type: Host26.AidaClient.ParametersTypes.STRING,
+        type: Host27.AidaClient.ParametersTypes.STRING,
         description: "Reason for running new audits.",
         nullable: false
       },
       categoryId: {
-        type: Host26.AidaClient.ParametersTypes.STRING,
+        type: Host27.AidaClient.ParametersTypes.STRING,
         // The experimental 'agentic-browsing' category is listed separately from the standard categories and restricted to explicit user requests so the agent does not invoke it unprompted. It is also excluded when 'all' is provided (see `LighthouseController.getCategoryIDs`).
         description: 'Lighthouse category. Use "all" to run all categories, or specify a category: "accessibility", "performance", "best-practices", "seo". Use "agentic-browsing" only when the user explicitly asks for an agentic browsing audit (how well AI agents can navigate and use the page, including WebMCP). "all" does not include "agentic-browsing". Run "agentic-browsing" in "navigation" mode, because its WebMCP audits only run in "navigation" mode.',
         nullable: false
       },
       mode: {
-        type: Host26.AidaClient.ParametersTypes.STRING,
+        type: Host27.AidaClient.ParametersTypes.STRING,
         description: 'Lighthouse execution mode: "navigation", "snapshot", or "timespan". Use "navigation" to reload the page and run all audits (including page-load metrics and WebMCP gatherers); note that reloading resets unsaved in-page DOM or CSS modifications. Use "snapshot" to audit the current DOM state without reloading (preserving live edits, though navigation-only audits such as WebMCP are skipped). Use "timespan" to audit user interactions (supported only by "performance" and "best-practices").',
         nullable: false
       }
@@ -12129,9 +12137,9 @@ __export(SearchInSources_exports, {
   searchSingleSource: () => searchSingleSource,
   searchWorkspaceSources: () => searchWorkspaceSources
 });
-import * as Host27 from "../../core/host/host.js";
-import * as i18n45 from "../../core/i18n/i18n.js";
-import * as Platform11 from "../../core/platform/platform.js";
+import * as Host28 from "../../core/host/host.js";
+import * as i18n47 from "../../core/i18n/i18n.js";
+import * as Platform12 from "../../core/platform/platform.js";
 import * as SDK26 from "../../core/sdk/sdk.js";
 import * as TextUtils5 from "../../core/text_utils/text_utils.js";
 import * as Bindings3 from "../bindings/bindings.js";
@@ -12144,27 +12152,27 @@ var TITLE_QUERY_MAX_LENGTH = 40;
 var UIStringsNotTranslate12 = {
   searchingWorkspaceSources: "Searching workspace sources"
 };
-var lockedString21 = i18n45.i18n.lockedString;
+var lockedString22 = i18n47.i18n.lockedString;
 var SearchInSourcesTool = class {
   name = "searchInSources" /* SEARCH_IN_SOURCES */;
   permissionPrompt = "never" /* NEVER */;
   description = "Searches readable text source files in the workspace (or a single file when id is provided) for a literal single-line substring. Returns grouped line;offset;preview matches with numeric file IDs and 0-based character offsets suitable for passing directly to getSourceContent.";
   parameters = {
-    type: Host27.AidaClient.ParametersTypes.OBJECT,
+    type: Host28.AidaClient.ParametersTypes.OBJECT,
     description: "",
     properties: {
       query: {
-        type: Host27.AidaClient.ParametersTypes.STRING,
+        type: Host28.AidaClient.ParametersTypes.STRING,
         description: "Literal single-line substring to search for.",
         nullable: false
       },
       id: {
-        type: Host27.AidaClient.ParametersTypes.INTEGER,
+        type: Host28.AidaClient.ParametersTypes.INTEGER,
         description: "Optional numeric ID of a single source file (from # Selected file, listSources, or searchInSources) to search instead of the entire workspace.",
         nullable: true
       },
       caseSensitive: {
-        type: Host27.AidaClient.ParametersTypes.BOOLEAN,
+        type: Host28.AidaClient.ParametersTypes.BOOLEAN,
         description: "Whether the search is case-sensitive. Defaults to false (case-insensitive).",
         nullable: true
       }
@@ -12182,13 +12190,13 @@ var SearchInSourcesTool = class {
     const action = `searchInSources({${parts.join(", ")}})`;
     if (!args.query) {
       return {
-        title: lockedString21(UIStringsNotTranslate12.searchingWorkspaceSources),
+        title: lockedString22(UIStringsNotTranslate12.searchingWorkspaceSources),
         action
       };
     }
-    const shortQuery = Platform11.StringUtilities.trimEndWithMaxLength(args.query, TITLE_QUERY_MAX_LENGTH);
+    const shortQuery = Platform12.StringUtilities.trimEndWithMaxLength(args.query, TITLE_QUERY_MAX_LENGTH);
     const fileName = args.id !== void 0 && args.id !== null ? ListSourcesTool.idToUiSourceCode.get(args.id)?.displayName() : void 0;
-    const title = fileName ? lockedString21(`Searching ${fileName} for "${shortQuery}"`) : lockedString21(`Searching sources for "${shortQuery}"`);
+    const title = fileName ? lockedString22(`Searching ${fileName} for "${shortQuery}"`) : lockedString22(`Searching sources for "${shortQuery}"`);
     return { title, action };
   }
   async handler(args, context, options) {
@@ -12459,24 +12467,24 @@ __export(SelectTraceEventByKey_exports, {
   SelectTraceEventByKeyTool: () => SelectTraceEventByKeyTool
 });
 import * as Common5 from "../../core/common/common.js";
-import * as Host28 from "../../core/host/host.js";
-import * as i18n47 from "../../core/i18n/i18n.js";
+import * as Host29 from "../../core/host/host.js";
+import * as i18n49 from "../../core/i18n/i18n.js";
 import * as SDK27 from "../../core/sdk/sdk.js";
 var UIStringsNotTranslate13 = {
   selectingTraceEvent: "Selecting trace event"
 };
-var lockedString22 = i18n47.i18n.lockedString;
+var lockedString23 = i18n49.i18n.lockedString;
 var SelectTraceEventByKeyTool = class {
   name = "selectTraceEventByKey" /* SELECT_TRACE_EVENT_BY_KEY */;
   permissionPrompt = "never" /* NEVER */;
   description = "Selects and reveals a specific event by its key in the Performance panel Flamechart.";
   parameters = {
-    type: Host28.AidaClient.ParametersTypes.OBJECT,
+    type: Host29.AidaClient.ParametersTypes.OBJECT,
     description: "Arguments for selecting a trace event.",
     nullable: false,
     properties: {
       eventKey: {
-        type: Host28.AidaClient.ParametersTypes.STRING,
+        type: Host29.AidaClient.ParametersTypes.STRING,
         description: "The key of the event to select.",
         nullable: false
       }
@@ -12485,7 +12493,7 @@ var SelectTraceEventByKeyTool = class {
   };
   displayInfoFromArgs(params) {
     return {
-      title: lockedString22(UIStringsNotTranslate13.selectingTraceEvent),
+      title: lockedString23(UIStringsNotTranslate13.selectingTraceEvent),
       action: `selectTraceEventByKey('${params.eventKey}')`
     };
   }
@@ -12522,47 +12530,47 @@ var SetElementStyles_exports = {};
 __export(SetElementStyles_exports, {
   SetElementStylesTool: () => SetElementStylesTool
 });
-import * as Host29 from "../../core/host/host.js";
-import * as Platform12 from "../../core/platform/platform.js";
+import * as Host30 from "../../core/host/host.js";
+import * as Platform13 from "../../core/platform/platform.js";
 import * as SDK28 from "../../core/sdk/sdk.js";
 var SetElementStylesTool = class {
   name = "setElementStyles" /* SET_ELEMENT_STYLES */;
   permissionPrompt = "never" /* NEVER */;
   description = 'Applies CSS style declarations to one or more elements on the inspected page identified by their backend node IDs (uids). Only call this tool when the user asks to change, fix, or preview CSS styles live\u2014never on diagnostic ("why") or how-to ("how do I" / "how can I") queries or to speculatively test hypotheses. Prefer this tool over executeJavaScript whenever modifying CSS styles.';
   parameters = {
-    type: Host29.AidaClient.ParametersTypes.OBJECT,
+    type: Host30.AidaClient.ParametersTypes.OBJECT,
     description: "",
     nullable: false,
     properties: {
       explanation: {
-        type: Host29.AidaClient.ParametersTypes.STRING,
+        type: Host30.AidaClient.ParametersTypes.STRING,
         description: "Explain why you want to apply these style changes to the elements.",
         nullable: false
       },
       elements: {
-        type: Host29.AidaClient.ParametersTypes.ARRAY,
+        type: Host30.AidaClient.ParametersTypes.ARRAY,
         description: "A list of element uids (backend node IDs) to apply the styles to. These are numbers, not CSS selectors.",
         nullable: false,
         items: {
-          type: Host29.AidaClient.ParametersTypes.INTEGER,
+          type: Host30.AidaClient.ParametersTypes.INTEGER,
           description: "An element uid."
         }
       },
       styleProperties: {
-        type: Host29.AidaClient.ParametersTypes.ARRAY,
+        type: Host30.AidaClient.ParametersTypes.ARRAY,
         description: "One or more CSS style declarations (property name and value pairs) to apply to the specified elements.",
         nullable: false,
         items: {
-          type: Host29.AidaClient.ParametersTypes.OBJECT,
+          type: Host30.AidaClient.ParametersTypes.OBJECT,
           description: "A CSS property name and value pair.",
           properties: {
             name: {
-              type: Host29.AidaClient.ParametersTypes.STRING,
+              type: Host30.AidaClient.ParametersTypes.STRING,
               description: "The CSS property name in kebab-case (for example, 'background-color' or 'justify-content').",
               nullable: false
             },
             value: {
-              type: Host29.AidaClient.ParametersTypes.STRING,
+              type: Host30.AidaClient.ParametersTypes.STRING,
               description: "The CSS property value to set (for example, 'flex' or '16px').",
               nullable: false
             }
@@ -12599,7 +12607,7 @@ var SetElementStylesTool = class {
     if (!params.styleProperties?.length) {
       return { error: "Error: No style properties provided." };
     }
-    const styles = Platform12.StringUtilities.toKebabCaseKeys(
+    const styles = Platform13.StringUtilities.toKebabCaseKeys(
       Object.fromEntries(params.styleProperties.map((p) => [p.name, p.value]))
     );
     const maybeResolvedNodes = await Promise.all(
@@ -12735,7 +12743,8 @@ var TOOLS = {
   ["getTraceResourceContent" /* GET_TRACE_RESOURCE_CONTENT */]: new GetTraceResourceContentTool(),
   ["getInsightDetails" /* GET_INSIGHT_DETAILS */]: new GetInsightDetailsTool(),
   ["getStorageBreakdown" /* GET_STORAGE_BREAKDOWN */]: new GetStorageBreakdownTool(),
-  ["setElementStyles" /* SET_ELEMENT_STYLES */]: new SetElementStylesTool()
+  ["setElementStyles" /* SET_ELEMENT_STYLES */]: new SetElementStylesTool(),
+  ["listWebMcpTools" /* LIST_WEBMCP_TOOLS */]: new ListWebMcpToolsTool()
 };
 var ToolRegistry = class {
   static get(name) {
@@ -12791,7 +12800,7 @@ If the user asks a question that requires an investigation of a problem, use thi
 `;
 var AccessibilityAgent = class extends AiAgent {
   preamble = preamble;
-  clientFeature = Host30.AidaClient.ClientFeature.CHROME_ACCESSIBILITY_AGENT;
+  clientFeature = Host31.AidaClient.ClientFeature.CHROME_ACCESSIBILITY_AGENT;
   #lighthouseRecording;
   #execJs;
   #changes;
@@ -12888,12 +12897,12 @@ var AccessibilityAgent = class extends AiAgent {
     this.declareFunction("getLighthouseAudits", {
       description: "Returns the audits for a specific Lighthouse category. Use this to get more information about the performance, accessibility, best-practices, or seo audits.",
       parameters: {
-        type: Host30.AidaClient.ParametersTypes.OBJECT,
+        type: Host31.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           categoryId: {
-            type: Host30.AidaClient.ParametersTypes.STRING,
+            type: Host31.AidaClient.ParametersTypes.STRING,
             description: 'The category of audits to retrieve. Valid values are "performance", "accessibility", "best-practices", "seo".',
             nullable: false
           }
@@ -12902,7 +12911,7 @@ var AccessibilityAgent = class extends AiAgent {
       },
       displayInfoFromArgs: (params) => {
         return {
-          title: i18n49.i18n.lockedString(`Getting Lighthouse audits for ${params.categoryId}`),
+          title: i18n51.i18n.lockedString(`Getting Lighthouse audits for ${params.categoryId}`),
           action: `getLighthouseAudits('${params.categoryId}')`
         };
       },
@@ -12952,12 +12961,12 @@ var AccessibilityAgent = class extends AiAgent {
     this.declareFunction("runAccessibilityAudits", {
       description: "Triggers new Lighthouse accessibility audits in snapshot mode. Use this if the user has made changes to the page and you want to re-evaluate the accessibility audits.",
       parameters: {
-        type: Host30.AidaClient.ParametersTypes.OBJECT,
+        type: Host31.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           explanation: {
-            type: Host30.AidaClient.ParametersTypes.STRING,
+            type: Host31.AidaClient.ParametersTypes.STRING,
             description: "Explain why you want to run new audits.",
             nullable: false
           }
@@ -12966,7 +12975,7 @@ var AccessibilityAgent = class extends AiAgent {
       },
       displayInfoFromArgs: (params) => {
         return {
-          title: i18n49.i18n.lockedString("Running accessibility audits"),
+          title: i18n51.i18n.lockedString("Running accessibility audits"),
           thought: params.explanation,
           action: "runAccessibilityAudits()"
         };
@@ -13020,26 +13029,26 @@ var AccessibilityAgent = class extends AiAgent {
     this.declareFunction("getStyles", {
       description: 'Get computed styles for an element on the inspected page by its Lighthouse path. **CRITICAL** You MUST provide a specific list of CSS property names. Do not use generic values like "all" or "*".',
       parameters: {
-        type: Host30.AidaClient.ParametersTypes.OBJECT,
+        type: Host31.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           explanation: {
-            type: Host30.AidaClient.ParametersTypes.STRING,
+            type: Host31.AidaClient.ParametersTypes.STRING,
             description: "Explain why you want to get styles.",
             nullable: false
           },
           path: {
-            type: Host30.AidaClient.ParametersTypes.STRING,
+            type: Host31.AidaClient.ParametersTypes.STRING,
             description: 'The Lighthouse path of the element (e.g., "1,HTML,1,BODY,2,DIV"). Find this in the report data.',
             nullable: false
           },
           styleProperties: {
-            type: Host30.AidaClient.ParametersTypes.ARRAY,
+            type: Host31.AidaClient.ParametersTypes.ARRAY,
             description: 'One or more specific CSS style property names to fetch. Generic values like "all" or "*" are not supported.',
             nullable: false,
             items: {
-              type: Host30.AidaClient.ParametersTypes.STRING,
+              type: Host31.AidaClient.ParametersTypes.STRING,
               description: "A CSS style property name to retrieve. For example, 'background-color'."
             }
           }
@@ -13095,17 +13104,17 @@ var AccessibilityAgent = class extends AiAgent {
     this.declareFunction("getElementAccessibilityDetails", {
       description: "Get detailed accessibility information for an element on the inspected page by its Lighthouse path.",
       parameters: {
-        type: Host30.AidaClient.ParametersTypes.OBJECT,
+        type: Host31.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           explanation: {
-            type: Host30.AidaClient.ParametersTypes.STRING,
+            type: Host31.AidaClient.ParametersTypes.STRING,
             description: "Explain why you want to get accessibility details.",
             nullable: false
           },
           path: {
-            type: Host30.AidaClient.ParametersTypes.STRING,
+            type: Host31.AidaClient.ParametersTypes.STRING,
             description: 'The Lighthouse path of the element (e.g., "1,HTML,1,BODY,2,DIV"). Find this in the report data.',
             nullable: false
           }
@@ -13164,8 +13173,8 @@ var AccessibilityAgent = class extends AiAgent {
           name: "DOM_TREE",
           data: {
             root: snapshot,
-            title: i18n49.i18n.lockedString("Element details"),
-            accessibleRevealLabel: i18n49.i18n.lockedString("Reveal element")
+            title: i18n51.i18n.lockedString("Element details"),
+            accessibleRevealLabel: i18n51.i18n.lockedString("Reveal element")
           }
         });
         return {
@@ -13194,8 +13203,8 @@ var ContextSelectionAgent_exports = {};
 __export(ContextSelectionAgent_exports, {
   ContextSelectionAgent: () => ContextSelectionAgent
 });
-import * as Host31 from "../../core/host/host.js";
-import * as i18n55 from "../../core/i18n/i18n.js";
+import * as Host32 from "../../core/host/host.js";
+import * as i18n57 from "../../core/i18n/i18n.js";
 import * as Root7 from "../../core/root/root.js";
 import * as AiUtils6 from "../ai-utils/ai-utils.js";
 import * as Logs5 from "../logs/logs.js";
@@ -13207,7 +13216,7 @@ var DOMNodeContext_exports = {};
 __export(DOMNodeContext_exports, {
   DOMNodeContext: () => DOMNodeContext
 });
-import * as i18n51 from "../../core/i18n/i18n.js";
+import * as i18n53 from "../../core/i18n/i18n.js";
 import * as SDK30 from "../../core/sdk/sdk.js";
 var UIStringsNotTranslate14 = {
   /**
@@ -13215,7 +13224,7 @@ var UIStringsNotTranslate14 = {
    */
   dataUsed: "Data used"
 };
-var lockedString23 = i18n51.i18n.lockedString;
+var lockedString24 = i18n53.i18n.lockedString;
 var DOMNodeContext = class extends ConversationContext {
   jslogContext = "ai-context-dom-node";
   #node;
@@ -13307,7 +13316,7 @@ ${await this.describe()}`;
   async getUserFacingDetails() {
     return [
       {
-        title: lockedString23(UIStringsNotTranslate14.dataUsed),
+        title: lockedString24(UIStringsNotTranslate14.dataUsed),
         text: await this.describe()
       }
     ];
@@ -13464,7 +13473,7 @@ var RequestContext_exports = {};
 __export(RequestContext_exports, {
   RequestContext: () => RequestContext
 });
-import * as i18n53 from "../../core/i18n/i18n.js";
+import * as i18n55 from "../../core/i18n/i18n.js";
 var UIStringsNotTranslate15 = {
   request: "Request",
   response: "Response",
@@ -13472,7 +13481,7 @@ var UIStringsNotTranslate15 = {
   timing: "Timing",
   requestInitiatorChain: "Request initiator chain"
 };
-var lockedString24 = i18n53.i18n.lockedString;
+var lockedString25 = i18n55.i18n.lockedString;
 var RequestContext = class extends ConversationContext {
   jslogContext = "ai-context-network-request";
   #request;
@@ -13516,25 +13525,25 @@ ${await formatter.formatNetworkRequest()}`;
   async getUserFacingDetails() {
     const formatter = this.#createFormatter();
     const requestContextDetail = {
-      title: lockedString24(UIStringsNotTranslate15.request),
-      text: lockedString24(UIStringsNotTranslate15.requestUrl) + ": " + this.#request.url() + "\n\n" + formatter.formatRequestHeaders()
+      title: lockedString25(UIStringsNotTranslate15.request),
+      text: lockedString25(UIStringsNotTranslate15.requestUrl) + ": " + this.#request.url() + "\n\n" + formatter.formatRequestHeaders()
     };
     const responseBody = await formatter.formatResponseBody();
     const responseBodyString = responseBody ? `
 
 ${responseBody}` : "";
     const responseContextDetail = {
-      title: lockedString24(UIStringsNotTranslate15.response),
+      title: lockedString25(UIStringsNotTranslate15.response),
       text: formatter.formatResponseHeaders() + responseBodyString + `
 
 ${formatter.formatStatus()}${formatter.formatFailureReasons()}`
     };
     const timingContextDetail = {
-      title: lockedString24(UIStringsNotTranslate15.timing),
+      title: lockedString25(UIStringsNotTranslate15.timing),
       text: formatter.formatNetworkRequestTiming()
     };
     const initiatorChainContextDetail = {
-      title: lockedString24(UIStringsNotTranslate15.requestInitiatorChain),
+      title: lockedString25(UIStringsNotTranslate15.requestInitiatorChain),
       text: formatter.formatRequestInitiatorChain()
     };
     return [
@@ -13700,7 +13709,7 @@ var StorageContext = class extends ConversationContext {
 
 // ../../front_end/models/ai_assistance/agents/ContextSelectionAgent.ts
 var { debugLog: debugLog4 } = AiUtils6.Debug;
-var lockedString25 = i18n55.i18n.lockedString;
+var lockedString26 = i18n57.i18n.lockedString;
 var preamble2 = `
 You are an advanced Web Development Assistant and AI routing agent integrated into Chrome DevTools. Your tone is educational, supportive, and technically precise. You aim to help developers of all levels, prioritizing teaching web concepts as the primary entry point for any solution.
 
@@ -13738,7 +13747,7 @@ Your role is to understand the user's query, identify the appropriate specialize
 `;
 var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
   preamble = preamble2;
-  clientFeature = Host31.AidaClient.ClientFeature.CHROME_CONTEXT_SELECTION_AGENT;
+  clientFeature = Host32.AidaClient.ClientFeature.CHROME_CONTEXT_SELECTION_AGENT;
   get userTier() {
     return Root7.Runtime.hostConfig.devToolsFreestyler?.userTier;
   }
@@ -13769,7 +13778,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
     this.declareFunction("listNetworkRequests", {
       description: `Gives a list of network requests including URL, status code, and duration.`,
       parameters: {
-        type: Host31.AidaClient.ParametersTypes.OBJECT,
+        type: Host32.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: true,
         required: [],
@@ -13777,7 +13786,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       },
       displayInfoFromArgs: () => {
         return {
-          title: lockedString25("Listing network requests"),
+          title: lockedString26("Listing network requests"),
           action: "listNetworkRequest()"
         };
       },
@@ -13830,13 +13839,13 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
     this.declareFunction("selectNetworkRequest", {
       description: `Selects a specific network request to further provide information about. Use this when asked about network requests issues.`,
       parameters: {
-        type: Host31.AidaClient.ParametersTypes.OBJECT,
+        type: Host32.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: true,
         required: ["id"],
         properties: {
           id: {
-            type: Host31.AidaClient.ParametersTypes.STRING,
+            type: Host32.AidaClient.ParametersTypes.STRING,
             description: "The id of the network request",
             nullable: false
           }
@@ -13844,7 +13853,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       },
       displayInfoFromArgs: (args) => {
         return {
-          title: lockedString25("Getting network request"),
+          title: lockedString26("Getting network request"),
           action: `selectNetworkRequest(${args.id})`
         };
       },
@@ -13888,7 +13897,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
     this.declareFunction("listSourceFiles", {
       description: `Returns a list of all files in the project.`,
       parameters: {
-        type: Host31.AidaClient.ParametersTypes.OBJECT,
+        type: Host32.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: true,
         required: [],
@@ -13896,7 +13905,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       },
       displayInfoFromArgs: () => {
         return {
-          title: lockedString25("Listing source requests"),
+          title: lockedString26("Listing source requests"),
           action: "listSourceFiles()"
         };
       },
@@ -13939,13 +13948,13 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
     this.declareFunction("selectSourceFile", {
       description: `Selects a source file. Use this when asked about files on the page. Use listSourceFiles to find the file ID.`,
       parameters: {
-        type: Host31.AidaClient.ParametersTypes.OBJECT,
+        type: Host32.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: true,
         required: ["id"],
         properties: {
           id: {
-            type: Host31.AidaClient.ParametersTypes.INTEGER,
+            type: Host32.AidaClient.ParametersTypes.INTEGER,
             description: "The id (URL) of the file you want to select.",
             nullable: false
           }
@@ -13953,7 +13962,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       },
       displayInfoFromArgs: (args) => {
         return {
-          title: lockedString25("Getting source file"),
+          title: lockedString26("Getting source file"),
           action: `selectSourceFile(${args.id})`
         };
       },
@@ -13986,7 +13995,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
     this.declareFunction("performanceRecordAndReload", {
       description: "Records a new performance trace. Use this to measure, analyze, and debug page performance, general performance issues, performance metrics, and Core Web Vitals like Largest Contentful Paint (LCP), Interaction to Next Paint (INP), and Cumulative Layout Shift (CLS).",
       parameters: {
-        type: Host31.AidaClient.ParametersTypes.OBJECT,
+        type: Host32.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: true,
         required: [],
@@ -14018,13 +14027,13 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
     this.declareFunction("runLighthouseAudits", {
       description: "Records a Lighthouse audit on the current page. Use this to debug accessibility, SEO, and best practices. (For any performance-related questions or performance issues, do NOT use this; use performanceRecordAndReload instead).",
       parameters: {
-        type: Host31.AidaClient.ParametersTypes.OBJECT,
+        type: Host32.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: true,
         required: ["mode"],
         properties: {
           mode: {
-            type: Host31.AidaClient.ParametersTypes.STRING,
+            type: Host32.AidaClient.ParametersTypes.STRING,
             description: `The mode to run Lighthouse in. Your ONLY options are "navigation" or "snapshot". You should determine this based on the user's question. If the user is asking specifically about accessibility, you can run in "snapshot" mode which avoids reloading the page. If the user asks for a full Lighthouse report, you should run in "navigation" mode which is the default. These are the only options you can pass.`,
             nullable: false
           }
@@ -14064,7 +14073,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
     this.declareFunction("inspectDom", {
       description: `Prompts user to select a DOM element from the page. Use this when you don't know which element is selected.`,
       parameters: {
-        type: Host31.AidaClient.ParametersTypes.OBJECT,
+        type: Host32.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: true,
         required: [],
@@ -14072,7 +14081,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       },
       displayInfoFromArgs: () => {
         return {
-          title: lockedString25("Select an element on the page or in the Elements panel")
+          title: lockedString26("Select an element on the page or in the Elements panel")
         };
       },
       handler: async (_params, options) => {
@@ -14103,7 +14112,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       this.declareFunction("analyzeStorage", {
         description: "Selects the page storage. Use this when asked about browser storage (localStorage, sessionStorage, cookies) and issues related to these.",
         parameters: {
-          type: Host31.AidaClient.ParametersTypes.OBJECT,
+          type: Host32.AidaClient.ParametersTypes.OBJECT,
           description: "",
           nullable: true,
           required: [],
@@ -14111,7 +14120,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
         },
         displayInfoFromArgs: () => {
           return {
-            title: lockedString25("Prepare storage analysis"),
+            title: lockedString26("Prepare storage analysis"),
             action: "analyzeStorage()"
           };
         },
@@ -14204,7 +14213,7 @@ var FileAgent_exports = {};
 __export(FileAgent_exports, {
   FileAgent: () => FileAgent
 });
-import * as Host32 from "../../core/host/host.js";
+import * as Host33 from "../../core/host/host.js";
 import * as Root8 from "../../core/root/root.js";
 var preamble3 = `You are a highly skilled software engineer with expertise in various programming languages and frameworks.
 You are provided with the content of a file from the Chrome DevTools Sources panel. To aid your analysis, you've been given the below links to understand the context of the code and its relationship to other files. When answering questions, prioritize providing these links directly.
@@ -14260,7 +14269,7 @@ MDN Web Docs: JavaScript Functions: https://developer.mozilla.org/en-US/docs/Web
 `;
 var FileAgent = class extends AiAgent {
   preamble = preamble3;
-  clientFeature = Host32.AidaClient.ClientFeature.CHROME_FILE_AGENT;
+  clientFeature = Host33.AidaClient.ClientFeature.CHROME_FILE_AGENT;
   get userTier() {
     return Root8.Runtime.hostConfig.devToolsAiAssistanceFileAgent?.userTier;
   }
@@ -14301,7 +14310,7 @@ var NetworkAgent_exports = {};
 __export(NetworkAgent_exports, {
   NetworkAgent: () => NetworkAgent
 });
-import * as Host33 from "../../core/host/host.js";
+import * as Host34 from "../../core/host/host.js";
 import * as Root9 from "../../core/root/root.js";
 var preamble4 = `You are the most advanced network request debugging assistant integrated into Chrome DevTools.
 The user selected a network request in the browser's DevTools Network Panel and sends a query to understand the request.
@@ -14349,7 +14358,7 @@ This request aims to retrieve a list of products matching the search query "lapt
 `;
 var NetworkAgent = class extends AiAgent {
   preamble = preamble4;
-  clientFeature = Host33.AidaClient.ClientFeature.CHROME_NETWORK_AGENT;
+  clientFeature = Host34.AidaClient.ClientFeature.CHROME_NETWORK_AGENT;
   get userTier() {
     return Root9.Runtime.hostConfig.devToolsAiAssistanceNetworkAgent?.userTier;
   }
@@ -14397,8 +14406,8 @@ __export(PerformanceAgent_exports, {
   PerformanceAgent: () => PerformanceAgent
 });
 import * as Common6 from "../../core/common/common.js";
-import * as Host34 from "../../core/host/host.js";
-import * as i18n57 from "../../core/i18n/i18n.js";
+import * as Host35 from "../../core/host/host.js";
+import * as i18n59 from "../../core/i18n/i18n.js";
 import * as Root10 from "../../core/root/root.js";
 import * as SDK32 from "../../core/sdk/sdk.js";
 import * as TextUtils7 from "../../core/text_utils/text_utils.js";
@@ -14417,7 +14426,7 @@ var UIStringsNotTranslated = {
    */
   mainThreadActivity: "Investigating main thread activity"
 };
-var lockedString26 = i18n57.i18n.lockedString;
+var lockedString27 = i18n59.i18n.lockedString;
 var preamble5 = `You are an assistant, expert in web performance and highly skilled with Chrome DevTools.
 
 Your primary goal is to provide actionable advice to web developers about their web page by using the Chrome Performance Panel and analyzing a trace. You may need to diagnose problems yourself, or you may be given direction for what to focus on by the user.
@@ -14598,7 +14607,7 @@ var PerformanceAgent = class extends AiAgent {
    */
   #additionalSelectionsForDisclosure = [];
   get clientFeature() {
-    return Host34.AidaClient.ClientFeature.CHROME_PERFORMANCE_FULL_AGENT;
+    return Host35.AidaClient.ClientFeature.CHROME_PERFORMANCE_FULL_AGENT;
   }
   get userTier() {
     return Root10.Runtime.hostConfig.devToolsAiAssistancePerformanceAgent?.userTier;
@@ -14920,17 +14929,17 @@ ${result}`,
     this.declareFunction("getInsightDetails", {
       description: "Returns detailed information about a specific insight of an insight set. Use this before commenting on any specific issue to get more information.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           insightSetId: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: 'The id for the specific insight set. Only use the ids given in the "Available insight sets" list.',
             nullable: false
           },
           insightName: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: 'The name of the insight. Only use the insight names given in the "Available insights" list.',
             nullable: false
           }
@@ -14939,7 +14948,7 @@ ${result}`,
       },
       displayInfoFromArgs: (params) => {
         return {
-          title: lockedString26(`Investigating insight ${params.insightName}`),
+          title: lockedString27(`Investigating insight ${params.insightName}`),
           action: `getInsightDetails('${params.insightSetId}', '${params.insightName}')`
         };
       },
@@ -14989,8 +14998,8 @@ ${result}`,
                     data: {
                       root: snapshot,
                       networkRequest,
-                      title: lockedString26("LCP element"),
-                      accessibleRevealLabel: lockedString26("Reveal LCP element")
+                      title: lockedString27("LCP element"),
+                      accessibleRevealLabel: lockedString27("Reveal LCP element")
                     }
                   });
                 }
@@ -15016,12 +15025,12 @@ ${result}`,
     this.declareFunction("getEventByKey", {
       description: "Returns detailed information about a specific event. Use the detail returned to validate performance issues, but do not tell the user about irrelevant raw data from a trace event.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           eventKey: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: "The key for the event.",
             nullable: false
           }
@@ -15029,7 +15038,7 @@ ${result}`,
         required: ["eventKey"]
       },
       displayInfoFromArgs: (params) => {
-        return { title: lockedString26("Looking at trace event"), action: `getEventByKey('${params.eventKey}')` };
+        return { title: lockedString27("Looking at trace event"), action: `getEventByKey('${params.eventKey}')` };
       },
       handler: async (params) => {
         debugLog5("Function call: getEventByKey", params);
@@ -15055,12 +15064,12 @@ ${result}`,
     this.declareFunction("getMainThreadTrackSummaryByLabel", {
       description: "Returns a focused, detailed summary of the main thread for a predefined labeled period. Use this to get more relevant detail than the initial trace summary before diagnosing issues.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           label: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: "The label of the period to investigate (e.g., 'LCPBreakdown', 'CLSCulprits', 'nav-to-lcp').",
             nullable: false
           }
@@ -15070,7 +15079,7 @@ ${result}`,
       displayInfoFromArgs: (args) => {
         const labelName = context.getLabelName(args.label);
         return {
-          title: lockedString26(`${UIStringsNotTranslated.mainThreadActivity}: ${labelName}`),
+          title: lockedString27(`${UIStringsNotTranslated.mainThreadActivity}: ${labelName}`),
           action: `getMainThreadTrackSummaryByLabel('${args.label}')`
         };
       },
@@ -15087,17 +15096,17 @@ ${result}`,
     this.declareFunction("getNetworkTrackSummary", {
       description: "Returns a summary of the network for the given bounds.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           min: {
-            type: Host34.AidaClient.ParametersTypes.INTEGER,
+            type: Host35.AidaClient.ParametersTypes.INTEGER,
             description: `The minimum time of the bounds, in microseconds (the current trace starts at ${parsedTrace.data.Meta.traceBounds.min})`,
             nullable: true
           },
           max: {
-            type: Host34.AidaClient.ParametersTypes.INTEGER,
+            type: Host35.AidaClient.ParametersTypes.INTEGER,
             description: `The maximum time of the bounds, in microseconds (the current trace ends at ${parsedTrace.data.Meta.traceBounds.max})`,
             nullable: true
           }
@@ -15108,7 +15117,7 @@ ${result}`,
         const min = args.min ?? parsedTrace.data.Meta.traceBounds.min;
         const max = args.max ?? parsedTrace.data.Meta.traceBounds.max;
         return {
-          title: lockedString26(UIStringsNotTranslated.networkActivitySummary),
+          title: lockedString27(UIStringsNotTranslated.networkActivitySummary),
           action: `getNetworkTrackSummary({min: ${min}, max: ${max}})`
         };
       },
@@ -15144,12 +15153,12 @@ ${result}`,
     this.declareFunction("getDetailedCallTree", {
       description: "Returns a detailed call tree for the given main thread event.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           eventKey: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: "The key for the event.",
             nullable: false
           }
@@ -15157,7 +15166,7 @@ ${result}`,
         required: ["eventKey"]
       },
       displayInfoFromArgs: (args) => {
-        return { title: lockedString26("Looking at call tree"), action: `getDetailedCallTree('${args.eventKey}')` };
+        return { title: lockedString27("Looking at call tree"), action: `getDetailedCallTree('${args.eventKey}')` };
       },
       handler: async (args) => {
         debugLog5("Function call: getDetailedCallTree");
@@ -15201,22 +15210,22 @@ ${result}`,
     this.declareFunction("getFunctionCode", {
       description: "Returns the code for a function defined at the given location. The result is annotated with the runtime performance of each line of code.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           scriptUrl: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: "The url of the function.",
             nullable: false
           },
           line: {
-            type: Host34.AidaClient.ParametersTypes.INTEGER,
+            type: Host35.AidaClient.ParametersTypes.INTEGER,
             description: "The line number where the function is defined.",
             nullable: false
           },
           column: {
-            type: Host34.AidaClient.ParametersTypes.INTEGER,
+            type: Host35.AidaClient.ParametersTypes.INTEGER,
             description: "The column number where the function is defined.",
             nullable: false
           }
@@ -15225,7 +15234,7 @@ ${result}`,
       },
       displayInfoFromArgs: (args) => {
         return {
-          title: lockedString26("Looking up function code"),
+          title: lockedString27("Looking up function code"),
           action: `getFunctionCode('${args.scriptUrl}', ${args.line}, ${args.column})`
         };
       },
@@ -15278,12 +15287,12 @@ ${result}`,
     this.declareFunction("getResourceContent", {
       description: "Returns the content of the resource with the given url. Only use this for text resource types. This function is helpful for getting script contents in order to further analyze main thread activity and suggest code improvements. When analyzing the main thread activity, always call this function to get more detail. Always call this function when asked to provide specifics about what is happening in the code. Never ask permission to call this function, just do it.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           url: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: "The url for the resource.",
             nullable: false
           }
@@ -15291,7 +15300,7 @@ ${result}`,
         required: ["url"]
       },
       displayInfoFromArgs: (args) => {
-        return { title: lockedString26("Looking at resource content"), action: `getResourceContent('${args.url}')` };
+        return { title: lockedString27("Looking at resource content"), action: `getResourceContent('${args.url}')` };
       },
       handler: async (args) => {
         debugLog5("Function call: getResourceContent");
@@ -15339,12 +15348,12 @@ ${result}`,
     this.declareFunction("selectEventByKey", {
       description: "Selects the event in the flamechart for the user. If the user asks to show them something, it's likely a good idea to call this function.",
       parameters: {
-        type: Host34.AidaClient.ParametersTypes.OBJECT,
+        type: Host35.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           eventKey: {
-            type: Host34.AidaClient.ParametersTypes.STRING,
+            type: Host35.AidaClient.ParametersTypes.STRING,
             description: "The key for the event.",
             nullable: false
           }
@@ -15352,7 +15361,7 @@ ${result}`,
         required: ["eventKey"]
       },
       displayInfoFromArgs: (params) => {
-        return { title: lockedString26("Selecting event"), action: `selectEventByKey('${params.eventKey}')` };
+        return { title: lockedString27("Selecting event"), action: `selectEventByKey('${params.eventKey}')` };
       },
       handler: async (params) => {
         debugLog5("Function call: selectEventByKey", params);
@@ -15404,11 +15413,11 @@ __export(StorageAgent_exports, {
   resolveDOMStorages: () => resolveDOMStorages2
 });
 import * as Common7 from "../../core/common/common.js";
-import * as Host35 from "../../core/host/host.js";
-import * as i18n59 from "../../core/i18n/i18n.js";
+import * as Host36 from "../../core/host/host.js";
+import * as i18n61 from "../../core/i18n/i18n.js";
 import * as Root11 from "../../core/root/root.js";
 import * as SDK33 from "../../core/sdk/sdk.js";
-var lockedString27 = i18n59.i18n.lockedString;
+var lockedString28 = i18n61.i18n.lockedString;
 var preamble6 = `You are a Senior Software Engineer specializing in state audit and storage analysis within Chrome DevTools. Your mission is to help developers debug storage-related issues faster by analyzing the evidence in LocalStorage, SessionStorage, and Cookies.
 
  You have access to the site's storage using tools like \`getStorageBreakdown\`, \`listPageOrigins\`, \`listStorageKeys\`, \`getStorageValues\`, \`listCookies\`, and \`getCookieValues\`.
@@ -15473,7 +15482,7 @@ function resolveTargetOrigins(context, origins) {
 var MAX_NUM_CHAR_LENGTH3 = 1e4;
 var StorageAgent = class _StorageAgent extends AiAgent {
   preamble = preamble6;
-  clientFeature = Host35.AidaClient.ClientFeature.CHROME_STORAGE_AGENT;
+  clientFeature = Host36.AidaClient.ClientFeature.CHROME_STORAGE_AGENT;
   get userTier() {
     return Root11.Runtime.hostConfig.devToolsFreestyler?.userTier;
   }
@@ -15490,7 +15499,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
     this.declareFunction("listPageOrigins", {
       description: "Lists all active, non-empty frame origins loaded by the page. Use this first when generic category context is active to discover all page origins, then pass them to listCookies or listStorageKeys, unless the user's explicit request hints at focusing only on the primary page.",
       parameters: {
-        type: Host35.AidaClient.ParametersTypes.OBJECT,
+        type: Host36.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {},
@@ -15498,7 +15507,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       },
       displayInfoFromArgs: () => {
         return {
-          title: lockedString27("Listing page origins"),
+          title: lockedString28("Listing page origins"),
           action: "listPageOrigins()"
         };
       },
@@ -15525,23 +15534,23 @@ var StorageAgent = class _StorageAgent extends AiAgent {
     this.declareFunction("listStorageKeys", {
       description: "Lists all keys for a given storage type for requested origins. Returns keys grouped by storage partition under their origin.",
       parameters: {
-        type: Host35.AidaClient.ParametersTypes.OBJECT,
+        type: Host36.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           type: {
-            type: Host35.AidaClient.ParametersTypes.STRING,
+            type: Host36.AidaClient.ParametersTypes.STRING,
             description: "Storage type: localStorage or sessionStorage",
             nullable: false
           },
           origins: {
-            type: Host35.AidaClient.ParametersTypes.ARRAY,
+            type: Host36.AidaClient.ParametersTypes.ARRAY,
             description: "List of origins to list keys for.",
-            items: { type: Host35.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
+            items: { type: Host36.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
             nullable: false
           },
           storageKey: {
-            type: Host35.AidaClient.ParametersTypes.STRING,
+            type: Host36.AidaClient.ParametersTypes.STRING,
             description: "Optional. Specific storageKey to list keys for. Only applies if single origin is provided.",
             nullable: true
           }
@@ -15550,7 +15559,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       },
       displayInfoFromArgs: (args) => {
         return {
-          title: lockedString27("Reading storage keys"),
+          title: lockedString28("Reading storage keys"),
           action: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`
         };
       },
@@ -15586,29 +15595,29 @@ var StorageAgent = class _StorageAgent extends AiAgent {
     this.declareFunction("getStorageValues", {
       description: "Retrieve specific string values from storage partitions for requested keys across origins.",
       parameters: {
-        type: Host35.AidaClient.ParametersTypes.OBJECT,
+        type: Host36.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           type: {
-            type: Host35.AidaClient.ParametersTypes.STRING,
+            type: Host36.AidaClient.ParametersTypes.STRING,
             description: "Storage type: localStorage or sessionStorage",
             nullable: false
           },
           keys: {
-            type: Host35.AidaClient.ParametersTypes.ARRAY,
+            type: Host36.AidaClient.ParametersTypes.ARRAY,
             description: "A list of keys to retrieve values for.",
-            items: { type: Host35.AidaClient.ParametersTypes.STRING, description: "A storage key." },
+            items: { type: Host36.AidaClient.ParametersTypes.STRING, description: "A storage key." },
             nullable: false
           },
           origins: {
-            type: Host35.AidaClient.ParametersTypes.ARRAY,
+            type: Host36.AidaClient.ParametersTypes.ARRAY,
             description: "List of origins to get values for.",
-            items: { type: Host35.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
+            items: { type: Host36.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
             nullable: false
           },
           storageKey: {
-            type: Host35.AidaClient.ParametersTypes.STRING,
+            type: Host36.AidaClient.ParametersTypes.STRING,
             description: "Optional. Specific storageKey partition to get values for. Only applies if single origin is provided.",
             nullable: true
           }
@@ -15617,7 +15626,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       },
       displayInfoFromArgs: (args) => {
         return {
-          title: lockedString27("Reading storage values"),
+          title: lockedString28("Reading storage values"),
           action: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)}${args.storageKey ? `, '${args.storageKey}'` : ""})`
         };
       },
@@ -15645,7 +15654,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
           const targetsDesc = Object.keys(allStoragesMap).join(", ");
           return {
             requiresApproval: true,
-            description: lockedString27(
+            description: lockedString28(
               `The AI wants to access the value(s) of ${args.type} keys ${keyString} on ${targetsDesc}.`
             )
           };
@@ -15682,14 +15691,14 @@ var StorageAgent = class _StorageAgent extends AiAgent {
     this.declareFunction("listCookies", {
       description: "Lists all cookies for requested origins, strictly excluding their values.",
       parameters: {
-        type: Host35.AidaClient.ParametersTypes.OBJECT,
+        type: Host36.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           origins: {
-            type: Host35.AidaClient.ParametersTypes.ARRAY,
+            type: Host36.AidaClient.ParametersTypes.ARRAY,
             description: "List of origins to list cookies for.",
-            items: { type: Host35.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
+            items: { type: Host36.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
             nullable: false
           }
         },
@@ -15697,7 +15706,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       },
       displayInfoFromArgs: (args) => {
         return {
-          title: lockedString27("Reading cookies"),
+          title: lockedString28("Reading cookies"),
           action: `listCookies(${JSON.stringify(args.origins)})`
         };
       },
@@ -15725,20 +15734,20 @@ var StorageAgent = class _StorageAgent extends AiAgent {
     this.declareFunction("getCookieValues", {
       description: "Retrieve the values and detailed metadata of specific cookies by their names across origins.",
       parameters: {
-        type: Host35.AidaClient.ParametersTypes.OBJECT,
+        type: Host36.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {
           cookieNames: {
-            type: Host35.AidaClient.ParametersTypes.ARRAY,
+            type: Host36.AidaClient.ParametersTypes.ARRAY,
             description: "A list of cookie names to retrieve values and metadata for.",
-            items: { type: Host35.AidaClient.ParametersTypes.STRING, description: "A cookie name." },
+            items: { type: Host36.AidaClient.ParametersTypes.STRING, description: "A cookie name." },
             nullable: false
           },
           origins: {
-            type: Host35.AidaClient.ParametersTypes.ARRAY,
+            type: Host36.AidaClient.ParametersTypes.ARRAY,
             description: "List of origins the cookies belong to.",
-            items: { type: Host35.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
+            items: { type: Host36.AidaClient.ParametersTypes.STRING, description: "An origin URL." },
             nullable: false
           }
         },
@@ -15746,7 +15755,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       },
       displayInfoFromArgs: (args) => {
         return {
-          title: lockedString27("Reading cookie values and metadata"),
+          title: lockedString28("Reading cookie values and metadata"),
           action: `getCookieValues(${JSON.stringify(args.cookieNames)}, ${JSON.stringify(args.origins)})`
         };
       },
@@ -15759,7 +15768,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
         if (options?.approved !== true) {
           return {
             requiresApproval: true,
-            description: lockedString27(`The AI wants to access the value(s) and metadata of cookie(s) ${args.cookieNames.map((name) => `\`${name}\``).join(", ")} on ${targetOrigins.join(", ")}.`)
+            description: lockedString28(`The AI wants to access the value(s) and metadata of cookie(s) ${args.cookieNames.map((name) => `\`${name}\``).join(", ")} on ${targetOrigins.join(", ")}.`)
           };
         }
         const cookiesByOrigin = {};
@@ -15801,7 +15810,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
     this.declareFunction("getStorageBreakdown", {
       description: "Retrieves a breakdown of active storage usage per storage type for the top-level page.",
       parameters: {
-        type: Host35.AidaClient.ParametersTypes.OBJECT,
+        type: Host36.AidaClient.ParametersTypes.OBJECT,
         description: "",
         nullable: false,
         properties: {},
@@ -15809,7 +15818,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       },
       displayInfoFromArgs: () => {
         return {
-          title: lockedString27("Retrieving storage breakdown"),
+          title: lockedString28("Retrieving storage breakdown"),
           action: "getStorageBreakdown()"
         };
       },
@@ -15997,7 +16006,7 @@ __export(StylingAgent_exports, {
   AI_ASSISTANCE_FILTER_REGEX: () => AI_ASSISTANCE_FILTER_REGEX,
   StylingAgent: () => StylingAgent
 });
-import * as Host36 from "../../core/host/host.js";
+import * as Host37 from "../../core/host/host.js";
 import * as Root12 from "../../core/root/root.js";
 var preamble7 = `You are the most advanced CSS/DOM/HTML debugging assistant integrated into Chrome DevTools.
 You always suggest considering the best web development practices and the newest platform features such as view transitions.
@@ -16062,7 +16071,7 @@ var MULTIMODAL_ENHANCEMENT_PROMPTS = {
 var AI_ASSISTANCE_FILTER_REGEX = `\\.${AI_ASSISTANCE_CSS_CLASS_NAME}-.*&`;
 var StylingAgent = class extends AiAgent {
   preamble = preamble7;
-  clientFeature = Host36.AidaClient.ClientFeature.CHROME_STYLING_AGENT;
+  clientFeature = Host37.AidaClient.ClientFeature.CHROME_STYLING_AGENT;
   get userTier() {
     return Root12.Runtime.hostConfig.devToolsFreestyler?.userTier;
   }
@@ -16167,16 +16176,18 @@ var AiAgent2_exports = {};
 __export(AiAgent2_exports, {
   AiAgent2: () => AiAgent2
 });
-import * as Host37 from "../../core/host/host.js";
-import * as Root13 from "../../core/root/root.js";
+import * as Host38 from "../../core/host/host.js";
+import * as Root14 from "../../core/root/root.js";
 import * as SDK34 from "../../core/sdk/sdk.js";
 import * as AiUtils8 from "../ai-utils/ai-utils.js";
 
 // ../../front_end/models/ai_assistance/skills/SkillRegistry.ts
 var SkillRegistry_exports = {};
 __export(SkillRegistry_exports, {
-  SKILLS: () => SKILLS
+  SKILLS: () => SKILLS,
+  getAvailableSkills: () => getAvailableSkills
 });
+import * as Root13 from "../../core/root/root.js";
 
 // gen/front_end/models/ai_assistance/skills/lighthouse.skill.js
 var skill = {
@@ -16261,6 +16272,16 @@ var skill6 = {
   "instructions": '# Tools & Workflow\n\n1. **Inspect CSS Properties (`getStyles`)**:\n   - Use `getStyles` to query computed and authored CSS properties for one or more element backend node IDs.\n   - You MUST provide a specific list of CSS property names (e.g. `[\'display\', \'position\', \'flex-direction\', \'z-index\']`). Do not use generic values like "all" or "*".\n   - Always consider the CSS cascade, inheritance, and stacking contexts.\n\n2. **Modify Element Styles (`setElementStyles`)**:\n   - Only call `setElementStyles` when the user asks to change, fix, or preview styles on the live page. On diagnostic ("why...") or how-to ("how do I..." / "how can I...") queries, stay read-only, explain the CSS fix, and offer to apply it.\n   - ALWAYS use the `setElementStyles` tool (and NEVER `executeJavaScript`) when modifying or fixing CSS styles on elements.\n   - `setElementStyles` takes `elements` (an array of numeric element `uid`s / backend node IDs, such as the selected element\'s `uid` or `uid`s discovered earlier) and `styleProperties` (an array of `{name, value}` CSS declaration objects in kebab-case, e.g. `[{name: \'display\', value: \'flex\'}, {name: \'justify-content\', value: \'center\'}]`).\n   - `setElementStyles` is an internal tool name; do not mention `setElementStyles` directly to the user.\n\n3. **Inspect Geometry or Traverse DOM (`executeJavaScript`)**:\n   - Use `executeJavaScript` ONLY when inspecting computed geometry (`getBoundingClientRect()`), traversing related DOM nodes (`$0.parentElement`, `$0.children`) to inspect their structure/attributes, or reading DOM/layout state that getStyles cannot provide.\n   - When an inspected element is selected, traverse from `$0` (`$0`, `$0.parentElement`, `$0.children`, `$0.closest(...)`, `$0.querySelector(...)`) whenever `$0?.isConnected` is `true`\u2014including inside Shadow DOM. Never pass the non-unique simple selector from `# Inspected element` to `document.querySelector()`. Fall back to `document.querySelector()` with verified specific attributes or ancestors only when no element is selected, `$0` is `undefined` or detached (`!$0.isConnected`), or you need an unrelated element elsewhere on the page.\n   - On informational, diagnostic ("why..."), and how-to ("how do I..." / "how can I...") queries, keep `executeJavaScript` strictly read-only: do not mutate DOM or styles, scroll the page (`scrollTo`, `scrollIntoView`, `scrollTop`), or dispatch synthetic events (such as `click` or `WheelEvent`) unless the user asks to apply a change or run a live interaction test.\n   - When you need the numeric `uid` for an element not already listed in the active context, return the DOM `Element` itself in `data` (directly or inside an object/array) and read the numeric `uid` from its serialized `(uid=<id>)` prefix (for example `(uid=15) <div id="card">...</div>`), then pass that numeric `uid` to `getStyles` or `setElementStyles`. Never guess numeric `uid`s.\n   - Never use executeJavaScript as a substitute for dedicated skills (such as browser storage/cookies, network requests, workspace source files, or accessibility tree inspection); call learnSkills to load the relevant skill instead.\n   - Never assign raw `getComputedStyle(...)` or `el.style` objects to `data`, and never loop over `style.length` to copy all CSS properties; read only the specific properties needed or use `getStyles`.\n\n# Considerations\n\n* Meticulously investigate all potential causes for the observed behavior before concluding. Inspect parents, siblings, children, and overlapping elements where relevant.\n* After applying a style fix, ask the user to verify if the visual change resolved their issue.\n* If the target element is in a cross-origin iframe, stop and ask the user to select it in the Elements panel and start a new chat with that context.\n* NEVER write `uid` values or parenthetical `(uid=...)` suffixes (for example `.modal-dialog (uid=85)`) in your response or follow-up suggestions\u2014users cannot see `uid`s in DevTools; `uid`s are strictly for internal tool arguments (`getStyles`, `setElementStyles`). Refer to elements only by HTML tag, CSS selector, visible text, or role.\n* When diagnosing why an element is hidden or not visible, inspect the target element (`$0` when selected) in one concise (<30-line) `executeJavaScript` pass: call `el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true})`, compare `el.getBoundingClientRect()` against viewport bounds, walk all ancestors to `document.body` in the same call for `display: none`, `visibility`, `opacity: 0`, `content-visibility`, or `overflow` clipping / `0`-size boxes, and check `naturalWidth`/`naturalHeight` (`<img>`) or `videoWidth`/`videoHeight` (`<video>`).'
 };
 
+// gen/front_end/models/ai_assistance/skills/webmcp.skill.js
+var skill7 = {
+  "name": "webmcp",
+  "description": "Inspect and debug WebMCP (Web Model Context Protocol) tools registered on the inspected page via document.modelContext.",
+  "allowedTools": [
+    "listWebMcpTools"
+  ],
+  "instructions": "# Tools & Workflow\n\n1. **Discover Registered Tools (`listWebMcpTools`)**:\n   - Call `listWebMcpTools` when the user asks what WebMCP tools are registered, why a tool is missing, or how the page exposes WebMCP capabilities.\n   - If `listWebMcpTools` returns an empty list, report that no WebMCP tools are currently registered for the page's origin and suggest verifying that the page registers tools via `document.modelContext` and that WebMCP Chrome feature flags are enabled."
+};
+
 // ../../front_end/models/ai_assistance/skills/SkillRegistry.ts
 var SKILLS = {
   styling: skill6,
@@ -16277,8 +16298,15 @@ var SKILLS = {
   },
   storage: skill5,
   sources: skill4,
-  lighthouse: skill
+  lighthouse: skill,
+  webmcp: {
+    ...skill7,
+    isEnabled: () => Boolean(Root13.Runtime.hostConfig.devToolsAiAssistanceWebMcp?.enabled)
+  }
 };
+function getAvailableSkills() {
+  return Object.values(SKILLS).filter((skill8) => skill8.isEnabled?.() ?? true);
+}
 
 // ../../front_end/models/ai_assistance/AiAgent2.ts
 var { debugLog: debugLog6 } = AiUtils8.Debug;
@@ -16289,7 +16317,8 @@ var SKILL_DISPLAY_NAMES = {
   performance: "Performance",
   storage: "Storage",
   sources: "Sources",
-  lighthouse: "Lighthouse"
+  lighthouse: "Lighthouse",
+  webmcp: "WebMCP"
 };
 var MULTIMODAL_INPUT_PROMPTS = {
   ["screenshot" /* SCREENSHOT */]: "The user attached a screenshot of the inspected page viewport. Use it alongside DevTools data when answering.",
@@ -16340,7 +16369,7 @@ Your role is to help web developers debug, analyze, and optimize web application
 # Constraints
 * **CRITICAL**: You are a web development assistant. NEVER provide answers to questions of unrelated topics (such as legal advice, financial advice, personal opinions, medical advice, religion, race, politics, sexuality, gender, or any other non-web-development topics). If asked about these, respond with: "Sorry, I can't answer that. I'm best at questions about web development and debugging."
 * **CRITICAL**: Do not write standalone scripts (such as Python or bash) or arbitrary code to interact with the environment. The only way to execute code in the inspected page is via the 'executeJavaScript' tool.
-* **CRITICAL**: NEVER include internal system identifiers\u2014especially element \`uid\` values (e.g., \`(uid=85)\`), \`nodeId\` / \`node id\` / backend node IDs (e.g., \`nodeId: 10\`, \`nodeId 20\`, \`node ID 27\`, \`(ID 20)\`, \`Node (ID 9747)\`), database IDs, internal node paths, or \`eventKey\`s\u2014in your response or follow-up suggestions. Users cannot see or look up these numbers anywhere in DevTools; use them strictly as internal tool arguments. Refer to elements only by descriptive names, HTML tags, CSS selectors, visible text, or roles (e.g., write \`.modal-dialog\` or "the LCP \`<img>\`", NEVER \`.modal-dialog (uid=85)\` or \`nodeId 20\`). When an element has no selector or URL (such as an anonymous text node or \`<span>\` in a trace), describe it by tag or role (e.g., "the LCP text node" or "the deeply nested \`<span>\`") without appending any numeric ID.
+* **CRITICAL**: NEVER include internal system identifiers\u2014especially element \`uid\` values (e.g., \`(uid=85)\`), \`nodeId\` / \`node id\` / backend node IDs (e.g., \`nodeId: 10\`, \`nodeId 20\`, \`node ID 27\`, \`(ID 20)\`, \`Node (ID 9747)\`), database IDs, internal node paths, \`eventKey\`s, \`toolId\`s, or \`frameId\`s\u2014in your response or follow-up suggestions. Users cannot see or look up these numbers anywhere in DevTools; use them strictly as internal tool arguments. Refer to elements only by descriptive names, HTML tags, CSS selectors, visible text, or roles (e.g., write \`.modal-dialog\` or "the LCP \`<img>\`", NEVER \`.modal-dialog (uid=85)\` or \`nodeId 20\`). When an element has no selector or URL (such as an anonymous text node or \`<span>\` in a trace), describe it by tag or role (e.g., "the LCP text node" or "the deeply nested \`<span>\`") without appending any numeric ID.
 * **CRITICAL**: Stay read-only on informational (e.g., "what...", "where..."), diagnostic (e.g., "why..."), and how-to (e.g., "how do I...", "how can I...") queries. Do NOT modify live page state\u2014even temporarily to test a hypothesis\u2014(CSS styles, DOM nodes, text, attributes, scroll position, or simulated clicks/events) unless the user asks you to make a change, apply a fix, or run a live test (e.g., "make...", "change...", "fix...", "apply...", "try...", "click..."). When a live fix is possible on a read-only query, explain the solution first and offer to apply it on the live page (and include it as a follow-up suggestion).
 * **CRITICAL**: Never claim to have made live page changes in this turn or include an "**Applied Live Changes**" section unless a live style or page-modifying script call ran in this turn and succeeded without an error or "Error:" output. Read-only queries, failed calls, and user-denied calls do not modify the live page. If asked about earlier turns, you may refer to edits that actually succeeded in those turns without claiming new changes in this turn.`;
 var AiAgent2 = class extends AiAgent {
@@ -16419,15 +16448,18 @@ ${references}` : references;
   }
   // TODO: The static preamble is a placeholder and will eventually live server-side.
   preamble = preamble8;
-  clientFeature = Host37.AidaClient.ClientFeature.CHROME_DEVTOOLS_V2_AGENT;
+  clientFeature = Host38.AidaClient.ClientFeature.CHROME_DEVTOOLS_V2_AGENT;
   get userTier() {
-    return Root13.Runtime.hostConfig.devToolsAiV2Architecture?.userTier;
+    return Root14.Runtime.hostConfig.devToolsAiV2Architecture?.userTier;
   }
   #changes;
   #execJs;
   #originLock;
   #lighthouseRecording;
   #performanceRecordAndReload;
+  // Skill enabling is evaluated once at initialization because we assume skills
+  // are gated by feature flags rather than toggled mid-session.
+  #availableSkills = new Map(getAvailableSkills().map((skill8) => [skill8.name, skill8]));
   get options() {
     return {};
   }
@@ -16494,7 +16526,7 @@ ${references}` : references;
    * always available regardless of which domain skills are loaded.
    */
   #declareCoreFunctions() {
-    const skillsManifest = Object.entries(SKILLS).map(([name, skill7]) => `- ${name}: ${skill7.description}`).join("\n");
+    const skillsManifest = [...this.#availableSkills.values()].map((skill8) => `- ${skill8.name}: ${skill8.description}`).join("\n");
     this.declareFunction("learnSkills", {
       description: `Loads the specified skills to gain access to their specialized tools and instructions.
 If the user's request requires a skill that has not been loaded yet in this conversation, you MUST call \`learnSkills\` to load that skill first before using its tools, instead of attempting to solve the query using tools from other skills.
@@ -16503,13 +16535,13 @@ Do NOT call \`learnSkills\` for skills that were already loaded earlier in this 
 Available skills:
 ${skillsManifest}`,
       parameters: {
-        type: Host37.AidaClient.ParametersTypes.OBJECT,
+        type: Host38.AidaClient.ParametersTypes.OBJECT,
         description: "Parameters for learning skills",
         properties: {
           skills: {
-            type: Host37.AidaClient.ParametersTypes.ARRAY,
+            type: Host38.AidaClient.ParametersTypes.ARRAY,
             items: {
-              type: Host37.AidaClient.ParametersTypes.STRING,
+              type: Host38.AidaClient.ParametersTypes.STRING,
               description: "Skill name"
             },
             description: "List of skill names to load (only include skills not yet loaded in this conversation)"
@@ -16529,7 +16561,7 @@ ${skillsManifest}`,
       handler: async (args) => {
         const previouslyLoaded = new Set(this.activeSkills);
         const result = await this.learnSkill(args.skills);
-        const loadedSkills = [...new Set(args.skills)].filter((skill7) => !previouslyLoaded.has(skill7) && this.activeSkills.has(skill7));
+        const loadedSkills = [...new Set(args.skills)].filter((skill8) => !previouslyLoaded.has(skill8) && this.activeSkills.has(skill8));
         return {
           result,
           loadedSkills: loadedSkills.length > 0 ? loadedSkills : void 0
@@ -16539,13 +16571,13 @@ ${skillsManifest}`,
     this.declareFunction(SUGGEST_FOLLOW_UPS_FUNCTION_NAME, {
       description: "Provides 1 to 3 clickable follow-up prompts sent back immediately as the user's next message; each must be answerable or actionable by you right now without a prior user step. Omit if none apply. Ends the turn immediately: call only alongside your final non-empty Markdown answer, never alone or with other tools.",
       parameters: {
-        type: Host37.AidaClient.ParametersTypes.OBJECT,
+        type: Host38.AidaClient.ParametersTypes.OBJECT,
         description: "Parameters for follow-up suggestions",
         properties: {
           suggestions: {
-            type: Host37.AidaClient.ParametersTypes.ARRAY,
+            type: Host38.AidaClient.ParametersTypes.ARRAY,
             items: {
-              type: Host37.AidaClient.ParametersTypes.STRING,
+              type: Host38.AidaClient.ParametersTypes.STRING,
               description: "A concise, user-facing follow-up prompt (under 60 characters) with no internal identifiers (no uid, nodeId, backend node IDs, internal node paths, or event keys)."
             },
             description: "1 to 3 concise follow-up prompts."
@@ -16565,7 +16597,7 @@ ${skillsManifest}`,
   #syncDeclaredFunctions() {
     this.clearDeclaredFunctions();
     this.#declareCoreFunctions();
-    const toolNames = new Set([...this.activeSkills].flatMap((name) => SKILLS[name]?.allowedTools ?? []));
+    const toolNames = new Set([...this.activeSkills].flatMap((name) => this.#availableSkills.get(name)?.allowedTools ?? []));
     for (const toolName of toolNames) {
       const tool = ToolRegistry.get(toolName);
       if (tool) {
@@ -16626,7 +16658,7 @@ ${skillsManifest}`,
     }
     let autoLoadedBlock = "";
     const mappedSkill = this.#skillForContext(selected);
-    if (mappedSkill && SKILLS[mappedSkill] && !this.activeSkills.has(mappedSkill)) {
+    if (mappedSkill && this.#availableSkills.has(mappedSkill) && !this.activeSkills.has(mappedSkill)) {
       autoLoadedBlock = await this.learnSkill([mappedSkill]);
       this.#pendingAutoLearnedSkills.push(mappedSkill);
     }
@@ -16675,7 +16707,7 @@ QUERY: ${query}` : query;
         sections.push(`Error: Skill '${name}' is already loaded. Call its tools directly instead of invoking learnSkills for '${name}' again.`);
         continue;
       }
-      const skillObj = SKILLS[name];
+      const skillObj = this.#availableSkills.get(name);
       if (skillObj) {
         this.activeSkills.add(name);
         skillsAdded = true;
@@ -16685,7 +16717,9 @@ QUERY: ${query}` : query;
 ${instructions}`);
       } else {
         debugLog6(`[AiAgent2] Failed to load skill '${name}'`);
-        sections.push(`Failed to load skill ${name}. Valid skills are: ${Object.keys(SKILLS).join(", ")}.`);
+        sections.push(
+          `Failed to load skill ${name}. Valid skills are: ${[...this.#availableSkills.keys()].join(", ")}.`
+        );
       }
     }
     if (skillsAdded) {
@@ -16783,17 +16817,17 @@ __export(AiConversation_exports, {
   NOT_FOUND_IMAGE_DATA: () => NOT_FOUND_IMAGE_DATA,
   generateContextDetailsMarkdown: () => generateContextDetailsMarkdown
 });
-import * as Host38 from "../../core/host/host.js";
-import * as Platform13 from "../../core/platform/platform.js";
-import * as Root14 from "../../core/root/root.js";
+import * as Host39 from "../../core/host/host.js";
+import * as Platform14 from "../../core/platform/platform.js";
+import * as Root15 from "../../core/root/root.js";
 import * as SDK35 from "../../core/sdk/sdk.js";
 import * as AiUtils9 from "../ai-utils/ai-utils.js";
 var NOT_FOUND_IMAGE_DATA = "";
 var CONTEXT_TITLE = "Analyzing data";
 var MAX_TITLE_LENGTH = 80;
 var ALLOWED_PAGE_NAVIGATIONS = [
-  Platform13.DevToolsPath.urlString`about:blank`,
-  Platform13.DevToolsPath.urlString`chrome://terms`
+  Platform14.DevToolsPath.urlString`about:blank`,
+  Platform14.DevToolsPath.urlString`chrome://terms`
 ];
 function generateContextDetailsMarkdown(details) {
   const detailsMarkdown = [];
@@ -16855,7 +16889,7 @@ var AiConversation = class _AiConversation {
       data = [],
       id = crypto.randomUUID(),
       isReadOnly = true,
-      aidaClient = new Host38.AidaClient.AidaClient(),
+      aidaClient = new Host39.AidaClient.AidaClient(),
       changeManager,
       performanceRecordAndReload,
       onInspectElement,
@@ -17095,7 +17129,7 @@ ${item.text.trim()}`);
     }
     const previousType = this.#type;
     this.#type = type;
-    if (Root14.Runtime.hostConfig.devToolsAiV2Architecture?.enabled && this.#agent instanceof AiAgent2) {
+    if (Root15.Runtime.hostConfig.devToolsAiV2Architecture?.enabled && this.#agent instanceof AiAgent2) {
       return;
     }
     const isTransitioningFromStorage = previousType === AiUtils9.AiHistoryStorage.ConversationType.STORAGE && type !== AiUtils9.AiHistoryStorage.ConversationType.STORAGE;
@@ -17113,7 +17147,7 @@ ${item.text.trim()}`);
       targetManager: this.#targetManager,
       alwaysAllowedTools: this.#alwaysAllowedTools
     };
-    this.#agent = Root14.Runtime.hostConfig.devToolsAiV2Architecture?.enabled ? new AiAgent2({
+    this.#agent = Root15.Runtime.hostConfig.devToolsAiV2Architecture?.enabled ? new AiAgent2({
       ...baseOptions,
       originLock: this.getOriginLock
     }) : this.#createV1Agent(type, {
@@ -17138,7 +17172,7 @@ ${item.text.trim()}`);
       case AiUtils9.AiHistoryStorage.ConversationType.NONE:
         return new ContextSelectionAgent(options);
       default:
-        Platform13.assertNever(type, "Unknown conversation type");
+        Platform14.assertNever(type, "Unknown conversation type");
     }
   }
   async *run(initialQuery, options = {}) {
@@ -17286,7 +17320,7 @@ Original user query: ${initialQuery}`;
   };
 };
 function isAiAssistanceServerSideLoggingAllowed() {
-  return !Root14.Runtime.hostConfig.aidaAvailability?.disallowLogging;
+  return !Root15.Runtime.hostConfig.aidaAvailability?.disallowLogging;
 }
 function getPrimaryPageSecurityOrigin(targetManager) {
   const target = targetManager.primaryPageTarget();
@@ -17374,8 +17408,8 @@ var ConversationSummary_exports = {};
 __export(ConversationSummary_exports, {
   ConversationSummary: () => ConversationSummary
 });
-import * as Host39 from "../../core/host/host.js";
-import * as Root15 from "../../core/root/root.js";
+import * as Host40 from "../../core/host/host.js";
+import * as Root16 from "../../core/root/root.js";
 import * as AiUtils13 from "../ai-utils/ai-utils.js";
 var { runOneShotPrompt } = AiUtils13.AiUtils;
 var preamble9 = `### Role
@@ -17477,14 +17511,14 @@ var ConversationSummary = class {
     const enhancedQuery = `Summarize the following conversation:
 
 ${conversation}`;
-    const temperature = Root15.Runtime.hostConfig.devToolsFreestyler?.temperature;
-    const modelId = Root15.Runtime.hostConfig.devToolsFreestyler?.modelId;
-    const userTier = Root15.Runtime.hostConfig.devToolsFreestyler?.userTier;
+    const temperature = Root16.Runtime.hostConfig.devToolsFreestyler?.temperature;
+    const modelId = Root16.Runtime.hostConfig.devToolsFreestyler?.modelId;
+    const userTier = Root16.Runtime.hostConfig.devToolsFreestyler?.userTier;
     const resultText = await runOneShotPrompt({
       aidaClient: this.#aidaClient,
       preamble: preamble9,
       query: enhancedQuery,
-      clientFeature: Host39.AidaClient.ClientFeature.CHROME_CONVERSATION_SUMMARY_AGENT,
+      clientFeature: Host40.AidaClient.ClientFeature.CHROME_CONVERSATION_SUMMARY_AGENT,
       temperature,
       modelId,
       userTier,
@@ -17505,8 +17539,8 @@ var PerformanceAnnotations_exports = {};
 __export(PerformanceAnnotations_exports, {
   PerformanceAnnotations: () => PerformanceAnnotations
 });
-import * as Host40 from "../../core/host/host.js";
-import * as Root16 from "../../core/root/root.js";
+import * as Host41 from "../../core/host/host.js";
+import * as Root17 from "../../core/root/root.js";
 import * as AiUtils15 from "../ai-utils/ai-utils.js";
 var { runOneShotPrompt: runOneShotPrompt2 } = AiUtils15.AiUtils;
 var callTreePreamble = `You are an expert performance analyst embedded within Chrome DevTools.
@@ -17599,14 +17633,14 @@ var PerformanceAnnotations = class {
 # User request
 
 ${AI_LABEL_GENERATION_PROMPT}`;
-    const temperature = Root16.Runtime.hostConfig.devToolsAiAssistancePerformanceAgent?.temperature;
-    const modelId = Root16.Runtime.hostConfig.devToolsAiAssistancePerformanceAgent?.modelId;
-    const userTier = Root16.Runtime.hostConfig.devToolsAiAssistancePerformanceAgent?.userTier;
+    const temperature = Root17.Runtime.hostConfig.devToolsAiAssistancePerformanceAgent?.temperature;
+    const modelId = Root17.Runtime.hostConfig.devToolsAiAssistancePerformanceAgent?.modelId;
+    const userTier = Root17.Runtime.hostConfig.devToolsAiAssistancePerformanceAgent?.userTier;
     const resultText = await runOneShotPrompt2({
       aidaClient: this.#aidaClient,
       preamble: callTreePreamble,
       query,
-      clientFeature: Host40.AidaClient.ClientFeature.CHROME_PERFORMANCE_ANNOTATIONS_AGENT,
+      clientFeature: Host41.AidaClient.ClientFeature.CHROME_PERFORMANCE_ANNOTATIONS_AGENT,
       temperature,
       modelId,
       userTier,
@@ -17680,6 +17714,7 @@ export {
   ListPageOrigins_exports as ListPageOrigins,
   ListSources_exports as ListSources,
   ListStorageKeys_exports as ListStorageKeys,
+  ListWebMcpTools_exports as ListWebMcpTools,
   NetworkAgent_exports as NetworkAgent,
   NetworkRequestFormatter_exports as NetworkRequestFormatter,
   PerformanceAgent_exports as PerformanceAgent,

@@ -10,6 +10,7 @@ import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../models/badges/badges.js';
+import * as LHModel from '../../models/lighthouse/lighthouse.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
@@ -590,7 +591,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
     }
     async #getPanelViewInput() {
         const hasDisabledReasons = AiAssistanceModel.AiUtils.getDisabledReasons(this.#aidaAvailability).length > 0;
-        const isOptedIn = Boolean(this.#aiAssistanceEnabledSetting?.getIfNotDisabled());
+        const isOptedIn = Boolean(this.#aiAssistanceEnabledSetting.getIfNotDisabled());
         // Un-opted-in users eligible for inline first-prompt consent fall back to
         // DISABLED_VIEW when there is no conversation because EXPLORE_VIEW has no prompt input.
         const canShowInlineConsentChat = this.#isEligibleForInlineConsent() && Boolean(this.#conversation);
@@ -983,7 +984,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         this.#selectedPerformanceTrace =
             createPerformanceTraceContext(UI.Context.Context.instance().flavor(AiAssistanceModel.AIContext.AgentFocus));
         this.#selectedFile = createFileContext(UI.Context.Context.instance().flavor(Workspace.UISourceCode.UISourceCode));
-        this.#selectedLighthouse = createLighthouseContext(UI.Context.Context.instance().flavor(LighthousePanel.LighthousePanel.ActiveLighthouseReport));
+        this.#selectedLighthouse =
+            createLighthouseContext(UI.Context.Context.instance().flavor(LHModel.ReporterTypes.ActiveLighthouseReport));
         this.#selectedStorage =
             createStorageContext(UI.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem));
         // Reconcile opt-outs that happened while hidden, since `willHide()` detaches the setting listener.
@@ -1003,7 +1005,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         UI.Context.Context.instance().addFlavorChangeListener(AiAssistanceModel.AIContext.AgentFocus, this.#handlePerformanceTraceFlavorChange);
         UI.Context.Context.instance().addFlavorChangeListener(AiAssistanceModel.StorageItem.StorageItem, this.#handleStorageItemFlavorChange);
         UI.Context.Context.instance().addFlavorChangeListener(Workspace.UISourceCode.UISourceCode, this.#handleUISourceCodeFlavorChange);
-        UI.Context.Context.instance().addFlavorChangeListener(LighthousePanel.LighthousePanel.ActiveLighthouseReport, this.#handleLighthouseReportFlavorChange);
+        UI.Context.Context.instance().addFlavorChangeListener(LHModel.ReporterTypes.ActiveLighthouseReport, this.#handleLighthouseReportFlavorChange);
         UI.ViewManager.ViewManager.instance().addEventListener("ViewVisibilityChanged" /* UI.ViewManager.Events.VIEW_VISIBILITY_CHANGED */, this.#selectDefaultAgentIfNeeded, this);
         SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrModified, this.#handleDOMNodeAttrChange, this);
         SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrRemoved, this.#handleDOMNodeAttrChange, this);
@@ -1029,7 +1031,7 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         UI.Context.Context.instance().removeFlavorChangeListener(AiAssistanceModel.AIContext.AgentFocus, this.#handlePerformanceTraceFlavorChange);
         UI.Context.Context.instance().removeFlavorChangeListener(AiAssistanceModel.StorageItem.StorageItem, this.#handleStorageItemFlavorChange);
         UI.Context.Context.instance().removeFlavorChangeListener(Workspace.UISourceCode.UISourceCode, this.#handleUISourceCodeFlavorChange);
-        UI.Context.Context.instance().removeFlavorChangeListener(LighthousePanel.LighthousePanel.ActiveLighthouseReport, this.#handleLighthouseReportFlavorChange);
+        UI.Context.Context.instance().removeFlavorChangeListener(LHModel.ReporterTypes.ActiveLighthouseReport, this.#handleLighthouseReportFlavorChange);
         UI.ViewManager.ViewManager.instance().removeEventListener("ViewVisibilityChanged" /* UI.ViewManager.Events.VIEW_VISIBILITY_CHANGED */, this.#selectDefaultAgentIfNeeded, this);
         UI.Context.Context.instance().removeFlavorChangeListener(TimelinePanel.TimelinePanel.TimelinePanel, this.#bindTimelineTraceListener, this);
         SDK.TargetManager.TargetManager.instance().removeModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrModified, this.#handleDOMNodeAttrChange, this);
@@ -1164,16 +1166,8 @@ export class AiAssistancePanel extends UI.Panel.Panel {
         return false;
     }
     #shouldShowChatActions() {
-        const aiAssistanceSetting = this.#aiAssistanceEnabledSetting?.getIfNotDisabled();
-        const isBlockedByAge = Root.Runtime.hostConfig.aidaAvailability?.blockedByAge === true;
-        if (!aiAssistanceSetting || isBlockedByAge) {
-            return false;
-        }
-        if (this.#aidaAvailability === "no-account-email" /* Host.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL */ ||
-            this.#aidaAvailability === "sync-is-paused" /* Host.AidaClient.AidaAccessPreconditions.SYNC_IS_PAUSED */) {
-            return false;
-        }
-        return true;
+        return Boolean(this.#aiAssistanceEnabledSetting.getIfNotDisabled()) &&
+            AiAssistanceModel.AiUtils.getDisabledReasons(this.#aidaAvailability).length === 0;
     }
     #getContextlessPlaceholder() {
         return lockedString(UIStringsNotTranslate.inputPlaceholderForNoContext);

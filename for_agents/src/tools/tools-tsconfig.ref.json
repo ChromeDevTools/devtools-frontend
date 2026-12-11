@@ -1,0 +1,76 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/src/tools",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/src/tools/comments.ts",
+    "../../../../../../for_agents/src/tools/console.ts",
+    "../../../../../../for_agents/src/tools/css.ts",
+    "../../../../../../for_agents/src/tools/emulation.ts",
+    "../../../../../../for_agents/src/tools/extensions.ts",
+    "../../../../../../for_agents/src/tools/input.ts",
+    "../../../../../../for_agents/src/tools/lighthouse.ts",
+    "../../../../../../for_agents/src/tools/logpoints.ts",
+    "../../../../../../for_agents/src/tools/memory.ts",
+    "../../../../../../for_agents/src/tools/network.ts",
+    "../../../../../../for_agents/src/tools/pages.ts",
+    "../../../../../../for_agents/src/tools/performance.ts",
+    "../../../../../../for_agents/src/tools/pwa.ts",
+    "../../../../../../for_agents/src/tools/screencast.ts",
+    "../../../../../../for_agents/src/tools/screenshot.ts",
+    "../../../../../../for_agents/src/tools/script.ts",
+    "../../../../../../for_agents/src/tools/snapshot.ts",
+    "../../../../../../for_agents/src/tools/tools.ts",
+    "../../../../../../for_agents/src/tools/webauthn.ts",
+    "../../../../../../for_agents/src/tools/webmcp.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "categories-tsconfig.ref.json"
+    },
+    {
+      "path": "definition-tsconfig.ref.json"
+    },
+    {
+      "path": "../core-tsconfig.ref.json"
+    },
+    {
+      "path": "../types-tsconfig.ref.json"
+    },
+    {
+      "path": "../config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "../formatters/formatters-tsconfig.ref.json"
+    },
+    {
+      "path": "../formatters/base-tsconfig.ref.json"
+    },
+    {
+      "path": "../processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "slim/slim-tsconfig.ref.json"
+    }
+  ]
+}

@@ -323,23 +323,23 @@ export class BackgroundServiceView extends UI.Widget.Widget {
             return;
         }
         if (this.#model) {
-            this.#model.removeEventListener(Events.RecordingStateChanged, this.onRecordingStateChanged, this);
-            this.#model.removeEventListener(Events.BackgroundServiceEventReceived, this.onEventReceived, this);
+            this.#model.removeEventListener(Events.RecordingStateChanged, this.#onRecordingStateChanged, this);
+            this.#model.removeEventListener(Events.BackgroundServiceEventReceived, this.#onEventReceived, this);
         }
-        this.#securityOriginManager?.removeEventListener(SDK.SecurityOriginManager.Events.MainSecurityOriginChanged, this.onOriginChanged, this);
-        this.#storageKeyManager?.removeEventListener("MainStorageKeyChanged" /* SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED */, this.onStorageKeyChanged, this);
+        this.#securityOriginManager?.removeEventListener(SDK.SecurityOriginManager.Events.MainSecurityOriginChanged, this.#onOriginChanged, this);
+        this.#storageKeyManager?.removeEventListener("MainStorageKeyChanged" /* SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED */, this.#onStorageKeyChanged, this);
         this.#model = model;
-        this.#model.addEventListener(Events.RecordingStateChanged, this.onRecordingStateChanged, this);
-        this.#model.addEventListener(Events.BackgroundServiceEventReceived, this.onEventReceived, this);
+        this.#model.addEventListener(Events.RecordingStateChanged, this.#onRecordingStateChanged, this);
+        this.#model.addEventListener(Events.BackgroundServiceEventReceived, this.#onEventReceived, this);
         if (this.#serviceName) {
             this.#model.enable(this.#serviceName);
         }
         this.#serviceWorkerManager = this.#model.target().model(SDK.ServiceWorkerManager.ServiceWorkerManager) ?? undefined;
         this.#securityOriginManager =
             this.#model.target().model(SDK.SecurityOriginManager.SecurityOriginManager) ?? undefined;
-        this.#securityOriginManager?.addEventListener(SDK.SecurityOriginManager.Events.MainSecurityOriginChanged, this.onOriginChanged, this);
+        this.#securityOriginManager?.addEventListener(SDK.SecurityOriginManager.Events.MainSecurityOriginChanged, this.#onOriginChanged, this);
         this.#storageKeyManager = this.#model.target().model(SDK.StorageKeyManager.StorageKeyManager) ?? undefined;
-        this.#storageKeyManager?.addEventListener("MainStorageKeyChanged" /* SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED */, this.onStorageKeyChanged, this);
+        this.#storageKeyManager?.addEventListener("MainStorageKeyChanged" /* SDK.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED */, this.#onStorageKeyChanged, this);
         this.requestUpdate();
     }
     wasShown() {
@@ -349,20 +349,20 @@ export class BackgroundServiceView extends UI.Widget.Widget {
     /**
      * Displays all available events in the grid.
      */
-    refreshView() {
-        this.clearView();
+    #refreshView() {
+        this.#clearView();
         if (!this.#model || !this.#serviceName) {
             return;
         }
-        const events = this.#model.getEvents(this.#serviceName).filter(event => this.acceptEvent(event));
+        const events = this.#model.getEvents(this.#serviceName).filter(event => this.#acceptEvent(event));
         for (const event of events) {
-            this.addEvent(event);
+            this.#addEvent(event);
         }
     }
     /**
      * Clears the grid and panel.
      */
-    clearView() {
+    #clearView() {
         this.#selectedEvent = null;
         this.#events = [];
         this.requestUpdate();
@@ -385,13 +385,13 @@ export class BackgroundServiceView extends UI.Widget.Widget {
     /**
      * Called when the `Clear` button is clicked.
      */
-    clearEvents() {
+    #clearEvents() {
         if (this.#model && this.#serviceName) {
             this.#model.clearEvents(this.#serviceName);
         }
-        this.clearView();
+        this.#clearView();
     }
-    onRecordingStateChanged({ data: state }) {
+    #onRecordingStateChanged({ data: state }) {
         if (state.serviceName !== this.#serviceName) {
             return;
         }
@@ -401,34 +401,34 @@ export class BackgroundServiceView extends UI.Widget.Widget {
         this.#isRecording = state.isRecording;
         this.requestUpdate();
     }
-    onEventReceived({ data: serviceEvent, }) {
-        if (!this.acceptEvent(serviceEvent)) {
+    #onEventReceived({ data: serviceEvent, }) {
+        if (!this.#acceptEvent(serviceEvent)) {
             return;
         }
-        this.addEvent(serviceEvent);
+        this.#addEvent(serviceEvent);
     }
-    onOriginChanged() {
+    #onOriginChanged() {
         // No need to refresh the view if we are already showing all events.
         if (this.#isOriginCheckboxChecked) {
             return;
         }
-        this.refreshView();
+        this.#refreshView();
     }
-    onStorageKeyChanged() {
+    #onStorageKeyChanged() {
         if (this.#isStorageKeyCheckboxChecked) {
             return;
         }
-        this.refreshView();
+        this.#refreshView();
     }
-    addEvent(serviceEvent) {
-        const data = this.createEventData(serviceEvent);
+    #addEvent(serviceEvent) {
+        const data = this.#createEventData(serviceEvent);
         this.#events.push(data);
         this.requestUpdate();
     }
     /**
      * Creates the data object to pass to the DataGrid Node.
      */
-    createEventData(serviceEvent) {
+    #createEventData(serviceEvent) {
         let swScope = '';
         // Try to get the scope of the Service Worker registration to be more user-friendly.
         const registration = this.#serviceWorkerManager ?
@@ -451,7 +451,7 @@ export class BackgroundServiceView extends UI.Widget.Widget {
     /**
      * Filtration function to know whether event should be shown or not.
      */
-    acceptEvent(event) {
+    #acceptEvent(event) {
         if (event.service !== this.#serviceName) {
             return false;
         }
@@ -464,7 +464,7 @@ export class BackgroundServiceView extends UI.Widget.Widget {
         return Boolean(this.#securityOriginManager?.securityOrigins().includes(origin) ||
             this.#storageKeyManager?.storageKeys().includes(storageKey));
     }
-    createLearnMoreLink() {
+    #createLearnMoreLink() {
         let url = 'https://developer.chrome.com/docs/devtools/javascript/background-services/';
         switch (this.#serviceName) {
             case "backgroundFetch" /* Protocol.BackgroundService.ServiceName.BackgroundFetch */:
@@ -493,31 +493,31 @@ export class BackgroundServiceView extends UI.Widget.Widget {
             isRecording: this.#isRecording,
             selectedEvent: this.#selectedEvent,
             events: this.#events,
-            onClear: () => this.clearEvents(),
-            onSave: () => void this.saveToFile(),
+            onClear: () => this.#clearEvents(),
+            onSave: () => void this.#saveToFile(),
             onSelectEvent: (event) => {
                 this.#selectedEvent = event;
                 this.requestUpdate();
             },
             onOriginCheckboxChanged: (checked) => {
                 this.#isOriginCheckboxChecked = checked;
-                this.refreshView();
+                this.#refreshView();
             },
             onStorageKeyCheckboxChanged: (checked) => {
                 this.#isStorageKeyCheckboxChecked = checked;
-                this.refreshView();
+                this.#refreshView();
             },
             isOriginCheckboxChecked: this.#isOriginCheckboxChecked,
             isStorageKeyCheckboxChecked: this.#isStorageKeyCheckboxChecked,
             toggleRecording: () => this.toggleRecording(),
-            createLearnMoreLink: () => this.createLearnMoreLink(),
+            createLearnMoreLink: () => this.#createLearnMoreLink(),
         };
         this.#view(viewInput, undefined, this.contentElement);
     }
     /**
      * Saves all currently displayed events in a file (JSON format).
      */
-    async saveToFile() {
+    async #saveToFile() {
         if (!this.#serviceName || !this.#model) {
             return;
         }
@@ -527,7 +527,7 @@ export class BackgroundServiceView extends UI.Widget.Widget {
         if (!accepted) {
             return;
         }
-        const events = this.#model.getEvents(this.#serviceName).filter(event => this.acceptEvent(event));
+        const events = this.#model.getEvents(this.#serviceName).filter(event => this.#acceptEvent(event));
         await stream.write(JSON.stringify(events, undefined, 2));
         void stream.close();
     }

@@ -156,13 +156,13 @@ export const DEFAULT_OPENED_WINDOW_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class OpenedWindowDetailsView extends UI.Widget.VBox {
-    targetInfo;
-    isWindowClosed;
+    #targetInfo;
+    #isWindowClosed;
     #view;
     constructor(targetInfo, isWindowClosed, view = DEFAULT_OPENED_WINDOW_VIEW) {
         super(undefined, { useShadowDom: true });
-        this.targetInfo = targetInfo;
-        this.isWindowClosed = isWindowClosed;
+        this.#targetInfo = targetInfo;
+        this.#isWindowClosed = isWindowClosed;
         this.#view = view;
     }
     wasShown() {
@@ -170,33 +170,33 @@ export class OpenedWindowDetailsView extends UI.Widget.VBox {
         this.requestUpdate();
     }
     async performUpdate(signal) {
-        const openerElement = await this.maybeDisplayOpenerFrame();
+        const openerElement = await this.#maybeDisplayOpenerFrame();
         if (signal?.aborted) {
             return;
         }
         this.#view({
             title: this.buildTitle(),
-            url: this.targetInfo.url,
+            url: this.#targetInfo.url,
             openerElement,
-            canAccessOpener: this.targetInfo.canAccessOpener,
+            canAccessOpener: this.#targetInfo.canAccessOpener,
         }, undefined, this.contentElement);
     }
-    async maybeDisplayOpenerFrame() {
-        return await maybeCreateLinkToElementsPanel(this.targetInfo.openerFrameId);
+    async #maybeDisplayOpenerFrame() {
+        return await maybeCreateLinkToElementsPanel(this.#targetInfo.openerFrameId);
     }
     buildTitle() {
-        let title = this.targetInfo.title || i18nString(UIStrings.windowWithoutTitle);
-        if (this.isWindowClosed) {
+        let title = this.#targetInfo.title || i18nString(UIStrings.windowWithoutTitle);
+        if (this.#isWindowClosed) {
             title += ` (${i18nString(UIStrings.closed)})`;
         }
         return title;
     }
     setIsWindowClosed(isWindowClosed) {
-        this.isWindowClosed = isWindowClosed;
+        this.#isWindowClosed = isWindowClosed;
         this.requestUpdate();
     }
     setTargetInfo(targetInfo) {
-        this.targetInfo = targetInfo;
+        this.#targetInfo = targetInfo;
         this.requestUpdate();
     }
 }
@@ -240,11 +240,11 @@ export const DEFAULT_WORKER_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class WorkerDetailsView extends UI.Widget.VBox {
-    targetInfo;
+    #targetInfo;
     #view;
     constructor(targetInfo, view = DEFAULT_WORKER_VIEW) {
         super(undefined, { useShadowDom: true });
-        this.targetInfo = targetInfo;
+        this.#targetInfo = targetInfo;
         this.#view = view;
     }
     wasShown() {
@@ -260,8 +260,8 @@ export class WorkerDetailsView extends UI.Widget.VBox {
         }
         return i18nString(UIStrings.unknown);
     }
-    async updateCoopCoepStatus() {
-        const target = SDK.TargetManager.TargetManager.instance().targetById(this.targetInfo.targetId);
+    async #updateCoopCoepStatus() {
+        const target = SDK.TargetManager.TargetManager.instance().targetById(this.#targetInfo.targetId);
         if (!target) {
             return null;
         }
@@ -273,14 +273,14 @@ export class WorkerDetailsView extends UI.Widget.VBox {
         return info.coep;
     }
     async performUpdate(signal) {
-        const coepPolicy = await this.updateCoopCoepStatus();
+        const coepPolicy = await this.#updateCoopCoepStatus();
         if (signal?.aborted) {
             return;
         }
         this.#view({
-            title: this.targetInfo.title || this.targetInfo.url || i18nString(UIStrings.worker),
-            url: this.targetInfo.url,
-            workerType: this.workerTypeToString(this.targetInfo.type),
+            title: this.#targetInfo.title || this.#targetInfo.url || i18nString(UIStrings.worker),
+            url: this.#targetInfo.url,
+            workerType: this.workerTypeToString(this.#targetInfo.type),
             coepPolicy,
         }, undefined, this.contentElement);
     }

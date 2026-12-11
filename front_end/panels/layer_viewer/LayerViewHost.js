@@ -75,69 +75,69 @@ export class SnapshotSelection extends Selection {
     }
 }
 export class LayerViewHost {
-    views;
-    selectedObject;
-    hoveredObject;
+    #views;
+    #selectedObject;
+    #hoveredObject;
     #showInternalLayersSetting;
-    snapshotLayers;
+    #snapshotLayers;
     constructor() {
-        this.views = [];
-        this.selectedObject = null;
-        this.hoveredObject = null;
+        this.#views = [];
+        this.#selectedObject = null;
+        this.#hoveredObject = null;
         this.#showInternalLayersSetting =
             Common.Settings.Settings.instance().createSetting('layers-show-internal-layers', false);
-        this.snapshotLayers = new Map();
+        this.#snapshotLayers = new Map();
     }
     registerView(layerView) {
-        this.views.push(layerView);
+        this.#views.push(layerView);
     }
     setLayerSnapshotMap(snapshotLayers) {
-        this.snapshotLayers = snapshotLayers;
+        this.#snapshotLayers = snapshotLayers;
     }
     getLayerSnapshotMap() {
-        return this.snapshotLayers;
+        return this.#snapshotLayers;
     }
     setLayerTree(layerTree) {
         if (!layerTree) {
             return;
         }
-        const selectedLayer = this.selectedObject?.layer();
+        const selectedLayer = this.#selectedObject?.layer();
         if (selectedLayer && (!layerTree?.layerById(selectedLayer.id()))) {
             this.selectObject(null);
         }
-        const hoveredLayer = this.hoveredObject?.layer();
+        const hoveredLayer = this.#hoveredObject?.layer();
         if (hoveredLayer && (!layerTree?.layerById(hoveredLayer.id()))) {
             this.hoverObject(null);
         }
-        for (const view of this.views) {
+        for (const view of this.#views) {
             view.setLayerTree(layerTree);
         }
     }
     hoverObject(selection) {
-        if (Selection.isEqual(this.hoveredObject, selection)) {
+        if (Selection.isEqual(this.#hoveredObject, selection)) {
             return;
         }
-        this.hoveredObject = selection;
+        this.#hoveredObject = selection;
         const layer = selection?.layer();
-        this.toggleNodeHighlight(layer ? layer.nodeForSelfOrAncestor() : null);
-        for (const view of this.views) {
+        this.#toggleNodeHighlight(layer ? layer.nodeForSelfOrAncestor() : null);
+        for (const view of this.#views) {
             view.hoverObject(selection);
         }
     }
     selectObject(selection) {
-        if (Selection.isEqual(this.selectedObject, selection)) {
+        if (Selection.isEqual(this.#selectedObject, selection)) {
             return;
         }
-        this.selectedObject = selection;
-        for (const view of this.views) {
+        this.#selectedObject = selection;
+        for (const view of this.#views) {
             view.selectObject(selection);
         }
     }
     selection() {
-        return this.selectedObject;
+        return this.#selectedObject;
     }
     showContextMenu(contextMenu, selection) {
-        contextMenu.defaultSection().appendCheckboxItem(i18nString(UIStrings.showInternalLayers), this.toggleShowInternalLayers.bind(this), {
+        contextMenu.defaultSection().appendCheckboxItem(i18nString(UIStrings.showInternalLayers), this.#toggleShowInternalLayers.bind(this), {
             checked: this.#showInternalLayersSetting.get(),
             jslogContext: this.#showInternalLayersSetting.name,
         });
@@ -150,10 +150,10 @@ export class LayerViewHost {
     showInternalLayersSetting() {
         return this.#showInternalLayersSetting;
     }
-    toggleShowInternalLayers() {
+    #toggleShowInternalLayers() {
         this.#showInternalLayersSetting.set(!this.#showInternalLayersSetting.get());
     }
-    toggleNodeHighlight(node) {
+    #toggleNodeHighlight(node) {
         if (node) {
             node.highlightForTwoSeconds();
             return;

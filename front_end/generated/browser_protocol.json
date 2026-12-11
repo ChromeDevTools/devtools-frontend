@@ -18793,6 +18793,12 @@
                             "items": {
                                 "$ref": "NetworkConditions"
                             }
+                        },
+                        {
+                            "name": "blockP2P",
+                            "description": "True to block P2P/WebRTC traffic (e.g. ICE/STUN/TURN).",
+                            "optional": true,
+                            "type": "boolean"
                         }
                     ],
                     "returns": [

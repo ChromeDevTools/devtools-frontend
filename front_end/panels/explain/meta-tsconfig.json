@@ -37,7 +37,7 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "target": "ES2023",
+    "target": "esnext",
     "typeRoots": [
 
     ],
@@ -68,9 +68,6 @@
     },
     {
       "path": "../../models/ai-utils/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../console/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"

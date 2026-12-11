@@ -24,6 +24,9 @@
       "path": "application-tsconfig.ref.json"
     },
     {
+      "path": "preloading/helper/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "components/bundle-tsconfig.ref.json"
     }
   ]

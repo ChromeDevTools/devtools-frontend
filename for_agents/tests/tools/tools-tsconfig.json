@@ -1,0 +1,123 @@
+{
+  "compilerOptions": {
+    "allowJs": false,
+    "allowSyntheticDefaultImports": true,
+    "checkJs": false,
+    "composite": false,
+    "declaration": false,
+    "disableSourceOfProjectReferenceRedirect": true,
+    "experimentalDecorators": true,
+    "forceConsistentCasingInFileNames": true,
+    "incremental": false,
+    "inlineSources": true,
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "ESNext.Disposable",
+      "ES2023",
+      "ES2024.Promise",
+      "ESNext.Iterator",
+      "ESNext.Collection",
+      "ESNext.Array",
+      "ESNext.Disposable"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmitOnError": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "outDir": ".",
+    "preserveConstEnums": true,
+    "rootDir": "../../../../../../for_agents/tests/tools",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": true,
+    "target": "ES2023",
+    "typeRoots": [
+      "../../../../../../node_modules/@types",
+      "../../../../../../node_modules"
+    ],
+    "types": [
+      "node",
+      "undici-types"
+    ],
+    "useUnknownInCatchVariables": false
+  },
+  "files": [
+    "../../../../../../for_agents/tests/tools/comments.test.ts",
+    "../../../../../../for_agents/tests/tools/console.test.ts",
+    "../../../../../../for_agents/tests/tools/css.test.ts",
+    "../../../../../../for_agents/tests/tools/emulation.test.ts",
+    "../../../../../../for_agents/tests/tools/extensions.test.ts",
+    "../../../../../../for_agents/tests/tools/input.test.ts",
+    "../../../../../../for_agents/tests/tools/lighthouse.test.ts",
+    "../../../../../../for_agents/tests/tools/logpoints.test.ts",
+    "../../../../../../for_agents/tests/tools/memory.test.ts",
+    "../../../../../../for_agents/tests/tools/network.test.ts",
+    "../../../../../../for_agents/tests/tools/network_override_measurements.test.ts",
+    "../../../../../../for_agents/tests/tools/pages.test.ts",
+    "../../../../../../for_agents/tests/tools/performance.test.ts",
+    "../../../../../../for_agents/tests/tools/pwa.test.ts",
+    "../../../../../../for_agents/tests/tools/screencast.test.ts",
+    "../../../../../../for_agents/tests/tools/screenshot.test.ts",
+    "../../../../../../for_agents/tests/tools/script.test.ts",
+    "../../../../../../for_agents/tests/tools/snapshot.test.ts",
+    "../../../../../../for_agents/tests/tools/thirdPartyDeveloper.test.ts",
+    "../../../../../../for_agents/tests/tools/tools.test.ts",
+    "../../../../../../for_agents/tests/tools/webauthn.test.ts",
+    "../../../../../../for_agents/tests/tools/webmcp.test.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/core-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/mcp_lib-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/page-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/formatters/formatters-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/tools/tools-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/tools/definition-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/utils/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "../trace-processing/fixtures/fixtures-tsconfig.ref.json"
+    }
+  ]
+}

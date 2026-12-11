@@ -14,12 +14,9 @@ export type OpenedWindowView = (input: OpenedWindowViewInput, output: undefined,
 export declare const DEFAULT_OPENED_WINDOW_VIEW: OpenedWindowView;
 export declare class OpenedWindowDetailsView extends UI.Widget.VBox {
     #private;
-    private targetInfo;
-    private isWindowClosed;
     constructor(targetInfo: Protocol.Target.TargetInfo, isWindowClosed: boolean, view?: OpenedWindowView);
     wasShown(): void;
     performUpdate(signal?: AbortSignal): Promise<void>;
-    private maybeDisplayOpenerFrame;
     buildTitle(): string;
     setIsWindowClosed(isWindowClosed: boolean): void;
     setTargetInfo(targetInfo: Protocol.Target.TargetInfo): void;
@@ -34,10 +31,8 @@ export type WorkerView = (input: WorkerViewInput, output: undefined, target: HTM
 export declare const DEFAULT_WORKER_VIEW: WorkerView;
 export declare class WorkerDetailsView extends UI.Widget.VBox {
     #private;
-    private readonly targetInfo;
     constructor(targetInfo: Protocol.Target.TargetInfo, view?: WorkerView);
     wasShown(): void;
     workerTypeToString(type: string): Common.UIString.LocalizedString;
-    private updateCoopCoepStatus;
     performUpdate(signal?: AbortSignal): Promise<void>;
 }

@@ -19,6 +19,7 @@ import { ListNetworkRequestsTool } from './ListNetworkRequests.js';
 import { ListPageOriginsTool } from './ListPageOrigins.js';
 import { ListSourcesTool } from './ListSources.js';
 import { ListStorageKeysTool } from './ListStorageKeys.js';
+import { ListWebMcpToolsTool } from './ListWebMcpTools.js';
 import { RecordPerformanceTraceTool } from './RecordPerformanceTrace.js';
 import { ResolveDevtoolsNodePathTool } from './ResolveDevtoolsNodePath.js';
 import { RunLighthouseTool } from './RunLighthouse.js';
@@ -54,6 +55,7 @@ export interface BaseToolsRegistryMap {
     [ToolName.GET_INSIGHT_DETAILS]: GetInsightDetailsTool;
     [ToolName.GET_STORAGE_BREAKDOWN]: GetStorageBreakdownTool;
     [ToolName.SET_ELEMENT_STYLES]: SetElementStylesTool;
+    [ToolName.LIST_WEBMCP_TOOLS]: ListWebMcpToolsTool;
 }
 export type ToolsRegistryMap = BaseToolsRegistryMap & {
     [K in ToolName as `${K}`]: BaseToolsRegistryMap[K];

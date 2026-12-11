@@ -31,40 +31,10 @@ export declare class BackgroundServiceView extends UI.Widget.Widget {
     set model(model: BackgroundServiceModel);
     wasShown(): void;
     /**
-     * Displays all available events in the grid.
-     */
-    private refreshView;
-    /**
-     * Clears the grid and panel.
-     */
-    private clearView;
-    /**
      * Called when the `Toggle Record` button is clicked.
      */
     toggleRecording(): void;
-    /**
-     * Called when the `Clear` button is clicked.
-     */
-    private clearEvents;
-    private onRecordingStateChanged;
-    private onEventReceived;
-    private onOriginChanged;
-    private onStorageKeyChanged;
-    private addEvent;
-    /**
-     * Creates the data object to pass to the DataGrid Node.
-     */
-    private createEventData;
-    /**
-     * Filtration function to know whether event should be shown or not.
-     */
-    private acceptEvent;
-    private createLearnMoreLink;
     performUpdate(): void;
-    /**
-     * Saves all currently displayed events in a file (JSON format).
-     */
-    private saveToFile;
 }
 export declare class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
     handleAction(context: UI.Context.Context, actionId: string): boolean;

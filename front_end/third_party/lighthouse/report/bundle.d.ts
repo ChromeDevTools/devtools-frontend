@@ -91,7 +91,7 @@ declare var ne: {
         addButton(e: any): any;
         resetUIState(): void;
         getReportHtml(): any;
-        saveAsGist(): void;
+        saveAsGist(): Promise<void>;
         _enableFireworks(): void;
         _setupMediaQueryListeners(): void;
         _resetUIState(): void;

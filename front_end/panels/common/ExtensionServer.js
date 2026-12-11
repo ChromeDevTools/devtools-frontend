@@ -309,21 +309,22 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper {
     profilingStopped() {
         this.postNotification("profiling-stopped-" /* Extensions.ExtensionAPI.PrivateAPI.Events.ProfilingStopped */, []);
     }
-    registerLanguageExtensionEndpoint(message, _shared_port) {
+    registerLanguageExtensionEndpoint(message, sharedPort) {
         if (message.command !== "registerLanguageExtensionPlugin" /* Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterLanguageExtensionPlugin */) {
             return this.status.E_BADARG('command', `expected ${"registerLanguageExtensionPlugin" /* Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterLanguageExtensionPlugin */}`);
         }
         const { pluginManager } = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
+        // eslint-disable-next-line @typescript-eslint/naming-convention
         const { pluginName, port, supportedScriptTypes: { language, symbol_types } } = message;
-        const symbol_types_array = (Array.isArray(symbol_types) && symbol_types.every(e => typeof e === 'string') ? symbol_types : []);
-        const extensionOrigin = this.getExtensionOrigin(_shared_port);
+        const symbolTypesArray = (Array.isArray(symbol_types) && symbol_types.every(e => typeof e === 'string') ? symbol_types : []);
+        const extensionOrigin = this.getExtensionOrigin(sharedPort);
         const registration = this.registeredExtensions.get(extensionOrigin);
         if (!registration) {
             throw new Error('Received a message from an unregistered extension');
         }
-        const endpoint = new Extensions.LanguageExtensionEndpoint.LanguageExtensionEndpoint(extensionOrigin, pluginName, { language, symbol_types: symbol_types_array }, port, pluginManager, {
+        const endpoint = new Extensions.LanguageExtensionEndpoint.LanguageExtensionEndpoint(extensionOrigin, pluginName, { language, symbol_types: symbolTypesArray }, port, pluginManager, {
             allowFileAccess: registration.allowFileAccess,
-            canInspectScript: script => this.extensionEnabled(_shared_port) && this.extensionAllowedOnScript(script, registration),
+            canInspectScript: script => this.extensionEnabled(sharedPort) && this.extensionAllowedOnScript(script, registration),
         });
         pluginManager.addPlugin(endpoint);
         return this.status.OK();
@@ -404,14 +405,14 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper {
         const result = await this.loadWasmValue(true, this.convertWasmValue('operand', op), `stack[${op}]`, message.stopId, port);
         return result ?? this.status.E_BADARG('op', `No operand with index ${op}`);
     }
-    registerRecorderExtensionEndpoint(message, _shared_port) {
+    registerRecorderExtensionEndpoint(message, sharedPort) {
         if (message.command !== "registerRecorderExtensionPlugin" /* Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterRecorderExtensionPlugin */) {
             return this.status.E_BADARG('command', `expected ${"registerRecorderExtensionPlugin" /* Extensions.ExtensionAPI.PrivateAPI.Commands.RegisterRecorderExtensionPlugin */}`);
         }
-        if (!this.checkBlockedHosts(_shared_port)) {
+        if (!this.checkBlockedHosts(sharedPort)) {
             return this.status.E_FAILED('Permission denied');
         }
-        const extensionOrigin = this.getExtensionOrigin(_shared_port);
+        const extensionOrigin = this.getExtensionOrigin(sharedPort);
         const { pluginName, mediaType, port, capabilities } = message;
         const recorderPluginManager = Extensions.RecorderPluginManager.RecorderPluginManager.instance();
         recorderPluginManager.addPlugin(new Extensions.RecorderExtensionEndpoint.RecorderExtensionEndpoint(pluginName, port, capabilities, extensionOrigin, recorderPluginManager, mediaType));
@@ -1773,6 +1774,7 @@ export class ExtensionServer extends Common.ObjectWrapper.ObjectWrapper {
 }
 export var Events;
 (function (Events) {
+    // eslint-disable-next-line @typescript-eslint/naming-convention
     Events["SidebarPaneAdded"] = "SidebarPaneAdded";
 })(Events || (Events = {}));
 class ExtensionServerPanelView extends UI.View.SimpleView {
@@ -1800,6 +1802,7 @@ class ExtensionServerPanelView extends UI.View.SimpleView {
     }
 }
 export class ExtensionStatus {
+    /* eslint-disable @typescript-eslint/naming-convention */
     OK;
     E_EXISTS;
     E_BADARG;
@@ -1808,6 +1811,7 @@ export class ExtensionStatus {
     E_NOTSUPPORTED;
     E_PROTOCOLERROR;
     E_FAILED;
+    /* eslint-enable @typescript-eslint/naming-convention */
     constructor() {
         function makeStatus(code, description, ...details) {
             const status = { code, description, details };

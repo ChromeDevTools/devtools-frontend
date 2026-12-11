@@ -4,8 +4,7 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 export declare class SnippetFileSystem extends Persistence.PlatformFileSystem.PlatformFileSystem {
-    private readonly lastSnippetIdentifierSetting;
-    private readonly snippetsSetting;
+    #private;
     constructor();
     initialFilePaths(): Platform.DevToolsPath.EncodedPathString[];
     createFile(_path: Platform.DevToolsPath.EncodedPathString, _name: Platform.DevToolsPath.RawPathString | null): Promise<Platform.DevToolsPath.EncodedPathString | null>;

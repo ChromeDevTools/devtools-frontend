@@ -4,9 +4,7 @@ import "../../ui/components/icon_button/icon_button.js";
 import * as Common from "../../core/common/common.js";
 import * as i18n from "../../core/i18n/i18n.js";
 import * as SDK from "../../core/sdk/sdk.js";
-import * as Formatter from "../../models/formatter/formatter.js";
 import * as Persistence from "../../models/persistence/persistence.js";
-import * as DiffView from "../../ui/components/diff_view/diff_view.js";
 import { Directives, html } from "../../ui/lit/lit.js";
 import * as PanelCommon from "../common/common.js";
 import * as Snippets from "../snippets/snippets.js";
@@ -225,56 +223,6 @@ var PanelUtils = class _PanelUtils {
       iconType
     }}></devtools-file-source-icon>`;
   }
-  static async formatCSSChangesFromDiff(diff) {
-    const indent = "  ";
-    const { originalLines, currentLines, rows } = DiffView.DiffView.buildDiffRows(diff);
-    const originalRuleMaps = await buildStyleRuleMaps(originalLines.join("\n"));
-    const currentRuleMaps = await buildStyleRuleMaps(currentLines.join("\n"));
-    let changes = "";
-    let recordedOriginalSelector, recordedCurrentSelector;
-    let hasOpenDeclarationBlock = false;
-    for (const { currentLineNumber, originalLineNumber, type } of rows) {
-      if (type !== DiffView.DiffView.RowType.DELETION && type !== DiffView.DiffView.RowType.ADDITION) {
-        continue;
-      }
-      const isDeletion = type === DiffView.DiffView.RowType.DELETION;
-      const lines = isDeletion ? originalLines : currentLines;
-      const lineIndex = isDeletion ? originalLineNumber - 1 : currentLineNumber - 1;
-      const line = lines[lineIndex].trim();
-      const { declarationIDToStyleRule, styleRuleIDToStyleRule } = isDeletion ? originalRuleMaps : currentRuleMaps;
-      let styleRule;
-      let prefix = "";
-      if (declarationIDToStyleRule.has(lineIndex)) {
-        styleRule = declarationIDToStyleRule.get(lineIndex);
-        const selector = styleRule.selector;
-        if (selector !== recordedOriginalSelector && selector !== recordedCurrentSelector) {
-          prefix += `${selector} {
-`;
-        }
-        prefix += indent;
-        hasOpenDeclarationBlock = true;
-      } else {
-        if (hasOpenDeclarationBlock) {
-          prefix = "}\n\n";
-          hasOpenDeclarationBlock = false;
-        }
-        if (styleRuleIDToStyleRule.has(lineIndex)) {
-          styleRule = styleRuleIDToStyleRule.get(lineIndex);
-        }
-      }
-      const processedLine = isDeletion ? `/* ${line} */` : line;
-      changes += prefix + processedLine + "\n";
-      if (isDeletion) {
-        recordedOriginalSelector = styleRule?.selector;
-      } else {
-        recordedCurrentSelector = styleRule?.selector;
-      }
-    }
-    if (changes.length > 0) {
-      changes += "}";
-    }
-    return changes;
-  }
   static highlightElement(element) {
     element.scrollIntoViewIfNeeded();
     element.animate(
@@ -287,33 +235,6 @@ var PanelUtils = class _PanelUtils {
     );
   }
 };
-async function buildStyleRuleMaps(content) {
-  const rules = await new Promise((res) => {
-    const rules2 = [];
-    Formatter.FormatterWorkerPool.formatterWorkerPool().parseCSS(content, (isLastChunk, currentRules) => {
-      rules2.push(...currentRules);
-      if (isLastChunk) {
-        res(rules2);
-      }
-    });
-  });
-  const declarationIDToStyleRule = /* @__PURE__ */ new Map();
-  const styleRuleIDToStyleRule = /* @__PURE__ */ new Map();
-  for (const rule of rules) {
-    if ("styleRange" in rule) {
-      const selector = rule.selectorText.split("\n").pop()?.trim();
-      if (!selector) {
-        continue;
-      }
-      const styleRule = { rule, selector };
-      styleRuleIDToStyleRule.set(rule.styleRange.startLine, styleRule);
-      for (const property of rule.properties) {
-        declarationIDToStyleRule.set(property.range.startLine, styleRule);
-      }
-    }
-  }
-  return { declarationIDToStyleRule, styleRuleIDToStyleRule };
-}
 export {
   PanelUtils
 };

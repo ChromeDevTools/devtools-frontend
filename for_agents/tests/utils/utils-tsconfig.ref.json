@@ -1,0 +1,54 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/tests/utils",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/tests/utils/IdleTimer.test.ts",
+    "../../../../../../for_agents/tests/utils/TaskRunner.test.ts",
+    "../../../../../../for_agents/tests/utils/WaitForHelper.test.ts",
+    "../../../../../../for_agents/tests/utils/bytes.test.ts",
+    "../../../../../../for_agents/tests/utils/check-for-updates.test.ts",
+    "../../../../../../for_agents/tests/utils/duration.test.ts",
+    "../../../../../../for_agents/tests/utils/errorHandling.test.ts",
+    "../../../../../../for_agents/tests/utils/files.test.ts",
+    "../../../../../../for_agents/tests/utils/id.test.ts",
+    "../../../../../../for_agents/tests/utils/keyboard.test.ts",
+    "../../../../../../for_agents/tests/utils/logger.test.ts",
+    "../../../../../../for_agents/tests/utils/network.test.ts",
+    "../../../../../../for_agents/tests/utils/pagination.test.ts",
+    "../../../../../../for_agents/tests/utils/raceWithSignal.test.ts",
+    "../../../../../../for_agents/tests/utils/raceWithTimeout.test.ts",
+    "../../../../../../for_agents/tests/utils/resourceType.test.ts",
+    "../../../../../../for_agents/tests/utils/text.test.ts",
+    "../../../../../../for_agents/tests/utils/timeout.test.ts",
+    "../../../../../../for_agents/tests/utils/url.test.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/types-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

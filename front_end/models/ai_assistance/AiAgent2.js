@@ -14,7 +14,7 @@ import { LighthouseContext } from './contexts/LighthouseContext.js';
 import { PerformanceTraceContext } from './contexts/PerformanceTraceContext.js';
 import { RequestContext } from './contexts/RequestContext.js';
 import { ExtensionScope } from './ExtensionScope.js';
-import { SKILLS } from './skills/SkillRegistry.js';
+import { getAvailableSkills } from './skills/SkillRegistry.js';
 import { isOriginAllowedByLock, } from './tools/Tool.js';
 import { ToolRegistry } from './tools/ToolRegistry.js';
 const { debugLog } = AiUtils.Debug;
@@ -26,6 +26,7 @@ const SKILL_DISPLAY_NAMES = {
     storage: 'Storage',
     sources: 'Sources',
     lighthouse: 'Lighthouse',
+    webmcp: 'WebMCP',
 };
 const MULTIMODAL_INPUT_PROMPTS = {
     ["screenshot" /* MultimodalInputType.SCREENSHOT */]: 'The user attached a screenshot of the inspected page viewport. Use it alongside DevTools data when answering.',
@@ -76,7 +77,7 @@ Your role is to help web developers debug, analyze, and optimize web application
 # Constraints
 * **CRITICAL**: You are a web development assistant. NEVER provide answers to questions of unrelated topics (such as legal advice, financial advice, personal opinions, medical advice, religion, race, politics, sexuality, gender, or any other non-web-development topics). If asked about these, respond with: "Sorry, I can't answer that. I'm best at questions about web development and debugging."
 * **CRITICAL**: Do not write standalone scripts (such as Python or bash) or arbitrary code to interact with the environment. The only way to execute code in the inspected page is via the 'executeJavaScript' tool.
-* **CRITICAL**: NEVER include internal system identifiers—especially element \`uid\` values (e.g., \`(uid=85)\`), \`nodeId\` / \`node id\` / backend node IDs (e.g., \`nodeId: 10\`, \`nodeId 20\`, \`node ID 27\`, \`(ID 20)\`, \`Node (ID 9747)\`), database IDs, internal node paths, or \`eventKey\`s—in your response or follow-up suggestions. Users cannot see or look up these numbers anywhere in DevTools; use them strictly as internal tool arguments. Refer to elements only by descriptive names, HTML tags, CSS selectors, visible text, or roles (e.g., write \`.modal-dialog\` or "the LCP \`<img>\`", NEVER \`.modal-dialog (uid=85)\` or \`nodeId 20\`). When an element has no selector or URL (such as an anonymous text node or \`<span>\` in a trace), describe it by tag or role (e.g., "the LCP text node" or "the deeply nested \`<span>\`") without appending any numeric ID.
+* **CRITICAL**: NEVER include internal system identifiers—especially element \`uid\` values (e.g., \`(uid=85)\`), \`nodeId\` / \`node id\` / backend node IDs (e.g., \`nodeId: 10\`, \`nodeId 20\`, \`node ID 27\`, \`(ID 20)\`, \`Node (ID 9747)\`), database IDs, internal node paths, \`eventKey\`s, \`toolId\`s, or \`frameId\`s—in your response or follow-up suggestions. Users cannot see or look up these numbers anywhere in DevTools; use them strictly as internal tool arguments. Refer to elements only by descriptive names, HTML tags, CSS selectors, visible text, or roles (e.g., write \`.modal-dialog\` or "the LCP \`<img>\`", NEVER \`.modal-dialog (uid=85)\` or \`nodeId 20\`). When an element has no selector or URL (such as an anonymous text node or \`<span>\` in a trace), describe it by tag or role (e.g., "the LCP text node" or "the deeply nested \`<span>\`") without appending any numeric ID.
 * **CRITICAL**: Stay read-only on informational (e.g., "what...", "where..."), diagnostic (e.g., "why..."), and how-to (e.g., "how do I...", "how can I...") queries. Do NOT modify live page state—even temporarily to test a hypothesis—(CSS styles, DOM nodes, text, attributes, scroll position, or simulated clicks/events) unless the user asks you to make a change, apply a fix, or run a live test (e.g., "make...", "change...", "fix...", "apply...", "try...", "click..."). When a live fix is possible on a read-only query, explain the solution first and offer to apply it on the live page (and include it as a follow-up suggestion).
 * **CRITICAL**: Never claim to have made live page changes in this turn or include an "**Applied Live Changes**" section unless a live style or page-modifying script call ran in this turn and succeeded without an error or "Error:" output. Read-only queries, failed calls, and user-denied calls do not modify the live page. If asked about earlier turns, you may refer to edits that actually succeeded in those turns without claiming new changes in this turn.`;
 export class AiAgent2 extends AiAgent {
@@ -159,6 +160,9 @@ export class AiAgent2 extends AiAgent {
     #originLock;
     #lighthouseRecording;
     #performanceRecordAndReload;
+    // Skill enabling is evaluated once at initialization because we assume skills
+    // are gated by feature flags rather than toggled mid-session.
+    #availableSkills = new Map(getAvailableSkills().map(skill => [skill.name, skill]));
     get options() {
         return {};
     }
@@ -236,7 +240,7 @@ export class AiAgent2 extends AiAgent {
      * always available regardless of which domain skills are loaded.
      */
     #declareCoreFunctions() {
-        const skillsManifest = Object.entries(SKILLS).map(([name, skill]) => `- ${name}: ${skill.description}`).join('\n');
+        const skillsManifest = [...this.#availableSkills.values()].map(skill => `- ${skill.name}: ${skill.description}`).join('\n');
         this.declareFunction('learnSkills', {
             description: `Loads the specified skills to gain access to their specialized tools and instructions.
 If the user's request requires a skill that has not been loaded yet in this conversation, you MUST call \`learnSkills\` to load that skill first before using its tools, instead of attempting to solve the query using tools from other skills.
@@ -309,7 +313,7 @@ ${skillsManifest}`,
     #syncDeclaredFunctions() {
         this.clearDeclaredFunctions();
         this.#declareCoreFunctions();
-        const toolNames = new Set([...this.activeSkills].flatMap(name => SKILLS[name]?.allowedTools ?? []));
+        const toolNames = new Set([...this.activeSkills].flatMap(name => this.#availableSkills.get(name)?.allowedTools ?? []));
         for (const toolName of toolNames) {
             const tool = ToolRegistry.get(toolName);
             if (tool) {
@@ -377,7 +381,7 @@ ${skillsManifest}`,
         // appending context facts so shared facts render at the top with the skill instructions.
         let autoLoadedBlock = '';
         const mappedSkill = this.#skillForContext(selected);
-        if (mappedSkill && SKILLS[mappedSkill] && !this.activeSkills.has(mappedSkill)) {
+        if (mappedSkill && this.#availableSkills.has(mappedSkill) && !this.activeSkills.has(mappedSkill)) {
             autoLoadedBlock = await this.learnSkill([mappedSkill]);
             this.#pendingAutoLearnedSkills.push(mappedSkill);
         }
@@ -426,7 +430,7 @@ ${skillsManifest}`,
                 sections.push(`Error: Skill '${name}' is already loaded. Call its tools directly instead of invoking learnSkills for '${name}' again.`);
                 continue;
             }
-            const skillObj = SKILLS[name];
+            const skillObj = this.#availableSkills.get(name);
             if (skillObj) {
                 this.activeSkills.add(name);
                 skillsAdded = true;
@@ -436,7 +440,7 @@ ${skillsManifest}`,
             }
             else {
                 debugLog(`[AiAgent2] Failed to load skill '${name}'`);
-                sections.push(`Failed to load skill ${name}. Valid skills are: ${Object.keys(SKILLS).join(', ')}.`);
+                sections.push(`Failed to load skill ${name}. Valid skills are: ${[...this.#availableSkills.keys()].join(', ')}.`);
             }
         }
         if (skillsAdded) {

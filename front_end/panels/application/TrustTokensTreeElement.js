@@ -15,7 +15,7 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/application/TrustTokensTreeElement.ts', UIStrings);
 export const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class TrustTokensTreeElement extends ApplicationPanelTreeElement {
-    view;
+    #view;
     constructor(storagePanel) {
         super(storagePanel, i18nString(UIStrings.trustTokens), false, 'private-state-tokens');
         const icon = createIcon('database');
@@ -26,10 +26,10 @@ export class TrustTokensTreeElement extends ApplicationPanelTreeElement {
     }
     onselect(selectedByUser) {
         super.onselect(selectedByUser);
-        if (!this.view) {
-            this.view = new ApplicationComponents.TrustTokensView.TrustTokensView();
+        if (!this.#view) {
+            this.#view = new ApplicationComponents.TrustTokensView.TrustTokensView();
         }
-        this.showView(this.view);
+        this.showView(this.#view);
         UI.UIUserMetrics.UIUserMetrics.instance().panelShown('trust-tokens');
         return false;
     }

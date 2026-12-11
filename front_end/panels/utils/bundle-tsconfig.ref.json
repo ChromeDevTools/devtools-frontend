@@ -30,19 +30,10 @@
       "path": "../../core/sdk/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../models/formatter/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../models/persistence/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../models/workspace/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../../third_party/diff/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../../ui/components/diff_view/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../ui/components/icon_button/bundle-tsconfig.ref.json"

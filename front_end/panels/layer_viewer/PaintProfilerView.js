@@ -186,59 +186,57 @@ const DEFAULT_VIEW = (input, output, target) => {
 };
 const PaintProfilerViewBase = Common.ObjectWrapper.eventMixin(UI.Widget.Widget);
 export class PaintProfilerView extends PaintProfilerViewBase {
-    canvasContainer;
+    #canvasContainer;
     #selectionWindow;
-    innerBarWidth;
-    minBarHeight;
-    barPaddingWidth;
-    outerBarWidth;
+    #innerBarWidth;
+    #minBarHeight;
+    #barPaddingWidth;
+    #outerBarWidth;
     #pendingScale;
     #scale;
-    samplesPerBar;
-    log;
-    snapshot;
-    logCategories;
-    profiles;
-    updateImageTimer;
+    #log;
+    #snapshot;
+    #logCategories;
+    #profiles;
+    #updateImageTimer;
     showImageCallback;
-    isProfiling = false;
+    #isProfiling = false;
     #isResizeEnabled = false;
     #view;
     #viewOutput;
     constructor(element, view = DEFAULT_VIEW) {
         super(element);
         this.#view = view;
-        this.innerBarWidth = 4 * window.devicePixelRatio;
-        this.minBarHeight = window.devicePixelRatio;
-        this.barPaddingWidth = 2 * window.devicePixelRatio;
-        this.outerBarWidth = this.innerBarWidth + this.barPaddingWidth;
+        this.#innerBarWidth = 4 * window.devicePixelRatio;
+        this.#minBarHeight = window.devicePixelRatio;
+        this.#barPaddingWidth = 2 * window.devicePixelRatio;
+        this.#outerBarWidth = this.#innerBarWidth + this.#barPaddingWidth;
         this.#pendingScale = 1;
         this.#scale = this.#pendingScale;
-        this.samplesPerBar = 0;
-        this.log = [];
+        this.#log = [];
         this.#viewOutput = {
             onCanvasContainerCreated: (el) => {
-                if (el && !this.canvasContainer) {
-                    this.canvasContainer = el;
-                    this.#selectionWindow = new PerfUI.OverviewGrid.Window(this.canvasContainer);
-                    this.#selectionWindow.addEventListener("WindowChanged" /* PerfUI.OverviewGrid.Events.WINDOW_CHANGED */, this.onWindowChanged, this);
+                if (el && !this.#canvasContainer) {
+                    this.#canvasContainer = el;
+                    this.#selectionWindow = new PerfUI.OverviewGrid.Window(this.#canvasContainer);
+                    this.#selectionWindow.addEventListener("WindowChanged" /* PerfUI.OverviewGrid.Events.WINDOW_CHANGED */, this.#onWindowChanged, this);
                     this.#selectionWindow.setResizeEnabled(this.#isResizeEnabled);
                 }
             },
         };
-        this.reset();
+        this.#reset();
     }
     set snapshotAndLog(data) {
         const newSnapshot = data ? data.snapshot : null;
         const newLog = data ? data.log : [];
         const newClipRect = data ? (data.clipRect || null) : null;
-        if (this.snapshot === newSnapshot && this.log === newLog) {
+        if (this.#snapshot === newSnapshot && this.#log === newLog) {
             return;
         }
         void this.setSnapshotAndLog(newSnapshot, newLog, newClipRect);
     }
     get snapshoAndLog() {
-        return { snapshot: this.snapshot, log: this.log };
+        return { snapshot: this.#snapshot, log: this.#log };
     }
     static categories() {
         if (!categories) {
@@ -251,7 +249,7 @@ export class PaintProfilerView extends PaintProfilerViewBase {
         }
         return categories;
     }
-    static initLogItemCategories() {
+    static #initLogItemCategories() {
         if (!logItemCategoriesMap) {
             const categories = PaintProfilerView.categories();
             const logItemCategories = {};
@@ -295,9 +293,9 @@ export class PaintProfilerView extends PaintProfilerViewBase {
         }
         return logItemCategoriesMap;
     }
-    static categoryForLogItem(logItem) {
+    static #categoryForLogItem(logItem) {
         const method = Platform.StringUtilities.toTitleCase(logItem.method);
-        const logItemCategories = PaintProfilerView.initLogItemCategories();
+        const logItemCategories = PaintProfilerView.#initLogItemCategories();
         let result = logItemCategories[method];
         if (!result) {
             result = PaintProfilerView.categories()['misc'];
@@ -313,13 +311,13 @@ export class PaintProfilerView extends PaintProfilerViewBase {
         this.requestUpdate();
     }
     async setSnapshotAndLog(snapshot, log, clipRect) {
-        this.reset();
-        this.snapshot = snapshot;
-        if (this.snapshot) {
-            this.snapshot.addReference();
+        this.#reset();
+        this.#snapshot = snapshot;
+        if (this.#snapshot) {
+            this.#snapshot.addReference();
         }
-        this.log = log;
-        this.logCategories = this.log.map(PaintProfilerView.categoryForLogItem);
+        this.#log = log;
+        this.#logCategories = this.#log.map(PaintProfilerView.#categoryForLogItem);
         if (!snapshot) {
             this.#isResizeEnabled = false;
             this.#selectionWindow?.setResizeEnabled(false);
@@ -328,20 +326,20 @@ export class PaintProfilerView extends PaintProfilerViewBase {
         }
         this.#isResizeEnabled = true;
         this.#selectionWindow?.setResizeEnabled(true);
-        this.isProfiling = true;
+        this.#isProfiling = true;
         this.requestUpdate();
-        this.updateImage();
+        this.#updateImage();
         const profiles = await snapshot.profile(clipRect);
-        this.isProfiling = false;
-        this.profiles = profiles;
+        this.#isProfiling = false;
+        this.#profiles = profiles;
         this.requestUpdate();
     }
     set scale(scale) {
         const needsUpdate = scale > this.#scale;
         const predictiveGrowthFactor = 2;
         this.#pendingScale = Math.min(1, scale * predictiveGrowthFactor);
-        if (needsUpdate && this.snapshot) {
-            this.updateImage();
+        if (needsUpdate && this.#snapshot) {
+            this.#updateImage();
         }
     }
     get scale() {
@@ -349,50 +347,50 @@ export class PaintProfilerView extends PaintProfilerViewBase {
     }
     performUpdate() {
         const input = {
-            isProfiling: this.isProfiling,
-            log: this.log,
-            profiles: this.profiles,
-            logCategories: this.logCategories,
-            innerBarWidth: this.innerBarWidth,
-            minBarHeight: this.minBarHeight,
-            barPaddingWidth: this.barPaddingWidth,
-            outerBarWidth: this.outerBarWidth,
+            isProfiling: this.#isProfiling,
+            log: this.#log,
+            profiles: this.#profiles,
+            logCategories: this.#logCategories,
+            innerBarWidth: this.#innerBarWidth,
+            minBarHeight: this.#minBarHeight,
+            barPaddingWidth: this.#barPaddingWidth,
+            outerBarWidth: this.#outerBarWidth,
             windowLeftRatio: this.#selectionWindow?.windowLeftRatio || 0,
             windowRightRatio: this.#selectionWindow?.windowRightRatio || 0,
         };
         this.#view(input, this.#viewOutput, this.contentElement);
     }
-    onWindowChanged() {
+    #onWindowChanged() {
         this.dispatchEventToListeners("WindowChanged" /* Events.WINDOW_CHANGED */, this.selectionWindow());
         this.requestUpdate();
-        if (this.updateImageTimer) {
+        if (this.#updateImageTimer) {
             return;
         }
-        this.updateImageTimer = window.setTimeout(this.updateImage.bind(this), 100);
+        this.#updateImageTimer = window.setTimeout(this.#updateImage.bind(this), 100);
     }
     selectionWindow() {
-        if (!this.log || !this.canvasContainer || !this.#selectionWindow) {
+        if (!this.#log || !this.#canvasContainer || !this.#selectionWindow) {
             return null;
         }
-        const canvasWidth = this.canvasContainer.clientWidth * window.devicePixelRatio;
-        const maxBars = Math.floor((canvasWidth - 2 * this.barPaddingWidth) / this.outerBarWidth);
-        const samplesPerBar = Math.ceil(this.log.length / maxBars);
-        return calculateSelectionWindow(this.#selectionWindow.windowLeftRatio || 0, this.#selectionWindow.windowRightRatio || 0, canvasWidth, this.outerBarWidth, this.innerBarWidth, this.barPaddingWidth, samplesPerBar, this.log.length);
+        const canvasWidth = this.#canvasContainer.clientWidth * window.devicePixelRatio;
+        const maxBars = Math.floor((canvasWidth - 2 * this.#barPaddingWidth) / this.#outerBarWidth);
+        const samplesPerBar = Math.ceil(this.#log.length / maxBars);
+        return calculateSelectionWindow(this.#selectionWindow.windowLeftRatio || 0, this.#selectionWindow.windowRightRatio || 0, canvasWidth, this.#outerBarWidth, this.#innerBarWidth, this.#barPaddingWidth, samplesPerBar, this.#log.length);
     }
-    updateImage() {
-        delete this.updateImageTimer;
+    #updateImage() {
+        this.#updateImageTimer = undefined;
         let left;
         let right;
         const window = this.selectionWindow();
-        if (this.profiles?.length && window) {
-            left = this.log[window.left].commandIndex;
-            right = this.log[window.right - 1].commandIndex;
+        if (this.#profiles?.length && window) {
+            left = this.#log[window.left].commandIndex;
+            right = this.#log[window.right - 1].commandIndex;
         }
         const scale = this.#pendingScale;
-        if (!this.snapshot) {
+        if (!this.#snapshot) {
             return;
         }
-        void this.snapshot.replay(scale, left, right).then(image => {
+        void this.#snapshot.replay(scale, left, right).then(image => {
             if (!image) {
                 return;
             }
@@ -400,16 +398,16 @@ export class PaintProfilerView extends PaintProfilerViewBase {
             this.showImageCallback?.(image);
         });
     }
-    reset() {
-        if (this.snapshot) {
-            this.snapshot.release();
+    #reset() {
+        if (this.#snapshot) {
+            this.#snapshot.release();
         }
-        this.snapshot = null;
-        this.profiles = null;
+        this.#snapshot = null;
+        this.#profiles = null;
         this.#selectionWindow?.reset();
         this.#selectionWindow?.setResizeEnabled(false);
         this.#isResizeEnabled = false;
-        this.isProfiling = false;
+        this.#isProfiling = false;
     }
 }
 export var Events;

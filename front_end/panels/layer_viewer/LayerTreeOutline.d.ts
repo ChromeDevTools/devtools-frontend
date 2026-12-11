@@ -26,8 +26,6 @@ export declare const DEFAULT_VIEW: View;
 declare const LayerTreeOutlineBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.Widget>;
 export declare class LayerTreeOutline extends LayerTreeOutlineBase implements Common.EventTarget.EventTarget<EventTypes>, LayerView {
     #private;
-    private layerTree?;
-    private layerSnapshotMap?;
     constructor(layerViewHost?: LayerViewHost | HTMLElement, view?: View);
     get layerViewHost(): LayerViewHost | undefined;
     set layerViewHost(layerViewHost: LayerViewHost | undefined);
@@ -38,10 +36,6 @@ export declare class LayerTreeOutline extends LayerTreeOutlineBase implements Co
     selectObject(selection: Selection | null): void;
     hoverObject(selection: Selection | null): void;
     setLayerTree(layerTree: SDK.LayerTreeBase.LayerTreeBase | null): void;
-    private update;
-    private onHover;
-    private onSelect;
-    private onContextMenu;
 }
 export declare const enum Events {
     PAINT_PROFILER_REQUESTED = "PaintProfilerRequested"

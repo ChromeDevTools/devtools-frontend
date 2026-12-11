@@ -382,7 +382,7 @@ var V = { encode(t2, i2 = new v()) {
   return i2.variationId = t2.variationId?.map(((t3) => t3)) || [], i2.triggerVariationId = t2.triggerVariationId?.map(((t3) => t3)) || [], i2;
 } };
 function T(t2) {
-  if ("" === t2) return { variationIds: [], triggerVariationIds: [] };
+  if ("" === t2 || t2.length > 16384) return { variationIds: [], triggerVariationIds: [] };
   let i2 = "";
   try {
     i2 = atob(t2);

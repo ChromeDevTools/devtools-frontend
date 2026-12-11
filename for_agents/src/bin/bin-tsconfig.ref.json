@@ -1,0 +1,54 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/src/bin",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/src/bin/check-latest-version.ts",
+    "../../../../../../for_agents/src/bin/chrome-devtools-mcp-main.ts",
+    "../../../../../../for_agents/src/bin/chrome-devtools-mcp.ts",
+    "../../../../../../for_agents/src/bin/chrome-devtools.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../core-tsconfig.ref.json"
+    },
+    {
+      "path": "../mcp_lib-tsconfig.ref.json"
+    },
+    {
+      "path": "../types-tsconfig.ref.json"
+    },
+    {
+      "path": "../config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "../daemon/daemon-tsconfig.ref.json"
+    },
+    {
+      "path": "../telemetry/telemetry-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/disclaimers-tsconfig.ref.json"
+    }
+  ]
+}

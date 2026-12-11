@@ -71,6 +71,7 @@
     "../../../../../../front_end/models/ai_assistance/tools/ListPageOrigins.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListSources.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListStorageKeys.ts",
+    "../../../../../../front_end/models/ai_assistance/tools/ListWebMcpTools.ts",
     "../../../../../../front_end/models/ai_assistance/tools/RecordPerformanceTrace.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ResolveDevtoolsNodePath.ts",
     "../../../../../../front_end/models/ai_assistance/tools/RunLighthouse.ts",
@@ -147,6 +148,9 @@
     },
     {
       "path": "../trace_source_maps_resolver/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../web_mcp/bundle-tsconfig.ref.json"
     },
     {
       "path": "../workspace/bundle-tsconfig.ref.json"

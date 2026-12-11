@@ -16,17 +16,35 @@ import * as SDK from "../../core/sdk/sdk.js";
 var State_exports = {};
 __export(State_exports, {
   Events: () => Events,
-  StateKind: () => StateKind
+  RenderingStateKind: () => RenderingStateKind,
+  StandaloneStateKind: () => StandaloneStateKind,
+  StateKind: () => StateKind,
+  isInStateKindGroup: () => isInStateKindGroup
 });
-var StateKind = /* @__PURE__ */ ((StateKind2) => {
-  StateKind2["CPU_THROTTLING"] = "cpu-throttling";
-  StateKind2["NETWORK_THROTTLING"] = "network-throttling";
-  StateKind2["USER_AGENT"] = "user-agent";
-  StateKind2["LOCAL_OVERRIDES"] = "local-overrides";
-  StateKind2["CACHE_DISABLED"] = "cache-disabled";
-  StateKind2["JAVASCRIPT_DISABLED"] = "java-script-disabled";
-  return StateKind2;
-})(StateKind || {});
+var StandaloneStateKind = {
+  CPU_THROTTLING: "cpu-throttling",
+  NETWORK_THROTTLING: "network-throttling",
+  USER_AGENT: "user-agent",
+  LOCAL_OVERRIDES: "local-overrides",
+  CACHE_DISABLED: "cache-disabled",
+  JAVASCRIPT_DISABLED: "java-script-disabled"
+};
+Object.freeze(StandaloneStateKind);
+var RenderingStateKind = {
+  PREFERS_COLOR_SCHEME: "emulated-css-media-feature-prefers-color-scheme",
+  FORCED_COLORS: "emulated-css-media-feature-forced-colors",
+  PREFERS_CONTRAST: "emulated-css-media-feature-prefers-contrast",
+  PREFERS_REDUCED_MOTION: "emulated-css-media-feature-prefers-reduced-motion"
+};
+Object.freeze(RenderingStateKind);
+var STATE_KIND_GROUPS = [StandaloneStateKind, RenderingStateKind];
+var StateKind = Object.freeze(Object.assign({}, ...STATE_KIND_GROUPS));
+var GROUP_SETS = new Map(
+  STATE_KIND_GROUPS.map((group) => [group, new Set(Object.values(group))])
+);
+function isInStateKindGroup(kind, group) {
+  return GROUP_SETS.get(group)?.has(kind) ?? false;
+}
 var Events = /* @__PURE__ */ ((Events2) => {
   Events2["STATE_CHANGED"] = "StateChanged";
   return Events2;
@@ -56,19 +74,19 @@ var CPUThrottlingStateProvider = class extends Common.ObjectWrapper.ObjectWrappe
     return [this.#toState()];
   }
   async reveal(kind) {
-    if (kind === "cpu-throttling" /* CPU_THROTTLING */) {
+    if (kind === StateKind.CPU_THROTTLING) {
       await Common.Revealer.reveal(this.#cpuThrottlingManager);
     }
   }
   reset(kind) {
-    if (kind === "cpu-throttling" /* CPU_THROTTLING */ && this.#cpuThrottlingManager.cpuThrottlingRate() !== NO_CPU_THROTTLING_RATE) {
+    if (kind === StateKind.CPU_THROTTLING && this.#cpuThrottlingManager.cpuThrottlingRate() !== NO_CPU_THROTTLING_RATE) {
       this.#cpuThrottlingManager.setCPUThrottlingRate(NO_CPU_THROTTLING_RATE);
     }
   }
   #toState() {
     const rate = this.#cpuThrottlingManager.cpuThrottlingRate();
     return {
-      kind: "cpu-throttling" /* CPU_THROTTLING */,
+      kind: StateKind.CPU_THROTTLING,
       value: rate,
       isDefault: rate === NO_CPU_THROTTLING_RATE
     };
@@ -151,7 +169,7 @@ var LocalOverridesStateProvider = class extends Common2.ObjectWrapper.ObjectWrap
     return [this.#toState()];
   }
   async reveal(kind, item) {
-    if (kind !== "local-overrides" /* LOCAL_OVERRIDES */) {
+    if (kind !== StateKind.LOCAL_OVERRIDES) {
       return;
     }
     if (item === void 0) {
@@ -164,13 +182,13 @@ var LocalOverridesStateProvider = class extends Common2.ObjectWrapper.ObjectWrap
     }
   }
   reset(kind) {
-    if (kind === "local-overrides" /* LOCAL_OVERRIDES */ && this.#overridesEnabledSetting.get()) {
+    if (kind === StateKind.LOCAL_OVERRIDES && this.#overridesEnabledSetting.get()) {
       this.#overridesEnabledSetting.set(false);
     }
   }
   #toState() {
     const result = {
-      kind: "local-overrides" /* LOCAL_OVERRIDES */,
+      kind: StateKind.LOCAL_OVERRIDES,
       value: [],
       isDefault: true
     };
@@ -212,7 +230,7 @@ function networkThrottlingState(networkManager) {
   const isDefault = !networkManager.isThrottling();
   const { title } = networkManager.networkConditions();
   return {
-    kind: "network-throttling" /* NETWORK_THROTTLING */,
+    kind: StateKind.NETWORK_THROTTLING,
     value: isDefault ? "" : typeof title === "function" ? title() : title,
     isDefault
   };
@@ -225,7 +243,7 @@ function resetNetworkThrottling(networkManager) {
 function userAgentState(networkManager) {
   const userAgent = networkManager.customUserAgent();
   return {
-    kind: "user-agent" /* USER_AGENT */,
+    kind: StateKind.USER_AGENT,
     value: userAgent,
     isDefault: userAgent === ""
   };
@@ -237,7 +255,7 @@ function resetUserAgent(networkManager) {
 }
 var NETWORK_STATES = /* @__PURE__ */ new Map([
   [
-    "network-throttling" /* NETWORK_THROTTLING */,
+    StateKind.NETWORK_THROTTLING,
     {
       event: SDK3.NetworkManager.MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
       state: networkThrottlingState,
@@ -246,7 +264,7 @@ var NETWORK_STATES = /* @__PURE__ */ new Map([
     }
   ],
   [
-    "user-agent" /* USER_AGENT */,
+    StateKind.USER_AGENT,
     {
       event: SDK3.NetworkManager.MultitargetNetworkManager.Events.CUSTOM_USER_AGENT_CHANGED,
       state: userAgentState,
@@ -295,8 +313,12 @@ __export(SettingsStateProvider_exports, {
 import * as Common4 from "../../core/common/common.js";
 import * as SDK4 from "../../core/sdk/sdk.js";
 var TRACKED_SETTINGS = /* @__PURE__ */ new Map([
-  ["cache-disabled" /* CACHE_DISABLED */, SDK4.SDKSettings.cacheDisabledSettingDescriptor],
-  ["java-script-disabled" /* JAVASCRIPT_DISABLED */, SDK4.SDKSettings.javaScriptDisabledSettingDescriptor]
+  [StateKind.CACHE_DISABLED, SDK4.SDKSettings.cacheDisabledSettingDescriptor],
+  [StateKind.JAVASCRIPT_DISABLED, SDK4.SDKSettings.javaScriptDisabledSettingDescriptor],
+  [StateKind.PREFERS_COLOR_SCHEME, SDK4.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor],
+  [StateKind.FORCED_COLORS, SDK4.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor],
+  [StateKind.PREFERS_CONTRAST, SDK4.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor],
+  [StateKind.PREFERS_REDUCED_MOTION, SDK4.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMotionSettingDescriptor]
 ]);
 var SETTING_NAME_TO_KIND = new Map(
   [...TRACKED_SETTINGS].map(([kind, descriptor]) => [descriptor.name, kind])

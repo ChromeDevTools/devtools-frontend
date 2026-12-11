@@ -182,9 +182,6 @@
       "path": "../../ui/components/dialogs/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../ui/components/helpers/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../ui/components/linkifier/bundle-tsconfig.ref.json"
     },
     {

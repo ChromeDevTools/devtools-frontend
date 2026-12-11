@@ -20,30 +20,6 @@ export declare const DEFAULT_VIEW: View;
 declare const Layers3DViewBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.VBox>;
 export declare class Layers3DView extends Layers3DViewBase implements LayerView {
     #private;
-    private transformController;
-    private lastSelection;
-    private layerTree;
-    private readonly textureManager;
-    private chromeTextures;
-    private rects;
-    private snapshotLayers;
-    private shaderProgram;
-    private oldTextureScale;
-    private depthByLayerId;
-    private visibleLayers;
-    private maxDepth;
-    private scale;
-    private layerTexture?;
-    private projectionMatrix?;
-    private whiteTexture?;
-    private gl?;
-    private dimensionsForAutoscale?;
-    private updateScheduled?;
-    private panelToolbar;
-    private readonly showSlowScrollRectsSetting;
-    private readonly showPaintsSetting;
-    private mouseDownX?;
-    private mouseDownY?;
     constructor(layerViewHost?: LayerViewHost | HTMLElement, view?: View);
     get layerViewHost(): LayerViewHost | undefined;
     set layerViewHost(layerViewHost: LayerViewHost | undefined);
@@ -54,43 +30,10 @@ export declare class Layers3DView extends Layers3DViewBase implements LayerView 
     willHide(): void;
     wasShown(): void;
     updateLayerSnapshot(layer: SDK.LayerTreeBase.Layer): void;
-    private setOutline;
     hoverObject(selection: Selection | null): void;
     selectObject(selection: Selection | null): void;
     snapshotForSelection(selection: Selection): Promise<SDK.PaintProfiler.SnapshotWithRect | null>;
-    private initGL;
-    private createShader;
-    private initShaders;
-    private resizeCanvas;
-    private updateTransformAndConstraints;
-    private arrayFromMatrix;
-    private initWhiteTexture;
-    private initChromeTextures;
-    private initGLIfNecessary;
-    private calculateDepthsAndVisibility;
-    private depthForLayer;
-    private calculateScrollRectDepth;
-    private updateDimensionsForAutoscale;
-    private calculateLayerRect;
-    private appendRect;
-    private calculateLayerScrollRects;
-    private calculateLayerTileRects;
-    private calculateRects;
-    private makeColorsArray;
-    private setVertexAttribute;
-    private drawRectangle;
-    private drawTexture;
-    private drawViewportAndChrome;
-    private drawViewRect;
     updateData(): void;
-    private selectionFromEventPoint;
-    private createVisibilitySetting;
-    private onContextMenu;
-    private onMouseMove;
-    private onMouseDown;
-    private onMouseUp;
-    private onDoubleClick;
-    private updatePaints;
 }
 export declare enum OutlineType {
     Hovered = "hovered",
@@ -123,13 +66,7 @@ export declare const ViewportBorderWidth = 3;
 export declare const LayerSpacing = 20;
 export declare const ScrollRectSpacing = 4;
 export declare class LayerTextureManager {
-    private readonly textureUpdatedCallback;
-    private readonly throttler;
-    private scale;
-    private active;
-    private queue;
-    private tilesByLayer;
-    private gl?;
+    #private;
     constructor(textureUpdatedCallback: () => void);
     static createTextureForImage(gl: WebGLRenderingContext | null, image: HTMLImageElement): WebGLTexture;
     reset(): void;
@@ -137,15 +74,12 @@ export declare class LayerTextureManager {
     suspend(): void;
     resume(): void;
     setLayerTree(layerTree: SDK.LayerTreeBase.LayerTreeBase | null): void;
-    private setSnapshotsForLayer;
     setScale(scale: number): void;
     tilesForLayer(layer: SDK.LayerTreeBase.Layer): Tile[];
     layerNeedsUpdate(layer: SDK.LayerTreeBase.Layer): void;
-    private update;
-    private updateLayer;
-    private updateTextures;
 }
 export declare class Rectangle {
+    #private;
     relatedObject: Selection | null;
     lineWidth: number;
     borderColor: number[] | null;
@@ -154,11 +88,6 @@ export declare class Rectangle {
     vertices: number[];
     constructor(relatedObject: Selection | null);
     setVertices(quad: number[], z: number): void;
-    /**
-     * Finds coordinates of point on layer quad, having offsets (ratioX * width) and (ratioY * height)
-     * from the left corner of the initial layer rect, where width and heigth are layer bounds.
-     */
-    private calculatePointOnQuad;
     calculateVerticesFromRect(layer: SDK.LayerTreeBase.Layer, rect: Protocol.DOM.Rect, z: number): void;
     /**
      * Intersects quad with given transform matrix and line l(t) = (x0, y0, t)
@@ -166,11 +95,11 @@ export declare class Rectangle {
     intersectWithLine(matrix: DOMMatrix, x0: number, y0: number): number | undefined;
 }
 export declare class Tile {
+    #private;
     snapshot: SDK.PaintProfiler.PaintProfilerSnapshot;
     rect: Protocol.DOM.Rect;
     scale: number;
     texture: WebGLTexture | null;
-    private gl;
     constructor(snapshotWithRect: SDK.PaintProfiler.SnapshotWithRect);
     dispose(): void;
     updateScale(glContext: WebGLRenderingContext, scale: number): Promise<void> | null;

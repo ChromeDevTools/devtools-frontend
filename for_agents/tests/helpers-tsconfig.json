@@ -1,0 +1,103 @@
+{
+  "compilerOptions": {
+    "allowJs": false,
+    "allowSyntheticDefaultImports": true,
+    "checkJs": false,
+    "composite": false,
+    "declaration": false,
+    "disableSourceOfProjectReferenceRedirect": true,
+    "experimentalDecorators": true,
+    "forceConsistentCasingInFileNames": true,
+    "incremental": false,
+    "inlineSources": true,
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "ESNext.Disposable",
+      "ES2023",
+      "ES2024.Promise",
+      "ESNext.Iterator",
+      "ESNext.Collection",
+      "ESNext.Array",
+      "ESNext.Disposable"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmitOnError": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "outDir": ".",
+    "preserveConstEnums": true,
+    "rootDir": "../../../../../for_agents/tests",
+    "rootDirs": [
+      "../../../../../",
+      "../../"
+    ],
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": true,
+    "target": "ES2023",
+    "typeRoots": [
+      "../../../../../node_modules/@types",
+      "../../../../../node_modules"
+    ],
+    "types": [
+      "node",
+      "undici-types"
+    ],
+    "useUnknownInCatchVariables": false
+  },
+  "files": [
+    "../../../../../for_agents/tests/mocks.ts",
+    "../../../../../for_agents/tests/resultsink-reporter.ts",
+    "../../../../../for_agents/tests/run-tests.ts",
+    "../../../../../for_agents/tests/server.ts",
+    "../../../../../for_agents/tests/setup.ts",
+    "../../../../../for_agents/tests/setupDevTools.ts",
+    "../../../../../for_agents/tests/snapshot.ts",
+    "../../../../../for_agents/tests/utils.ts",
+    "../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../../front_end/testing/test_id_generation-tsconfig.ref.json"
+    },
+    {
+      "path": "../../test/conductor/core-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/core-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/mcp_lib-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/page-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/daemon/daemon-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/daemon/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

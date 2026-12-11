@@ -30,7 +30,7 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined, str_);
 let snippetsQuickOpenInstance;
 export class SnippetsQuickOpen extends QuickOpen.FilteredListWidget.Provider {
-    snippets = [];
+    #snippets = [];
     static instance(opts = { forceNew: null }) {
         const { forceNew } = opts;
         if (!snippetsQuickOpenInstance || forceNew) {
@@ -42,30 +42,30 @@ export class SnippetsQuickOpen extends QuickOpen.FilteredListWidget.Provider {
         if (itemIndex === null) {
             return;
         }
-        void evaluateScriptSnippet(this.snippets[itemIndex]);
+        void evaluateScriptSnippet(this.#snippets[itemIndex]);
     }
     notFoundText(_query) {
         return i18nString(UIStrings.noSnippetsFound);
     }
     attach() {
-        this.snippets = [...findSnippetsProject().uiSourceCodes()];
+        this.#snippets = [...findSnippetsProject().uiSourceCodes()];
     }
     detach() {
-        this.snippets = [];
+        this.#snippets = [];
     }
     itemScoreAt(itemIndex, query) {
         // Prefer short matches over long matches
-        return query.length / this.snippets[itemIndex].name().length;
+        return query.length / this.#snippets[itemIndex].name().length;
     }
     itemCount() {
-        return this.snippets.length;
+        return this.#snippets.length;
     }
     itemKeyAt(itemIndex) {
-        return this.snippets[itemIndex].name();
+        return this.#snippets[itemIndex].name();
     }
     renderItem(itemIndex, query) {
         // clang-format off
-        const snippet = this.snippets[itemIndex].name();
+        const snippet = this.#snippets[itemIndex].name();
         const highlightRanges = QuickOpen.FilteredListWidget.FilteredListWidget.getHighlightRanges(snippet, query, true);
         return html `
       <devtools-icon class="snippet" name="snippet"></devtools-icon>

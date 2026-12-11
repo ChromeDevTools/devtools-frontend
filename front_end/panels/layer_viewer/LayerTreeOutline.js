@@ -105,8 +105,8 @@ export const DEFAULT_VIEW = (input, output, target) => {
 const LayerTreeOutlineBase = Common.ObjectWrapper.eventMixin(UI.Widget.Widget);
 export class LayerTreeOutline extends LayerTreeOutlineBase {
     #layerViewHost;
-    layerTree;
-    layerSnapshotMap;
+    #layerTree;
+    #layerSnapshotMap;
     #layerCount = 0;
     #totalLayerMemory = 0;
     #treeData = [];
@@ -128,24 +128,24 @@ export class LayerTreeOutline extends LayerTreeOutlineBase {
             return;
         }
         if (this.isShowing()) {
-            this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.update, this);
+            this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.#update, this);
         }
         this.#layerViewHost = layerViewHost;
         if (this.#layerViewHost) {
             this.#layerViewHost.registerView(this);
             if (this.isShowing()) {
-                this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.update, this);
-                this.update();
+                this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.#update, this);
+                this.#update();
             }
         }
     }
     wasShown() {
         super.wasShown();
-        this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.update, this);
-        this.update();
+        this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.#update, this);
+        this.#update();
     }
     willHide() {
-        this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.update, this);
+        this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.#update, this);
         super.willHide();
     }
     performUpdate() {
@@ -155,9 +155,9 @@ export class LayerTreeOutline extends LayerTreeOutlineBase {
             hoveredLayer: this.#hoveredLayer,
             layerCount: this.#layerCount,
             totalLayerMemory: this.#totalLayerMemory,
-            onSelect: this.onSelect.bind(this),
-            onHover: this.onHover.bind(this),
-            onContextMenu: this.onContextMenu.bind(this),
+            onSelect: this.#onSelect.bind(this),
+            onHover: this.#onHover.bind(this),
+            onContextMenu: this.#onContextMenu.bind(this),
         }, this.#viewOutput, this.contentElement);
     }
     focus() {
@@ -178,24 +178,24 @@ export class LayerTreeOutline extends LayerTreeOutlineBase {
         this.requestUpdate();
     }
     setLayerTree(layerTree) {
-        this.layerTree = layerTree;
-        this.update();
+        this.#layerTree = layerTree;
+        this.#update();
     }
-    update() {
+    #update() {
         let layerCount = 0;
         let totalLayerMemory = 0;
         const showInternalLayers = this.#layerViewHost?.showInternalLayersSetting().get() ?? false;
         let root = null;
-        if (this.layerTree) {
+        if (this.#layerTree) {
             if (!showInternalLayers) {
-                root = this.layerTree.contentRoot();
+                root = this.#layerTree.contentRoot();
             }
             if (!root) {
-                root = this.layerTree.root();
+                root = this.#layerTree.root();
             }
         }
         const childrenMap = new Map();
-        if (this.layerTree && root) {
+        if (this.#layerTree && root) {
             const buildTree = (layer) => {
                 if (!layer.drawsContent() && !showInternalLayers) {
                     return;
@@ -222,7 +222,7 @@ export class LayerTreeOutline extends LayerTreeOutlineBase {
                     console.assert(false, 'Internal error: multiple root layers');
                 }
             };
-            this.layerTree.forEachLayer(buildTree, root);
+            this.#layerTree.forEachLayer(buildTree, root);
         }
         const makeTreeNode = (layer) => {
             const children = childrenMap.get(layer) || [];
@@ -236,27 +236,27 @@ export class LayerTreeOutline extends LayerTreeOutlineBase {
         this.#layerCount = layerCount;
         this.#totalLayerMemory = totalLayerMemory;
         this.requestUpdate();
-        if (!this.#layerViewHost?.selection() && this.layerTree && this.#treeData.length > 0) {
-            const elementToSelect = this.layerTree.contentRoot() || this.layerTree.root();
+        if (!this.#layerViewHost?.selection() && this.#layerTree && this.#treeData.length > 0) {
+            const elementToSelect = this.#layerTree.contentRoot() || this.#layerTree.root();
             if (elementToSelect) {
                 this.#layerViewHost?.selectObject(new LayerSelection(elementToSelect));
             }
         }
     }
-    onHover(layer) {
+    #onHover(layer) {
         this.#layerViewHost?.hoverObject(layer ? new LayerSelection(layer) : null);
     }
-    onSelect(layer) {
+    #onSelect(layer) {
         if (this.#layerViewHost?.selection()?.layer() === layer) {
             return;
         }
         this.#layerViewHost?.selectObject(new LayerSelection(layer));
     }
-    onContextMenu(event, layer) {
+    #onContextMenu(event, layer) {
         const selection = layer ? new LayerSelection(layer) : null;
         const contextMenu = new UI.ContextMenu.ContextMenu(event);
-        this.layerSnapshotMap = this.#layerViewHost?.getLayerSnapshotMap();
-        if (layer && this.layerSnapshotMap?.has(layer) && selection) {
+        this.#layerSnapshotMap = this.#layerViewHost?.getLayerSnapshotMap();
+        if (layer && this.#layerSnapshotMap?.has(layer) && selection) {
             contextMenu.defaultSection().appendItem(i18nString(UIStrings.showPaintProfiler), () => this.dispatchEventToListeners("PaintProfilerRequested" /* Events.PAINT_PROFILER_REQUESTED */, selection), { jslogContext: 'layers.paint-profiler' });
         }
         this.#layerViewHost?.showContextMenu(contextMenu, selection);

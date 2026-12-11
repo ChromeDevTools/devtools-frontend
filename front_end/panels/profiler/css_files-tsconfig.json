@@ -5,6 +5,7 @@
   },
   "files": [
     "heapProfiler.css.js",
+    "isolateSelector.css.js",
     "profileLauncherView.css.js",
     "profilesPanel.css.js",
     "profilesSidebarTree.css.js"

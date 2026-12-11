@@ -54,23 +54,6 @@ export namespace ProtocolMapping {
      */
     'BackgroundService.backgroundServiceEventReceived': [Protocol.BackgroundService.BackgroundServiceEventReceivedEvent];
     /**
-     * Event for when a GATT operation of |type| to the peripheral with |address|
-     * happened.
-     */
-    'BluetoothEmulation.gattOperationReceived': [Protocol.BluetoothEmulation.GattOperationReceivedEvent];
-    /**
-     * Event for when a characteristic operation of |type| to the characteristic
-     * respresented by |characteristicId| happened. |data| and |writeType| is
-     * expected to exist when |type| is write.
-     */
-    'BluetoothEmulation.characteristicOperationReceived': [Protocol.BluetoothEmulation.CharacteristicOperationReceivedEvent];
-    /**
-     * Event for when a descriptor operation of |type| to the descriptor
-     * respresented by |descriptorId| happened. |data| is expected to exist when
-     * |type| is write.
-     */
-    'BluetoothEmulation.descriptorOperationReceived': [Protocol.BluetoothEmulation.DescriptorOperationReceivedEvent];
-    /**
      * Fired when page is about to start a download.
      */
     'Browser.downloadWillBegin': [Protocol.Browser.DownloadWillBeginEvent];
@@ -101,16 +84,6 @@ export namespace ProtocolMapping {
      */
     'CSS.styleSheetRemoved': [Protocol.CSS.StyleSheetRemovedEvent];
     'CSS.computedStyleUpdated': [Protocol.CSS.ComputedStyleUpdatedEvent];
-    /**
-     * This is fired whenever the list of available sinks changes. A sink is a
-     * device or a software surface that you can cast to.
-     */
-    'Cast.sinksUpdated': [Protocol.Cast.SinksUpdatedEvent];
-    /**
-     * This is fired whenever the outstanding issue/error message changes.
-     * |issueMessage| is empty if there is no issue.
-     */
-    'Cast.issueUpdated': [Protocol.Cast.IssueUpdatedEvent];
     /**
      * Fired when `Element`'s attribute is modified.
      */
@@ -193,11 +166,6 @@ export namespace ProtocolMapping {
     'DOMStorage.domStorageItemUpdated': [Protocol.DOMStorage.DomStorageItemUpdatedEvent];
     'DOMStorage.domStorageItemsCleared': [Protocol.DOMStorage.DomStorageItemsClearedEvent];
     /**
-     * A device request opened a user prompt to select a device. Respond with the
-     * selectPrompt or cancelPrompt command.
-     */
-    'DeviceAccess.deviceRequestPrompted': [Protocol.DeviceAccess.DeviceRequestPromptedEvent];
-    /**
      * Notification sent after the virtual time budget for the current VirtualTimePolicy has run out.
      */
     'Emulation.virtualTimeBudgetExpired': [];
@@ -207,12 +175,6 @@ export namespace ProtocolMapping {
      * emulated device orientation accordingly.
      */
     'Emulation.screenOrientationLockChanged': [Protocol.Emulation.ScreenOrientationLockChangedEvent];
-    'FedCm.dialogShown': [Protocol.FedCm.DialogShownEvent];
-    /**
-     * Triggered when a dialog is closed, either by user action, JS abort,
-     * or a command below.
-     */
-    'FedCm.dialogClosed': [Protocol.FedCm.DialogClosedEvent];
     /**
      * Issued when the domain is enabled and the request URL matches the
      * specified filter. The request is paused until the client responds
@@ -604,10 +566,6 @@ export namespace ProtocolMapping {
      */
     'Performance.metrics': [Protocol.Performance.MetricsEvent];
     /**
-     * Sent when a performance timeline event is added. See reportPerformanceTimeline method.
-     */
-    'PerformanceTimeline.timelineEventAdded': [Protocol.PerformanceTimeline.TimelineEventAddedEvent];
-    /**
      * Upsert. Currently, it is only emitted when a rule set added.
      */
     'Preload.ruleSetUpdated': [Protocol.Preload.RuleSetUpdatedEvent];
@@ -646,118 +604,6 @@ export namespace ProtocolMapping {
     'ServiceWorker.workerErrorReported': [Protocol.ServiceWorker.WorkerErrorReportedEvent];
     'ServiceWorker.workerRegistrationUpdated': [Protocol.ServiceWorker.WorkerRegistrationUpdatedEvent];
     'ServiceWorker.workerVersionUpdated': [Protocol.ServiceWorker.WorkerVersionUpdatedEvent];
-    /**
-     * Fired when |SCardEstablishContext| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaa1b8970169fd4883a6dc4a8f43f19b67
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardestablishcontext
-     */
-    'SmartCardEmulation.establishContextRequested': [Protocol.SmartCardEmulation.EstablishContextRequestedEvent];
-    /**
-     * Fired when |SCardReleaseContext| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga6aabcba7744c5c9419fdd6404f73a934
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardreleasecontext
-     */
-    'SmartCardEmulation.releaseContextRequested': [Protocol.SmartCardEmulation.ReleaseContextRequestedEvent];
-    /**
-     * Fired when |SCardListReaders| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga93b07815789b3cf2629d439ecf20f0d9
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardlistreadersa
-     */
-    'SmartCardEmulation.listReadersRequested': [Protocol.SmartCardEmulation.ListReadersRequestedEvent];
-    /**
-     * Fired when |SCardGetStatusChange| is called. Timeout is specified in milliseconds.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga33247d5d1257d59e55647c3bb717db24
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardgetstatuschangea
-     */
-    'SmartCardEmulation.getStatusChangeRequested': [Protocol.SmartCardEmulation.GetStatusChangeRequestedEvent];
-    /**
-     * Fired when |SCardCancel| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaacbbc0c6d6c0cbbeb4f4debf6fbeeee6
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardcancel
-     */
-    'SmartCardEmulation.cancelRequested': [Protocol.SmartCardEmulation.CancelRequestedEvent];
-    /**
-     * Fired when |SCardConnect| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga4e515829752e0a8dbc4d630696a8d6a5
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardconnecta
-     */
-    'SmartCardEmulation.connectRequested': [Protocol.SmartCardEmulation.ConnectRequestedEvent];
-    /**
-     * Fired when |SCardDisconnect| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga4be198045c73ec0deb79e66c0ca1738a
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scarddisconnect
-     */
-    'SmartCardEmulation.disconnectRequested': [Protocol.SmartCardEmulation.DisconnectRequestedEvent];
-    /**
-     * Fired when |SCardTransmit| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga9a2d77242a271310269065e64633ab99
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardtransmit
-     */
-    'SmartCardEmulation.transmitRequested': [Protocol.SmartCardEmulation.TransmitRequestedEvent];
-    /**
-     * Fired when |SCardControl| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gac3454d4657110fd7f753b2d3d8f4e32f
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardcontrol
-     */
-    'SmartCardEmulation.controlRequested': [Protocol.SmartCardEmulation.ControlRequestedEvent];
-    /**
-     * Fired when |SCardGetAttrib| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaacfec51917255b7a25b94c5104961602
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardgetattrib
-     */
-    'SmartCardEmulation.getAttribRequested': [Protocol.SmartCardEmulation.GetAttribRequestedEvent];
-    /**
-     * Fired when |SCardSetAttrib| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga060f0038a4ddfd5dd2b8fadf3c3a2e4f
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardsetattrib
-     */
-    'SmartCardEmulation.setAttribRequested': [Protocol.SmartCardEmulation.SetAttribRequestedEvent];
-    /**
-     * Fired when |SCardStatus| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gae49c3c894ad7ac12a5b896bde70d0382
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardstatusa
-     */
-    'SmartCardEmulation.statusRequested': [Protocol.SmartCardEmulation.StatusRequestedEvent];
-    /**
-     * Fired when |SCardBeginTransaction| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaddb835dce01a0da1d6ca02d33ee7d861
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardbegintransaction
-     */
-    'SmartCardEmulation.beginTransactionRequested': [Protocol.SmartCardEmulation.BeginTransactionRequestedEvent];
-    /**
-     * Fired when |SCardEndTransaction| is called.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gae8742473b404363e5c587f570d7e2f3b
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardendtransaction
-     */
-    'SmartCardEmulation.endTransactionRequested': [Protocol.SmartCardEmulation.EndTransactionRequestedEvent];
     /**
      * A cache's contents have been modified.
      */
@@ -811,10 +657,6 @@ export namespace ProtocolMapping {
      * `targetCreated` and `targetDestroyed`.
      */
     'Target.targetInfoChanged': [Protocol.Target.TargetInfoChangedEvent];
-    /**
-     * Informs that port was successfully bound and got a specified connection id.
-     */
-    'Tethering.accepted': [Protocol.Tethering.AcceptedEvent];
     'Tracing.bufferUsage': [Protocol.Tracing.BufferUsageEvent];
     /**
      * Contains a bucket of collected trace events. When tracing is stopped collected events will be
@@ -1232,135 +1074,6 @@ export namespace ProtocolMapping {
      */
     'BackgroundService.clearEvents': {
       paramsType: [Protocol.BackgroundService.ClearEventsRequest];
-      returnType: void;
-    };
-    /**
-     * Enable the BluetoothEmulation domain.
-     */
-    'BluetoothEmulation.enable': {
-      paramsType: [Protocol.BluetoothEmulation.EnableRequest];
-      returnType: void;
-    };
-    /**
-     * Set the state of the simulated central.
-     */
-    'BluetoothEmulation.setSimulatedCentralState': {
-      paramsType: [Protocol.BluetoothEmulation.SetSimulatedCentralStateRequest];
-      returnType: void;
-    };
-    /**
-     * Disable the BluetoothEmulation domain.
-     */
-    'BluetoothEmulation.disable': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Simulates a peripheral with |address|, |name| and |knownServiceUuids|
-     * that has already been connected to the system.
-     */
-    'BluetoothEmulation.simulatePreconnectedPeripheral': {
-      paramsType: [Protocol.BluetoothEmulation.SimulatePreconnectedPeripheralRequest];
-      returnType: void;
-    };
-    /**
-     * Simulates an advertisement packet described in |entry| being received by
-     * the central.
-     */
-    'BluetoothEmulation.simulateAdvertisement': {
-      paramsType: [Protocol.BluetoothEmulation.SimulateAdvertisementRequest];
-      returnType: void;
-    };
-    /**
-     * Simulates the response code from the peripheral with |address| for a
-     * GATT operation of |type|. The |code| value follows the HCI Error Codes from
-     * Bluetooth Core Specification Vol 2 Part D 1.3 List Of Error Codes.
-     */
-    'BluetoothEmulation.simulateGATTOperationResponse': {
-      paramsType: [Protocol.BluetoothEmulation.SimulateGATTOperationResponseRequest];
-      returnType: void;
-    };
-    /**
-     * Simulates the response from the characteristic with |characteristicId| for a
-     * characteristic operation of |type|. The |code| value follows the Error
-     * Codes from Bluetooth Core Specification Vol 3 Part F 3.4.1.1 Error Response.
-     * The |data| is expected to exist when simulating a successful read operation
-     * response.
-     */
-    'BluetoothEmulation.simulateCharacteristicOperationResponse': {
-      paramsType: [Protocol.BluetoothEmulation.SimulateCharacteristicOperationResponseRequest];
-      returnType: void;
-    };
-    /**
-     * Simulates the response from the descriptor with |descriptorId| for a
-     * descriptor operation of |type|. The |code| value follows the Error
-     * Codes from Bluetooth Core Specification Vol 3 Part F 3.4.1.1 Error Response.
-     * The |data| is expected to exist when simulating a successful read operation
-     * response.
-     */
-    'BluetoothEmulation.simulateDescriptorOperationResponse': {
-      paramsType: [Protocol.BluetoothEmulation.SimulateDescriptorOperationResponseRequest];
-      returnType: void;
-    };
-    /**
-     * Adds a service with |serviceUuid| to the peripheral with |address|.
-     */
-    'BluetoothEmulation.addService': {
-      paramsType: [Protocol.BluetoothEmulation.AddServiceRequest];
-      returnType: Protocol.BluetoothEmulation.AddServiceResponse;
-    };
-    /**
-     * Removes the service respresented by |serviceId| from the simulated central.
-     */
-    'BluetoothEmulation.removeService': {
-      paramsType: [Protocol.BluetoothEmulation.RemoveServiceRequest];
-      returnType: void;
-    };
-    /**
-     * Adds a characteristic with |characteristicUuid| and |properties| to the
-     * service represented by |serviceId|.
-     */
-    'BluetoothEmulation.addCharacteristic': {
-      paramsType: [Protocol.BluetoothEmulation.AddCharacteristicRequest];
-      returnType: Protocol.BluetoothEmulation.AddCharacteristicResponse;
-    };
-    /**
-     * Removes the characteristic respresented by |characteristicId| from the
-     * simulated central.
-     */
-    'BluetoothEmulation.removeCharacteristic': {
-      paramsType: [Protocol.BluetoothEmulation.RemoveCharacteristicRequest];
-      returnType: void;
-    };
-    /**
-     * Adds a descriptor with |descriptorUuid| to the characteristic respresented
-     * by |characteristicId|.
-     */
-    'BluetoothEmulation.addDescriptor': {
-      paramsType: [Protocol.BluetoothEmulation.AddDescriptorRequest];
-      returnType: Protocol.BluetoothEmulation.AddDescriptorResponse;
-    };
-    /**
-     * Removes the descriptor with |descriptorId| from the simulated central.
-     */
-    'BluetoothEmulation.removeDescriptor': {
-      paramsType: [Protocol.BluetoothEmulation.RemoveDescriptorRequest];
-      returnType: void;
-    };
-    /**
-     * Simulates a GATT disconnection from the peripheral with |address|.
-     */
-    'BluetoothEmulation.simulateGATTDisconnection': {
-      paramsType: [Protocol.BluetoothEmulation.SimulateGATTDisconnectionRequest];
-      returnType: void;
-    };
-    /**
-     * Simulates the ATT MTU exchange procedure from Bluetooth Core Specification
-     * Vol 3 Part F 3.4.2 establishing |mtu| for the connection to the peripheral
-     * with |address|.
-     */
-    'BluetoothEmulation.simulateGATTMtuChange': {
-      paramsType: [Protocol.BluetoothEmulation.SimulateGATTMtuChangeRequest];
       returnType: void;
     };
     /**
@@ -1858,53 +1571,6 @@ export namespace ProtocolMapping {
     'CacheStorage.requestEntries': {
       paramsType: [Protocol.CacheStorage.RequestEntriesRequest];
       returnType: Protocol.CacheStorage.RequestEntriesResponse;
-    };
-    /**
-     * Starts observing for sinks that can be used for tab mirroring, and if set,
-     * sinks compatible with |presentationUrl| as well. When sinks are found, a
-     * |sinksUpdated| event is fired.
-     * Also starts observing for issue messages. When an issue is added or removed,
-     * an |issueUpdated| event is fired.
-     */
-    'Cast.enable': {
-      paramsType: [Protocol.Cast.EnableRequest?];
-      returnType: void;
-    };
-    /**
-     * Stops observing for sinks and issues.
-     */
-    'Cast.disable': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Sets a sink to be used when the web page requests the browser to choose a
-     * sink via Presentation API, Remote Playback API, or Cast SDK.
-     */
-    'Cast.setSinkToUse': {
-      paramsType: [Protocol.Cast.SetSinkToUseRequest];
-      returnType: void;
-    };
-    /**
-     * Starts mirroring the desktop to the sink.
-     */
-    'Cast.startDesktopMirroring': {
-      paramsType: [Protocol.Cast.StartDesktopMirroringRequest];
-      returnType: void;
-    };
-    /**
-     * Starts mirroring the tab to the sink.
-     */
-    'Cast.startTabMirroring': {
-      paramsType: [Protocol.Cast.StartTabMirroringRequest];
-      returnType: void;
-    };
-    /**
-     * Stops the active Cast session on the sink.
-     */
-    'Cast.stopCasting': {
-      paramsType: [Protocol.Cast.StopCastingRequest];
-      returnType: void;
     };
     /**
      * Returns all entries in the CrashReportContext across all frames in the page.
@@ -2481,34 +2147,6 @@ export namespace ProtocolMapping {
       returnType: void;
     };
     /**
-     * Enable events in this domain.
-     */
-    'DeviceAccess.enable': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Disable events in this domain.
-     */
-    'DeviceAccess.disable': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Select a device in response to a DeviceAccess.deviceRequestPrompted event.
-     */
-    'DeviceAccess.selectPrompt': {
-      paramsType: [Protocol.DeviceAccess.SelectPromptRequest];
-      returnType: void;
-    };
-    /**
-     * Cancel a prompt in response to a DeviceAccess.deviceRequestPrompted event.
-     */
-    'DeviceAccess.cancelPrompt': {
-      paramsType: [Protocol.DeviceAccess.CancelPromptRequest];
-      returnType: void;
-    };
-    /**
      * Clears the overridden Device Orientation.
      */
     'DeviceOrientation.clearDeviceOrientationOverride': {
@@ -2520,14 +2158,6 @@ export namespace ProtocolMapping {
      */
     'DeviceOrientation.setDeviceOrientationOverride': {
       paramsType: [Protocol.DeviceOrientation.SetDeviceOrientationOverrideRequest];
-      returnType: void;
-    };
-    /**
-     * Sets the behavior of the virtual wallet for digital credential requests
-     * issued from this frame.
-     */
-    'DigitalCredentials.setVirtualWalletBehavior': {
-      paramsType: [Protocol.DigitalCredentials.SetVirtualWalletBehaviorRequest];
       returnType: void;
     };
     /**
@@ -2961,38 +2591,6 @@ export namespace ProtocolMapping {
       paramsType: [Protocol.Extensions.SetStorageItemsRequest];
       returnType: void;
     };
-    'FedCm.enable': {
-      paramsType: [Protocol.FedCm.EnableRequest?];
-      returnType: void;
-    };
-    'FedCm.disable': {
-      paramsType: [];
-      returnType: void;
-    };
-    'FedCm.selectAccount': {
-      paramsType: [Protocol.FedCm.SelectAccountRequest];
-      returnType: void;
-    };
-    'FedCm.clickDialogButton': {
-      paramsType: [Protocol.FedCm.ClickDialogButtonRequest];
-      returnType: void;
-    };
-    'FedCm.openUrl': {
-      paramsType: [Protocol.FedCm.OpenUrlRequest];
-      returnType: void;
-    };
-    'FedCm.dismissDialog': {
-      paramsType: [Protocol.FedCm.DismissDialogRequest];
-      returnType: void;
-    };
-    /**
-     * Resets the cooldown time, if any, to allow the next FedCM call to show
-     * a dialog even if one was recently dismissed by the user.
-     */
-    'FedCm.resetCooldown': {
-      paramsType: [];
-      returnType: void;
-    };
     /**
      * Disables the fetch domain.
      */
@@ -3076,65 +2674,6 @@ export namespace ProtocolMapping {
     'Fetch.takeResponseBodyAsStream': {
       paramsType: [Protocol.Fetch.TakeResponseBodyAsStreamRequest];
       returnType: Protocol.Fetch.TakeResponseBodyAsStreamResponse;
-    };
-    'FileSystem.getDirectory': {
-      paramsType: [Protocol.FileSystem.GetDirectoryRequest];
-      returnType: Protocol.FileSystem.GetDirectoryResponse;
-    };
-    /**
-     * Forwards `query` to the find-in-page facility, starting a new find session.
-     * Where exactly the search starts from is implementation-specific.
-     */
-    'FindInPage.findFirst': {
-      paramsType: [Protocol.FindInPage.FindFirstRequest];
-      returnType: void;
-    };
-    /**
-     * Moves to the next match for the query passed to the most recent
-     * findFirst() call.
-     */
-    'FindInPage.findNext': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Moves to the previous match for the query passed to the most recent
-     * findFirst() call.
-     */
-    'FindInPage.findPrev': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Ends the current find session, if any, and clears its highlighting.
-     */
-    'FindInPage.stop': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Sends a BeginFrame to the target and returns when the frame was completed. Optionally captures a
-     * screenshot from the resulting frame. Requires that the target was created with enabled
-     * BeginFrameControl. Designed for use with --run-all-compositor-stages-before-draw, see also
-     * https://goo.gle/chrome-headless-rendering for more background.
-     */
-    'HeadlessExperimental.beginFrame': {
-      paramsType: [Protocol.HeadlessExperimental.BeginFrameRequest?];
-      returnType: Protocol.HeadlessExperimental.BeginFrameResponse;
-    };
-    /**
-     * Disables headless events for the target.
-     */
-    'HeadlessExperimental.disable': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Enables headless events for the target.
-     */
-    'HeadlessExperimental.enable': {
-      paramsType: [];
-      returnType: void;
     };
     /**
      * Close the stream, discard any temporary backing storage.
@@ -3990,104 +3529,6 @@ export namespace ProtocolMapping {
       returnType: void;
     };
     /**
-     * Returns the following OS state for the given manifest id.
-     */
-    'PWA.getOsAppState': {
-      paramsType: [Protocol.PWA.GetOsAppStateRequest];
-      returnType: Protocol.PWA.GetOsAppStateResponse;
-    };
-    /**
-     * Installs the given manifest identity, optionally using the given installUrlOrBundleUrl
-     *
-     * IWA-specific install description:
-     * manifestId corresponds to isolated-app:// + web_package::SignedWebBundleId
-     *
-     * File installation mode:
-     * The installUrlOrBundleUrl can be either file:// or http(s):// pointing
-     * to a signed web bundle (.swbn). In this case SignedWebBundleId must correspond to
-     * The .swbn file's signing key.
-     *
-     * Dev proxy installation mode:
-     * installUrlOrBundleUrl must be http(s):// that serves dev mode IWA.
-     * web_package::SignedWebBundleId must be of type dev proxy.
-     *
-     * The advantage of dev proxy mode is that all changes to IWA
-     * automatically will be reflected in the running app without
-     * reinstallation.
-     *
-     * To generate bundle id for proxy mode:
-     * 1. Generate 32 random bytes.
-     * 2. Add a specific suffix at the end following the documentation
-     *    https://github.com/WICG/isolated-web-apps/blob/main/Scheme.md#suffix
-     * 3. Encode the entire sequence using Base32 without padding.
-     *
-     * If Chrome is not in IWA dev
-     * mode, the installation will fail, regardless of the state of the allowlist.
-     */
-    'PWA.install': {
-      paramsType: [Protocol.PWA.InstallRequest];
-      returnType: void;
-    };
-    /**
-     * Uninstalls the given manifest_id and closes any opened app windows.
-     */
-    'PWA.uninstall': {
-      paramsType: [Protocol.PWA.UninstallRequest];
-      returnType: void;
-    };
-    /**
-     * Launches the installed web app, or an url in the same web app instead of the
-     * default start url if it is provided. Returns a page Target.TargetID which
-     * can be used to attach to via Target.attachToTarget or similar APIs.
-     */
-    'PWA.launch': {
-      paramsType: [Protocol.PWA.LaunchRequest];
-      returnType: Protocol.PWA.LaunchResponse;
-    };
-    /**
-     * Opens one or more local files from an installed web app identified by its
-     * manifestId. The web app needs to have file handlers registered to process
-     * the files. The API returns one or more page Target.TargetIDs which can be
-     * used to attach to via Target.attachToTarget or similar APIs.
-     * If some files in the parameters cannot be handled by the web app, they will
-     * be ignored. If none of the files can be handled, this API returns an error.
-     * If no files are provided as the parameter, this API also returns an error.
-     *
-     * According to the definition of the file handlers in the manifest file, one
-     * Target.TargetID may represent a page handling one or more files. The order
-     * of the returned Target.TargetIDs is not guaranteed.
-     *
-     * TODO(crbug.com/339454034): Check the existences of the input files.
-     */
-    'PWA.launchFilesInApp': {
-      paramsType: [Protocol.PWA.LaunchFilesInAppRequest];
-      returnType: Protocol.PWA.LaunchFilesInAppResponse;
-    };
-    /**
-     * Opens the current page in its web app identified by the manifest id, needs
-     * to be called on a page target. This function returns immediately without
-     * waiting for the app to finish loading.
-     */
-    'PWA.openCurrentPageInApp': {
-      paramsType: [Protocol.PWA.OpenCurrentPageInAppRequest];
-      returnType: void;
-    };
-    /**
-     * Changes user settings of the web app identified by its manifestId. If the
-     * app was not installed, this command returns an error. Unset parameters will
-     * be ignored; unrecognized values will cause an error.
-     *
-     * Unlike the ones defined in the manifest files of the web apps, these
-     * settings are provided by the browser and controlled by the users, they
-     * impact the way the browser handling the web apps.
-     *
-     * See the comment of each parameter.
-     */
-    'PWA.changeAppUserSettings': {
-      paramsType: [Protocol.PWA.ChangeAppUserSettingsRequest];
-      returnType: void;
-    };
-    /**
      * Deprecated, please use addScriptToEvaluateOnNewDocument instead.
      */
     'Page.addScriptToEvaluateOnLoad': {
@@ -4623,14 +4064,6 @@ export namespace ProtocolMapping {
       paramsType: [];
       returnType: Protocol.Performance.GetMetricsResponse;
     };
-    /**
-     * Previously buffered events would be reported before method returns.
-     * See also: timelineEventAdded
-     */
-    'PerformanceTimeline.enable': {
-      paramsType: [Protocol.PerformanceTimeline.EnableRequest];
-      returnType: void;
-    };
     'Preload.enable': {
       paramsType: [];
       returnType: void;
@@ -4721,151 +4154,6 @@ export namespace ProtocolMapping {
     };
     'ServiceWorker.updateRegistration': {
       paramsType: [Protocol.ServiceWorker.UpdateRegistrationRequest];
-      returnType: void;
-    };
-    /**
-     * Enables the |SmartCardEmulation| domain.
-     */
-    'SmartCardEmulation.enable': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Disables the |SmartCardEmulation| domain.
-     */
-    'SmartCardEmulation.disable': {
-      paramsType: [];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a |SCardEstablishContext| call.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaa1b8970169fd4883a6dc4a8f43f19b67
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardestablishcontext
-     */
-    'SmartCardEmulation.reportEstablishContextResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportEstablishContextResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a |SCardReleaseContext| call.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga6aabcba7744c5c9419fdd6404f73a934
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardreleasecontext
-     */
-    'SmartCardEmulation.reportReleaseContextResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportReleaseContextResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a |SCardListReaders| call.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga93b07815789b3cf2629d439ecf20f0d9
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardlistreadersa
-     */
-    'SmartCardEmulation.reportListReadersResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportListReadersResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a |SCardGetStatusChange| call.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga33247d5d1257d59e55647c3bb717db24
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardgetstatuschangea
-     */
-    'SmartCardEmulation.reportGetStatusChangeResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportGetStatusChangeResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the result of a |SCardBeginTransaction| call.
-     * On success, this creates a new transaction object.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaddb835dce01a0da1d6ca02d33ee7d861
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardbegintransaction
-     */
-    'SmartCardEmulation.reportBeginTransactionResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportBeginTransactionResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a call that returns only a result code.
-     * Used for: |SCardCancel|, |SCardDisconnect|, |SCardSetAttrib|, |SCardEndTransaction|.
-     *
-     * This maps to:
-     * 1. SCardCancel
-     *    PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaacbbc0c6d6c0cbbeb4f4debf6fbeeee6
-     *    Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardcancel
-     *
-     * 2. SCardDisconnect
-     *    PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga4be198045c73ec0deb79e66c0ca1738a
-     *    Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scarddisconnect
-     *
-     * 3. SCardSetAttrib
-     *    PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga060f0038a4ddfd5dd2b8fadf3c3a2e4f
-     *    Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardsetattrib
-     *
-     * 4. SCardEndTransaction
-     *    PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gae8742473b404363e5c587f570d7e2f3b
-     *    Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardendtransaction
-     */
-    'SmartCardEmulation.reportPlainResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportPlainResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a |SCardConnect| call.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga4e515829752e0a8dbc4d630696a8d6a5
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardconnecta
-     */
-    'SmartCardEmulation.reportConnectResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportConnectResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a call that sends back data on success.
-     * Used for |SCardTransmit|, |SCardControl|, and |SCardGetAttrib|.
-     *
-     * This maps to:
-     * 1. SCardTransmit
-     *    PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#ga9a2d77242a271310269065e64633ab99
-     *    Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardtransmit
-     *
-     * 2. SCardControl
-     *    PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gac3454d4657110fd7f753b2d3d8f4e32f
-     *    Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardcontrol
-     *
-     * 3. SCardGetAttrib
-     *    PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gaacfec51917255b7a25b94c5104961602
-     *    Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardgetattrib
-     */
-    'SmartCardEmulation.reportDataResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportDataResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports the successful result of a |SCardStatus| call.
-     *
-     * This maps to:
-     * PC/SC Lite: https://pcsclite.apdu.fr/api/group__API.html#gae49c3c894ad7ac12a5b896bde70d0382
-     * Microsoft: https://learn.microsoft.com/en-us/windows/win32/api/winscard/nf-winscard-scardstatusa
-     */
-    'SmartCardEmulation.reportStatusResult': {
-      paramsType: [Protocol.SmartCardEmulation.ReportStatusResultRequest];
-      returnType: void;
-    };
-    /**
-     * Reports an error result for the given request.
-     */
-    'SmartCardEmulation.reportError': {
-      paramsType: [Protocol.SmartCardEmulation.ReportErrorRequest];
       returnType: void;
     };
     /**
@@ -5250,20 +4538,6 @@ export namespace ProtocolMapping {
     'Target.openDevTools': {
       paramsType: [Protocol.Target.OpenDevToolsRequest];
       returnType: Protocol.Target.OpenDevToolsResponse;
-    };
-    /**
-     * Request browser port binding.
-     */
-    'Tethering.bind': {
-      paramsType: [Protocol.Tethering.BindRequest];
-      returnType: void;
-    };
-    /**
-     * Request browser port unbinding.
-     */
-    'Tethering.unbind': {
-      paramsType: [Protocol.Tethering.UnbindRequest];
-      returnType: void;
     };
     /**
      * Returns a snapshot of the trace data recorded so far by the active tracing
@@ -6013,13 +5287,6 @@ export namespace ProtocolMapping {
     'Runtime.getExceptionDetails': {
       paramsType: [Protocol.Runtime.GetExceptionDetailsRequest];
       returnType: Protocol.Runtime.GetExceptionDetailsResponse;
-    };
-    /**
-     * Returns supported domains.
-     */
-    'Schema.getDomains': {
-      paramsType: [];
-      returnType: Protocol.Schema.GetDomainsResponse;
     };
   }
 }

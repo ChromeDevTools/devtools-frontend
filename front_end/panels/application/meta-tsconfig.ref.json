@@ -34,9 +34,6 @@
     },
     {
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "preloading/helper/bundle-tsconfig.ref.json"
     }
   ]
 }

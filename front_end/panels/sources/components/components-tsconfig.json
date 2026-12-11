@@ -75,9 +75,6 @@
       "path": "../../../ui/components/buttons/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../../ui/components/helpers/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../../ui/legacy/bundle-tsconfig.ref.json"
     },
     {

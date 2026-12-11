@@ -82,7 +82,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class CrashReportContextView extends UI.Widget.VBox {
-    selectedKey = null;
+    #selectedKey = null;
     #view;
     #filters = [];
     constructor(view = DEFAULT_VIEW) {
@@ -98,10 +98,10 @@ export class CrashReportContextView extends UI.Widget.VBox {
         const frameData = this.#processFrameData(allEntries);
         this.#view({
             frames: frameData,
-            selectedKey: this.selectedKey,
+            selectedKey: this.#selectedKey,
             filters: this.#filters,
             onRowSelected: (key) => {
-                this.selectedKey = key;
+                this.#selectedKey = key;
                 this.requestUpdate();
             },
             onRefresh: () => {

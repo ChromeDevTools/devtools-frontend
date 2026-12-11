@@ -3,7 +3,7 @@ import '../../ui/components/highlighting/highlighting.js';
 import * as QuickOpen from '../../ui/legacy/components/quick_open/quick_open.js';
 import { type TemplateResult } from '../../ui/lit/lit.js';
 export declare class SnippetsQuickOpen extends QuickOpen.FilteredListWidget.Provider {
-    private snippets;
+    #private;
     static instance(opts?: {
         forceNew: boolean | null;
     }): SnippetsQuickOpen;

@@ -2006,7 +2006,7 @@ var ExtensionServer = class _ExtensionServer extends Common4.ObjectWrapper.Objec
   profilingStopped() {
     this.postNotification(Extensions2.ExtensionAPI.PrivateAPI.Events.ProfilingStopped, []);
   }
-  registerLanguageExtensionEndpoint(message, _shared_port) {
+  registerLanguageExtensionEndpoint(message, sharedPort) {
     if (message.command !== Extensions2.ExtensionAPI.PrivateAPI.Commands.RegisterLanguageExtensionPlugin) {
       return this.status.E_BADARG(
         "command",
@@ -2015,8 +2015,8 @@ var ExtensionServer = class _ExtensionServer extends Common4.ObjectWrapper.Objec
     }
     const { pluginManager } = Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance();
     const { pluginName, port, supportedScriptTypes: { language, symbol_types } } = message;
-    const symbol_types_array = Array.isArray(symbol_types) && symbol_types.every((e) => typeof e === "string") ? symbol_types : [];
-    const extensionOrigin = this.getExtensionOrigin(_shared_port);
+    const symbolTypesArray = Array.isArray(symbol_types) && symbol_types.every((e) => typeof e === "string") ? symbol_types : [];
+    const extensionOrigin = this.getExtensionOrigin(sharedPort);
     const registration = this.registeredExtensions.get(extensionOrigin);
     if (!registration) {
       throw new Error("Received a message from an unregistered extension");
@@ -2024,12 +2024,12 @@ var ExtensionServer = class _ExtensionServer extends Common4.ObjectWrapper.Objec
     const endpoint = new Extensions2.LanguageExtensionEndpoint.LanguageExtensionEndpoint(
       extensionOrigin,
       pluginName,
-      { language, symbol_types: symbol_types_array },
+      { language, symbol_types: symbolTypesArray },
       port,
       pluginManager,
       {
         allowFileAccess: registration.allowFileAccess,
-        canInspectScript: (script) => this.extensionEnabled(_shared_port) && this.extensionAllowedOnScript(script, registration)
+        canInspectScript: (script) => this.extensionEnabled(sharedPort) && this.extensionAllowedOnScript(script, registration)
       }
     );
     pluginManager.addPlugin(endpoint);
@@ -2138,17 +2138,17 @@ var ExtensionServer = class _ExtensionServer extends Common4.ObjectWrapper.Objec
     );
     return result ?? this.status.E_BADARG("op", `No operand with index ${op}`);
   }
-  registerRecorderExtensionEndpoint(message, _shared_port) {
+  registerRecorderExtensionEndpoint(message, sharedPort) {
     if (message.command !== Extensions2.ExtensionAPI.PrivateAPI.Commands.RegisterRecorderExtensionPlugin) {
       return this.status.E_BADARG(
         "command",
         `expected ${Extensions2.ExtensionAPI.PrivateAPI.Commands.RegisterRecorderExtensionPlugin}`
       );
     }
-    if (!this.checkBlockedHosts(_shared_port)) {
+    if (!this.checkBlockedHosts(sharedPort)) {
       return this.status.E_FAILED("Permission denied");
     }
-    const extensionOrigin = this.getExtensionOrigin(_shared_port);
+    const extensionOrigin = this.getExtensionOrigin(sharedPort);
     const { pluginName, mediaType, port, capabilities } = message;
     const recorderPluginManager = Extensions2.RecorderPluginManager.RecorderPluginManager.instance();
     recorderPluginManager.addPlugin(new Extensions2.RecorderExtensionEndpoint.RecorderExtensionEndpoint(
@@ -3620,6 +3620,7 @@ var ExtensionServerPanelView = class extends UI6.View.SimpleView {
   }
 };
 var ExtensionStatus = class {
+  /* eslint-disable @typescript-eslint/naming-convention */
   OK;
   E_EXISTS;
   E_BADARG;
@@ -3628,6 +3629,7 @@ var ExtensionStatus = class {
   E_NOTSUPPORTED;
   E_PROTOCOLERROR;
   E_FAILED;
+  /* eslint-enable @typescript-eslint/naming-convention */
   constructor() {
     function makeStatus(code, description, ...details) {
       const status = { code, description, details };
@@ -5846,6 +5848,20 @@ var UIStrings9 = {
    */
   enableJavaScript: "Enable JavaScript",
   /**
+   * @description Text of a status bar pill showing how many rendering settings are changed.
+   * @example {2} PH1
+   */
+  rendering: "Rendering ({PH1})",
+  /**
+   * @description Tooltip and accessible name of the status bar button that resets all rendering settings.
+   */
+  resetRendering: "Reset rendering",
+  /**
+   * @description Menu item in the status bar Rendering pill that opens the setting for a CSS media feature.
+   * @example {prefers-color-scheme} PH1
+   */
+  emulateCssMediaFeature: "Emulate CSS media feature {PH1}",
+  /**
    * @description Label of a menu item in a submenu in the status bar at the bottom of DevTools.
    * Clicking it opens the panel or setting where the changed setting is configured.
    */
@@ -6035,6 +6051,12 @@ var PILL_CONFIGS = {
     resetTitle: () => i18nString9(UIStrings9.enableJavaScript)
   }
 };
+var RENDERING_MENU_ITEM_TITLES = {
+  [DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "prefers-color-scheme" }),
+  [DevToolsState.State.StateKind.FORCED_COLORS]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "forced-colors" }),
+  [DevToolsState.State.StateKind.PREFERS_CONTRAST]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "prefers-contrast" }),
+  [DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "prefers-reduced-motion" })
+};
 function countFittingPills(pillWidths, maxWidth, gap) {
   let usedWidth = 0;
   for (let i = 0; i < pillWidths.length; i++) {
@@ -6152,7 +6174,19 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
     return nextCount !== displayedCount;
   }
   #toPills() {
-    return this.#stateManager.nonDefaultStates().map(({ kind, value }) => this.#toPill(kind, value));
+    const pills = [];
+    const renderingKinds = [];
+    for (const { kind, value } of this.#stateManager.nonDefaultStates()) {
+      if (DevToolsState.State.isInStateKindGroup(kind, DevToolsState.State.RenderingStateKind)) {
+        renderingKinds.push(kind);
+      } else {
+        pills.push(this.#toPill(kind, value));
+      }
+    }
+    if (renderingKinds.length > 0) {
+      pills.push(this.#toRenderingPill(renderingKinds));
+    }
+    return pills;
   }
   #toPill(kind, value) {
     const config = PILL_CONFIGS[kind];
@@ -6163,6 +6197,24 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
       onReveal: () => void this.#stateManager.reveal(kind),
       onReset: () => this.#stateManager.reset(kind),
       menuItems: config.menuItems?.(value, this.#stateManager) ?? []
+    };
+  }
+  #toRenderingPill(kinds) {
+    return {
+      id: "rendering",
+      title: i18nString9(UIStrings9.rendering, { PH1: kinds.length }),
+      resetTitle: i18nString9(UIStrings9.resetRendering),
+      onReveal: () => void this.#stateManager.reveal(kinds[0]),
+      onReset: () => {
+        for (const kind of kinds) {
+          this.#stateManager.reset(kind);
+        }
+      },
+      menuItems: kinds.map((kind) => ({
+        title: RENDERING_MENU_ITEM_TITLES[kind](),
+        jslogContext: kind,
+        onSelect: () => void this.#stateManager.reveal(kind)
+      }))
     };
   }
 };

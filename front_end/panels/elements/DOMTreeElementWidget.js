@@ -56,7 +56,6 @@ import * as Lit from '../../ui/lit/lit.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as PanelsCommon from '../common/common.js';
-import * as Media from '../media/media.js';
 import * as ElementsComponents from './components/components.js';
 import { cssPath } from './DOMPath.js';
 import { getElementIssueDetails } from './ElementIssueUtils.js';
@@ -1607,17 +1606,9 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
         }
         void this.updateAdorners();
     }
-    async #onMediaAdornerClick(event) {
+    #onMediaAdornerClick(event) {
         event.stopPropagation();
-        await UI.ViewManager.ViewManager.instance().showView('medias');
-        const view = UI.ViewManager.ViewManager.instance().view('medias');
-        if (view) {
-            const widget = await view.widget();
-            if (widget instanceof Media.MainView.MainView) {
-                await widget.waitForInitialPlayers();
-                widget.selectPlayerByDOMNodeId(this.node.backendNodeId());
-            }
-        }
+        void Common.Revealer.reveal(new SDK.DOMModel.RevealableMediaNode(this.node));
     }
     highlightAttribute(attributeName) {
         // If the attribute is not found, we highlight the tag name instead.

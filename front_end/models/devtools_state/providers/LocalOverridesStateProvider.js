@@ -5,6 +5,7 @@ import * as Common from '../../../core/common/common.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as Persistence from '../../persistence/persistence.js';
 import * as Workspace from '../../workspace/workspace.js';
+import { StateKind, } from '../State.js';
 /**
  * Lists active local overrides for the current domain, reveals or disables them, and reports changes.
  */
@@ -59,7 +60,7 @@ export class LocalOverridesStateProvider extends Common.ObjectWrapper.ObjectWrap
         return [this.#toState()];
     }
     async reveal(kind, item) {
-        if (kind !== "local-overrides" /* StateKind.LOCAL_OVERRIDES */) {
+        if (kind !== StateKind.LOCAL_OVERRIDES) {
             return;
         }
         if (item === undefined) {
@@ -72,13 +73,13 @@ export class LocalOverridesStateProvider extends Common.ObjectWrapper.ObjectWrap
         }
     }
     reset(kind) {
-        if (kind === "local-overrides" /* StateKind.LOCAL_OVERRIDES */ && this.#overridesEnabledSetting.get()) {
+        if (kind === StateKind.LOCAL_OVERRIDES && this.#overridesEnabledSetting.get()) {
             this.#overridesEnabledSetting.set(false);
         }
     }
     #toState() {
         const result = {
-            kind: "local-overrides" /* StateKind.LOCAL_OVERRIDES */,
+            kind: StateKind.LOCAL_OVERRIDES,
             value: [],
             isDefault: true,
         };

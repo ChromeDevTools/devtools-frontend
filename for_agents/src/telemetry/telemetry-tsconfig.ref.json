@@ -1,0 +1,50 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/src/telemetry",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/src/telemetry/ClearcutLogger.ts",
+    "../../../../../../for_agents/src/telemetry/WatchdogClient.ts",
+    "../../../../../../for_agents/src/telemetry/flagUtils.ts",
+    "../../../../../../for_agents/src/telemetry/metricsRegistry.ts",
+    "../../../../../../for_agents/src/telemetry/persistence.ts",
+    "../../../../../../for_agents/src/telemetry/transformation.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "types-tsconfig.ref.json"
+    },
+    {
+      "path": "../config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "../daemon/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../tools/definition-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "watchdog/watchdog-tsconfig.ref.json"
+    }
+  ]
+}

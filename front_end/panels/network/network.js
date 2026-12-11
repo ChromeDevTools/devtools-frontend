@@ -1649,38 +1649,6 @@ var BackgroundService;
     ServiceName2["PeriodicBackgroundSync"] = "periodicBackgroundSync";
   })(ServiceName = BackgroundService2.ServiceName || (BackgroundService2.ServiceName = {}));
 })(BackgroundService || (BackgroundService = {}));
-var BluetoothEmulation;
-((BluetoothEmulation2) => {
-  let CentralState;
-  ((CentralState2) => {
-    CentralState2["Absent"] = "absent";
-    CentralState2["PoweredOff"] = "powered-off";
-    CentralState2["PoweredOn"] = "powered-on";
-  })(CentralState = BluetoothEmulation2.CentralState || (BluetoothEmulation2.CentralState = {}));
-  let GATTOperationType;
-  ((GATTOperationType2) => {
-    GATTOperationType2["Connection"] = "connection";
-    GATTOperationType2["Discovery"] = "discovery";
-  })(GATTOperationType = BluetoothEmulation2.GATTOperationType || (BluetoothEmulation2.GATTOperationType = {}));
-  let CharacteristicWriteType;
-  ((CharacteristicWriteType2) => {
-    CharacteristicWriteType2["WriteDefaultDeprecated"] = "write-default-deprecated";
-    CharacteristicWriteType2["WriteWithResponse"] = "write-with-response";
-    CharacteristicWriteType2["WriteWithoutResponse"] = "write-without-response";
-  })(CharacteristicWriteType = BluetoothEmulation2.CharacteristicWriteType || (BluetoothEmulation2.CharacteristicWriteType = {}));
-  let CharacteristicOperationType;
-  ((CharacteristicOperationType2) => {
-    CharacteristicOperationType2["Read"] = "read";
-    CharacteristicOperationType2["Write"] = "write";
-    CharacteristicOperationType2["SubscribeToNotifications"] = "subscribe-to-notifications";
-    CharacteristicOperationType2["UnsubscribeFromNotifications"] = "unsubscribe-from-notifications";
-  })(CharacteristicOperationType = BluetoothEmulation2.CharacteristicOperationType || (BluetoothEmulation2.CharacteristicOperationType = {}));
-  let DescriptorOperationType;
-  ((DescriptorOperationType2) => {
-    DescriptorOperationType2["Read"] = "read";
-    DescriptorOperationType2["Write"] = "write";
-  })(DescriptorOperationType = BluetoothEmulation2.DescriptorOperationType || (BluetoothEmulation2.DescriptorOperationType = {}));
-})(BluetoothEmulation || (BluetoothEmulation = {}));
 var Browser;
 ((Browser2) => {
   let WindowState;
@@ -1921,16 +1889,6 @@ var DOMDebugger;
     CSPViolationType2["TrustedtypePolicyViolation"] = "trustedtype-policy-violation";
   })(CSPViolationType = DOMDebugger2.CSPViolationType || (DOMDebugger2.CSPViolationType = {}));
 })(DOMDebugger || (DOMDebugger = {}));
-var DigitalCredentials;
-((DigitalCredentials2) => {
-  let VirtualWalletAction;
-  ((VirtualWalletAction2) => {
-    VirtualWalletAction2["Respond"] = "respond";
-    VirtualWalletAction2["Decline"] = "decline";
-    VirtualWalletAction2["Wait"] = "wait";
-    VirtualWalletAction2["Clear"] = "clear";
-  })(VirtualWalletAction = DigitalCredentials2.VirtualWalletAction || (DigitalCredentials2.VirtualWalletAction = {}));
-})(DigitalCredentials || (DigitalCredentials = {}));
 var Emulation;
 ((Emulation2) => {
   let ScreenOrientationType;
@@ -2034,32 +1992,6 @@ var Extensions;
     StorageArea2["Managed"] = "managed";
   })(StorageArea = Extensions2.StorageArea || (Extensions2.StorageArea = {}));
 })(Extensions || (Extensions = {}));
-var FedCm;
-((FedCm2) => {
-  let LoginState;
-  ((LoginState2) => {
-    LoginState2["SignIn"] = "SignIn";
-    LoginState2["SignUp"] = "SignUp";
-  })(LoginState = FedCm2.LoginState || (FedCm2.LoginState = {}));
-  let DialogType;
-  ((DialogType2) => {
-    DialogType2["AccountChooser"] = "AccountChooser";
-    DialogType2["AutoReauthn"] = "AutoReauthn";
-    DialogType2["ConfirmIdpLogin"] = "ConfirmIdpLogin";
-    DialogType2["Error"] = "Error";
-  })(DialogType = FedCm2.DialogType || (FedCm2.DialogType = {}));
-  let DialogButton;
-  ((DialogButton2) => {
-    DialogButton2["ConfirmIdpLoginContinue"] = "ConfirmIdpLoginContinue";
-    DialogButton2["ErrorGotIt"] = "ErrorGotIt";
-    DialogButton2["ErrorMoreDetails"] = "ErrorMoreDetails";
-  })(DialogButton = FedCm2.DialogButton || (FedCm2.DialogButton = {}));
-  let AccountUrlType;
-  ((AccountUrlType2) => {
-    AccountUrlType2["TermsOfService"] = "TermsOfService";
-    AccountUrlType2["PrivacyPolicy"] = "PrivacyPolicy";
-  })(AccountUrlType = FedCm2.AccountUrlType || (FedCm2.AccountUrlType = {}));
-})(FedCm || (FedCm = {}));
 var Fetch;
 ((Fetch2) => {
   let RequestStage;
@@ -2079,15 +2011,6 @@ var Fetch;
     AuthChallengeResponseResponse2["ProvideCredentials"] = "ProvideCredentials";
   })(AuthChallengeResponseResponse = Fetch2.AuthChallengeResponseResponse || (Fetch2.AuthChallengeResponseResponse = {}));
 })(Fetch || (Fetch = {}));
-var HeadlessExperimental;
-((HeadlessExperimental2) => {
-  let ScreenshotParamsFormat;
-  ((ScreenshotParamsFormat2) => {
-    ScreenshotParamsFormat2["Jpeg"] = "jpeg";
-    ScreenshotParamsFormat2["Png"] = "png";
-    ScreenshotParamsFormat2["Webp"] = "webp";
-  })(ScreenshotParamsFormat = HeadlessExperimental2.ScreenshotParamsFormat || (HeadlessExperimental2.ScreenshotParamsFormat = {}));
-})(HeadlessExperimental || (HeadlessExperimental = {}));
 var IndexedDB;
 ((IndexedDB2) => {
   let KeyType;
@@ -2731,14 +2654,6 @@ var Overlay;
     InspectMode2["None"] = "none";
   })(InspectMode = Overlay2.InspectMode || (Overlay2.InspectMode = {}));
 })(Overlay || (Overlay = {}));
-var PWA;
-((PWA2) => {
-  let DisplayMode;
-  ((DisplayMode2) => {
-    DisplayMode2["Standalone"] = "standalone";
-    DisplayMode2["Browser"] = "browser";
-  })(DisplayMode = PWA2.DisplayMode || (PWA2.DisplayMode = {}));
-})(PWA || (PWA = {}));
 var Page;
 ((Page2) => {
   let AdFrameType;
@@ -3458,72 +3373,6 @@ var ServiceWorker;
     ServiceWorkerRouterSourceType2["SourceDict"] = "sourceDict";
   })(ServiceWorkerRouterSourceType = ServiceWorker2.ServiceWorkerRouterSourceType || (ServiceWorker2.ServiceWorkerRouterSourceType = {}));
 })(ServiceWorker || (ServiceWorker = {}));
-var SmartCardEmulation;
-((SmartCardEmulation2) => {
-  let ResultCode;
-  ((ResultCode2) => {
-    ResultCode2["Success"] = "success";
-    ResultCode2["RemovedCard"] = "removed-card";
-    ResultCode2["ResetCard"] = "reset-card";
-    ResultCode2["UnpoweredCard"] = "unpowered-card";
-    ResultCode2["UnresponsiveCard"] = "unresponsive-card";
-    ResultCode2["UnsupportedCard"] = "unsupported-card";
-    ResultCode2["ReaderUnavailable"] = "reader-unavailable";
-    ResultCode2["SharingViolation"] = "sharing-violation";
-    ResultCode2["NotTransacted"] = "not-transacted";
-    ResultCode2["NoSmartcard"] = "no-smartcard";
-    ResultCode2["ProtoMismatch"] = "proto-mismatch";
-    ResultCode2["SystemCancelled"] = "system-cancelled";
-    ResultCode2["NotReady"] = "not-ready";
-    ResultCode2["Cancelled"] = "cancelled";
-    ResultCode2["InsufficientBuffer"] = "insufficient-buffer";
-    ResultCode2["InvalidHandle"] = "invalid-handle";
-    ResultCode2["InvalidParameter"] = "invalid-parameter";
-    ResultCode2["InvalidValue"] = "invalid-value";
-    ResultCode2["NoMemory"] = "no-memory";
-    ResultCode2["Timeout"] = "timeout";
-    ResultCode2["UnknownReader"] = "unknown-reader";
-    ResultCode2["UnsupportedFeature"] = "unsupported-feature";
-    ResultCode2["NoReadersAvailable"] = "no-readers-available";
-    ResultCode2["ServiceStopped"] = "service-stopped";
-    ResultCode2["NoService"] = "no-service";
-    ResultCode2["CommError"] = "comm-error";
-    ResultCode2["InternalError"] = "internal-error";
-    ResultCode2["ServerTooBusy"] = "server-too-busy";
-    ResultCode2["Unexpected"] = "unexpected";
-    ResultCode2["Shutdown"] = "shutdown";
-    ResultCode2["UnknownCard"] = "unknown-card";
-    ResultCode2["Unknown"] = "unknown";
-  })(ResultCode = SmartCardEmulation2.ResultCode || (SmartCardEmulation2.ResultCode = {}));
-  let ShareMode;
-  ((ShareMode2) => {
-    ShareMode2["Shared"] = "shared";
-    ShareMode2["Exclusive"] = "exclusive";
-    ShareMode2["Direct"] = "direct";
-  })(ShareMode = SmartCardEmulation2.ShareMode || (SmartCardEmulation2.ShareMode = {}));
-  let Disposition;
-  ((Disposition2) => {
-    Disposition2["LeaveCard"] = "leave-card";
-    Disposition2["ResetCard"] = "reset-card";
-    Disposition2["UnpowerCard"] = "unpower-card";
-    Disposition2["EjectCard"] = "eject-card";
-  })(Disposition = SmartCardEmulation2.Disposition || (SmartCardEmulation2.Disposition = {}));
-  let ConnectionState;
-  ((ConnectionState2) => {
-    ConnectionState2["Absent"] = "absent";
-    ConnectionState2["Present"] = "present";
-    ConnectionState2["Swallowed"] = "swallowed";
-    ConnectionState2["Powered"] = "powered";
-    ConnectionState2["Negotiable"] = "negotiable";
-    ConnectionState2["Specific"] = "specific";
-  })(ConnectionState = SmartCardEmulation2.ConnectionState || (SmartCardEmulation2.ConnectionState = {}));
-  let Protocol;
-  ((Protocol2) => {
-    Protocol2["T0"] = "t0";
-    Protocol2["T1"] = "t1";
-    Protocol2["Raw"] = "raw";
-  })(Protocol = SmartCardEmulation2.Protocol || (SmartCardEmulation2.Protocol = {}));
-})(SmartCardEmulation || (SmartCardEmulation = {}));
 var Storage;
 ((Storage2) => {
   let StorageType;
@@ -4165,7 +4014,7 @@ var UIStrings4 = {
   /**
    * @description Placeholder text for filter input in event source messages view of the Network panel.
    */
-  filterByRegex: "Filter using regex (example: https?)"
+  filterByRegex: "Filter using regex (example: `https?`)"
 };
 var str_4 = i18n7.i18n.registerUIStrings("panels/network/EventSourceMessagesView.ts", UIStrings4);
 var i18nString4 = i18n7.i18n.getLocalizedString.bind(void 0, str_4);
@@ -12078,20 +11927,21 @@ var UIStrings13 = {
    */
   resendableCopyOfRequest: "Resendable copy of {PH1} request to {PH2}",
   /**
-   * @description Comment added before a generated fetch command, indicating which execution
-   * context the original request was sent from.
+   * @description Text of comment added before a generated fetch command, indicating which
+   * executioncontext the original request was sent from.
    * @example {top} PH1
    */
-  originallyCalledFromContext: "// Originally called from {PH1} context",
+  originallyCalledFromContext: "Originally called from {PH1} context",
   /**
-   * @description Comment added before a generated fetch command, advising the user to select
-   * the execution context in the Console toolbar to resend from the same context.
+   * @description Text of comment added before a generated fetch command, advising the user
+   * to select the execution context in the Console toolbar to resend from the same context.
    */
-  selectExecutionContextInConsole: "// To resend from the same execution context, select it in the Console\u2019s toolbar",
+  selectExecutionContextInConsole: "To resend from the same execution context, select it in the Console\u2019s toolbar",
   /**
-   * @description Comment added after a generated fetch command, inviting the user to edit before resending.
+   * @description Text of comment added after a generated fetch command, inviting the user
+   * to edit before resending.
    */
-  editAndEnterToResend: "// Make any edits, then ENTER to resend",
+  editAndEnterToResend: "Make any edits, then ENTER to resend",
   /**
    * @description Text in Network Log View of the Network panel
    */
@@ -13444,13 +13294,13 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
       { jslogContext: "clear-browser-cookies" }
     );
     if (request) {
-      let removeRequestCondition = function(pattern) {
+      let removeRequestCondition2 = function(pattern) {
         const entry = manager.requestConditions.findCondition(pattern.constructorString);
         if (entry) {
           manager.requestConditions.delete(entry);
           void UI14.ViewManager.ViewManager.instance().showView("network.blocked-urls");
         }
-      }, addRequestCondition = function(pattern, conditions) {
+      }, addRequestCondition2 = function(pattern, conditions) {
         const entry = manager.requestConditions.findCondition(pattern.constructorString);
         if (entry) {
           entry.conditions = conditions;
@@ -13460,6 +13310,7 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
         manager.requestConditions.conditionsEnabled = true;
         void UI14.ViewManager.ViewManager.instance().showView("network.blocked-urls");
       };
+      var removeRequestCondition = removeRequestCondition2, addRequestCondition = addRequestCondition2;
       const maxBlockedURLLength = 20;
       const manager = SDK11.NetworkManager.MultitargetNetworkManager.instance();
       const blockingMenu = contextMenu.debugSection().appendSubMenuItem(
@@ -13501,12 +13352,12 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
         const croppedURL = Platform6.StringUtilities.trimMiddle(urlPattern.constructorString, maxBlockedURLLength);
         blockingMenu.debugSection().appendItem(
           isBlocking ? i18nString12(UIStrings13.unblockS, { PH1: croppedURL }) : i18nString12(UIStrings13.blockRequestUrl),
-          () => isBlocking ? removeRequestCondition(urlPattern) : addRequestCondition(urlPattern, SDK11.NetworkManager.BlockingConditions),
+          () => isBlocking ? removeRequestCondition2(urlPattern) : addRequestCondition2(urlPattern, SDK11.NetworkManager.BlockingConditions),
           { jslogContext: "block-request-url" }
         );
         throttlingMenu.debugSection().appendItem(
           isThrottling ? i18nString12(UIStrings13.unthrottleS, { PH1: croppedURL }) : i18nString12(UIStrings13.throttleRequestUrl),
-          () => isThrottling ? removeRequestCondition(urlPattern) : addRequestCondition(urlPattern, SDK11.NetworkManager.Slow3GConditions),
+          () => isThrottling ? removeRequestCondition2(urlPattern) : addRequestCondition2(urlPattern, SDK11.NetworkManager.Slow3GConditions),
           { jslogContext: "throttle-request-url" }
         );
       }
@@ -13531,12 +13382,12 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
         const croppedURL = Platform6.StringUtilities.trimMiddle(domainPattern.constructorString, maxBlockedURLLength);
         blockingMenu.debugSection().appendItem(
           isBlocking ? i18nString12(UIStrings13.unblockS, { PH1: croppedURL }) : i18nString12(UIStrings13.blockRequestDomain),
-          () => isBlocking ? removeRequestCondition(domainPattern) : addRequestCondition(domainPattern, SDK11.NetworkManager.BlockingConditions),
+          () => isBlocking ? removeRequestCondition2(domainPattern) : addRequestCondition2(domainPattern, SDK11.NetworkManager.BlockingConditions),
           { jslogContext: "block-request-domain" }
         );
         throttlingMenu.debugSection().appendItem(
           isThrottling ? i18nString12(UIStrings13.unthrottleS, { PH1: croppedURL }) : i18nString12(UIStrings13.throttleRequestDomain),
-          () => isThrottling ? removeRequestCondition(domainPattern) : addRequestCondition(domainPattern, SDK11.NetworkManager.Slow3GConditions),
+          () => isThrottling ? removeRequestCondition2(domainPattern) : addRequestCondition2(domainPattern, SDK11.NetworkManager.Slow3GConditions),
           { jslogContext: "throttle-request-domain" }
         );
       }
@@ -13615,10 +13466,10 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     }
     const contextDescription = NetworkRequestNode.getExecutionContextDescription(request);
     if (contextDescription) {
-      const contextComments = i18nString12(UIStrings13.originallyCalledFromContext, { PH1: contextDescription }) + "\n" + i18nString12(UIStrings13.selectExecutionContextInConsole) + "\n";
+      const contextComments = "// " + i18nString12(UIStrings13.originallyCalledFromContext, { PH1: contextDescription }) + "\n// " + i18nString12(UIStrings13.selectExecutionContextInConsole) + "\n";
       fetchCommand = contextComments + fetchCommand;
     }
-    fetchCommand += "\n" + i18nString12(UIStrings13.editAndEnterToResend);
+    fetchCommand += "\n// " + i18nString12(UIStrings13.editAndEnterToResend);
     UI14.InspectorView.InspectorView.instance().showDrawer({ focus: false, hasTargetDrawer: true });
     void UI14.ViewManager.ViewManager.instance().showView(
       "console-view",
@@ -18817,7 +18668,7 @@ var UIStrings24 = {
   /**
    * @description Placeholder text for filter input in WebSocket messages view of the Network panel.
    */
-  filterUsingRegex: "Filter using regex (example: (web)?socket)"
+  filterUsingRegex: "Filter using regex (example: `(web)?socket`)"
 };
 var str_24 = i18n47.i18n.registerUIStrings("panels/network/ResourceWebSocketFrameView.ts", UIStrings24);
 var i18nString23 = i18n47.i18n.getLocalizedString.bind(void 0, str_24);

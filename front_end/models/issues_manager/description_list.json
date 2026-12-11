@@ -256,9 +256,13 @@
   "unencodedDigestMalformedDictionary.md",
   "unencodedDigestUnknownAlgorithm.md",
   "viewportFitCoverMissingSafeAreaInsetTop.md",
+  "webInstallManifestInvalidContentType.md",
   "webInstallManifestMissingId.md",
   "webInstallManifestMissingNameOrShortName.md",
+  "webInstallManifestNetworkError.md",
+  "webInstallManifestParsingError.md",
   "webInstallManifestParsingOrNetworkError.md",
+  "webInstallManifestRedirectNotAllowed.md",
   "webInstallNoManifest.md",
   "webInstallStartUrlInvalid.md"
 ]

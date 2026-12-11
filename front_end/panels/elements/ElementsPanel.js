@@ -38,6 +38,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
+import * as ElementsModel from '../../models/elements/elements.js';
 import * as PanelCommon from '../../panels/common/common.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
@@ -1092,16 +1093,6 @@ export class ContextMenuProvider {
         contextMenu.revealSection().appendItem(i18nString(UIStrings.openInElementsPanel), () => Common.Revealer.reveal(object), { jslogContext: 'elements.reveal-node' });
     }
 }
-/**
- * Wraps around the Node so we can pass it into the DOMNodeRevealer but
- * distinguish that we want to reveal the computed styles panel.
- */
-export class NodeComputedStyles {
-    node;
-    constructor(node) {
-        this.node = node;
-    }
-}
 export class DOMNodeRevealer {
     reveal(node, omitFocus) {
         const panel = ElementsPanel.instance();
@@ -1127,7 +1118,7 @@ export class DOMNodeRevealer {
             else if (node instanceof SDK.DOMModel.DeferredDOMNode) {
                 (node).resolve(checkDeferredDOMNodeThenReveal);
             }
-            else if (node instanceof NodeComputedStyles) {
+            else if (node instanceof ElementsModel.NodeComputedStyles.NodeComputedStyles) {
                 const elements = ElementsPanel.instance();
                 elements.revealComputedStylesPane();
                 onNodeResolved(node.node);

@@ -4,7 +4,7 @@ import { ApplicationPanelTreeElement } from './ApplicationPanelTreeElement.js';
 import type { ResourcesPanel } from './ResourcesPanel.js';
 export declare const i18nString: i18n.LocalizeString;
 export declare class TrustTokensTreeElement extends ApplicationPanelTreeElement {
-    private view?;
+    #private;
     constructor(storagePanel: ResourcesPanel);
     get itemURL(): Platform.DevToolsPath.UrlString;
     onselect(selectedByUser?: boolean): boolean;

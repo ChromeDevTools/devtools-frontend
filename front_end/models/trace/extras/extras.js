@@ -1261,8 +1261,8 @@ function makeScriptNode(src, sourceRoot, sourcesData) {
   function addAllNodesInSourcePath(source, data) {
     let node = sourceRootNode;
     sourceRootNode.resourceBytes += data.resourceBytes;
-    if (data.unusedBytes) {
-      sourceRootNode.unusedBytes = (sourceRootNode.unusedBytes || 0) + data.unusedBytes;
+    if (data.unusedBytes !== void 0) {
+      sourceRootNode.unusedBytes = (sourceRootNode.unusedBytes ?? 0) + data.unusedBytes;
     }
     const sourcePathSegments = source.replace(sourceRoot, "").split(/\/+/);
     sourcePathSegments.forEach((sourcePathSegment, i) => {
@@ -1278,8 +1278,8 @@ function makeScriptNode(src, sourceRoot, sourcesData) {
       }
       node = child;
       node.resourceBytes += data.resourceBytes;
-      if (data.unusedBytes) {
-        node.unusedBytes = (node.unusedBytes || 0) + data.unusedBytes;
+      if (data.unusedBytes !== void 0) {
+        node.unusedBytes = (node.unusedBytes ?? 0) + data.unusedBytes;
       }
       if (isLeaf && data.duplicatedNormalizedModuleName !== void 0) {
         node.duplicatedNormalizedModuleName = data.duplicatedNormalizedModuleName;
@@ -1387,8 +1387,8 @@ function createTreemapData(scripts, duplication, options) {
         nodes.push(htmlNode);
       }
       htmlNode.resourceBytes += node.resourceBytes;
-      if (node.unusedBytes) {
-        htmlNode.unusedBytes = (htmlNode.unusedBytes || 0) + node.unusedBytes;
+      if (node.unusedBytes !== void 0) {
+        htmlNode.unusedBytes = (htmlNode.unusedBytes ?? 0) + node.unusedBytes;
       }
       node.name = script.content ? "(inline) " + script.content.trimStart().substring(0, 15) + "\u2026" : "(inline)";
       htmlNode.children?.push(node);

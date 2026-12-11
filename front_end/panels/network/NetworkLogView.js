@@ -469,20 +469,21 @@ const UIStrings = {
      */
     resendableCopyOfRequest: 'Resendable copy of {PH1} request to {PH2}',
     /**
-     * @description Comment added before a generated fetch command, indicating which execution
-     * context the original request was sent from.
+     * @description Text of comment added before a generated fetch command, indicating which
+     * executioncontext the original request was sent from.
      * @example {top} PH1
      */
-    originallyCalledFromContext: '// Originally called from {PH1} context',
+    originallyCalledFromContext: 'Originally called from {PH1} context',
     /**
-     * @description Comment added before a generated fetch command, advising the user to select
-     * the execution context in the Console toolbar to resend from the same context.
+     * @description Text of comment added before a generated fetch command, advising the user
+     * to select the execution context in the Console toolbar to resend from the same context.
      */
-    selectExecutionContextInConsole: '// To resend from the same execution context, select it in the Console’s toolbar',
+    selectExecutionContextInConsole: 'To resend from the same execution context, select it in the Console’s toolbar',
     /**
-     * @description Comment added after a generated fetch command, inviting the user to edit before resending.
+     * @description Text of comment added after a generated fetch command, inviting the user
+     * to edit before resending.
      */
-    editAndEnterToResend: '// Make any edits, then ENTER to resend',
+    editAndEnterToResend: 'Make any edits, then ENTER to resend',
     /**
      * @description Text in Network Log View of the Network panel
      */
@@ -1861,12 +1862,12 @@ export class NetworkLogView extends NetworkLogViewBase {
         // Prepend execution context guidance comments
         const contextDescription = NetworkRequestNode.getExecutionContextDescription(request);
         if (contextDescription) {
-            const contextComments = i18nString(UIStrings.originallyCalledFromContext, { PH1: contextDescription }) + '\n' +
-                i18nString(UIStrings.selectExecutionContextInConsole) + '\n';
+            const contextComments = '// ' + i18nString(UIStrings.originallyCalledFromContext, { PH1: contextDescription }) +
+                '\n// ' + i18nString(UIStrings.selectExecutionContextInConsole) + '\n';
             fetchCommand = contextComments + fetchCommand;
         }
         // Append invitation to edit before resending
-        fetchCommand += '\n' + i18nString(UIStrings.editAndEnterToResend);
+        fetchCommand += '\n// ' + i18nString(UIStrings.editAndEnterToResend);
         // Step 3: Show the console drawer (without switching away from network panel)
         UI.InspectorView.InspectorView.instance().showDrawer({ focus: false, hasTargetDrawer: true });
         void UI.ViewManager.ViewManager.instance().showView('console-view', /* userGesture */ false, /* omitFocus */ true);

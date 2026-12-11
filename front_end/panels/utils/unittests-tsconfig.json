@@ -70,9 +70,6 @@
       "path": "../../testing/testing-tsconfig.ref.json"
     },
     {
-      "path": "../../third_party/diff/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../ui/lit/bundle-tsconfig.ref.json"
     }
   ]

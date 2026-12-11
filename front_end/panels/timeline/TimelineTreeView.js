@@ -588,6 +588,10 @@ export class TimelineTreeView extends TimelineTreeViewBase {
         if (this.#compactMode && this.dataGrid) {
             this.dataGrid.renderInline();
         }
+        else {
+            this.lastSelectedNodeInternal = undefined;
+            this.updateDetailsForSelection();
+        }
         this.requestUpdate();
     }
     get maxLinkLength() {
@@ -724,11 +728,15 @@ export class TimelineTreeView extends TimelineTreeViewBase {
     }
     wasShown() {
         super.wasShown();
+        this.lastSelectedNodeInternal = undefined;
         // Only refresh if data or configuration changed while detached,
         // avoiding rebuilding the DataGrid which resets expanded nodes and
         // selection.
         if (this.#dirty) {
             this.refreshTree();
+        }
+        else {
+            this.updateDetailsForSelection();
         }
         this.dataGrid.addEventListener("SelectedNode" /* DataGrid.DataGrid.Events.SELECTED_NODE */, this.#onDataGridSelectionChange, this);
         this.dataGrid.addEventListener("DeselectedNode" /* DataGrid.DataGrid.Events.DESELECTED_NODE */, this.#onDataGridDeselection, this);
@@ -1050,7 +1058,6 @@ export class TimelineTreeView extends TimelineTreeViewBase {
         this.dispatchEventToListeners("TreeRowClicked" /* TimelineTreeView.Events.TREE_ROW_CLICKED */, { node });
     }
     willHide() {
-        this.element.classList.remove('timeline-tree-view');
         this.dataGrid.removeEventListener("SelectedNode" /* DataGrid.DataGrid.Events.SELECTED_NODE */, this.#onDataGridSelectionChange, this);
         this.dataGrid.removeEventListener("DeselectedNode" /* DataGrid.DataGrid.Events.DESELECTED_NODE */, this.#onDataGridDeselection, this);
         this.requestUpdate();

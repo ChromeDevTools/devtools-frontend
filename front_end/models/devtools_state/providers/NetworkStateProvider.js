@@ -3,11 +3,12 @@
 // found in the LICENSE file.
 import * as Common from '../../../core/common/common.js';
 import * as SDK from '../../../core/sdk/sdk.js';
+import { StateKind, } from '../State.js';
 function networkThrottlingState(networkManager) {
     const isDefault = !networkManager.isThrottling();
     const { title } = networkManager.networkConditions();
     return {
-        kind: "network-throttling" /* StateKind.NETWORK_THROTTLING */,
+        kind: StateKind.NETWORK_THROTTLING,
         value: isDefault ? '' : (typeof title === 'function' ? title() : title),
         isDefault,
     };
@@ -20,7 +21,7 @@ function resetNetworkThrottling(networkManager) {
 function userAgentState(networkManager) {
     const userAgent = networkManager.customUserAgent();
     return {
-        kind: "user-agent" /* StateKind.USER_AGENT */,
+        kind: StateKind.USER_AGENT,
         value: userAgent,
         isDefault: userAgent === '',
     };
@@ -32,7 +33,7 @@ function resetUserAgent(networkManager) {
 }
 const NETWORK_STATES = new Map([
     [
-        "network-throttling" /* StateKind.NETWORK_THROTTLING */,
+        StateKind.NETWORK_THROTTLING,
         {
             event: "ConditionsChanged" /* SDK.NetworkManager.MultitargetNetworkManager.Events.CONDITIONS_CHANGED */,
             state: networkThrottlingState,
@@ -41,7 +42,7 @@ const NETWORK_STATES = new Map([
         },
     ],
     [
-        "user-agent" /* StateKind.USER_AGENT */,
+        StateKind.USER_AGENT,
         {
             event: "CustomUserAgentChanged" /* SDK.NetworkManager.MultitargetNetworkManager.Events.CUSTOM_USER_AGENT_CHANGED */,
             state: userAgentState,

@@ -36,6 +36,9 @@
       "path": "../../core/sdk/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../models/elements/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"
     },
     {

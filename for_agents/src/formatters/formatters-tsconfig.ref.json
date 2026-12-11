@@ -1,0 +1,56 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/src/formatters",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/src/formatters/CommentFormatter.ts",
+    "../../../../../../for_agents/src/formatters/ConsoleFormatter.ts",
+    "../../../../../../for_agents/src/formatters/IssueFormatter.ts",
+    "../../../../../../for_agents/src/formatters/LogpointFormatter.ts",
+    "../../../../../../for_agents/src/formatters/NetworkFormatter.ts",
+    "../../../../../../for_agents/src/formatters/NetworkOverridesFormatter.ts",
+    "../../../../../../for_agents/src/formatters/RemoteObjectFormatter.ts",
+    "../../../../../../for_agents/src/formatters/SnapshotFormatter.ts",
+    "../../../../../../for_agents/src/formatters/WebAuthnFormatter.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../core-tsconfig.ref.json"
+    },
+    {
+      "path": "../page-tsconfig.ref.json"
+    },
+    {
+      "path": "../types-tsconfig.ref.json"
+    },
+    {
+      "path": "../collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "../devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../tools/definition-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

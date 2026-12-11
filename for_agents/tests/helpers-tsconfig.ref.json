@@ -1,0 +1,67 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../for_agents/tests",
+    "rootDirs": [
+      "../../../../../",
+      "../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../for_agents/tests/mocks.ts",
+    "../../../../../for_agents/tests/resultsink-reporter.ts",
+    "../../../../../for_agents/tests/run-tests.ts",
+    "../../../../../for_agents/tests/server.ts",
+    "../../../../../for_agents/tests/setup.ts",
+    "../../../../../for_agents/tests/setupDevTools.ts",
+    "../../../../../for_agents/tests/snapshot.ts",
+    "../../../../../for_agents/tests/utils.ts",
+    "../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../../front_end/testing/test_id_generation-tsconfig.ref.json"
+    },
+    {
+      "path": "../../test/conductor/core-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/core-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/mcp_lib-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/page-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/daemon/daemon-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/daemon/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../src/utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

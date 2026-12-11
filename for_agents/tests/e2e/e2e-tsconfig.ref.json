@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/tests/e2e",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-commands.test.ts",
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-disabled-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-disclaimers.test.ts",
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-hyphen-positionals.test.ts",
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-idle-timeout.test.ts",
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-performance.test.ts",
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-start-stop.test.ts",
+    "../../../../../../for_agents/tests/e2e/chrome-devtools-status.test.ts",
+    "../../../../../../for_agents/tests/e2e/lazy-startup.test.ts",
+    "../../../../../../for_agents/tests/e2e/telemetry.test.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/daemon/daemon-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/daemon/utils-tsconfig.ref.json"
+    }
+  ]
+}

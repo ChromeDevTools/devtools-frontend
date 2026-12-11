@@ -1,5 +1,6 @@
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as ElementsModel from '../../models/elements/elements.js';
 import type * as Adorners from '../../ui/components/adorners/adorners.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { ComputedStyleWidget } from './ComputedStyleWidget.js';
@@ -148,16 +149,8 @@ export declare class ElementsPanel extends UI.Panel.Panel implements UI.Searchab
 export declare class ContextMenuProvider implements UI.ContextMenu.Provider<SDK.RemoteObject.RemoteObject | SDK.DOMModel.DOMNode | SDK.DOMModel.DeferredDOMNode> {
     appendApplicableItems(event: Event, contextMenu: UI.ContextMenu.ContextMenu, object: SDK.RemoteObject.RemoteObject | SDK.DOMModel.DOMNode | SDK.DOMModel.DeferredDOMNode): void;
 }
-/**
- * Wraps around the Node so we can pass it into the DOMNodeRevealer but
- * distinguish that we want to reveal the computed styles panel.
- */
-export declare class NodeComputedStyles {
-    readonly node: SDK.DOMModel.DOMNode;
-    constructor(node: SDK.DOMModel.DOMNode);
-}
-export declare class DOMNodeRevealer implements Common.Revealer.Revealer<SDK.DOMModel.DOMNode | SDK.DOMModel.DeferredDOMNode | SDK.RemoteObject.RemoteObject | SDK.DOMModel.AdoptedStyleSheet | NodeComputedStyles> {
-    reveal(node: SDK.DOMModel.DOMNode | SDK.DOMModel.DeferredDOMNode | SDK.RemoteObject.RemoteObject | SDK.DOMModel.AdoptedStyleSheet | NodeComputedStyles, omitFocus?: boolean): Promise<void>;
+export declare class DOMNodeRevealer implements Common.Revealer.Revealer<SDK.DOMModel.DOMNode | SDK.DOMModel.DeferredDOMNode | SDK.RemoteObject.RemoteObject | SDK.DOMModel.AdoptedStyleSheet | ElementsModel.NodeComputedStyles.NodeComputedStyles> {
+    reveal(node: SDK.DOMModel.DOMNode | SDK.DOMModel.DeferredDOMNode | SDK.RemoteObject.RemoteObject | SDK.DOMModel.AdoptedStyleSheet | ElementsModel.NodeComputedStyles.NodeComputedStyles, omitFocus?: boolean): Promise<void>;
 }
 export declare class CSSPropertyRevealer implements Common.Revealer.Revealer<SDK.CSSProperty.CSSProperty> {
     reveal(property: SDK.CSSProperty.CSSProperty): Promise<void>;

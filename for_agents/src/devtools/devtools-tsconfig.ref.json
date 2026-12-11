@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/src/devtools",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/src/devtools/DevToolsCommentBridge.ts",
+    "../../../../../../for_agents/src/devtools/DevtoolsUtils.ts",
+    "../../../../../../for_agents/src/devtools/McpHostBindingAdapter.ts",
+    "../../../../../../for_agents/src/devtools/issueDescriptions.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts",
+    "../../../../../../for_agents/src/devtools/devtools.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../types-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

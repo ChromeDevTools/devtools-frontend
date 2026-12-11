@@ -36,9 +36,6 @@
       "path": "../../models/ai-utils/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../console/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"
     },
     {

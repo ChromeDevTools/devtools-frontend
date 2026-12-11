@@ -36,4 +36,5 @@ import * as TrustTokensTreeElement from './TrustTokensTreeElement.js';
 import * as WebMCPTreeElement from './WebMCPTreeElement.js';
 import * as WebMCPView from './WebMCPView.js';
 export * as Components from './components/components.js';
+export * as PreloadingHelper from './preloading/helper/helper.js';
 export { ApplicationPanelSidebar, ApplicationPanelTreeElement, AppManifestView, BackgroundServiceModel, BackgroundServiceView, BounceTrackingMitigationsTreeElement, CookieItemsView, CrashReportContextView, DeviceBoundSessionsModel, DeviceBoundSessionsTreeElement, DeviceBoundSessionsView, DOMStorageItemsView, ExtensionStorageItemsView, ExtensionStorageModel, FrameDetailsView, IndexedDBModel, IndexedDBViews, KeyValueStorageItemsView, OpenedWindowDetailsView, OriginTrialTreeView, PreloadingTreeElement, PreloadingView, PrivateVerificationTokensView, ReportingApiTreeElement, ReportingApiView, ResourcesPanel, ServiceWorkerCacheTreeElement, ServiceWorkerCacheViews, ServiceWorkersView, ServiceWorkerUpdateCycleView, StorageBucketsTreeElement, StorageItemsToolbar, StorageView, SubAppsView, TrustTokensTreeElement, WebMCPTreeElement, WebMCPView, };

@@ -21,6 +21,7 @@
     "../../../../../../front_end/panels/profiler/HeapTimelineOverview.test.ts",
     "../../../../../../front_end/panels/profiler/IsolateSelector.test.ts",
     "../../../../../../front_end/panels/profiler/ProfileFlameChartDataProvider.test.ts",
+    "../../../../../../front_end/panels/profiler/ProfileLauncherView.test.ts",
     "../../../../../../front_end/panels/profiler/ProfileSidebarTreeElement.test.ts",
     "../../../../../../front_end/panels/profiler/ProfilesPanel.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",

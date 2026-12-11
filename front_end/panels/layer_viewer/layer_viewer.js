@@ -148,70 +148,70 @@ var SnapshotSelection = class extends Selection {
   }
 };
 var LayerViewHost = class {
-  views;
-  selectedObject;
-  hoveredObject;
+  #views;
+  #selectedObject;
+  #hoveredObject;
   #showInternalLayersSetting;
-  snapshotLayers;
+  #snapshotLayers;
   constructor() {
-    this.views = [];
-    this.selectedObject = null;
-    this.hoveredObject = null;
+    this.#views = [];
+    this.#selectedObject = null;
+    this.#hoveredObject = null;
     this.#showInternalLayersSetting = Common.Settings.Settings.instance().createSetting("layers-show-internal-layers", false);
-    this.snapshotLayers = /* @__PURE__ */ new Map();
+    this.#snapshotLayers = /* @__PURE__ */ new Map();
   }
   registerView(layerView) {
-    this.views.push(layerView);
+    this.#views.push(layerView);
   }
   setLayerSnapshotMap(snapshotLayers) {
-    this.snapshotLayers = snapshotLayers;
+    this.#snapshotLayers = snapshotLayers;
   }
   getLayerSnapshotMap() {
-    return this.snapshotLayers;
+    return this.#snapshotLayers;
   }
   setLayerTree(layerTree) {
     if (!layerTree) {
       return;
     }
-    const selectedLayer = this.selectedObject?.layer();
+    const selectedLayer = this.#selectedObject?.layer();
     if (selectedLayer && !layerTree?.layerById(selectedLayer.id())) {
       this.selectObject(null);
     }
-    const hoveredLayer = this.hoveredObject?.layer();
+    const hoveredLayer = this.#hoveredObject?.layer();
     if (hoveredLayer && !layerTree?.layerById(hoveredLayer.id())) {
       this.hoverObject(null);
     }
-    for (const view of this.views) {
+    for (const view of this.#views) {
       view.setLayerTree(layerTree);
     }
   }
   hoverObject(selection) {
-    if (Selection.isEqual(this.hoveredObject, selection)) {
+    if (Selection.isEqual(this.#hoveredObject, selection)) {
       return;
     }
-    this.hoveredObject = selection;
+    this.#hoveredObject = selection;
     const layer = selection?.layer();
-    this.toggleNodeHighlight(layer ? layer.nodeForSelfOrAncestor() : null);
-    for (const view of this.views) {
+    this.#toggleNodeHighlight(layer ? layer.nodeForSelfOrAncestor() : null);
+    for (const view of this.#views) {
       view.hoverObject(selection);
     }
   }
   selectObject(selection) {
-    if (Selection.isEqual(this.selectedObject, selection)) {
+    if (Selection.isEqual(this.#selectedObject, selection)) {
       return;
     }
-    this.selectedObject = selection;
-    for (const view of this.views) {
+    this.#selectedObject = selection;
+    for (const view of this.#views) {
       view.selectObject(selection);
     }
   }
   selection() {
-    return this.selectedObject;
+    return this.#selectedObject;
   }
   showContextMenu(contextMenu, selection) {
     contextMenu.defaultSection().appendCheckboxItem(
       i18nString(UIStrings.showInternalLayers),
-      this.toggleShowInternalLayers.bind(this),
+      this.#toggleShowInternalLayers.bind(this),
       {
         checked: this.#showInternalLayersSetting.get(),
         jslogContext: this.#showInternalLayersSetting.name
@@ -226,10 +226,10 @@ var LayerViewHost = class {
   showInternalLayersSetting() {
     return this.#showInternalLayersSetting;
   }
-  toggleShowInternalLayers() {
+  #toggleShowInternalLayers() {
     this.#showInternalLayersSetting.set(!this.#showInternalLayersSetting.get());
   }
-  toggleNodeHighlight(node) {
+  #toggleNodeHighlight(node) {
     if (node) {
       node.highlightForTwoSeconds();
       return;
@@ -484,14 +484,14 @@ var LayerDetailsViewBase = Common2.ObjectWrapper.eventMixin(
 );
 var LayerDetailsView = class extends LayerDetailsViewBase {
   #layerViewHost;
-  layerSnapshotMap = /* @__PURE__ */ new Map();
-  selection;
-  compositingReasons = [];
-  view;
+  #layerSnapshotMap = /* @__PURE__ */ new Map();
+  #selection;
+  #compositingReasons = [];
+  #view;
   constructor(layerViewHost, view = DEFAULT_VIEW) {
     super(layerViewHost instanceof HTMLElement ? layerViewHost : void 0, { useShadowDom: "pure" });
-    this.view = view;
-    this.selection = null;
+    this.#view = view;
+    this.#selection = null;
     if (layerViewHost && !(layerViewHost instanceof HTMLElement)) {
       this.layerViewHost = layerViewHost;
     }
@@ -506,7 +506,7 @@ var LayerDetailsView = class extends LayerDetailsViewBase {
     this.#layerViewHost = layerViewHost;
     if (this.#layerViewHost) {
       this.#layerViewHost.registerView(this);
-      this.layerSnapshotMap = this.#layerViewHost.getLayerSnapshotMap();
+      this.#layerSnapshotMap = this.#layerViewHost.getLayerSnapshotMap();
       if (this.isShowing()) {
         this.update();
       }
@@ -515,7 +515,7 @@ var LayerDetailsView = class extends LayerDetailsViewBase {
   hoverObject(_selection) {
   }
   selectObject(selection) {
-    this.selection = selection;
+    this.#selection = selection;
     if (this.isShowing()) {
       this.update();
     }
@@ -526,47 +526,47 @@ var LayerDetailsView = class extends LayerDetailsViewBase {
     super.wasShown();
     this.update();
   }
-  onScrollRectClicked(index, event) {
+  #onScrollRectClicked(index, event) {
     if (event.which !== 1) {
       return;
     }
-    if (!this.selection) {
+    if (!this.#selection) {
       return;
     }
-    this.#layerViewHost?.selectObject(new ScrollRectSelection(this.selection.layer(), index));
+    this.#layerViewHost?.selectObject(new ScrollRectSelection(this.#selection.layer(), index));
   }
-  invokeProfilerLink() {
-    if (!this.selection) {
+  #invokeProfilerLink() {
+    if (!this.#selection) {
       return;
     }
-    const snapshotSelection = this.selection.type() === "Snapshot" /* SNAPSHOT */ ? this.selection : this.layerSnapshotMap.get(this.selection.layer());
+    const snapshotSelection = this.#selection.type() === "Snapshot" /* SNAPSHOT */ ? this.#selection : this.#layerSnapshotMap.get(this.#selection.layer());
     if (snapshotSelection) {
       this.dispatchEventToListeners("PaintProfilerRequested" /* PAINT_PROFILER_REQUESTED */, snapshotSelection);
     }
   }
   update() {
-    const layer = this.selection?.layer();
+    const layer = this.#selection?.layer();
     if (layer) {
-      void layer.requestCompositingReasons().then(this.updateCompositingReasons.bind(this));
+      void layer.requestCompositingReasons().then(this.#updateCompositingReasons.bind(this));
     } else {
-      this.compositingReasons = [];
+      this.#compositingReasons = [];
     }
     this.requestUpdate();
   }
-  updateCompositingReasons(compositingReasons) {
-    this.compositingReasons = compositingReasons;
+  #updateCompositingReasons(compositingReasons) {
+    this.#compositingReasons = compositingReasons;
     this.requestUpdate();
   }
   performUpdate() {
-    const layer = this.selection?.layer() || null;
-    const snapshotSelection = (this.selection && this.selection.type() === "Snapshot" /* SNAPSHOT */ ? this.selection : layer ? this.layerSnapshotMap.get(layer) : null) || null;
-    this.view(
+    const layer = this.#selection?.layer() || null;
+    const snapshotSelection = (this.#selection && this.#selection.type() === "Snapshot" /* SNAPSHOT */ ? this.#selection : layer ? this.#layerSnapshotMap.get(layer) : null) || null;
+    this.#view(
       {
         layer,
         snapshotSelection,
-        compositingReasons: this.compositingReasons,
-        onScrollRectClick: this.onScrollRectClicked.bind(this),
-        onPaintProfilerRequested: this.invokeProfilerLink.bind(this)
+        compositingReasons: this.#compositingReasons,
+        onScrollRectClick: this.#onScrollRectClicked.bind(this),
+        onPaintProfilerRequested: this.#invokeProfilerLink.bind(this)
       },
       void 0,
       this.contentElement
@@ -729,8 +729,8 @@ var LayerTreeOutlineBase = Common3.ObjectWrapper.eventMixin(
 );
 var LayerTreeOutline = class extends LayerTreeOutlineBase {
   #layerViewHost;
-  layerTree;
-  layerSnapshotMap;
+  #layerTree;
+  #layerSnapshotMap;
   #layerCount = 0;
   #totalLayerMemory = 0;
   #treeData = [];
@@ -752,24 +752,24 @@ var LayerTreeOutline = class extends LayerTreeOutlineBase {
       return;
     }
     if (this.isShowing()) {
-      this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.update, this);
+      this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.#update, this);
     }
     this.#layerViewHost = layerViewHost;
     if (this.#layerViewHost) {
       this.#layerViewHost.registerView(this);
       if (this.isShowing()) {
-        this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.update, this);
-        this.update();
+        this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.#update, this);
+        this.#update();
       }
     }
   }
   wasShown() {
     super.wasShown();
-    this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.update, this);
-    this.update();
+    this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.#update, this);
+    this.#update();
   }
   willHide() {
-    this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.update, this);
+    this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.#update, this);
     super.willHide();
   }
   performUpdate() {
@@ -780,9 +780,9 @@ var LayerTreeOutline = class extends LayerTreeOutlineBase {
         hoveredLayer: this.#hoveredLayer,
         layerCount: this.#layerCount,
         totalLayerMemory: this.#totalLayerMemory,
-        onSelect: this.onSelect.bind(this),
-        onHover: this.onHover.bind(this),
-        onContextMenu: this.onContextMenu.bind(this)
+        onSelect: this.#onSelect.bind(this),
+        onHover: this.#onHover.bind(this),
+        onContextMenu: this.#onContextMenu.bind(this)
       },
       this.#viewOutput,
       this.contentElement
@@ -805,24 +805,24 @@ var LayerTreeOutline = class extends LayerTreeOutlineBase {
     this.requestUpdate();
   }
   setLayerTree(layerTree) {
-    this.layerTree = layerTree;
-    this.update();
+    this.#layerTree = layerTree;
+    this.#update();
   }
-  update() {
+  #update() {
     let layerCount = 0;
     let totalLayerMemory = 0;
     const showInternalLayers = this.#layerViewHost?.showInternalLayersSetting().get() ?? false;
     let root = null;
-    if (this.layerTree) {
+    if (this.#layerTree) {
       if (!showInternalLayers) {
-        root = this.layerTree.contentRoot();
+        root = this.#layerTree.contentRoot();
       }
       if (!root) {
-        root = this.layerTree.root();
+        root = this.#layerTree.root();
       }
     }
     const childrenMap = /* @__PURE__ */ new Map();
-    if (this.layerTree && root) {
+    if (this.#layerTree && root) {
       const buildTree = (layer) => {
         if (!layer.drawsContent() && !showInternalLayers) {
           return;
@@ -847,7 +847,7 @@ var LayerTreeOutline = class extends LayerTreeOutlineBase {
           console.assert(false, "Internal error: multiple root layers");
         }
       };
-      this.layerTree.forEachLayer(buildTree, root);
+      this.#layerTree.forEachLayer(buildTree, root);
     }
     const makeTreeNode = (layer) => {
       const children = childrenMap.get(layer) || [];
@@ -861,27 +861,27 @@ var LayerTreeOutline = class extends LayerTreeOutlineBase {
     this.#layerCount = layerCount;
     this.#totalLayerMemory = totalLayerMemory;
     this.requestUpdate();
-    if (!this.#layerViewHost?.selection() && this.layerTree && this.#treeData.length > 0) {
-      const elementToSelect = this.layerTree.contentRoot() || this.layerTree.root();
+    if (!this.#layerViewHost?.selection() && this.#layerTree && this.#treeData.length > 0) {
+      const elementToSelect = this.#layerTree.contentRoot() || this.#layerTree.root();
       if (elementToSelect) {
         this.#layerViewHost?.selectObject(new LayerSelection(elementToSelect));
       }
     }
   }
-  onHover(layer) {
+  #onHover(layer) {
     this.#layerViewHost?.hoverObject(layer ? new LayerSelection(layer) : null);
   }
-  onSelect(layer) {
+  #onSelect(layer) {
     if (this.#layerViewHost?.selection()?.layer() === layer) {
       return;
     }
     this.#layerViewHost?.selectObject(new LayerSelection(layer));
   }
-  onContextMenu(event, layer) {
+  #onContextMenu(event, layer) {
     const selection = layer ? new LayerSelection(layer) : null;
     const contextMenu = new UI2.ContextMenu.ContextMenu(event);
-    this.layerSnapshotMap = this.#layerViewHost?.getLayerSnapshotMap();
-    if (layer && this.layerSnapshotMap?.has(layer) && selection) {
+    this.#layerSnapshotMap = this.#layerViewHost?.getLayerSnapshotMap();
+    if (layer && this.#layerSnapshotMap?.has(layer) && selection) {
       contextMenu.defaultSection().appendItem(
         i18nString3(UIStrings3.showPaintProfiler),
         () => this.dispatchEventToListeners("PaintProfilerRequested" /* PAINT_PROFILER_REQUESTED */, selection),
@@ -1034,19 +1034,19 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
   });
 };
 var TransformController = class extends Common4.ObjectWrapper.ObjectWrapper {
-  mode = "Pan" /* PAN */;
+  #mode = "Pan" /* PAN */;
   #scale;
   #offsetX;
   #offsetY;
   #rotateX;
   #rotateY;
-  oldRotateX;
-  oldRotateY;
-  originX;
-  originY;
+  #oldRotateX;
+  #oldRotateY;
+  #originX;
+  #originY;
   element;
-  minScale;
-  maxScale;
+  #minScale;
+  #maxScale;
   #disableRotate;
   #controlPanelToolbar = new UI3.Toolbar.Toolbar();
   #view;
@@ -1067,34 +1067,34 @@ var TransformController = class extends Common4.ObjectWrapper.ObjectWrapper {
     this.#offsetY = 0;
     this.#rotateX = 0;
     this.#rotateY = 0;
-    this.oldRotateX = 0;
-    this.oldRotateY = 0;
-    this.originX = 0;
-    this.originY = 0;
+    this.#oldRotateX = 0;
+    this.#oldRotateY = 0;
+    this.#originX = 0;
+    this.#originY = 0;
     this.element = element;
-    this.registerShortcuts();
+    this.#registerShortcuts();
     UI3.UIUtils.installDragHandle(
       element,
-      this.onDragStart.bind(this),
-      this.onDrag.bind(this),
-      this.onDragEnd.bind(this),
+      this.#onDragStart.bind(this),
+      this.#onDrag.bind(this),
+      this.#onDragEnd.bind(this),
       "move",
       null,
       0,
       preventDefaultOnMouseDown
     );
-    element.addEventListener("wheel", this.onMouseWheel.bind(this), false);
-    this.minScale = 0;
-    this.maxScale = Infinity;
+    element.addEventListener("wheel", this.#onMouseWheel.bind(this), false);
+    this.#minScale = 0;
+    this.#maxScale = Infinity;
     this.#performUpdate();
-    this.reset();
+    this.#reset();
   }
   #performUpdate() {
     this.#view(
       {
         disableRotate: this.#disableRotate,
-        mode: this.mode,
-        onSetMode: this.setMode.bind(this),
+        mode: this.#mode,
+        onSetMode: this.#setMode.bind(this),
         onReset: this.resetAndNotify.bind(this)
       },
       void 0,
@@ -1104,7 +1104,7 @@ var TransformController = class extends Common4.ObjectWrapper.ObjectWrapper {
   toolbar() {
     return this.#controlPanelToolbar;
   }
-  registerShortcuts() {
+  #registerShortcuts() {
     const zoomFactor = 1.1;
     UI3.ShortcutRegistry.ShortcutRegistry.instance().addShortcutListener(this.element, {
       "layers.reset-view": async () => {
@@ -1112,49 +1112,49 @@ var TransformController = class extends Common4.ObjectWrapper.ObjectWrapper {
         return true;
       },
       "layers.pan-mode": async () => {
-        this.setMode("Pan" /* PAN */);
+        this.#setMode("Pan" /* PAN */);
         return true;
       },
       "layers.rotate-mode": async () => {
-        this.setMode("Rotate" /* ROTATE */);
+        this.#setMode("Rotate" /* ROTATE */);
         return true;
       },
-      "layers.zoom-in": this.onKeyboardZoom.bind(this, zoomFactor),
-      "layers.zoom-out": this.onKeyboardZoom.bind(this, 1 / zoomFactor),
-      "layers.up": this.onKeyboardPanOrRotate.bind(this, 0, -1),
-      "layers.down": this.onKeyboardPanOrRotate.bind(this, 0, 1),
-      "layers.left": this.onKeyboardPanOrRotate.bind(this, -1, 0),
-      "layers.right": this.onKeyboardPanOrRotate.bind(this, 1, 0)
+      "layers.zoom-in": this.#onKeyboardZoom.bind(this, zoomFactor),
+      "layers.zoom-out": this.#onKeyboardZoom.bind(this, 1 / zoomFactor),
+      "layers.up": this.#onKeyboardPanOrRotate.bind(this, 0, -1),
+      "layers.down": this.#onKeyboardPanOrRotate.bind(this, 0, 1),
+      "layers.left": this.#onKeyboardPanOrRotate.bind(this, -1, 0),
+      "layers.right": this.#onKeyboardPanOrRotate.bind(this, 1, 0)
     });
   }
-  postChangeEvent() {
+  #postChangeEvent() {
     this.dispatchEventToListeners("TransformChanged" /* TRANSFORM_CHANGED */);
   }
-  reset() {
+  #reset() {
     this.#scale = 1;
     this.#offsetX = 0;
     this.#offsetY = 0;
     this.#rotateX = 0;
     this.#rotateY = 0;
   }
-  setMode(mode) {
-    if (this.mode === mode) {
+  #setMode(mode) {
+    if (this.#mode === mode) {
       return;
     }
-    this.mode = mode;
+    this.#mode = mode;
     this.#performUpdate();
   }
   resetAndNotify(event) {
-    this.reset();
-    this.postChangeEvent();
+    this.#reset();
+    this.#postChangeEvent();
     if (event) {
       event.preventDefault();
     }
     this.element.focus();
   }
   setScaleConstraints(minScale, maxScale) {
-    this.minScale = minScale;
-    this.maxScale = maxScale;
+    this.#minScale = minScale;
+    this.#maxScale = maxScale;
     this.#scale = Platform.NumberUtilities.clamp(this.#scale, minScale, maxScale);
   }
   clampOffsets(minX, maxX, minY, maxY) {
@@ -1176,77 +1176,77 @@ var TransformController = class extends Common4.ObjectWrapper.ObjectWrapper {
   rotateY() {
     return this.#rotateY;
   }
-  onScale(scaleFactor, x, y) {
-    scaleFactor = Platform.NumberUtilities.clamp(this.#scale * scaleFactor, this.minScale, this.maxScale) / this.#scale;
+  #onScale(scaleFactor, x, y) {
+    scaleFactor = Platform.NumberUtilities.clamp(this.#scale * scaleFactor, this.#minScale, this.#maxScale) / this.#scale;
     this.#scale *= scaleFactor;
     this.#offsetX -= (x - this.#offsetX) * (scaleFactor - 1);
     this.#offsetY -= (y - this.#offsetY) * (scaleFactor - 1);
-    this.postChangeEvent();
+    this.#postChangeEvent();
   }
-  onPan(offsetX, offsetY) {
+  #onPan(offsetX, offsetY) {
     this.#offsetX += offsetX;
     this.#offsetY += offsetY;
-    this.postChangeEvent();
+    this.#postChangeEvent();
   }
-  onRotate(rotateX, rotateY) {
+  #onRotate(rotateX, rotateY) {
     this.#rotateX = rotateX;
     this.#rotateY = rotateY;
-    this.postChangeEvent();
+    this.#postChangeEvent();
   }
-  async onKeyboardZoom(zoomFactor) {
-    this.onScale(zoomFactor, this.element.clientWidth / 2, this.element.clientHeight / 2);
+  async #onKeyboardZoom(zoomFactor) {
+    this.#onScale(zoomFactor, this.element.clientWidth / 2, this.element.clientHeight / 2);
     return true;
   }
-  async onKeyboardPanOrRotate(xMultiplier, yMultiplier) {
+  async #onKeyboardPanOrRotate(xMultiplier, yMultiplier) {
     const panStepInPixels = 6;
     const rotateStepInDegrees = 5;
-    if (this.mode === "Rotate" /* ROTATE */) {
-      this.onRotate(
+    if (this.#mode === "Rotate" /* ROTATE */) {
+      this.#onRotate(
         this.#rotateX + yMultiplier * rotateStepInDegrees,
         this.#rotateY + xMultiplier * rotateStepInDegrees
       );
     } else {
-      this.onPan(xMultiplier * panStepInPixels, yMultiplier * panStepInPixels);
+      this.#onPan(xMultiplier * panStepInPixels, yMultiplier * panStepInPixels);
     }
     return true;
   }
-  onMouseWheel(event) {
+  #onMouseWheel(event) {
     const zoomFactor = 1.1;
     const wheelZoomSpeed = 1 / 53;
     const mouseEvent = event;
     const scaleFactor = Math.pow(zoomFactor, -mouseEvent.deltaY * wheelZoomSpeed);
-    this.onScale(
+    this.#onScale(
       scaleFactor,
       mouseEvent.clientX - this.element.getBoundingClientRect().left,
       mouseEvent.clientY - this.element.getBoundingClientRect().top
     );
   }
-  onDrag(event) {
+  #onDrag(event) {
     const { clientX, clientY } = event;
-    if (this.mode === "Rotate" /* ROTATE */) {
-      this.onRotate(
-        this.oldRotateX + (this.originY - clientY) / this.element.clientHeight * 180,
-        this.oldRotateY - (this.originX - clientX) / this.element.clientWidth * 180
+    if (this.#mode === "Rotate" /* ROTATE */) {
+      this.#onRotate(
+        this.#oldRotateX + (this.#originY - clientY) / this.element.clientHeight * 180,
+        this.#oldRotateY - (this.#originX - clientX) / this.element.clientWidth * 180
       );
     } else {
-      this.onPan(clientX - this.originX, clientY - this.originY);
-      this.originX = clientX;
-      this.originY = clientY;
+      this.#onPan(clientX - this.#originX, clientY - this.#originY);
+      this.#originX = clientX;
+      this.#originY = clientY;
     }
   }
-  onDragStart(event) {
+  #onDragStart(event) {
     this.element.focus();
-    this.originX = event.clientX;
-    this.originY = event.clientY;
-    this.oldRotateX = this.#rotateX;
-    this.oldRotateY = this.#rotateY;
+    this.#originX = event.clientX;
+    this.#originY = event.clientY;
+    this.#oldRotateX = this.#rotateX;
+    this.#oldRotateY = this.#rotateY;
     return true;
   }
-  onDragEnd() {
-    this.originX = 0;
-    this.originY = 0;
-    this.oldRotateX = 0;
-    this.oldRotateY = 0;
+  #onDragEnd() {
+    this.#originX = 0;
+    this.#originY = 0;
+    this.#oldRotateX = 0;
+    this.#oldRotateY = 0;
   }
 };
 var Events3 = /* @__PURE__ */ ((Events6) => {
@@ -1355,62 +1355,62 @@ var Layers3DViewBase = Common5.ObjectWrapper.eventMixin(
 );
 var Layers3DView = class extends Layers3DViewBase {
   #layerViewHost;
-  transformController;
-  lastSelection;
-  layerTree;
-  textureManager;
-  chromeTextures;
-  rects;
-  snapshotLayers;
-  shaderProgram;
-  oldTextureScale;
-  depthByLayerId;
-  visibleLayers;
-  maxDepth;
-  scale;
-  layerTexture;
-  projectionMatrix;
-  whiteTexture;
-  gl;
-  dimensionsForAutoscale;
-  updateScheduled;
-  panelToolbar;
-  showSlowScrollRectsSetting;
-  showPaintsSetting;
+  #transformController;
+  #lastSelection;
+  #layerTree;
+  #textureManager;
+  #chromeTextures;
+  #rects;
+  #snapshotLayers;
+  #shaderProgram;
+  #oldTextureScale;
+  #depthByLayerId;
+  #visibleLayers;
+  #maxDepth;
+  #scale;
+  #layerTexture;
+  #projectionMatrix;
+  #whiteTexture;
+  #gl;
+  #dimensionsForAutoscale;
+  #updateScheduled;
+  #panelToolbar;
+  #showSlowScrollRectsSetting;
+  #showPaintsSetting;
   #chromeWindowSetting;
-  mouseDownX;
-  mouseDownY;
+  #mouseDownX;
+  #mouseDownY;
   #view;
   #error;
   #canvasElement;
   constructor(layerViewHost, view = DEFAULT_VIEW4) {
     super(layerViewHost instanceof HTMLElement ? layerViewHost : void 0);
     this.#view = view;
-    this.transformController = new TransformController(
+    this.#transformController = new TransformController(
       this.contentElement,
       false,
       false
       /* preventDefaultOnMouseDown */
     );
-    this.transformController.addEventListener("TransformChanged" /* TRANSFORM_CHANGED */, this.updateData, this);
-    this.panelToolbar = this.transformController.toolbar();
-    this.showPaintsSetting = this.createVisibilitySetting(
+    this.#transformController.addEventListener("TransformChanged" /* TRANSFORM_CHANGED */, this.updateData, this);
+    this.#panelToolbar = this.#transformController.toolbar();
+    this.#showPaintsSetting = this.#createVisibilitySetting(
       SettingsUI.LayerViewerSettings.showPaintsSettingDescriptor,
-      this.panelToolbar
+      this.#panelToolbar
     );
-    this.showSlowScrollRectsSetting = this.createVisibilitySetting(
+    this.#showSlowScrollRectsSetting = this.#createVisibilitySetting(
       SettingsUI.LayerViewerSettings.showSlowScrollRectsSettingDescriptor,
-      this.panelToolbar
+      this.#panelToolbar
     );
     this.#chromeWindowSetting = Common5.Settings.Settings.instance().resolve(SettingsUI.LayerViewerSettings.chromeWindowSettingDescriptor);
     this.performUpdate();
-    this.lastSelection = {};
-    this.layerTree = null;
-    this.updateScheduled = false;
-    this.textureManager = new LayerTextureManager(this.updateData.bind(this));
-    this.chromeTextures = [];
-    this.rects = [];
-    this.snapshotLayers = /* @__PURE__ */ new Map();
+    this.#lastSelection = {};
+    this.#layerTree = null;
+    this.#updateScheduled = false;
+    this.#textureManager = new LayerTextureManager(this.updateData.bind(this));
+    this.#chromeTextures = [];
+    this.#rects = [];
+    this.#snapshotLayers = /* @__PURE__ */ new Map();
     if (layerViewHost && !(layerViewHost instanceof HTMLElement)) {
       this.layerViewHost = layerViewHost;
     }
@@ -1428,7 +1428,7 @@ var Layers3DView = class extends Layers3DViewBase {
     this.#layerViewHost = layerViewHost;
     if (this.#layerViewHost) {
       this.#layerViewHost.registerView(this);
-      this.#layerViewHost.setLayerSnapshotMap(this.snapshotLayers);
+      this.#layerViewHost.setLayerSnapshotMap(this.#snapshotLayers);
       if (this.isShowing()) {
         this.#layerViewHost.showInternalLayersSetting().addChangeListener(this.updateData, this);
         this.updateData();
@@ -1439,12 +1439,12 @@ var Layers3DView = class extends Layers3DViewBase {
     const output = {};
     this.#view(
       {
-        panelToolbar: this.panelToolbar,
-        onDoubleClick: this.onDoubleClick.bind(this),
-        onMouseDown: this.onMouseDown.bind(this),
-        onMouseUp: this.onMouseUp.bind(this),
-        onMouseMove: this.onMouseMove.bind(this),
-        onContextMenu: this.onContextMenu.bind(this),
+        panelToolbar: this.#panelToolbar,
+        onDoubleClick: this.#onDoubleClick.bind(this),
+        onMouseDown: this.#onMouseDown.bind(this),
+        onMouseUp: this.#onMouseUp.bind(this),
+        onMouseMove: this.#onMouseMove.bind(this),
+        onContextMenu: this.#onContextMenu.bind(this),
         error: this.#error
       },
       output,
@@ -1455,63 +1455,63 @@ var Layers3DView = class extends Layers3DViewBase {
     }
   }
   setLayerTree(layerTree) {
-    this.layerTree = layerTree;
-    this.layerTexture = null;
-    delete this.oldTextureScale;
-    if (this.showPaintsSetting.get()) {
-      this.textureManager.setLayerTree(layerTree);
+    this.#layerTree = layerTree;
+    this.#layerTexture = null;
+    this.#oldTextureScale = void 0;
+    if (this.#showPaintsSetting.get()) {
+      this.#textureManager.setLayerTree(layerTree);
     }
     this.updateData();
   }
   showImageForLayer(layer, imageURL) {
     if (!imageURL) {
-      this.layerTexture = null;
+      this.#layerTexture = null;
       this.updateData();
       return;
     }
     void UI4.UIUtils.loadImage(imageURL).then((image) => {
-      const texture = image && LayerTextureManager.createTextureForImage(this.gl || null, image);
-      this.layerTexture = texture ? { layer, texture } : null;
+      const texture = image && LayerTextureManager.createTextureForImage(this.#gl || null, image);
+      this.#layerTexture = texture ? { layer, texture } : null;
       this.updateData();
     });
   }
   onResize() {
     this.performUpdate();
-    this.resizeCanvas();
+    this.#resizeCanvas();
     this.updateData();
   }
   willHide() {
-    this.showPaintsSetting.removeChangeListener(this.updatePaints, this);
-    this.showSlowScrollRectsSetting.removeChangeListener(this.updateData, this);
+    this.#showPaintsSetting.removeChangeListener(this.#updatePaints, this);
+    this.#showSlowScrollRectsSetting.removeChangeListener(this.updateData, this);
     this.#chromeWindowSetting.removeChangeListener(this.updateData, this);
     this.#layerViewHost?.showInternalLayersSetting().removeChangeListener(this.updateData, this);
-    this.textureManager.suspend();
+    this.#textureManager.suspend();
     super.willHide();
   }
   wasShown() {
     super.wasShown();
-    this.showPaintsSetting.addChangeListener(this.updatePaints, this);
-    this.showSlowScrollRectsSetting.addChangeListener(this.updateData, this);
+    this.#showPaintsSetting.addChangeListener(this.#updatePaints, this);
+    this.#showSlowScrollRectsSetting.addChangeListener(this.updateData, this);
     this.#chromeWindowSetting.addChangeListener(this.updateData, this);
     this.#layerViewHost?.showInternalLayersSetting().addChangeListener(this.updateData, this);
-    this.textureManager.resume();
+    this.#textureManager.resume();
     this.performUpdate();
-    this.resizeCanvas();
-    this.updatePaints();
+    this.#resizeCanvas();
+    this.#updatePaints();
   }
   updateLayerSnapshot(layer) {
-    this.textureManager.layerNeedsUpdate(layer);
+    this.#textureManager.layerNeedsUpdate(layer);
   }
-  setOutline(type, selection) {
-    this.lastSelection[type] = selection;
+  #setOutline(type, selection) {
+    this.#lastSelection[type] = selection;
     this.updateData();
   }
   hoverObject(selection) {
-    this.setOutline("hovered" /* Hovered */, selection);
+    this.#setOutline("hovered" /* Hovered */, selection);
   }
   selectObject(selection) {
-    this.setOutline("hovered" /* Hovered */, null);
-    this.setOutline("selected" /* Selected */, selection);
+    this.#setOutline("hovered" /* Hovered */, null);
+    this.#setOutline("selected" /* Selected */, selection);
   }
   snapshotForSelection(selection) {
     if (selection.type() === "Snapshot" /* SNAPSHOT */) {
@@ -1527,7 +1527,7 @@ var Layers3DView = class extends Layers3DViewBase {
     }
     return Promise.resolve(null);
   }
-  initGL(canvas2) {
+  #initGL(canvas2) {
     const gl = canvas2.getContext("webgl");
     if (!gl) {
       return null;
@@ -1538,51 +1538,51 @@ var Layers3DView = class extends Layers3DViewBase {
     gl.enable(gl.DEPTH_TEST);
     return gl;
   }
-  createShader(type, script) {
-    if (!this.gl) {
+  #createShader(type, script) {
+    if (!this.#gl) {
       return;
     }
-    const shader = this.gl.createShader(type);
-    if (shader && this.shaderProgram) {
-      this.gl.shaderSource(shader, script);
-      this.gl.compileShader(shader);
-      this.gl.attachShader(this.shaderProgram, shader);
+    const shader = this.#gl.createShader(type);
+    if (shader && this.#shaderProgram) {
+      this.#gl.shaderSource(shader, script);
+      this.#gl.compileShader(shader);
+      this.#gl.attachShader(this.#shaderProgram, shader);
     }
   }
-  initShaders() {
-    if (!this.gl) {
+  #initShaders() {
+    if (!this.#gl) {
       return;
     }
-    this.shaderProgram = this.gl.createProgram();
-    if (!this.shaderProgram) {
+    this.#shaderProgram = this.#gl.createProgram();
+    if (!this.#shaderProgram) {
       return;
     }
-    this.createShader(this.gl.FRAGMENT_SHADER, FragmentShader);
-    this.createShader(this.gl.VERTEX_SHADER, VertexShader);
-    this.gl.linkProgram(this.shaderProgram);
-    this.gl.useProgram(this.shaderProgram);
-    const aVertexPositionAttribute = this.gl.getAttribLocation(this.shaderProgram, "aVertexPosition");
-    this.gl.enableVertexAttribArray(aVertexPositionAttribute);
-    vertexPositionAttributes.set(this.shaderProgram, aVertexPositionAttribute);
-    const aVertexColorAttribute = this.gl.getAttribLocation(this.shaderProgram, "aVertexColor");
-    this.gl.enableVertexAttribArray(aVertexColorAttribute);
-    vertexColorAttributes.set(this.shaderProgram, aVertexColorAttribute);
-    const aTextureCoordAttribute = this.gl.getAttribLocation(this.shaderProgram, "aTextureCoord");
-    this.gl.enableVertexAttribArray(aTextureCoordAttribute);
-    textureCoordAttributes.set(this.shaderProgram, aTextureCoordAttribute);
-    const uMatrixLocation = this.gl.getUniformLocation(this.shaderProgram, "uPMatrix");
-    uniformMatrixLocations.set(this.shaderProgram, uMatrixLocation);
-    const uSamplerLocation = this.gl.getUniformLocation(this.shaderProgram, "uSampler");
-    uniformSamplerLocations.set(this.shaderProgram, uSamplerLocation);
+    this.#createShader(this.#gl.FRAGMENT_SHADER, FragmentShader);
+    this.#createShader(this.#gl.VERTEX_SHADER, VertexShader);
+    this.#gl.linkProgram(this.#shaderProgram);
+    this.#gl.useProgram(this.#shaderProgram);
+    const aVertexPositionAttribute = this.#gl.getAttribLocation(this.#shaderProgram, "aVertexPosition");
+    this.#gl.enableVertexAttribArray(aVertexPositionAttribute);
+    vertexPositionAttributes.set(this.#shaderProgram, aVertexPositionAttribute);
+    const aVertexColorAttribute = this.#gl.getAttribLocation(this.#shaderProgram, "aVertexColor");
+    this.#gl.enableVertexAttribArray(aVertexColorAttribute);
+    vertexColorAttributes.set(this.#shaderProgram, aVertexColorAttribute);
+    const aTextureCoordAttribute = this.#gl.getAttribLocation(this.#shaderProgram, "aTextureCoord");
+    this.#gl.enableVertexAttribArray(aTextureCoordAttribute);
+    textureCoordAttributes.set(this.#shaderProgram, aTextureCoordAttribute);
+    const uMatrixLocation = this.#gl.getUniformLocation(this.#shaderProgram, "uPMatrix");
+    uniformMatrixLocations.set(this.#shaderProgram, uMatrixLocation);
+    const uSamplerLocation = this.#gl.getUniformLocation(this.#shaderProgram, "uSampler");
+    uniformSamplerLocations.set(this.#shaderProgram, uSamplerLocation);
   }
-  resizeCanvas() {
+  #resizeCanvas() {
     this.#canvasElement.width = this.#canvasElement.offsetWidth * window.devicePixelRatio;
     this.#canvasElement.height = this.#canvasElement.offsetHeight * window.devicePixelRatio;
   }
-  updateTransformAndConstraints() {
+  #updateTransformAndConstraints() {
     const paddingFraction = 0.1;
-    const dimensionsForAutoscale = this.dimensionsForAutoscale || { width: 0, height: 0 };
-    const viewport = this.layerTree ? this.layerTree.viewportSize() : null;
+    const dimensionsForAutoscale = this.#dimensionsForAutoscale || { width: 0, height: 0 };
+    const viewport = this.#layerTree ? this.#layerTree.viewportSize() : null;
     const baseWidth = viewport ? viewport.width : dimensionsForAutoscale.width;
     const baseHeight = viewport ? viewport.height : dimensionsForAutoscale.height;
     const canvasWidth = this.#canvasElement.width;
@@ -1593,45 +1593,45 @@ var Layers3DView = class extends Layers3DViewBase {
     const scaleY = (canvasHeight - 2 * paddingY) / baseHeight;
     const viewScale = Math.min(scaleX, scaleY);
     const minScaleConstraint = Math.min(baseWidth / dimensionsForAutoscale.width, baseHeight / dimensionsForAutoscale.width) / 2;
-    this.transformController.setScaleConstraints(
+    this.#transformController.setScaleConstraints(
       minScaleConstraint,
       10 / viewScale
     );
-    const scale = this.transformController.scale();
-    const rotateX = this.transformController.rotateX();
-    const rotateY = this.transformController.rotateY();
-    this.scale = scale * viewScale;
-    const textureScale = Platform2.NumberUtilities.clamp(this.scale, 0.1, 1);
-    if (textureScale !== this.oldTextureScale) {
-      this.oldTextureScale = textureScale;
-      this.textureManager.setScale(textureScale);
+    const scale = this.#transformController.scale();
+    const rotateX = this.#transformController.rotateX();
+    const rotateY = this.#transformController.rotateY();
+    this.#scale = scale * viewScale;
+    const textureScale = Platform2.NumberUtilities.clamp(this.#scale, 0.1, 1);
+    if (textureScale !== this.#oldTextureScale) {
+      this.#oldTextureScale = textureScale;
+      this.#textureManager.setScale(textureScale);
       this.dispatchEventToListeners("ScaleChanged" /* SCALE_CHANGED */, textureScale);
     }
     const scaleAndRotationMatrix = new WebKitCSSMatrix().scale(scale, scale, scale).translate(canvasWidth / 2, canvasHeight / 2, 0).rotate(rotateX, rotateY, 0).scale(viewScale, viewScale, viewScale).translate(-baseWidth / 2, -baseHeight / 2, 0);
     let bounds;
-    for (let i = 0; i < this.rects.length; ++i) {
-      bounds = Geometry.boundsForTransformedPoints(scaleAndRotationMatrix, this.rects[i].vertices, bounds);
+    for (let i = 0; i < this.#rects.length; ++i) {
+      bounds = Geometry.boundsForTransformedPoints(scaleAndRotationMatrix, this.#rects[i].vertices, bounds);
     }
     if (bounds) {
-      this.transformController.clampOffsets(
+      this.#transformController.clampOffsets(
         (paddingX - bounds.maxX) / window.devicePixelRatio,
         (canvasWidth - paddingX - bounds.minX) / window.devicePixelRatio,
         (paddingY - bounds.maxY) / window.devicePixelRatio,
         (canvasHeight - paddingY - bounds.minY) / window.devicePixelRatio
       );
     }
-    const offsetX = this.transformController.offsetX() * window.devicePixelRatio;
-    const offsetY = this.transformController.offsetY() * window.devicePixelRatio;
-    this.projectionMatrix = new WebKitCSSMatrix().translate(offsetX, offsetY, 0).multiply(scaleAndRotationMatrix);
-    const glProjectionMatrix = new WebKitCSSMatrix().scale(1, -1, -1).translate(-1, -1, 0).scale(2 / this.#canvasElement.width, 2 / this.#canvasElement.height, 1 / 1e6).multiply(this.projectionMatrix);
-    if (this.shaderProgram) {
-      const pMatrixUniform = uniformMatrixLocations.get(this.shaderProgram);
-      if (this.gl && pMatrixUniform) {
-        this.gl.uniformMatrix4fv(pMatrixUniform, false, this.arrayFromMatrix(glProjectionMatrix));
+    const offsetX = this.#transformController.offsetX() * window.devicePixelRatio;
+    const offsetY = this.#transformController.offsetY() * window.devicePixelRatio;
+    this.#projectionMatrix = new WebKitCSSMatrix().translate(offsetX, offsetY, 0).multiply(scaleAndRotationMatrix);
+    const glProjectionMatrix = new WebKitCSSMatrix().scale(1, -1, -1).translate(-1, -1, 0).scale(2 / this.#canvasElement.width, 2 / this.#canvasElement.height, 1 / 1e6).multiply(this.#projectionMatrix);
+    if (this.#shaderProgram) {
+      const pMatrixUniform = uniformMatrixLocations.get(this.#shaderProgram);
+      if (this.#gl && pMatrixUniform) {
+        this.#gl.uniformMatrix4fv(pMatrixUniform, false, this.#arrayFromMatrix(glProjectionMatrix));
       }
     }
   }
-  arrayFromMatrix(m) {
+  #arrayFromMatrix(m) {
     return new Float32Array([
       m.m11,
       m.m12,
@@ -1651,96 +1651,106 @@ var Layers3DView = class extends Layers3DViewBase {
       m.m44
     ]);
   }
-  initWhiteTexture() {
-    if (!this.gl) {
+  #initWhiteTexture() {
+    if (!this.#gl) {
       return;
     }
-    this.whiteTexture = this.gl.createTexture();
-    this.gl.bindTexture(this.gl.TEXTURE_2D, this.whiteTexture);
+    this.#whiteTexture = this.#gl.createTexture();
+    this.#gl.bindTexture(this.#gl.TEXTURE_2D, this.#whiteTexture);
     const whitePixel = new Uint8Array([255, 255, 255, 255]);
-    this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, 1, 1, 0, this.gl.RGBA, this.gl.UNSIGNED_BYTE, whitePixel);
+    this.#gl.texImage2D(
+      this.#gl.TEXTURE_2D,
+      0,
+      this.#gl.RGBA,
+      1,
+      1,
+      0,
+      this.#gl.RGBA,
+      this.#gl.UNSIGNED_BYTE,
+      whitePixel
+    );
   }
-  initChromeTextures() {
-    function loadChromeTexture(index, url) {
+  #initChromeTextures() {
+    const loadChromeTexture = (index, url) => {
       void UI4.UIUtils.loadImage(url).then((image) => {
-        this.chromeTextures[index] = image && LayerTextureManager.createTextureForImage(this.gl || null, image) || void 0;
+        this.#chromeTextures[index] = image && LayerTextureManager.createTextureForImage(this.#gl || null, image) || void 0;
       });
-    }
-    loadChromeTexture.call(this, 0 /* LEFT */, "Images/chromeLeft.avif");
-    loadChromeTexture.call(this, 1 /* MIDDLE */, "Images/chromeMiddle.avif");
-    loadChromeTexture.call(this, 2 /* RIGHT */, "Images/chromeRight.avif");
+    };
+    loadChromeTexture(0 /* LEFT */, "Images/chromeLeft.avif");
+    loadChromeTexture(1 /* MIDDLE */, "Images/chromeMiddle.avif");
+    loadChromeTexture(2 /* RIGHT */, "Images/chromeRight.avif");
   }
-  initGLIfNecessary() {
-    if (this.gl && this.gl.canvas === this.#canvasElement) {
-      return this.gl;
+  #initGLIfNecessary() {
+    if (this.#gl && this.#gl.canvas === this.#canvasElement) {
+      return this.#gl;
     }
-    this.gl = this.initGL(this.#canvasElement);
-    if (!this.gl) {
+    this.#gl = this.#initGL(this.#canvasElement);
+    if (!this.#gl) {
       return null;
     }
-    this.initShaders();
-    this.initWhiteTexture();
-    this.initChromeTextures();
-    this.textureManager.setContext(this.gl);
-    return this.gl;
+    this.#initShaders();
+    this.#initWhiteTexture();
+    this.#initChromeTextures();
+    this.#textureManager.setContext(this.#gl);
+    return this.#gl;
   }
-  calculateDepthsAndVisibility() {
-    this.depthByLayerId = /* @__PURE__ */ new Map();
+  #calculateDepthsAndVisibility() {
+    this.#depthByLayerId = /* @__PURE__ */ new Map();
     let depth = 0;
     const showInternalLayers = this.#layerViewHost?.showInternalLayersSetting().get() ?? false;
-    if (!this.layerTree) {
+    if (!this.#layerTree) {
       return;
     }
-    const root = showInternalLayers ? this.layerTree.root() : this.layerTree.contentRoot() || this.layerTree.root();
+    const root = showInternalLayers ? this.#layerTree.root() : this.#layerTree.contentRoot() || this.#layerTree.root();
     if (!root) {
       return;
     }
     const queue = [root];
-    this.depthByLayerId.set(root.id(), 0);
-    this.visibleLayers = /* @__PURE__ */ new Set();
+    this.#depthByLayerId.set(root.id(), 0);
+    this.#visibleLayers = /* @__PURE__ */ new Set();
     while (queue.length > 0) {
       const layer = queue.shift();
       if (!layer) {
         break;
       }
       if (showInternalLayers || layer.drawsContent()) {
-        this.visibleLayers.add(layer);
+        this.#visibleLayers.add(layer);
       }
       const children = layer.children();
       for (let i = 0; i < children.length; ++i) {
-        this.depthByLayerId.set(children[i].id(), ++depth);
+        this.#depthByLayerId.set(children[i].id(), ++depth);
         queue.push(children[i]);
       }
     }
-    this.maxDepth = depth;
+    this.#maxDepth = depth;
   }
-  depthForLayer(layer) {
-    return (this.depthByLayerId.get(layer.id()) || 0) * LayerSpacing;
+  #depthForLayer(layer) {
+    return (this.#depthByLayerId.get(layer.id()) || 0) * LayerSpacing;
   }
-  calculateScrollRectDepth(layer, index) {
-    return this.depthForLayer(layer) + index * ScrollRectSpacing + 1;
+  #calculateScrollRectDepth(layer, index) {
+    return this.#depthForLayer(layer) + index * ScrollRectSpacing + 1;
   }
-  updateDimensionsForAutoscale(layer) {
-    if (!this.dimensionsForAutoscale) {
-      this.dimensionsForAutoscale = { width: 0, height: 0 };
+  #updateDimensionsForAutoscale(layer) {
+    if (!this.#dimensionsForAutoscale) {
+      this.#dimensionsForAutoscale = { width: 0, height: 0 };
     }
-    this.dimensionsForAutoscale.width = Math.max(layer.width(), this.dimensionsForAutoscale.width);
-    this.dimensionsForAutoscale.height = Math.max(layer.height(), this.dimensionsForAutoscale.height);
+    this.#dimensionsForAutoscale.width = Math.max(layer.width(), this.#dimensionsForAutoscale.width);
+    this.#dimensionsForAutoscale.height = Math.max(layer.height(), this.#dimensionsForAutoscale.height);
   }
-  calculateLayerRect(layer) {
-    if (!this.visibleLayers.has(layer)) {
+  #calculateLayerRect(layer) {
+    if (!this.#visibleLayers.has(layer)) {
       return;
     }
     const selection = new LayerSelection(layer);
     const rect = new Rectangle(selection);
-    rect.setVertices(layer.quad(), this.depthForLayer(layer));
-    this.appendRect(rect);
-    this.updateDimensionsForAutoscale(layer);
+    rect.setVertices(layer.quad(), this.#depthForLayer(layer));
+    this.#appendRect(rect);
+    this.#updateDimensionsForAutoscale(layer);
   }
-  appendRect(rect) {
+  #appendRect(rect) {
     const selection = rect.relatedObject;
-    const isSelected = Selection.isEqual(this.lastSelection["selected" /* Selected */], selection);
-    const isHovered = Selection.isEqual(this.lastSelection["hovered" /* Hovered */], selection);
+    const isSelected = Selection.isEqual(this.#lastSelection["selected" /* Selected */], selection);
+    const isHovered = Selection.isEqual(this.#lastSelection["hovered" /* Hovered */], selection);
     if (isSelected) {
       rect.borderColor = SelectedBorderColor;
     } else if (isHovered) {
@@ -1757,20 +1767,20 @@ var Layers3DView = class extends Layers3DViewBase {
       rect.borderColor = BorderColor;
     }
     rect.lineWidth = isSelected ? SelectedBorderWidth : BorderWidth;
-    this.rects.push(rect);
+    this.#rects.push(rect);
   }
-  calculateLayerScrollRects(layer) {
+  #calculateLayerScrollRects(layer) {
     const scrollRects = layer.scrollRects();
     for (let i = 0; i < scrollRects.length; ++i) {
       const selection = new ScrollRectSelection(layer, i);
       const rect = new Rectangle(selection);
-      rect.calculateVerticesFromRect(layer, scrollRects[i].rect, this.calculateScrollRectDepth(layer, i));
+      rect.calculateVerticesFromRect(layer, scrollRects[i].rect, this.#calculateScrollRectDepth(layer, i));
       rect.fillColor = ScrollRectBackgroundColor;
-      this.appendRect(rect);
+      this.#appendRect(rect);
     }
   }
-  calculateLayerTileRects(layer) {
-    const tiles = this.textureManager.tilesForLayer(layer);
+  #calculateLayerTileRects(layer) {
+    const tiles = this.#textureManager.tilesForLayer(layer);
     for (let i = 0; i < tiles.length; ++i) {
       const tile = tiles[i];
       if (!tile.texture) {
@@ -1778,36 +1788,36 @@ var Layers3DView = class extends Layers3DViewBase {
       }
       const selection = new SnapshotSelection(layer, { rect: tile.rect, snapshot: tile.snapshot });
       const rect = new Rectangle(selection);
-      if (!this.snapshotLayers.has(layer)) {
-        this.snapshotLayers.set(layer, selection);
+      if (!this.#snapshotLayers.has(layer)) {
+        this.#snapshotLayers.set(layer, selection);
       }
-      rect.calculateVerticesFromRect(layer, tile.rect, this.depthForLayer(layer) + 1);
+      rect.calculateVerticesFromRect(layer, tile.rect, this.#depthForLayer(layer) + 1);
       rect.texture = tile.texture;
-      this.appendRect(rect);
+      this.#appendRect(rect);
     }
   }
-  calculateRects() {
-    this.rects = [];
-    this.snapshotLayers.clear();
-    this.dimensionsForAutoscale = { width: 0, height: 0 };
-    if (this.layerTree) {
-      this.layerTree.forEachLayer(this.calculateLayerRect.bind(this));
+  #calculateRects() {
+    this.#rects = [];
+    this.#snapshotLayers.clear();
+    this.#dimensionsForAutoscale = { width: 0, height: 0 };
+    if (this.#layerTree) {
+      this.#layerTree.forEachLayer(this.#calculateLayerRect.bind(this));
     }
-    if (this.showSlowScrollRectsSetting.get() && this.layerTree) {
-      this.layerTree.forEachLayer(this.calculateLayerScrollRects.bind(this));
+    if (this.#showSlowScrollRectsSetting.get() && this.#layerTree) {
+      this.#layerTree.forEachLayer(this.#calculateLayerScrollRects.bind(this));
     }
-    if (this.layerTexture && this.visibleLayers.has(this.layerTexture.layer)) {
-      const layer = this.layerTexture.layer;
+    if (this.#layerTexture && this.#visibleLayers.has(this.#layerTexture.layer)) {
+      const layer = this.#layerTexture.layer;
       const selection = new LayerSelection(layer);
       const rect = new Rectangle(selection);
-      rect.setVertices(layer.quad(), this.depthForLayer(layer));
-      rect.texture = this.layerTexture.texture;
-      this.appendRect(rect);
-    } else if (this.showPaintsSetting.get() && this.layerTree) {
-      this.layerTree.forEachLayer(this.calculateLayerTileRects.bind(this));
+      rect.setVertices(layer.quad(), this.#depthForLayer(layer));
+      rect.texture = this.#layerTexture.texture;
+      this.#appendRect(rect);
+    } else if (this.#showPaintsSetting.get() && this.#layerTree) {
+      this.#layerTree.forEachLayer(this.#calculateLayerTileRects.bind(this));
     }
   }
-  makeColorsArray(color) {
+  #makeColorsArray(color) {
     let colors = [];
     const normalizedColor = [color[0] / 255, color[1] / 255, color[2] / 255, color[3]];
     for (let i = 0; i < 4; i++) {
@@ -1815,8 +1825,8 @@ var Layers3DView = class extends Layers3DViewBase {
     }
     return colors;
   }
-  setVertexAttribute(attribute, array, length) {
-    const gl = this.gl;
+  #setVertexAttribute(attribute, array, length) {
+    const gl = this.#gl;
     if (!gl) {
       return;
     }
@@ -1829,82 +1839,82 @@ var Layers3DView = class extends Layers3DViewBase {
   // It'd be far more effectient to retain the buffers created in setVertexAttribute,
   // and manipulate them as needed.
   // TODO(crbug.com/1473451): consider those optimizations or porting to 3D css transforms
-  drawRectangle(vertices, mode, color, texture) {
-    const gl = this.gl;
+  #drawRectangle(vertices, mode, color, texture) {
+    const gl = this.#gl;
     const white = [255, 255, 255, 1];
     color = color || white;
-    if (!this.shaderProgram) {
+    if (!this.#shaderProgram) {
       return;
     }
-    const vertexPositionAttribute = vertexPositionAttributes.get(this.shaderProgram);
-    const textureCoordAttribute = textureCoordAttributes.get(this.shaderProgram);
-    const vertexColorAttribute = vertexColorAttributes.get(this.shaderProgram);
+    const vertexPositionAttribute = vertexPositionAttributes.get(this.#shaderProgram);
+    const textureCoordAttribute = textureCoordAttributes.get(this.#shaderProgram);
+    const vertexColorAttribute = vertexColorAttributes.get(this.#shaderProgram);
     if (typeof vertexPositionAttribute !== "undefined") {
-      this.setVertexAttribute(vertexPositionAttribute, vertices, 3);
+      this.#setVertexAttribute(vertexPositionAttribute, vertices, 3);
     }
     if (typeof textureCoordAttribute !== "undefined") {
-      this.setVertexAttribute(textureCoordAttribute, [0, 1, 1, 1, 1, 0, 0, 0], 2);
+      this.#setVertexAttribute(textureCoordAttribute, [0, 1, 1, 1, 1, 0, 0, 0], 2);
     }
     if (typeof vertexColorAttribute !== "undefined") {
-      this.setVertexAttribute(vertexColorAttribute, this.makeColorsArray(color), color.length);
+      this.#setVertexAttribute(vertexColorAttribute, this.#makeColorsArray(color), color.length);
     }
     if (!gl) {
       return;
     }
-    const samplerUniform = uniformSamplerLocations.get(this.shaderProgram);
+    const samplerUniform = uniformSamplerLocations.get(this.#shaderProgram);
     if (texture) {
       if (samplerUniform) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.uniform1i(samplerUniform, 0);
       }
-    } else if (this.whiteTexture) {
-      gl.bindTexture(gl.TEXTURE_2D, this.whiteTexture);
+    } else if (this.#whiteTexture) {
+      gl.bindTexture(gl.TEXTURE_2D, this.#whiteTexture);
     }
     const numberOfVertices = vertices.length / 3;
     gl.drawArrays(mode, 0, numberOfVertices);
   }
-  drawTexture(vertices, texture, color) {
-    if (!this.gl) {
+  #drawTexture(vertices, texture, color) {
+    if (!this.#gl) {
       return;
     }
-    this.drawRectangle(vertices, this.gl.TRIANGLE_FAN, color, texture);
+    this.#drawRectangle(vertices, this.#gl.TRIANGLE_FAN, color, texture);
   }
-  drawViewportAndChrome() {
-    if (!this.layerTree) {
+  #drawViewportAndChrome() {
+    if (!this.#layerTree) {
       return;
     }
-    const viewport = this.layerTree.viewportSize();
+    const viewport = this.#layerTree.viewportSize();
     if (!viewport) {
       return;
     }
-    const drawChrome = this.#chromeWindowSetting.get() && this.chromeTextures.length >= 3 && this.chromeTextures.indexOf(void 0) < 0;
-    const z = (this.maxDepth + 1) * LayerSpacing;
-    const borderWidth = Math.ceil(ViewportBorderWidth * this.scale);
+    const drawChrome = this.#chromeWindowSetting.get() && this.#chromeTextures.length >= 3 && this.#chromeTextures.indexOf(void 0) < 0;
+    const z = (this.#maxDepth + 1) * LayerSpacing;
+    const borderWidth = Math.ceil(ViewportBorderWidth * this.#scale);
     let vertices = [viewport.width, 0, z, viewport.width, viewport.height, z, 0, viewport.height, z, 0, 0, z];
-    if (!this.gl) {
+    if (!this.#gl) {
       return;
     }
-    this.gl.lineWidth(borderWidth);
-    this.drawRectangle(vertices, drawChrome ? this.gl.LINE_STRIP : this.gl.LINE_LOOP, ViewportBorderColor);
+    this.#gl.lineWidth(borderWidth);
+    this.#drawRectangle(vertices, drawChrome ? this.#gl.LINE_STRIP : this.#gl.LINE_LOOP, ViewportBorderColor);
     if (!drawChrome) {
       return;
     }
-    const viewportSize = this.layerTree.viewportSize();
+    const viewportSize = this.#layerTree.viewportSize();
     if (!viewportSize) {
       return;
     }
     const borderAdjustment = ViewportBorderWidth / 2;
     const viewportWidth = viewportSize.width + 2 * borderAdjustment;
-    if (this.chromeTextures[0] && this.chromeTextures[2]) {
-      const chromeTextureImage = imageForTexture.get(this.chromeTextures[0]) || { naturalHeight: 0, naturalWidth: 0 };
+    if (this.#chromeTextures[0] && this.#chromeTextures[2]) {
+      const chromeTextureImage = imageForTexture.get(this.#chromeTextures[0]) || { naturalHeight: 0, naturalWidth: 0 };
       const chromeHeight = chromeTextureImage.naturalHeight;
-      const middleTextureImage = imageForTexture.get(this.chromeTextures[2]) || { naturalHeight: 0, naturalWidth: 0 };
+      const middleTextureImage = imageForTexture.get(this.#chromeTextures[2]) || { naturalHeight: 0, naturalWidth: 0 };
       const middleFragmentWidth = viewportWidth - chromeTextureImage.naturalWidth - middleTextureImage.naturalWidth;
       let x = -borderAdjustment;
       const y = -chromeHeight;
-      for (let i = 0; i < this.chromeTextures.length; ++i) {
-        const texture = this.chromeTextures[i];
+      for (let i = 0; i < this.#chromeTextures.length; ++i) {
+        const texture = this.#chromeTextures[i];
         if (!texture) {
           continue;
         }
@@ -1917,46 +1927,46 @@ var Layers3DView = class extends Layers3DViewBase {
           break;
         }
         vertices = [x, y, z, x + width, y, z, x + width, y + chromeHeight, z, x, y + chromeHeight, z];
-        this.drawTexture(vertices, this.chromeTextures[i]);
+        this.#drawTexture(vertices, this.#chromeTextures[i]);
         x += width;
       }
     }
   }
-  drawViewRect(rect) {
-    if (!this.gl) {
+  #drawViewRect(rect) {
+    if (!this.#gl) {
       return;
     }
     const vertices = rect.vertices;
     if (rect.texture) {
-      this.drawTexture(vertices, rect.texture, rect.fillColor || void 0);
+      this.#drawTexture(vertices, rect.texture, rect.fillColor || void 0);
     } else if (rect.fillColor) {
-      this.drawRectangle(vertices, this.gl.TRIANGLE_FAN, rect.fillColor);
+      this.#drawRectangle(vertices, this.#gl.TRIANGLE_FAN, rect.fillColor);
     }
-    this.gl.lineWidth(rect.lineWidth);
+    this.#gl.lineWidth(rect.lineWidth);
     if (rect.borderColor) {
-      this.drawRectangle(vertices, this.gl.LINE_LOOP, rect.borderColor);
+      this.#drawRectangle(vertices, this.#gl.LINE_LOOP, rect.borderColor);
     }
   }
   updateData() {
     if (this.isHidden()) {
       return;
     }
-    if (!this.updateScheduled) {
-      this.updateScheduled = true;
+    if (!this.#updateScheduled) {
+      this.#updateScheduled = true;
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        this.updateScheduled = false;
+        this.#updateScheduled = false;
         this.#redrawCanvas();
       }));
     }
   }
   #redrawCanvas() {
     this.performUpdate();
-    if (!this.layerTree?.root()) {
+    if (!this.#layerTree?.root()) {
       this.#error = "missing-root";
       this.performUpdate();
       return;
     }
-    const gl = this.initGLIfNecessary();
+    const gl = this.#initGLIfNecessary();
     if (!gl) {
       this.#error = "webgl-disabled";
       this.performUpdate();
@@ -1965,22 +1975,22 @@ var Layers3DView = class extends Layers3DViewBase {
     this.#error = void 0;
     const viewportWidth = this.#canvasElement.width;
     const viewportHeight = this.#canvasElement.height;
-    this.calculateDepthsAndVisibility();
-    this.calculateRects();
-    this.updateTransformAndConstraints();
+    this.#calculateDepthsAndVisibility();
+    this.#calculateRects();
+    this.#updateTransformAndConstraints();
     gl.viewport(0, 0, viewportWidth, viewportHeight);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    this.rects.forEach(this.drawViewRect.bind(this));
-    this.drawViewportAndChrome();
+    this.#rects.forEach(this.#drawViewRect.bind(this));
+    this.#drawViewportAndChrome();
   }
-  selectionFromEventPoint(event) {
+  #selectionFromEventPoint(event) {
     const mouseEvent = event;
-    if (!this.layerTree) {
+    if (!this.#layerTree) {
       return null;
     }
     let closestIntersectionPoint = Infinity;
     let closestObject = null;
-    const projectionMatrix = new WebKitCSSMatrix().scale(1, -1, -1).translate(-1, -1, 0).multiply(this.projectionMatrix);
+    const projectionMatrix = new WebKitCSSMatrix().scale(1, -1, -1).translate(-1, -1, 0).multiply(this.#projectionMatrix);
     const x0 = (mouseEvent.clientX - this.#canvasElement.getBoundingClientRect().left) * window.devicePixelRatio;
     const y0 = -(mouseEvent.clientY - this.#canvasElement.getBoundingClientRect().top) * window.devicePixelRatio;
     function checkIntersection(rect) {
@@ -1993,24 +2003,24 @@ var Layers3DView = class extends Layers3DViewBase {
         closestObject = rect.relatedObject;
       }
     }
-    this.rects.forEach(checkIntersection);
+    this.#rects.forEach(checkIntersection);
     return closestObject;
   }
-  createVisibilitySetting(descriptor, toolbar2) {
+  #createVisibilitySetting(descriptor, toolbar2) {
     const setting = Common5.Settings.Settings.instance().resolve(descriptor);
     toolbar2.appendToolbarItem(new UI4.Toolbar.ToolbarSettingCheckbox(setting));
     return setting;
   }
-  onContextMenu(event) {
+  #onContextMenu(event) {
     const contextMenu = new UI4.ContextMenu.ContextMenu(event);
     contextMenu.defaultSection().appendItem(
       i18nString5(UIStrings5.resetView),
-      () => this.transformController.resetAndNotify(),
+      () => this.#transformController.resetAndNotify(),
       {
         jslogContext: "layers.3d-center"
       }
     );
-    const selection = this.selectionFromEventPoint(event);
+    const selection = this.#selectionFromEventPoint(event);
     if (selection && selection.type() === "Snapshot" /* SNAPSHOT */) {
       contextMenu.defaultSection().appendItem(
         i18nString5(UIStrings5.showPaintProfiler),
@@ -2022,40 +2032,40 @@ var Layers3DView = class extends Layers3DViewBase {
     }
     this.#layerViewHost?.showContextMenu(contextMenu, selection);
   }
-  onMouseMove(event) {
+  #onMouseMove(event) {
     const mouseEvent = event;
     if (mouseEvent.which) {
       return;
     }
-    this.#layerViewHost?.hoverObject(this.selectionFromEventPoint(event));
+    this.#layerViewHost?.hoverObject(this.#selectionFromEventPoint(event));
   }
-  onMouseDown(event) {
+  #onMouseDown(event) {
     const mouseEvent = event;
-    this.mouseDownX = mouseEvent.clientX;
-    this.mouseDownY = mouseEvent.clientY;
+    this.#mouseDownX = mouseEvent.clientX;
+    this.#mouseDownY = mouseEvent.clientY;
   }
-  onMouseUp(event) {
+  #onMouseUp(event) {
     const mouseEvent = event;
     const maxDistanceInPixels = 6;
-    if (this.mouseDownX && Math.abs(mouseEvent.clientX - this.mouseDownX) < maxDistanceInPixels && Math.abs(mouseEvent.clientY - (this.mouseDownY || 0)) < maxDistanceInPixels) {
+    if (this.#mouseDownX && Math.abs(mouseEvent.clientX - this.#mouseDownX) < maxDistanceInPixels && Math.abs(mouseEvent.clientY - (this.#mouseDownY || 0)) < maxDistanceInPixels) {
       this.#canvasElement.focus();
-      this.#layerViewHost?.selectObject(this.selectionFromEventPoint(event));
+      this.#layerViewHost?.selectObject(this.#selectionFromEventPoint(event));
     }
-    delete this.mouseDownX;
-    delete this.mouseDownY;
+    this.#mouseDownX = void 0;
+    this.#mouseDownY = void 0;
   }
-  onDoubleClick(event) {
-    const selection = this.selectionFromEventPoint(event);
+  #onDoubleClick(event) {
+    const selection = this.#selectionFromEventPoint(event);
     if (selection && (selection.type() === "Snapshot" /* SNAPSHOT */ || selection.layer())) {
       this.dispatchEventToListeners("PaintProfilerRequested" /* PAINT_PROFILER_REQUESTED */, selection);
     }
     event.stopPropagation();
   }
-  updatePaints() {
-    if (this.showPaintsSetting.get()) {
-      this.textureManager.setLayerTree(this.layerTree);
+  #updatePaints() {
+    if (this.#showPaintsSetting.get()) {
+      this.#textureManager.setLayerTree(this.#layerTree);
     } else {
-      this.textureManager.reset();
+      this.#textureManager.reset();
     }
     this.updateData();
   }
@@ -2090,18 +2100,18 @@ var ViewportBorderWidth = 3;
 var LayerSpacing = 20;
 var ScrollRectSpacing = 4;
 var LayerTextureManager = class {
-  textureUpdatedCallback;
-  throttler;
-  scale;
-  active;
-  queue;
-  tilesByLayer;
-  gl;
+  #textureUpdatedCallback;
+  #throttler;
+  #scale;
+  #active;
+  #queue;
+  #tilesByLayer;
+  #gl;
   constructor(textureUpdatedCallback) {
-    this.textureUpdatedCallback = textureUpdatedCallback;
-    this.throttler = new Common5.Throttler.Throttler(0);
-    this.scale = 0;
-    this.active = false;
+    this.#textureUpdatedCallback = textureUpdatedCallback;
+    this.#throttler = new Common5.Throttler.Throttler(0);
+    this.#scale = 0;
+    this.#active = false;
     this.reset();
   }
   static createTextureForImage(gl, image) {
@@ -2124,38 +2134,38 @@ var LayerTextureManager = class {
     return texture;
   }
   reset() {
-    if (this.tilesByLayer) {
+    if (this.#tilesByLayer) {
       this.setLayerTree(null);
     }
-    this.tilesByLayer = /* @__PURE__ */ new Map();
-    this.queue = [];
+    this.#tilesByLayer = /* @__PURE__ */ new Map();
+    this.#queue = [];
   }
   setContext(glContext) {
-    this.gl = glContext;
-    if (this.scale) {
-      this.updateTextures();
+    this.#gl = glContext;
+    if (this.#scale) {
+      this.#updateTextures();
     }
   }
   suspend() {
-    this.active = false;
+    this.#active = false;
   }
   resume() {
-    this.active = true;
-    if (this.queue.length) {
-      void this.update();
+    this.#active = true;
+    if (this.#queue.length) {
+      void this.#update();
     }
   }
   setLayerTree(layerTree) {
     const newLayers = /* @__PURE__ */ new Set();
-    const oldLayers = Array.from(this.tilesByLayer.keys());
+    const oldLayers = Array.from(this.#tilesByLayer.keys());
     if (layerTree) {
       layerTree.forEachLayer((layer) => {
         if (!layer.drawsContent()) {
           return;
         }
         newLayers.add(layer);
-        if (!this.tilesByLayer.has(layer)) {
-          this.tilesByLayer.set(layer, []);
+        if (!this.#tilesByLayer.has(layer)) {
+          this.#tilesByLayer.set(layer, []);
           this.layerNeedsUpdate(layer);
         }
       });
@@ -2164,15 +2174,15 @@ var LayerTextureManager = class {
       if (newLayers.has(layer)) {
         continue;
       }
-      const tiles = this.tilesByLayer.get(layer);
+      const tiles = this.#tilesByLayer.get(layer);
       if (tiles) {
         tiles.forEach((tile) => tile.dispose());
       }
-      this.tilesByLayer.delete(layer);
+      this.#tilesByLayer.delete(layer);
     }
   }
-  setSnapshotsForLayer(layer, snapshots) {
-    const oldSnapshotsToTiles = new Map((this.tilesByLayer.get(layer) || []).map((tile) => [tile.snapshot, tile]));
+  #setSnapshotsForLayer(layer, snapshots) {
+    const oldSnapshotsToTiles = new Map((this.#tilesByLayer.get(layer) || []).map((tile) => [tile.snapshot, tile]));
     const newTiles = [];
     const reusedTiles = [];
     for (const snapshot of snapshots) {
@@ -2184,59 +2194,59 @@ var LayerTextureManager = class {
         newTiles.push(new Tile(snapshot));
       }
     }
-    this.tilesByLayer.set(layer, reusedTiles.concat(newTiles));
+    this.#tilesByLayer.set(layer, reusedTiles.concat(newTiles));
     for (const tile of oldSnapshotsToTiles.values()) {
       tile.dispose();
     }
-    const gl = this.gl;
-    if (!gl || !this.scale) {
+    const gl = this.#gl;
+    if (!gl || !this.#scale) {
       return Promise.resolve();
     }
-    return Promise.all(newTiles.map((tile) => tile.update(gl, this.scale))).then(this.textureUpdatedCallback);
+    return Promise.all(newTiles.map((tile) => tile.update(gl, this.#scale))).then(this.#textureUpdatedCallback);
   }
   setScale(scale) {
-    if (this.scale && this.scale >= scale) {
+    if (this.#scale && this.#scale >= scale) {
       return;
     }
-    this.scale = scale;
-    this.updateTextures();
+    this.#scale = scale;
+    this.#updateTextures();
   }
   tilesForLayer(layer) {
-    return this.tilesByLayer.get(layer) || [];
+    return this.#tilesByLayer.get(layer) || [];
   }
   layerNeedsUpdate(layer) {
-    if (this.queue.indexOf(layer) < 0) {
-      this.queue.push(layer);
+    if (this.#queue.indexOf(layer) < 0) {
+      this.#queue.push(layer);
     }
-    if (this.active) {
-      void this.throttler.schedule(this.update.bind(this));
+    if (this.#active) {
+      void this.#throttler.schedule(this.#update.bind(this));
     }
   }
-  update() {
-    const layer = this.queue.shift();
+  #update() {
+    const layer = this.#queue.shift();
     if (!layer) {
       return Promise.resolve();
     }
-    if (this.queue.length) {
-      void this.throttler.schedule(this.update.bind(this));
+    if (this.#queue.length) {
+      void this.#throttler.schedule(this.#update.bind(this));
     }
-    return this.updateLayer(layer);
+    return this.#updateLayer(layer);
   }
-  updateLayer(layer) {
-    return Promise.all(layer.snapshots()).then((snapshots) => this.setSnapshotsForLayer(layer, snapshots.filter((snapshot) => snapshot !== null)));
+  #updateLayer(layer) {
+    return Promise.all(layer.snapshots()).then((snapshots) => this.#setSnapshotsForLayer(layer, snapshots.filter((snapshot) => snapshot !== null)));
   }
-  updateTextures() {
-    if (!this.gl) {
+  #updateTextures() {
+    if (!this.#gl) {
       return;
     }
-    if (!this.scale) {
+    if (!this.#scale) {
       return;
     }
-    for (const tiles of this.tilesByLayer.values()) {
+    for (const tiles of this.#tilesByLayer.values()) {
       for (const tile of tiles) {
-        const promise = tile.updateScale(this.gl, this.scale);
+        const promise = tile.updateScale(this.#gl, this.#scale);
         if (promise) {
-          void promise.then(this.textureUpdatedCallback);
+          void promise.then(this.#textureUpdatedCallback);
         }
       }
     }
@@ -2263,7 +2273,7 @@ var Rectangle = class {
    * Finds coordinates of point on layer quad, having offsets (ratioX * width) and (ratioY * height)
    * from the left corner of the initial layer rect, where width and heigth are layer bounds.
    */
-  calculatePointOnQuad(quad, ratioX, ratioY) {
+  #calculatePointOnQuad(quad, ratioX, ratioY) {
     const x0 = quad[0];
     const y0 = quad[1];
     const x1 = quad[2];
@@ -2286,7 +2296,7 @@ var Rectangle = class {
     const rx2 = (rect.x + rect.width) / layer.width();
     const ry1 = rect.y / layer.height();
     const ry2 = (rect.y + rect.height) / layer.height();
-    const rectQuad = this.calculatePointOnQuad(quad, rx1, ry1).concat(this.calculatePointOnQuad(quad, rx2, ry1)).concat(this.calculatePointOnQuad(quad, rx2, ry2)).concat(this.calculatePointOnQuad(quad, rx1, ry2));
+    const rectQuad = this.#calculatePointOnQuad(quad, rx1, ry1).concat(this.#calculatePointOnQuad(quad, rx2, ry1)).concat(this.#calculatePointOnQuad(quad, rx2, ry2)).concat(this.#calculatePointOnQuad(quad, rx1, ry2));
     this.setVertices(rectQuad, z);
   }
   /**
@@ -2323,7 +2333,7 @@ var Tile = class {
   rect;
   scale;
   texture;
-  gl;
+  #gl;
   constructor(snapshotWithRect) {
     this.snapshot = snapshotWithRect.snapshot;
     this.rect = snapshotWithRect.rect;
@@ -2333,7 +2343,7 @@ var Tile = class {
   dispose() {
     this.snapshot.release();
     if (this.texture) {
-      this.gl.deleteTexture(this.texture);
+      this.#gl.deleteTexture(this.texture);
       this.texture = null;
     }
   }
@@ -2344,7 +2354,7 @@ var Tile = class {
     return this.update(glContext, scale);
   }
   async update(glContext, scale) {
-    this.gl = glContext;
+    this.#gl = glContext;
     this.scale = scale;
     const imageURL = await this.snapshot.replay(scale);
     const image = imageURL ? await UI4.UIUtils.loadImage(imageURL) : null;
@@ -2600,59 +2610,61 @@ var PaintProfilerViewBase = Common6.ObjectWrapper.eventMixin(
   UI5.Widget.Widget
 );
 var PaintProfilerView = class _PaintProfilerView extends PaintProfilerViewBase {
-  canvasContainer;
+  #canvasContainer;
   #selectionWindow;
-  innerBarWidth;
-  minBarHeight;
-  barPaddingWidth;
-  outerBarWidth;
+  #innerBarWidth;
+  #minBarHeight;
+  #barPaddingWidth;
+  #outerBarWidth;
   #pendingScale;
   #scale;
-  samplesPerBar;
-  log;
-  snapshot;
-  logCategories;
-  profiles;
-  updateImageTimer;
+  #log;
+  #snapshot;
+  #logCategories;
+  #profiles;
+  #updateImageTimer;
   showImageCallback;
-  isProfiling = false;
+  #isProfiling = false;
   #isResizeEnabled = false;
   #view;
   #viewOutput;
   constructor(element, view = DEFAULT_VIEW5) {
     super(element);
     this.#view = view;
-    this.innerBarWidth = 4 * window.devicePixelRatio;
-    this.minBarHeight = window.devicePixelRatio;
-    this.barPaddingWidth = 2 * window.devicePixelRatio;
-    this.outerBarWidth = this.innerBarWidth + this.barPaddingWidth;
+    this.#innerBarWidth = 4 * window.devicePixelRatio;
+    this.#minBarHeight = window.devicePixelRatio;
+    this.#barPaddingWidth = 2 * window.devicePixelRatio;
+    this.#outerBarWidth = this.#innerBarWidth + this.#barPaddingWidth;
     this.#pendingScale = 1;
     this.#scale = this.#pendingScale;
-    this.samplesPerBar = 0;
-    this.log = [];
+    this.#log = [];
     this.#viewOutput = {
       onCanvasContainerCreated: (el) => {
-        if (el && !this.canvasContainer) {
-          this.canvasContainer = el;
-          this.#selectionWindow = new PerfUI.OverviewGrid.Window(this.canvasContainer);
-          this.#selectionWindow.addEventListener(PerfUI.OverviewGrid.Events.WINDOW_CHANGED, this.onWindowChanged, this);
+        if (el && !this.#canvasContainer) {
+          this.#canvasContainer = el;
+          this.#selectionWindow = new PerfUI.OverviewGrid.Window(this.#canvasContainer);
+          this.#selectionWindow.addEventListener(
+            PerfUI.OverviewGrid.Events.WINDOW_CHANGED,
+            this.#onWindowChanged,
+            this
+          );
           this.#selectionWindow.setResizeEnabled(this.#isResizeEnabled);
         }
       }
     };
-    this.reset();
+    this.#reset();
   }
   set snapshotAndLog(data) {
     const newSnapshot = data ? data.snapshot : null;
     const newLog = data ? data.log : [];
     const newClipRect = data ? data.clipRect || null : null;
-    if (this.snapshot === newSnapshot && this.log === newLog) {
+    if (this.#snapshot === newSnapshot && this.#log === newLog) {
       return;
     }
     void this.setSnapshotAndLog(newSnapshot, newLog, newClipRect);
   }
   get snapshoAndLog() {
-    return { snapshot: this.snapshot, log: this.log };
+    return { snapshot: this.#snapshot, log: this.#log };
   }
   static categories() {
     if (!categories) {
@@ -2665,7 +2677,7 @@ var PaintProfilerView = class _PaintProfilerView extends PaintProfilerViewBase {
     }
     return categories;
   }
-  static initLogItemCategories() {
+  static #initLogItemCategories() {
     if (!logItemCategoriesMap) {
       const categories2 = _PaintProfilerView.categories();
       const logItemCategories = {};
@@ -2709,9 +2721,9 @@ var PaintProfilerView = class _PaintProfilerView extends PaintProfilerViewBase {
     }
     return logItemCategoriesMap;
   }
-  static categoryForLogItem(logItem) {
+  static #categoryForLogItem(logItem) {
     const method = Platform3.StringUtilities.toTitleCase(logItem.method);
-    const logItemCategories = _PaintProfilerView.initLogItemCategories();
+    const logItemCategories = _PaintProfilerView.#initLogItemCategories();
     let result = logItemCategories[method];
     if (!result) {
       result = _PaintProfilerView.categories()["misc"];
@@ -2727,13 +2739,13 @@ var PaintProfilerView = class _PaintProfilerView extends PaintProfilerViewBase {
     this.requestUpdate();
   }
   async setSnapshotAndLog(snapshot, log, clipRect) {
-    this.reset();
-    this.snapshot = snapshot;
-    if (this.snapshot) {
-      this.snapshot.addReference();
+    this.#reset();
+    this.#snapshot = snapshot;
+    if (this.#snapshot) {
+      this.#snapshot.addReference();
     }
-    this.log = log;
-    this.logCategories = this.log.map(_PaintProfilerView.categoryForLogItem);
+    this.#log = log;
+    this.#logCategories = this.#log.map(_PaintProfilerView.#categoryForLogItem);
     if (!snapshot) {
       this.#isResizeEnabled = false;
       this.#selectionWindow?.setResizeEnabled(false);
@@ -2742,20 +2754,20 @@ var PaintProfilerView = class _PaintProfilerView extends PaintProfilerViewBase {
     }
     this.#isResizeEnabled = true;
     this.#selectionWindow?.setResizeEnabled(true);
-    this.isProfiling = true;
+    this.#isProfiling = true;
     this.requestUpdate();
-    this.updateImage();
+    this.#updateImage();
     const profiles = await snapshot.profile(clipRect);
-    this.isProfiling = false;
-    this.profiles = profiles;
+    this.#isProfiling = false;
+    this.#profiles = profiles;
     this.requestUpdate();
   }
   set scale(scale) {
     const needsUpdate = scale > this.#scale;
     const predictiveGrowthFactor = 2;
     this.#pendingScale = Math.min(1, scale * predictiveGrowthFactor);
-    if (needsUpdate && this.snapshot) {
-      this.updateImage();
+    if (needsUpdate && this.#snapshot) {
+      this.#updateImage();
     }
   }
   get scale() {
@@ -2763,59 +2775,59 @@ var PaintProfilerView = class _PaintProfilerView extends PaintProfilerViewBase {
   }
   performUpdate() {
     const input = {
-      isProfiling: this.isProfiling,
-      log: this.log,
-      profiles: this.profiles,
-      logCategories: this.logCategories,
-      innerBarWidth: this.innerBarWidth,
-      minBarHeight: this.minBarHeight,
-      barPaddingWidth: this.barPaddingWidth,
-      outerBarWidth: this.outerBarWidth,
+      isProfiling: this.#isProfiling,
+      log: this.#log,
+      profiles: this.#profiles,
+      logCategories: this.#logCategories,
+      innerBarWidth: this.#innerBarWidth,
+      minBarHeight: this.#minBarHeight,
+      barPaddingWidth: this.#barPaddingWidth,
+      outerBarWidth: this.#outerBarWidth,
       windowLeftRatio: this.#selectionWindow?.windowLeftRatio || 0,
       windowRightRatio: this.#selectionWindow?.windowRightRatio || 0
     };
     this.#view(input, this.#viewOutput, this.contentElement);
   }
-  onWindowChanged() {
+  #onWindowChanged() {
     this.dispatchEventToListeners("WindowChanged" /* WINDOW_CHANGED */, this.selectionWindow());
     this.requestUpdate();
-    if (this.updateImageTimer) {
+    if (this.#updateImageTimer) {
       return;
     }
-    this.updateImageTimer = window.setTimeout(this.updateImage.bind(this), 100);
+    this.#updateImageTimer = window.setTimeout(this.#updateImage.bind(this), 100);
   }
   selectionWindow() {
-    if (!this.log || !this.canvasContainer || !this.#selectionWindow) {
+    if (!this.#log || !this.#canvasContainer || !this.#selectionWindow) {
       return null;
     }
-    const canvasWidth = this.canvasContainer.clientWidth * window.devicePixelRatio;
-    const maxBars = Math.floor((canvasWidth - 2 * this.barPaddingWidth) / this.outerBarWidth);
-    const samplesPerBar = Math.ceil(this.log.length / maxBars);
+    const canvasWidth = this.#canvasContainer.clientWidth * window.devicePixelRatio;
+    const maxBars = Math.floor((canvasWidth - 2 * this.#barPaddingWidth) / this.#outerBarWidth);
+    const samplesPerBar = Math.ceil(this.#log.length / maxBars);
     return calculateSelectionWindow(
       this.#selectionWindow.windowLeftRatio || 0,
       this.#selectionWindow.windowRightRatio || 0,
       canvasWidth,
-      this.outerBarWidth,
-      this.innerBarWidth,
-      this.barPaddingWidth,
+      this.#outerBarWidth,
+      this.#innerBarWidth,
+      this.#barPaddingWidth,
       samplesPerBar,
-      this.log.length
+      this.#log.length
     );
   }
-  updateImage() {
-    delete this.updateImageTimer;
+  #updateImage() {
+    this.#updateImageTimer = void 0;
     let left;
     let right;
     const window2 = this.selectionWindow();
-    if (this.profiles?.length && window2) {
-      left = this.log[window2.left].commandIndex;
-      right = this.log[window2.right - 1].commandIndex;
+    if (this.#profiles?.length && window2) {
+      left = this.#log[window2.left].commandIndex;
+      right = this.#log[window2.right - 1].commandIndex;
     }
     const scale = this.#pendingScale;
-    if (!this.snapshot) {
+    if (!this.#snapshot) {
       return;
     }
-    void this.snapshot.replay(scale, left, right).then((image) => {
+    void this.#snapshot.replay(scale, left, right).then((image) => {
       if (!image) {
         return;
       }
@@ -2823,16 +2835,16 @@ var PaintProfilerView = class _PaintProfilerView extends PaintProfilerViewBase {
       this.showImageCallback?.(image);
     });
   }
-  reset() {
-    if (this.snapshot) {
-      this.snapshot.release();
+  #reset() {
+    if (this.#snapshot) {
+      this.#snapshot.release();
     }
-    this.snapshot = null;
-    this.profiles = null;
+    this.#snapshot = null;
+    this.#profiles = null;
     this.#selectionWindow?.reset();
     this.#selectionWindow?.setResizeEnabled(false);
     this.#isResizeEnabled = false;
-    this.isProfiling = false;
+    this.#isProfiling = false;
   }
 };
 var Events5 = /* @__PURE__ */ ((Events6) => {

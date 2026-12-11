@@ -1,0 +1,51 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../../for_agents/src/utils",
+    "rootDirs": [
+      "../../../../../../",
+      "../../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../../for_agents/src/utils/IdleTimer.ts",
+    "../../../../../../for_agents/src/utils/TaskRunner.ts",
+    "../../../../../../for_agents/src/utils/WaitForHelper.ts",
+    "../../../../../../for_agents/src/utils/bytes.ts",
+    "../../../../../../for_agents/src/utils/check-for-updates.ts",
+    "../../../../../../for_agents/src/utils/duration.ts",
+    "../../../../../../for_agents/src/utils/errorHandling.ts",
+    "../../../../../../for_agents/src/utils/files.ts",
+    "../../../../../../for_agents/src/utils/id.ts",
+    "../../../../../../for_agents/src/utils/keyboard.ts",
+    "../../../../../../for_agents/src/utils/logger.ts",
+    "../../../../../../for_agents/src/utils/logpoint.ts",
+    "../../../../../../for_agents/src/utils/network.ts",
+    "../../../../../../for_agents/src/utils/pagination.ts",
+    "../../../../../../for_agents/src/utils/polyfill.ts",
+    "../../../../../../for_agents/src/utils/raceWithSignal.ts",
+    "../../../../../../for_agents/src/utils/raceWithTimeout.ts",
+    "../../../../../../for_agents/src/utils/resourceType.ts",
+    "../../../../../../for_agents/src/utils/text.ts",
+    "../../../../../../for_agents/src/utils/timeout.ts",
+    "../../../../../../for_agents/src/utils/url.ts",
+    "../../../../../../for_agents/src/utils/zod.ts",
+    "../../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../types-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    }
+  ]
+}

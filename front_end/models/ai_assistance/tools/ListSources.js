@@ -11,9 +11,9 @@ const UIStringsNotTranslate = {
 };
 const lockedString = i18n.i18n.lockedString;
 /**
- * A tool that lists readable text network source files in the workspace, excluding binary assets.
- * Each file is returned with its displayName and a unique session-based numeric ID.
- * The output is a semicolon-delimited list with an `id;name` header, plus an omitted-count footer when binary files are skipped.
+ * A tool that lists readable text network source files in the workspace, excluding Fetch/XHR responses and binary
+ * assets. Each file is returned with its displayName and a unique session-based numeric ID. The output is a
+ * semicolon-delimited list with an `id;name` header, plus an omitted-count footer when binary files are skipped.
  */
 export class ListSourcesTool {
     name = "listSources" /* ToolName.LIST_SOURCES */;
@@ -29,9 +29,9 @@ export class ListSourcesTool {
     }
     /**
      * Registers a readable, non-opaque `UISourceCode` in the session ID map and returns its numeric ID (reusing an
-     * existing ID if already registered). Intentionally omits origin-lock, ignore-list, and `Network`-project checks
-     * so explicitly selected files can receive IDs; `getSourceById()` enforces the origin lock on every read. Rejects
-     * opaque origins and binary files upfront so callers do not emit unusable IDs or retain them in the map.
+     * existing ID if already registered). Intentionally omits origin-lock, ignore-list, Fetch/XHR, and `Network`-project
+     * checks so explicitly selected files can receive IDs; `getSourceById()` enforces the origin lock on every read.
+     * Rejects opaque origins and binary files upfront so callers do not emit unusable IDs or retain them in the map.
      */
     static registerSource(uiSourceCode) {
         if (uiSourceCode.securityOrigin().isOpaque() || !isReadableSource(uiSourceCode)) {
@@ -47,8 +47,9 @@ export class ListSourcesTool {
         return id;
     }
     /**
-     * Collects readable text network `UISourceCode`s allowed by the origin lock, skipping ignore-listed and binary files.
-     * Returns the deduplicated files alongside the count of distinct omitted binary URLs that have no readable counterpart.
+     * Collects readable text network `UISourceCode`s allowed by the origin lock, skipping ignore-listed, Fetch/XHR, and
+     * binary files. Returns the deduplicated files alongside the count of distinct omitted binary URLs that have no
+     * readable counterpart.
      */
     static getUISourceCodes(originLock, 
     // eslint-disable-next-line @devtools/no-instance-of-migrated-singletons
@@ -67,6 +68,10 @@ export class ListSourcesTool {
             }
             for (const uiSourceCode of project.uiSourceCodes()) {
                 if (uiSourceCode.isIgnoreListed(ignoreListManager)) {
+                    continue;
+                }
+                // Match the Sources panel by skipping Fetch/XHR responses; inspect those with network tools instead.
+                if (uiSourceCode.isFetchXHR()) {
                     continue;
                 }
                 // A source map on an allowed page can still point to cross-origin URLs,

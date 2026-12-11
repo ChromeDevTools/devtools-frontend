@@ -219,3 +219,7 @@ export interface OpportunitySummary {
     wastedMs?: number;
     wastedBytes?: number;
 }
+export declare class ActiveLighthouseReport {
+    report: ReportJSON;
+    constructor(report: ReportJSON);
+}

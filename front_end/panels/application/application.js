@@ -641,38 +641,6 @@ var BackgroundService;
     ServiceName2["PeriodicBackgroundSync"] = "periodicBackgroundSync";
   })(ServiceName = BackgroundService2.ServiceName || (BackgroundService2.ServiceName = {}));
 })(BackgroundService || (BackgroundService = {}));
-var BluetoothEmulation;
-((BluetoothEmulation2) => {
-  let CentralState;
-  ((CentralState2) => {
-    CentralState2["Absent"] = "absent";
-    CentralState2["PoweredOff"] = "powered-off";
-    CentralState2["PoweredOn"] = "powered-on";
-  })(CentralState = BluetoothEmulation2.CentralState || (BluetoothEmulation2.CentralState = {}));
-  let GATTOperationType;
-  ((GATTOperationType2) => {
-    GATTOperationType2["Connection"] = "connection";
-    GATTOperationType2["Discovery"] = "discovery";
-  })(GATTOperationType = BluetoothEmulation2.GATTOperationType || (BluetoothEmulation2.GATTOperationType = {}));
-  let CharacteristicWriteType;
-  ((CharacteristicWriteType2) => {
-    CharacteristicWriteType2["WriteDefaultDeprecated"] = "write-default-deprecated";
-    CharacteristicWriteType2["WriteWithResponse"] = "write-with-response";
-    CharacteristicWriteType2["WriteWithoutResponse"] = "write-without-response";
-  })(CharacteristicWriteType = BluetoothEmulation2.CharacteristicWriteType || (BluetoothEmulation2.CharacteristicWriteType = {}));
-  let CharacteristicOperationType;
-  ((CharacteristicOperationType2) => {
-    CharacteristicOperationType2["Read"] = "read";
-    CharacteristicOperationType2["Write"] = "write";
-    CharacteristicOperationType2["SubscribeToNotifications"] = "subscribe-to-notifications";
-    CharacteristicOperationType2["UnsubscribeFromNotifications"] = "unsubscribe-from-notifications";
-  })(CharacteristicOperationType = BluetoothEmulation2.CharacteristicOperationType || (BluetoothEmulation2.CharacteristicOperationType = {}));
-  let DescriptorOperationType;
-  ((DescriptorOperationType2) => {
-    DescriptorOperationType2["Read"] = "read";
-    DescriptorOperationType2["Write"] = "write";
-  })(DescriptorOperationType = BluetoothEmulation2.DescriptorOperationType || (BluetoothEmulation2.DescriptorOperationType = {}));
-})(BluetoothEmulation || (BluetoothEmulation = {}));
 var Browser;
 ((Browser2) => {
   let WindowState;
@@ -913,16 +881,6 @@ var DOMDebugger;
     CSPViolationType2["TrustedtypePolicyViolation"] = "trustedtype-policy-violation";
   })(CSPViolationType = DOMDebugger2.CSPViolationType || (DOMDebugger2.CSPViolationType = {}));
 })(DOMDebugger || (DOMDebugger = {}));
-var DigitalCredentials;
-((DigitalCredentials2) => {
-  let VirtualWalletAction;
-  ((VirtualWalletAction2) => {
-    VirtualWalletAction2["Respond"] = "respond";
-    VirtualWalletAction2["Decline"] = "decline";
-    VirtualWalletAction2["Wait"] = "wait";
-    VirtualWalletAction2["Clear"] = "clear";
-  })(VirtualWalletAction = DigitalCredentials2.VirtualWalletAction || (DigitalCredentials2.VirtualWalletAction = {}));
-})(DigitalCredentials || (DigitalCredentials = {}));
 var Emulation;
 ((Emulation2) => {
   let ScreenOrientationType;
@@ -1026,32 +984,6 @@ var Extensions;
     StorageArea2["Managed"] = "managed";
   })(StorageArea = Extensions2.StorageArea || (Extensions2.StorageArea = {}));
 })(Extensions || (Extensions = {}));
-var FedCm;
-((FedCm2) => {
-  let LoginState;
-  ((LoginState2) => {
-    LoginState2["SignIn"] = "SignIn";
-    LoginState2["SignUp"] = "SignUp";
-  })(LoginState = FedCm2.LoginState || (FedCm2.LoginState = {}));
-  let DialogType;
-  ((DialogType2) => {
-    DialogType2["AccountChooser"] = "AccountChooser";
-    DialogType2["AutoReauthn"] = "AutoReauthn";
-    DialogType2["ConfirmIdpLogin"] = "ConfirmIdpLogin";
-    DialogType2["Error"] = "Error";
-  })(DialogType = FedCm2.DialogType || (FedCm2.DialogType = {}));
-  let DialogButton;
-  ((DialogButton2) => {
-    DialogButton2["ConfirmIdpLoginContinue"] = "ConfirmIdpLoginContinue";
-    DialogButton2["ErrorGotIt"] = "ErrorGotIt";
-    DialogButton2["ErrorMoreDetails"] = "ErrorMoreDetails";
-  })(DialogButton = FedCm2.DialogButton || (FedCm2.DialogButton = {}));
-  let AccountUrlType;
-  ((AccountUrlType2) => {
-    AccountUrlType2["TermsOfService"] = "TermsOfService";
-    AccountUrlType2["PrivacyPolicy"] = "PrivacyPolicy";
-  })(AccountUrlType = FedCm2.AccountUrlType || (FedCm2.AccountUrlType = {}));
-})(FedCm || (FedCm = {}));
 var Fetch;
 ((Fetch2) => {
   let RequestStage;
@@ -1071,15 +1003,6 @@ var Fetch;
     AuthChallengeResponseResponse2["ProvideCredentials"] = "ProvideCredentials";
   })(AuthChallengeResponseResponse = Fetch2.AuthChallengeResponseResponse || (Fetch2.AuthChallengeResponseResponse = {}));
 })(Fetch || (Fetch = {}));
-var HeadlessExperimental;
-((HeadlessExperimental2) => {
-  let ScreenshotParamsFormat;
-  ((ScreenshotParamsFormat2) => {
-    ScreenshotParamsFormat2["Jpeg"] = "jpeg";
-    ScreenshotParamsFormat2["Png"] = "png";
-    ScreenshotParamsFormat2["Webp"] = "webp";
-  })(ScreenshotParamsFormat = HeadlessExperimental2.ScreenshotParamsFormat || (HeadlessExperimental2.ScreenshotParamsFormat = {}));
-})(HeadlessExperimental || (HeadlessExperimental = {}));
 var IndexedDB;
 ((IndexedDB2) => {
   let KeyType;
@@ -1723,14 +1646,6 @@ var Overlay;
     InspectMode2["None"] = "none";
   })(InspectMode = Overlay2.InspectMode || (Overlay2.InspectMode = {}));
 })(Overlay || (Overlay = {}));
-var PWA;
-((PWA2) => {
-  let DisplayMode;
-  ((DisplayMode2) => {
-    DisplayMode2["Standalone"] = "standalone";
-    DisplayMode2["Browser"] = "browser";
-  })(DisplayMode = PWA2.DisplayMode || (PWA2.DisplayMode = {}));
-})(PWA || (PWA = {}));
 var Page;
 ((Page2) => {
   let AdFrameType;
@@ -2450,72 +2365,6 @@ var ServiceWorker;
     ServiceWorkerRouterSourceType2["SourceDict"] = "sourceDict";
   })(ServiceWorkerRouterSourceType = ServiceWorker2.ServiceWorkerRouterSourceType || (ServiceWorker2.ServiceWorkerRouterSourceType = {}));
 })(ServiceWorker || (ServiceWorker = {}));
-var SmartCardEmulation;
-((SmartCardEmulation2) => {
-  let ResultCode;
-  ((ResultCode2) => {
-    ResultCode2["Success"] = "success";
-    ResultCode2["RemovedCard"] = "removed-card";
-    ResultCode2["ResetCard"] = "reset-card";
-    ResultCode2["UnpoweredCard"] = "unpowered-card";
-    ResultCode2["UnresponsiveCard"] = "unresponsive-card";
-    ResultCode2["UnsupportedCard"] = "unsupported-card";
-    ResultCode2["ReaderUnavailable"] = "reader-unavailable";
-    ResultCode2["SharingViolation"] = "sharing-violation";
-    ResultCode2["NotTransacted"] = "not-transacted";
-    ResultCode2["NoSmartcard"] = "no-smartcard";
-    ResultCode2["ProtoMismatch"] = "proto-mismatch";
-    ResultCode2["SystemCancelled"] = "system-cancelled";
-    ResultCode2["NotReady"] = "not-ready";
-    ResultCode2["Cancelled"] = "cancelled";
-    ResultCode2["InsufficientBuffer"] = "insufficient-buffer";
-    ResultCode2["InvalidHandle"] = "invalid-handle";
-    ResultCode2["InvalidParameter"] = "invalid-parameter";
-    ResultCode2["InvalidValue"] = "invalid-value";
-    ResultCode2["NoMemory"] = "no-memory";
-    ResultCode2["Timeout"] = "timeout";
-    ResultCode2["UnknownReader"] = "unknown-reader";
-    ResultCode2["UnsupportedFeature"] = "unsupported-feature";
-    ResultCode2["NoReadersAvailable"] = "no-readers-available";
-    ResultCode2["ServiceStopped"] = "service-stopped";
-    ResultCode2["NoService"] = "no-service";
-    ResultCode2["CommError"] = "comm-error";
-    ResultCode2["InternalError"] = "internal-error";
-    ResultCode2["ServerTooBusy"] = "server-too-busy";
-    ResultCode2["Unexpected"] = "unexpected";
-    ResultCode2["Shutdown"] = "shutdown";
-    ResultCode2["UnknownCard"] = "unknown-card";
-    ResultCode2["Unknown"] = "unknown";
-  })(ResultCode = SmartCardEmulation2.ResultCode || (SmartCardEmulation2.ResultCode = {}));
-  let ShareMode;
-  ((ShareMode2) => {
-    ShareMode2["Shared"] = "shared";
-    ShareMode2["Exclusive"] = "exclusive";
-    ShareMode2["Direct"] = "direct";
-  })(ShareMode = SmartCardEmulation2.ShareMode || (SmartCardEmulation2.ShareMode = {}));
-  let Disposition;
-  ((Disposition2) => {
-    Disposition2["LeaveCard"] = "leave-card";
-    Disposition2["ResetCard"] = "reset-card";
-    Disposition2["UnpowerCard"] = "unpower-card";
-    Disposition2["EjectCard"] = "eject-card";
-  })(Disposition = SmartCardEmulation2.Disposition || (SmartCardEmulation2.Disposition = {}));
-  let ConnectionState;
-  ((ConnectionState2) => {
-    ConnectionState2["Absent"] = "absent";
-    ConnectionState2["Present"] = "present";
-    ConnectionState2["Swallowed"] = "swallowed";
-    ConnectionState2["Powered"] = "powered";
-    ConnectionState2["Negotiable"] = "negotiable";
-    ConnectionState2["Specific"] = "specific";
-  })(ConnectionState = SmartCardEmulation2.ConnectionState || (SmartCardEmulation2.ConnectionState = {}));
-  let Protocol;
-  ((Protocol2) => {
-    Protocol2["T0"] = "t0";
-    Protocol2["T1"] = "t1";
-    Protocol2["Raw"] = "raw";
-  })(Protocol = SmartCardEmulation2.Protocol || (SmartCardEmulation2.Protocol = {}));
-})(SmartCardEmulation || (SmartCardEmulation = {}));
 var Storage;
 ((Storage2) => {
   let StorageType;
@@ -4117,35 +3966,35 @@ var AppManifestViewBase = Common2.ObjectWrapper.eventMixin(
   UI2.Widget.VBox
 );
 var AppManifestView = class extends AppManifestViewBase {
-  registeredListeners;
-  target;
-  resourceTreeModel;
-  serviceWorkerManager;
-  overlayModel;
-  manifestUrl;
-  manifestData;
-  manifestErrors;
-  installabilityErrors;
-  appIdResponse;
-  wcoToolbarEnabled = false;
-  maskedIcons = false;
-  view;
-  output = { scrollToSection: /* @__PURE__ */ new Map(), focusOnSection: /* @__PURE__ */ new Map() };
+  #registeredListeners;
+  #target;
+  #resourceTreeModel;
+  #serviceWorkerManager;
+  #overlayModel;
+  #manifestUrl;
+  #manifestData;
+  #manifestErrors;
+  #installabilityErrors;
+  #appIdResponse;
+  #wcoToolbarEnabled = false;
+  #maskedIcons = false;
+  #view;
+  #output = { scrollToSection: /* @__PURE__ */ new Map(), focusOnSection: /* @__PURE__ */ new Map() };
   constructor(view = DEFAULT_VIEW) {
     super({
       useShadowDom: true
     });
-    this.view = view;
+    this.#view = view;
     SDK2.TargetManager.TargetManager.instance().observeTargets(this);
-    this.registeredListeners = [];
-    this.manifestUrl = Platform.DevToolsPath.EmptyUrlString;
-    this.manifestData = null;
-    this.manifestErrors = [];
-    this.installabilityErrors = [];
-    this.appIdResponse = null;
+    this.#registeredListeners = [];
+    this.#manifestUrl = Platform.DevToolsPath.EmptyUrlString;
+    this.#manifestData = null;
+    this.#manifestErrors = [];
+    this.#installabilityErrors = [];
+    this.#appIdResponse = null;
   }
   scrollToSection(sectionTitle) {
-    const handler = this.output.scrollToSection.get(sectionTitle);
+    const handler = this.#output.scrollToSection.get(sectionTitle);
     if (!handler) {
       return;
     }
@@ -4153,7 +4002,7 @@ var AppManifestView = class extends AppManifestViewBase {
     UI2.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.onInvokeAlert, { PH1: sectionTitle }));
   }
   focusOnSection(sectionTitle) {
-    const handler = this.output.focusOnSection.get(sectionTitle);
+    const handler = this.#output.focusOnSection.get(sectionTitle);
     if (!handler) {
       return false;
     }
@@ -4176,55 +4025,55 @@ var AppManifestView = class extends AppManifestViewBase {
     if (target !== SDK2.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
-    this.target = target;
-    this.resourceTreeModel = target.model(SDK2.ResourceTreeModel.ResourceTreeModel);
-    this.serviceWorkerManager = target.model(SDK2.ServiceWorkerManager.ServiceWorkerManager);
-    this.overlayModel = target.model(SDK2.OverlayModel.OverlayModel);
-    if (!this.resourceTreeModel || !this.serviceWorkerManager || !this.overlayModel) {
+    this.#target = target;
+    this.#resourceTreeModel = target.model(SDK2.ResourceTreeModel.ResourceTreeModel);
+    this.#serviceWorkerManager = target.model(SDK2.ServiceWorkerManager.ServiceWorkerManager);
+    this.#overlayModel = target.model(SDK2.OverlayModel.OverlayModel);
+    if (!this.#resourceTreeModel || !this.#serviceWorkerManager || !this.#overlayModel) {
       return;
     }
-    void this.updateManifest(true);
-    this.registeredListeners = [
-      this.resourceTreeModel.addEventListener(
+    void this.#updateManifest(true);
+    this.#registeredListeners = [
+      this.#resourceTreeModel.addEventListener(
         SDK2.ResourceTreeModel.Events.DOMContentLoaded,
         () => {
-          void this.updateManifest(true);
+          void this.#updateManifest(true);
         }
       ),
-      this.serviceWorkerManager.addEventListener(
+      this.#serviceWorkerManager.addEventListener(
         SDK2.ServiceWorkerManager.Events.REGISTRATION_UPDATED,
         () => {
-          void this.updateManifest(false);
+          void this.#updateManifest(false);
         }
       )
     ];
   }
   targetRemoved(target) {
-    if (this.target !== target) {
+    if (this.#target !== target) {
       return;
     }
-    if (!this.resourceTreeModel || !this.serviceWorkerManager || !this.overlayModel) {
+    if (!this.#resourceTreeModel || !this.#serviceWorkerManager || !this.#overlayModel) {
       return;
     }
-    delete this.resourceTreeModel;
-    delete this.serviceWorkerManager;
-    delete this.overlayModel;
-    Common2.EventTarget.removeEventListeners(this.registeredListeners);
+    this.#resourceTreeModel = void 0;
+    this.#serviceWorkerManager = void 0;
+    this.#overlayModel = void 0;
+    Common2.EventTarget.removeEventListeners(this.#registeredListeners);
   }
-  async updateManifest(immediately) {
-    if (!this.resourceTreeModel) {
+  async #updateManifest(immediately) {
+    if (!this.#resourceTreeModel) {
       return;
     }
     const [{ url, data, errors }, installabilityErrors, appId] = await Promise.all([
-      this.resourceTreeModel.fetchAppManifest(),
-      this.resourceTreeModel.getInstallabilityErrors(),
-      this.resourceTreeModel.getAppId()
+      this.#resourceTreeModel.fetchAppManifest(),
+      this.#resourceTreeModel.getInstallabilityErrors(),
+      this.#resourceTreeModel.getAppId()
     ]);
-    this.manifestUrl = url;
-    this.manifestData = data;
-    this.manifestErrors = errors;
-    this.installabilityErrors = installabilityErrors;
-    this.appIdResponse = appId;
+    this.#manifestUrl = url;
+    this.#manifestData = data;
+    this.#manifestErrors = errors;
+    this.#installabilityErrors = installabilityErrors;
+    this.#appIdResponse = appId;
     if (immediately) {
       await this.performUpdate();
     } else {
@@ -4232,35 +4081,35 @@ var AppManifestView = class extends AppManifestViewBase {
     }
   }
   async performUpdate() {
-    const url = this.manifestUrl;
-    let data = this.manifestData;
-    const errors = this.manifestErrors;
-    const installabilityErrors = this.installabilityErrors;
-    const appIdResponse = this.appIdResponse;
+    const url = this.#manifestUrl;
+    let data = this.#manifestData;
+    const errors = this.#manifestErrors;
+    const installabilityErrors = this.#installabilityErrors;
+    const appIdResponse = this.#appIdResponse;
     const appId = appIdResponse?.appId || null;
     const recommendedId = appIdResponse?.recommendedId || null;
     const bundleId = appIdResponse?.bundleId || null;
     const parentAppName = appIdResponse?.parentAppName || null;
     if ((!data || data === "{}") && !errors.length) {
-      this.view({ isEmpty: true }, this.output, this.contentElement);
+      this.#view({ isEmpty: true }, this.#output, this.contentElement);
       this.dispatchEventToListeners("ManifestDetected" /* MANIFEST_DETECTED */, false);
       return;
     }
     this.dispatchEventToListeners("ManifestDetected" /* MANIFEST_DETECTED */, true);
     if (!data) {
-      this.view({ url, errors }, this.output, this.contentElement);
+      this.#view({ url, errors }, this.#output, this.contentElement);
       return;
     }
     if (data.charCodeAt(0) === 65279) {
       data = data.slice(1);
     }
     const parsedManifest = JSON.parse(data);
-    const identityData = this.processIdentity(parsedManifest, appId, recommendedId, bundleId, parentAppName);
-    const presentationData = this.processPresentation(parsedManifest, url);
-    const protocolHandlersData = this.processProtocolHandlers(parsedManifest, url);
-    const iconsData = await this.processIcons(parsedManifest, url);
-    const shortcutsData = await this.processShortcuts(parsedManifest, url);
-    const screenshotsData = await this.processScreenshots(parsedManifest, url);
+    const identityData = this.#processIdentity(parsedManifest, appId, recommendedId, bundleId, parentAppName);
+    const presentationData = this.#processPresentation(parsedManifest, url);
+    const protocolHandlersData = this.#processProtocolHandlers(parsedManifest, url);
+    const iconsData = await this.#processIcons(parsedManifest, url);
+    const shortcutsData = await this.#processShortcuts(parsedManifest, url);
+    const screenshotsData = await this.#processScreenshots(parsedManifest, url);
     const warnings = [
       ...identityData.warnings,
       ...shortcutsData.warnings,
@@ -4271,21 +4120,21 @@ var AppManifestView = class extends AppManifestViewBase {
       ...shortcutsData.imageResourceErrors,
       ...screenshotsData.imageResourceErrors
     ];
-    const windowControlsData = await this.processWindowControls(parsedManifest, url);
-    const selectedPlatform = this.overlayModel?.getWindowControlsConfig().selectedPlatform;
-    const onSelectOs = this.overlayModel ? (selectedOS) => this.onSelectOs(selectedOS, windowControlsData.themeColor) : void 0;
-    const onToggleWcoToolbar = this.overlayModel ? (enabled) => this.onToggleWcoToolbar(enabled) : void 0;
+    const windowControlsData = await this.#processWindowControls(parsedManifest, url);
+    const selectedPlatform = this.#overlayModel?.getWindowControlsConfig().selectedPlatform;
+    const onSelectOs = this.#overlayModel ? (selectedOS) => this.#onSelectOs(selectedOS, windowControlsData.themeColor) : void 0;
+    const onToggleWcoToolbar = this.#overlayModel ? (enabled) => this.#onToggleWcoToolbar(enabled) : void 0;
     const onCopyId = recommendedId ? () => {
       UI2.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.copiedToClipboard, { PH1: recommendedId }));
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(recommendedId);
     } : void 0;
     const onToggleIconMasked = (masked) => {
-      this.maskedIcons = masked;
+      this.#maskedIcons = masked;
       this.requestUpdate();
     };
-    this.view(
+    this.#view(
       {
-        maskedIcons: this.maskedIcons,
+        maskedIcons: this.#maskedIcons,
         parsedManifest,
         url,
         identityData,
@@ -4305,20 +4154,20 @@ var AppManifestView = class extends AppManifestViewBase {
         onCopyId,
         onToggleIconMasked
       },
-      this.output,
+      this.#output,
       this.contentElement
     );
   }
-  stringProperty(parsedManifest, name) {
+  #stringProperty(parsedManifest, name) {
     const value = parsedManifest[name];
     if (typeof value !== "string") {
       return "";
     }
     return value;
   }
-  async loadImage(url) {
-    const frameId = this.resourceTreeModel?.mainFrame?.id;
-    if (!this.target) {
+  async #loadImage(url) {
+    const frameId = this.#resourceTreeModel?.mainFrame?.id;
+    if (!this.#target) {
       throw new Error("no target");
     }
     if (!frameId) {
@@ -4329,9 +4178,9 @@ var AppManifestView = class extends AppManifestViewBase {
       const response = await SDK2.PageResourceLoader.PageResourceLoader.instance().loadResource(
         url,
         {
-          target: this.target,
+          target: this.#target,
           frameId,
-          initiatorUrl: this.target.inspectedURL()
+          initiatorUrl: this.#target.inspectedURL()
         },
         /* isBinary=*/
         true
@@ -4413,7 +4262,7 @@ var AppManifestView = class extends AppManifestViewBase {
     }
     return { hasSquareSize };
   }
-  async processImageResource(baseUrl, imageResource, isScreenshot) {
+  async #processImageResource(baseUrl, imageResource, isScreenshot) {
     const imageResourceErrors = [];
     const resourceName = isScreenshot ? i18nString(UIStrings.screenshot) : i18nString(UIStrings.icon);
     if (!imageResource.src) {
@@ -4427,7 +4276,7 @@ var AppManifestView = class extends AppManifestViewBase {
       );
       return { imageResourceErrors, imageUrl: imageResource["src"] };
     }
-    const result = await this.loadImage(imageUrl);
+    const result = await this.#loadImage(imageUrl);
     if (!result) {
       imageResourceErrors.push(i18nString(UIStrings.sSFailedToLoad, { PH1: resourceName, PH2: imageUrl }));
       return { imageResourceErrors, imageUrl };
@@ -4484,44 +4333,44 @@ var AppManifestView = class extends AppManifestViewBase {
       imageUrl
     };
   }
-  async onToggleWcoToolbar(enabled) {
-    this.wcoToolbarEnabled = enabled;
-    if (this.overlayModel) {
-      await this.overlayModel.toggleWindowControlsToolbar(this.wcoToolbarEnabled);
+  async #onToggleWcoToolbar(enabled) {
+    this.#wcoToolbarEnabled = enabled;
+    if (this.#overlayModel) {
+      await this.#overlayModel.toggleWindowControlsToolbar(this.#wcoToolbarEnabled);
     }
   }
-  async onSelectOs(selectedOS, themeColor) {
-    if (this.overlayModel) {
-      this.overlayModel.setWindowControlsPlatform(selectedOS);
-      this.overlayModel.setWindowControlsThemeColor(themeColor);
-      await this.overlayModel.toggleWindowControlsToolbar(this.wcoToolbarEnabled);
+  async #onSelectOs(selectedOS, themeColor) {
+    if (this.#overlayModel) {
+      this.#overlayModel.setWindowControlsPlatform(selectedOS);
+      this.#overlayModel.setWindowControlsThemeColor(themeColor);
+      await this.#overlayModel.toggleWindowControlsToolbar(this.#wcoToolbarEnabled);
     }
   }
-  processIdentity(parsedManifest, appId, recommendedId, bundleId, parentAppName) {
-    const description = this.stringProperty(parsedManifest, "description");
+  #processIdentity(parsedManifest, appId, recommendedId, bundleId, parentAppName) {
+    const description = this.#stringProperty(parsedManifest, "description");
     const warnings = [];
     if (description.length > 300) {
       warnings.push(i18nString(UIStrings.descriptionMayBeTruncated));
     }
     return {
-      name: this.stringProperty(parsedManifest, "name"),
-      shortName: this.stringProperty(parsedManifest, "short_name"),
-      description: this.stringProperty(parsedManifest, "description"),
+      name: this.#stringProperty(parsedManifest, "name"),
+      shortName: this.#stringProperty(parsedManifest, "short_name"),
+      description: this.#stringProperty(parsedManifest, "description"),
       appId,
       recommendedId,
       bundleId,
       parentAppName,
-      hasId: Boolean(this.stringProperty(parsedManifest, "id")),
+      hasId: Boolean(this.#stringProperty(parsedManifest, "id")),
       warnings
     };
   }
-  async processIcons(parsedManifest, url) {
+  async #processIcons(parsedManifest, url) {
     const icons = parsedManifest["icons"] || [];
     const imageErrors = [];
     const processedIcons = [];
     let squareSizedIconAvailable = false;
     for (const icon of icons) {
-      const result = await this.processImageResource(
+      const result = await this.#processImageResource(
         url,
         icon,
         /** isScreenshot= */
@@ -4542,7 +4391,7 @@ var AppManifestView = class extends AppManifestViewBase {
     }
     return { icons: processedIconsByTitle, imageResourceErrors: imageErrors };
   }
-  async processShortcuts(parsedManifest, url) {
+  async #processShortcuts(parsedManifest, url) {
     const shortcuts = parsedManifest["shortcuts"] || [];
     const processedShortcuts = [];
     const warnings = [];
@@ -4557,7 +4406,7 @@ var AppManifestView = class extends AppManifestViewBase {
       const processedIcons = [];
       let hasShortcutIconLargeEnough = false;
       for (const shortcutIcon of shortcutIcons) {
-        const result = await this.processImageResource(
+        const result = await this.#processImageResource(
           url,
           shortcutIcon,
           /** isScreenshot= */
@@ -4591,7 +4440,7 @@ var AppManifestView = class extends AppManifestViewBase {
     }
     return { shortcuts: processedShortcuts, warnings, imageResourceErrors: imageErrors };
   }
-  async processScreenshots(parsedManifest, url) {
+  async #processScreenshots(parsedManifest, url) {
     const screenshots = parsedManifest["screenshots"] || [];
     const processedScreenshots = [];
     const warnings = [];
@@ -4599,7 +4448,7 @@ var AppManifestView = class extends AppManifestViewBase {
     let haveScreenshotsDifferentAspectRatio = false;
     const formFactorScreenshotDimensions = /* @__PURE__ */ new Map();
     for (const screenshot of screenshots) {
-      const result = await this.processImageResource(
+      const result = await this.#processImageResource(
         url,
         screenshot,
         /** isScreenshot= */
@@ -4636,13 +4485,13 @@ var AppManifestView = class extends AppManifestViewBase {
     }
     return { screenshots: processedScreenshots, warnings, imageResourceErrors: imageErrors };
   }
-  async processWindowControls(parsedManifest, url) {
+  async #processWindowControls(parsedManifest, url) {
     const displayOverride = parsedManifest["display_override"] || [];
     const hasWco = displayOverride.includes("window-controls-overlay");
-    const themeColor = this.stringProperty(parsedManifest, "theme_color");
+    const themeColor = this.#stringProperty(parsedManifest, "theme_color");
     let wcoStyleSheetText = false;
-    if (this.overlayModel) {
-      wcoStyleSheetText = await this.overlayModel.hasStyleSheetText(url);
+    if (this.#overlayModel) {
+      wcoStyleSheetText = await this.#overlayModel.hasStyleSheetText(url);
     }
     return {
       hasWco,
@@ -4651,12 +4500,12 @@ var AppManifestView = class extends AppManifestViewBase {
       url
     };
   }
-  processPresentation(parsedManifest, url) {
-    const startURL = this.stringProperty(parsedManifest, "start_url");
+  #processPresentation(parsedManifest, url) {
+    const startURL = this.#stringProperty(parsedManifest, "start_url");
     const completeURL = startURL ? Common2.ParsedURL.ParsedURL.completeURL(url, startURL) : null;
-    const themeColorString = this.stringProperty(parsedManifest, "theme_color");
+    const themeColorString = this.#stringProperty(parsedManifest, "theme_color");
     const themeColor = themeColorString ? Common2.Color.parse(themeColorString) ?? Common2.Color.parse("white") : null;
-    const backgroundColorString = this.stringProperty(parsedManifest, "background_color");
+    const backgroundColorString = this.#stringProperty(parsedManifest, "background_color");
     const backgroundColor = backgroundColorString ? Common2.Color.parse(backgroundColorString) ?? Common2.Color.parse("white") : null;
     const noteTaking = parsedManifest["note_taking"] || {};
     const newNoteUrl = noteTaking["new_note_url"];
@@ -4667,14 +4516,14 @@ var AppManifestView = class extends AppManifestViewBase {
       completeStartUrl: completeURL,
       themeColor,
       backgroundColor,
-      orientation: this.stringProperty(parsedManifest, "orientation"),
-      display: this.stringProperty(parsedManifest, "display"),
+      orientation: this.#stringProperty(parsedManifest, "orientation"),
+      display: this.#stringProperty(parsedManifest, "display"),
       newNoteUrl,
       hasNewNoteUrl,
       completeNewNoteUrl
     };
   }
-  processProtocolHandlers(parsedManifest, url) {
+  #processProtocolHandlers(parsedManifest, url) {
     return {
       protocolHandlers: parsedManifest["protocol_handlers"] || [],
       manifestLink: url
@@ -4700,7 +4549,7 @@ var UIStrings2 = {
 var str_2 = i18n3.i18n.registerUIStrings("panels/application/BackForwardCacheTreeElement.ts", UIStrings2);
 var i18nString2 = i18n3.i18n.getLocalizedString.bind(void 0, str_2);
 var BackForwardCacheTreeElement = class extends ApplicationPanelTreeElement {
-  view;
+  #view;
   constructor(resourcesPanel) {
     super(resourcesPanel, i18nString2(UIStrings2.backForwardCache), false, "bfcache");
     const icon = createIcon("database");
@@ -4711,10 +4560,10 @@ var BackForwardCacheTreeElement = class extends ApplicationPanelTreeElement {
   }
   onselect(selectedByUser) {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ApplicationComponents2.BackForwardCacheView.BackForwardCacheView();
+    if (!this.#view) {
+      this.#view = new ApplicationComponents2.BackForwardCacheView.BackForwardCacheView();
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     UI3.UIUserMetrics.UIUserMetrics.instance().panelShown("back-forward-cache");
     return false;
   }
@@ -4729,33 +4578,33 @@ __export(BackgroundServiceModel_exports, {
 import * as Platform2 from "../../core/platform/platform.js";
 import * as SDK3 from "../../core/sdk/sdk.js";
 var BackgroundServiceModel = class extends SDK3.SDKModel.SDKModel {
-  backgroundServiceAgent;
-  events;
+  #backgroundServiceAgent;
+  #events;
   constructor(target) {
     super(target);
-    this.backgroundServiceAgent = target.backgroundServiceAgent();
+    this.#backgroundServiceAgent = target.backgroundServiceAgent();
     target.registerBackgroundServiceDispatcher(this);
-    this.events = /* @__PURE__ */ new Map();
+    this.#events = /* @__PURE__ */ new Map();
   }
   enable(service) {
-    this.events.set(service, []);
-    void this.backgroundServiceAgent.invoke_startObserving({ service });
+    this.#events.set(service, []);
+    void this.#backgroundServiceAgent.invoke_startObserving({ service });
   }
   setRecording(shouldRecord, service) {
-    void this.backgroundServiceAgent.invoke_setRecording({ shouldRecord, service });
+    void this.#backgroundServiceAgent.invoke_setRecording({ shouldRecord, service });
   }
   clearEvents(service) {
-    this.events.set(service, []);
-    void this.backgroundServiceAgent.invoke_clearEvents({ service });
+    this.#events.set(service, []);
+    void this.#backgroundServiceAgent.invoke_clearEvents({ service });
   }
   getEvents(service) {
-    return this.events.get(service) || [];
+    return this.#events.get(service) || [];
   }
   recordingStateChanged({ isRecording, service }) {
     this.dispatchEventToListeners("RecordingStateChanged" /* RecordingStateChanged */, { isRecording, serviceName: service });
   }
   backgroundServiceEventReceived({ backgroundServiceEvent }) {
-    const events = this.events.get(backgroundServiceEvent.service);
+    const events = this.#events.get(backgroundServiceEvent.service);
     Platform2.assertNotNullOrUndefined(events);
     events.push(backgroundServiceEvent);
     this.dispatchEventToListeners("BackgroundServiceEventReceived" /* BackgroundServiceEventReceived */, backgroundServiceEvent);
@@ -5167,22 +5016,22 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
       return;
     }
     if (this.#model) {
-      this.#model.removeEventListener("RecordingStateChanged" /* RecordingStateChanged */, this.onRecordingStateChanged, this);
-      this.#model.removeEventListener("BackgroundServiceEventReceived" /* BackgroundServiceEventReceived */, this.onEventReceived, this);
+      this.#model.removeEventListener("RecordingStateChanged" /* RecordingStateChanged */, this.#onRecordingStateChanged, this);
+      this.#model.removeEventListener("BackgroundServiceEventReceived" /* BackgroundServiceEventReceived */, this.#onEventReceived, this);
     }
     this.#securityOriginManager?.removeEventListener(
       SDK4.SecurityOriginManager.Events.MainSecurityOriginChanged,
-      this.onOriginChanged,
+      this.#onOriginChanged,
       this
     );
     this.#storageKeyManager?.removeEventListener(
       SDK4.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
-      this.onStorageKeyChanged,
+      this.#onStorageKeyChanged,
       this
     );
     this.#model = model;
-    this.#model.addEventListener("RecordingStateChanged" /* RecordingStateChanged */, this.onRecordingStateChanged, this);
-    this.#model.addEventListener("BackgroundServiceEventReceived" /* BackgroundServiceEventReceived */, this.onEventReceived, this);
+    this.#model.addEventListener("RecordingStateChanged" /* RecordingStateChanged */, this.#onRecordingStateChanged, this);
+    this.#model.addEventListener("BackgroundServiceEventReceived" /* BackgroundServiceEventReceived */, this.#onEventReceived, this);
     if (this.#serviceName) {
       this.#model.enable(this.#serviceName);
     }
@@ -5190,13 +5039,13 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
     this.#securityOriginManager = this.#model.target().model(SDK4.SecurityOriginManager.SecurityOriginManager) ?? void 0;
     this.#securityOriginManager?.addEventListener(
       SDK4.SecurityOriginManager.Events.MainSecurityOriginChanged,
-      this.onOriginChanged,
+      this.#onOriginChanged,
       this
     );
     this.#storageKeyManager = this.#model.target().model(SDK4.StorageKeyManager.StorageKeyManager) ?? void 0;
     this.#storageKeyManager?.addEventListener(
       SDK4.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
-      this.onStorageKeyChanged,
+      this.#onStorageKeyChanged,
       this
     );
     this.requestUpdate();
@@ -5208,20 +5057,20 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
   /**
    * Displays all available events in the grid.
    */
-  refreshView() {
-    this.clearView();
+  #refreshView() {
+    this.#clearView();
     if (!this.#model || !this.#serviceName) {
       return;
     }
-    const events = this.#model.getEvents(this.#serviceName).filter((event) => this.acceptEvent(event));
+    const events = this.#model.getEvents(this.#serviceName).filter((event) => this.#acceptEvent(event));
     for (const event of events) {
-      this.addEvent(event);
+      this.#addEvent(event);
     }
   }
   /**
    * Clears the grid and panel.
    */
-  clearView() {
+  #clearView() {
     this.#selectedEvent = null;
     this.#events = [];
     this.requestUpdate();
@@ -5245,13 +5094,13 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
   /**
    * Called when the `Clear` button is clicked.
    */
-  clearEvents() {
+  #clearEvents() {
     if (this.#model && this.#serviceName) {
       this.#model.clearEvents(this.#serviceName);
     }
-    this.clearView();
+    this.#clearView();
   }
-  onRecordingStateChanged({ data: state }) {
+  #onRecordingStateChanged({ data: state }) {
     if (state.serviceName !== this.#serviceName) {
       return;
     }
@@ -5261,35 +5110,35 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
     this.#isRecording = state.isRecording;
     this.requestUpdate();
   }
-  onEventReceived({
+  #onEventReceived({
     data: serviceEvent
   }) {
-    if (!this.acceptEvent(serviceEvent)) {
+    if (!this.#acceptEvent(serviceEvent)) {
       return;
     }
-    this.addEvent(serviceEvent);
+    this.#addEvent(serviceEvent);
   }
-  onOriginChanged() {
+  #onOriginChanged() {
     if (this.#isOriginCheckboxChecked) {
       return;
     }
-    this.refreshView();
+    this.#refreshView();
   }
-  onStorageKeyChanged() {
+  #onStorageKeyChanged() {
     if (this.#isStorageKeyCheckboxChecked) {
       return;
     }
-    this.refreshView();
+    this.#refreshView();
   }
-  addEvent(serviceEvent) {
-    const data = this.createEventData(serviceEvent);
+  #addEvent(serviceEvent) {
+    const data = this.#createEventData(serviceEvent);
     this.#events.push(data);
     this.requestUpdate();
   }
   /**
    * Creates the data object to pass to the DataGrid Node.
    */
-  createEventData(serviceEvent) {
+  #createEventData(serviceEvent) {
     let swScope = "";
     const registration = this.#serviceWorkerManager ? this.#serviceWorkerManager.registrations().get(serviceEvent.serviceWorkerRegistrationId) : void 0;
     if (registration) {
@@ -5313,7 +5162,7 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
   /**
    * Filtration function to know whether event should be shown or not.
    */
-  acceptEvent(event) {
+  #acceptEvent(event) {
     if (event.service !== this.#serviceName) {
       return false;
     }
@@ -5324,7 +5173,7 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
     const storageKey = event.storageKey;
     return Boolean(this.#securityOriginManager?.securityOrigins().includes(origin) || this.#storageKeyManager?.storageKeys().includes(storageKey));
   }
-  createLearnMoreLink() {
+  #createLearnMoreLink() {
     let url = "https://developer.chrome.com/docs/devtools/javascript/background-services/";
     switch (this.#serviceName) {
       case BackgroundService.ServiceName.BackgroundFetch:
@@ -5353,31 +5202,31 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
       isRecording: this.#isRecording,
       selectedEvent: this.#selectedEvent,
       events: this.#events,
-      onClear: () => this.clearEvents(),
-      onSave: () => void this.saveToFile(),
+      onClear: () => this.#clearEvents(),
+      onSave: () => void this.#saveToFile(),
       onSelectEvent: (event) => {
         this.#selectedEvent = event;
         this.requestUpdate();
       },
       onOriginCheckboxChanged: (checked) => {
         this.#isOriginCheckboxChecked = checked;
-        this.refreshView();
+        this.#refreshView();
       },
       onStorageKeyCheckboxChanged: (checked) => {
         this.#isStorageKeyCheckboxChecked = checked;
-        this.refreshView();
+        this.#refreshView();
       },
       isOriginCheckboxChecked: this.#isOriginCheckboxChecked,
       isStorageKeyCheckboxChecked: this.#isStorageKeyCheckboxChecked,
       toggleRecording: () => this.toggleRecording(),
-      createLearnMoreLink: () => this.createLearnMoreLink()
+      createLearnMoreLink: () => this.#createLearnMoreLink()
     };
     this.#view(viewInput, void 0, this.contentElement);
   }
   /**
    * Saves all currently displayed events in a file (JSON format).
    */
-  async saveToFile() {
+  async #saveToFile() {
     if (!this.#serviceName || !this.#model) {
       return;
     }
@@ -5387,7 +5236,7 @@ var BackgroundServiceView = class _BackgroundServiceView extends UI4.Widget.Widg
     if (!accepted) {
       return;
     }
-    const events = this.#model.getEvents(this.#serviceName).filter((event) => this.acceptEvent(event));
+    const events = this.#model.getEvents(this.#serviceName).filter((event) => this.#acceptEvent(event));
     await stream.write(JSON.stringify(events, void 0, 2));
     void stream.close();
   }
@@ -5427,7 +5276,7 @@ var UIStrings4 = {
 var str_4 = i18n7.i18n.registerUIStrings("panels/application/BounceTrackingMitigationsTreeElement.ts", UIStrings4);
 var i18nString4 = i18n7.i18n.getLocalizedString.bind(void 0, str_4);
 var BounceTrackingMitigationsTreeElement = class extends ApplicationPanelTreeElement {
-  view;
+  #view;
   constructor(resourcesPanel) {
     super(resourcesPanel, i18nString4(UIStrings4.bounceTrackingMitigations), false, "bounce-tracking-mitigations");
     const icon = createIcon2("database");
@@ -5438,10 +5287,10 @@ var BounceTrackingMitigationsTreeElement = class extends ApplicationPanelTreeEle
   }
   onselect(selectedByUser) {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ApplicationComponents3.BounceTrackingMitigationsView.BounceTrackingMitigationsView();
+    if (!this.#view) {
+      this.#view = new ApplicationComponents3.BounceTrackingMitigationsView.BounceTrackingMitigationsView();
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     UI5.UIUserMetrics.UIUserMetrics.instance().panelShown("bounce-tracking-mitigations");
     return false;
   }
@@ -7232,7 +7081,7 @@ function renderSharedArrayBufferAvailability(frame) {
   if (frame) {
     const features = frame.getGatedAPIFeatures();
     if (features) {
-      let renderHint = function(frame2) {
+      let renderHint2 = function(frame2) {
         switch (frame2.getCrossOriginIsolatedContextType()) {
           case Page.CrossOriginIsolatedContextType.Isolated:
             return nothing3;
@@ -7256,6 +7105,7 @@ function renderSharedArrayBufferAvailability(frame) {
         }
         return nothing3;
       };
+      var renderHint = renderHint2;
       const sabAvailable = features.includes(Page.GatedAPIFeatures.SharedArrayBuffers);
       const sabTransferAvailable = sabAvailable && features.includes(Page.GatedAPIFeatures.SharedArrayBuffersTransferAllowed);
       const availabilityText = sabTransferAvailable ? i18nString7(UIStrings7.availableTransferable) : sabAvailable ? i18nString7(UIStrings7.availableNotTransferable) : i18nString7(UIStrings7.unavailable);
@@ -7263,7 +7113,7 @@ function renderSharedArrayBufferAvailability(frame) {
       return html5`
           <devtools-report-key>SharedArrayBuffers</devtools-report-key>
           <devtools-report-value title=${tooltipText}>
-            ${availabilityText}\xA0${renderHint(frame)}
+            ${availabilityText}\xA0${renderHint2(frame)}
           </devtools-report-value>
         `;
     }
@@ -8884,13 +8734,13 @@ var DEFAULT_OPENED_WINDOW_VIEW = (input, _output, target) => {
   `, target);
 };
 var OpenedWindowDetailsView = class extends UI10.Widget.VBox {
-  targetInfo;
-  isWindowClosed;
+  #targetInfo;
+  #isWindowClosed;
   #view;
   constructor(targetInfo, isWindowClosed, view = DEFAULT_OPENED_WINDOW_VIEW) {
     super(void 0, { useShadowDom: true });
-    this.targetInfo = targetInfo;
-    this.isWindowClosed = isWindowClosed;
+    this.#targetInfo = targetInfo;
+    this.#isWindowClosed = isWindowClosed;
     this.#view = view;
   }
   wasShown() {
@@ -8898,37 +8748,37 @@ var OpenedWindowDetailsView = class extends UI10.Widget.VBox {
     this.requestUpdate();
   }
   async performUpdate(signal) {
-    const openerElement = await this.maybeDisplayOpenerFrame();
+    const openerElement = await this.#maybeDisplayOpenerFrame();
     if (signal?.aborted) {
       return;
     }
     this.#view(
       {
         title: this.buildTitle(),
-        url: this.targetInfo.url,
+        url: this.#targetInfo.url,
         openerElement,
-        canAccessOpener: this.targetInfo.canAccessOpener
+        canAccessOpener: this.#targetInfo.canAccessOpener
       },
       void 0,
       this.contentElement
     );
   }
-  async maybeDisplayOpenerFrame() {
-    return await maybeCreateLinkToElementsPanel(this.targetInfo.openerFrameId);
+  async #maybeDisplayOpenerFrame() {
+    return await maybeCreateLinkToElementsPanel(this.#targetInfo.openerFrameId);
   }
   buildTitle() {
-    let title = this.targetInfo.title || i18nString9(UIStrings9.windowWithoutTitle);
-    if (this.isWindowClosed) {
+    let title = this.#targetInfo.title || i18nString9(UIStrings9.windowWithoutTitle);
+    if (this.#isWindowClosed) {
       title += ` (${i18nString9(UIStrings9.closed)})`;
     }
     return title;
   }
   setIsWindowClosed(isWindowClosed) {
-    this.isWindowClosed = isWindowClosed;
+    this.#isWindowClosed = isWindowClosed;
     this.requestUpdate();
   }
   setTargetInfo(targetInfo) {
-    this.targetInfo = targetInfo;
+    this.#targetInfo = targetInfo;
     this.requestUpdate();
   }
 };
@@ -8964,11 +8814,11 @@ var DEFAULT_WORKER_VIEW = (input, _output, target) => {
   `, target);
 };
 var WorkerDetailsView = class extends UI10.Widget.VBox {
-  targetInfo;
+  #targetInfo;
   #view;
   constructor(targetInfo, view = DEFAULT_WORKER_VIEW) {
     super(void 0, { useShadowDom: true });
-    this.targetInfo = targetInfo;
+    this.#targetInfo = targetInfo;
     this.#view = view;
   }
   wasShown() {
@@ -8984,8 +8834,8 @@ var WorkerDetailsView = class extends UI10.Widget.VBox {
     }
     return i18nString9(UIStrings9.unknown);
   }
-  async updateCoopCoepStatus() {
-    const target = SDK10.TargetManager.TargetManager.instance().targetById(this.targetInfo.targetId);
+  async #updateCoopCoepStatus() {
+    const target = SDK10.TargetManager.TargetManager.instance().targetById(this.#targetInfo.targetId);
     if (!target) {
       return null;
     }
@@ -8997,15 +8847,15 @@ var WorkerDetailsView = class extends UI10.Widget.VBox {
     return info.coep;
   }
   async performUpdate(signal) {
-    const coepPolicy = await this.updateCoopCoepStatus();
+    const coepPolicy = await this.#updateCoopCoepStatus();
     if (signal?.aborted) {
       return;
     }
     this.#view(
       {
-        title: this.targetInfo.title || this.targetInfo.url || i18nString9(UIStrings9.worker),
-        url: this.targetInfo.url,
-        workerType: this.workerTypeToString(this.targetInfo.type),
+        title: this.#targetInfo.title || this.#targetInfo.url || i18nString9(UIStrings9.worker),
+        url: this.#targetInfo.url,
+        workerType: this.workerTypeToString(this.#targetInfo.type),
         coepPolicy
       },
       void 0,
@@ -10616,7 +10466,7 @@ var DEFAULT_VIEW6 = (input, _output, target) => {
   );
 };
 var CrashReportContextView = class extends UI13.Widget.VBox {
-  selectedKey = null;
+  #selectedKey = null;
   #view;
   #filters = [];
   constructor(view = DEFAULT_VIEW6) {
@@ -10631,10 +10481,10 @@ var CrashReportContextView = class extends UI13.Widget.VBox {
     this.#view(
       {
         frames: frameData,
-        selectedKey: this.selectedKey,
+        selectedKey: this.#selectedKey,
         filters: this.#filters,
         onRowSelected: (key) => {
-          this.selectedKey = key;
+          this.#selectedKey = key;
           this.requestUpdate();
         },
         onRefresh: () => {
@@ -10870,7 +10720,7 @@ var UIStrings15 = {
 var str_15 = i18n29.i18n.registerUIStrings("panels/application/ReportingApiTreeElement.ts", UIStrings15);
 var i18nString15 = i18n29.i18n.getLocalizedString.bind(void 0, str_15);
 var ReportingApiTreeElement = class extends ApplicationPanelTreeElement {
-  view;
+  #view;
   constructor(storagePanel) {
     super(storagePanel, i18nString15(UIStrings15.reportingApi), true, "reporting-api");
     const icon = createIcon5("document");
@@ -10882,16 +10732,16 @@ var ReportingApiTreeElement = class extends ApplicationPanelTreeElement {
   }
   onselect(selectedByUser) {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ReportingApiView();
+    if (!this.#view) {
+      this.#view = new ReportingApiView();
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     UI15.UIUserMetrics.UIUserMetrics.instance().panelShown("reporting-api");
     return false;
   }
 };
 var CrashReportContextTreeElement = class extends ApplicationPanelTreeElement {
-  view;
+  #view;
   constructor(storagePanel) {
     super(storagePanel, i18nString15(UIStrings15.crashReportContext), false, "crash-report-context");
     const icon = createIcon5("table");
@@ -10902,11 +10752,11 @@ var CrashReportContextTreeElement = class extends ApplicationPanelTreeElement {
   }
   onselect(selectedByUser) {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new CrashReportContextView();
+    if (!this.#view) {
+      this.#view = new CrashReportContextView();
     }
-    this.view.requestUpdate();
-    this.showView(this.view);
+    this.#view.requestUpdate();
+    this.showView(this.#view);
     UI15.UIUserMetrics.UIUserMetrics.instance().panelShown("crash-report-context");
     return false;
   }
@@ -13179,7 +13029,7 @@ var UIStrings20 = {
 var str_20 = i18n39.i18n.registerUIStrings("panels/application/StorageBucketsTreeElement.ts", UIStrings20);
 var i18nString20 = i18n39.i18n.getLocalizedString.bind(void 0, str_20);
 var StorageBucketsTreeParentElement = class extends ExpandableApplicationPanelTreeElement {
-  bucketTreeElements = /* @__PURE__ */ new Set();
+  #bucketTreeElements = /* @__PURE__ */ new Set();
   constructor(storagePanel) {
     super(
       storagePanel,
@@ -13196,19 +13046,19 @@ var StorageBucketsTreeParentElement = class extends ExpandableApplicationPanelTr
     SDK19.TargetManager.TargetManager.instance().addModelListener(
       SDK19.StorageBucketsModel.StorageBucketsModel,
       SDK19.StorageBucketsModel.Events.BUCKET_ADDED,
-      this.bucketAdded,
+      this.#bucketAdded,
       this
     );
     SDK19.TargetManager.TargetManager.instance().addModelListener(
       SDK19.StorageBucketsModel.StorageBucketsModel,
       SDK19.StorageBucketsModel.Events.BUCKET_REMOVED,
-      this.bucketRemoved,
+      this.#bucketRemoved,
       this
     );
     SDK19.TargetManager.TargetManager.instance().addModelListener(
       SDK19.StorageBucketsModel.StorageBucketsModel,
       SDK19.StorageBucketsModel.Events.BUCKET_CHANGED,
-      this.bucketChanged,
+      this.#bucketChanged,
       this
     );
     for (const bucketsModel of SDK19.TargetManager.TargetManager.instance().models(
@@ -13216,47 +13066,47 @@ var StorageBucketsTreeParentElement = class extends ExpandableApplicationPanelTr
     )) {
       const buckets = bucketsModel.getBuckets();
       for (const bucket of buckets) {
-        this.addBucketTreeElement(bucketsModel, bucket);
+        this.#addBucketTreeElement(bucketsModel, bucket);
       }
     }
   }
   removeBucketsForModel(model) {
-    for (const bucketTreeElement of this.bucketTreeElements) {
+    for (const bucketTreeElement of this.#bucketTreeElements) {
       if (bucketTreeElement.model === model) {
-        this.removeBucketTreeElement(bucketTreeElement);
+        this.#removeBucketTreeElement(bucketTreeElement);
       }
     }
   }
-  bucketAdded({ data: { model, bucketInfo } }) {
-    this.addBucketTreeElement(model, bucketInfo);
+  #bucketAdded({ data: { model, bucketInfo } }) {
+    this.#addBucketTreeElement(model, bucketInfo);
   }
-  bucketRemoved({ data: { model, bucketInfo } }) {
+  #bucketRemoved({ data: { model, bucketInfo } }) {
     const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
     if (!idbDatabaseTreeElement) {
       return;
     }
-    this.removeBucketTreeElement(idbDatabaseTreeElement);
+    this.#removeBucketTreeElement(idbDatabaseTreeElement);
   }
-  bucketChanged({ data: { model, bucketInfo } }) {
+  #bucketChanged({ data: { model, bucketInfo } }) {
     const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
     if (!idbDatabaseTreeElement) {
       return;
     }
     idbDatabaseTreeElement.bucketInfo = bucketInfo;
   }
-  addBucketTreeElement(model, bucketInfo) {
+  #addBucketTreeElement(model, bucketInfo) {
     if (bucketInfo.bucket.name === void 0) {
       return;
     }
     const singleBucketTreeElement = new StorageBucketsTreeElement(this.resourcesPanel, model, bucketInfo);
-    this.bucketTreeElements.add(singleBucketTreeElement);
+    this.#bucketTreeElements.add(singleBucketTreeElement);
     this.appendChild(singleBucketTreeElement);
     singleBucketTreeElement.initialize();
   }
-  removeBucketTreeElement(bucketTreeElement) {
+  #removeBucketTreeElement(bucketTreeElement) {
     this.removeChild(bucketTreeElement);
-    this.bucketTreeElements.delete(bucketTreeElement);
-    this.setExpandable(this.bucketTreeElements.size > 0);
+    this.#bucketTreeElements.delete(bucketTreeElement);
+    this.setExpandable(this.#bucketTreeElements.size > 0);
   }
   get itemURL() {
     return "storage-buckets-group://";
@@ -13264,7 +13114,7 @@ var StorageBucketsTreeParentElement = class extends ExpandableApplicationPanelTr
   getBucketTreeElement(model, {
     bucket: { storageKey, name }
   }) {
-    for (const bucketTreeElement of this.bucketTreeElements) {
+    for (const bucketTreeElement of this.#bucketTreeElements) {
       if (bucketTreeElement.model === model && bucketTreeElement.bucketInfo.bucket.storageKey === storageKey && bucketTreeElement.bucketInfo.bucket.name === name) {
         return bucketTreeElement;
       }
@@ -13273,15 +13123,15 @@ var StorageBucketsTreeParentElement = class extends ExpandableApplicationPanelTr
   }
 };
 var StorageBucketsTreeElement = class extends ExpandableApplicationPanelTreeElement {
-  storageBucketInfo;
-  bucketModel;
-  view;
+  #storageBucketInfo;
+  #bucketModel;
+  #view;
   constructor(resourcesPanel, model, bucketInfo) {
     const { bucket } = bucketInfo;
     const { origin } = SDK19.StorageKeyManager.parseStorageKey(bucketInfo.bucket.storageKey);
     super(resourcesPanel, `${bucket.name} - ${origin}`, "", "", "storage-bucket");
-    this.bucketModel = model;
-    this.storageBucketInfo = bucketInfo;
+    this.#bucketModel = model;
+    this.#storageBucketInfo = bucketInfo;
     const icon = createIcon7("database");
     this.setLeadingIcons([icon]);
   }
@@ -13298,25 +13148,25 @@ var StorageBucketsTreeElement = class extends ExpandableApplicationPanelTreeElem
     return `storage-buckets-group://${bucket.name}/${bucket.storageKey}`;
   }
   get model() {
-    return this.bucketModel;
+    return this.#bucketModel;
   }
   get bucketInfo() {
-    return this.storageBucketInfo;
+    return this.#storageBucketInfo;
   }
   set bucketInfo(bucketInfo) {
-    this.storageBucketInfo = bucketInfo;
-    if (this.view) {
-      this.view.storageBucket = this.storageBucketInfo;
+    this.#storageBucketInfo = bucketInfo;
+    if (this.#view) {
+      this.#view.storageBucket = this.#storageBucketInfo;
     }
   }
   onselect(selectedByUser) {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new StorageMetadataView3.StorageMetadataView();
-      this.view.enableStorageBucketControls(this.model);
-      this.view.storageBucket = this.storageBucketInfo;
+    if (!this.#view) {
+      this.#view = new StorageMetadataView3.StorageMetadataView();
+      this.#view.enableStorageBucketControls(this.model);
+      this.#view.storageBucket = this.#storageBucketInfo;
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     return false;
   }
 };
@@ -15465,8 +15315,8 @@ var UIStrings25 = {
 var str_25 = i18n49.i18n.registerUIStrings("panels/application/DOMStorageItemsView.ts", UIStrings25);
 var i18nString25 = i18n49.i18n.getLocalizedString.bind(void 0, str_25);
 var DOMStorageItemsView = class extends KeyValueStorageItemsView {
-  domStorage;
-  eventListeners;
+  #domStorage;
+  #eventListeners;
   constructor(domStorage) {
     super(
       i18nString25(UIStrings25.domStorageItems),
@@ -15480,16 +15330,16 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
       void 0,
       ["storage-view", "table"]
     );
-    this.domStorage = domStorage;
+    this.#domStorage = domStorage;
     if (domStorage.storageKey) {
       this.toolbar?.setStorageKey(domStorage.storageKey);
     }
     this.showPreview(null, null);
-    this.eventListeners = [];
+    this.#eventListeners = [];
     this.setStorage(domStorage);
   }
   createPreview(key, value) {
-    const protocol = this.domStorage.isLocalStorage ? "localstorage" : "sessionstorage";
+    const protocol = this.#domStorage.isLocalStorage ? "localstorage" : "sessionstorage";
     const url = `${protocol}://${key}`;
     const provider = TextUtils6.StaticContentProvider.StaticContentProvider.fromString(
       url,
@@ -15502,38 +15352,38 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     );
   }
   setStorage(domStorage) {
-    Common14.EventTarget.removeEventListeners(this.eventListeners);
-    this.domStorage = domStorage;
+    Common14.EventTarget.removeEventListeners(this.#eventListeners);
+    this.#domStorage = domStorage;
     const storageKind = domStorage.isLocalStorage ? "local-storage-data" : "session-storage-data";
     this.jslog = `${VisualLogging16.pane().context(storageKind)}`;
     if (domStorage.storageKey) {
       this.toolbar?.setStorageKey(domStorage.storageKey);
     }
-    this.eventListeners = [
-      this.domStorage.addEventListener(
+    this.#eventListeners = [
+      this.#domStorage.addEventListener(
         SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEMS_CLEARED,
-        this.domStorageItemsCleared,
+        this.#domStorageItemsCleared,
         this
       ),
-      this.domStorage.addEventListener(
+      this.#domStorage.addEventListener(
         SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_REMOVED,
-        this.domStorageItemRemoved,
+        this.#domStorageItemRemoved,
         this
       ),
-      this.domStorage.addEventListener(
+      this.#domStorage.addEventListener(
         SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_ADDED,
-        this.domStorageItemAdded,
+        this.#domStorageItemAdded,
         this
       ),
-      this.domStorage.addEventListener(
+      this.#domStorage.addEventListener(
         SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_UPDATED,
-        this.domStorageItemUpdated,
+        this.#domStorageItemUpdated,
         this
       )
     ];
     this.refreshItems();
   }
-  domStorageItemsCleared() {
+  #domStorageItemsCleared() {
     if (this.isHidden()) {
       return;
     }
@@ -15543,7 +15393,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     super.itemsCleared();
     UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.domStorageItemsCleared));
   }
-  domStorageItemRemoved(event) {
+  #domStorageItemRemoved(event) {
     if (this.isHidden()) {
       return;
     }
@@ -15553,13 +15403,13 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     super.itemRemoved(key);
     UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.domStorageItemDeleted));
   }
-  domStorageItemAdded(event) {
+  #domStorageItemAdded(event) {
     if (this.isHidden()) {
       return;
     }
     this.itemAdded(event.data.key, event.data.value);
   }
-  domStorageItemUpdated(event) {
+  #domStorageItemUpdated(event) {
     if (this.isHidden()) {
       return;
     }
@@ -15569,7 +15419,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     void this.#refreshItems();
   }
   async #refreshItems() {
-    const items = await this.domStorage.getItems();
+    const items = await this.#domStorage.getItems();
     if (!items || !this.toolbar) {
       return;
     }
@@ -15578,13 +15428,13 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     this.showItems(filteredItems);
   }
   #setAiStorageContext(item4) {
-    const storageKey = this.domStorage.storageKey;
+    const storageKey = this.#domStorage.storageKey;
     if (!storageKey) {
       return;
     }
     const parsedKey = SDK21.StorageKeyManager.parseStorageKey(storageKey);
     const origin = parsedKey.origin;
-    const storageType = this.domStorage.isLocalStorage ? "localStorage" : "sessionStorage";
+    const storageType = this.#domStorage.isLocalStorage ? "localStorage" : "sessionStorage";
     const target = SDK21.TargetManager.TargetManager.instance().primaryPageTarget();
     const mainPageOrigin = target?.inspectedURL() ? Common14.ParsedURL.ParsedURL.extractOrigin(target.inspectedURL()) : "";
     if (!mainPageOrigin) {
@@ -15601,8 +15451,8 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     UI24.Context.Context.instance().setFlavor(AiAssistanceModel2.StorageItem.StorageItem, storageItem);
   }
   deleteAllItems() {
-    this.domStorage.clear();
-    this.domStorageItemsCleared();
+    this.#domStorage.clear();
+    this.#domStorageItemsCleared();
   }
   selectedItemChanged(item4) {
     this.#setAiStorageContext(item4);
@@ -15627,10 +15477,10 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     }
   }
   removeItem(key) {
-    this.domStorage?.removeItem(key);
+    this.#domStorage?.removeItem(key);
   }
   setItem(key, value) {
-    this.domStorage?.setItem(key, value);
+    this.#domStorage?.setItem(key, value);
   }
 };
 
@@ -17074,7 +16924,7 @@ var UIStrings29 = {
 var str_29 = i18n57.i18n.registerUIStrings("panels/application/TrustTokensTreeElement.ts", UIStrings29);
 var i18nString29 = i18n57.i18n.getLocalizedString.bind(void 0, str_29);
 var TrustTokensTreeElement = class extends ApplicationPanelTreeElement {
-  view;
+  #view;
   constructor(storagePanel) {
     super(storagePanel, i18nString29(UIStrings29.trustTokens), false, "private-state-tokens");
     const icon = createIcon8("database");
@@ -17085,10 +16935,10 @@ var TrustTokensTreeElement = class extends ApplicationPanelTreeElement {
   }
   onselect(selectedByUser) {
     super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ApplicationComponents12.TrustTokensView.TrustTokensView();
+    if (!this.#view) {
+      this.#view = new ApplicationComponents12.TrustTokensView.TrustTokensView();
     }
-    this.showView(this.view);
+    this.showView(this.#view);
     UI29.UIUserMetrics.UIUserMetrics.instance().panelShown("trust-tokens");
     return false;
   }
@@ -21254,6 +21104,7 @@ var WorkerTreeElement = class extends ApplicationPanelTreeElement {
 
 // ../../front_end/panels/application/application.ts
 import * as Components5 from "./components/components.js";
+import * as PreloadingHelper3 from "./preloading/helper/helper.js";
 export {
   AppManifestView_exports as AppManifestView,
   ApplicationPanelSidebar_exports as ApplicationPanelSidebar,
@@ -21276,6 +21127,7 @@ export {
   KeyValueStorageItemsView_exports as KeyValueStorageItemsView,
   OpenedWindowDetailsView_exports as OpenedWindowDetailsView,
   OriginTrialTreeView_exports as OriginTrialTreeView,
+  PreloadingHelper3 as PreloadingHelper,
   PreloadingTreeElement_exports as PreloadingTreeElement,
   PreloadingView_exports as PreloadingView,
   PrivateVerificationTokensView_exports as PrivateVerificationTokensView,

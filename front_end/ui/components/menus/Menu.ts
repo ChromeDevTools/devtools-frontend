@@ -4,8 +4,6 @@
 /* eslint-disable @devtools/no-lit-render-outside-of-view, @devtools/enforce-custom-element-definitions-location */
 
 import * as Platform from '../../../core/platform/platform.js';
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 import * as Dialogs from '../dialogs/dialogs.js';
@@ -79,7 +77,7 @@ export class Menu extends HTMLElement {
 
   set origin(origin: Dialogs.Dialog.DialogOrigin) {
     this.#props.origin = origin;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   attributeChangedCallback(_name: string, oldValue: string|null, newValue: string|null): void {
@@ -92,7 +90,7 @@ export class Menu extends HTMLElement {
           'getElementById' in root ? root.getElementById(newValue) : root.querySelector(`#${CSS.escape(newValue)}`);
       return element instanceof HTMLElement ? element : new DOMPoint(0, 0);
     } : null;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   get open(): boolean {
@@ -106,7 +104,7 @@ export class Menu extends HTMLElement {
     this.#props.open = open;
     this.toggleAttribute('has-open-dialog', this.open);
     void this.#getDialog().setDialogVisible(this.open);
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   get position(): Dialogs.Dialog.DialogVerticalPosition {
@@ -115,7 +113,7 @@ export class Menu extends HTMLElement {
 
   set position(position: Dialogs.Dialog.DialogVerticalPosition) {
     this.#props.position = position;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   get showDivider(): boolean {
@@ -124,7 +122,8 @@ export class Menu extends HTMLElement {
 
   set showDivider(showDivider: boolean) {
     this.#props.showDivider = showDivider;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#updateStyleProperties();
+    this.#render();
   }
 
   get showSelectedItem(): boolean {
@@ -133,7 +132,8 @@ export class Menu extends HTMLElement {
 
   set showSelectedItem(showSelectedItem: boolean) {
     this.#props.showSelectedItem = showSelectedItem;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#updateStyleProperties();
+    this.#render();
   }
 
   get horizontalAlignment(): Dialogs.Dialog.DialogHorizontalAlignment {
@@ -142,7 +142,7 @@ export class Menu extends HTMLElement {
 
   set horizontalAlignment(horizontalAlignment: Dialogs.Dialog.DialogHorizontalAlignment) {
     this.#props.horizontalAlignment = horizontalAlignment;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   get getConnectorCustomXPosition(): (() => number)|null {
@@ -151,17 +151,20 @@ export class Menu extends HTMLElement {
 
   set getConnectorCustomXPosition(connectorXPosition: (() => number)|null) {
     this.#props.getConnectorCustomXPosition = connectorXPosition;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
+  }
+
+  #updateStyleProperties(): void {
+    this.style.setProperty('--selected-item-check', `url(${selectedItemCheckmark})`);
+    this.style.setProperty('--menu-checkmark-width', this.#props.showSelectedItem ? 'var(--sys-size-8)' : '0px');
+    this.style.setProperty('--menu-checkmark-height', this.#props.showSelectedItem ? '12px' : '0px');
+    const dividerLine = this.showDivider ? '1px var(--divider-line) solid' : 'none';
+    this.style.setProperty('--override-divider-line', dividerLine);
   }
 
   connectedCallback(): void {
-    void RenderCoordinator.write(() => {
-      this.style.setProperty('--selected-item-check', `url(${selectedItemCheckmark})`);
-      this.style.setProperty('--menu-checkmark-width', this.#props.showSelectedItem ? 'var(--sys-size-8)' : '0px');
-      this.style.setProperty('--menu-checkmark-height', this.#props.showSelectedItem ? '12px' : '0px');
-      const dividerLine = this.showDivider ? '1px var(--divider-line) solid' : 'none';
-      this.style.setProperty('--override-divider-line', dividerLine);
-    });
+    this.#updateStyleProperties();
+    this.#render();
   }
 
   #getDialog(): Dialogs.Dialog.Dialog {
@@ -171,16 +174,14 @@ export class Menu extends HTMLElement {
     return this.#dialog;
   }
 
-  async #dialogDeployed(): Promise<void> {
-    await RenderCoordinator.write(() => {
-      this.setAttribute('has-open-dialog', 'has-open-dialog');
-      // Focus the container so tha twe can capture key events.
-      const container = this.#shadow.querySelector('#container');
-      if (!(container instanceof HTMLElement)) {
-        return;
-      }
-      container.focus();
-    });
+  #dialogDeployed(): void {
+    this.setAttribute('has-open-dialog', 'has-open-dialog');
+    // Focus the container so that we can capture key events.
+    const container = this.#shadow.querySelector('#container');
+    if (!(container instanceof HTMLElement)) {
+      return;
+    }
+    container.focus();
   }
 
   #focusFirstItem(): void {
@@ -379,10 +380,7 @@ export class Menu extends HTMLElement {
     this.#itemIsFocused = false;
   }
 
-  async #render(): Promise<void> {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('Menu render was not scheduled');
-    }
+  #render(): void {
     // clang-format off
     Lit.render(html`
       <style>${menuStyles}</style>
@@ -452,7 +450,7 @@ export class MenuItem extends HTMLElement {
 
   set preventMenuCloseOnSelection(preventMenuCloseOnSelection: boolean) {
     this.#props.preventMenuCloseOnSelection = preventMenuCloseOnSelection;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   get value(): MenuItemValue {
@@ -461,7 +459,7 @@ export class MenuItem extends HTMLElement {
 
   set value(value: MenuItemValue) {
     this.#props.value = value;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   get selected(): boolean {
@@ -471,7 +469,7 @@ export class MenuItem extends HTMLElement {
   set selected(selected: boolean) {
     this.#props.selected = selected;
     this.setAttribute('aria-selected', String(selected));
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   get disabled(): boolean {
@@ -480,13 +478,10 @@ export class MenuItem extends HTMLElement {
 
   set disabled(disabled: boolean) {
     this.#props.disabled = disabled;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
-  async #render(): Promise<void> {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('MenuItem render was not scheduled');
-    }
+  #render(): void {
     // clang-format off
 
     Lit.render(html`
@@ -522,13 +517,10 @@ export class MenuGroup extends HTMLElement {
 
   set name(name: string|null) {
     this.#props.name = name;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
-  async #render(): Promise<void> {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('MenuGroup render was not scheduled');
-    }
+  #render(): void {
     // clang-format off
     Lit.render(html`
       <style>${menuGroupStyles}</style>

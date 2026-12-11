@@ -315,4 +315,210 @@ describe('SourcesSearchScope', () => {
     const enabledResults = await runSearch('AAAAAAA');
     assert.lengthOf(enabledResults, 2);
   });
+
+  const SEARCH_CSS_CONTENT = [
+    'div.searchTestUniqueString {',
+    '    background-color: red;',
+    '}',
+    '',
+    'div.searchTestUniqueString:hover {',
+    '    /* another searchTestUniqueString occurrence */',
+    '    background-color: red;',
+    '}',
+    '',
+    '/* searchTestUnique space String */',
+  ].join('\n');
+
+  const SEARCH_HTML_CONTENT = [
+    '<html>',
+    '<head>',
+    '<link href="search.css" rel="stylesheet" type="text/css">',
+    '<script src="search.js"></script>',
+    '<script>window.eval("function searchTestUniqueString() {}");</script>',
+    '<body>',
+    '<div>searchTestUniqueString</div>',
+    '<div>other text</div>',
+    '<!-- searchTestUniqueString -->',
+    '<div>some other text</div>',
+    '<div id="searchTestUniqueString">div text</div>',
+    '</body>',
+    '</html>',
+    '',
+    '<!-- searchTestUnique space String -->',
+  ].join('\n');
+
+  const SEARCH_JS_CONTENT = [
+    'function searchTestUniqueString()',
+    '{',
+    '    var variable = 0;',
+    '    // searchTestUniqueString two occurrences on the same line searchTestUniqueString',
+    '    // searchTestUniqueString on the next line.',
+    '    var variable2 = 0;',
+    '}',
+    '',
+    'function doSomething()',
+    '{',
+    '    searchTestUniqueString();',
+    '    // SEARCHTestUniqueString();',
+    '}',
+    '',
+    '// searchTestUnique space String',
+    '// AAAAAAAAAAA 11xA here',
+    '',
+    '// replaceMe1',
+    '// replaceMe2 replaceMe2',
+    '',
+    '// REPLACEME1',
+    '// REPLACEME2 REPLACEME2',
+    '',
+    '',
+    '// replaceMe3',
+    '// replaceMe4 replaceMe4',
+    '// REPLACEME3',
+    '// REPLACEME4 REPLACEME4',
+  ].join('\n');
+
+  const EXPECTED_CSS_MATCHES = [
+    {lineLabel: '1', lineContent: 'div.searchTestUniqueString {'},
+    {lineLabel: '5', lineContent: 'div.searchTestUniqueString:hover {'},
+    {lineLabel: '6', lineContent: '    /* another searchTestUniqueString occurrence */'},
+  ];
+
+  const EXPECTED_HTML_MATCHES = [
+    {lineLabel: '5', lineContent: '<script>window.eval("function searchTestUniqueString() {}");</script>'},
+    {lineLabel: '7', lineContent: '<div>searchTestUniqueString</div>'},
+    {lineLabel: '9', lineContent: '<!-- searchTestUniqueString -->'},
+    {lineLabel: '11', lineContent: '<div id="searchTestUniqueString">div text</div>'},
+  ];
+
+  const EXPECTED_JS_MATCHES = [
+    {lineLabel: '1', lineContent: 'function searchTestUniqueString()'},
+    {
+      lineLabel: '4',
+      lineContent: '    // searchTestUniqueString two occurrences on the same line searchTestUniqueString',
+    },
+    {
+      lineLabel: '4',
+      lineContent: '    // searchTestUniqueString two occurrences on the same line searchTestUniqueString',
+    },
+    {lineLabel: '5', lineContent: '    // searchTestUniqueString on the next line.'},
+    {lineLabel: '11', lineContent: '    searchTestUniqueString();'},
+    {lineLabel: '12', lineContent: '    // SEARCHTestUniqueString();'},
+  ];
+
+  class MultiFilePlatformFileSystem extends Persistence.PlatformFileSystem.PlatformFileSystem {
+    readonly #contents: Map<Platform.DevToolsPath.UrlString, string>;
+
+    constructor(
+        path: Platform.DevToolsPath.UrlString,
+        contents: Map<Platform.DevToolsPath.UrlString, string>,
+    ) {
+      super(path, Persistence.PlatformFileSystem.PlatformFileSystemType.WORKSPACE_PROJECT, false);
+      this.#contents = contents;
+    }
+
+    override initialFilePaths(): Platform.DevToolsPath.EncodedPathString[] {
+      return [...this.#contents.keys()].map(
+          url => Common.ParsedURL.ParsedURL.sliceUrlToEncodedPathString(url, this.path().length + 1));
+    }
+
+    override supportsAutomapping(): boolean {
+      return false;
+    }
+
+    override contentType(path: string): Common.ResourceType.ResourceType {
+      const ext = Common.ParsedURL.ParsedURL.extractExtension(path);
+      return Common.ResourceType.ResourceType.fromMimeType(Common.ResourceType.mimeTypeByExtension.get(ext) ??
+                                                           'text/plain');
+    }
+
+    override async requestFileContent(filePath: Platform.DevToolsPath.EncodedPathString):
+        Promise<TextUtils.ContentData.ContentDataOrError> {
+      const content = this.#contents.get(Common.ParsedURL.ParsedURL.concatenate(this.path(), filePath));
+      if (content === undefined) {
+        return {error: 'File not found'};
+      }
+      return new TextUtils.ContentData.ContentData(content, false, 'text/plain');
+    }
+
+    override async searchInPath(_query: string, _progress: Common.Progress.Progress): Promise<string[]> {
+      return [...this.#contents.keys()];
+    }
+  }
+
+  function setupManyProjectsSearchFixture(): {
+    fsJsUISourceCode: Workspace.UISourceCode.UISourceCode,
+    networkJsUISourceCode: Workspace.UISourceCode.UISourceCode,
+  } {
+    const {uiSourceCode: networkJsUISourceCode} = createContentProviderUISourceCode({
+      url: urlString`http://zzz.example/devtools/search/search.js`,
+      content: SEARCH_JS_CONTENT,
+      mimeType: 'text/javascript',
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe: backend.universe,
+    });
+
+    const fileContents = new Map<Platform.DevToolsPath.UrlString, string>([
+      [urlString`file:///var/www/search.html`, SEARCH_HTML_CONTENT],
+      [urlString`file:///var/www/search.js`, SEARCH_JS_CONTENT],
+      [urlString`file:///var/www/search.css`, SEARCH_CSS_CONTENT],
+    ]);
+    const platformFileSystem = new MultiFilePlatformFileSystem(urlString`file:///var/www`, fileContents);
+    const fsProject = new Persistence.FileSystemWorkspaceBinding.FileSystem(
+        backend.universe.fileSystemWorkspaceBinding,
+        platformFileSystem,
+        backend.universe.workspace,
+    );
+    const fsJsUISourceCode = fsProject.uiSourceCodeForURL(urlString`file:///var/www/search.js`);
+    assert.isOk(fsJsUISourceCode);
+
+    return {fsJsUISourceCode, networkJsUISourceCode};
+  }
+
+  function summarizeResults(results: Search.SearchScope.SearchResult[]): Array<{
+    description: string,
+    matches: Array<{lineLabel: string, lineContent: string}>,
+  }> {
+    return results.map(result => {
+      const matches: Array<{lineLabel: string, lineContent: string}> = [];
+      for (let i = 0; i < result.matchesCount(); ++i) {
+        matches.push({lineLabel: result.matchLabel(i), lineContent: result.matchLineContent(i)});
+      }
+      return {description: result.description(), matches};
+    });
+  }
+
+  it('sorts network results before filesystem results across multiple projects', async () => {
+    setupManyProjectsSearchFixture();
+
+    const results = await runSearch('searchTestUniqueString');
+
+    assert.deepEqual(summarizeResults(results), [
+      {description: 'zzz.example/devtools/search/search.js', matches: EXPECTED_JS_MATCHES},
+      {description: 'www/search.css', matches: EXPECTED_CSS_MATCHES},
+      {description: 'www/search.html', matches: EXPECTED_HTML_MATCHES},
+      {description: 'www/search.js', matches: EXPECTED_JS_MATCHES},
+    ]);
+  });
+
+  it('prioritizes dirty files over clean files and searches working copies', async () => {
+    const {fsJsUISourceCode, networkJsUISourceCode} = setupManyProjectsSearchFixture();
+    fsJsUISourceCode.setWorkingCopy('FOO searchTestUniqueString BAR');
+    networkJsUISourceCode.setWorkingCopy('FOO searchTestUniqueString BAR');
+
+    const results = await runSearch('searchTestUniqueString');
+
+    assert.deepEqual(summarizeResults(results), [
+      {
+        description: 'zzz.example/devtools/search/search.js',
+        matches: [{lineLabel: '1', lineContent: 'FOO searchTestUniqueString BAR'}],
+      },
+      {
+        description: 'www/search.js',
+        matches: [{lineLabel: '1', lineContent: 'FOO searchTestUniqueString BAR'}],
+      },
+      {description: 'www/search.css', matches: EXPECTED_CSS_MATCHES},
+      {description: 'www/search.html', matches: EXPECTED_HTML_MATCHES},
+    ]);
+  });
 });
